@@ -2038,6 +2038,10 @@ msgstr ""
 msgid "Sound effects"
 msgstr ""
 
+#, javascript-format
+msgid "Sound “%s” would play here — sound is not available yet."
+msgstr ""
+
 msgid "Spacing"
 msgstr ""
 
@@ -2548,6 +2552,16 @@ msgid "Yes or no"
 msgstr ""
 
 msgid "You"
+msgstr ""
+
+#, javascript-format
+msgid "You got %d × “%s”."
+msgstr ""
+
+#. Two sentences, not ngettext: xgettext requires both plural forms to
+#. take the same arguments, and "You got “x”." has no count to take.
+#, javascript-format
+msgid "You got “%s”."
 msgstr ""
 
 msgid "You joined with this code. Anyone else can use it too."

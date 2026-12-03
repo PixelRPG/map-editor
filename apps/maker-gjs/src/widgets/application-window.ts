@@ -56,6 +56,8 @@ import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
+import { RunToastQueue } from '../services/run-toast-queue.ts'
+import { itemToastText, soundToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -640,6 +642,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       pointerInput: () => {
         if (this._collabPresenceCtl.followedPeerId) this._collabPresenceCtl.followParticipant(null)
       },
+      itemPickedUp: (itemId, qty) => {
+        const name = this._loadedProject?.resource.data?.entityLibrary?.find((e) => e.id === itemId)?.name ?? null
+        this._showRunToast(itemToastText(name, itemId, qty))
+      },
+      dialogueClosed: () => this._runToasts.flush(),
+      soundRequested: (sound) => this._showRunToast(soundToastText(sound)),
       flagSet: () => this._scheduleLiveRefresh(),
     })
     this._wireStoreEvents()
@@ -1210,7 +1218,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         if (playing) {
           this._liveState.start()
           this._refreshAfterTick()
-        } else this._liveState.stop()
+        } else {
+          this._liveState.stop()
+          this._runToasts.clear()
+        }
       },
       clearSaveState: () => this._engineCtl.engine?.clearSaveState(),
       applyPlayZoom: () => void this._engineCtl.engine?.applyPlayZoom(),
@@ -1918,6 +1929,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** Close every toast on screen — `win.dismiss-toasts`. */
   private _dismissToasts(): void {
     for (const toast of [...this._liveToasts]) toast.dismiss()
+  }
+
+  /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
+  private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
+
+  private _showRunToast(message: string): void {
+    this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)
   }
 
   private _showToast(message: string): void {

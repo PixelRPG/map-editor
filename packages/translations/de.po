@@ -2037,6 +2037,10 @@ msgstr "Klang"
 msgid "Sound effects"
 msgstr "Geräusche"
 
+#, javascript-format
+msgid "Sound “%s” would play here — sound is not available yet."
+msgstr "Hier würde der Klang „%s“ abgespielt – Klänge gibt es noch nicht."
+
 msgid "Spacing"
 msgstr "Abstand"
 
@@ -2548,6 +2552,16 @@ msgstr "Ja oder nein"
 
 msgid "You"
 msgstr "Du"
+
+#, javascript-format
+msgid "You got %d × “%s”."
+msgstr "Du hast %d × „%s“ bekommen."
+
+#. Two sentences, not ngettext: xgettext requires both plural forms to
+#. take the same arguments, and "You got “x”." has no count to take.
+#, javascript-format
+msgid "You got “%s”."
+msgstr "Du hast „%s“ bekommen."
 
 msgid "You joined with this code. Anyone else can use it too."
 msgstr "Du bist mit diesem Code beigetreten. Alle anderen können ihn ebenfalls verwenden."
