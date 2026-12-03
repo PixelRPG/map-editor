@@ -337,6 +337,11 @@ export function probeConditionEditor(): ConditionWidthReport {
     },
   } as never)
   editor.setPlacementSelected('Gate')
+  // A run: the sheet carries the Game memory tab next to Selected, and the resolved state's badge shows.
+  editor.memoryMode = true
+  pages.selected.setRuntimeStates({ 'p-gate': 'shut' })
+  pages.memory.setSections({ game: [], things: [] })
+  editor.sheetPage = 'selected'
   window.present()
   pumpUntil(() => editor.get_mapped() && editor._phone_bar.get_width() > 0, 'condition sheet window')
   const offenders: WidthReport[] = []
