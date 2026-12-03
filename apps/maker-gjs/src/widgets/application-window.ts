@@ -56,6 +56,7 @@ import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
+import { itemToastText, soundToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -640,6 +641,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       pointerInput: () => {
         if (this._collabPresenceCtl.followedPeerId) this._collabPresenceCtl.followParticipant(null)
       },
+      itemPickedUp: (itemId, qty) => {
+        const name = this._loadedProject?.resource.data?.entityLibrary?.find((e) => e.id === itemId)?.name ?? null
+        this._showRunToast(itemToastText(name, itemId, qty))
+      },
+      soundRequested: (sound) => this._showRunToast(soundToastText(sound)),
       flagSet: () => this._scheduleLiveRefresh(),
     })
     this._wireStoreEvents()
@@ -1918,6 +1924,19 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** Close every toast on screen — `win.dismiss-toasts`. */
   private _dismissToasts(): void {
     for (const toast of [...this._liveToasts]) toast.dismiss()
+  }
+
+  /** Hold a run's toast until the in-game text box has closed (checked 4×/s, gives up after 60 s). */
+  private _showRunToast(message: string, waited = 0): void {
+    const boxOpen = this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true
+    if (!boxOpen || waited >= 60000) {
+      this._showToast(message)
+      return
+    }
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+      this._showRunToast(message, waited + 250)
+      return GLib.SOURCE_REMOVE
+    })
   }
 
   private _showToast(message: string): void {

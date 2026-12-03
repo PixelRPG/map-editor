@@ -67,6 +67,14 @@ export interface EngineEventBridgeContext {
    * you leave a mode you never explicitly entered the way out of.
    */
   pointerInput(): void
+  /**
+   * The running game handed the player an item. The window words and
+   * shows the toast (`run-toast-texts.ts`), held back while the in-game
+   * text box is open: on a phone both sit at the bottom edge.
+   */
+  itemPickedUp(itemId: string, qty: number): void
+  /** The running game asked for a sound; a placeholder until audio lands. */
+  soundRequested(sound: string): void
   /** A flag changed during a run — the shared live state re-reads. */
   flagSet(): void
 }
@@ -74,11 +82,11 @@ export interface EngineEventBridgeContext {
 /**
  * Forward the {@link EngineController}'s events into the window's UI.
  *
- * The runtime event-script effects (`item-picked-up`, `flag-set`,
- * `play-sfx`) surface as toasts so the user can verify their events
- * without a console; they fire in runtime mode only. `show-text` is not
- * among them: the engine draws its own in-game text box. An inventory /
- * audio layer is future work (see TODO.md).
+ * Runtime event-script effects fire in runtime mode only. `item-picked-up`
+ * and `play-sfx` surface as toasts until an inventory / audio layer exists
+ * (see TODO.md). `flag-set` has no toast: the Game memory panel shows the
+ * value live. `show-text` is not among them: the engine draws its own
+ * in-game text box.
  */
 export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridgeContext): void {
   engine.on('zoom-changed', (zoom) => ctx.setZoom(zoom))
@@ -92,11 +100,8 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
-  engine.on('item-picked-up', ({ itemId, qty }) => ctx.showToast(qty > 1 ? `Got ${qty}× ${itemId}` : `Got ${itemId}`))
-  engine.on('flag-set', ({ flag, value }) => {
-    ctx.showToast(`Flag "${flag}" = ${String(value)}`)
-    ctx.flagSet()
-  })
-  engine.on('play-sfx', ({ sound }) => ctx.showToast(`Play sound: ${sound}`))
+  engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
+  engine.on('flag-set', () => ctx.flagSet())
+  engine.on('play-sfx', ({ sound }) => ctx.soundRequested(sound))
   engine.on('pointer-input', () => ctx.pointerInput())
 }
