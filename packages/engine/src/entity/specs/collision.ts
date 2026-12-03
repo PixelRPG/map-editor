@@ -6,12 +6,9 @@ import type { ComponentSpec } from '../component-spec.ts'
  * field; in the component model the **presence** of this component is the
  * blocking flag (no data).
  *
- * It does not block anything yet. No movement system reads
- * {@link CollisionComponent}, so adding the component — and the
- * *"Blocks movement"* toggle below that offers it — has no runtime
- * effect: the player walks through every chest, sign and door the entity
- * templates seed. See the component's own `orphan-component-ok:` note and
- * TODO.md, "Engine / runtime".
+ * `SolidThingSystem` reads {@link CollisionComponent}: during a run the
+ * placement's tile is solid in the ground plane and the hero cannot walk
+ * through it; in the editor nothing blocks.
  */
 export const collisionSpec: ComponentSpec = {
   type: 'collision',

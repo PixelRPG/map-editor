@@ -132,7 +132,7 @@ mechanism except to add one field to the runtime context.
 `hurtbox` (presence means "can be hit"), `invulnerable` (the post-hit grace period).
 
 **What it reuses, and why that is the point.** Hit points are `stats`. The enemy's look is
-`visual`, its speed `movement`, its patrol `npc-route`, its solidity `collision`, its drop
+`visual`, its speed `movement`, its patrol `npc-route`, its solidity `collision` (read by `SolidThingSystem`, which marks the placement's tile solid for the run), its drop
 `inventory`'s `item`. A second hp field on `hostile` would have been the failure: the composition
 model only pays off when the second system to want a number reads the first system's.
 

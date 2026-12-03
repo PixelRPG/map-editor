@@ -138,7 +138,7 @@ The registry (`BUILT_IN_COMPONENT_SPECS` in `packages/engine/src/entity/registry
 
 Component rule: data only. No methods that mutate state, no references to systems. Components are serialisable.
 
-**Four of these are built but not yet read by any system** — `collision` blocks nothing, `npc-route` walks nobody, `sprite-ref` is bypassed by the graphic builder (which reads the *definition*), and `custom-data` is the project layer's escape hatch and must stay unread by the engine. Each carries an `orphan-component-ok:` note in its own file stating which; `scripts/check-orphan-components.mjs` fails the build if a fifth appears without one, or if one of the four quietly gains a reader and the note goes stale.
+**Three of these are built but not yet read by any system** — `npc-route` walks nobody, `sprite-ref` is bypassed by the graphic builder (which reads the *definition*), and `custom-data` is the project layer's escape hatch and must stay unread by the engine. Each carries an `orphan-component-ok:` note in its own file stating which; `scripts/check-orphan-components.mjs` fails the build if a fifth appears without one, or if one of the three quietly gains a reader and the note goes stale.
 
 ### Systems (logic only — no state)
 
@@ -148,6 +148,7 @@ Component rule: data only. No methods that mutate state, no references to system
 | `TriggerSystem` | Each tick: detect player walk-onto / action-button-while-facing against entities with `TriggerComponent`. Emits `engine.events.emit('trigger-fired', { entity, by: 'walk-onto' \| 'action-button' \| 'auto' })`. |
 | `TeleportSystem` | Listens for `trigger-fired`. If the firing entity has a `TeleportComponent`, emits `teleport-requested` with the target — the host engine is responsible for switching maps + repositioning the player (not yet wired; see the event table below). |
 | `ItemPickupSystem` | Listens for `trigger-fired`. If the entity has an `ItemComponent`: emit `item-picked-up`, play pickup sound, remove the entity. `TriggerComponent.once` already guarantees re-pickup is impossible in the same scene visit (the trigger never re-fires) so there is no separate "once per scene" check here. |
+| `SolidThingSystem` | While a run is on, marks the ground-plane tile of every entity carrying `CollisionComponent` solid, so the hero stops in front of it, and restores the tile when the run stops. Nothing in edit mode. A one-tile wall can be skipped on a very long frame, as a one-tile tile wall can. |
 | `WalkOnTileSystem` | On player tile-step: look up the tile cell in `TileMap`, resolve the `SpriteData.properties` via the sprite-set, emit `engine.events.emit('walked-onto-tile', { tileX, tileY, properties })`. Other systems (audio, encounter, blocker) listen on this. |
 | `PlayerSystem` (spawn handling) | On scene activate, find the entity with `SpawnPointComponent { spawnId: 'player' }` and either move the existing player entity there or instantiate one (`spawnPlayer` / `resolveSpawnTile` in `player.system.ts`). |
 
