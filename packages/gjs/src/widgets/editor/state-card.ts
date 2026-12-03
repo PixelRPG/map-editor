@@ -27,7 +27,7 @@ export interface StateCardSignals extends Adw.PreferencesGroup.SignalSignatures 
 export class StateCard extends Adw.PreferencesGroup {
   private _condition: Condition | undefined
   private _refOptions: ComponentRefOptions = {}
-  private _row = new Adw.ActionRow({ titleLines: 0 })
+  private _row = new Adw.ActionRow({ titleLines: 0, useMarkup: false })
   private _badge = new Gtk.Label({
     label: _('Active now'),
     visible: false,

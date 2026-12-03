@@ -139,6 +139,8 @@ export default async () => {
       expect(mem.sheetMinPx).toBeLessThanOrEqual(mem.floorPx)
       expect(mem.sheetAllocPx).toBe(mem.floorPx)
       expect(mem.offenders.length).toBe(0)
+      // A page switched to opens at its top, never at the offset the last one was left at.
+      expect(mem.scrollAfterSwitchPx).toBe(0)
     })
   })
 }

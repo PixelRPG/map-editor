@@ -665,6 +665,23 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       this._liveState.refresh()
       return GLib.SOURCE_REMOVE
     })
+    this._refreshAfterTick()
+  }
+
+  /**
+   * `StateSystem` resolves a thing's state on the next engine tick, after
+   * the flag event (or the run start) that changed it, so the first read
+   * still shows the old state. One more read a few frames later lets the
+   * "Active now" badge catch up.
+   */
+  private _liveSettleId = 0
+  private _refreshAfterTick(): void {
+    if (this._liveSettleId) GLib.source_remove(this._liveSettleId)
+    this._liveSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
+      this._liveSettleId = 0
+      this._liveState.refresh()
+      return GLib.SOURCE_REMOVE
+    })
   }
 
   private _wireStoreEvents(): void {
@@ -1190,8 +1207,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       setRuntimeMode: (playing) => this._engineCtl.engine?.setRuntimeMode(playing),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
-        if (playing) this._liveState.start()
-        else this._liveState.stop()
+        if (playing) {
+          this._liveState.start()
+          this._refreshAfterTick()
+        } else this._liveState.stop()
       },
       clearSaveState: () => this._engineCtl.engine?.clearSaveState(),
       applyPlayZoom: () => void this._engineCtl.engine?.applyPlayZoom(),

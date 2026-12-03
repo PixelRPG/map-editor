@@ -275,6 +275,8 @@ export interface ConditionWidthReport {
   /** How many state cards the selected gate showed, and the widest minimum among them. */
   stateCards: number
   stateCardMinPx: number
+  /** Game memory's scroll offset after the sheet left it scrolled down and came back; must be 0. */
+  scrollAfterSwitchPx?: number
 }
 
 function collectStateCards(widget: Gtk.Widget, out: StateCard[]): void {
@@ -337,6 +339,11 @@ export function probeConditionEditor(): ConditionWidthReport {
     },
   } as never)
   editor.setPlacementSelected('Gate')
+  // A run: the sheet carries the Game memory tab next to Selected, and the resolved state's badge shows.
+  editor.memoryMode = true
+  pages.selected.setRuntimeStates({ 'p-gate': 'shut' })
+  pages.memory.setSections({ game: [], things: [] })
+  editor.sheetPage = 'selected'
   window.present()
   pumpUntil(() => editor.get_mapped() && editor._phone_bar.get_width() > 0, 'condition sheet window')
   const offenders: WidthReport[] = []
@@ -398,6 +405,15 @@ export function probeGameMemory(): ConditionWidthReport {
         tileY: 34,
         rows: [{ key: 'p1/open', flag: 'open', name: 'Opened already', kind: 'yes-no', thing: 'p1', value: false }],
       },
+      ...Array.from({ length: 10 }, (_, i) => ({
+        placementId: `x${i}`,
+        name: `Chest ${i}`,
+        tileX: i,
+        tileY: 1,
+        rows: [
+          { key: `x${i}/open`, flag: 'open', name: 'Opened', kind: 'yes-no' as const, thing: `x${i}`, value: false },
+        ],
+      })),
     ],
   })
   editor.setPlaying(true)
@@ -408,6 +424,11 @@ export function probeGameMemory(): ConditionWidthReport {
   pumpUntil(() => editor._bottom_sheet.get_width() > 0, 'game memory sheet')
   const offenders: WidthReport[] = []
   scan(editor._bottom_sheet, floorPx, 0, offenders)
+  // Scroll the page down, leave for Selected and come back: the rows must be at the top again.
+  const adj = editor._sheet_scroller.get_vadjustment()
+  adj.set_value(adj.get_upper())
+  editor.sheetPage = 'selected'
+  editor.sheetPage = 'memory'
   const result = {
     floorPx,
     sheetMinPx: editor._bottom_sheet.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
@@ -415,6 +436,7 @@ export function probeGameMemory(): ConditionWidthReport {
     offenders,
     stateCards: 0,
     stateCardMinPx: 0,
+    scrollAfterSwitchPx: adj.get_value(),
   }
   window.destroy()
   return result

@@ -118,6 +118,7 @@ export class SelectedPage extends Adw.Bin {
   declare _delete_row: Adw.ButtonRow
 
   private _placement: SelectedPlacementDescriptor | null = null
+  private _runtimeStates: Readonly<Record<string, string | null>> | null = null
   /**
    * The definition as edited so far — the single source of truth for
    * what leaves this page. The name row and the components editor each
@@ -211,6 +212,13 @@ export class SelectedPage extends Adw.Bin {
    * state the engine resolved (`null` = base).
    */
   setRuntimeStates(states: Readonly<Record<string, string | null>> | null): void {
+    this._runtimeStates = states
+    this._applyRuntimeState()
+  }
+
+  /** The snapshot is kept: a thing selected between two flag events still needs its badge. */
+  private _applyRuntimeState(): void {
+    const states = this._runtimeStates
     const id = this._placement?.placementId
     this._editor.setActiveState(states && id && id in states ? states[id] : undefined)
   }
@@ -239,6 +247,7 @@ export class SelectedPage extends Adw.Bin {
     this._library_row.set_visible(!!desc.defId)
     this._editor.setNonRemovableTypes(desc.baseComponentTypes)
     this._editor.setEntity(desc.definition)
+    this._applyRuntimeState()
   }
 
   vfunc_map(): void {

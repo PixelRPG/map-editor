@@ -307,6 +307,9 @@ export class SceneEditor extends Adw.Bin {
         this.emit('detent-changed', detent)
       },
     )
+    // One scroller serves every page: a page switched to would otherwise open at the
+    // offset the previous, longer one was left at, and a shorter page shows empty.
+    this._sheet_stack.connect('notify::visible-child', () => this._sheet_scroller.get_vadjustment().set_value(0))
     this._badge_slot_top.set_child(this._badge)
     this._tools_slot_top.set_child(this._toolGroup)
     this._roster_slot.set_child(this._rosterChip)
