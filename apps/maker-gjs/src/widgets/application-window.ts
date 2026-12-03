@@ -56,6 +56,7 @@ import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
+import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { itemToastText, soundToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
@@ -645,6 +646,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         const name = this._loadedProject?.resource.data?.entityLibrary?.find((e) => e.id === itemId)?.name ?? null
         this._showRunToast(itemToastText(name, itemId, qty))
       },
+      dialogueClosed: () => this._runToasts.flush(),
       soundRequested: (sound) => this._showRunToast(soundToastText(sound)),
       flagSet: () => this._scheduleLiveRefresh(),
     })
@@ -1216,7 +1218,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         if (playing) {
           this._liveState.start()
           this._refreshAfterTick()
-        } else this._liveState.stop()
+        } else {
+          this._liveState.stop()
+          this._runToasts.clear()
+        }
       },
       clearSaveState: () => this._engineCtl.engine?.clearSaveState(),
       applyPlayZoom: () => void this._engineCtl.engine?.applyPlayZoom(),
@@ -1926,17 +1931,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     for (const toast of [...this._liveToasts]) toast.dismiss()
   }
 
-  /** Hold a run's toast until the in-game text box has closed (checked 4×/s, gives up after 60 s). */
-  private _showRunToast(message: string, waited = 0): void {
-    const boxOpen = this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true
-    if (!boxOpen || waited >= 60000) {
-      this._showToast(message)
-      return
-    }
-    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
-      this._showRunToast(message, waited + 250)
-      return GLib.SOURCE_REMOVE
-    })
+  /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
+  private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
+
+  private _showRunToast(message: string): void {
+    this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)
   }
 
   private _showToast(message: string): void {

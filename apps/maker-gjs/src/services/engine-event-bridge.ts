@@ -70,9 +70,11 @@ export interface EngineEventBridgeContext {
   /**
    * The running game handed the player an item. The window words and
    * shows the toast (`run-toast-texts.ts`), held back while the in-game
-   * text box is open: on a phone both sit at the bottom edge.
+   * text box is open (`RunToastQueue`): on a phone both sit at the bottom edge.
    */
   itemPickedUp(itemId: string, qty: number): void
+  /** The in-game text box closed. */
+  dialogueClosed(): void
   /** The running game asked for a sound; a placeholder until audio lands. */
   soundRequested(sound: string): void
   /** A flag changed during a run — the shared live state re-reads. */
@@ -103,5 +105,6 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
   engine.on('flag-set', () => ctx.flagSet())
   engine.on('play-sfx', ({ sound }) => ctx.soundRequested(sound))
+  engine.on('dialogue-closed', () => ctx.dialogueClosed())
   engine.on('pointer-input', () => ctx.pointerInput())
 }

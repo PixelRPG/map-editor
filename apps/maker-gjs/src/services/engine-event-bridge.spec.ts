@@ -24,6 +24,7 @@ function wire() {
     refreshLayers: noop,
     mapLoaded: noop,
     pointerInput: noop,
+    dialogueClosed: () => toasts.push('closed'),
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
     soundRequested: (sound) => toasts.push(sound),
     flagSet: () => flagSets++,
@@ -38,6 +39,11 @@ export default () => {
       b.fire('flag-set', { flag: 'coins', value: 3 })
       expect(b.flagSets()).toBe(1)
       expect(b.toasts.length).toBe(0)
+    })
+    it('tells the window when the text box closes', () => {
+      const b = wire()
+      b.fire('dialogue-closed', undefined)
+      expect(b.toasts[0]).toBe('closed')
     })
     it('hands an item pick-up and a sound request to the window', () => {
       const b = wire()
