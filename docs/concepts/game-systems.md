@@ -200,7 +200,7 @@ would lose their health bar with no explanation.
 | `economy` + `time` — shop, crop, tool, stamina, the clock, `schedule`, `GameClockComponent` | planned |
 | Regions as a map primitive (`regionKinds`) | planned, with the two systems that want them |
 | `GameSystemSpec.config` field lists, per-map `mapFields`, `starter` packs | planned, each once a renderer exists for it |
-| State overlays beyond `actions` (live sprite + collider swap) | planned |
+| State overlays beyond `actions` (live sprite + collider swap) | **designed** — [`state-overlays.md`](state-overlays.md) |
 | User-defined component schemas and the TypeScript script tier | planned |
 
 Each planned row is a registration rather than a refactor — that is what the frame buys. None of them is declared in the type today, because a field nothing renders or runs is the shape the deletion milestone removed.
