@@ -1,0 +1,114 @@
+import {
+  type Entity,
+  type Query,
+  type Scene,
+  System,
+  SystemPriority,
+  SystemType,
+  type Tile,
+  type World,
+} from 'excalibur'
+import { CollisionComponent } from '../components/collision.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
+
+type SolidQuery = Query<typeof CollisionComponent | typeof TileTransformComponent>
+
+/** A tile a thing holds solid, with what it was before the first holder. */
+interface Held {
+  wasSolid: boolean
+  holders: number
+}
+
+/**
+ * Makes a placed thing that carries {@link CollisionComponent} block the
+ * hero while a run is on, and only then.
+ *
+ * The thing's tile is marked solid in the ground plane's tile map for the
+ * length of the run, so it joins the walls the region-built tile colliders
+ * already make (`CollisionRegionSystem`), instead of becoming a collider of
+ * its own. A body per placement was tried first: a lone 16 px box ties the
+ * arcade solver after a long frame and the hero slipped through it, which a
+ * tile wall never does. When the run stops every tile gets back the
+ * solidity it had, so the editor never sees the change.
+ *
+ * Runs before the region system rebuilds, so the first frame of a run
+ * already collides.
+ */
+export class SolidThingSystem extends System {
+  static priority = SystemPriority.Highest
+  public readonly systemType = SystemType.Update
+
+  private scene: Scene | null = null
+  private query: SolidQuery | null = null
+  private solid = false
+  private readonly tiles = new Map<Tile, Held>()
+  private readonly held = new Map<Entity, Tile>()
+  private readonly onAdded = (added: Entity): void => {
+    if (this.solid) this.hold(added)
+  }
+  private readonly onRemoved = (removed: Entity): void => this.release(removed)
+
+  constructor(private readonly mapResource: MapResource) {
+    super()
+  }
+
+  public onInitialize(world: World, scene: Scene): void {
+    if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
+    this.query = world.queryManager.createQuery([CollisionComponent, TileTransformComponent])
+    this.query.entityAdded$.subscribe(this.onAdded)
+    this.query.entityRemoved$.subscribe(this.onRemoved)
+  }
+
+  public dispose(): void {
+    this.query?.entityAdded$.unsubscribe(this.onAdded)
+    this.query?.entityRemoved$.unsubscribe(this.onRemoved)
+    this.releaseAll()
+    this.query = null
+    this.scene = null
+  }
+
+  public onUpdate(): void {
+    const scene = this.scene
+    const query = this.query
+    if (!scene || !query) return
+    const run = isRuntimeModeActive(scene)
+    if (run === this.solid) return
+    this.solid = run
+    if (run) {
+      for (const entity of query.entities) this.hold(entity)
+    } else {
+      this.releaseAll()
+    }
+  }
+
+  private hold(entity: Entity): void {
+    if (this.held.has(entity)) return
+    const at = entity.get(TileTransformComponent)
+    const tile = at ? this.mapResource.getTileMapForPlane(DEFAULT_LAYER_PLANE)?.getTile(at.tileX, at.tileY) : null
+    if (!tile) return
+    const entry = this.tiles.get(tile) ?? { wasSolid: tile.isSolid, holders: 0 }
+    entry.holders++
+    this.tiles.set(tile, entry)
+    this.held.set(entity, tile)
+    if (!tile.isSolid) tile.isSolid = true
+  }
+
+  private release(entity: Entity): void {
+    const tile = this.held.get(entity)
+    if (!tile) return
+    this.held.delete(entity)
+    const entry = this.tiles.get(tile)
+    if (!entry) return
+    if (--entry.holders > 0) return
+    this.tiles.delete(tile)
+    if (tile.isSolid !== entry.wasSolid) tile.isSolid = entry.wasSolid
+  }
+
+  private releaseAll(): void {
+    for (const entity of [...this.held.keys()]) this.release(entity)
+  }
+}

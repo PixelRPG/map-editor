@@ -17,6 +17,7 @@ import { EventActionSystem } from '../../systems/event-action.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { PlayerSystem } from '../../systems/player.system.ts'
+import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
 import { TeleportSystem } from '../../systems/teleport.system.ts'
 import { TriggerSystem } from '../../systems/trigger.system.ts'
@@ -62,6 +63,8 @@ export const coreGameSystem: GameSystemSpec = {
   runtime: (ctx) => [
     // Solid-tile colliders only around active bodies (design § P4).
     new CollisionRegionSystem(),
+    // Placed things carrying `collision` mark their tile solid for the run.
+    new SolidThingSystem(ctx.mapResource),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(),

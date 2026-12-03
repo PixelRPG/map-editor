@@ -9,11 +9,10 @@
  * it at runtime — and it does nothing. Every layer looks right except
  * the one that would make it work, so nobody notices.
  *
- * `CollisionComponent` is the worked example. `collisionSpec` labels it
- * *"Blocks movement"* in the component inspector, three entity templates
- * (chest / sign / door) seed it, `spawn-placement.spec.ts` asserts the
- * spawned entity has it — and no system anywhere queries it. The player
- * walks straight through every chest in the shipped templates.
+ * `CollisionComponent` was the worked example: `collisionSpec` labelled it
+ * *"Blocks movement"*, three entity templates seeded it, and no system read it,
+ * so the player walked straight through every chest. `SolidThingSystem` reads
+ * it now.
  *
  * This guard fails (exit 1) if a `*.component.ts` class under
  * `packages/engine/src/components/` is referenced by no file outside its
@@ -75,9 +74,6 @@ const ALLOW_MARKER = 'orphan-component-ok'
  * eventually"; see TODO.md for the ones with planned consumers.
  */
 const EXPECTED_EXEMPTIONS = {
-  CollisionComponent:
-    'known gap: `collisionSpec` ships the user-visible "Blocks movement" label and three templates seed it, ' +
-    'but the movement blocker system is unbuilt — the flag has no runtime effect yet (TODO.md, Engine / runtime)',
   CustomDataComponent:
     'by design: the project-script escape hatch. The ENGINE must never read `bag` — a reader here would be the bug',
 }
