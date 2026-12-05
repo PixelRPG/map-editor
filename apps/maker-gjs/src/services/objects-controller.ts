@@ -1,5 +1,5 @@
 import { gettext as _ } from 'gettext'
-import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
+import { type EntityDefinition, isCharacterEntity, type NpcBehavior } from '@pixelrpg/engine'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import {
   captureEntityDeletion,
@@ -7,6 +7,7 @@ import {
   type EntityDeleteHost,
   restoreEntityDeletion,
 } from './entity-deletion.ts'
+import { asBehaviour, withBehaviour } from './behaviour-choice.ts'
 import { entityTemplatesFor, type EntityTemplate, findEntityTemplate } from './entity-templates.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 
@@ -30,8 +31,8 @@ export class ObjectsController {
     private readonly host: EntityDeleteHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
-    view.connect('object-create-requested', (_v: ObjectsView, templateId: string, name: string) =>
-      this.createFromTemplate(templateId, name || undefined),
+    view.connect('object-create-requested', (_v: ObjectsView, templateId: string, name: string, behaviour: string) =>
+      this.createFromTemplate(templateId, name || undefined, behaviour ? asBehaviour(behaviour) : undefined),
     )
     view.connect('object-delete-requested', (_v: ObjectsView, id: string) => this._deleteObject(id))
     view.connect('object-rename-requested', (_v: ObjectsView, id: string, name: string) => this._renameObject(id, name))
@@ -88,9 +89,10 @@ export class ObjectsController {
    * `name` is what the dialog's second page settled on. It stays
    * optional: the one-tap paths (empty-state tile, action, MCP) never
    * ask for a name, and then the thing is called after its template as
-   * it always was.
+   * it always was. `behaviour` is what a person was told to do on the
+   * dialog's name page; absent, the template's own default stands.
    */
-  createFromTemplate(templateId: string, name?: string): void {
+  createFromTemplate(templateId: string, name?: string, behaviour?: NpcBehavior): void {
     const data = this.store.data
     if (!data) return
     const template = findEntityTemplate(templateId, this.store.data)
@@ -99,7 +101,8 @@ export class ObjectsController {
     for (const flag of template.flags ?? []) {
       if (!this.store.flags().some((f) => f.id === flag.id)) this.store.upsertFlag({ ...flag, name: _(flag.name) })
     }
-    const entity = this._seedEntity(id, template, name)
+    const seeded = this._seedEntity(id, template, name)
+    const entity = behaviour ? withBehaviour(seeded, behaviour) : seeded
     this.store.upsertEntity(entity, 'objects')
     this.refresh()
     this.view.focusNewObject(id)

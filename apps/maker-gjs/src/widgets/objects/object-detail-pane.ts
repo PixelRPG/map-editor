@@ -1,14 +1,17 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import type { ComponentSpecRegistry, EntityDefinition, NpcBehavior } from '@pixelrpg/engine'
 import { type ComponentRefOptions, EntityComponentsEditor, SignalScope } from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
+import { asBehaviour } from '../../services/behaviour-choice.ts'
+import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { buildRelationshipDiagram, buildTemplateTiles } from './object-gallery.ts'
 
 import Template from './object-detail-pane.blp'
 
 GObject.type_ensure(EntityComponentsEditor.$gtype)
+GObject.type_ensure(BehaviourChoiceGroup.$gtype)
 
 /**
  * Everything the detail can ask for on behalf of the thing it shows.
@@ -19,6 +22,8 @@ GObject.type_ensure(EntityComponentsEditor.$gtype)
 export interface ObjectDetailActions {
   rename(name: string): void
   setCast(isCast: boolean): void
+  /** The "What it does" pick of a person. */
+  setBehaviour(behaviour: NpcBehavior): void
   entityChanged(entityJson: string): void
   /** A template tile on the "no things yet" page was clicked. */
   createFromTemplate(templateId: string): void
@@ -32,6 +37,8 @@ export interface ObjectDetailContent {
   /** Whether the "Character" promotion toggle applies to this entity. */
   canBeCast: boolean
   isCast: boolean
+  /** What the person does, or `null` when the thing is not a person (the group stays hidden). */
+  behaviour: NpcBehavior | null
   refOptions: ComponentRefOptions
 }
 
@@ -57,6 +64,7 @@ export class ObjectDetailPane extends Adw.Bin {
   declare _place_button: Gtk.Button
   declare _name_row: Adw.EntryRow
   declare _cast_row: Adw.SwitchRow
+  declare _behaviour_choice: BehaviourChoiceGroup
   declare _editor: EntityComponentsEditor
 
   private _actions: ObjectDetailActions | null = null
@@ -77,6 +85,7 @@ export class ObjectDetailPane extends Adw.Bin {
           'place_button',
           'name_row',
           'cast_row',
+          'behaviour_choice',
           'editor',
         ],
         Properties: {
@@ -99,6 +108,8 @@ export class ObjectDetailPane extends Adw.Bin {
     // template tiles do (game systems, Simple/Full view), so they are
     // rebuilt in `showNoThings`.
     buildRelationshipDiagram(this._none_diagram_slot)
+    // "What it does" replaces the generic select of the same field.
+    this._editor.setHiddenFields(['npc-route.behavior'])
   }
 
   vfunc_map(): void {
@@ -113,6 +124,9 @@ export class ObjectDetailPane extends Adw.Bin {
     this.signals.connect(this._cast_row, 'notify::active', () => {
       if (this._silentCast) return
       this._actions?.setCast(this._cast_row.get_active())
+    })
+    this.signals.connect(this._behaviour_choice, 'behaviour-changed', (_g: BehaviourChoiceGroup, value: string) => {
+      this._actions?.setBehaviour(asBehaviour(value))
     })
     this.signals.connect(this._editor, 'entity-changed', (_e: EntityComponentsEditor, json: string) => {
       this._actions?.entityChanged(json)
@@ -170,7 +184,7 @@ export class ObjectDetailPane extends Adw.Bin {
    * rows must not report back the values they were just given.
    */
   showObject(content: ObjectDetailContent): void {
-    const { object, canBeCast, isCast, refOptions } = content
+    const { object, canBeCast, isCast, behaviour, refOptions } = content
     this._detail_stack.set_visible_child_name('info')
     this._silentName = true
     try {
@@ -185,6 +199,8 @@ export class ObjectDetailPane extends Adw.Bin {
     } finally {
       this._silentCast = false
     }
+    this._behaviour_choice.set_visible(behaviour !== null)
+    if (behaviour !== null) this._behaviour_choice.setBehaviour(behaviour)
     this._editor.setRefOptions(refOptions)
     this._editor.setEntity(object)
   }

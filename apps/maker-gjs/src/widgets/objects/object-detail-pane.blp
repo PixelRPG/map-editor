@@ -128,6 +128,12 @@ template $PixelRpgObjectDetailPane : Adw.Bin {
               }
             }
 
+            // Only people have it (`offersBehaviour`); the generic
+            // editor below hides the same field, so there is one control.
+            $PixelRpgBehaviourChoiceGroup behaviour_choice {
+              visible: false;
+            }
+
             $PixelRpgEntityComponentsEditor editor {
               full-view: bind template.full-view;
             }

@@ -29,6 +29,7 @@ export declare const InternalChildren: [
   "place_button",
   "name_row",
   "cast_row",
+  "behaviour_choice",
   "editor",
 ];
 
@@ -40,5 +41,6 @@ export interface Children {
   _place_button: Gtk.Button;
   _name_row: Adw.EntryRow;
   _cast_row: Adw.SwitchRow;
+  _behaviour_choice: GObject.Object;
   _editor: GObject.Object;
 }

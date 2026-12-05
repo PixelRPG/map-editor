@@ -195,9 +195,6 @@ msgstr "Ein 4×4-Block aus schmalen Teilen: Enden, Kurven, Kreuzungen."
 msgid "A big block with paths, corners and ends."
 msgstr "Ein großer Block mit Wegen, Ecken und Enden."
 
-msgid "A character that walks a route + talks when interacted with."
-msgstr "Eine Figur, die eine Route abläuft und beim Ansprechen redet."
-
 msgid "A container the player opens to receive an item."
 msgstr "Ein Behälter, den die Spielerin oder der Spieler öffnet, um einen Gegenstand zu erhalten."
 
@@ -230,6 +227,9 @@ msgstr "Eine Zahl wird verglichen"
 
 msgid "A pad that moves the player to another map / tile."
 msgstr "Ein Feld, das die Spielfigur auf eine andere Karte oder Kachel bringt."
+
+msgid "A person who talks to your hero and can walk around."
+msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
 
 msgid "A pickup the player collects by walking onto it."
 msgstr "Etwas zum Einsammeln: Man nimmt es auf, indem man darüberläuft."
@@ -925,6 +925,12 @@ msgstr "Folgt"
 msgid "Following %s"
 msgstr "Folgt %s"
 
+msgid "Follows a route"
+msgstr "Folgt einer Route"
+
+msgid "Follows the player"
+msgstr "Folgt der Spielfigur"
+
 msgid "For experts"
 msgstr "Für Profis"
 
@@ -1168,6 +1174,9 @@ msgstr "Der gemeinsamen Sitzung beigetreten — öffne eine Karte, um loszulegen
 
 msgid "Just a 3×3 square."
 msgstr "Nur ein 3×3-Quadrat."
+
+msgid "Keeps close to your hero."
+msgstr "Bleibt in der Nähe deiner Spielfigur."
 
 msgid "Keyboard Shortcuts"
 msgstr "Tastenkürzel"
@@ -2070,6 +2079,9 @@ msgstr "Sprite-Größe"
 msgid "Square patch"
 msgstr "Quadratisches Feld"
 
+msgid "Stands still"
+msgstr "Steht still"
+
 msgid "Start"
 msgstr "Start"
 
@@ -2119,6 +2131,9 @@ msgstr "Teilen beendet."
 
 msgid "Story"
 msgstr "Geschichte"
+
+msgid "Strolls about on its own."
+msgstr "Spaziert von allein herum."
 
 msgid "Surface"
 msgstr "Oberfläche"
@@ -2428,6 +2443,9 @@ msgstr "Warten"
 msgid "Wait %1$s ms"
 msgstr "%1$s ms warten"
 
+msgid "Waits right where you put it."
+msgstr "Wartet genau dort, wo du sie hinstellst."
+
 msgid "Walk"
 msgstr "Gehen"
 
@@ -2449,6 +2467,12 @@ msgstr "Nach rechts gehen"
 msgid "Walk up"
 msgstr "Nach oben gehen"
 
+msgid "Walks around"
+msgstr "Läuft herum"
+
+msgid "Walks the same way again and again."
+msgstr "Läuft immer wieder denselben Weg."
+
 msgid "Wall — the whole tile blocks"
 msgstr "Wand — die ganze Kachel blockiert"
 
@@ -2463,6 +2487,9 @@ msgstr "Willkommen"
 
 msgid "What does it look like?"
 msgstr "Wie sieht es aus?"
+
+msgid "What it does"
+msgstr "Was sie macht"
 
 msgid "What it says"
 msgstr "Was gesagt wird"
@@ -2673,6 +2700,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "A character that walks a route + talks when interacted with."
+#~ msgstr "Eine Figur, die eine Route abläuft und beim Ansprechen redet."
 
 #~ msgid "Value (true/false, a number, or text)"
 #~ msgstr "Wert (wahr/falsch, eine Zahl oder Text)"
