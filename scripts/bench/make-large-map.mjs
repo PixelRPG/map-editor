@@ -24,12 +24,10 @@
  * no `Math.random`, no clock — the same `--seed` writes byte-identical
  * files.
  *
- * What the people do: the format has a patrol route (`npc-route`), but
- * today only `HostileAiSystem` walks it; a peaceful NPC stands still (see
- * TODO.md "Engine / runtime"). So the 50 people carry a route AND stand
- * static, and the 20 hostiles use `behaviour: 'patrol'` over their route
- * so something in the scene really moves. When the general NPC walker
- * lands, the people start walking with no regeneration.
+ * What the people do: they carry an `npc-route` with `behavior: 'wander'`, so
+ * `NpcMovementSystem` walks the ones near the hero; the 20 hostiles use
+ * `behaviour: 'patrol'` over their route. Older builds ignore `behavior`, so the
+ * same project runs on main and on a branch.
  */
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -221,7 +219,14 @@ function buildMap(opts, rng) {
     const spot = place('npc', i, 'villager', {})
     placements[placements.length - 1].overrides = {
       name: `Villager ${i + 1}`,
-      components: [{ type: 'npc-route', waypoints: route(rng, size, spot.tileX, spot.tileY, 3), facing: 'down' }],
+      components: [
+        {
+          type: 'npc-route',
+          behavior: 'wander',
+          waypoints: route(rng, size, spot.tileX, spot.tileY, 3),
+          facing: 'down',
+        },
+      ],
     }
   }
   for (let i = 0; i < opts.hostiles; i++) {

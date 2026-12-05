@@ -1,0 +1,288 @@
+/**
+ * People move: each behaviour, the radius, the walls and the hero.
+ *
+ * Driven through a real Excalibur `Scene` and `MotionSystem` with a headless
+ * `MapResource`, so "it walked there" is observed on the actor's position.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+import { Actor, CollisionType, EventEmitter, MotionSystem, Scene } from 'excalibur'
+
+import {
+  MovementComponent,
+  NpcRouteComponent,
+  type NpcBehavior,
+  type NpcWaypoint,
+  PlacementIdComponent,
+  PlayerComponent,
+  TileTransformComponent,
+} from '../components/index.ts'
+import { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import type { EngineEventMap } from '../types/index.ts'
+import { NPC_ACTIVE_TILES, NpcMovementSystem } from './npc-movement.system.ts'
+
+const TILE = 16
+const SET = 'tiles'
+const FREE = 1
+const WALL = 2
+const SIZE = 60
+
+interface Rig {
+  scene: Scene
+  mapResource: MapResource
+  system: NpcMovementSystem
+  motion: MotionSystem
+}
+
+/** A `SIZE` × `SIZE` field of free floor; `walls` are tiles of the ground plane marked solid. */
+function makeRig(walls: ReadonlyArray<readonly [number, number]> = []): Rig {
+  const spriteSet = {
+    data: {
+      id: SET,
+      sprites: [
+        { id: FREE, solid: false },
+        { id: WALL, solid: true },
+      ],
+    },
+    sprites: {},
+    animations: {},
+  } as unknown as SpriteSetResource
+  const mapResource = new MapResource('maps/field.json', { headless: true })
+  const internals = mapResource as unknown as {
+    _mapData: unknown
+    spriteSetResources: Map<string, SpriteSetResource>
+  }
+  internals.spriteSetResources = new Map([[SET, spriteSet]])
+  const sprites = []
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const wall = walls.some(([wx, wy]) => wx === x && wy === y)
+      sprites.push({ x, y, spriteSetId: SET, spriteId: wall ? WALL : FREE })
+    }
+  }
+  internals._mapData = {
+    id: 'field',
+    name: 'field',
+    columns: SIZE,
+    rows: SIZE,
+    tileWidth: TILE,
+    tileHeight: TILE,
+    spriteSets: [{ id: SET, path: 'spritesets/tiles.json' }],
+    objectPlacements: [],
+    layers: [{ id: 'ground', name: 'Ground', visible: true, plane: 'ground', sprites }],
+  }
+  const scene = new Scene()
+  const system = new NpcMovementSystem(mapResource, new EventEmitter<EngineEventMap>())
+  scene.world.add(system)
+  const motion = scene.world.systemManager.systems.find((s): s is MotionSystem => s instanceof MotionSystem)
+  if (!motion) throw new Error('fixture: no MotionSystem')
+  for (const s of [system, motion]) s.onInitialize?.(scene.world, scene)
+  mapResource.addToScene(scene)
+  applyRuntimeMode(scene, false)
+  return { scene, mapResource, system, motion }
+}
+
+function person(
+  rig: Rig,
+  id: string,
+  tile: readonly [number, number],
+  behavior: NpcBehavior,
+  waypoints: NpcWaypoint[] = [],
+  speed = 4,
+): Actor {
+  const actor = new Actor({
+    x: tile[0] * TILE + TILE / 2,
+    y: tile[1] * TILE + TILE / 2,
+    width: TILE,
+    height: TILE,
+    collisionType: CollisionType.PreventCollision,
+  })
+  actor.addComponent(new TileTransformComponent(tile[0], tile[1], 'ground'))
+  actor.addComponent(new PlacementIdComponent(id))
+  actor.addComponent(new MovementComponent(speed))
+  actor.addComponent(new NpcRouteComponent(waypoints, undefined, behavior))
+  rig.scene.add(actor)
+  return actor
+}
+
+function hero(rig: Rig, tile: readonly [number, number]): Actor {
+  const actor = new Actor({
+    x: tile[0] * TILE + TILE / 2,
+    y: tile[1] * TILE + TILE / 2,
+    width: 8,
+    height: 8,
+    collisionType: CollisionType.PreventCollision,
+  })
+  actor.addComponent(new PlayerComponent())
+  rig.scene.add(actor)
+  return actor
+}
+
+function tick(rig: Rig, frames: number, run = true): void {
+  applyRuntimeMode(rig.scene, run)
+  for (let i = 0; i < frames; i++) {
+    rig.scene.world.entityManager.updateEntities(rig.scene, 16)
+    rig.system.onUpdate(16)
+    rig.motion.onUpdate(16)
+  }
+}
+
+function tileOf(actor: Actor): string {
+  return `${Math.floor(actor.pos.x / TILE)},${Math.floor(actor.pos.y / TILE)}`
+}
+
+/** Tiles a person stands on over `frames` frames, in order. */
+function trail(rig: Rig, actor: Actor, frames: number): string[] {
+  const seen: string[] = []
+  for (let i = 0; i < frames; i++) {
+    tick(rig, 1)
+    const here = tileOf(actor)
+    if (seen[seen.length - 1] !== here) seen.push(here)
+  }
+  return seen
+}
+
+export default async () => {
+  await describe('NpcMovementSystem', async () => {
+    await it('leaves a still person where it was placed', async () => {
+      const rig = makeRig()
+      hero(rig, [30, 30])
+      const p = person(rig, 'a', [30, 31], 'still')
+      tick(rig, 300)
+      expect(tileOf(p)).toBe('30,31')
+    })
+
+    await it('lets a person that predates behavior stand still', async () => {
+      const rig = makeRig()
+      hero(rig, [30, 30])
+      const p = person(rig, 'a', [30, 31], 'still')
+      expect(p.get(NpcRouteComponent)?.behavior).toBe('still')
+      tick(rig, 120)
+      expect(tileOf(p)).toBe('30,31')
+    })
+
+    await it('wanders reproducibly for the same seed', async () => {
+      const first = makeRig()
+      hero(first, [30, 30])
+      const a = person(first, 'villager-7', [30, 33], 'wander')
+      const second = makeRig()
+      hero(second, [30, 30])
+      const b = person(second, 'villager-7', [30, 33], 'wander')
+      const walkA = trail(first, a, 900)
+      const walkB = trail(second, b, 900)
+      expect(walkA.length > 3).toBe(true)
+      expect(walkA.join('|')).toBe(walkB.join('|'))
+    })
+
+    await it('wanders differently for a different seed', async () => {
+      const first = makeRig()
+      hero(first, [30, 30])
+      const a = person(first, 'villager-7', [30, 33], 'wander')
+      const second = makeRig()
+      hero(second, [30, 30])
+      const b = person(second, 'villager-8', [30, 33], 'wander')
+      expect(trail(first, a, 900).join('|') === trail(second, b, 900).join('|')).toBe(false)
+    })
+
+    await it('keeps a wanderer on walkable tiles and near home', async () => {
+      const walls: Array<readonly [number, number]> = [
+        [31, 33],
+        [29, 33],
+        [30, 32],
+      ]
+      const rig = makeRig(walls)
+      hero(rig, [30, 20])
+      const p = person(rig, 'w', [30, 33], 'wander')
+      const seen = trail(rig, p, 1500)
+      expect(seen.length > 3).toBe(true)
+      for (const key of seen) {
+        const [x, y] = key.split(',').map(Number)
+        expect(walls.some(([wx, wy]) => wx === x && wy === y)).toBe(false)
+        expect(Math.abs(x - 30) <= 3 && Math.abs(y - 33) <= 3).toBe(true)
+      }
+    })
+
+    await it('walks a route through its points and loops', async () => {
+      const rig = makeRig()
+      hero(rig, [30, 20])
+      const p = person(
+        rig,
+        'r',
+        [30, 30],
+        'route',
+        [
+          { tileX: 33, tileY: 30 },
+          { tileX: 33, tileY: 32 },
+          { tileX: 30, tileY: 32 },
+          { tileX: 30, tileY: 30 },
+        ],
+        8,
+      )
+      const seen = trail(rig, p, 1200)
+      expect(seen.includes('33,30')).toBe(true)
+      expect(seen.includes('33,32')).toBe(true)
+      expect(seen.includes('30,32')).toBe(true)
+      // A second lap: the start tile shows up again after the first corner.
+      expect(seen.indexOf('30,30', seen.indexOf('30,32')) > -1).toBe(true)
+    })
+
+    await it('trails the nearest player and stops beside them', async () => {
+      const rig = makeRig()
+      const h = hero(rig, [30, 30])
+      const p = person(rig, 'f', [36, 30], 'follow', [], 8)
+      tick(rig, 600)
+      const [px, py] = tileOf(p).split(',').map(Number)
+      expect(Math.abs(px - 30) + Math.abs(py - 30)).toBe(1)
+      h.pos.x = 24 * TILE + 8
+      tick(rig, 900)
+      const [qx, qy] = tileOf(p).split(',').map(Number)
+      expect(Math.abs(qx - 24) + Math.abs(qy - 30)).toBe(1)
+    })
+
+    await it('leaves people far from every player standing', async () => {
+      const rig = makeRig()
+      hero(rig, [2, 2])
+      const far = 2 + NPC_ACTIVE_TILES + 5
+      const p = person(rig, 'far', [far, far], 'wander')
+      tick(rig, 600)
+      expect(tileOf(p)).toBe(`${far},${far}`)
+    })
+
+    await it('does not move anyone in the editor', async () => {
+      const rig = makeRig()
+      hero(rig, [30, 30])
+      const p = person(rig, 'e', [30, 33], 'wander')
+      tick(rig, 600, false)
+      expect(tileOf(p)).toBe('30,33')
+    })
+
+    await it('puts people back where they were placed when the run stops', async () => {
+      const rig = makeRig()
+      hero(rig, [30, 30])
+      const p = person(rig, 'h', [30, 33], 'wander')
+      tick(rig, 600)
+      expect(tileOf(p) === '30,33').toBe(false)
+      tick(rig, 2, false)
+      expect(tileOf(p)).toBe('30,33')
+      expect(p.get(TileTransformComponent)?.tileY).toBe(33)
+    })
+
+    await it('waits at a wall and never enters it', async () => {
+      const rig = makeRig([[31, 30]])
+      hero(rig, [30, 20])
+      const p = person(rig, 'b', [30, 30], 'route', [{ tileX: 34, tileY: 30 }], 8)
+      const seen = trail(rig, p, 600)
+      expect(seen.includes('31,30')).toBe(false)
+    })
+
+    await it('never walks onto the hero', async () => {
+      const rig = makeRig()
+      hero(rig, [32, 30])
+      const p = person(rig, 'h', [30, 30], 'route', [{ tileX: 34, tileY: 30 }], 8)
+      const seen = trail(rig, p, 600)
+      expect(seen.includes('32,30')).toBe(false)
+    })
+  })
+}

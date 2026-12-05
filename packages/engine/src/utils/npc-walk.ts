@@ -1,0 +1,41 @@
+/**
+ * Pure helpers for `NpcMovementSystem`: a four-way direction table and the
+ * seeded hash that makes a wandering person reproducible.
+ *
+ * Directions are indices into {@link DIR_DX} / {@link DIR_DY}: 0 up, 1 right,
+ * 2 down, 3 left. Plain numbers rather than vectors so a decision allocates
+ * nothing.
+ */
+
+export const DIR_DX = [0, 1, 0, -1] as const
+export const DIR_DY = [-1, 0, 1, 0] as const
+
+/** FNV-1a over the string's UTF-16 units — a stable seed from a placement id. */
+export function hashString(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** The `step`-th value of the stream a seed names; a pure function of both. */
+export function mixStep(seed: number, step: number): number {
+  let h = (seed ^ Math.imul(step + 1, 0x9e3779b1)) >>> 0
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+/**
+ * The direction that closes the gap `(dx, dy)` along one axis: the longer
+ * axis first, the shorter one when `second` is set. `-1` when that axis has
+ * nothing left to close.
+ */
+export function directionToward(dx: number, dy: number, second: boolean): number {
+  const horizontalFirst = Math.abs(dx) >= Math.abs(dy)
+  const horizontal = second ? !horizontalFirst : horizontalFirst
+  if (horizontal) return dx === 0 ? -1 : dx > 0 ? 1 : 3
+  return dy === 0 ? -1 : dy > 0 ? 2 : 0
+}

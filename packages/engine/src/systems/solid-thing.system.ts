@@ -1,5 +1,6 @@
 import {
   type Entity,
+  type EventEmitter,
   type Query,
   type Scene,
   System,
@@ -8,6 +9,8 @@ import {
   type Tile,
   type World,
 } from 'excalibur'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -51,7 +54,12 @@ export class SolidThingSystem extends System {
   }
   private readonly onRemoved = (removed: Entity): void => this.release(removed)
 
-  constructor(private readonly mapResource: MapResource) {
+  private readonly subscriptions = new SubscriptionScope()
+
+  constructor(
+    private readonly mapResource: MapResource,
+    private readonly events?: EventEmitter<EngineEventMap>,
+  ) {
     super()
   }
 
@@ -61,9 +69,22 @@ export class SolidThingSystem extends System {
     this.query = world.queryManager.createQuery([CollisionComponent, TileTransformComponent])
     this.query.entityAdded$.subscribe(this.onAdded)
     this.query.entityRemoved$.subscribe(this.onRemoved)
+    // A walking person takes its solid tile along: the mover announces each
+    // tile it claims, so nothing here looks at a person per frame.
+    if (this.events) {
+      this.subscriptions.add(
+        this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
+          const moved = this.scene?.world.entityManager.getById(entityId)
+          if (!moved || !this.held.has(moved)) return
+          this.release(moved)
+          this.hold(moved)
+        }),
+      )
+    }
   }
 
   public dispose(): void {
+    this.subscriptions.closeAll()
     this.query?.entityAdded$.unsubscribe(this.onAdded)
     this.query?.entityRemoved$.unsubscribe(this.onRemoved)
     this.releaseAll()

@@ -37,8 +37,8 @@ and collision change shape at scale, so `scripts/bench/make-large-map.mjs` write
 temp directory and prints its path. It is deterministic per `--seed`, never writes under `games/`,
 copies the Kokiri sprite sets so it is relocatable, and validates the result with the engine's own
 `GameProjectFormat`/`MapFormat`/`SpriteSetFormat` (`scripts/bench/validate-project.mjs`, bundled
-on the fly). The 50 people carry an `npc-route` but **stand still**: only `HostileAiSystem` walks
-routes today (the 20 hostiles patrol), the general NPC walker is unbuilt (`TODO.md`).
+on the fly). The 50 people carry an `npc-route` with `behavior: 'wander'`; before `NpcMovementSystem` they stood still: only `HostileAiSystem` walked
+routes (the 20 hostiles patrol; the people wander via `NpcMovementSystem`).
 
 ```
 P=$(node scripts/bench/make-large-map.mjs --seed 1)
