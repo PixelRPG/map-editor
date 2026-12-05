@@ -15,7 +15,7 @@ import {
 import { gettext as _, ngettext } from 'gettext'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
-import { defaultComponentData } from './component-inspector.model.ts'
+import { defaultComponentData, renderedFieldsOf } from './component-inspector.model.ts'
 import { ComponentInspector, type ComponentRefOptions } from './component-inspector.ts'
 import {
   type AddableComponentGroup,
@@ -117,6 +117,12 @@ export class EntityComponentsEditor extends Adw.Bin {
    */
   private _nonRemovableTypes: readonly string[] = []
   /**
+   * `type.key` of fields the host edits through a control of its own (the
+   * Things detail's "What it does" choice). They get no row here; a
+   * component left with no row at all renders no group.
+   */
+  private _hiddenFields: readonly string[] = []
+  /**
    * Which component types this project may edit. The host injects the
    * project's EFFECTIVE registry (`effectiveComponentRegistry`), so a
    * component whose game system is switched off never appears in the Add
@@ -203,6 +209,17 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rebuild()
   }
 
+  /** Fields a host edits elsewhere, as `type.key`; see `_hiddenFields`. */
+  setHiddenFields(fields: readonly string[]): void {
+    this._hiddenFields = [...fields]
+    this._rebuild()
+  }
+
+  private _hiddenKeysOf(type: string): string[] {
+    const prefix = `${type}.`
+    return this._hiddenFields.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length))
+  }
+
   /** Component types whose group hides its remove button; see `_nonRemovableTypes`. */
   setNonRemovableTypes(types: readonly string[]): void {
     this._nonRemovableTypes = [...types]
@@ -277,6 +294,8 @@ export class EntityComponentsEditor extends Adw.Bin {
       return facts ? this._buildDormantGroup(facts) : null
     }
     if (!this._fullView && !isSimpleViewComponent(spec)) return null
+    const hidden = this._hiddenKeysOf(comp.type)
+    if (hidden.length > 0 && renderedFieldsOf(spec, this._fullView, hidden).length === 0) return null
     return this._buildEditor(spec, comp, index)
   }
 
@@ -302,6 +321,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _buildInspector(spec: ComponentSpec): ComponentInspector {
     const inspector = new ComponentInspector()
     inspector.fullView = this._fullView
+    inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setSpec(spec)
     return inspector
   }

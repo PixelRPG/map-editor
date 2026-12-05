@@ -13,12 +13,12 @@ import {
   isLocalizedText,
   type LocalizedText,
   type ProjectLanguages,
-  simpleViewFields,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
   defaultComponentData,
   overlayRenderedFields,
+  renderedFieldsOf,
   rowKindFor,
   spinGeometryFor,
   spinValueFor,
@@ -133,6 +133,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   /** The language every text row of this inspector is writing in. */
   private readonly _textLanguage = new TextLanguageState()
   private _fullView = true
+  /** Field keys a host edits through a surface of its own; no row is built for them. */
+  private _hiddenFields: readonly string[] = []
   private _rows: FieldRow[] = []
   private _trackedRows: Gtk.Widget[] = []
   /**
@@ -300,8 +302,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
 
   /** The descriptors this tier renders (see the engine's disclosure rules). */
   private _renderedFields(spec: ComponentSpec): readonly FieldDescriptor[] {
-    if (this._fullView) return spec.fields
-    return simpleViewFields(spec).filter((field) => field.input !== 'json')
+    return renderedFieldsOf(spec, this._fullView, this._hiddenFields)
+  }
+
+  /** Field keys the host edits elsewhere; see `EntityComponentsEditor.setHiddenFields`. */
+  setHiddenFields(keys: readonly string[]): void {
+    this._hiddenFields = [...keys]
+    this._rebuild()
   }
 
   private _clearRows(): void {

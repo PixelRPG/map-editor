@@ -24,6 +24,7 @@ const SIMPLE_VIEW_TYPES = [
   'invulnerable',
   'item',
   'movement',
+  'npc-route',
   'spawn-point',
   'stats',
   'teleport',
@@ -31,7 +32,7 @@ const SIMPLE_VIEW_TYPES = [
   'visual',
   'weapon',
 ]
-const FULL_VIEW_ONLY_TYPES = ['custom-data', 'npc-route', 'script']
+const FULL_VIEW_ONLY_TYPES = ['custom-data', 'script']
 
 const registry = BUILT_IN_COMPONENT_SPECS
 

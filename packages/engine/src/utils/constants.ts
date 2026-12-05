@@ -45,6 +45,12 @@ export const EDITOR_CONSTANTS = {
   SELECTION_HIGHLIGHT_COLOR: '#ff8800',
   SELECTION_HIGHLIGHT_LINE_WIDTH: 2,
 
+  // `route-overlay`: the walking route of the selected person. Adwaita
+  // blue, so it reads apart from the orange selection ring on top of it.
+  ROUTE_OVERLAY_COLOR: '#3584e4',
+  ROUTE_OVERLAY_LINE_WIDTH: 3,
+  ROUTE_OVERLAY_DOT_RADIUS: 4,
+
   // `select-hover-border` palette — drawn at the hovered tile while
   // the `'select'` tool is active. Two colours so the user can tell
   // at a glance whether clicking would select an object placement or

@@ -118,6 +118,7 @@ import hoverOverlaysMapSuite from './systems/hover-overlays.map.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
+import routeOverlaySystemSuite from './systems/route-overlay.system.spec.js'
 import stateSystemSuite from './systems/state.system.spec.js'
 import audioSystemSuite from './systems/audio.system.spec.js'
 import statsSystemSuite from './systems/stats.system.spec.js'
@@ -273,4 +274,5 @@ run({
   subscriptionRegistrySuite,
   pixelScaleSuite,
   zoomSuite,
+  routeOverlaySystemSuite,
 })
