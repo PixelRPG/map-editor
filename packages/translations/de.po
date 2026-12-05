@@ -554,6 +554,9 @@ msgstr "Prüfung"
 msgid "Chest"
 msgstr "Truhe"
 
+msgid "Chest is open"
+msgstr "Truhe ist offen"
+
 msgid "Choose appearance image"
 msgstr "Bild für das Erscheinungsbild wählen"
 
@@ -760,6 +763,9 @@ msgstr "Erde"
 
 msgid "Door"
 msgstr "Tür"
+
+msgid "Door is open"
+msgstr "Tür ist offen"
 
 msgid "Doors"
 msgstr "Türen"

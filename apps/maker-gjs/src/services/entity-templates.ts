@@ -1,4 +1,4 @@
-import { effectiveGameSystems, type EntityTemplate, type GameProjectData } from '@pixelrpg/engine'
+import { effectiveGameSystems, type EntityTemplate, type FlagData, type GameProjectData } from '@pixelrpg/engine'
 
 /**
  * Editor templates — the friendly "what kind of thing is this" front
@@ -16,6 +16,22 @@ export type { EntityTemplate }
 
 /** Marks a msgid for extraction; the dialogs translate it when they render a template. */
 const N_ = (msgid: string): string => msgid
+
+/** One memory per placed chest / door: two of them from one template open separately. */
+const CHEST_OPEN_FLAG: FlagData = {
+  id: 'chest-open',
+  name: N_('Chest is open'),
+  kind: 'yes-no',
+  initial: false,
+  scope: 'thing',
+}
+const DOOR_OPEN_FLAG: FlagData = {
+  id: 'door-open',
+  name: N_('Door is open'),
+  kind: 'yes-no',
+  initial: false,
+  scope: 'thing',
+}
 
 /**
  * The v1 built-in template set. `character` is owned by the Cast view;
@@ -79,10 +95,25 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
         type: 'actions',
         actions: [
           { id: 'a-give', type: 'give-item', itemId: '', qty: 1 },
-          { id: 'a-flag', type: 'set-flag', flag: '', value: true },
+          { id: 'a-flag', type: 'set-flag', flag: CHEST_OPEN_FLAG.id, value: true },
         ],
       },
     ],
+    // Once opened it looks open and no longer gives the item again.
+    states: [
+      {
+        id: 'open',
+        when: { flag: CHEST_OPEN_FLAG.id },
+        components: [
+          { type: 'visual', spriteSetId: '', spriteId: 0 },
+          {
+            type: 'actions',
+            actions: [{ id: 'a-empty', type: 'show-text', text: { en: 'It is empty.', de: 'Sie ist leer.' } }],
+          },
+        ],
+      },
+    ],
+    flags: [CHEST_OPEN_FLAG],
   },
   {
     id: 'sign',
@@ -107,9 +138,28 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
       { type: 'trigger', on: 'action-button' },
       {
         type: 'actions',
-        actions: [{ id: 'a-tp', type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 }],
+        actions: [
+          { id: 'a-open', type: 'set-flag', flag: DOOR_OPEN_FLAG.id, value: true },
+          { id: 'a-tp', type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
+        ],
       },
     ],
+    // Once opened it looks open and stops blocking; the way through stays.
+    states: [
+      {
+        id: 'open',
+        when: { flag: DOOR_OPEN_FLAG.id },
+        components: [
+          { type: 'visual', spriteSetId: '', spriteId: 0 },
+          { type: 'collision', blocking: false },
+          {
+            type: 'actions',
+            actions: [{ id: 'a-tp', type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 }],
+          },
+        ],
+      },
+    ],
+    flags: [DOOR_OPEN_FLAG],
   },
   {
     id: 'trigger',
