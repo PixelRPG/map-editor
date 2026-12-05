@@ -12,6 +12,7 @@ import {
   type World,
 } from 'excalibur'
 import {
+  emptyPlayerRecord,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
   PlayerActorComponent,
@@ -445,13 +446,17 @@ export class PlayerSystem extends System {
     if (!scene) return
     const save = SessionState.get(scene, GameSaveStateComponent)
     if (!save) return
-    const record = save.playerRecord(this.localPlayerId)
-    record.mapId = this.mapResource.mapData?.id ?? null
-    record.tileX = tileX
-    record.tileY = tileY
-    record.facing = facing
+    const mapId = this.mapResource.mapData?.id ?? null
+    const changed = save.commit((record) => {
+      record.players[this.localPlayerId] ??= emptyPlayerRecord()
+      const mine = record.players[this.localPlayerId]
+      mine.mapId = mapId
+      mine.tileX = tileX
+      mine.tileY = tileY
+      mine.facing = facing
+    })
     // Workspace rule: Excalibur observes no fields, so a write to a
     // session-singleton component is followed by an explicit notify.
-    SessionState.notifyMutation(scene, save)
+    if (changed) SessionState.notifyMutation(scene, save)
   }
 }

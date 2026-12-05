@@ -30,7 +30,7 @@ function rig(states: EntityState[], baseActions: ActionData[] = [LOCKED], runtim
 
   const door = new Entity()
   door.addComponent(new EventActionsComponent(baseActions.slice()))
-  door.addComponent(new EntityStatesComponent(states, baseActions))
+  door.addComponent(new EntityStatesComponent(states, [{ type: 'actions', actions: baseActions }]))
   scene.world.add(door)
 
   const flags = new FlagSystem(events)
@@ -82,7 +82,7 @@ function chestRig() {
     const chest = new Entity()
     chest.addComponent(new PlacementIdComponent(id))
     chest.addComponent(new EventActionsComponent(base.slice()))
-    chest.addComponent(new EntityStatesComponent(states, base))
+    chest.addComponent(new EntityStatesComponent(states, [{ type: 'actions', actions: base }]))
     scene.world.add(chest)
     chests.set(id, chest)
   }
@@ -220,8 +220,8 @@ export default async () => {
     })
 
     await it('keeps the base actions when a state overlays other component types only', async () => {
-      // Actions-only runtime: the door's look does not change, and the
-      // behaviour it had must not silently be cleared either.
+      // A state that overlays a type with no actions must not clear the
+      // behaviour the door had.
       const { events, interact, tick, seen } = rig([
         { id: 'open', when: { flag: 'has-key' }, components: [{ type: 'visual', spriteSetId: 's', spriteId: 4 }] },
       ])
@@ -254,7 +254,7 @@ export default async () => {
       const { events, door, tick } = rig([openState])
       tick()
       expect(door.get(EntityStatesComponent)?.activeStateId).toBe(null)
-      expect(door.get(EntityStatesComponent)?.resolvedOnce).toBe(true)
+      expect(door.get(EntityStatesComponent)?.seenRevision).toBeGreaterThan(-1)
       events.emit(EngineEvent.FLAG_SET, { flag: 'has-key', value: true })
       tick()
       expect(door.get(EntityStatesComponent)?.activeStateId).toBe('open')

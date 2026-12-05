@@ -34,12 +34,11 @@ export type FlagValue = boolean | number | string
  * `components` replace the base components of the same `type` (wholesale,
  * per type).
  *
- * **In this build only an `actions` overlay has a runtime**: `StateSystem`
- * swaps the entity's action list, so "the door teleports you once you have
- * the key" works, while a `visual` or `collision` overlay validates with a
- * warning and stays inert (a chest still looks closed after it gave you
- * its item). Rebuilding a live entity's sprite + collider mid-frame is its
- * own piece of engine work — see TODO.md.
+ * **Only `actions`, `visual` and `collision` overlays have a runtime**
+ * (`OVERLAYABLE_COMPONENT_TYPES`): `StateSystem` rebuilds those on the live
+ * entity, so a door can teleport, look open and stop blocking. Any other
+ * type validates with a warning and stays inert. See
+ * `docs/concepts/state-overlays.md`.
  */
 export interface EntityState {
   /** Stable id within the definition (`'open'`, `'night'`, …). */

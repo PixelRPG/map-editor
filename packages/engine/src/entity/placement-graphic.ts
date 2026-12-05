@@ -1,4 +1,4 @@
-import { Color, GraphicsGroup, type GraphicsGrouping, Polygon, Rectangle, vec } from 'excalibur'
+import { type Actor, Color, GraphicsGroup, type GraphicsGrouping, Polygon, Rectangle, vec } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -141,4 +141,25 @@ export function buildPlacementGraphic(
   }
 
   return new GraphicsGroup({ members })
+}
+
+/**
+ * (Re)apply a placement actor's tile-like graphic for the given mode.
+ * Shared by `buildPlacementEntity` (spawn), the editor↔runtime
+ * toggle (`MapScene.refreshPlacementGraphicsForMode`) and the state-overlay rebuild, so switching into
+ * playtest re-renders every placement without its editor chrome (frame +
+ * logic markers) and switching back restores it.
+ */
+export function applyPlacementGraphic(
+  actor: Actor,
+  def: EntityDefinition,
+  mapResource: MapResource,
+  registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
+  options: PlacementGraphicOptions = {},
+): void {
+  const mapData = mapResource.mapData
+  const tileWidth = mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+  const tileHeight = mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+  actor.graphics.use(buildPlacementGraphic(def, mapResource, tileWidth, tileHeight, registry, options))
+  actor.graphics.anchor = vec(0.5, 0.5)
 }

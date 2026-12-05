@@ -10,7 +10,8 @@ import { Component } from 'excalibur'
  */
 export class DepthSortComponent extends Component {
   constructor(
-    public readonly footOffset: number,
+    // Writable for one caller: a state overlay that swaps the picture.
+    public footOffset: number,
     public lastY: number,
     public readonly elevation = 0,
   ) {

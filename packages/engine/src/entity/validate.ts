@@ -3,6 +3,7 @@ import { isCondition } from '../types/data/Condition.ts'
 import { isLocalizedText } from '../types/data/LocalizedText.ts'
 import type { ComponentSpec, ComponentSpecRegistry, FieldDescriptor } from './component-spec.ts'
 import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
+import { OVERLAYABLE_COMPONENT_TYPES } from './state-overlay.ts'
 
 const FACINGS = new Set(['up', 'down', 'left', 'right'])
 
@@ -212,15 +213,15 @@ function validateStateCondition(def: EntityDefinition, state: EntityState, resul
 }
 
 /**
- * Only an `actions` overlay has a runtime today. Everything else is
- * saved, round-trips and stays inert — say so rather than let the author
- * believe the door will look open.
+ * Only the types in `OVERLAYABLE_COMPONENT_TYPES` have a runtime
+ * overlay. Everything else is saved, round-trips and stays inert — say so
+ * rather than let the author believe it will change.
  */
 function validateStateOverlay(def: EntityDefinition, state: EntityState, result: EntityValidationResult): void {
-  const inert = state.components.filter((c) => c.type !== 'actions').map((c) => c.type)
+  const inert = state.components.filter((c) => !OVERLAYABLE_COMPONENT_TYPES.has(c.type)).map((c) => c.type)
   if (inert.length === 0) return
   result.warnings.push(
-    `Entity "${def.id}" state "${state.id}" changes ${inert.join(', ')} — only Behaviour can change with a flag ` +
+    `Entity "${def.id}" state "${state.id}" changes ${inert.join(', ')} — only ${[...OVERLAYABLE_COMPONENT_TYPES].join(', ')} can change with a flag ` +
       'yet, so the rest is saved but has no effect',
   )
 }

@@ -219,8 +219,8 @@ export default async () => {
       expect(validateEntityDefinitionDetailed(def, { registry }).warnings).toStrictEqual([])
     })
 
-    await it('warns that only an actions overlay has a runtime', async () => {
-      // Named honestly rather than hidden: the chest still looks closed.
+    await it('warns about an overlay type the runtime cannot apply', async () => {
+      // Named honestly rather than hidden: the chest keeps moving as before.
       const def: EntityDefinition = {
         id: 'chest',
         name: 'Chest',
@@ -236,7 +236,7 @@ export default async () => {
       const result = validateEntityDefinitionDetailed(def, { registry })
       expect(result.errors).toStrictEqual([])
       expect(result.warnings.length).toBe(1)
-      expect(result.warnings[0].includes('only Behaviour can change with a flag yet')).toBe(true)
+      expect(result.warnings[0].includes('only actions, visual, collision can change with a flag yet')).toBe(true)
     })
   })
 }

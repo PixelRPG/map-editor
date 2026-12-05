@@ -15,6 +15,9 @@ export const SAVE_RECORD_VERSION = 1
  */
 export const LOCAL_PLAYER_ID = 'local'
 
+/** Source of {@link GameSaveStateComponent.revision}; shared so no two stores ever agree. */
+let revisionClock = 0
+
 /** Game-scoped flag values, by flag id: one memory for everyone. */
 export type FlagValues = Record<string, FlagValue>
 
@@ -60,6 +63,9 @@ export interface GameSaveRecord {
   world: WorldRecord
   players: Record<string, PlayerRecord>
 }
+
+/** What a scene with no save record resolves against: every flag at its `initial`. */
+export const EMPTY_WORLD: Readonly<WorldRecord> = { flags: {}, things: {}, removedThings: [] }
 
 /** A player record before that player has ever spawned. */
 export function emptyPlayerRecord(): PlayerRecord {
@@ -232,6 +238,35 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
 export class GameSaveStateComponent extends Component {
   public readonly record: GameSaveRecord
 
+  /** See {@link revision}; only {@link commit} (and construction) writes it. */
+  private _revision = ++revisionClock
+
+  /**
+   * Which version of the record a reader last looked at. It changes on
+   * every accepted write and is drawn from a clock shared by every store,
+   * so a REPLACED store (a restart) never repeats a value an entity has
+   * already seen. Runtime only — never part of {@link GameSaveRecord}.
+   */
+  public get revision(): number {
+    return this._revision
+  }
+
+  /**
+   * The one way to change the record. Applies `change`, compares the
+   * record before and after, and moves {@link revision} only when
+   * something actually differs — so a writer cannot forget to raise it,
+   * and a write of an equal value costs its readers nothing.
+   *
+   * @returns whether the record changed.
+   */
+  public commit(change: (record: GameSaveRecord) => void): boolean {
+    const before = JSON.stringify(this.record)
+    change(this.record)
+    if (JSON.stringify(this.record) === before) return false
+    this._revision = ++revisionClock
+    return true
+  }
+
   /**
    * Built from a record (normally {@link initialSaveRecord}), or empty.
    * Anything a previous build may have written goes through
@@ -266,8 +301,10 @@ export class GameSaveStateComponent extends Component {
   public playerRecord(playerId: string): PlayerRecord {
     const existing = this.record.players[playerId]
     if (existing) return existing
-    const fresh = emptyPlayerRecord()
-    this.record.players[playerId] = fresh
-    return fresh
+    // Creating the record is a write like any other: it goes through `commit`.
+    this.commit((record) => {
+      record.players[playerId] = emptyPlayerRecord()
+    })
+    return this.record.players[playerId]
   }
 }

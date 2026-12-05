@@ -25,13 +25,16 @@ export function applyActorDepth(
   // marker, so `DepthSortSystem` never revisits it.
   const depth = actor.get(SpriteRefComponent)?.depth ?? 'sorted'
   if (!isDepthSorted(plane) || depth !== 'sorted') {
-    actor.removeComponent(DepthSortComponent)
+    // Forced: a state that switches a thing to `in-front` must see the marker gone now.
+    if (actor.has(DepthSortComponent)) actor.removeComponent(DepthSortComponent, true)
     actor.z = depthZ({ plane, footY: 0, mapHeightPx: mapHeight, elevation, depth })
     return
   }
-  const sort =
-    actor.get(DepthSortComponent) ?? new DepthSortComponent(footOffset ?? actor.height / 2, actor.pos.y, elevation)
-  if (!actor.has(DepthSortComponent)) actor.addComponent(sort)
+  const existing = actor.get(DepthSortComponent)
+  // A swapped picture can change where the foot is.
+  if (existing && footOffset !== undefined) existing.footOffset = footOffset
+  const sort = existing ?? new DepthSortComponent(footOffset ?? actor.height / 2, actor.pos.y, elevation)
+  if (!existing) actor.addComponent(sort)
   sort.lastY = actor.pos.y
   actor.z = depthZ({ plane, footY: actor.pos.y + sort.footOffset, mapHeightPx: mapHeight, elevation })
 }

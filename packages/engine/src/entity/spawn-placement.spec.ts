@@ -153,7 +153,7 @@ export default async () => {
       const states = entity.get(EntityStatesComponent)
       expect(states).toBeDefined()
       expect(states?.states.length).toBe(1)
-      expect(states?.baseActions.length).toBe(1)
+      expect(states?.baseComponents.some((c) => c.type === 'actions')).toBe(true)
       expect(states?.activeStateId).toBe(null)
       expect(entity.get(EventActionsComponent)?.actions.length).toBe(1)
     })
