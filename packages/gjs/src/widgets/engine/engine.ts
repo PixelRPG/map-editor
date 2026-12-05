@@ -485,6 +485,15 @@ export class Engine extends Adw.Bin {
     this._excalibur?.setLocalPlayerId(playerId)
   }
 
+  /** Kept here for the same reason as {@link _playLocale}: the engine is created lazily. */
+  private _soundAssetRoot: string | undefined
+
+  /** Forward to `Engine.setSoundAssetRoot` — where `builtin:` sounds are found. */
+  public setSoundAssetRoot(root: string | undefined): void {
+    this._soundAssetRoot = root
+    this._excalibur?.setSoundAssetRoot(root)
+  }
+
   /** Forward to `Engine.setFlag` — the Game memory panel's write. */
   public setFlag(flag: string, value: boolean | number | string, thing?: string): boolean {
     return this._excalibur?.setFlag(flag, value, thing) ?? false
@@ -1066,6 +1075,7 @@ export class Engine extends Adw.Bin {
         this._excalibur = engine
         engine.setPlayLocale(this._playLocale)
         engine.setLocalPlayerId(this._localPlayerId)
+        engine.setSoundAssetRoot(this._soundAssetRoot)
         engine.setViewportInset(this._viewportInset)
         this._pushUiInset()
         await engine.initialize()

@@ -221,6 +221,7 @@ export class Engine {
       isRuntimeMode: () => this.isRuntimeMode(),
       playLocale: () => this._playLocale,
       localPlayerId: () => this._localPlayerId,
+      soundAssetRoot: () => this._soundAssetRoot,
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
@@ -814,6 +815,7 @@ export class Engine {
    * state, defaulting to {@link LOCAL_PLAYER_ID}.
    */
   private _localPlayerId: string = LOCAL_PLAYER_ID
+  private _soundAssetRoot: string | undefined
 
   /**
    * Name the local player — the key their half of the save record is
@@ -831,6 +833,15 @@ export class Engine {
    */
   setLocalPlayerId(playerId: string | undefined): void {
     this._localPlayerId = playerId && playerId.length > 0 ? playerId : LOCAL_PLAYER_ID
+  }
+
+  /**
+   * Where the engine package's `assets/` directory lives on this host, so
+   * `builtin:<id>` sounds can be found. Set before a project loads; a host
+   * that never sets it hears project sounds only.
+   */
+  setSoundAssetRoot(root: string | undefined): void {
+    this._soundAssetRoot = root
   }
 
   /** The key the local player's record is filed under. */

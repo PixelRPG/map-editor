@@ -1,6 +1,7 @@
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { GameSystemSpec } from './game-system-spec.ts'
+import { audioGameSystem } from './specs/audio.ts'
 import { combatActionGameSystem } from './specs/combat-action.ts'
 import { coreGameSystem } from './specs/core.ts'
 import { inventoryGameSystem } from './specs/inventory.ts'
@@ -19,13 +20,15 @@ import { statsGameSystem } from './specs/stats.ts'
  * ECS systems in, so it is load-bearing rather than cosmetic: `core`
  * spawns the hero and writes its velocity, `stats` seeds the live hit
  * points, and `combat-action` reads both — and its own pushback has to
- * land after every earlier writer has set its velocity for the tick.
+ * land after every earlier writer has set its velocity for the tick. `audio`
+ * is last: it only listens, to events the systems before it emit.
  */
 export const BUILT_IN_GAME_SYSTEMS: Record<string, GameSystemSpec> = {
   [coreGameSystem.id]: coreGameSystem,
   [statsGameSystem.id]: statsGameSystem,
   [inventoryGameSystem.id]: inventoryGameSystem,
   [combatActionGameSystem.id]: combatActionGameSystem,
+  [audioGameSystem.id]: audioGameSystem,
 }
 
 /** A project's per-system record: whether it's on, plus its settings. */

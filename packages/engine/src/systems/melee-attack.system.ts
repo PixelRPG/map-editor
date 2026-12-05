@@ -86,6 +86,8 @@ export class MeleeAttackSystem extends System {
     const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const box = swingBox(player.pos.x, player.pos.y, facing, weapon.reachTiles, tileWidth, tileHeight)
 
+    this.events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: player.id, sound: weapon.sound })
+
     const amount = weapon.damage + (player.get(StatsComponent)?.attack ?? 0)
 
     for (const target of this.hurtboxQuery?.entities ?? []) {

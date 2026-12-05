@@ -1,0 +1,25 @@
+import { AudioSystem } from '../../systems/audio.system.ts'
+import type { GameSystemSpec } from '../game-system-spec.ts'
+
+/**
+ * `audio` — sound effects: the sounds an action, a pickup and a swing ask for.
+ *
+ * **Owns no component.** The fields that name a sound belong to other
+ * systems and are read here: `core`'s `play-sfx` action, `inventory`'s
+ * `item.pickupSound` and `combat-action`'s `weapon.sound`. Those ids resolve
+ * against the project's sound bank (`GameProjectData.sounds`).
+ *
+ * Switchable and dormant when off: a `play-sfx` action stays in the data and
+ * nothing is heard. It requires nothing — with `combat-action` off there is
+ * simply no swing to hear. Runtime only; the editor is silent.
+ */
+export const audioGameSystem: GameSystemSpec = {
+  id: 'audio',
+  editor: {
+    label: 'Sound',
+    kidLabel: 'Noises when things happen',
+    icon: 'audio-volume-high-symbolic',
+  },
+  components: [],
+  runtime: (ctx) => [new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio)],
+}

@@ -8,7 +8,7 @@ A **game system** is the thing a user switches on: "my game has fighting", "my g
 |---|---|---|
 | What it is | a per-tick unit of logic | a bundle a user turns on |
 | Who decides it exists | the engine | the project |
-| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action` |
+| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action`, `audio` |
 | Lives in | `packages/engine/src/systems/` | `packages/engine/src/game-systems/` |
 
 One game system owns components, editor templates and *several* ECS systems.
@@ -192,6 +192,7 @@ would lose their health bar with no explanation.
 | Flag store, `EntityState.when` runtime, actions-only overlays | **landed** |
 | `__project/systems.set` + the Game-rules page | **landed** |
 | `stats` — the spec (`maxHp`, `hp`, `attack`, `defense` basic; `level`, `exp`, `expToNext` Full view), live values as a runtime component, `DAMAGE_DEALT` / `ENTITY_DEFEATED` / `EXPERIENCE_GAINED` / `LEVEL_UP` and `StatsSystem` | **landed**, in the same commit as its reader |
+| `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `sfx` channels) decodes at project load; silent in the editor | **landed** (sfx; music next) |
 | `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, heart HUD, `GameSystemSpec.templates` | **landed** — the first switchable system |
 | `inventory` bag — `InventoryComponent`, `item-def` library entities, `INVENTORY_CHANGED` | planned, with the first system that reads a bag |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |

@@ -17,6 +17,7 @@ import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import type { AudioPlayer } from '../services/audio-service.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
   CameraControlSystem,
@@ -32,6 +33,7 @@ import type {
   EntityDefinition,
   FlagData,
   ProjectLanguages,
+  SoundEntry,
 } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -76,6 +78,10 @@ export interface MapSceneOptions {
    * decides what is switched on.
    */
   gameSystems?: readonly GameSystemSpec[]
+  /** The project's sound bank, for the `audio` system. */
+  sounds?: readonly SoundEntry[]
+  /** Plays bank entries; the host's `AudioService`, absent = no sound. */
+  audio?: AudioPlayer
   /** Per-system settings (`GameProjectData.gameSystems[id].config`). */
   gameSystemConfig?: Readonly<Record<string, Record<string, unknown>>>
   /**
@@ -147,6 +153,8 @@ export class MapScene extends Scene {
         mapResource,
         entityLibrary: this.entityLibrary,
         config: options.gameSystemConfig?.[spec.id] ?? {},
+        sounds: options.sounds,
+        audio: options.audio,
         componentRegistry: this.componentRegistry,
         languages: options.languages,
         flags: this.flags,

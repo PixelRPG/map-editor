@@ -246,6 +246,10 @@ For responsive feel, non-host peers run a **local prediction**: when they emit `
 
 Editor ops don't need prediction in the same way — they're discrete user actions, not continuous physics. Local-apply-then-await-confirm is sufficient; latency is mostly invisible because the user already moved their mouse on to the next thing.
 
+## Sound is local
+
+Nothing audio crosses the wire. A `play-sfx` action, a pickup or a swing plays on the machine that runs the game; a peer watching a session hears its own run, from its own sound bank. There is no sound op and none is planned.
+
 ## Solo mode (no peers)
 
 When the user opens a project alone, no peers connect. The op-log machinery is still **engaged locally** — operations are issued, sequenced (by the local peer trivially), applied, and stacked into the undo log. They just don't broadcast anywhere.

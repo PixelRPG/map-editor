@@ -2,6 +2,11 @@
   "version": "1.0.0",
   "id": "blank-starter",
   "name": "Untitled Project",
+  "gameSystems": {
+    "audio": {
+      "enabled": true
+    }
+  },
   "startup": {
     "initialMapId": "blank-scene",
     "initialX": 0,

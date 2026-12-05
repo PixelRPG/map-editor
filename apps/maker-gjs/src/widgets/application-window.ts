@@ -57,7 +57,7 @@ import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
-import { itemToastText, soundToastText } from '../services/run-toast-texts.ts'
+import { itemToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -78,6 +78,7 @@ import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
 import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
+import { PREFIX } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -306,6 +307,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       // Who a test run saves as. Fixed for the window's lifetime, so
       // unlike the locale it never has to be re-applied later.
       engine.setLocalPlayerId(this._playerId)
+      // Where the engine package's `assets/sounds` live, for `builtin:` sounds.
+      engine.setSoundAssetRoot(`${PREFIX}/../../packages/engine`)
       return engine
     },
   )
@@ -647,7 +650,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         this._showRunToast(itemToastText(name, itemId, qty))
       },
       dialogueClosed: () => this._runToasts.flush(),
-      soundRequested: (sound) => this._showRunToast(soundToastText(sound)),
       flagSet: () => this._scheduleLiveRefresh(),
     })
     this._wireStoreEvents()
