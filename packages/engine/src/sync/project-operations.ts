@@ -33,6 +33,7 @@
 import { type CreditEntry, sanitizeCredits } from '../types/data/CreditEntry.ts'
 import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
 import { languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import type {
   EntityDefinition,
   GameProjectData,
@@ -58,6 +59,7 @@ export const PLAYER_SET_KIND = '__project/player.set'
 export const PROJECT_META_UPDATE_KIND = '__project/meta.update'
 export const GAME_SYSTEMS_SET_KIND = '__project/systems.set'
 export const CREDITS_SET_KIND = '__project/credits.set'
+export const SOUNDS_SET_KIND = '__project/sounds.set'
 export const FLAG_UPSERT_KIND = '__project/flag.upsert'
 export const FLAG_REMOVE_KIND = '__project/flag.remove'
 export const MAP_EDITOR_DATA_KIND = '__project/map.editor-data'
@@ -150,6 +152,19 @@ export interface GameSystemsSetOp {
 export interface CreditsSetOp {
   kind: typeof CREDITS_SET_KIND
   payload: { credits: CreditEntry[] }
+  peerId: string
+  seq: number
+}
+
+/**
+ * Peer → peers: the sound bank changed. Carries the WHOLE list, wholesale
+ * and idempotent like `credits.set`. The receiver sanitises it
+ * ({@link applySoundsSet}) so a peer cannot make the project unsaveable
+ * or point a sound's path outside the project directory.
+ */
+export interface SoundsSetOp {
+  kind: typeof SOUNDS_SET_KIND
+  payload: { sounds: SoundEntry[] }
   peerId: string
   seq: number
 }
@@ -400,6 +415,7 @@ export type ProjectOp =
   | ProjectMetaUpdateOp
   | GameSystemsSetOp
   | CreditsSetOp
+  | SoundsSetOp
   | MapEditorDataOp
   | MapSpriteSetsSetOp
   | MapCreateChunkOp
@@ -498,6 +514,27 @@ export function createCreditsSetOp(args: { peerId: string; seq: number; credits:
 export function applyCreditsSet(data: GameProjectData, credits: readonly unknown[]): CreditEntry[] {
   data.credits = sanitizeCredits(credits)
   return data.credits
+}
+
+/** Build a sounds-set envelope (the whole list). */
+export function createSoundsSetOp(args: { peerId: string; seq: number; sounds: SoundEntry[] }): SoundsSetOp {
+  return {
+    kind: SOUNDS_SET_KIND,
+    payload: { sounds: args.sounds },
+    peerId: args.peerId,
+    seq: args.seq,
+  }
+}
+
+/**
+ * Replace the project's whole `sounds` list IN PLACE. Idempotent.
+ * Invalid entries (unknown kind, escaping path, non-http(s) url,
+ * duplicate id) are dropped — see {@link sanitizeSounds}. Returns the
+ * stored list.
+ */
+export function applySoundsSet(data: GameProjectData, sounds: readonly unknown[]): SoundEntry[] {
+  data.sounds = sanitizeSounds(sounds)
+  return data.sounds
 }
 
 /** Build a flag-upsert envelope. */

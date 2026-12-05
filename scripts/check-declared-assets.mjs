@@ -230,6 +230,49 @@ for (const dir of listWorkspacePackageDirs(ROOT)) {
 }
 
 /**
+ * Sound-bank pass: every `sounds[]` entry of a game project names its audio
+ * file (`path`) and, for borrowed audio, a licence text (`licenseFile`),
+ * both relative to the project file. `builtin:<id>` paths name the starter
+ * bank, which ships no files yet, so they are skipped.
+ */
+const BUILTIN_SOUND_PREFIX = 'builtin:'
+
+/** Same rule as `soundFilesToCheck` in `services/sound-bank.ts`. Missing-path messages for the `sounds[]` of one parsed project file. */
+function soundBankAssetFailures(project, projectDir, rel) {
+  const failures = []
+  const sounds = Array.isArray(project?.sounds) ? project.sounds : []
+  for (const [index, sound] of sounds.entries()) {
+    for (const field of ['path', 'licenseFile']) {
+      const value = sound?.[field]
+      if (value === undefined) continue
+      if (typeof value === 'string' && value.startsWith(BUILTIN_SOUND_PREFIX)) continue
+      if (typeof value !== 'string' || !value || !assetExists(projectDir, value)) {
+        failures.push(`✗ [${rel}] sounds[${index}].${field} → "${value}" does not exist`)
+      }
+    }
+  }
+  return failures
+}
+
+for (const dir of listWorkspacePackageDirs(ROOT)) {
+  const projectFile = join(ROOT, dir, 'game-project.json')
+  if (!existsSync(projectFile)) continue
+  const rel = join(dir, 'game-project.json')
+  let project
+  try {
+    project = JSON.parse(readFileSync(projectFile, 'utf8'))
+  } catch (error) {
+    console.error(`✗ [${rel}] is not valid JSON: ${error.message}`)
+    failures++
+    continue
+  }
+  for (const message of soundBankAssetFailures(project, join(ROOT, dir), rel)) {
+    console.error(message)
+    failures++
+  }
+}
+
+/**
  * Third pass: every tile a map places must name a sprite its sprite set
  * defines, and the set must be one the map declares. Map tiles carry LOCAL
  * ids (`row * columns + col`, not `firstGid + id`); a port that writes

@@ -1,6 +1,7 @@
 import GLib from '@girs/glib-2.0'
 import {
   applyCreditsSet,
+  applySoundsSet,
   applyFlagRemove,
   applyFlagUpsert,
   applyEntityRemove,
@@ -21,6 +22,8 @@ import {
   type ColliderShape,
   type ComponentSpecRegistry,
   CREDITS_SET_KIND,
+  SOUNDS_SET_KIND,
+  type SoundEntry,
   FLAG_REMOVE_KIND,
   FLAG_UPSERT_KIND,
   type FlagData,
@@ -71,6 +74,7 @@ import {
 import {
   bindProjectSinks,
   broadcastCredits,
+  broadcastSounds,
   broadcastEntityRemove,
   broadcastEntityUpsert,
   broadcastFlagRemove,
@@ -508,6 +512,25 @@ export class ProjectStore {
     this._events.emit('credits-changed', undefined)
   }
 
+  /** The sound bank in file order; empty for a project without one. */
+  sounds(): readonly SoundEntry[] {
+    return this.data?.sounds ?? []
+  }
+
+  /**
+   * Replace the whole sound bank: persist + broadcast a
+   * `__project/sounds.set` + notify. Invalid entries are dropped
+   * (see `sanitizeSounds`).
+   */
+  setSounds(sounds: readonly SoundEntry[]): void {
+    const data = this.data
+    if (!data) return
+    const stored = applySoundsSet(data, sounds)
+    this._persistProject()
+    broadcastSounds(this._session, stored)
+    this._events.emit('sounds-changed', undefined)
+  }
+
   /** The project's flags in file order; empty for a project without any. */
   flags(): readonly FlagData[] {
     return this.data?.flags ?? []
@@ -702,6 +725,10 @@ export class ProjectStore {
       applyCreditsSet(data, op.payload.credits)
       this._persistProject()
       this._events.emit('credits-changed', undefined)
+    } else if (op.kind === SOUNDS_SET_KIND) {
+      applySoundsSet(data, op.payload.sounds)
+      this._persistProject()
+      this._events.emit('sounds-changed', undefined)
     } else if (op.kind === FLAG_UPSERT_KIND) {
       if (applyFlagUpsert(data, op.payload.flag)) {
         this._persistProject()

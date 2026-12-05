@@ -33,6 +33,8 @@ import {
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetUpdatePayload,
+  SOUNDS_SET_KIND,
+  createSoundsSetOp,
   STARTUP_SET_KIND,
 } from '@pixelrpg/engine'
 
@@ -442,6 +444,37 @@ export default async () => {
       store.applyRemoteProjectOp(op)
       store.applyRemoteProjectOp(op)
       expect(data.credits).toStrictEqual([credit])
+      expect(session.sent).toHaveLength(0)
+    })
+  })
+
+  await describe('ProjectStore — sounds', async () => {
+    const sound = { id: 's1', name: 'Step', path: 'sounds/step.ogg', kind: 'sfx' as const }
+
+    await it('setSounds persists, broadcasts sounds.set and notifies', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      let notified = 0
+      store.on('sounds-changed', () => notified++)
+
+      store.setSounds([sound])
+
+      expect(data.sounds).toStrictEqual([sound])
+      expect(GameProjectFormat.deserialize(io.writes[0].contents).sounds).toStrictEqual([sound])
+      expect(session.sent).toHaveLength(1)
+      expect(session.sent[0].kind).toBe(SOUNDS_SET_KIND)
+      expect(notified).toBe(1)
+    })
+
+    await it('applies a remote sounds.set without re-broadcasting', async () => {
+      const { store, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      const op = createSoundsSetOp({ peerId: 'peer-b', seq: 0, sounds: [sound] })
+      store.applyRemoteProjectOp(op)
+      store.applyRemoteProjectOp(op)
+      expect(data.sounds).toStrictEqual([sound])
       expect(session.sent).toHaveLength(0)
     })
   })

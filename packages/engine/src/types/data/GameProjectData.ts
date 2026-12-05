@@ -8,6 +8,7 @@ import type {
   GameProjectEditorMetadata,
   ProjectLanguages,
   Properties,
+  SoundEntry,
 } from './index'
 
 /**
@@ -103,6 +104,15 @@ export interface GameProjectData {
    * `url` that is not http(s). Edits ride `__project/credits.set`.
    */
   credits?: CreditEntry[]
+
+  /**
+   * The project's sound bank: every sound the game can play, by stable
+   * `id`. Absent = empty, so older projects open unchanged. Validation
+   * rejects a duplicate `id`, an unknown `kind`, a `path` outside the
+   * project directory and a `url` that is not http(s). Edits ride
+   * `__project/sounds.set`.
+   */
+  sounds?: SoundEntry[]
 
   /**
    * The things the game remembers (a key found, coins counted), by stable

@@ -4,7 +4,7 @@ import { migrateProjectFlags } from './migrate-flags'
 import { validateEntityDefinition } from '../entity/validate'
 import { unknownGameSystemIds } from '../game-systems/registry'
 import type { GameProjectData } from '../types'
-import { creditEntryError, flagError, isEntityDefinition, languagesError } from '../types/data/index'
+import { creditEntryError, flagError, isEntityDefinition, languagesError, soundEntryError } from '../types/data/index'
 import { unlistedLocalesOf } from './project-texts'
 import type { MapData } from '../types/data/index'
 
@@ -95,6 +95,19 @@ export class GameProjectFormat {
         if (error) throw new Error(`Invalid credit at credits[${index}]: ${error}`)
         if (seenCreditIds.has(entry.id)) throw new Error(`Duplicate credit id "${entry.id}" in credits`)
         seenCreditIds.add(entry.id)
+      })
+    }
+
+    if (data.sounds !== undefined) {
+      if (!Array.isArray(data.sounds)) {
+        throw new Error('Game project sounds must be an array')
+      }
+      const seenSoundIds = new Set<string>()
+      data.sounds.forEach((entry, index) => {
+        const error = soundEntryError(entry)
+        if (error) throw new Error(`Invalid sound at sounds[${index}]: ${error}`)
+        if (seenSoundIds.has(entry.id)) throw new Error(`Duplicate sound id "${entry.id}" in sounds`)
+        seenSoundIds.add(entry.id)
       })
     }
 
