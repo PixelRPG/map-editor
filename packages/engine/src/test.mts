@@ -74,6 +74,7 @@ import placementIdSuite from './services/placement-id.spec.js'
 import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
+import builtinSoundsSuite from './services/builtin-sounds.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
 import spriteInfoResolverSuite from './services/sprite-info.resolver.spec.js'
@@ -209,6 +210,7 @@ run({
   peerEditFlashSuite,
   agentMapDataSuite,
   assistantPresenceSuite,
+  builtinSoundsSuite,
   soundBankSuite,
   floodFillSuite,
   layerFlagEventSuite,

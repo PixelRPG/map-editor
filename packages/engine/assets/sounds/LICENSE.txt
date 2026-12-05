@@ -1,0 +1,23 @@
+Starter sound bank — licence and credits
+
+Every file in this directory is released under Creative Commons Zero 1.0
+(CC0, public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Use in personal and commercial projects needs no permission and no credit.
+Credit is given here anyway. The files were converted to mono OGG Vorbis;
+nothing else was changed.
+
+step.ogg, bump.ogg, hurt.ogg
+  Kenney, "Impact Sounds" (footstep_grass_000, impactWood_light_000,
+  impactPunch_medium_000). CC0. https://kenney.nl/assets/impact-sounds
+
+open.ogg, chest.ogg, pick-up.ogg
+  Kenney, "RPG Audio" (doorOpen_1, metalLatch, handleCoins). CC0.
+  https://kenney.nl/assets/rpg-audio
+
+confirm.ogg, cancel.ogg
+  Kenney, "Interface Sounds" (confirmation_001, back_001). CC0.
+  https://kenney.nl/assets/interface-sounds
+
+forest-ambience.ogg
+  TinyWorlds, "Forest Ambience" (Ludum Dare 29 entry). CC0.
+  https://opengameart.org/content/forest-ambience
