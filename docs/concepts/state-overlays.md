@@ -274,14 +274,14 @@ not an event.
 | # | Scope | Status |
 |---|---|---|
 | 1 | `actions` overlay — `StateSystem` swaps the live action list | **landed** |
-| 2 | `visual` + `collision` overlays — the shared rebuild, companions preserved, depth recomputed | designed (V2) |
-| 3 | `collision.blocking` field + the fold rule for V1's colliders | designed (V2) |
-| 4 | One mutation path on the store (`revision` private to it), `seenRevision` on the entity, `resolvedOnce` removed | designed (V2) |
-| 5 | Record seeded at scene construction and carried across every map switch within a run | designed (V2) |
+| 2 | `visual` + `collision` overlays — the shared rebuild, companions preserved, depth recomputed | **landed** (V2) |
+| 3 | `collision.blocking` field; the fold rule is moot while V1 holds tiles per entity (refcounted), so nothing folds | **landed** (V2) |
+| 4 | One mutation path on the store (`revision` private to it), `seenRevision` on the entity, `resolvedOnce` removed | **landed** (V2) |
+| 5 | Record seeded at scene construction and carried across every map switch within a run | **landed** (V2) |
 | 6 | `chest` / `door` templates seeding `closed` / `open` states on a thing-scoped flag | planned (V3) |
 | 7 | Overlays of further component types (`dialogue`, `teleport`, `trigger`, …) | planned, one decision per type |
 
-## Where this will be implemented
+## Where it is implemented
 
 - **The merge** — `entity/data-access.ts` (`mergePlacementComponents`, unchanged and now shared).
 - **The rebuild** — `entity/state-overlay.ts` (new), `entity/spawn-placement.ts` (spawn-time
