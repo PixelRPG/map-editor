@@ -9,7 +9,9 @@ import type {
   EntityState,
   FlagData,
   ProjectLanguages,
+  SoundEntry,
 } from '../types/data/index.ts'
+import type { AudioPlayer } from '../services/audio-service.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
 
 /**
@@ -61,6 +63,10 @@ export interface GameSystemRuntimeContext {
   readonly config: Readonly<Record<string, unknown>>
   /** The project's named flags; a playthrough starts from their `initial`. */
   readonly flags?: readonly FlagData[]
+  /** The project's sound bank (`GameProjectData.sounds`); absent = none. */
+  readonly sounds?: readonly SoundEntry[]
+  /** Plays bank entries; absent on a host with no sound, which keeps the `audio` system silent. */
+  readonly audio?: AudioPlayer
   /** The project's authored-text languages (absent = English only). */
   readonly languages?: ProjectLanguages
   /** Language the running game shows text in; absent = project default. */

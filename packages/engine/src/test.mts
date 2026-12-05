@@ -75,6 +75,7 @@ import placementIdSuite from './services/placement-id.spec.js'
 import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
+import audioServiceSuite from './services/audio-service.spec.js'
 import builtinSoundsSuite from './services/builtin-sounds.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
@@ -117,6 +118,7 @@ import hoverOverlaysMapSuite from './systems/hover-overlays.map.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import stateSystemSuite from './systems/state.system.spec.js'
+import audioSystemSuite from './systems/audio.system.spec.js'
 import statsSystemSuite from './systems/stats.system.spec.js'
 import systemLifetimeSuite from './systems/system-lifetime.spec.js'
 import tileEditorSystemSuite from './systems/tile-editor.system.spec.js'
@@ -211,6 +213,7 @@ run({
   peerEditFlashSuite,
   agentMapDataSuite,
   assistantPresenceSuite,
+  audioServiceSuite,
   builtinSoundsSuite,
   soundBankSuite,
   floodFillSuite,
@@ -245,6 +248,7 @@ run({
   solidThingSystemSuite,
   stateSystemSuite,
   stateOverlaySuite,
+  audioSystemSuite,
   statsSystemSuite,
   systemLifetimeSuite,
   combatActionSuite,

@@ -12,7 +12,6 @@ type LayerFlagChangedPayload = EngineEventMap[EngineEvent.LAYER_FLAG_CHANGED]
 type LayerListChangedPayload = EngineEventMap[EngineEvent.LAYER_LIST_CHANGED]
 type ItemPickedUpPayload = EngineEventMap[EngineEvent.ITEM_PICKED_UP]
 type FlagSetPayload = EngineEventMap[EngineEvent.FLAG_SET]
-type PlaySfxPayload = EngineEventMap[EngineEvent.PLAY_SFX_REQUESTED]
 type MapLoadedPayload = EngineEventMap[EngineEvent.MAP_LOADED]
 
 /**
@@ -115,7 +114,6 @@ export interface EngineControllerEvents {
    */
   'item-picked-up': ItemPickedUpPayload
   'flag-set': FlagSetPayload
-  'play-sfx': PlaySfxPayload
   /** The in-game text box closed (the last page was dismissed). */
   'dialogue-closed': undefined
   /**
@@ -550,7 +548,7 @@ export class EngineController {
 
   /**
    * Subscribe to the runtime event-script effects (`item-picked-up`,
-   * `flag-set`, `play-sfx`, plus `dialogue-closed`) the engine's
+   * `flag-set`, plus `dialogue-closed`) the engine's
    * `EventActionSystem` emits during playtest, re-emitting each as a
    * typed controller event. One method covers all three (they share the
    * same lifecycle + teardown); the host decides how to present them.
@@ -560,7 +558,6 @@ export class EngineController {
       this._hookSubs.push(
         engine.events.on(EngineEvent.ITEM_PICKED_UP, (payload) => this._events.emit('item-picked-up', payload)),
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),
-        engine.events.on(EngineEvent.PLAY_SFX_REQUESTED, (payload) => this._events.emit('play-sfx', payload)),
         engine.events.on(EngineEvent.DIALOGUE_CLOSED, () => this._events.emit('dialogue-closed', undefined)),
       )
       return true

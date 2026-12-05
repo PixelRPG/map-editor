@@ -75,8 +75,6 @@ export interface EngineEventBridgeContext {
   itemPickedUp(itemId: string, qty: number): void
   /** The in-game text box closed. */
   dialogueClosed(): void
-  /** The running game asked for a sound; a placeholder until audio lands. */
-  soundRequested(sound: string): void
   /** A flag changed during a run — the shared live state re-reads. */
   flagSet(): void
 }
@@ -85,8 +83,8 @@ export interface EngineEventBridgeContext {
  * Forward the {@link EngineController}'s events into the window's UI.
  *
  * Runtime event-script effects fire in runtime mode only. `item-picked-up`
- * and `play-sfx` surface as toasts until an inventory / audio layer exists
- * (see TODO.md). `flag-set` has no toast: the Game memory panel shows the
+ * surfaces as a toast until an inventory layer exists (see TODO.md); sound
+ * is the engine's `audio` system, not the window's. `flag-set` has no toast: the Game memory panel shows the
  * value live. `show-text` is not among them: the engine draws its own
  * in-game text box.
  */
@@ -104,7 +102,6 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
   engine.on('flag-set', () => ctx.flagSet())
-  engine.on('play-sfx', ({ sound }) => ctx.soundRequested(sound))
   engine.on('dialogue-closed', () => ctx.dialogueClosed())
   engine.on('pointer-input', () => ctx.pointerInput())
 }

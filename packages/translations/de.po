@@ -2043,10 +2043,6 @@ msgstr "Klang"
 msgid "Sound effects"
 msgstr "Geräusche"
 
-#, javascript-format
-msgid "Sound “%s” would play here — sound is not available yet."
-msgstr "Hier würde der Klang „%s“ abgespielt – Klänge gibt es noch nicht."
-
 msgid "Spacing"
 msgstr "Abstand"
 

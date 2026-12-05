@@ -2044,10 +2044,6 @@ msgstr ""
 msgid "Sound effects"
 msgstr ""
 
-#, javascript-format
-msgid "Sound “%s” would play here — sound is not available yet."
-msgstr ""
-
 msgid "Spacing"
 msgstr ""
 

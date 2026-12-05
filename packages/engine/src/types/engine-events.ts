@@ -46,6 +46,7 @@ export enum EngineEvent {
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
+  ATTACK_SWUNG = 'attack-swung',
   POINTER_TAP = 'pointer-tap',
   POINTER_LONG_PRESS = 'pointer-long-press',
   POINTER_DRAG_START = 'pointer-drag-start',
@@ -300,6 +301,12 @@ export interface EngineEventMap {
   [EngineEvent.COUNTER_CHANGED]: { flag: string; amount: number; thing?: string }
   /** Emitted by `EventActionSystem` for a `play-sfx` action. */
   [EngineEvent.PLAY_SFX_REQUESTED]: { sound: string }
+  /**
+   * The hero swung a weapon, whether or not it hit. Emitted by
+   * `MeleeAttackSystem` once per swing; `AudioSystem` plays `sound` (the
+   * weapon's `sound` id) when the `audio` system is on.
+   */
+  [EngineEvent.ATTACK_SWUNG]: { sourceId: number; sound?: string }
   /**
    * High-level "click without drag" emitted by `PointerGestureSystem`
    * on pointer-up when the press never crossed the drag threshold.

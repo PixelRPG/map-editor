@@ -10,8 +10,3 @@ export function itemToastText(itemName: string | null, itemId: string, qty: numb
     .replace('%d', String(qty))
     .replace('%s', () => label)
 }
-
-/** Stand-in until the audio system lands: says what would have played. */
-export function soundToastText(sound: string): string {
-  return _('Sound “%s” would play here — sound is not available yet.').replace('%s', () => sound)
-}

@@ -26,7 +26,6 @@ function wire() {
     pointerInput: noop,
     dialogueClosed: () => toasts.push('closed'),
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
-    soundRequested: (sound) => toasts.push(sound),
     flagSet: () => flagSets++,
   })
   return { fire: (e: string, p: unknown) => handlers.get(e)?.(p), toasts, flagSets: () => flagSets }
@@ -45,12 +44,10 @@ export default () => {
       b.fire('dialogue-closed', undefined)
       expect(b.toasts[0]).toBe('closed')
     })
-    it('hands an item pick-up and a sound request to the window', () => {
+    it('hands an item pick-up to the window', () => {
       const b = wire()
       b.fire('item-picked-up', { itemId: 'gem', qty: 3 })
-      b.fire('play-sfx', { sound: 'ding' })
       expect(b.toasts[0]).toBe('gem×3')
-      expect(b.toasts[1]).toBe('ding')
     })
   })
 }

@@ -5,6 +5,7 @@ import { effectiveComponentRegistry, effectiveGameSystems } from '../game-system
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { AudioService, soundUrlResolver } from '../services/audio-service.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap, EngineStatus, type Facing, type ProjectLoadOptions } from '../types/index.ts'
@@ -53,6 +54,12 @@ export interface ProjectLoaderHost {
    * see `docs/concepts/save-record.md`.
    */
   localPlayerId(): string
+  /**
+   * Directory of the engine package, where `builtin:<id>` sounds live under
+   * `assets/sounds`. `undefined` = this host ships none, so built-in
+   * sounds stay silent. Project-relative sounds do not need it.
+   */
+  soundAssetRoot?(): string | undefined
 }
 
 /**
@@ -69,6 +76,7 @@ export interface ProjectLoaderHost {
 export class ProjectLoader {
   private readonly logger = Logger.getInstance()
   private resource: GameProjectResource | null = null
+  private audio: AudioService | null = null
   private activeMapId: string | null = null
   private _activeMapBackgroundColor: string | null = null
 
@@ -145,6 +153,7 @@ export class ProjectLoader {
     this.logger.info(`[Engine] Loading project: ${projectPath}`)
 
     this.startupMapLoad = null
+    this.audio = null
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
       preloadAllMaps: options?.preloadAllMaps ?? false,
@@ -262,6 +271,8 @@ export class ProjectLoader {
       gameSystems: effectiveGameSystems(projectData),
       gameSystemConfig: gameSystemConfigOf(projectData),
       componentRegistry: effectiveComponentRegistry(projectData),
+      sounds: projectData?.sounds,
+      audio: this.audio ?? undefined,
     })
   }
 
@@ -298,10 +309,28 @@ export class ProjectLoader {
     })
   }
 
+  /**
+   * Decode the project's sound bank now, at load, so no frame ever waits on
+   * a decode (it is synchronous in GJS). A bank that fails to load leaves
+   * the game silent, never broken.
+   */
+  private async loadAudio(): Promise<void> {
+    const resource = this.resource
+    const sounds = resource?.data.sounds
+    if (!resource || !sounds || sounds.length === 0 || typeof AudioContext === 'undefined') return
+    const service = new AudioService(
+      sounds,
+      soundUrlResolver(this.host.soundAssetRoot?.(), (path) => resource.resolvePath(path)),
+    )
+    this.audio = service
+    await service.load()
+  }
+
   /** The tail of a project load: announce it, then open its startup map. */
   private async openStartupMap(projectPath: string, options?: ProjectLoadOptions): Promise<void> {
     this.logger.info('GameProjectResource loaded successfully')
     this.resource?.debugInfo()
+    await this.loadAudio()
 
     this.host.events.emit(EngineEvent.PROJECT_LOADED, { projectPath, options })
 
