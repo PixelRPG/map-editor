@@ -278,7 +278,7 @@ not an event.
 | 3 | `collision.blocking` field; the fold rule is moot while V1 holds tiles per entity (refcounted), so nothing folds | **landed** (V2) |
 | 4 | One mutation path on the store (`revision` private to it), `seenRevision` on the entity, `resolvedOnce` removed | **landed** (V2) |
 | 5 | Record seeded at scene construction and carried across every map switch within a run | **landed** (V2) |
-| 6 | `chest` / `door` templates seeding `closed` / `open` states on a thing-scoped flag | planned (V3) |
+| 6 | `chest` / `door` templates seeding `closed` / `open` states on a thing-scoped flag | **landed** (V3) |
 | 7 | Overlays of further component types (`dialogue`, `teleport`, `trigger`, …) | planned, one decision per type |
 
 ## Where it is implemented
@@ -294,6 +294,7 @@ not an event.
   `engine/project-loader.ts` (`loadMap` carries the record), `engine.ts` (`clearSaveState` as the
   one reset).
 - **The allow-list** — `entity/specs/collision.ts` (`blocking`), `entity/validate.ts`.
+- **The templates** — `apps/maker-gjs/src/services/entity-templates.ts` (`chest`, `door`: `states` + the thing-scoped flag they name), `objects-controller.ts` (adds the template's flags to the project when a fresh entity is seeded).
 
 ## Related concepts
 

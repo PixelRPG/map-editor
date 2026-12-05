@@ -1,3 +1,4 @@
+import { gettext as _ } from 'gettext'
 import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import {
@@ -95,6 +96,9 @@ export class ObjectsController {
     const template = findEntityTemplate(templateId, this.store.data)
     if (!template) return
     const id = uniqueIdFrom(template.label, new Set((data.entityLibrary ?? []).map((e) => e.id)), 'object')
+    for (const flag of template.flags ?? []) {
+      if (!this.store.flags().some((f) => f.id === flag.id)) this.store.upsertFlag({ ...flag, name: _(flag.name) })
+    }
     const entity = this._seedEntity(id, template, name)
     this.store.upsertEntity(entity, 'objects')
     this.refresh()
@@ -107,6 +111,7 @@ export class ObjectsController {
       id,
       name: name ?? template.label,
       components: template.components.map((c) => ({ ...c })),
+      ...(template.states ? { states: structuredClone(template.states) } : {}),
       editorData: {
         template: template.id,
         icon: template.icon,

@@ -555,6 +555,9 @@ msgstr ""
 msgid "Chest"
 msgstr ""
 
+msgid "Chest is open"
+msgstr ""
+
 msgid "Choose appearance image"
 msgstr ""
 
@@ -760,6 +763,9 @@ msgid "Dirt"
 msgstr ""
 
 msgid "Door"
+msgstr ""
+
+msgid "Door is open"
 msgstr ""
 
 msgid "Doors"

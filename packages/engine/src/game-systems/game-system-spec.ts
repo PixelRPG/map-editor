@@ -6,6 +6,7 @@ import type {
   CharacterDefinition,
   ComponentData,
   EntityDefinition,
+  EntityState,
   FlagData,
   ProjectLanguages,
 } from '../types/data/index.ts'
@@ -104,6 +105,17 @@ export interface EntityTemplate {
   category?: string
   /** The component set a fresh entity of this template starts with. */
   components: ComponentData[]
+  /**
+   * Conditional states a fresh entity of this template starts with (a chest
+   * that looks open once its flag is set). Copied onto the definition.
+   */
+  states?: EntityState[]
+  /**
+   * Flags the template's actions and states name. The editor adds any that
+   * the project does not have yet when it seeds an entity, so a fresh chest
+   * works without a trip to Game › Flags.
+   */
+  flags?: FlagData[]
   /**
    * Offered in Full view only. The chooser hides it in Simple view — a
    * template that starts empty ("add components yourself") is the
