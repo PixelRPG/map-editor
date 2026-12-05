@@ -1,49 +1,74 @@
-import { type Entity, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { type Entity, type Query, type Scene, System, SystemPriority, SystemType, type World } from 'excalibur'
 import { EntityStatesComponent } from '../components/entity-states.component.ts'
-import { EventActionsComponent } from '../components/event-actions.component.ts'
-import { GameSaveStateComponent, resolvedFlagView, type WorldRecord } from '../components/game-save-state.component.ts'
+import {
+  EMPTY_WORLD,
+  GameSaveStateComponent,
+  resolvedFlagView,
+  type WorldRecord,
+} from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
-import type { ActionData } from '../types/data/ActionData.ts'
-import { evaluateCondition } from '../types/data/Condition.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
+import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
+import { applyOverlay, effectiveComponents, matchState, type OverlayContext } from '../entity/state-overlay.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { mapHeightPx } from '../services/depth-sort.ts'
+import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 type StatesQuery = Query<typeof EntityStatesComponent>
 
-/** What a scene with no save record yet resolves against: every flag at its `initial`. */
-const EMPTY_WORLD: WorldRecord = { flags: {}, things: {}, removedThings: [] }
-
 /**
  * Resolves each entity's active {@link EntityState} against the flag
- * store and applies its overlay — the runtime half of the no-code
+ * store and rebuilds the entity from it — the runtime half of the no-code
  * behaviour tier (RPG-Maker event pages, modernised).
  *
- * First matching state wins, exactly as the type documents; no match
- * restores the base composition. A state without a `when` is never
- * auto-activated (it is a manually/scripted-switched state).
+ * First matching state wins; no match restores the base composition. A
+ * state without a `when` is never auto-activated.
  *
- * **Actions only.** The overlay this build applies is the `actions`
- * component: the matched state's action list replaces the entity's, so
- * `EventActionSystem` runs the new body unchanged. A state carrying any
- * other component type validates with a warning and stays inert — the
- * visible cost is honest and worth naming: a door teleports once the key
- * flag is set but never *looks* open, and a chest still looks closed
- * after it gave you its item. Swapping a live entity's sprite and
- * collider mid-frame is the first piece of engine work in this design
- * that rebuilds a spawned entity, and it deserves its own round rather
- * than a ride on the flag store's. See TODO.md.
+ * **What a state may change** is `OVERLAYABLE_COMPONENT_TYPES`
+ * (`actions`, `visual`, `collision`): the entity keeps its identity and
+ * every component a system attached at runtime, and only the spec-built
+ * components of the changed types are replaced (`applyOverlay`). Design:
+ * `docs/concepts/state-overlays.md`.
  *
- * Resolution is per-tick and idempotent rather than event-driven: it
- * therefore covers entities spawned after a flag was set, needs no
- * ordering agreement with {@link FlagSystem}, and cannot miss an event.
- * Gated on `RuntimeModeComponent` like `PlayerSystem` — the editor always
- * shows the base composition.
+ * **Where in the frame:** `Highest`, registered before the collision
+ * systems, so a collider that appears or vanishes is seen by the
+ * collision pass of the SAME frame. The price is one frame between a
+ * `set-flag` and the new picture.
+ *
+ * **What it costs:** one compare per state-bearing entity per frame. The
+ * store's revision moves only on an accepted write, and an entity that
+ * has seen it is skipped. Resolution stays polled rather than
+ * event-driven, so it covers things spawned after a flag was set and
+ * needs no ordering agreement with {@link FlagSystem}.
+ *
+ * Gated on `RuntimeModeComponent` — the editor always shows the base
+ * composition.
  */
 export class StateSystem extends System {
+  static priority = SystemPriority.Highest
   public readonly systemType = SystemType.Update
+
+  /** How many entities this system has resolved — what the version skip is measured by. */
+  public resolutions = 0
 
   private statesQuery: StatesQuery | null = null
   private scene: Scene | null = null
+
+  /**
+   * @param mapResource the map the scene shows; without it components are
+   *   rebuilt but a changed picture is not (a headless rig).
+   * @param registry the components this project may build.
+   */
+  constructor(
+    private readonly mapResource: MapResource | null = null,
+    private readonly registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
+  ) {
+    super()
+  }
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
@@ -56,47 +81,52 @@ export class StateSystem extends System {
     if (!scene || !this.statesQuery) return
     if (!SessionState.get(scene, RuntimeModeComponent)) return
 
-    const world = SessionState.get(scene, GameSaveStateComponent)?.world ?? EMPTY_WORLD
-    for (const entity of this.statesQuery.entities) this.resolve(entity, world)
+    const store = SessionState.get(scene, GameSaveStateComponent)
+    // A scene with no record reads as one at revision 0; stores count from 1.
+    const revision = store?.revision ?? 0
+    const world = store?.world ?? EMPTY_WORLD
+    for (const entity of this.statesQuery.entities) {
+      const states = entity.get(EntityStatesComponent)
+      if (states && states.seenRevision !== revision) this.resolve(entity, states, world, revision)
+    }
   }
 
   /** Apply the first matching state (or the base) to one entity. */
-  private resolve(entity: Entity, world: WorldRecord): void {
-    const states = entity.get(EntityStatesComponent)
-    if (!states) return
-
+  private resolve(entity: Entity, states: EntityStatesComponent, world: WorldRecord, revision: number): void {
     // The view this entity sees: the world's shared values with its own
     // placement's thing-scoped values layered on top. Built per entity
     // because `scope: 'thing'` means "one memory per placement" — two
     // chests reading one flag read two different values.
     const flags = resolvedFlagView(world, entity.get(PlacementIdComponent)?.id ?? null)
-    const match = states.states.find((state) => evaluateCondition(state.when, { flags })) ?? null
-    const nextId = match?.id ?? null
-    if (states.resolvedOnce && states.activeStateId === nextId) return
+    const nextId = matchState(states.states, flags)?.id ?? null
+    states.seenRevision = revision
+    this.resolutions++
+    if (nextId === states.activeStateId) return
 
+    const prev = effectiveComponents(states.baseComponents, states.states, states.activeStateId)
+    const next = effectiveComponents(states.baseComponents, states.states, nextId)
     states.activeStateId = nextId
-    states.resolvedOnce = true
-    this.applyActions(entity, this.overlayActions(match?.components) ?? states.baseActions)
+    applyOverlay(entity, next, prev, this.contextFor(entity))
   }
 
-  /**
-   * The `actions` overlay a state carries, or `null` when it carries
-   * none — a state that overlays other component types leaves the base
-   * action list in place rather than clearing it.
-   */
-  private overlayActions(components: readonly { type: string }[] | undefined): ActionData[] | null {
-    const data = components?.find((c) => c.type === 'actions') as { actions?: unknown } | undefined
-    if (!data) return null
-    return Array.isArray(data.actions) ? (data.actions as ActionData[]) : []
-  }
-
-  /** Swap the entity's live action list, adding the component if the base had none. */
-  private applyActions(entity: Entity, actions: readonly ActionData[]): void {
-    const existing = entity.get(EventActionsComponent)
-    if (existing) {
-      existing.actions = actions.slice()
-      return
+  private contextFor(entity: Entity): OverlayContext {
+    const at = entity.get(TileTransformComponent)
+    const mapData = this.mapResource?.mapData
+    const layer = mapData?.layers.find((l) => l.id === at?.layerId)
+    return {
+      registry: this.registry,
+      mapResource: this.mapResource,
+      spawn: {
+        placementId: entity.get(PlacementIdComponent)?.id ?? '',
+        tileX: at?.tileX ?? 0,
+        tileY: at?.tileY ?? 0,
+        tileWidth: mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+        tileHeight: mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+      },
+      plane: layer?.plane ?? DEFAULT_LAYER_PLANE,
+      elevation: layer?.elevation ?? 0,
+      mapHeight: mapHeightPx(mapData),
+      runtime: true,
     }
-    if (actions.length > 0) entity.addComponent(new EventActionsComponent(actions.slice()))
   }
 }

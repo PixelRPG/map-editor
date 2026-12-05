@@ -1,18 +1,28 @@
-import { Actor, CollisionType, type Entity, vec } from 'excalibur'
+import { Actor, CollisionType, type Entity } from 'excalibur'
 import { EntityStatesComponent, PlacementIdComponent, TileTransformComponent } from '../components/index.ts'
+import { EMPTY_WORLD, resolvedFlagView, type WorldRecord } from '../components/game-save-state.component.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
-import type { ActionData } from '../types/data/ActionData.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE, type LayerData } from '../types/data/LayerData.ts'
-import { getComponentData } from './data-access.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { ComponentSpecRegistry } from './component-spec.ts'
-import { buildPlacementGraphic, type PlacementGraphicOptions } from './placement-graphic.ts'
+import { applyPlacementGraphic, type PlacementGraphicOptions } from './placement-graphic.ts'
 import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
+import { effectiveComponents, matchState } from './state-overlay.ts'
 import { validateEntityDefinitionDetailed } from './validate.ts'
+
+/** What {@link buildPlacementEntity} needs beyond the graphic options. */
+export interface SpawnOptions extends PlacementGraphicOptions {
+  /**
+   * The playthrough's world record. A run resolves the thing's active
+   * state against it, so the thing is built already overlaid and is never
+   * shown looking wrong for a frame. Ignored outside a run.
+   */
+  world?: WorldRecord
+}
 
 /**
  * Build one Excalibur entity from a placement + its resolved definition,
@@ -29,7 +39,7 @@ export function buildPlacementEntity(
   mapResource: MapResource,
   layersById: ReadonlyMap<string, LayerData>,
   registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
-  options: PlacementGraphicOptions = {},
+  options: SpawnOptions = {},
 ): Entity {
   const mapData = mapResource.mapData
   const tileWidth = mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
@@ -51,8 +61,16 @@ export function buildPlacementEntity(
   actor.addComponent(new TileTransformComponent(placement.tileX, placement.tileY, placement.layerId))
   actor.addComponent(new PlacementIdComponent(placement.id))
 
+  const states = def.states ?? []
+  const active =
+    options.runtime && states.length > 0
+      ? matchState(states, resolvedFlagView(options.world ?? EMPTY_WORLD, placement.id))
+      : null
+  const components = active ? effectiveComponents(def.components, states, active.id) : def.components
+  const shown: EntityDefinition = active ? { ...def, components: [...components] } : def
+
   const ctx = { placementId: placement.id, tileX: placement.tileX, tileY: placement.tileY, tileWidth, tileHeight }
-  for (const comp of def.components) {
+  for (const comp of components) {
     const spec = registry[comp.type]
     if (!spec) continue // load-time validation rejects unknowns; defensive here
     const built = spec.build(comp, ctx)
@@ -63,38 +81,21 @@ export function buildPlacementEntity(
   // Conditional states are definition-level, not a component, so the
   // registry walk above never sees them — attach the runtime half here so
   // `StateSystem` can resolve them against the flag store.
-  if (def.states && def.states.length > 0) {
-    const baseActions = (getComponentData(def, 'actions')?.actions as ActionData[] | undefined) ?? []
-    actor.addComponent(new EntityStatesComponent(def.states, baseActions))
+  if (states.length > 0) {
+    const runtimeStates = new EntityStatesComponent(
+      states,
+      def.components.map((c) => ({ ...c })),
+    )
+    runtimeStates.activeStateId = active?.id ?? null
+    actor.addComponent(runtimeStates)
   }
-  applyPlacementGraphic(actor, def, mapResource, registry, options)
+  applyPlacementGraphic(actor, shown, mapResource, registry, options)
 
   const layer = layersById.get(placement.layerId)
   applyActorDepth(actor, layer?.plane ?? DEFAULT_LAYER_PLANE, mapHeightPx(mapData), layer?.elevation ?? 0)
   if (!isLayerVisible(mapResource, placement.layerId)) actor.graphics.isVisible = false
 
   return actor
-}
-
-/**
- * (Re)apply a placement actor's tile-like graphic for the given mode.
- * Shared by {@link buildPlacementEntity} (spawn) and the editor↔runtime
- * toggle (`MapScene.refreshPlacementGraphicsForMode`), so switching into
- * playtest re-renders every placement without its editor chrome (frame +
- * logic markers) and switching back restores it.
- */
-export function applyPlacementGraphic(
-  actor: Actor,
-  def: EntityDefinition,
-  mapResource: MapResource,
-  registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
-  options: PlacementGraphicOptions = {},
-): void {
-  const mapData = mapResource.mapData
-  const tileWidth = mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-  const tileHeight = mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-  actor.graphics.use(buildPlacementGraphic(def, mapResource, tileWidth, tileHeight, registry, options))
-  actor.graphics.anchor = vec(0.5, 0.5)
 }
 
 /**

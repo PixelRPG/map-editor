@@ -1,4 +1,5 @@
 import { Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
+import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { SpawnOverrideComponent } from '../components/index.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
@@ -196,7 +197,11 @@ export class ProjectLoader {
 
     this.logger.info(`Loading map: ${mapId}`)
     const mapResource = await resource.loadMap(mapId)
-    const scene = this.buildScene(mapResource)
+    // The playthrough is one memory across rooms: the new scene inherits
+    // the old one's record (flags, thing state, players) instead of a fresh one.
+    const current = this.host.excalibur.currentScene
+    const carried = current ? SessionState.get(current, GameSaveStateComponent)?.record : undefined
+    const scene = this.buildScene(mapResource, carried)
 
     // Session-singleton state must be in place BEFORE goToScene so the
     // scene's systems read it during their initialize pass.
@@ -237,7 +242,7 @@ export class ProjectLoader {
    * resolved at the PROJECT level: character-only sprite-sets (e.g. the
    * scientist) live on the project, not in any map JSON.
    */
-  private buildScene(mapResource: MapResource): MapScene {
+  private buildScene(mapResource: MapResource, saveRecord?: GameSaveRecord): MapScene {
     const projectData = this.resource?.data
     const playerCharacter = resolvePlayerCharacter(projectData) ?? undefined
     const playerSpriteSet = playerCharacter ? this.resource?.spriteSets.get(playerCharacter.spriteSetId) : undefined
@@ -249,6 +254,7 @@ export class ProjectLoader {
       entityLibrary: projectData?.entityLibrary ?? [],
       languages: projectData?.languages,
       flags: projectData?.flags,
+      saveRecord,
       locale: this.host.playLocale(),
       localPlayerId: this.host.localPlayerId(),
       playerCharacter,

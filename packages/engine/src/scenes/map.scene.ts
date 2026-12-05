@@ -1,9 +1,17 @@
 import { Actor, type EventEmitter, Logger, Scene } from 'excalibur'
-import { EditorModeComponent, LOCAL_PLAYER_ID, PlacementIdComponent } from '../components/index.ts'
+import {
+  EditorModeComponent,
+  GameSaveStateComponent,
+  initialSaveRecord,
+  LOCAL_PLAYER_ID,
+  PlacementIdComponent,
+} from '../components/index.ts'
+import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
-import { applyPlacementGraphic, buildPlacementEntity } from '../entity/spawn-placement.ts'
+import { applyPlacementGraphic } from '../entity/placement-graphic.ts'
+import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
@@ -40,6 +48,13 @@ export interface MapSceneOptions {
   languages?: ProjectLanguages
   /** The project's named flags (`GameProjectData.flags`); a playthrough starts from their `initial`. */
   flags?: readonly FlagData[]
+  /**
+   * The playthrough's save record. Absent = a fresh one from the flags'
+   * `initial` values. A map switch passes the old scene's record so the
+   * playthrough is one memory across rooms; only `Engine.clearSaveState()`
+   * starts over.
+   */
+  saveRecord?: GameSaveRecord
   /** Language the game shows text in; absent = project default (seam for the language picker). */
   locale?: string
   /**
@@ -148,6 +163,9 @@ export class MapScene extends Scene {
     // call `SessionState.unset(scene, EditorModeComponent)` and add a
     // `RuntimeModeComponent` right after construction.
     SessionState.set(this, new EditorModeComponent())
+    // Seeded here, not by FlagSystem, so the spawn pass below already
+    // reads the playthrough and never builds a thing in the wrong state.
+    SessionState.set(this, new GameSaveStateComponent(options.saveRecord ?? initialSaveRecord(this.flags)))
 
     mapResource.addToScene(this)
     // Editor mode is the default, and the editor never simulates.
@@ -180,6 +198,7 @@ export class MapScene extends Scene {
     const layersById = new Map(mapData.layers.map((l) => [l.id, l]))
     const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.componentRegistry, {
       runtime: isRuntimeModeActive(this),
+      world: SessionState.get(this, GameSaveStateComponent)?.world,
     })
     // Respect the global objects toggle for live spawns (place / undo).
     if (entity instanceof Actor && !areObjectsVisible(this)) entity.graphics.isVisible = false

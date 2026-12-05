@@ -61,6 +61,9 @@ export const coreGameSystem: GameSystemSpec = {
     actionsSpec,
   ],
   runtime: (ctx) => [
+    // Resolves states and rebuilds what they overlay BEFORE the collision
+    // systems of the same frame read it (equal priority: insertion order).
+    new StateSystem(ctx.mapResource, ctx.componentRegistry),
     // Solid-tile colliders only around active bodies (design § P4).
     new CollisionRegionSystem(),
     // Placed things carrying `collision` mark their tile solid for the run.
@@ -86,10 +89,9 @@ export const coreGameSystem: GameSystemSpec = {
     // The rows of an `ask` step; its prompt rides the box above.
     new AskSystem(ctx.events),
     // FlagSystem writes the store `set-flag` actions target; StateSystem
-    // reads it back each tick. They share the session component rather
-    // than an event, so no ordering agreement is needed between them.
+    // (first in this list) reads it back. They share the session component
+    // rather than an event, so no ordering agreement is needed between them.
     new FlagSystem(ctx.events, ctx.flags),
-    new StateSystem(),
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
   ],
 }

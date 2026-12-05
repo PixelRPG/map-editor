@@ -1,5 +1,10 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { type FlagValues, GameSaveStateComponent, initialSaveRecord } from '../components/game-save-state.component.ts'
+import {
+  type FlagValues,
+  GameSaveStateComponent,
+  initialSaveRecord,
+  type WorldRecord,
+} from '../components/game-save-state.component.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -50,12 +55,15 @@ export class FlagSystem extends System {
       this.events.on(EngineEvent.FLAG_SET, ({ flag, value, thing }) => {
         const store = SessionState.get(scene, GameSaveStateComponent)
         if (!store) return
-        const bag = this.bagFor(store, flag, thing)
-        if (bag[flag] === value) return
-        bag[flag] = value
+        // `commit` is the one write path: it raises the revision only if
+        // the record changed, so an equal value costs readers nothing.
+        const changed = store.commit((record) => {
+          const bag = this.bagFor(record.world, flag, thing)
+          if (bag[flag] !== value) bag[flag] = value
+        })
         // Workspace rule: a write to a session-singleton component is
         // followed by an explicit notify — Excalibur observes no fields.
-        SessionState.notifyMutation(scene, store)
+        if (changed) SessionState.notifyMutation(scene, store)
       }),
     )
 
@@ -63,7 +71,7 @@ export class FlagSystem extends System {
       this.events.on(EngineEvent.COUNTER_CHANGED, ({ flag, amount, thing }) => {
         const store = SessionState.get(scene, GameSaveStateComponent)
         if (!store) return
-        const bag = this.bagFor(store, flag, thing)
+        const bag = this.bagFor(store.world, flag, thing)
         const current = bag[flag] ?? this.initialOf(flag)
         const next = (typeof current === 'number' ? current : 0) + amount
         // Re-announce the total as a plain flag write: the store, the toast
@@ -84,12 +92,12 @@ export class FlagSystem extends System {
    * with no owner is better shared than dropped, and it is exactly what
    * the build did for every thing-scoped flag before the split.
    */
-  private bagFor(store: GameSaveStateComponent, flag: string, thing: string | undefined): FlagValues {
-    if (thing === undefined || this.scopeOf(flag) !== 'thing') return store.world.flags
-    const own = store.world.things[thing]
+  private bagFor(world: WorldRecord, flag: string, thing: string | undefined): FlagValues {
+    if (thing === undefined || this.scopeOf(flag) !== 'thing') return world.flags
+    const own = world.things[thing]
     if (own) return own
     const fresh: FlagValues = {}
-    store.world.things[thing] = fresh
+    world.things[thing] = fresh
     return fresh
   }
 

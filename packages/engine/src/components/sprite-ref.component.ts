@@ -14,7 +14,8 @@ import type { DepthMode } from '../services/depth-sort.ts'
  * component: `spawn-placement.ts` calls `buildPlacementGraphic(def, …)`,
  * which finds the `visual` entry in `def.components` itself. So a
  * runtime sprite swap (writing this component and expecting the actor to
- * follow) currently does nothing. Closing the gap means routing the
+ * follow) does nothing; a state overlay rebuilds the graphic from the
+ * effective definition instead (`entity/state-overlay.ts`). Closing the gap means routing the
  * graphic build through the component; tracked in TODO.md, "Engine /
  * runtime".
  */

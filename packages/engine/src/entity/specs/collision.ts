@@ -2,18 +2,19 @@ import { CollisionComponent } from '../../components/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
 
 /**
- * Collision — blocking. The shipped model had a `blocking?: boolean`
- * field; in the component model the **presence** of this component is the
- * blocking flag (no data).
+ * Collision — blocking. The **presence** of the built component is the
+ * runtime contract: `SolidThingSystem` reads {@link CollisionComponent}
+ * and, during a run, makes the placement's tile solid in the ground plane.
  *
- * `SolidThingSystem` reads {@link CollisionComponent}: during a run the
- * placement's tile is solid in the ground plane and the hero cannot walk
- * through it; in the editor nothing blocks.
+ * `blocking: false` builds nothing — the same `null` the data-only specs
+ * return — because a state overlay cannot remove a component, only replace
+ * its data. "The door stops blocking" is therefore a value, not an absence
+ * (`docs/concepts/state-overlays.md`).
  */
 export const collisionSpec: ComponentSpec = {
   type: 'collision',
   system: 'core',
   editor: { label: 'Blocks movement', icon: 'security-high-symbolic', basic: true },
-  fields: [],
-  build: () => new CollisionComponent(),
+  fields: [{ key: 'blocking', label: 'Blocks movement', input: 'bool', basic: true, default: true }],
+  build: (data) => ((data as { blocking?: unknown }).blocking === false ? null : new CollisionComponent()),
 }

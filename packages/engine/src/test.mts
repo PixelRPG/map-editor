@@ -36,6 +36,7 @@ import entityPlacementGraphicSuite from './entity/placement-graphic.spec.js'
 import entityPlacementOverridesSuite from './entity/placement-overrides.spec.js'
 import entityRegistrySuite from './entity/registry.spec.js'
 import entitySpawnPlacementSuite from './entity/spawn-placement.spec.js'
+import stateOverlaySuite from './entity/state-overlay.spec.js'
 import entityValidateSuite from './entity/validate.spec.js'
 import characterAnimationsSuite from './format/character-animations.spec.js'
 import creditsValidationSuite from './format/credits-validation.spec.js'
@@ -243,6 +244,7 @@ run({
   hoverOverlaysMapSuite,
   solidThingSystemSuite,
   stateSystemSuite,
+  stateOverlaySuite,
   statsSystemSuite,
   systemLifetimeSuite,
   combatActionSuite,
