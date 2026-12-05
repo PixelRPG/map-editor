@@ -31,6 +31,7 @@ export enum EngineEvent {
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
   PLAYER_TILE_CHANGED = 'player-tile-changed',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
+  NPC_TILE_CHANGED = 'npc-tile-changed',
   TRIGGER_FIRED = 'trigger-fired',
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
@@ -182,6 +183,13 @@ export interface EngineEventMap {
     previous: { tileX: number; tileY: number } | null
     facing?: Facing
   }
+  /**
+   * Emitted by `NpcMovementSystem` when a person claims its next tile, with
+   * `TileTransformComponent` already pointing at it. `SolidThingSystem`
+   * moves the person's solid tile along. In-process only: a peer runs its
+   * own copy of the walk, so nothing here rides the wire.
+   */
+  [EngineEvent.NPC_TILE_CHANGED]: { entityId: number }
   /**
    * Emitted by {@link PlayerSystem} when the player presses the action
    * button. `facing` resolves the adjacent tile that the `TriggerSystem`

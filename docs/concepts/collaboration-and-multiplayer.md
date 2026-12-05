@@ -238,6 +238,8 @@ Note the symmetry with editor ops: every op references stable IDs, carries enoug
 
 The host **runs the simulation** locally. Non-host peers send `input.frame` ops; the host runs its physics + game systems and produces the `player.moved` / `object.removed` / `item.granted` ops as the **broadcast result**.
 
+**People walking** (`NpcMovementSystem`) add nothing to this vocabulary. A person's walk is a pure function of its placement id, a step counter, the map and where the players stand, and only the host simulates it, so what a peer sees is the movement it already receives. No new op, no new wire field.
+
 For non-host peers, "playing the game" is essentially watching a stream of ops + sending input ops back. Their local engine applies the broadcasts to mirror the host's state.
 
 ### Client-side prediction for game ops

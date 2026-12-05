@@ -1,4 +1,4 @@
-import { NpcRouteComponent, type NpcWaypoint } from '../../components/index.ts'
+import { NPC_BEHAVIORS, type NpcBehavior, NpcRouteComponent, type NpcWaypoint } from '../../components/index.ts'
 import type { ComponentData, Facing } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
 
@@ -7,6 +7,7 @@ interface NpcRouteData extends ComponentData {
   type: 'npc-route'
   waypoints?: NpcWaypoint[]
   facing?: Facing
+  behavior?: NpcBehavior
 }
 
 export const npcRouteSpec: ComponentSpec = {
@@ -16,6 +17,18 @@ export const npcRouteSpec: ComponentSpec = {
   fields: [
     // A bespoke waypoint-on-map editor is a follow-up; a JSON field is the
     // escape hatch until then.
+    {
+      key: 'behavior',
+      label: 'Behavior',
+      input: 'select',
+      default: 'still',
+      options: [
+        { value: 'still', label: 'Stands still' },
+        { value: 'wander', label: 'Wanders around' },
+        { value: 'route', label: 'Walks its route' },
+        { value: 'follow', label: 'Follows the player' },
+      ],
+    },
     { key: 'waypoints', label: 'Waypoints', input: 'json' },
     { key: 'facing', label: 'Initial facing', input: 'facing' },
   ],
@@ -25,7 +38,8 @@ export const npcRouteSpec: ComponentSpec = {
     // `props.route` verbatim), so guard each entry to a well-formed numeric
     // tile coord before it reaches the runtime component.
     const waypoints = (d.waypoints ?? []).filter(isWaypoint)
-    return new NpcRouteComponent(waypoints, d.facing)
+    const behavior = NPC_BEHAVIORS.includes(d.behavior as NpcBehavior) ? (d.behavior as NpcBehavior) : 'still'
+    return new NpcRouteComponent(waypoints, d.facing, behavior)
   },
 }
 
