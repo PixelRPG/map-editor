@@ -12,6 +12,7 @@ import {
   createMapRenameOp,
   createPlayerSetOp,
   createProjectMetaUpdateOp,
+  createSoundsSetOp,
   createSpriteSetRemoveOp,
   createStartupSetOp,
   type EntityDefinition,
@@ -24,6 +25,7 @@ import {
   type SpriteSetReference,
   type ProjectOp,
   type ProjectMetaUpdateOp,
+  type SoundEntry,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetUpdatePayload,
@@ -120,6 +122,11 @@ export function broadcastGameSystems(
 /** Broadcast the project's whole languages block; peers validate and replace it. */
 export function broadcastLanguages(session: ProjectSyncSession | null, languages: ProjectLanguages): void {
   session?.sendProjectOp(({ peerId, seq }) => createLanguagesSetOp({ peerId, seq, languages }))
+}
+
+/** Broadcast the project's whole sound bank; peers sanitise and replace it wholesale. */
+export function broadcastSounds(session: ProjectSyncSession | null, sounds: SoundEntry[]): void {
+  session?.sendProjectOp(({ peerId, seq }) => createSoundsSetOp({ peerId, seq, sounds }))
 }
 
 /** Broadcast the project's whole credits list; peers replace it wholesale. */
