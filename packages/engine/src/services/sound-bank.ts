@@ -29,7 +29,8 @@ export function soundBankErrors(project: Pick<GameProjectData, 'sounds'>): strin
 /**
  * The project files the bank declares (`path`, `licenseFile`), which must
  * exist on disk. `builtin:<id>` paths name the starter bank and are not
- * files of the project, so they are left out.
+ * files of the project, so they are left out; `unknownBuiltinSounds`
+ * (builtin-sounds.ts) checks those against the shipped bank.
  */
 export function soundFilesToCheck(project: Pick<GameProjectData, 'sounds'>): string[] {
   const files: string[] = []

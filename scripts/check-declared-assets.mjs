@@ -45,6 +45,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  BUILTIN_SOUND_ASSET_DIR,
+  BUILTIN_SOUND_LICENSE_FILE,
+  builtinSoundFiles,
+  resolveBuiltinSoundFile,
+} from '../packages/engine/src/services/builtin-sounds.ts'
+import { soundFilesToCheck } from '../packages/engine/src/services/sound-bank.ts'
+import { isBuiltinSoundPath } from '../packages/engine/src/types/data/SoundEntry.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -233,25 +241,36 @@ for (const dir of listWorkspacePackageDirs(ROOT)) {
  * Sound-bank pass: every `sounds[]` entry of a game project names its audio
  * file (`path`) and, for borrowed audio, a licence text (`licenseFile`),
  * both relative to the project file. `builtin:<id>` paths name the starter
- * bank, which ships no files yet, so they are skipped.
+ * bank: they are checked against the bank the engine ships, and the files of
+ * that bank against `packages/engine/assets/sounds`. The file list comes from
+ * the engine's own `soundFilesToCheck`, so there is one rule, not two.
  */
-const BUILTIN_SOUND_PREFIX = 'builtin:'
-
-/** Same rule as `soundFilesToCheck` in `services/sound-bank.ts`. Missing-path messages for the `sounds[]` of one parsed project file. */
 function soundBankAssetFailures(project, projectDir, rel) {
   const failures = []
   const sounds = Array.isArray(project?.sounds) ? project.sounds : []
   for (const [index, sound] of sounds.entries()) {
-    for (const field of ['path', 'licenseFile']) {
-      const value = sound?.[field]
-      if (value === undefined) continue
-      if (typeof value === 'string' && value.startsWith(BUILTIN_SOUND_PREFIX)) continue
-      if (typeof value !== 'string' || !value || !assetExists(projectDir, value)) {
-        failures.push(`✗ [${rel}] sounds[${index}].${field} → "${value}" does not exist`)
-      }
+    const value = sound?.path
+    if (typeof value === 'string' && isBuiltinSoundPath(value) && resolveBuiltinSoundFile(value) === undefined) {
+      failures.push(`✗ [${rel}] sounds[${index}].path → "${value}" is not in the shipped starter bank`)
     }
   }
+  for (const file of soundFilesToCheck(project)) {
+    if (!assetExists(projectDir, file)) failures.push(`✗ [${rel}] sounds: "${file}" does not exist`)
+  }
   return failures
+}
+
+/** Every file the engine's starter bank names must ship, with the licence text. */
+function builtinSoundBankFailures() {
+  const dir = join(ROOT, 'packages/engine', BUILTIN_SOUND_ASSET_DIR)
+  return [...builtinSoundFiles(), BUILTIN_SOUND_LICENSE_FILE]
+    .filter((file) => !existsSync(join(dir, file)))
+    .map((file) => `✗ [starter sound bank] ${BUILTIN_SOUND_ASSET_DIR}/${file} does not exist`)
+}
+
+for (const message of builtinSoundBankFailures()) {
+  console.error(message)
+  failures++
 }
 
 for (const dir of listWorkspacePackageDirs(ROOT)) {
