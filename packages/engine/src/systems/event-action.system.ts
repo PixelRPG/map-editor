@@ -9,6 +9,7 @@ import {
   type World,
 } from 'excalibur'
 import { ActionRunComponent, type ActionRunCause } from '../components/action-run.component.ts'
+import { LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
@@ -110,6 +111,8 @@ export class EventActionSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly languages?: ProjectLanguages,
     private locale?: string,
+    /** Whose run it is when a trigger does not say: the player this scene drives. */
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -125,7 +128,7 @@ export class EventActionSystem extends System {
     this.runs = world.queryManager.createQuery([ActionRunComponent])
 
     this.subscriptions.add(
-      this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by }) => {
+      this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
         const entity = world.entityManager.getById(entityId)
         if (!entity) return
         const actions = [
@@ -133,7 +136,7 @@ export class EventActionSystem extends System {
           ...(entity.get(EventActionsComponent)?.actions ?? []),
         ]
         if (actions.length === 0) return
-        this.start(entity, actions, by)
+        this.start(entity, actions, by, playerId ?? this.localPlayerId)
       }),
     )
 
@@ -176,12 +179,12 @@ export class EventActionSystem extends System {
     }
   }
 
-  private start(entity: Entity, actions: readonly ActionData[], by: ActionRunCause): void {
+  private start(entity: Entity, actions: readonly ActionData[], by: ActionRunCause, playerId: string): void {
     if (entity.has(ActionRunComponent) || this.blockingRunActive()) {
       this.logger.debug(`[EventActionSystem] dropped re-trigger (${by}) while a run is active`)
       return
     }
-    const run = new ActionRunComponent([{ actions, cursor: 0 }], true, by)
+    const run = new ActionRunComponent([{ actions, cursor: 0 }], true, by, playerId)
     entity.addComponent(run)
     this.advance(entity, run, 0)
   }
@@ -290,7 +293,21 @@ export class EventActionSystem extends System {
         // The scene that owns this run and the lock is about to be retired.
         return END
       case 'give-item':
-        this.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: action.itemId, qty: action.qty ?? 1 })
+        this.events.emit(EngineEvent.ITEM_PICKED_UP, {
+          itemId: action.itemId,
+          qty: action.qty ?? 1,
+          playerId: run.playerId,
+        })
+        return DONE
+      case 'take-item':
+        this.events.emit(EngineEvent.ITEM_TAKEN, {
+          itemId: action.itemId,
+          qty: action.qty ?? 1,
+          playerId: run.playerId,
+        })
+        return DONE
+      case 'change-gold':
+        this.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: action.amount, playerId: run.playerId })
         return DONE
       case 'set-flag':
         this.events.emit(EngineEvent.FLAG_SET, { flag: action.flag, value: action.value, thing })

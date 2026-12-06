@@ -422,6 +422,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           comboRow(_('Facing'), FACING_OPTIONS(), action.facing ?? '', (v) => patch({ facing: v || undefined })),
         ]
       case 'give-item':
+      case 'take-item':
         return [
           itemPickerRow(this._refOptions, action.itemId, _('Item'), (id, created) => {
             if (!created) return patch({ itemId: id })
@@ -431,6 +432,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           }),
           spinRow(_('Quantity'), action.qty ?? 1, QUANTITY_RANGE, (v) => patch({ qty: v })),
         ]
+      case 'change-gold':
+        return [spinRow(_('Change by'), action.amount, FLAG_NUMBER_RANGE, (n) => patch({ amount: n }))]
       case 'set-flag':
         return [this._flagRow(list, index, afterEdit), this._flagValueRow(action.flag, action.value, patch)]
       case 'change-counter':

@@ -53,8 +53,17 @@ export default async () => {
         tileX: 4,
         tileY: 7,
         facing: 'down',
+        bag: {},
+        gold: 0,
       })
-      expect(store.players['player-bo']).toStrictEqual({ mapId: 'tree-house', tileX: 1, tileY: 2, facing: 'up' })
+      expect(store.players['player-bo']).toStrictEqual({
+        mapId: 'tree-house',
+        tileX: 1,
+        tileY: 2,
+        facing: 'up',
+        bag: {},
+        gold: 0,
+      })
       // One world flag, read the same by both.
       expect(store.flags['gate-open']).toBe(true)
     })
@@ -121,7 +130,7 @@ export default async () => {
       record.world.flags['gate-open'] = true
       record.world.things['chest-a'] = { 'chest-open': true }
       record.world.removedThings.push('pot-3')
-      record.players['player-ana'] = { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down' }
+      record.players['player-ana'] = { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0 }
 
       const once = migrateSaveRecord(JSON.parse(JSON.stringify(record)))
       expect(once).toStrictEqual(record)
@@ -147,7 +156,26 @@ export default async () => {
       expect(migrated.world.flags).toStrictEqual({ a: true })
       expect(migrated.world.things['chest-a']).toStrictEqual({ b: 2 })
       expect(migrated.world.removedThings).toStrictEqual(['x'])
-      expect(migrated.players.ana).toStrictEqual({ mapId: 'm', tileX: 1, tileY: null, facing: null })
+      expect(migrated.players.ana).toStrictEqual({ mapId: 'm', tileX: 1, tileY: null, facing: null, bag: {}, gold: 0 })
+    })
+
+    await it('fills the bag and gold of a record written before they existed', async () => {
+      const migrated = migrateSaveRecord({
+        schemaVersion: 1,
+        world: { flags: {}, things: {}, removedThings: [] },
+        players: { ana: { mapId: 'm', tileX: 1, tileY: 2, facing: 'down', bag: {}, gold: 0 } },
+      })
+      expect(migrated.players.ana.bag).toStrictEqual({})
+      expect(migrated.players.ana.gold).toBe(0)
+    })
+
+    await it('keeps a stored bag and gold, dropping what is not a count', async () => {
+      const migrated = migrateSaveRecord({
+        players: { ana: { bag: { potion: 3, bad: -1, odd: 1.5, text: 'x' }, gold: -4 } },
+      })
+      expect(migrated.players.ana.bag).toStrictEqual({ potion: 3 })
+      expect(migrated.players.ana.gold).toBe(0)
+      expect(migrateSaveRecord({ players: { ana: { gold: 12 } } }).players.ana.gold).toBe(12)
     })
 
     await it('reads junk as an empty record rather than throwing', async () => {
@@ -175,13 +203,13 @@ export default async () => {
       record.world.flags['gate-open'] = true
       record.world.things['chest-a'] = { 'chest-open': true }
       record.world.removedThings.push('pot-3')
-      record.players['player-ana'] = { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down' }
+      record.players['player-ana'] = { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0 }
 
       expect(saveSnapshot(record, 'player-ana')).toStrictEqual({
         flags: { 'gate-open': true, 'chest-open': false, coins: 0 },
         thingFlags: { 'chest-a': { 'chest-open': true } },
         removedThings: ['pot-3'],
-        players: { 'player-ana': { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down' } },
+        players: { 'player-ana': { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0 } },
         localPlayerId: 'player-ana',
       })
     })
@@ -191,7 +219,7 @@ export default async () => {
       // out the live record would make every comparison pass.
       const record = initialSaveRecord(FLAGS)
       record.world.things['chest-a'] = { 'chest-open': false }
-      record.players['player-ana'] = { mapId: 'm', tileX: 0, tileY: 0, facing: 'down' }
+      record.players['player-ana'] = { mapId: 'm', tileX: 0, tileY: 0, facing: 'down', bag: {}, gold: 0 }
       const before = saveSnapshot(record, 'player-ana')
 
       record.world.flags['gate-open'] = true

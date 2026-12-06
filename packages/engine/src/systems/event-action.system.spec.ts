@@ -61,6 +61,28 @@ export default async () => {
       expect(seen).toStrictEqual(['item:keyx1'])
     })
 
+    await it('maps take-item and change-gold onto the acting player', async () => {
+      const { events, entity } = setup([
+        { id: '1', type: 'take-item', itemId: 'potion' },
+        { id: '2', type: 'change-gold', amount: -3 },
+        { id: '3', type: 'give-item', itemId: 'key', qty: 2 },
+      ])
+      const seen: string[] = []
+      events.on(EngineEvent.ITEM_TAKEN, (p) => seen.push(`take:${p.itemId}x${p.qty}@${p.playerId}`))
+      events.on(EngineEvent.GOLD_CHANGE_REQUESTED, (p) => seen.push(`gold:${p.amount}@${p.playerId}`))
+      events.on(EngineEvent.ITEM_PICKED_UP, (p) => seen.push(`give:${p.itemId}x${p.qty}@${p.playerId}`))
+      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'action-button', playerId: 'bo' })
+      expect(seen).toStrictEqual(['take:potionx1@bo', 'gold:-3@bo', 'give:keyx2@bo'])
+    })
+
+    await it('starts a run for the local player when the trigger names none', async () => {
+      const { events, entity } = setup([{ id: '1', type: 'take-item', itemId: 'potion' }])
+      const who: Array<string | undefined> = []
+      events.on(EngineEvent.ITEM_TAKEN, (p) => who.push(p.playerId))
+      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'action-button' })
+      expect(who).toStrictEqual(['local'])
+    })
+
     await it('ignores a trigger from an entity without an actions component', async () => {
       const { events, entity, seen } = setup(null)
       events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'walk-onto' })

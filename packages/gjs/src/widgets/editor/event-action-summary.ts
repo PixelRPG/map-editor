@@ -16,6 +16,8 @@ export function summaryText(): SummaryText {
     showText: (text) => fill(_('Show text: %1$s'), text),
     teleport: (map, x, y) => fill(_('Teleport → %1$s (%2$s, %3$s)'), map, x, y),
     giveItem: (qty, item) => fill(_('Give %1$s× %2$s'), qty, item),
+    takeItem: (qty, item) => fill(_('Take %1$s× %2$s'), qty, item),
+    changeGold: (amount) => fill(amount < 0 ? _('Change gold by %1$s') : _('Change gold by +%1$s'), amount),
     setFlagYesNo: (flag, on) => fill(on ? _('Set “%1$s” to yes') : _('Set “%1$s” to no'), flag),
     setFlagValue: (flag, value) => fill(_('Set “%1$s” to %2$s'), flag, value),
     changeCounter: (flag, amount) =>
@@ -35,6 +37,10 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Teleport')
     case 'give-item':
       return _('Give item')
+    case 'take-item':
+      return _('Take item')
+    case 'change-gold':
+      return _('Change gold')
     case 'set-flag':
       return _('Set flag')
     case 'change-counter':

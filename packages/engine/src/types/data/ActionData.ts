@@ -16,6 +16,8 @@ export type ActionData =
   | { id: string; type: 'show-text'; text: LocalizedText; speaker?: LocalizedText }
   | { id: string; type: 'teleport'; targetMapId: string; targetTileX: number; targetTileY: number; facing?: string }
   | { id: string; type: 'give-item'; itemId: string; qty?: number }
+  | { id: string; type: 'take-item'; itemId: string; qty?: number }
+  | { id: string; type: 'change-gold'; amount: number }
   | { id: string; type: 'set-flag'; flag: string; value: boolean | number | string }
   | { id: string; type: 'change-counter'; flag: string; amount: number }
   | { id: string; type: 'play-sfx'; sound: string }
@@ -45,6 +47,8 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'show-text',
   'teleport',
   'give-item',
+  'take-item',
+  'change-gold',
   'set-flag',
   'change-counter',
   'play-sfx',
@@ -63,7 +67,10 @@ export function isActionData(value: unknown): value is ActionData {
     case 'teleport':
       return typeof a.targetMapId === 'string' && typeof a.targetTileX === 'number' && typeof a.targetTileY === 'number'
     case 'give-item':
+    case 'take-item':
       return typeof a.itemId === 'string'
+    case 'change-gold':
+      return typeof a.amount === 'number' && Number.isFinite(a.amount)
     case 'set-flag':
       return (
         typeof a.flag === 'string' &&

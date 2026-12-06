@@ -29,6 +29,9 @@ export interface SummaryText {
   showText(text: string): string
   teleport(map: string, x: number, y: number): string
   giveItem(qty: number, item: string): string
+  takeItem(qty: number, item: string): string
+  /** Gold that goes up or down by an amount (never 0 here). */
+  changeGold(amount: number): string
   /** A flag that is switched on or off. */
   setFlagYesNo(flag: string, on: boolean): string
   /** A flag that holds a number or a word. */
@@ -44,6 +47,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   showText: (text) => `Show text: ${text}`,
   teleport: (map, x, y) => `Teleport → ${map} (${x}, ${y})`,
   giveItem: (qty, item) => `Give ${qty}× ${item}`,
+  takeItem: (qty, item) => `Take ${qty}× ${item}`,
+  changeGold: (amount) => `Change gold by ${amount > 0 ? '+' : ''}${amount}`,
   setFlagYesNo: (flag, on) => `Set “${flag}” to ${on ? 'yes' : 'no'}`,
   setFlagValue: (flag, value) => `Set “${flag}” to ${value}`,
   changeCounter: (flag, amount) => `Change “${flag}” by ${amount > 0 ? '+' : ''}${amount}`,
@@ -57,6 +62,8 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'show-text': 'mail-unread-symbolic',
   teleport: 'go-jump-symbolic',
   'give-item': 'package-x-generic-symbolic',
+  'take-item': 'package-x-generic-symbolic',
+  'change-gold': 'starred-symbolic',
   'set-flag': 'object-select-symbolic',
   'change-counter': 'list-add-symbolic',
   'play-sfx': 'audio-volume-high-symbolic',
@@ -72,7 +79,10 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
     case 'teleport':
       return { id, type, targetMapId: firstMapId, targetTileX: 0, targetTileY: 0 }
     case 'give-item':
+    case 'take-item':
       return { id, type, itemId: '', qty: 1 }
+    case 'change-gold':
+      return { id, type, amount: 10 }
     case 'set-flag':
       return { id, type, flag: '', value: true }
     case 'change-counter':
@@ -117,6 +127,10 @@ export function actionSummary(
       return text.teleport(mapLabel(a.targetMapId), a.targetTileX, a.targetTileY)
     case 'give-item':
       return text.giveItem(a.qty ?? 1, a.itemId ? itemLabel(a.itemId) : '…')
+    case 'take-item':
+      return text.takeItem(a.qty ?? 1, a.itemId ? itemLabel(a.itemId) : '…')
+    case 'change-gold':
+      return text.changeGold(a.amount)
     case 'set-flag': {
       const flag = a.flag ? flagLabel(a.flag) : '…'
       return typeof a.value === 'boolean' ? text.setFlagYesNo(flag, a.value) : text.setFlagValue(flag, String(a.value))

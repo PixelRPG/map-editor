@@ -33,6 +33,7 @@ import type {
   EngineEventMap,
   EntityDefinition,
   FlagData,
+  ItemDefinition,
   ProjectLanguages,
   SoundEntry,
 } from '../types/index.ts'
@@ -51,6 +52,8 @@ export interface MapSceneOptions {
   languages?: ProjectLanguages
   /** The project's named flags (`GameProjectData.flags`); a playthrough starts from their `initial`. */
   flags?: readonly FlagData[]
+  /** The project's declared items (`GameProjectData.items`); a bag refuses any other id. */
+  items?: readonly ItemDefinition[]
   /**
    * The playthrough's save record. Absent = a fresh one from the flags'
    * `initial` values. A map switch passes the old scene's record so the
@@ -160,6 +163,7 @@ export class MapScene extends Scene {
         componentRegistry: this.componentRegistry,
         languages: options.languages,
         flags: this.flags,
+        items: options.items,
         locale: options.locale,
         localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
         playerCharacter: options.playerCharacter,

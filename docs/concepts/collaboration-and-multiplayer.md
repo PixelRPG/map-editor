@@ -238,6 +238,8 @@ Note the symmetry with editor ops: every op references stable IDs, carries enoug
 
 The host **runs the simulation** locally. Non-host peers send `input.frame` ops; the host runs its physics + game systems and produces the `player.moved` / `object.removed` / `item.granted` ops as the **broadcast result**.
 
+**The bag.** A peer never writes `players[id].bag` or `.gold`. What a peer sends is intent: its `input.frame`, whose action-button press fires the trigger on the host. The host runs the action list for that player (`ActionRunComponent.playerId`), and `InventorySystem` — the single writer — folds the result into the record, clamps it (stack, zero, undeclared id refused) and broadcasts it as `item.granted { playerId, itemId, qty }`, with `qty` the amount that actually landed. A peer that claims an item or gold directly is not a case: there is no op for it, and the host would validate it against the pickup's position the same way it validates `item.granted`. Until phase 6 only the local simulation runs, which is the host's; nothing on the wire changes now.
+
 **People walking** (`NpcMovementSystem`) add nothing to this vocabulary. A person's walk is a pure function of its placement id, a step counter, the map and where the players stand, and only the host simulates it, so what a peer sees is the movement it already receives. No new op, no new wire field.
 
 For non-host peers, "playing the game" is essentially watching a stream of ops + sending input ops back. Their local engine applies the broadcasts to mirror the host's state.
@@ -274,7 +276,7 @@ TileTransformComponent (player)  // host derives + broadcasts via player.moved
 GameSaveStateComponent.world     // host-authoritative (flags, things, removedThings)
 GameSaveStateComponent.players[] // the peer playing that player writes; host validates
 PlayerHealthComponent (future)   // host-authoritative
-InventoryComponent (future)      // host-authoritative
+GameSaveStateComponent.players[].bag/gold // InventorySystem writes on the host only; peers send intent
 
 // local-only — never on the wire
 ActiveToolComponent              // per-user editor state

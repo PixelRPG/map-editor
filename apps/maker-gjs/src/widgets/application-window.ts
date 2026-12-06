@@ -9,6 +9,7 @@ import {
   type AwarenessPlace,
   buildAgentMapData,
   createMapEditorDataOp,
+  effectiveLanguages,
   type EditorTool,
   isLayerPlane,
   type RuntimeSnapshot,
@@ -57,6 +58,7 @@ import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
+import { declaredItemName } from '../services/run-toast-name.ts'
 import { itemToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
@@ -646,7 +648,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         if (this._collabPresenceCtl.followedPeerId) this._collabPresenceCtl.followParticipant(null)
       },
       itemPickedUp: (itemId, qty) => {
-        const name = this._loadedProject?.resource.data?.entityLibrary?.find((e) => e.id === itemId)?.name ?? null
+        const data = this._loadedProject?.resource.data
+        const fallback = effectiveLanguages(data?.languages).default
+        const name = declaredItemName(data?.items, itemId, this._testLocale ?? fallback, fallback)
         this._showRunToast(itemToastText(name, itemId, qty))
       },
       dialogueClosed: () => this._runToasts.flush(),

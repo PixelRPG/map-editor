@@ -45,6 +45,10 @@ interface PlayerRecord {
   tileX: number | null
   tileY: number | null
   facing: string | null
+  /** item id → how many; an id with none left is absent. */
+  bag: Record<string, number>
+  /** Never negative. */
+  gold: number
 }
 ```
 
@@ -80,6 +84,8 @@ rewrite that loses the part it did not understand.
 | `world.things[placementId][flagId]` | `FlagSystem` | `FLAG_SET` carrying `thing` |
 | `world.removedThings` | — (M6; the field exists and is read) | — |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | its own tile-change pass |
+| `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`), `ITEM_TAKEN` (`take-item`) |
+| `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`) |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
 `world.flags` and `world.things`; other peers receive the result. That is the host-authoritative
@@ -91,6 +97,24 @@ that player and broadcast as `player.moved`; the host validates it.
 None of that replication is wired yet — phase 6 of the collab plan. What lands here is the shape it
 needs, and the single writer per field that makes "who is allowed to write this" a question with an
 answer.
+
+## The bag
+
+A bag is a **record** (`item id → count`), not an array: order is no game fact, and granting the
+same item twice folds into one entry. `InventorySystem` (contributed by `inventory`) is the single
+writer of `bag` and `gold`. It is event-driven: it folds `ITEM_PICKED_UP` and `ITEM_TAKEN` and
+`GOLD_CHANGE_REQUESTED` into the acting player's record through `commit`, so the revision rises on
+a write and only then. A grant clamps at the item's `stack` (default 99), a take at what the bag
+holds, gold at zero; an id the project does not declare is refused and logged once. It then emits
+`INVENTORY_CHANGED { playerId, itemId, qty, total }` (`qty` is what actually moved) or
+`GOLD_CHANGED`, and nothing when nothing moved.
+
+`InventoryComponent` on the player actor holds the player id key and no quantities — the counts
+live once, in the record. **Whose bag:** a run (`ActionRunComponent.playerId`) starts with the
+player whose trigger fired and defaults to the local player; the pickup and the actions carry that
+id on their event. The record is read through `migrateSaveRecord`, which fills `bag` and `gold`
+for a record written before they existed and drops entries that are not whole counts above zero.
+`equipped` is not in the record: it arrives with its writer.
 
 ## How `scope: thing` resolves
 
@@ -173,9 +197,8 @@ events and every panel that shows live state reads that one snapshot.
 
 ## What M5 and M8 add
 
-- **M5 — the bag.** An inventory is per player: `PlayerRecord` gains `bag`, and the `has-item`
-  condition (stored, editable, always `false` today) starts reading it through the same resolved
-  view, so `give-item` becomes a write to the acting player's record rather than to the world. Live
+- **M5 — the rest of the bag.** The `has-item` condition (stored, editable, always `false` today)
+  starts reading the bag through the same resolved view. Live
   hit points join it there (`StatsRuntimeComponent` is the per-actor live block today and states the
   same not-persisted rule).
 - **M8 — saving at rest.** The record is what gets written. "At rest" is already defined by the
@@ -196,7 +219,8 @@ system ships: a field nothing writes is a field that drifts.
 | 3 | `scope` selectable in the editor's new-flag dialog | **landed** |
 | 4 | Player id from the host (`player-id`, GSettings), `players[id]` written by `PlayerSystem` | **landed** (one local player) |
 | 5 | `world.removedThings` written — a taken chest stays taken | planned (M6) |
-| 6 | `PlayerRecord.bag` + `has-item` reading it; live hit points in the record | planned (M5) |
+| 6a | `PlayerRecord.bag` / `gold`, `InventorySystem` as their writer, `take-item` / `change-gold` | **landed** (M5) |
+| 6b | `has-item` reading the bag; live hit points in the record | planned (M5) |
 | 7 | Saving the record at rest, and reading a file a newer build wrote | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
@@ -230,6 +254,7 @@ they have two lifetimes.
   `emptySaveRecord`, `initialFlagValues`, `migrateSaveRecord`, `resolvedFlagView`.
 - **The writers** — `systems/flag.system.ts` (world + thing flag values, routed by the flag's
   scope), `systems/player.system.ts` (the local player's map, tile and facing).
+- **The bag** — `systems/inventory.system.ts` (the writer), `components/inventory.component.ts`, `ActionRunComponent.playerId`, specs in `systems/inventory.system.spec.ts`.
 - **The reader** — `systems/state.system.ts` builds one resolved view per entity and hands it to the
   pure `evaluateCondition` (`types/data/Condition.ts`).
 - **The owning placement** — `systems/event-action.system.ts` reads `PlacementIdComponent` off the

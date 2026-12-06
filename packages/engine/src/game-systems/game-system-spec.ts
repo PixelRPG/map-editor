@@ -8,6 +8,7 @@ import type {
   EntityDefinition,
   EntityState,
   FlagData,
+  ItemDefinition,
   ProjectLanguages,
   SoundEntry,
 } from '../types/data/index.ts'
@@ -70,6 +71,8 @@ export interface GameSystemRuntimeContext {
   readonly config: Readonly<Record<string, unknown>>
   /** The project's named flags; a playthrough starts from their `initial`. */
   readonly flags?: readonly FlagData[]
+  /** The project's declared items (`GameProjectData.items`); absent = none. */
+  readonly items?: readonly ItemDefinition[]
   /** The project's sound bank (`GameProjectData.sounds`); absent = none. */
   readonly sounds?: readonly SoundEntry[]
   /** Plays bank entries; absent on a host with no sound, which keeps the `audio` system silent. */
