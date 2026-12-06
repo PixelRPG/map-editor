@@ -6,6 +6,7 @@ import type {
   EntityDefinition,
   FlagData,
   GameProjectEditorMetadata,
+  ItemDefinition,
   ProjectLanguages,
   Properties,
   SoundEntry,
@@ -123,6 +124,15 @@ export interface GameProjectData {
    * `__project/flag.upsert` / `__project/flag.remove`.
    */
   flags?: FlagData[]
+
+  /**
+   * The kinds of item the game knows, by stable id. `give-item` actions,
+   * `item` components, a hostile's `dropItemId` and `has-item` conditions
+   * name an item by its `id`. Absent = none, so older projects open
+   * unchanged (a pure migration fills the list from the ids they used).
+   * Edits ride `__project/item.upsert` / `__project/item.remove`.
+   */
+  items?: ItemDefinition[]
 
   /**
    * The languages the game's own text is written in (see

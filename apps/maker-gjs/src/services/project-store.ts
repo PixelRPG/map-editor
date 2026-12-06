@@ -4,6 +4,8 @@ import {
   applySoundsSet,
   applyFlagRemove,
   applyFlagUpsert,
+  applyItemRemove,
+  applyItemUpsert,
   applyEntityRemove,
   applyEntityUpsert,
   applyGameSystemsSet,
@@ -26,6 +28,10 @@ import {
   type SoundEntry,
   FLAG_REMOVE_KIND,
   FLAG_UPSERT_KIND,
+  ITEM_REMOVE_KIND,
+  ITEM_UPSERT_KIND,
+  type ItemDefinition,
+  findItemUsages,
   type FlagData,
   type FlagKind,
   type FlagScope,
@@ -64,6 +70,7 @@ import {
 } from '@pixelrpg/engine'
 import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
+import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
 import { buildAtlasScenes, type LoadedProject } from './project-loader.ts'
 import {
   attachSpriteSetReference,
@@ -79,6 +86,8 @@ import {
   broadcastEntityUpsert,
   broadcastFlagRemove,
   broadcastFlagUpsert,
+  broadcastItemRemove,
+  broadcastItemUpsert,
   broadcastGameSystems,
   broadcastLanguages,
   broadcastMapCreate,
@@ -248,8 +257,9 @@ export class ProjectStore {
     this._project = project
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
-    if (project?.resource.flagsMigrated) {
+    if (project?.resource.flagsMigrated || project?.resource.itemsMigrated) {
       project.resource.flagsMigrated = false
+      project.resource.itemsMigrated = false
       this._persistProject()
     }
     this._events.emit('project-changed', project)
@@ -573,6 +583,46 @@ export class ProjectStore {
     return { removed: true, previous: { ...previous } }
   }
 
+  /** The project's items in file order; empty for a project without any. */
+  items(): readonly ItemDefinition[] {
+    return this.data?.items ?? []
+  }
+
+  /**
+   * Create or replace an item by id: persist + broadcast a
+   * `__project/item.upsert` + notify. Returns the stored item and the one
+   * it replaced (the undo step); `null` for a malformed item (nothing changed).
+   */
+  upsertItem(item: ItemDefinition): ItemEditResult | null {
+    const data = this.data
+    if (!data) return null
+    const previous = data.items?.find((i) => i.id === item.id) ?? null
+    const stored = applyItemUpsert(data, item)
+    if (!stored) return null
+    this._persistProject()
+    broadcastItemUpsert(this._session, stored)
+    this._events.emit('items-changed', undefined)
+    return { item: stored, previous: previous ? { ...previous } : null }
+  }
+
+  /**
+   * Remove an item: persist + broadcast a `__project/item.remove` +
+   * notify. An item a chest, drop or condition still names is REFUSED,
+   * and the result says where it is used.
+   */
+  removeItem(itemId: string): ItemRemoveResult {
+    const data = this.data
+    const previous = data?.items?.find((i) => i.id === itemId)
+    if (!data || !previous) return { removed: false, reason: 'unknown' }
+    const usage = findItemUsages(data, this.mapDatas()).get(itemId) ?? []
+    if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
+    applyItemRemove(data, itemId)
+    this._persistProject()
+    broadcastItemRemove(this._session, itemId)
+    this._events.emit('items-changed', undefined)
+    return { removed: true, previous: { ...previous } }
+  }
+
   // ────────────────────────────────────────────────────────────
   // Maps (create / duplicate / rename / delete / start map)
   // ────────────────────────────────────────────────────────────
@@ -738,6 +788,16 @@ export class ProjectStore {
       if (applyFlagRemove(data, op.payload.flagId)) {
         this._persistProject()
         this._events.emit('flags-changed', undefined)
+      }
+    } else if (op.kind === ITEM_UPSERT_KIND) {
+      if (applyItemUpsert(data, op.payload.item)) {
+        this._persistProject()
+        this._events.emit('items-changed', undefined)
+      }
+    } else if (op.kind === ITEM_REMOVE_KIND) {
+      if (applyItemRemove(data, op.payload.itemId)) {
+        this._persistProject()
+        this._events.emit('items-changed', undefined)
       }
     } else if (op.kind === LANGUAGES_SET_KIND) {
       if (applyLanguagesSet(data, op.payload.languages)) {

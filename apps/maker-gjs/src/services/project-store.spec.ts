@@ -6,6 +6,10 @@ import {
   createFlagRemoveOp,
   createFlagUpsertOp,
   FLAG_REMOVE_KIND,
+  ITEM_REMOVE_KIND,
+  ITEM_UPSERT_KIND,
+  createItemRemoveOp,
+  createItemUpsertOp,
   FLAG_UPSERT_KIND,
   LANGUAGES_SET_KIND,
   createCreditsSetOp,
@@ -1347,6 +1351,68 @@ export default async () => {
       expect(data.flags).toStrictEqual([key])
       store.applyRemoteProjectOp(createFlagRemoveOp({ peerId: 'peer-b', seq: 1, flagId: key.id }))
       expect(data.flags).toStrictEqual([])
+      expect(session.sent).toHaveLength(0)
+    })
+  })
+  await describe('ProjectStore — items', async () => {
+    const potion = { id: 'potion', name: 'Potion', kind: 'thing' as const }
+
+    await it('upsertItem persists, broadcasts item.upsert, notifies and returns the undo step', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      let notified = 0
+      store.on('items-changed', () => notified++)
+      expect(store.upsertItem(potion)?.previous).toBe(null)
+      expect(store.upsertItem({ ...potion, name: 'Elixir' })?.previous?.name).toBe('Potion')
+      expect(data.items).toStrictEqual([{ ...potion, name: 'Elixir' }])
+      expect(GameProjectFormat.deserialize(io.writes[1].contents).items).toStrictEqual([{ ...potion, name: 'Elixir' }])
+      expect(session.sent.map((o) => o.kind)).toStrictEqual([ITEM_UPSERT_KIND, ITEM_UPSERT_KIND])
+      expect(notified).toBe(2)
+      expect(store.upsertItem({ ...potion, price: -1 })).toBe(null)
+    })
+
+    await it('removeItem removes an unused item and refuses one a chest still names', async () => {
+      const chest: EntityDefinition = {
+        id: 'chest',
+        name: 'Chest',
+        components: [{ type: 'actions', actions: [{ id: 'a', type: 'give-item', itemId: 'potion' }] }],
+      }
+      const { store, data } = makeStore(makeProjectData({ items: [potion], entityLibrary: [chest] }))
+      const session = makeSession()
+      store.setCollabSession(session)
+      const refused = store.removeItem('potion')
+      expect(refused.removed).toBe(false)
+      expect(refused.removed === false && refused.reason === 'in-use' ? refused.usage[0] : null).toMatchObject({
+        itemId: 'potion',
+        via: 'give-item',
+        entityId: 'chest',
+        mapId: null,
+      })
+      expect(data.items).toHaveLength(1)
+      expect(session.sent).toHaveLength(0)
+      store.removeEntity('chest', 'objects')
+      session.sent.length = 0
+      const done = store.removeItem('potion')
+      expect(done).toStrictEqual({ removed: true, previous: potion })
+      expect(data.items).toStrictEqual([])
+      expect(session.sent[0].kind).toBe(ITEM_REMOVE_KIND)
+      expect(store.removeItem('potion')).toStrictEqual({ removed: false, reason: 'unknown' })
+    })
+
+    await it('applies remote item ops without re-broadcasting, and ignores a malformed one', async () => {
+      const { store, data, io } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      store.applyRemoteProjectOp(createItemUpsertOp({ peerId: 'peer-b', seq: 0, item: potion }))
+      expect(data.items).toStrictEqual([potion])
+      const writes = io.writes.length
+      store.applyRemoteProjectOp(
+        createItemUpsertOp({ peerId: 'peer-b', seq: 1, item: { ...potion, kind: 'bogus' } as never }),
+      )
+      expect(io.writes.length).toBe(writes)
+      store.applyRemoteProjectOp(createItemRemoveOp({ peerId: 'peer-b', seq: 2, itemId: potion.id }))
+      expect(data.items).toStrictEqual([])
       expect(session.sent).toHaveLength(0)
     })
   })

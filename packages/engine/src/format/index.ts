@@ -2,8 +2,10 @@
 
 export * from './flag-usages'
 export * from './GameProjectFormat'
+export * from './item-usages'
 export * from './MapFormat'
 export * from './migrate-dialogue'
 export * from './migrate-flags'
+export * from './migrate-items'
 export * from './project-texts'
 export * from './SpriteSetFormat'

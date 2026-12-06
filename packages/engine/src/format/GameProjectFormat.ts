@@ -1,10 +1,18 @@
 import { Logger } from 'excalibur'
 import { migrateProjectDialogue } from './migrate-dialogue'
 import { migrateProjectFlags } from './migrate-flags'
+import { migrateProjectItems } from './migrate-items'
 import { validateEntityDefinition } from '../entity/validate'
 import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
 import type { GameProjectData } from '../types'
-import { creditEntryError, flagError, isEntityDefinition, languagesError, soundEntryError } from '../types/data/index'
+import {
+  creditEntryError,
+  flagError,
+  isEntityDefinition,
+  itemError,
+  languagesError,
+  soundEntryError,
+} from '../types/data/index'
 import { unlistedLocalesOf } from './project-texts'
 import type { MapData } from '../types/data/index'
 
@@ -124,6 +132,19 @@ export class GameProjectFormat {
       })
     }
 
+    if (data.items !== undefined) {
+      if (!Array.isArray(data.items)) {
+        throw new Error('Game project items must be an array')
+      }
+      const seenItemIds = new Set<string>()
+      data.items.forEach((item, index) => {
+        const error = itemError(item)
+        if (error) throw new Error(`Invalid item at items[${index}]: ${error}`)
+        if (seenItemIds.has(item.id)) throw new Error(`Duplicate item id "${item.id}" in items`)
+        seenItemIds.add(item.id)
+      })
+    }
+
     if (data.languages !== undefined) {
       const error = languagesError(data.languages)
       if (error) throw new Error(`Invalid game project languages: ${error}`)
@@ -194,7 +215,7 @@ export class GameProjectFormat {
    * Deserializes JSON string to game project data
    */
   static deserialize(json: string): GameProjectData {
-    const data = migrateProjectFlags(migrateProjectDialogue(JSON.parse(json) as GameProjectData))
+    const data = migrateProjectItems(migrateProjectFlags(migrateProjectDialogue(JSON.parse(json) as GameProjectData)))
     GameProjectFormat.validate(data)
     return data
   }

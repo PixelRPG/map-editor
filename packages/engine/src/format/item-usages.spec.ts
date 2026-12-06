@@ -1,0 +1,106 @@
+import { describe, expect, it } from '@gjsify/unit'
+
+import blankStarter from '../../../../games/blank-starter/game-project.json' with { type: 'json' }
+import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
+import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
+import type { GameProjectData, MapData } from '../types'
+import { findItemUsages } from './item-usages'
+
+const project = {
+  entityLibrary: [
+    {
+      id: 'chest',
+      name: 'Chest',
+      components: [
+        { type: 'item', itemId: 'potion', qty: 1 },
+        { type: 'hostile', behaviour: 'chase', dropItemId: 'berry' },
+        { type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId: 'key' }] },
+      ],
+      states: [
+        {
+          id: 'open',
+          when: {
+            type: 'all',
+            of: [
+              { type: 'has-item', itemId: 'key' },
+              { type: 'not', of: { type: 'has-item', itemId: 'potion' } },
+            ],
+          },
+          components: [],
+        },
+      ],
+    },
+  ],
+} as unknown as GameProjectData
+
+const map = {
+  id: 'm',
+  objectPlacements: [
+    {
+      id: 'sign',
+      defId: 'chest',
+      overrides: {
+        components: [
+          {
+            type: 'actions',
+            actions: [
+              {
+                id: 'y',
+                type: 'ask',
+                prompt: 'q',
+                options: [{ id: 'o', label: 'a', actions: [{ id: 'z', type: 'give-item', itemId: 'gem' }] }],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: 'foe',
+      inline: { id: 'foe-def', name: 'F', components: [{ type: 'hostile', dropItemId: 'berry' }] },
+    },
+  ],
+} as unknown as MapData
+
+export default async () => {
+  await describe('findItemUsages', async () => {
+    await it('names every way an item id is written, with state and action index', async () => {
+      const usages = findItemUsages(project, [])
+      expect(usages.get('potion')!.map((u) => [u.via, u.stateIndex, u.actionIndex])).toStrictEqual([
+        ['item-component', null, null],
+        ['has-item', 0, null],
+      ])
+      expect(usages.get('berry')!.map((u) => u.via)).toStrictEqual(['hostile-drop'])
+      expect(usages.get('key')!.map((u) => [u.via, u.stateIndex, u.actionIndex])).toStrictEqual([
+        ['give-item', null, 0],
+        ['has-item', 0, null],
+      ])
+      expect(usages.get('key')![0]).toMatchObject({ mapId: null, placementId: null, entityId: 'chest' })
+    })
+
+    await it('carries map and placement, nested ask answers and inline definitions', async () => {
+      const usages = findItemUsages(project, [map])
+      expect(usages.get('gem')).toStrictEqual([
+        {
+          itemId: 'gem',
+          via: 'give-item',
+          mapId: 'm',
+          placementId: 'sign',
+          entityId: 'chest',
+          stateIndex: null,
+          actionIndex: 0,
+        },
+      ])
+      expect(usages.get('berry')!.map((u) => [u.mapId, u.placementId, u.entityId])).toStrictEqual([
+        [null, null, 'chest'],
+        ['m', 'foe', 'foe-def'],
+      ])
+    })
+
+    await it('finds nothing for an item nothing names, and nothing in the shipped games', async () => {
+      expect(findItemUsages(project, [map]).get('unused')).toBe(undefined)
+      expect(findItemUsages(blankStarter as unknown as GameProjectData, []).size).toBe(0)
+      expect(findItemUsages(zeldaLike as unknown as GameProjectData, [kokiri as unknown as MapData]).size).toBe(0)
+    })
+  })
+}

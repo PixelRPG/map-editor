@@ -79,6 +79,8 @@ export interface ProjectStoreEvents {
   'sounds-changed': undefined
   /** The project's flags changed — a local edit or an inbound `__project/flag.upsert` / `flag.remove`. */
   'flags-changed': undefined
+  /** The project's items changed — a local edit or an inbound `__project/item.upsert` / `item.remove`. */
+  'items-changed': undefined
   /** The project's authored-text languages changed — a local edit or an inbound `__project/languages.set`. */
   'languages-changed': undefined
   /**
