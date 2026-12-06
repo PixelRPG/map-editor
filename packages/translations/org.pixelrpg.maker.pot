@@ -180,6 +180,9 @@ msgstr ""
 msgid "(none selected)"
 msgstr ""
 
+msgid "0 means it is not for sale."
+msgstr ""
+
 msgid "1 frame"
 msgstr ""
 
@@ -217,6 +220,9 @@ msgstr ""
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr ""
 
+msgid "A key"
+msgstr ""
+
 msgid "A map"
 msgstr ""
 
@@ -242,6 +248,9 @@ msgid "A signpost that shows a line of text when read."
 msgstr ""
 
 msgid "A square patch and four corner pieces."
+msgstr ""
+
+msgid "A thing"
 msgstr ""
 
 msgid "A trigger zone that fires a script (no sprite by default)."
@@ -326,6 +335,9 @@ msgstr ""
 msgid "Add an answer"
 msgstr ""
 
+msgid "Add an item"
+msgstr ""
+
 msgid "Add condition"
 msgstr ""
 
@@ -384,6 +396,9 @@ msgid "An example game — look around and change it"
 msgstr ""
 
 msgid "An invisible zone that runs an action list on entry."
+msgstr ""
+
+msgid "An item is something the player can pick up. Give it a name."
 msgstr ""
 
 msgid "Animation"
@@ -515,6 +530,9 @@ msgstr ""
 msgid "Change counter"
 msgstr ""
 
+msgid "Change item"
+msgstr ""
+
 #, javascript-format
 msgid "Change “%1$s” by %2$s"
 msgstr ""
@@ -540,6 +558,13 @@ msgid "Character options"
 msgstr ""
 
 msgid "Characters"
+msgstr ""
+
+msgid "Checks for it"
+msgstr ""
+
+#, javascript-format
+msgid "Checks for it, on %s"
 msgstr ""
 
 msgid "Checks it"
@@ -804,6 +829,19 @@ msgstr ""
 msgid "Draw with"
 msgstr ""
 
+msgid "Drawn from"
+msgstr ""
+
+msgid "Drops it"
+msgstr ""
+
+#, javascript-format
+msgid "Drops it, on %s"
+msgstr ""
+
+msgid "Drops item"
+msgstr ""
+
 msgid "Duplicate"
 msgstr ""
 
@@ -965,6 +1003,9 @@ msgstr ""
 msgid "Game memory"
 msgstr ""
 
+msgid "Gear"
+msgstr ""
+
 msgid "Ghost the previous + next frames behind the current one"
 msgstr ""
 
@@ -976,6 +1017,13 @@ msgid "Give item"
 msgstr ""
 
 msgid "Give this code to a friend, or send them the link."
+msgstr ""
+
+msgid "Gives it"
+msgstr ""
+
+#, javascript-format
+msgid "Gives it, on %s"
 msgstr ""
 
 msgid "Go to the door"
@@ -1151,7 +1199,7 @@ msgstr ""
 msgid "Item"
 msgstr ""
 
-msgid "Item id"
+msgid "Items"
 msgstr ""
 
 msgid "Items arrive later"
@@ -1179,10 +1227,16 @@ msgstr ""
 msgid "Keeps close to your hero."
 msgstr ""
 
+msgid "Key"
+msgstr ""
+
 msgid "Keyboard Shortcuts"
 msgstr ""
 
 msgid "Keyboard shortcuts"
+msgstr ""
+
+msgid "Keys, potions, treasure: add what players can find, carry and use."
 msgstr ""
 
 msgid "Kind"
@@ -1234,6 +1288,13 @@ msgstr ""
 msgid "Licence"
 msgstr ""
 
+msgid "Lies there to pick up"
+msgstr ""
+
+#, javascript-format
+msgid "Lies there to pick up, on %s"
+msgstr ""
+
 msgid "Light"
 msgstr ""
 
@@ -1269,6 +1330,9 @@ msgid "Make a map for the game to start on."
 msgstr ""
 
 msgid "Make default"
+msgstr ""
+
+msgid "Make the things your game gives out"
 msgstr ""
 
 #, javascript-format
@@ -1312,6 +1376,9 @@ msgid "Milliseconds"
 msgstr ""
 
 msgid "Missing flag"
+msgstr ""
+
+msgid "Missing item"
 msgstr ""
 
 #, javascript-format
@@ -1369,6 +1436,9 @@ msgstr ""
 msgid "Name, like “Has the key”"
 msgstr ""
 
+msgid "Name, like “Red potion”"
+msgstr ""
+
 msgid "Navigation"
 msgstr ""
 
@@ -1392,6 +1462,9 @@ msgid "New frames start here — tune each frame below"
 msgstr ""
 
 msgid "New game"
+msgstr ""
+
+msgid "New item"
 msgstr ""
 
 msgid "New map"
@@ -1677,6 +1750,12 @@ msgstr ""
 msgid "Pick your colour"
 msgstr ""
 
+msgid "Picture"
+msgstr ""
+
+msgid "Picture number"
+msgstr ""
+
 msgid "Pictures"
 msgstr ""
 
@@ -1771,6 +1850,9 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
+msgid "Price"
+msgstr ""
+
 msgid "Project"
 msgstr ""
 
@@ -1852,11 +1934,18 @@ msgstr ""
 msgid "Remove from credits"
 msgstr ""
 
+msgid "Remove item"
+msgstr ""
+
 msgid "Remove this shape"
 msgstr ""
 
 #, javascript-format
 msgid "Removed flag “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Removed item “%s”"
 msgstr ""
 
 #, javascript-format
@@ -2042,6 +2131,9 @@ msgid "Snow"
 msgstr ""
 
 msgid "Something else"
+msgstr ""
+
+msgid "Something you wear or hold"
 msgstr ""
 
 msgid "Sort tilesets"
@@ -2495,6 +2587,9 @@ msgstr ""
 msgid "What it says"
 msgstr ""
 
+msgid "What kind"
+msgstr ""
+
 msgid "What the tile grid is set to when you open a map"
 msgstr ""
 
@@ -2681,6 +2776,12 @@ msgstr ""
 #, javascript-format
 msgid "“%s” is still used in %d place. See Game › Flags."
 msgid_plural "“%s” is still used in %d places. See Game › Flags."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "“%s” is still used in %d place. See Game › Items."
+msgid_plural "“%s” is still used in %d places. See Game › Items."
 msgstr[0] ""
 msgstr[1] ""
 
