@@ -124,6 +124,8 @@ import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
 import hoverOverlaysSuite from './systems/hover-overlays.spec.js'
 import hoverOverlaysMapSuite from './systems/hover-overlays.map.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
+import actorTileSuite from './services/actor-tile.spec.js'
+import playerSystemSuite from './systems/player.system.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
 import routeOverlaySystemSuite from './systems/route-overlay.system.spec.js'
@@ -263,6 +265,8 @@ run({
   dialogueSpeakSuite,
   hoverOverlaysSuite,
   hoverOverlaysMapSuite,
+  actorTileSuite,
+  playerSystemSuite,
   solidThingSystemSuite,
   npcMovementSystemSuite,
   stateSystemSuite,

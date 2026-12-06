@@ -20,6 +20,8 @@ export class PlayerActorComponent extends Component {
     public facing: Facing,
     public speedPxPerSec: number,
     public currentRole: CharacterAnimationRole,
+    /** Px from the actor's centre down to its foot collider's centre (`services/actor-tile.ts`). */
+    public footOffsetY: number = 0,
   ) {
     super()
   }
