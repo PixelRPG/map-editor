@@ -11,6 +11,7 @@ type ArrivalPickPayload = EngineEventMap[EngineEvent.ARRIVAL_PICK_REQUESTED]
 type LayerFlagChangedPayload = EngineEventMap[EngineEvent.LAYER_FLAG_CHANGED]
 type LayerListChangedPayload = EngineEventMap[EngineEvent.LAYER_LIST_CHANGED]
 type ItemPickedUpPayload = EngineEventMap[EngineEvent.ITEM_PICKED_UP]
+type EquipmentChangedPayload = EngineEventMap[EngineEvent.EQUIPMENT_CHANGED]
 type FlagSetPayload = EngineEventMap[EngineEvent.FLAG_SET]
 type MapLoadedPayload = EngineEventMap[EngineEvent.MAP_LOADED]
 
@@ -113,6 +114,8 @@ export interface EngineControllerEvents {
    * in-game text box inside the engine and no host event.
    */
   'item-picked-up': ItemPickedUpPayload
+  /** What a player holds or wears changed; `auto` = a pickup equipped itself. */
+  'equipment-changed': EquipmentChangedPayload
   'flag-set': FlagSetPayload
   /** The in-game text box closed (the last page was dismissed). */
   'dialogue-closed': undefined
@@ -557,6 +560,7 @@ export class EngineController {
     this._attachOnce('runtime-effects', (engine) => {
       this._hookSubs.push(
         engine.events.on(EngineEvent.ITEM_PICKED_UP, (payload) => this._events.emit('item-picked-up', payload)),
+        engine.events.on(EngineEvent.EQUIPMENT_CHANGED, (payload) => this._events.emit('equipment-changed', payload)),
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),
         engine.events.on(EngineEvent.DIALOGUE_CLOSED, () => this._events.emit('dialogue-closed', undefined)),
       )

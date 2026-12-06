@@ -32,5 +32,5 @@ export const statsGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [statsSpec],
-  runtime: (ctx) => [new StatsSystem(ctx.events)],
+  runtime: (ctx) => [new StatsSystem(ctx.events, ctx.items, ctx.localPlayerId)],
 }

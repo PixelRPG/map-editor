@@ -3,6 +3,10 @@ import {
   canConsume,
   type ItemDefinition,
   type ItemKind,
+  type ItemModifiers,
+  isSlotId,
+  MODIFIER_KEYS,
+  type SlotId,
   type ItemUsage,
   newItemId,
   resolveText,
@@ -49,6 +53,12 @@ export interface ItemDraft {
   useActions: ActionData[]
   /** One is taken from the bag after the list ends. */
   useConsumed: boolean
+  /** Where gear goes; read for `gear` only. */
+  slot: SlotId
+  /** What gear adds; 0 = nothing. Read for `gear` only. */
+  attack: number
+  defense: number
+  maxHp: number
 }
 
 export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = {
@@ -59,6 +69,10 @@ export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = {
   price: 0,
   useActions: [],
   useConsumed: false,
+  slot: 'hand',
+  attack: 0,
+  defense: 0,
+  maxHp: 0,
 }
 
 /** The draft an existing item opens the dialog with. */
@@ -71,6 +85,10 @@ export function draftOfItem(item: ItemDefinition, defaultLocale: string): ItemDr
     price: item.price ?? 0,
     useActions: item.use ? (JSON.parse(JSON.stringify(item.use.actions)) as ActionData[]) : [],
     useConsumed: item.use?.consumed === true,
+    slot: isSlotId(item.slot) ? item.slot : 'hand',
+    attack: item.modifiers?.attack ?? 0,
+    defense: item.modifiers?.defense ?? 0,
+    maxHp: item.modifiers?.maxHp ?? 0,
   }
 }
 
@@ -105,6 +123,12 @@ export function itemFromDraft(
       ...(draft.useConsumed && canConsume(item) ? { consumed: true } : {}),
       actions: draft.useActions,
     }
+  }
+  if (draft.kind === 'gear') {
+    item.slot = draft.slot
+    const modifiers: ItemModifiers = {}
+    for (const key of MODIFIER_KEYS) if (draft[key] !== 0) modifiers[key] = draft[key]
+    if (Object.keys(modifiers).length > 0) item.modifiers = modifiers
   }
   return item
 }

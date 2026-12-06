@@ -445,6 +445,9 @@ msgstr "Auf Höhe der Heldenfigur"
 msgid "At tile %s, %s"
 msgstr "Auf Feld %s, %s"
 
+msgid "Attack"
+msgstr "Angriff"
+
 msgid "Author"
 msgstr "Autor"
 
@@ -489,6 +492,9 @@ msgstr "Blockiert die Bewegung"
 
 msgid "Blue flower bed"
 msgstr "Blaues Blumenbeet"
+
+msgid "Body"
+msgstr "Körper"
 
 msgid "Bottom half blocks"
 msgstr "Untere Halbblöcke"
@@ -570,6 +576,9 @@ msgstr "Figurenoptionen"
 msgid "Characters"
 msgstr "Figuren"
 
+msgid "Charm"
+msgstr "Glücksbringer"
+
 msgid "Checks for it"
 msgstr "Prüft, ob man ihn hat"
 
@@ -631,6 +640,9 @@ msgstr "Projekt schließen"
 
 msgid "Close inspector"
 msgstr "Inspektor schließen"
+
+msgid "Clothes and armour"
+msgstr "Kleidung und Rüstung"
 
 msgid "Code"
 msgstr "Programmierung"
@@ -750,6 +762,9 @@ msgstr "Standardreihenfolge"
 
 msgid "Default tile size"
 msgstr "Standard-Kachelgröße"
+
+msgid "Defense"
+msgstr "Verteidigung"
 
 msgid "Defines the look + the available animations."
 msgstr "Legt das Aussehen und die verfügbaren Animationen fest."
@@ -891,6 +906,20 @@ msgstr "Bearbeitet mit dir"
 msgid "Empty"
 msgstr "Leer"
 
+msgid "Equip"
+msgstr "Ausrüsten"
+
+#, javascript-format
+msgid "Equip %1$s"
+msgstr "%1$s ausrüsten"
+
+msgid "Equips it"
+msgstr "Rüstet es aus"
+
+#, javascript-format
+msgid "Equips it, on %s"
+msgstr "Rüstet es aus, auf %s"
+
 msgid "Erase"
 msgstr "Radieren"
 
@@ -914,6 +943,9 @@ msgstr "Hier ist alles, was ein Spiel braucht."
 
 msgid "Experimental tile-based map editor"
 msgstr "Experimenteller kachelbasierter Karteneditor"
+
+msgid "Extra hearts"
+msgstr "Extra-Herzen"
 
 msgid "Facing"
 msgstr "Blickrichtung"
@@ -1086,6 +1118,9 @@ msgstr "Boden"
 
 msgid "Ground brushes"
 msgstr "Boden-Pinsel"
+
+msgid "Hand"
+msgstr "Hand"
 
 #. Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Rupee").
 #, javascript-format
@@ -1649,6 +1684,10 @@ msgstr "Noch nichts verwendet es"
 msgid "Now tap the tile this piece should use."
 msgstr "Tippe jetzt auf die Kachel, die dieses Teil verwenden soll."
 
+#, javascript-format
+msgid "Now using “%s”."
+msgstr "Du nutzt jetzt „%s“."
+
 msgid "Nowhere yet"
 msgstr "Noch nirgendwohin"
 
@@ -1679,6 +1718,9 @@ msgstr "Nur ein Ende konnte entfernt werden"
 
 msgid "Only when switched on by an action"
 msgstr "Nur, wenn eine Aktion es einschaltet"
+
+msgid "Only while you are holding or wearing it."
+msgstr "Nur solange du es in der Hand hältst oder trägst."
 
 msgid "Open"
 msgstr "Öffnen"
@@ -2175,6 +2217,9 @@ msgstr "Schnee"
 msgid "Something else"
 msgstr "Etwas anderes"
 
+msgid "Something small that brings luck"
+msgstr "Etwas Kleines, das Glück bringt"
+
 msgid "Something you wear or hold"
 msgstr "Etwas, das du trägst oder hältst"
 
@@ -2275,6 +2320,9 @@ msgstr "Oberfläche"
 
 msgid "Switched off in Game › Rules"
 msgstr "Ausgeschaltet unter Spiel › Regeln"
+
+msgid "Swords and tools"
+msgstr "Schwerter und Werkzeuge"
 
 #, javascript-format
 msgid "Take %1$s× %2$s"
@@ -2543,6 +2591,13 @@ msgstr "Rückgängig"
 msgid "Undo (Ctrl+Z)"
 msgstr "Rückgängig (Strg+Z)"
 
+msgid "Unequip"
+msgstr "Ablegen"
+
+#, javascript-format
+msgid "Unequip %1$s"
+msgstr "%1$s ablegen"
+
 msgid "Up"
 msgstr "Oben"
 
@@ -2643,6 +2698,9 @@ msgstr "Wie sieht es aus?"
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
+msgid "What it adds"
+msgstr "Was es dazugibt"
+
 msgid "What it does"
 msgstr "Was sie macht"
 
@@ -2702,8 +2760,14 @@ msgstr "Wenn die Spielfigur %2$s × %1$s hat"
 msgid "When the player has item %1$s"
 msgstr "Wenn die Spielfigur den Gegenstand %1$s hat"
 
+msgid "Where"
+msgstr "Wo"
+
 msgid "Where is it?"
 msgstr "Wo ist es?"
+
+msgid "Where it goes"
+msgstr "Wohin es gehört"
 
 msgid "Where it is drawn"
 msgstr "Wo es gezeichnet wird"

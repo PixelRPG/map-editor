@@ -10,6 +10,7 @@ import {
   flagError,
   isEntityDefinition,
   itemError,
+  itemWarning,
   languagesError,
   soundEntryError,
 } from '../types/data/index'
@@ -151,6 +152,7 @@ export class GameProjectFormat {
     }
 
     GameProjectFormat.reportUnlistedLocales(data)
+    GameProjectFormat.reportItemWarnings(data)
     GameProjectFormat.reportUnknownGameSystems(data)
     GameProjectFormat.reportConflictingProviders(data)
 
@@ -165,6 +167,14 @@ export class GameProjectFormat {
    */
   static unlistedLocales(data: GameProjectData, maps: readonly MapData[] = []): string[] {
     return unlistedLocalesOf(data, maps)
+  }
+
+  /** Reported, never rejected: an item that carries what its kind does not read stays in the project, inert. */
+  private static reportItemWarnings(data: GameProjectData): void {
+    for (const item of data.items ?? []) {
+      const warning = itemWarning(item)
+      if (warning) Logger.getInstance().warn(`[GameProjectFormat] item ${warning}`)
+    }
   }
 
   /** Reported, never rejected: the text still resolves through the default-language fallback. */

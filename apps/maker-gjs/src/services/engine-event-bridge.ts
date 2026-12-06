@@ -73,6 +73,8 @@ export interface EngineEventBridgeContext {
    * text box is open (`RunToastQueue`): on a phone both sit at the bottom edge.
    */
   itemPickedUp(itemId: string, qty: number): void
+  /** A player's gear changed; `auto` = the pickup equipped itself (one toast, see `PickupToasts`). */
+  equipmentChanged(itemId: string | null, auto: boolean): void
   /** The in-game text box closed. */
   dialogueClosed(): void
   /** A flag changed during a run — the shared live state re-reads. */
@@ -101,6 +103,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('layer-list-changed', () => ctx.refreshLayers())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
+  engine.on('equipment-changed', ({ itemId, auto }) => ctx.equipmentChanged(itemId, auto === true))
   engine.on('flag-set', () => ctx.flagSet())
   engine.on('dialogue-closed', () => ctx.dialogueClosed())
   engine.on('pointer-input', () => ctx.pointerInput())

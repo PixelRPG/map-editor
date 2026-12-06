@@ -1,6 +1,16 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { isItemDefinition, itemError, itemIdFromName, type ItemDefinition, newItemId, sanitizeItems } from './items.ts'
+import {
+  gearModifiers,
+  gearSlot,
+  isItemDefinition,
+  itemError,
+  itemWarning,
+  itemIdFromName,
+  type ItemDefinition,
+  newItemId,
+  sanitizeItems,
+} from './items.ts'
 
 const potion: ItemDefinition = { id: 'potion', name: 'Potion', kind: 'thing' }
 
@@ -85,6 +95,44 @@ export default async () => {
       expect(itemIdFromName('Rote Beere!')).toBe(slug)
       expect(newItemId([potion], 'potion')).toBe('potion-2')
       expect(newItemId([], '')).toBe(itemIdFromName('item'))
+    })
+
+    await it('gear: slot and modifiers validate, copy through sanitize, and read as zeros for anything else', async () => {
+      const sword: ItemDefinition = {
+        id: 'sword',
+        name: 'Sword',
+        kind: 'gear',
+        slot: 'hand',
+        modifiers: { attack: 2, maxHp: -1 },
+      }
+      expect(itemError(sword)).toBe(null)
+      expect(sanitizeItems([{ ...sword, modifiers: { attack: 2, maxHp: -1, junk: 5 } }])).toStrictEqual([sword])
+      expect(gearSlot(sword)).toBe('hand')
+      expect(gearModifiers(sword)).toStrictEqual({ attack: 2, defense: 0, maxHp: -1 })
+      for (const bad of [
+        { slot: 3 },
+        { modifiers: 'x' },
+        { modifiers: { attack: 1.5 } },
+        { modifiers: { defense: 100 } },
+      ]) {
+        expect(itemError({ ...sword, ...bad }) === null).toBe(false)
+      }
+    })
+
+    await it('a thing or key that carries slot or modifiers warns and stays inert', async () => {
+      const potion2: ItemDefinition = { ...potion, slot: 'hand', modifiers: { attack: 5 } }
+      expect(itemError(potion2)).toBe(null)
+      expect(itemWarning(potion2) === null).toBe(false)
+      expect(itemWarning({ ...potion2, kind: 'key' }) === null).toBe(false)
+      expect(gearSlot(potion2)).toBe(null)
+      expect(gearModifiers(potion2)).toStrictEqual({ attack: 0, defense: 0, maxHp: 0 })
+      expect(itemWarning(potion)).toBe(null)
+      expect(itemWarning({ id: 'g', name: 'G', kind: 'gear', slot: 'body' })).toBe(null)
+      expect(itemWarning({ id: 'g', name: 'G', kind: 'gear', modifiers: { attack: 1 } }) === null).toBe(false)
+      const unknown = { id: 'g', name: 'G', kind: 'gear', slot: 'feet' } as unknown as ItemDefinition
+      expect(itemError(unknown)).toBe(null)
+      expect(itemWarning(unknown) === null).toBe(false)
+      expect(gearSlot(unknown)).toBe(null)
     })
   })
 }

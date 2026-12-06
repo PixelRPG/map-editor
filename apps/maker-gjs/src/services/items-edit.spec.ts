@@ -108,7 +108,25 @@ export default async () => {
         price: 4,
         useActions: [],
         useConsumed: false,
+        slot: 'hand',
+        attack: 0,
+        defense: 0,
+        maxHp: 0,
       })
+    })
+
+    await it('stores gear: the slot and only the modifiers that are not zero, nothing for another kind', async () => {
+      const gear = itemFromDraft(
+        { ...EMPTY_ITEM_DRAFT, name: 'Sword', kind: 'gear', slot: 'body', attack: 2 },
+        null,
+        [],
+        'en',
+      )
+      expect(gear.slot).toBe('body')
+      expect(gear.modifiers).toStrictEqual({ attack: 2 })
+      const thing = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Rock', attack: 2, slot: 'hand' }, null, [], 'en')
+      expect(thing.slot).toBe(undefined)
+      expect(thing.modifiers).toBe(undefined)
     })
 
     await it('stores a use list, and never marks a key consumed', async () => {

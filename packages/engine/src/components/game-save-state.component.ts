@@ -2,6 +2,7 @@ import { Component } from 'excalibur'
 import type { ConditionState } from '../types/data/Condition.ts'
 import type { FlagValue } from '../types/data/EntityDefinition.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
+import type { SlotId } from '../types/data/slots.ts'
 
 /**
  * The record's shape version. Bumped when a reader would need to know
@@ -61,6 +62,13 @@ export interface PlayerRecord {
   bag: Record<string, number>
   /** What this player holds, never negative. Written only by `InventorySystem`. */
   gold: number
+  /**
+   * What this player is using: slot → item id. A slot never holds a copy,
+   * it names an id that must be in this player's `bag`; an absent key is
+   * an empty slot. A slot id a newer build wrote stays in the object
+   * untouched through load and save. Written only by `EquipmentSystem`.
+   */
+  equipped: Partial<Record<SlotId, string>>
 }
 
 /**
@@ -79,7 +87,7 @@ export const EMPTY_WORLD: Readonly<WorldRecord> = { flags: {}, things: {}, remov
 
 /** A player record before that player has ever spawned. */
 export function emptyPlayerRecord(): PlayerRecord {
-  return { mapId: null, tileX: null, tileY: null, facing: null, bag: {}, gold: 0 }
+  return { mapId: null, tileX: null, tileY: null, facing: null, bag: {}, gold: 0, equipped: {} }
 }
 
 /** A record with nothing remembered yet. */
@@ -173,7 +181,22 @@ function playerRecordOf(value: unknown): PlayerRecord {
   if (typeof raw.tileY === 'number' && Number.isFinite(raw.tileY)) out.tileY = raw.tileY
   if (typeof raw.facing === 'string') out.facing = raw.facing
   out.bag = bagOf(raw.bag)
+  out.equipped = equippedOf(raw.equipped)
   if (typeof raw.gold === 'number' && Number.isFinite(raw.gold)) out.gold = Math.max(0, Math.trunc(raw.gold))
+  return out
+}
+
+/**
+ * Keep every slot that names an item id, whatever the slot is called: a
+ * key this build does not know is a newer build's slot, and dropping it
+ * here would lose the player's gear on the next save.
+ */
+function equippedOf(value: unknown): Partial<Record<SlotId, string>> {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
+  const out: Record<string, string> = {}
+  for (const [slot, id] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof id === 'string' && id.length > 0) out[slot] = id
+  }
   return out
 }
 
@@ -280,7 +303,10 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
     thingFlags: Object.fromEntries(Object.entries(source.world.things).map(([id, values]) => [id, { ...values }])),
     removedThings: [...source.world.removedThings],
     players: Object.fromEntries(
-      Object.entries(source.players).map(([id, player]) => [id, { ...player, bag: { ...player.bag } }]),
+      Object.entries(source.players).map(([id, player]) => [
+        id,
+        { ...player, bag: { ...player.bag }, equipped: { ...player.equipped } },
+      ]),
     ),
     localPlayerId,
   }
@@ -302,7 +328,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
  * round — see `docs/concepts/save-record.md`.
  *
  * `players[id].bag` and `.gold` are written by `InventorySystem` and by
- * nothing else; live hit points join `players[id]` when `stats` reads
+ * nothing else, `players[id].equipped` by `EquipmentSystem` alone; live hit points join `players[id]` when `stats` reads
  * them. See `docs/concepts/game-systems.md`.
  */
 export class GameSaveStateComponent extends Component {

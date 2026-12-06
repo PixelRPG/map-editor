@@ -1,9 +1,12 @@
 import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { StatsSessionComponent } from '../components/stats-session.component.ts'
+import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -36,6 +39,11 @@ const MIN_DAMAGE = 1
  *    reaching zero emits `ENTITY_DEFEATED`. `EXPERIENCE_GAINED` raises
  *    `exp` and emits `LEVEL_UP` for each threshold crossed.
  *
+ * 4. **Sum gear.** On `EQUIPMENT_CHANGED` (and when a live block is
+ *    seeded) the modifiers of the EQUIPPED items — never the bag — are
+ *    summed into {@link StatsComponent.gear}. A `maxHp` rise lifts the
+ *    live maximum and never refills `hp`; a fall clamps `hp` into range.
+ *
  * What it deliberately does NOT do is decide what a defeat *means* — no
  * drop, no respawn, no game over. Those are `combat-action`'s rules, and
  * they reach this system only as the event it emits. That is what lets a
@@ -52,8 +60,15 @@ export class StatsSystem extends System {
   private statsQuery: StatsQuery | null = null
   private scene: Scene | null = null
 
-  constructor(private readonly events: EventEmitter<EngineEventMap>) {
+  private readonly items = new Map<string, ItemDefinition>()
+
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    items: readonly ItemDefinition[] = [],
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+  ) {
     super()
+    for (const item of items) this.items.set(item.id, item)
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -82,6 +97,12 @@ export class StatsSystem extends System {
           const live = this.liveBlockOf(entity)
           if (!live || live.hp <= 0) continue
           live.hp = amount === 'full' ? live.maxHp : Math.min(live.maxHp, live.hp + Math.floor(amount))
+        }
+      }),
+
+      this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId }) => {
+        for (const entity of this.statsQuery?.entities ?? []) {
+          if (entity.has(PlayerComponent) && this.playerIdOf(entity) === playerId) this.sumGear(entity)
         }
       }),
 
@@ -127,6 +148,7 @@ export class StatsSystem extends System {
       const live = entity.get(StatsRuntimeComponent)
       if (!live) {
         entity.addComponent(seededFrom(authored))
+        this.sumGear(entity)
       } else if (startingRun) {
         const fresh = seededFrom(authored)
         live.hp = fresh.hp
@@ -134,8 +156,42 @@ export class StatsSystem extends System {
         live.level = fresh.level
         live.exp = fresh.exp
         live.expToNext = fresh.expToNext
+        authored.gear.maxHp = 0
+        this.sumGear(entity)
       }
     }
+  }
+
+  private playerIdOf(entity: Entity): string {
+    return entity.get(InventoryComponent)?.playerId ?? this.localPlayerId
+  }
+
+  /**
+   * Re-sum what the player's equipped gear adds. Only a slot whose item
+   * fits it and is still in the bag counts, so a record that names
+   * something it should not cannot raise a number. The live maximum moves
+   * by the CHANGE in the `maxHp` bonus, so level-ups stay in it.
+   */
+  private sumGear(entity: Entity): void {
+    const authored = entity.get(StatsComponent)
+    const live = entity.get(StatsRuntimeComponent)
+    if (!authored || !live) return
+    const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
+    const mine = store?.record.players[this.playerIdOf(entity)]
+    const sum = { attack: 0, defense: 0, maxHp: 0 }
+    for (const [slot, itemId] of Object.entries(mine?.equipped ?? {})) {
+      const item = this.items.get(itemId)
+      if (!item || item.slot !== slot || (mine?.bag[itemId] ?? 0) < 1) continue
+      const mods = gearModifiers(item)
+      sum.attack += mods.attack
+      sum.defense += mods.defense
+      sum.maxHp += mods.maxHp
+    }
+    authored.gear.attack = sum.attack
+    authored.gear.defense = sum.defense
+    live.maxHp = Math.max(1, live.maxHp + sum.maxHp - authored.gear.maxHp)
+    authored.gear.maxHp = sum.maxHp
+    live.hp = Math.min(live.hp, live.maxHp)
   }
 
   /**

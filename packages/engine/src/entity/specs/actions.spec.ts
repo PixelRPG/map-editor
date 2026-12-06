@@ -101,5 +101,13 @@ export default async () => {
       expect(comp instanceof EventActionsComponent).toBe(true)
       expect((comp as EventActionsComponent).actions.length).toBe(1)
     })
+
+    await it('equip and unequip: an item id, or one of the known slots', async () => {
+      expect(isActionData({ id: 'a', type: 'equip', itemId: 'sword' })).toBe(true)
+      expect(isActionData({ id: 'a', type: 'equip', itemId: 'sword', playerId: 'ben' })).toBe(true)
+      expect(isActionData({ id: 'a', type: 'equip' })).toBe(false)
+      expect(isActionData({ id: 'b', type: 'unequip', slot: 'body' })).toBe(true)
+      expect(isActionData({ id: 'b', type: 'unequip', slot: 'feet' })).toBe(false)
+    })
   })
 }

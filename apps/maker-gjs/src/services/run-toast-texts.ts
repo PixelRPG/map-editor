@@ -10,3 +10,8 @@ export function itemToastText(itemName: string | null, itemId: string, qty: numb
     .replace('%d', String(qty))
     .replace('%s', () => label)
 }
+
+/** The toast for gear that equipped itself on pickup: one short line (the toast is cut off at about 30 characters on a phone), not "You got it" and then another. */
+export function itemHeldToastText(itemName: string | null, itemId: string): string {
+  return _('Now using “%s”.').replace('%s', () => itemName ?? itemId)
+}

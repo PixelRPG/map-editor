@@ -18,6 +18,7 @@ import {
   type TouchIntent,
   TouchInputComponent,
 } from './components/index.ts'
+import { StatsComponent } from './components/stats.component.ts'
 import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
@@ -95,7 +96,7 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   /** The hero's facing direction. */
   facing: string | null
   /** The hero's live hit points, `null` without a `stats` component. */
-  hp: { hp: number; maxHp: number } | null
+  hp: { hp: number; maxHp: number; attack: number; defense: number } | null
   /** Whether the text box is open. */
   dialogueOpen: boolean
   /** What the open box says: its speaker and the text of the page on screen (null when closed). */
@@ -970,7 +971,10 @@ export class Engine {
       facing: player?.get(PlayerActorComponent)?.facing ?? null,
       hp: (() => {
         const live = player?.get(StatsRuntimeComponent)
-        return live ? { hp: live.hp, maxHp: live.maxHp } : null
+        const authored = player?.get(StatsComponent)
+        return live
+          ? { hp: live.hp, maxHp: live.maxHp, attack: authored?.attack ?? 0, defense: authored?.defense ?? 0 }
+          : null
       })(),
       dialogueOpen: box != null,
       dialogue: box

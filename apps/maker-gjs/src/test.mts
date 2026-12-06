@@ -18,6 +18,7 @@ import collabSessionSuite from './services/collab-session.spec.js'
 import collabSessionE2eSuite from './services/collab-session-e2e.spec.js'
 import engineControllerSuite from './services/engine-controller.spec.js'
 import engineEventBridgeSuite from './services/engine-event-bridge.spec.js'
+import pickupToastsSuite from './services/pickup-toasts.spec.js'
 import runToastQueueSuite from './services/run-toast-queue.spec.js'
 import runToastNameSuite from './services/run-toast-name.spec.js'
 import serialQueueSuite from './services/serial-queue.spec.js'
@@ -123,6 +124,7 @@ run({
   languagesEditSuite,
   engineControllerSuite,
   engineEventBridgeSuite,
+  pickupToastsSuite,
   runToastQueueSuite,
   runToastNameSuite,
   serialQueueSuite,
