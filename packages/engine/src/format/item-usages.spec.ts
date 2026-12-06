@@ -64,6 +64,22 @@ const map = {
 
 export default async () => {
   await describe('findItemUsages', async () => {
+    await it("finds items an item's use list gives or takes", async () => {
+      const data = {
+        entityLibrary: [],
+        items: [
+          {
+            id: 'elixir',
+            name: 'E',
+            kind: 'thing',
+            use: { actions: [{ id: 'g', type: 'give-item', itemId: 'vial' }] },
+          },
+        ],
+      } as unknown as GameProjectData
+      const usages = findItemUsages(data, [])
+      expect(usages.get('vial')!.map((u) => [u.via, u.entityId])).toStrictEqual([['give-item', 'elixir']])
+    })
+
     await it('names every way an item id is written, with state and action index', async () => {
       const usages = findItemUsages(project, [])
       expect(usages.get('potion')!.map((u) => [u.via, u.stateIndex, u.actionIndex])).toStrictEqual([

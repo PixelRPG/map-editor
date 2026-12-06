@@ -9,12 +9,14 @@ import {
   type World,
 } from 'excalibur'
 import { ActionRunComponent, type ActionRunCause } from '../components/action-run.component.ts'
-import { LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { bagMenu } from '../services/bag-menu.ts'
 import type { ActionData, AskOption } from '../types/data/ActionData.ts'
+import type { ItemDefinition } from '../types/data/items.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -113,6 +115,8 @@ export class EventActionSystem extends System {
     private locale?: string,
     /** Whose run it is when a trigger does not say: the player this scene drives. */
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    /** The project's declared items; `open-bag` lists the usable ones. */
+    private readonly items: readonly ItemDefinition[] = [],
   ) {
     super()
   }
@@ -322,6 +326,15 @@ export class EventActionSystem extends System {
         if (action.ms <= 0) return DONE
         run.pending = { kind: 'timer', remainingMs: action.ms }
         return WAITING
+      case 'heal':
+        this.events.emit(EngineEvent.HEAL_REQUESTED, { amount: action.amount, playerId: run.playerId })
+        return DONE
+      case 'open-bag': {
+        const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
+        const bag = store?.record.players[run.playerId]?.bag ?? {}
+        // The generated list is entered like an `ask` answer's: the run carries on after it.
+        return { kind: 'enter', actions: bagMenu(this.items, bag) }
+      }
     }
   }
 }

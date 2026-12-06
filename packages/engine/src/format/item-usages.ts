@@ -118,12 +118,16 @@ function walkDefinition(def: EntityDefinition | undefined, visit: Visit, where: 
  * which is what lets the migration rewrite an id in place.
  */
 export function visitItemRefs(
-  data: Pick<GameProjectData, 'entityLibrary'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
   visit: Visit,
 ): void {
   for (const def of data.entityLibrary ?? []) {
     walkDefinition(def, visit, { mapId: null, placementId: null, entityId: def.id })
+  }
+  // What an item does when used may give or take items too.
+  for (const item of data.items ?? []) {
+    walkActions(item?.use?.actions, visit, { mapId: null, placementId: null, entityId: item.id }, null, null)
   }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
@@ -143,7 +147,7 @@ export function visitItemRefs(
  * found). Items nothing names are absent from the result.
  */
 export function findItemUsages(
-  data: Pick<GameProjectData, 'entityLibrary'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
 ): Map<string, ItemUsage[]> {
   const out = new Map<string, ItemUsage[]>()
