@@ -32,6 +32,7 @@ import {
   ITEM_UPSERT_KIND,
   type ItemDefinition,
   findItemUsages,
+  newItemId,
   type FlagData,
   type FlagKind,
   type FlagScope,
@@ -105,6 +106,7 @@ import {
 import {
   applyEntityLibraryOp,
   buildRefOptions,
+  itemChoices,
   type FlagOption,
   findEntityById,
   type RefOption,
@@ -344,14 +346,35 @@ export class ProjectStore {
     appearances: RefOption[]
     languages: ProjectLanguages
     flags: FlagOption[]
+    items: RefOption[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
+    createItem: (name: string) => string | null
   } {
     const resource = this.resource
     return {
-      ...buildRefOptions(resource?.data?.maps, resource?.spriteSets, undefined, this.flags()),
+      ...buildRefOptions(
+        resource?.data?.maps,
+        resource?.spriteSets,
+        undefined,
+        this.flags(),
+        itemChoices(resource?.data),
+      ),
       languages: this.languages(),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
+      createItem: (name) => this.createItem(name),
     }
+  }
+
+  /**
+   * The picker's "New…": make a plain item called `name` and return its
+   * id (`null` for an empty name). The kind, picture and price are set in
+   * Game › Items.
+   */
+  createItem(name: string): string | null {
+    const label = name.trim()
+    if (!label) return null
+    const made = this.upsertItem({ id: newItemId(this.items(), label), name: label, kind: 'thing' })
+    return made?.item.id ?? null
   }
 
   /** Told after {@link createFlag} made a flag (the window shows a toast). */
