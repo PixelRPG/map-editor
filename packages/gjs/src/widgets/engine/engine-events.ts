@@ -63,6 +63,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     // emits these on `TRIGGER_FIRED`; the host surfaces them (toasts
     // today — an inventory / audio layer later). Text is drawn in-game.
     fwd(EngineEvent.ITEM_PICKED_UP),
+    // What a player holds or wears; the host merges an auto-equip into the pickup toast.
+    fwd(EngineEvent.EQUIPMENT_CHANGED),
     fwd(EngineEvent.FLAG_SET),
     fwd(EngineEvent.PLAY_SFX_REQUESTED),
     // The two "the human touched the canvas" events, relayed so the host
