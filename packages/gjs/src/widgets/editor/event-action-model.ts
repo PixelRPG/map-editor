@@ -63,7 +63,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   teleport: 'go-jump-symbolic',
   'give-item': 'package-x-generic-symbolic',
   'take-item': 'package-x-generic-symbolic',
-  'change-gold': 'list-add-symbolic',
+  'change-gold': 'starred-symbolic',
   'set-flag': 'object-select-symbolic',
   'change-counter': 'list-add-symbolic',
   'play-sfx': 'audio-volume-high-symbolic',

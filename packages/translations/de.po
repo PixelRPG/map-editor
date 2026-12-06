@@ -534,11 +534,11 @@ msgstr "Gold ändern"
 
 #, javascript-format
 msgid "Change gold by %1$s"
-msgstr "Ändere Gold um %1$s"
+msgstr "Gold um %1$s ändern"
 
 #, javascript-format
 msgid "Change gold by +%1$s"
-msgstr "Ändere Gold um +%1$s"
+msgstr "Gold um +%1$s ändern"
 
 msgid "Change item"
 msgstr "Gegenstand ändern"
