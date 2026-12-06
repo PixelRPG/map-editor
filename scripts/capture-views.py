@@ -35,6 +35,7 @@ FLAG_SHOTS = ["26-flag-picker", "26b-flag-picker-open", "26c-flag-new"]
 COND_SHOTS = ["27-condition-editor", "27b-change-counter"]
 USAGE_SHOTS = ["28-game-flags", "28b-flag-usages-open", "28c-flag-usage-opened"]
 MEMORY_SHOTS = ["29-game-memory", "29b-game-memory-edited", "29c-game-memory-chest"]
+BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run", "30d-new-thing-templates", "30e-new-thing-name"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
 
 ap = argparse.ArgumentParser()
@@ -46,7 +47,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -880,6 +881,111 @@ def capture_memory(tier, w, h):
             p.wait()
 
 
+def behaviour_project(ox, oy):
+    # A copy of the sample game whose forest child is a route-walking person
+    # (a thing, not a cast member), so the detail and the overlay have one.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="behaviour-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    for e in game["entityLibrary"]:
+        if e["id"] == "npc-forest-child":
+            e["editorData"] = {"template": "npc"}
+            e["components"].append({"type": "npc-route", "behavior": "route", "facing": "down",
+                                    "waypoints": [{"tileX": ox + dx, "tileY": oy + dy}
+                                                  for dx, dy in ((0, 0), (5, 0), (5, 5), (0, 5))]})
+    with open(path, "w") as f:
+        json.dump(game, f)
+    # Stand the person under the camera as the map opens (no Control action pans it);
+    # the camera starts at a different tile for each window size.
+    mpath = os.path.join(root, "maps", "kokiri-forest.json")
+    with open(mpath) as f:
+        mp = json.load(f)
+    for pl in mp["objectPlacements"]:
+        if pl["id"] == "p-npc-forest-child":
+            pl["tileX"], pl["tileY"] = ox, oy
+    with open(mpath, "w") as f:
+        json.dump(mp, f)
+    return path
+
+
+def capture_behaviour(tier, w, h):
+    # Things detail with the four "What it does" rows, then the same person
+    # selected on the map (route drawn), then in a run (route gone).
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", behaviour_project(*((7, 20) if w < 600 else (33, 23))))
+        s = wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "library")
+        act("library-chip", "things")
+        act("open-object", "npc-forest-child")
+        time.sleep(1.5)
+        act("dismiss-toasts")
+        shot(tier, "30-behaviour-detail")
+        act("mode", "world")
+        scene = next((i for i in s["sceneIds"] if "kokiri" in i), s["sceneIds"][0])
+        act("open-scene-by-id", scene)
+        wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+        time.sleep(3)
+        act("select-placement", "p-npc-forest-child")
+        call("SetZoom", os.environ.get("ROUTE_ZOOM", "2"), timeout=15)
+        act("dismiss-toasts")
+        time.sleep(8)  # the chunks under the new view bake before they draw
+        shot(tier, "30b-route-overlay")
+        act("play")
+        wait(lambda s: s.get("isPlaying"), 20)
+        time.sleep(2)
+        shot(tier, "30c-route-hidden-in-run")
+        act("play")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
+def capture_newthing(tier, w, h):
+    # The new-thing dialog: template cards, then the name page of the NPC card
+    # with its four "What it does" rows. No action reaches the second page, so
+    # the card is pressed with a real click: NEWTHING_CARD="x,y" on the monitor.
+    inp = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", PROJECT)
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "library")
+        act("library-chip", "things")
+        act("new-thing")
+        act("dismiss-toasts")
+        monitor_shot(tier, "30d-new-thing-templates", w, h)
+        card = os.environ.get("NEWTHING_CARD")
+        if card:
+            subprocess.run(["gjs", "-m", inp, "click", *card.split(",")], timeout=60)
+            time.sleep(2)
+            monitor_shot(tier, "30e-new-thing-name", w, h)
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 for tier, w, h in TIERS:
     if not ONLY or ONLY & set(TIER_SHOTS):
         capture_tier(tier, w, h)
@@ -923,3 +1029,10 @@ if ONLY and ONLY & set(MEMORY_SHOTS):
     tiers = [("phone-360", 360, 720), ("wide-1920", 1920, 1200)]
     for tier, w, h in [t for t in tiers if t[0] == os.environ.get("MEMORY_TIER", t[0])]:
         capture_memory(tier, w, h)
+
+if ONLY and ONLY & set(BEHAVIOUR_SHOTS):
+    for tier, w, h in [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]:
+        if ONLY & {"30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run"}:
+            capture_behaviour(tier, w, h)
+        if ONLY & {"30d-new-thing-templates", "30e-new-thing-name"}:
+            capture_newthing(tier, w, h)

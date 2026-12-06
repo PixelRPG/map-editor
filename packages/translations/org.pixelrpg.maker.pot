@@ -196,9 +196,6 @@ msgstr ""
 msgid "A big block with paths, corners and ends."
 msgstr ""
 
-msgid "A character that walks a route + talks when interacted with."
-msgstr ""
-
 msgid "A container the player opens to receive an item."
 msgstr ""
 
@@ -230,6 +227,9 @@ msgid "A number compares"
 msgstr ""
 
 msgid "A pad that moves the player to another map / tile."
+msgstr ""
+
+msgid "A person who talks to your hero and can walk around."
 msgstr ""
 
 msgid "A pickup the player collects by walking onto it."
@@ -926,6 +926,12 @@ msgstr ""
 msgid "Following %s"
 msgstr ""
 
+msgid "Follows a route"
+msgstr ""
+
+msgid "Follows the player"
+msgstr ""
+
 msgid "For experts"
 msgstr ""
 
@@ -1168,6 +1174,9 @@ msgid "Joined shared session — open a map to start editing."
 msgstr ""
 
 msgid "Just a 3×3 square."
+msgstr ""
+
+msgid "Keeps close to your hero."
 msgstr ""
 
 msgid "Keyboard Shortcuts"
@@ -2071,6 +2080,9 @@ msgstr ""
 msgid "Square patch"
 msgstr ""
 
+msgid "Stands still"
+msgstr ""
+
 msgid "Start"
 msgstr ""
 
@@ -2119,6 +2131,9 @@ msgid "Stopped sharing."
 msgstr ""
 
 msgid "Story"
+msgstr ""
+
+msgid "Strolls about on its own."
 msgstr ""
 
 msgid "Surface"
@@ -2429,6 +2444,9 @@ msgstr ""
 msgid "Wait %1$s ms"
 msgstr ""
 
+msgid "Waits right where you put it."
+msgstr ""
+
 msgid "Walk"
 msgstr ""
 
@@ -2450,6 +2468,12 @@ msgstr ""
 msgid "Walk up"
 msgstr ""
 
+msgid "Walks around"
+msgstr ""
+
+msgid "Walks the same way again and again."
+msgstr ""
+
 msgid "Wall — the whole tile blocks"
 msgstr ""
 
@@ -2463,6 +2487,9 @@ msgid "Welcome"
 msgstr ""
 
 msgid "What does it look like?"
+msgstr ""
+
+msgid "What it does"
 msgstr ""
 
 msgid "What it says"

@@ -43,13 +43,14 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'npc',
     label: N_('NPC'),
     icon: 'avatar-default-symbolic',
-    description: N_('A character that walks a route + talks when interacted with.'),
+    description: N_('A person who talks to your hero and can walk around.'),
     // The same group a demoted cast NPC keeps, so world NPCs and former
     // cast NPCs sit together under Things.
     category: 'npc',
     components: [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'movement', tilesPerSec: 3 },
+      { type: 'npc-route', behavior: 'still' },
       { type: 'dialogue', lines: [{ en: '' }] },
       { type: 'trigger', on: 'action-button' },
     ],

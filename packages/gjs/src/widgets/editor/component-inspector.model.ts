@@ -1,4 +1,4 @@
-import type { ComponentData, ComponentSpec, FieldDescriptor } from '@pixelrpg/engine'
+import { type ComponentData, type ComponentSpec, type FieldDescriptor, simpleViewFields } from '@pixelrpg/engine'
 
 /**
  * Which Adwaita row renders a field — the REDESIGN § 4.4 mapping, named
@@ -146,4 +146,19 @@ export function overlayRenderedFields(
     else data[key] = value
   }
   return data
+}
+
+/**
+ * The descriptors one tier renders for a component: all of them in Full
+ * view, the basic non-`json` ones in Simple view, minus `hiddenKeys` — the
+ * fields a host edits through a friendlier control of its own, so one
+ * field never has two controls.
+ */
+export function renderedFieldsOf(
+  spec: Pick<ComponentSpec, 'fields'>,
+  fullView: boolean,
+  hiddenKeys: readonly string[] = [],
+): readonly FieldDescriptor[] {
+  const tier = fullView ? spec.fields : simpleViewFields(spec).filter((field) => field.input !== 'json')
+  return hiddenKeys.length === 0 ? tier : tier.filter((field) => !hiddenKeys.includes(field.key))
 }

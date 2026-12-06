@@ -13,7 +13,7 @@ interface NpcRouteData extends ComponentData {
 export const npcRouteSpec: ComponentSpec = {
   type: 'npc-route',
   system: 'core',
-  editor: { label: 'NPC route', icon: 'route-symbolic', markerColor: '#66cc66' },
+  editor: { label: 'NPC route', icon: 'route-symbolic', markerColor: '#66cc66', basic: true },
   fields: [
     // A bespoke waypoint-on-map editor is a follow-up; a JSON field is the
     // escape hatch until then.
@@ -21,6 +21,7 @@ export const npcRouteSpec: ComponentSpec = {
       key: 'behavior',
       label: 'Behavior',
       input: 'select',
+      basic: true,
       default: 'still',
       options: [
         { value: 'still', label: 'Stands still' },

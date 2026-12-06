@@ -7,6 +7,7 @@ import { isCharacterEntity } from '@pixelrpg/engine'
 import type { ComponentRefOptions, PeerDots, PeerMarker } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { ENTITY_TEMPLATES, type EntityTemplate, templatesForView } from '../services/entity-templates.ts'
+import { behaviourOf, offersBehaviour, withBehaviour } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
 import { presentNewThingDialog } from './objects/new-thing-dialog.ts'
@@ -27,7 +28,7 @@ import { RowContextMenu } from './row-context-menu.ts'
 export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
   'notify::active-item-id': (pspec: GObject.ParamSpec) => void
   'object-changed': (objectJson: string) => void
-  'object-create-requested': (templateId: string, name: string) => void
+  'object-create-requested': (templateId: string, name: string, behaviour: string) => void
   'object-delete-requested': (defId: string) => void
   'object-rename-requested': (defId: string, name: string) => void
   'object-cast-toggle-requested': (defId: string, isCast: boolean) => void
@@ -109,7 +110,7 @@ export class ObjectsView extends Adw.Bin {
           // A template id chosen in the "New thing" dialog, plus the name
           // settled on there. An empty name means "whatever the template
           // is called" — the empty state's tiles create in one tap.
-          'object-create-requested': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          'object-create-requested': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING, GObject.TYPE_STRING] },
           // Object id to delete.
           'object-delete-requested': { param_types: [GObject.TYPE_STRING] },
           // Object id + the new name.
@@ -152,10 +153,21 @@ export class ObjectsView extends Adw.Bin {
       setCast: (isCast) => {
         if (this._activeId) this.emit('object-cast-toggle-requested', this._activeId, isCast)
       },
+      setBehaviour: (behaviour) => {
+        const open = this._objects.find((o) => o.id === this._activeId)
+        if (!open) return
+        const next = withBehaviour(open, behaviour)
+        // Our own edits do not come back through the library event, and the
+        // components editor below still holds the old value — it would write
+        // it back with its next edit — so show the new data right away.
+        this._objects = this._objects.map((o) => (o.id === next.id ? next : o))
+        this.emit('object-changed', JSON.stringify(next))
+        this._populateDetail(next.id)
+      },
       entityChanged: (json) => this.emit('object-changed', json),
       // § 4.9: on the empty state one tap creates and opens the thing,
       // so the tiles do NOT detour through the dialog's name page.
-      createFromTemplate: (templateId) => this.emit('object-create-requested', templateId, ''),
+      createFromTemplate: (templateId) => this.emit('object-create-requested', templateId, '', ''),
       placeOnMap: () => {
         if (this._activeId) this.activate_action('win.place-thing', GLib.Variant.new_string(this._activeId))
       },
@@ -356,6 +368,7 @@ export class ObjectsView extends Adw.Bin {
       object: obj,
       canBeCast: canBeCastMember(obj),
       isCast: isCharacterEntity(obj),
+      behaviour: offersBehaviour(obj) ? behaviourOf(obj) : null,
       refOptions: this._refOptions,
     })
   }
@@ -376,7 +389,7 @@ export class ObjectsView extends Adw.Bin {
         templates: templatesForView(this._templates, this._fullView),
         existingNames: this._objects.map((o) => o.name),
       },
-      (templateId, name) => this.emit('object-create-requested', templateId, name),
+      (templateId, name, behaviour) => this.emit('object-create-requested', templateId, name, behaviour ?? ''),
     )
   }
 }

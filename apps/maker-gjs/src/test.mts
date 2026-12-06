@@ -68,6 +68,7 @@ import flagsEditSuite from './services/flags-edit.spec.js'
 import languagesEditSuite from './services/languages-edit.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
 import entityTemplatesSuite from './services/entity-templates.spec.js'
+import behaviourChoiceSuite from './services/behaviour-choice.spec.js'
 import entityVisualsSuite from './services/entity-visuals.spec.js'
 import gameSectionSuite from './services/game-section.spec.js'
 import mapSidebarModelSuite from './widgets/world/map-sidebar.model.spec.js'
@@ -123,6 +124,7 @@ run({
   engineStateSyncSuite,
   entityDeletionSuite,
   entityTemplatesSuite,
+  behaviourChoiceSuite,
   entityVisualsSuite,
   gameCheckupModelSuite,
   gameFlagsModelSuite,

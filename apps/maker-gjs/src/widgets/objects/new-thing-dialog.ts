@@ -1,9 +1,12 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import type { NpcBehavior } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
+import { behaviourOf, offersBehaviour } from '../../services/behaviour-choice.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
+import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 
 /**
  * The "New thing" dialog of REDESIGN.md § 6.6: page one a grid of
@@ -38,7 +41,7 @@ export interface NewThingOptions {
 export function presentNewThingDialog(
   parent: Gtk.Widget,
   options: NewThingOptions,
-  onCreate: (templateId: string, name: string) => void,
+  onCreate: (templateId: string, name: string, behaviour?: NpcBehavior) => void,
 ): void {
   const dialog = new Adw.Dialog({
     title: _('New thing'),
@@ -54,9 +57,9 @@ export function presentNewThingDialog(
       // template re-derives the suggested name instead of showing the
       // first template's.
       navigation.push(
-        namePage(template, options.existingNames, (name) => {
+        namePage(template, options.existingNames, (name, behaviour) => {
           dialog.close()
-          onCreate(template.id, name)
+          onCreate(template.id, name, behaviour)
         }),
       )
     }),
@@ -133,15 +136,22 @@ function templateCard(template: EntityTemplate, onClick: () => void): Gtk.Button
 function namePage(
   template: EntityTemplate,
   existingNames: readonly string[],
-  onCreate: (name: string) => void,
+  onCreate: (name: string, behaviour?: NpcBehavior) => void,
 ): Adw.NavigationPage {
   const suggestion = nextThingName(_(template.label), existingNames)
   const entry = new Adw.EntryRow({ title: _('Name'), text: suggestion })
   const group = new Adw.PreferencesGroup()
   group.add(entry)
 
+  // A person is asked what it does right here, with the same four choices
+  // the detail offers, so a new one never starts out unexplained.
+  const choice = offersBehaviour({ components: template.components, editorData: { template: template.id } })
+    ? new BehaviourChoiceGroup()
+    : null
+  choice?.setBehaviour(behaviourOf(template))
+
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
-  const commit = () => onCreate(resolveThingName(entry.get_text(), suggestion))
+  const commit = () => onCreate(resolveThingName(entry.get_text(), suggestion), choice?.getBehaviour())
   create.connect('clicked', commit)
   entry.connect('entry-activated', commit)
 
@@ -150,6 +160,7 @@ function namePage(
 
   const page = new Adw.PreferencesPage()
   page.add(group)
+  if (choice) page.add(choice)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(header)
 
