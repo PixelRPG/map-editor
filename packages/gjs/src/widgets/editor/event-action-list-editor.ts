@@ -88,6 +88,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   private _removeButton: Gtk.Button
   /** Suppresses `data-changed` while (re)building rows from data. */
   private _silent = false
+  private readonly _nested: boolean
 
   static {
     GObject.registerClass(
@@ -108,10 +109,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   declare connect_after: GObject.SignalMethods<this, EventActionListEditorSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, EventActionListEditorSignals>['emit']
 
-  constructor() {
-    super({ title: _('Actions') })
+  /** `nested`: a list inside something else (an item's use), so no question is offered. */
+  constructor(options: { nested?: boolean; title?: string } = {}) {
+    super({ title: options.title ?? _('Actions') })
+    this._nested = options.nested ?? false
 
-    this._addButton = this._buildAddButton(false, (type) => this._add(this._actions, type))
+    this._addButton = this._buildAddButton(this._nested, (type) => this._add(this._actions, type))
     this._removeButton = new Gtk.Button({
       iconName: 'user-trash-symbolic',
       tooltipText: _('Remove component'),
@@ -445,9 +448,36 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
         return [entryRow(_('Sound'), action.sound, (v) => patch({ sound: v }))]
       case 'wait':
         return [spinRow(_('Milliseconds'), action.ms, WAIT_RANGE, (v) => patch({ ms: v }))]
+      case 'heal':
+        return this._buildHealRows(action.amount, patch)
+      case 'open-bag':
+        return [
+          new Adw.ActionRow({
+            title: _('Shows the things you can use'),
+            subtitle: _('The player picks one and it happens.'),
+          }),
+        ]
       case 'ask':
         return this._buildAskRows(list, index, afterEdit)
     }
+  }
+
+  /** "Heal": a number of hearts, or switch on "Fill all hearts". */
+  private _buildHealRows(
+    amount: number | 'full',
+    patch: (fields: Record<string, unknown>) => void,
+  ): Adw.PreferencesRow[] {
+    let hearts = typeof amount === 'number' ? amount : 1
+    const spin = spinRow(_('Hearts'), hearts, QUANTITY_RANGE, (v) => {
+      hearts = v
+      patch({ amount: v })
+    })
+    spin.set_sensitive(amount !== 'full')
+    const all = switchRow(_('Fill all hearts'), amount === 'full', (on) => {
+      spin.set_sensitive(!on)
+      patch({ amount: on ? 'full' : hearts })
+    })
+    return [all, spin]
   }
 
   /** One authored text: the shared language-aware row (see `localizedEntryRow`). */

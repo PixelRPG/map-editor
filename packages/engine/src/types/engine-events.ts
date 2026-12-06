@@ -39,6 +39,7 @@ export enum EngineEvent {
   ITEM_TAKEN = 'item-taken',
   THING_REMOVED = 'thing-removed',
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
+  HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
   GOLD_CHANGED = 'gold-changed',
   DAMAGE_DEALT = 'damage-dealt',
@@ -261,6 +262,11 @@ export interface EngineEventMap {
   [EngineEvent.THING_REMOVED]: { placementId: string }
   /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */
   [EngineEvent.GOLD_CHANGE_REQUESTED]: { amount: number; playerId?: string }
+  /**
+   * A `heal` action asked for hit points back: `amount` hearts, or `'full'`.
+   * `StatsSystem` is the reader and heals the player actor, capped at its maximum.
+   */
+  [EngineEvent.HEAL_REQUESTED]: { amount: number | 'full'; playerId?: string }
   /**
    * `InventorySystem` changed a bag. `qty` is the SIGNED amount that
    * actually moved after the stack and zero clamps (never `0`: a write

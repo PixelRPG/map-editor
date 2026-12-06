@@ -22,6 +22,8 @@ export type ActionData =
   | { id: string; type: 'change-counter'; flag: string; amount: number }
   | { id: string; type: 'play-sfx'; sound: string }
   | { id: string; type: 'wait'; ms: number }
+  | { id: string; type: 'heal'; amount: number | 'full' }
+  | { id: string; type: 'open-bag' }
   | {
       id: string
       type: 'ask'
@@ -53,6 +55,8 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'change-counter',
   'play-sfx',
   'wait',
+  'heal',
+  'open-bag',
   'ask',
 ]
 
@@ -82,6 +86,10 @@ export function isActionData(value: unknown): value is ActionData {
       return typeof a.sound === 'string'
     case 'wait':
       return typeof a.ms === 'number'
+    case 'heal':
+      return a.amount === 'full' || (typeof a.amount === 'number' && Number.isFinite(a.amount) && a.amount > 0)
+    case 'open-bag':
+      return true
     case 'ask':
       return (
         isLocalizedText(a.prompt) &&

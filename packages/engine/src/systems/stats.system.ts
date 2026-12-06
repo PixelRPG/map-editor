@@ -1,4 +1,5 @@
 import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
@@ -72,6 +73,16 @@ export class StatsSystem extends System {
         const dealt = Math.max(MIN_DAMAGE, Math.floor(amount) - defense)
         live.hp = Math.max(0, live.hp - dealt)
         if (live.hp === 0) this.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: targetId })
+      }),
+
+      // A potion's heal: the hero gets hit points back, never past the maximum.
+      this.events.on(EngineEvent.HEAL_REQUESTED, ({ amount }) => {
+        for (const entity of this.statsQuery?.entities ?? []) {
+          if (!entity.has(PlayerComponent)) continue
+          const live = this.liveBlockOf(entity)
+          if (!live || live.hp <= 0) continue
+          live.hp = amount === 'full' ? live.maxHp : Math.min(live.maxHp, live.hp + Math.floor(amount))
+        }
       }),
 
       this.events.on(EngineEvent.EXPERIENCE_GAINED, ({ entityId, amount }) => {

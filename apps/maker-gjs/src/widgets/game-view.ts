@@ -4,8 +4,8 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { CreditEntry, GameProjectResource, ProjectLanguages } from '@pixelrpg/engine'
-import { MapPreview, ProjectMenuButton, RosterChip, SignalScope } from '@pixelrpg/gjs'
+import type { ActionData, CreditEntry, GameProjectResource, ProjectLanguages } from '@pixelrpg/engine'
+import { type ComponentRefOptions, MapPreview, ProjectMenuButton, RosterChip, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
@@ -130,6 +130,8 @@ export interface GameViewCallbacks {
   removeFlag: (flagId: string) => void
   /** Create (`itemId` null) or change an item from the dialog's draft. */
   saveItem: (draft: ItemDraft, itemId: string | null) => void
+  /** The pickers' options for the item dialog's action list. */
+  refOptions: () => ComponentRefOptions
   /** Remove one item; the controller refuses a used one and tells the user why. */
   removeItem: (itemId: string) => void
 }
@@ -497,6 +499,8 @@ export class GameView extends ResponsiveEditorView {
           spriteSetId: row.icon?.spriteSetId ?? '',
           spriteId: row.icon?.spriteId ?? 0,
           price: row.price ?? 0,
+          useActions: row.use ? (JSON.parse(JSON.stringify(row.use.actions)) as ActionData[]) : [],
+          useConsumed: row.use?.consumed === true,
         }
       : { ...EMPTY_ITEM_DRAFT }
     presentItemDialog(
@@ -506,6 +510,7 @@ export class GameView extends ResponsiveEditorView {
         draft,
         saveLabel: row ? _('Save') : _('Add'),
         sheets: this._model.itemSheets,
+        refOptions: callbacks.refOptions(),
       },
       (saved) => callbacks.saveItem(saved, row?.id ?? null),
     )

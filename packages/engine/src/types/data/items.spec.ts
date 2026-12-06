@@ -62,6 +62,21 @@ export default async () => {
       expect(out).toStrictEqual([potion, { id: 'b', name: 'Potion', kind: 'thing' }])
     })
 
+    await it('validates and sanitizes `use`', async () => {
+      const use = { consumed: true, actions: [{ id: 'h', type: 'heal', amount: 'full' }] }
+      expect(itemError({ ...potion, use })).toBe(null)
+      expect(itemError({ ...potion, use: { actions: [] } })).toBe(null)
+      for (const bad of [
+        { actions: [{ id: 'x', type: 'bogus' }] },
+        { consumed: 'yes', actions: [] },
+        { consumed: true },
+        'x',
+      ]) {
+        expect(itemError({ ...potion, use: bad }) === null).toBe(false)
+      }
+      expect(sanitizeItems([{ ...potion, use, junk: 1 }])).toStrictEqual([{ ...potion, use }])
+    })
+
     await it('ids: a valid id is kept, a name becomes a stable slug, newItemId avoids a clash', async () => {
       expect(itemIdFromName('potion')).toBe('potion')
       const slug = itemIdFromName('Rote Beere!')

@@ -18,6 +18,7 @@ import {
   type TouchIntent,
   TouchInputComponent,
 } from './components/index.ts'
+import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
 import { EditorSession } from './engine/editor-session.ts'
@@ -92,6 +93,8 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   /** The open question: option count, highlighted row, rows visible and live. */
   /** The hero's facing direction. */
   facing: string | null
+  /** The hero's live hit points, `null` without a `stats` component. */
+  hp: { hp: number; maxHp: number } | null
   /** Whether the text box is open. */
   dialogueOpen: boolean
   /** What the open box says: its speaker and the text of the page on screen (null when closed). */
@@ -964,6 +967,10 @@ export class Engine {
       placementStates,
       playerTile: player ? { x: Math.floor(player.pos.x / tw), y: Math.floor(player.pos.y / th) } : null,
       facing: player?.get(PlayerActorComponent)?.facing ?? null,
+      hp: (() => {
+        const live = player?.get(StatsRuntimeComponent)
+        return live ? { hp: live.hp, maxHp: live.maxHp } : null
+      })(),
       dialogueOpen: box != null,
       dialogue: box
         ? {

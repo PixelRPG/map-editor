@@ -1,3 +1,4 @@
+import { type ActionData, isActionData } from './ActionData.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
 
 /**
@@ -17,8 +18,8 @@ export const DEFAULT_ITEM_STACK = 99
  * an `item` component, a hostile's drop and a `has-item` condition name an
  * item by its `id`, so renaming it never breaks a chest.
  *
- * `use`, `slot` and `modifiers` are deliberately absent: each arrives with
- * the system that reads it (see `docs/concepts/game-systems.md`).
+ * `slot` and `modifiers` are deliberately absent: each arrives with the
+ * system that reads it (see `docs/concepts/game-systems.md`).
  */
 export interface ItemDefinition {
   /** Stable id (the key for references, edits and sync). Unique within the project. */
@@ -34,6 +35,26 @@ export interface ItemDefinition {
   price?: number
   /** The most of it one bag holds; absent = {@link DEFAULT_ITEM_STACK}. */
   stack?: number
+  /**
+   * What happens when the player uses it from the bag: the list runs like
+   * an `ask` answer does, and `consumed` takes one from the bag after it
+   * ends. A key is never consumed, whatever this says ({@link canConsume}).
+   */
+  use?: ItemUse
+}
+
+/** The list an item runs when it is used, and whether using it uses it up. */
+export interface ItemUse {
+  consumed?: boolean
+  actions: ActionData[]
+}
+
+/**
+ * Whether using, selling or dropping may take this item away. The one
+ * answer every such path asks, so a key stays a key everywhere.
+ */
+export function canConsume(item: Pick<ItemDefinition, 'kind'>): boolean {
+  return item.kind !== 'key'
 }
 
 const ITEM_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/
@@ -71,6 +92,12 @@ export function itemError(value: unknown): string | null {
   }
   if (v.price !== undefined && !isWholeNumber(v.price, 0)) return 'price must be a whole number, 0 or more'
   if (v.stack !== undefined && !isWholeNumber(v.stack, 1)) return 'stack must be a whole number, 1 or more'
+  if (v.use !== undefined) {
+    const use = v.use as Record<string, unknown> | null
+    if (use == null || typeof use !== 'object' || Array.isArray(use)) return 'use is not an object'
+    if (use.consumed !== undefined && typeof use.consumed !== 'boolean') return 'use.consumed must be yes or no'
+    if (!Array.isArray(use.actions) || !use.actions.every(isActionData)) return 'use needs a list of valid actions'
+  }
   return null
 }
 
@@ -99,6 +126,14 @@ export function sanitizeItems(list: readonly unknown[]): ItemDefinition[] {
         : {}),
       ...(item.price !== undefined ? { price: item.price } : {}),
       ...(item.stack !== undefined ? { stack: item.stack } : {}),
+      ...(item.use !== undefined
+        ? {
+            use: {
+              ...(item.use.consumed !== undefined ? { consumed: item.use.consumed } : {}),
+              actions: JSON.parse(JSON.stringify(item.use.actions)) as ActionData[],
+            },
+          }
+        : {}),
     })
   }
   return out

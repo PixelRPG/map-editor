@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { ITEM_KINDS, type ItemKind } from '@pixelrpg/engine'
+import { type ActionData, canConsume, ITEM_KINDS, type ItemKind } from '@pixelrpg/engine'
+import { type ComponentRefOptions, EventActionListEditor } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { type ItemDraft, itemDraftComplete } from '../../services/items-edit.ts'
@@ -28,6 +29,7 @@ export function presentItemDialog(
     readonly draft: ItemDraft
     readonly saveLabel: string
     readonly sheets: readonly PictureSheet[]
+    readonly refOptions: ComponentRefOptions
   },
   onSave: (draft: ItemDraft) => void,
 ): Adw.Dialog {
@@ -48,7 +50,10 @@ export function presentItemDialog(
     const row = new Adw.ActionRow({ title: labels[kind], activatableWidget: check })
     row.add_prefix(check)
     check.connect('toggled', () => {
-      if (check.get_active()) draft.kind = kind as ItemKind
+      if (check.get_active()) {
+        draft.kind = kind as ItemKind
+        consumedRow.set_sensitive(canConsume({ kind: draft.kind }))
+      }
     })
     kindGroup.add(row)
   }
@@ -76,6 +81,20 @@ export function presentItemDialog(
   })
   priceGroup.add(priceRow)
 
+  const useGroup = new Adw.PreferencesGroup({ title: _('What happens when you use it') })
+  const consumedRow = new Adw.SwitchRow({
+    title: _('Used up'),
+    subtitle: _('One is gone from the bag afterwards.'),
+    active: draft.useConsumed,
+  })
+  const useEditor = new EventActionListEditor({ nested: true, title: _('Then') })
+  useEditor.setRefOptions(options.refOptions)
+  useEditor.setData({ type: 'actions', actions: draft.useActions } as never)
+  useEditor.connect('data-changed', (_e, json) => {
+    draft.useActions = (JSON.parse(json) as { actions: ActionData[] }).actions
+  })
+  useGroup.add(consumedRow)
+
   const box = new Gtk.Box({
     orientation: Gtk.Orientation.VERTICAL,
     spacing: 18,
@@ -84,7 +103,7 @@ export function presentItemDialog(
     marginStart: 12,
     marginEnd: 12,
   })
-  for (const group of [nameGroup, kindGroup, pictureGroup, priceGroup]) box.append(group)
+  for (const group of [nameGroup, kindGroup, pictureGroup, priceGroup, useGroup, useEditor]) box.append(group)
 
   const dialog = new Adw.Dialog({ title: options.title, contentWidth: DIALOG_WIDTH })
   const save = new Gtk.Button({ label: options.saveLabel })
@@ -115,6 +134,8 @@ export function presentItemDialog(
     draft.spriteSetId = sheet?.id ?? ''
     draft.spriteId = Math.round(pictureNumberRow.get_value())
     draft.price = Math.round(priceRow.get_value())
+    draft.useConsumed = consumedRow.get_active()
+    consumedRow.set_sensitive(canConsume({ kind: draft.kind }))
     pictureNumberRow.set_visible(sheet !== undefined)
     save.set_sensitive(itemDraftComplete(draft))
   }
@@ -122,6 +143,7 @@ export function presentItemDialog(
   sheetRow.connect('notify::selected', sync)
   pictureNumberRow.connect('notify::value', sync)
   priceRow.connect('notify::value', sync)
+  consumedRow.connect('notify::active', sync)
   save.connect('clicked', () => {
     sync()
     if (!itemDraftComplete(draft)) return

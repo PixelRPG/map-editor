@@ -91,6 +91,7 @@ export class GameController {
       setTestLocale: (locale) => host.setTestLocale(locale),
       removeFlag: (flagId) => this._removeFlag(flagId, host),
       saveItem: (draft, itemId) => this._saveItem(draft, itemId),
+      refOptions: () => this.store.refOptions(),
       removeItem: (itemId) => this._removeItem(itemId, host),
     })
     store.on('project-changed', (project) => {

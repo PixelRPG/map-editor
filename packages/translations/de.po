@@ -927,6 +927,9 @@ msgstr "Projekt konnte nicht geladen werden"
 msgid "Fill"
 msgstr "Füllen"
 
+msgid "Fill all hearts"
+msgstr "Alle Herzen auffüllen"
+
 msgid "Find brushes"
 msgstr "Pinsel finden"
 
@@ -1104,6 +1107,21 @@ msgstr "Jede Kachel schraffieren, durch die die Heldenfigur nicht laufen kann"
 
 msgid "Hatch the tiles the hero cannot walk on"
 msgstr "Kacheln schraffieren, auf denen die Heldenfigur nicht laufen kann"
+
+msgid "Heal"
+msgstr "Heilen"
+
+#, javascript-format
+msgid "Heal %d heart"
+msgid_plural "Heal %d hearts"
+msgstr[0] "%d Herz heilen"
+msgstr[1] "%d Herzen heilen"
+
+msgid "Heal fully"
+msgstr "Ganz heilen"
+
+msgid "Hearts"
+msgstr "Herzen"
 
 msgid "Height"
 msgstr "Höhe"
@@ -1650,6 +1668,9 @@ msgstr "Versatz Y"
 msgid "On %s. Give it a map to lead to."
 msgstr "Auf %s. Gib ihr eine Karte als Ziel."
 
+msgid "One is gone from the bag afterwards."
+msgstr "Danach ist eines aus deinem Beutel weg."
+
 msgid "Onion skin"
 msgstr "Zwiebelhaut"
 
@@ -1688,6 +1709,9 @@ msgstr "Öffne ein Projekt, um es zu teilen."
 
 msgid "Open map"
 msgstr "Karte öffnen"
+
+msgid "Open the bag"
+msgstr "Beutel öffnen"
 
 msgid "Open this map in the editor"
 msgstr "Diese Karte im Editor öffnen"
@@ -2124,6 +2148,9 @@ msgstr "Unter „Figuren“ anzeigen — dort bearbeitest du Aussehen, Tempo und
 msgid "Show walls"
 msgstr "Wände anzeigen"
 
+msgid "Shows the things you can use"
+msgstr "Zeigt, was du benutzen kannst"
+
 msgid "Sign"
 msgstr "Schild"
 
@@ -2355,6 +2382,9 @@ msgstr "Die Sprachen, in denen die Wörter deines Spiels geschrieben sind."
 msgid "The map the hero wakes up on."
 msgstr "Die Karte, auf der die Heldenfigur aufwacht."
 
+msgid "The player picks one and it happens."
+msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
+
 msgid "The whole game"
 msgstr "Das ganze Spiel"
 
@@ -2543,6 +2573,9 @@ msgid_plural "Used in %d places"
 msgstr[0] "In %d Stelle benutzt"
 msgstr[1] "In %d Stellen benutzt"
 
+msgid "Used up"
+msgstr "Wird verbraucht"
+
 msgid "Value"
 msgstr "Wert"
 
@@ -2606,6 +2639,9 @@ msgstr "Willkommen"
 
 msgid "What does it look like?"
 msgstr "Wie sieht es aus?"
+
+msgid "What happens when you use it"
+msgstr "Was passiert, wenn du es benutzt"
 
 msgid "What it does"
 msgstr "Was sie macht"
