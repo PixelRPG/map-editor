@@ -39,11 +39,17 @@ import { applyActorDepth } from '../services/actor-depth.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { SessionState } from '../utils/session-state.ts'
+import {
+  actorSpawnPosition,
+  actorTile,
+  FOOT_COLLIDER_HEIGHT,
+  footOffsetY,
+  type TileCoord,
+} from '../services/actor-tile.ts'
 
 const DEFAULT_FACING: Facing = 'down'
 const DEFAULT_SPEED_TILES_PER_SEC = 6
 const FOOT_COLLIDER_MAX_WIDTH = 12
-const FOOT_COLLIDER_HEIGHT = 8
 
 /**
  * Spawns and drives the player Actor.
@@ -86,6 +92,7 @@ export class PlayerSystem extends System {
   private scene: Scene | null = null
   private player: Actor | null = null
   private playerComponent: PlayerActorComponent | null = null
+  private readonly feet: TileCoord = { tileX: 0, tileY: 0 }
 
   constructor(
     private readonly mapResource: MapResource,
@@ -161,10 +168,12 @@ export class PlayerSystem extends System {
     const speedPxPerSec = (this.playerCharacter?.speedTilesPerSec ?? DEFAULT_SPEED_TILES_PER_SEC) * tw
     const initialRole: CharacterAnimationRole = `idle-${initialFacing}`
 
+    const foot = footOffsetY(actorHeight)
+    const at = actorSpawnPosition(tile.tileX, tile.tileY, foot, tw, th)
     const actor = new Actor({
       name: 'player',
-      x: tile.tileX * tw + tw / 2,
-      y: tile.tileY * th + th / 2,
+      x: at.x,
+      y: at.y,
       width: actorWidth,
       height: actorHeight,
       // `Active` actors get pushed back by static tilemap colliders
@@ -179,12 +188,10 @@ export class PlayerSystem extends System {
     // unchanged); the offset pushes the collider down to where the
     // feet are.
     const footWidth = Math.min(FOOT_COLLIDER_MAX_WIDTH, actorWidth - 2)
-    actor.collider.use(
-      Colliders.Box(footWidth, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, actorHeight / 2 - FOOT_COLLIDER_HEIGHT / 2)),
-    )
+    actor.collider.use(Colliders.Box(footWidth, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, foot)))
 
     actor.addComponent(new PlayerComponent())
-    const pc = new PlayerActorComponent(resolved.animations, initialFacing, speedPxPerSec, initialRole)
+    const pc = new PlayerActorComponent(resolved.animations, initialFacing, speedPxPerSec, initialRole, foot)
     actor.addComponent(pc)
     const initialGraphic = resolved.animations[initialRole]
     if (initialGraphic) actor.graphics.use(initialGraphic)
@@ -321,8 +328,9 @@ export class PlayerSystem extends System {
       const tile = this.resolveSpawnTile(scene)
       const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
       const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-      player.pos.x = tile.tileX * tw + tw / 2
-      player.pos.y = tile.tileY * th + th / 2
+      const at = actorSpawnPosition(tile.tileX, tile.tileY, pc.footOffsetY, tw, th)
+      player.pos.x = at.x
+      player.pos.y = at.y
       pc.facing = tile.facing ?? pc.facing
       const role: CharacterAnimationRole = `idle-${pc.facing}`
       const initialGraphic = pc.animationsByRole[role]
@@ -410,8 +418,7 @@ export class PlayerSystem extends System {
   ): void {
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const tileX = Math.floor(player.pos.x / tw)
-    const tileY = Math.floor(player.pos.y / th)
+    const { tileX, tileY } = actorTile(player.pos.x, player.pos.y, pc.footOffsetY, tw, th, this.feet)
 
     const prevX = session.lastTileX
     const prevY = session.lastTileY

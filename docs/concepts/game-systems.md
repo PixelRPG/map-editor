@@ -123,6 +123,10 @@ The base layer's payload this round is the thing that makes the simple view able
 
 **Overlayable types: `actions`, `visual`, `collision`.** A state overlaying any other component type validates with a warning and stays inert. The rebuild keeps the Actor and its runtime companions (`TriggerFiredComponent`), rebuilds the picture and re-derives depth from it; `collision.blocking: false` makes a door stop blocking. See [`state-overlays.md`](state-overlays.md).
 
+## An actor's tile is where its feet are
+
+The hero's sprite is taller than a tile and only its 8 px foot box collides (`player.system.ts`), so the actor's centre sits a row above the ground it stands on. Terrain, and a solid thing (`SolidThingSystem` marks the thing's tile solid for the length of a run), meet that foot box, so every reader of "which tile is the hero on" must ask the same point. `services/actor-tile.ts` is the single source: `actorTile` maps a position plus the foot offset to a tile, `actorSpawnPosition` is its inverse. `playerTile` in the status snapshot, `PLAYER_TILE_CHANGED` (and through it walk-on triggers, pickups, teleporters, footsteps and the save record's position), the spawn and the teleport landing, and the distance and blocking checks of `NpcMovementSystem` all go through it. A teleport to tile (x, y) lands the feet on (x, y); saving at rest and reloading puts the hero on the same tile, never a row lower. Things that are not the hero keep centre = tile, because they have no foot offset.
+
 ## The first switchable system: `combat-action`
 
 Realtime fighting, the Zelda / Secret of Mana shape. It exists as much to *prove the frame* as to

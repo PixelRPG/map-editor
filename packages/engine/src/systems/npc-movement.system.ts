@@ -6,8 +6,9 @@ import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { LAYER_PLANES } from '../types/data/LayerData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -70,6 +71,7 @@ export class NpcMovementSystem extends System {
   private scene: Scene | null = null
   private walkers: WalkerQuery | null = null
   private players: PlayerQuery | null = null
+  private readonly feet: TileCoord = { tileX: 0, tileY: 0 }
   /** Scratch: set by {@link nearestPlayer}, read straight after. */
   private nearX = 0
   private nearY = 0
@@ -277,7 +279,8 @@ export class NpcMovementSystem extends System {
     const cy = y * th + th / 2
     for (const player of players.entities) {
       const pos = (player as Actor).pos
-      if (pos && Math.abs(pos.x - cx) < tw && Math.abs(pos.y - cy) < th) return false
+      const foot = player.get(PlayerActorComponent)?.footOffsetY ?? 0
+      if (pos && Math.abs(pos.x - cx) < tw && Math.abs(pos.y + foot - cy) < th) return false
     }
     return true
   }
@@ -294,8 +297,9 @@ export class NpcMovementSystem extends System {
     for (const player of players.entities) {
       const pos = (player as Actor).pos
       if (!pos) continue
-      const px = Math.floor(pos.x / tw)
-      const py = Math.floor(pos.y / th)
+      const feet = actorTile(pos.x, pos.y, player.get(PlayerActorComponent)?.footOffsetY ?? 0, tw, th, this.feet)
+      const px = feet.tileX
+      const py = feet.tileY
       const dist = Math.max(Math.abs(px - ax), Math.abs(py - ay))
       if (dist < this.nearDist) {
         this.nearDist = dist

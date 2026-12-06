@@ -42,6 +42,7 @@ import { placementTileCentre } from './services/placement-geometry.ts'
 import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
+import { actorTile } from './services/actor-tile.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import {
   EMPTY_VIEWPORT_INSET,
@@ -962,7 +963,7 @@ export class Engine {
     return {
       ...saveSnapshot(save?.record, this._localPlayerId),
       placementStates,
-      playerTile: player ? { x: Math.floor(player.pos.x / tw), y: Math.floor(player.pos.y / th) } : null,
+      playerTile: player ? footTile(player, tw, th) : null,
       facing: player?.get(PlayerActorComponent)?.facing ?? null,
       dialogueOpen: box != null,
       dialogue: box
@@ -1111,4 +1112,16 @@ export class Engine {
     this.status = status
     this.events.emit(EngineEvent.STATUS_CHANGED, { status })
   }
+}
+
+/** The tile an actor's feet are on, in the snapshot's `{ x, y }` shape. */
+function footTile(actor: Actor, tileWidth: number, tileHeight: number): { x: number; y: number } {
+  const { tileX, tileY } = actorTile(
+    actor.pos.x,
+    actor.pos.y,
+    actor.get(PlayerActorComponent)?.footOffsetY ?? 0,
+    tileWidth,
+    tileHeight,
+  )
+  return { x: tileX, y: tileY }
 }
