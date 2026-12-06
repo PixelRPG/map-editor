@@ -17,7 +17,10 @@
     {
       "id": 0,
       "col": 0,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "grass"
+      }
     },
     {
       "id": 1,
@@ -27,7 +30,10 @@
     {
       "id": 2,
       "col": 2,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "grass"
+      }
     },
     {
       "id": 3,
@@ -42,7 +48,10 @@
     {
       "id": 5,
       "col": 5,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "grass"
+      }
     },
     {
       "id": 6,
@@ -2235,7 +2244,10 @@
     {
       "id": 193,
       "col": 1,
-      "row": 6
+      "row": 6,
+      "tileProperties": {
+        "surface": "dirt"
+      }
     },
     {
       "id": 194,
@@ -2783,7 +2795,10 @@
     {
       "id": 232,
       "col": 8,
-      "row": 7
+      "row": 7,
+      "tileProperties": {
+        "surface": "grass"
+      }
     },
     {
       "id": 233,
@@ -3104,7 +3119,10 @@
     {
       "id": 257,
       "col": 1,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "dirt"
+      }
     },
     {
       "id": 258,
@@ -9946,7 +9964,10 @@
     {
       "id": 940,
       "col": 12,
-      "row": 29
+      "row": 29,
+      "tileProperties": {
+        "surface": "grass"
+      }
     },
     {
       "id": 941,

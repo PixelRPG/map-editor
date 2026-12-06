@@ -13,6 +13,8 @@ export type AudioChannel = (typeof AUDIO_CHANNELS)[number]
 export interface PlaySoundOptions {
   /** Volume 0 to 1 for this play, multiplied with the entry's own. */
   volume?: number
+  /** Pitch shift in cents for this play (Web Audio `detune`). */
+  pitch?: number
 }
 
 /** What a game system asks sound of. The only seam a test needs to double. */

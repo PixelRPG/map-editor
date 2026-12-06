@@ -7,6 +7,16 @@
       "enabled": true
     }
   },
+  "sounds": [
+    {
+      "id": "step",
+      "name": { "en": "Footstep", "de": "Schritt" },
+      "path": "builtin:step",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    }
+  ],
   "startup": {
     "initialMapId": "blank-scene",
     "initialX": 0,
