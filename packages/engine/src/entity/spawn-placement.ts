@@ -1,6 +1,11 @@
 import { Actor, CollisionType, type Entity } from 'excalibur'
 import { EntityStatesComponent, PlacementIdComponent, TileTransformComponent } from '../components/index.ts'
-import { EMPTY_WORLD, resolvedFlagView, type WorldRecord } from '../components/game-save-state.component.ts'
+import {
+  conditionStateFor,
+  EMPTY_HELD,
+  EMPTY_WORLD,
+  type WorldRecord,
+} from '../components/game-save-state.component.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -64,7 +69,7 @@ export function buildPlacementEntity(
   const states = def.states ?? []
   const active =
     options.runtime && states.length > 0
-      ? matchState(states, resolvedFlagView(options.world ?? EMPTY_WORLD, placement.id))
+      ? matchState(states, conditionStateFor(options.world ?? EMPTY_WORLD, placement.id, EMPTY_HELD))
       : null
   const components = active ? effectiveComponents(def.components, states, active.id) : def.components
   const shown: EntityDefinition = active ? { ...def, components: [...components] } : def

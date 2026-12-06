@@ -1085,6 +1085,11 @@ msgstr ""
 msgid "Ground brushes"
 msgstr ""
 
+#. Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Rupee").
+#, javascript-format
+msgid "Has %2$s × %1$s"
+msgstr ""
+
 msgid "Has an item"
 msgstr ""
 
@@ -1123,6 +1128,9 @@ msgid "History"
 msgstr ""
 
 msgid "Holds"
+msgstr ""
+
+msgid "How many"
 msgstr ""
 
 msgid "How you appear to the people you build a game with"
@@ -1211,9 +1219,6 @@ msgid "Item"
 msgstr ""
 
 msgid "Items"
-msgstr ""
-
-msgid "Items arrive later"
 msgstr ""
 
 #, javascript-format
@@ -2335,9 +2340,6 @@ msgstr ""
 msgid "The character the player moves around."
 msgstr ""
 
-msgid "The game has no items yet, so a condition with an item never holds."
-msgstr ""
-
 #, javascript-format
 msgid "The game now starts on “%s”"
 msgstr ""
@@ -2653,6 +2655,11 @@ msgstr ""
 #. Translators: a state card's condition. %1$s is a short condition that must NOT hold.
 #, javascript-format
 msgid "When not: %1$s"
+msgstr ""
+
+#. Translators: a state card's condition. %1$s is the name of an item, %2$s how many are needed.
+#, javascript-format
+msgid "When the player has %2$s × %1$s"
 msgstr ""
 
 #. Translators: a state card's condition. %1$s is the name of an item.

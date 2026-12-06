@@ -2,7 +2,13 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { COUNTER_OPERATORS, type Condition, type ConditionLeaf, type CounterOperator } from '@pixelrpg/engine'
+import {
+  COUNTER_OPERATORS,
+  type Condition,
+  type ConditionLeaf,
+  type CounterOperator,
+  type HasItemCondition,
+} from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import {
@@ -14,6 +20,7 @@ import {
   conditionKindOf,
   conditionSummary,
   defaultLeaf,
+  itemQty,
   LEAF_KINDS,
   leafForFlag,
   leafKindOf,
@@ -21,7 +28,6 @@ import {
   removeLeaf,
   replaceLeaf,
   takesManyLeaves,
-  usesItems,
 } from './condition-model.ts'
 import { conditionKindLabel, conditionText } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
@@ -29,6 +35,7 @@ import { flagPickerRow } from './flag-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 
+const QTY_RANGE = { min: 1, max: 9999, step: 1 }
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
 
 /**
@@ -128,7 +135,6 @@ export class ConditionEditor extends Adw.PreferencesGroup {
       for (const row of this._leafRows(leaf, index, grouped, many)) this._add(row)
     })
     if (many) this._add(this._addLeafRow())
-    if (usesItems(this._condition)) this._add(this._itemsWarning())
   }
 
   private _add(row: Gtk.Widget): void {
@@ -170,10 +176,14 @@ export class ConditionEditor extends Adw.PreferencesGroup {
       rows.push(row)
     }
     if (kind === 'has-item') {
+      const has = leaf as HasItemCondition
+      const keep = (next: Partial<HasItemCondition>): ConditionLeaf => ({ ...has, ...next })
       rows.push(
-        itemPickerRow(this._refOptions, (leaf as { itemId: string }).itemId, _('Item'), (id, created) =>
-          put({ type: 'has-item', itemId: id }, created),
-        ),
+        itemPickerRow(this._refOptions, has.itemId, _('Item'), (id, created) => put(keep({ itemId: id }), created)),
+        spinRow(_('How many'), itemQty(has), QTY_RANGE, (n) => {
+          const { qty: _drop, ...rest } = has
+          put(n > 1 ? { ...rest, qty: n } : rest, false)
+        }),
       )
       return rows
     }
@@ -213,16 +223,6 @@ export class ConditionEditor extends Adw.PreferencesGroup {
       const flag = this._flags[0]
       this._set(addLeaf(this._condition, defaultLeaf('flag-is', flag?.value ?? '', flag?.kind)), true)
     })
-    return row
-  }
-
-  private _itemsWarning(): Adw.ActionRow {
-    const row = new Adw.ActionRow({
-      title: _('Items arrive later'),
-      subtitle: _('The game has no items yet, so a condition with an item never holds.'),
-      subtitleLines: 0,
-    })
-    row.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic' }))
     return row
   }
 }

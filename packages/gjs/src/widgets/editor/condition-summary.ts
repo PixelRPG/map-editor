@@ -16,6 +16,8 @@ export function conditionText(): ConditionText {
     flagIsText: (flag, value) => fill(_('%1$s is “%2$s”'), flag, value),
     counter: (flag, op, value) => fill(_('%1$s %2$s %3$s'), flag, op, value),
     hasItem: (item) => fill(_('Has item %1$s'), item),
+    // Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Rupee").
+    hasItems: (item, qty) => fill(_('Has %2$s × %1$s'), item, qty),
     all: (parts) => parts.join(_(' and ')),
     any: (parts) => parts.join(_(' or ')),
     not: (part) => fill(_('Not: %1$s'), part),
@@ -29,6 +31,8 @@ export function conditionText(): ConditionText {
       counter: (flag, op, value) => fill(_('When %1$s %2$s %3$s'), flag, op, value),
       // Translators: a state card's condition. %1$s is the name of an item.
       hasItem: (item) => fill(_('When the player has item %1$s'), item),
+      // Translators: a state card's condition. %1$s is the name of an item, %2$s how many are needed.
+      hasItems: (item, qty) => fill(_('When the player has %2$s × %1$s'), item, qty),
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
       all: (parts) => fill(_('When all of: %1$s'), parts),
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; one must hold.

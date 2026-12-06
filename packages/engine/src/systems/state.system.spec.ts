@@ -12,6 +12,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { EventActionSystem } from './event-action.system.ts'
 import { FlagSystem } from './flag.system.ts'
+import { InventorySystem } from './inventory.system.ts'
 import { StateSystem } from './state.system.ts'
 
 const LOCKED: ActionData = { id: 'a1', type: 'show-text', text: 'Locked' }
@@ -301,6 +302,77 @@ export default async () => {
       touch('chest-a')
       expect(store().flags['found-a-chest']).toBe(true)
       expect(store().world.things['chest-a']).toStrictEqual({ 'chest-open': true })
+    })
+
+    await it('opens on a held item, closes when it is taken, and counts a quantity', async () => {
+      const events = new EventEmitter<EngineEventMap>()
+      const scene = new Scene()
+      SessionState.set(scene, new RuntimeModeComponent())
+      SessionState.set(scene, new GameSaveStateComponent())
+      const door = new Entity()
+      door.addComponent(
+        new EntityStatesComponent(
+          [
+            {
+              id: 'open',
+              when: { type: 'has-item', itemId: 'key' },
+              components: [{ type: 'actions', actions: [OPEN] }],
+            },
+            {
+              id: 'rich',
+              when: { type: 'has-item', itemId: 'rupee', qty: 3 },
+              components: [{ type: 'actions', actions: [OPEN] }],
+            },
+          ],
+          [{ type: 'actions', actions: [LOCKED] }],
+        ),
+      )
+      scene.world.add(door)
+      const inventory = new InventorySystem(events, [
+        { id: 'key', name: 'Key', kind: 'key' },
+        { id: 'rupee', name: 'Rupee', kind: 'thing' },
+      ])
+      const state = new StateSystem()
+      for (const system of [inventory, state]) system.onInitialize(scene.world, scene)
+      const active = () => door.get(EntityStatesComponent)?.activeStateId ?? null
+
+      state.onUpdate(16)
+      expect(active()).toBe(null)
+      // Two players, one key: the union opens the door for both.
+      events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'key', qty: 1, playerId: 'ben' })
+      state.onUpdate(16)
+      expect(active()).toBe('open')
+      events.emit(EngineEvent.ITEM_TAKEN, { itemId: 'key', qty: 1, playerId: 'ben' })
+      state.onUpdate(16)
+      expect(active()).toBe(null)
+      events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'rupee', qty: 2, playerId: 'ana' })
+      state.onUpdate(16)
+      expect(active()).toBe(null)
+      events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'rupee', qty: 1, playerId: 'ben' })
+      state.onUpdate(16)
+      // 2 and 1 across two bags is not 3: the highest bag counts, not the sum.
+      expect(active()).toBe(null)
+      events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'rupee', qty: 1, playerId: 'ana' })
+      state.onUpdate(16)
+      expect(active()).toBe('rich')
+    })
+
+    await it('does not resolve again while the bag is unchanged', async () => {
+      const scene = new Scene()
+      SessionState.set(scene, new RuntimeModeComponent())
+      SessionState.set(scene, new GameSaveStateComponent())
+      const door = new Entity()
+      door.addComponent(
+        new EntityStatesComponent([{ id: 'open', when: { type: 'has-item', itemId: 'key' }, components: [] }], []),
+      )
+      scene.world.add(door)
+      const state = new StateSystem()
+      state.onInitialize(scene.world, scene)
+      state.onUpdate(16)
+      const before = state.resolutions
+      state.onUpdate(16)
+      state.onUpdate(16)
+      expect(state.resolutions).toBe(before)
     })
   })
 }

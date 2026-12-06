@@ -40,12 +40,14 @@ export interface CounterCondition {
 }
 
 /**
- * The hero carries an item. Stored and editable, but items have no runtime
- * yet, so it never holds.
+ * Somebody in the session carries at least `qty` of an item (default 1).
+ * An id the project does not declare simply never holds.
  */
 export interface HasItemCondition {
   type: 'has-item'
   itemId: string
+  /** How many are needed; a whole number of at least 1. Absent = 1. */
+  qty?: number
 }
 
 /** One comparison: a typed leaf, or the original flag shorthand. */
@@ -59,9 +61,13 @@ export type ConditionGroup =
 
 export type Condition = ConditionLeaf | ConditionGroup
 
-/** What a condition reads. Items join here once the game has them. */
+/** What a condition reads: flag values, and what the bag holds. */
 export interface ConditionState {
   flags: Readonly<Record<string, FlagValue>>
+  /** Item id → how many are carried. */
+  bag: Readonly<Record<string, number>>
+  /** Gold held; no leaf reads it yet. */
+  gold: number
 }
 
 function hasOnlyKeys(v: Record<string, unknown>, keys: readonly string[]): boolean {
@@ -107,7 +113,11 @@ export function isConditionLeaf(value: unknown): value is ConditionLeaf {
         hasOnlyKeys(value, ['type', 'flag', 'op', 'value'])
       )
     case 'has-item':
-      return isFlagId(value.itemId) && hasOnlyKeys(value, ['type', 'itemId'])
+      return (
+        isFlagId(value.itemId) &&
+        (value.qty === undefined || (typeof value.qty === 'number' && Number.isInteger(value.qty) && value.qty >= 1)) &&
+        hasOnlyKeys(value, ['type', 'itemId', 'qty'])
+      )
     default:
       return false
   }
@@ -143,8 +153,11 @@ function compare(actual: number, op: CounterOperator, expected: number): boolean
 function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
   const l = leaf as unknown as Record<string, unknown>
   switch (l.type) {
-    case 'has-item':
-      return false
+    case 'has-item': {
+      const { itemId, qty } = leaf as HasItemCondition
+      const held = Object.hasOwn(state.bag, itemId) ? state.bag[itemId] : 0
+      return typeof held === 'number' && held >= (qty ?? 1)
+    }
     case 'counter': {
       const actual = state.flags[(leaf as CounterCondition).flag]
       if (typeof actual !== 'number') return false

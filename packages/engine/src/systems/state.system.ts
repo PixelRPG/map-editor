@@ -1,9 +1,12 @@
 import { type Entity, type Query, type Scene, System, SystemPriority, SystemType, type World } from 'excalibur'
 import { EntityStatesComponent } from '../components/entity-states.component.ts'
 import {
+  conditionStateFor,
+  EMPTY_HELD,
   EMPTY_WORLD,
   GameSaveStateComponent,
-  resolvedFlagView,
+  type HeldView,
+  heldView,
   type WorldRecord,
 } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
@@ -57,6 +60,9 @@ export class StateSystem extends System {
 
   private statesQuery: StatesQuery | null = null
   private scene: Scene | null = null
+  /** The session's union bag, rebuilt only when the record's revision moves. */
+  private held: HeldView = EMPTY_HELD
+  private heldRevision = -1
 
   /**
    * @param mapResource the map the scene shows; without it components are
@@ -85,6 +91,12 @@ export class StateSystem extends System {
     // A scene with no record reads as one at revision 0; stores count from 1.
     const revision = store?.revision ?? 0
     const world = store?.world ?? EMPTY_WORLD
+    // A bag change is a record write, so it raises the same revision a flag
+    // does: one integer compare per thing, and the union is built once.
+    if (this.heldRevision !== revision) {
+      this.held = store ? heldView(store.players) : EMPTY_HELD
+      this.heldRevision = revision
+    }
     for (const entity of this.statesQuery.entities) {
       const states = entity.get(EntityStatesComponent)
       if (states && states.seenRevision !== revision) this.resolve(entity, states, world, revision)
@@ -97,8 +109,8 @@ export class StateSystem extends System {
     // placement's thing-scoped values layered on top. Built per entity
     // because `scope: 'thing'` means "one memory per placement" — two
     // chests reading one flag read two different values.
-    const flags = resolvedFlagView(world, entity.get(PlacementIdComponent)?.id ?? null)
-    const nextId = matchState(states.states, flags)?.id ?? null
+    const view = conditionStateFor(world, entity.get(PlacementIdComponent)?.id ?? null, this.held)
+    const nextId = matchState(states.states, view)?.id ?? null
     states.seenRevision = revision
     this.resolutions++
     if (nextId === states.activeStateId) return

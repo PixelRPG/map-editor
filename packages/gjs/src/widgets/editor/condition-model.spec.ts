@@ -13,7 +13,7 @@ import {
   leavesOf,
   removeLeaf,
   replaceLeaf,
-  usesItems,
+  itemQty,
   whenSentence,
 } from './condition-model.ts'
 
@@ -129,10 +129,13 @@ export default async () => {
       expect(whenSentence(undefined, FLAGS)).toBe('Only when switched on by an action')
     })
 
-    await it('flags items so the editor can warn', async () => {
-      expect(usesItems({ type: 'has-item', itemId: 'a' })).toBe(true)
-      expect(usesItems({ type: 'any', of: [{ flag: 'key' }, { type: 'has-item', itemId: 'a' }] })).toBe(true)
-      expect(usesItems({ flag: 'key' })).toBe(false)
+    await it('says how many of an item a condition needs', async () => {
+      expect(itemQty({})).toBe(1)
+      expect(itemQty({ qty: 3 })).toBe(3)
+      expect(itemQty({ qty: 0 })).toBe(1)
+      expect(conditionSummary({ type: 'has-item', itemId: 'rupee', qty: 3 }, FLAGS)).toBe('Has 3 × rupee')
+      expect(conditionSummary({ type: 'has-item', itemId: 'rupee', qty: 1 }, FLAGS)).toBe('Has item rupee')
+      expect(whenSentence({ type: 'has-item', itemId: 'rupee', qty: 3 }, FLAGS)).toBe('When the player has 3 × rupee')
     })
 
     await it('treats a leaf with no flag picked yet as a leaf, not a group', async () => {
