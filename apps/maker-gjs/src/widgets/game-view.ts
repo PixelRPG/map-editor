@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
@@ -511,7 +512,17 @@ export class GameView extends ResponsiveEditorView {
   }
 
   /** Rebuild the Items list: one expandable row per item, its usages inside. */
+  private _itemRows: readonly ItemRow[] = []
+  private _itemIcons = new Map<string, Gdk.Paintable>()
+
+  /** Pictures for the rows, which arrive after the page itself. */
+  setItemIcons(icons: Map<string, Gdk.Paintable>): void {
+    this._itemIcons = icons
+    this._setItems(this._itemRows)
+  }
+
   private _setItems(rows: readonly ItemRow[]): void {
+    this._itemRows = rows
     let child = this._items_list.get_first_child()
     while (child) {
       const next = child.get_next_sibling()
@@ -525,6 +536,7 @@ export class GameView extends ResponsiveEditorView {
           (link) => this._activateLink(link),
           () => this._editItem(row),
           () => this._callbacks?.removeItem(row.id),
+          this._itemIcons.get(row.id) ?? null,
         ),
       )
     }

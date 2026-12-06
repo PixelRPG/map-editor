@@ -7,6 +7,8 @@ import {
   type MapData,
   missingTextCount,
 } from '@pixelrpg/engine'
+import type Gdk from '@girs/gdk-4.0'
+import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
@@ -250,5 +252,33 @@ export class GameController {
       itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: set.data?.name ?? id })),
     }
     this.view.setData(model)
+    void this._loadItemIcons(resource, model.items)
+  }
+
+  /**
+   * Draw each item's picture from its sprite sheet and hand the pictures to
+   * the list; the rows show the generic symbol until they arrive, and keep
+   * it for an item with no picture or a sheet that will not load.
+   */
+  private async _loadItemIcons(
+    resource: NonNullable<ProjectStore['resource']>,
+    items: GameViewModel['items'],
+  ): Promise<void> {
+    const icons = new Map<string, Gdk.Paintable>()
+    const sets = new Map<string, GdkSpriteSetResource | null>()
+    for (const item of items) {
+      if (!item.icon) continue
+      const { spriteSetId, spriteId } = item.icon
+      if (!sets.has(spriteSetId)) {
+        const engineSet = resource.spriteSets.get(spriteSetId)
+        sets.set(
+          spriteSetId,
+          engineSet ? await GdkSpriteSetResource.fromEngineResource(engineSet).catch(() => null) : null,
+        )
+      }
+      const paintable = sets.get(spriteSetId)?.getSprite(spriteId)?.createPaintable({ keepAspectRatio: true })
+      if (paintable) icons.set(item.id, paintable)
+    }
+    if (icons.size > 0) this.view.setItemIcons(icons)
   }
 }

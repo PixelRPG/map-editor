@@ -1,3 +1,4 @@
+import type Gdk from '@girs/gdk-4.0'
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { ItemKind } from '@pixelrpg/engine'
@@ -5,6 +6,9 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { ItemRow, ItemUsageRow } from '../../services/game-items.model.ts'
+
+/** Side of the picture in an item's row, in px. */
+const ICON_SIZE = 32
 
 /** The three plain choices of "What kind", in the order the dialog lists them. */
 export function itemKindLabels(): Record<ItemKind, string> {
@@ -68,6 +72,7 @@ export function buildItemRow(
   onOpen: (link: CheckupLink) => void,
   onEdit: () => void,
   onRemove: () => void,
+  icon: Gdk.Paintable | null = null,
 ): Adw.ExpanderRow {
   const expander = new Adw.ExpanderRow({
     title: row.name,
@@ -76,7 +81,13 @@ export function buildItemRow(
     titleLines: 1,
     subtitleLines: 1,
   })
-  expander.add_prefix(new Gtk.Image({ iconName: 'package-x-generic-symbolic', valign: Gtk.Align.CENTER }))
+  if (icon) {
+    const picture = new Gtk.Picture({ paintable: icon, canShrink: false, valign: Gtk.Align.CENTER })
+    picture.set_size_request(ICON_SIZE, ICON_SIZE)
+    expander.add_prefix(picture)
+  } else {
+    expander.add_prefix(new Gtk.Image({ iconName: 'package-x-generic-symbolic', valign: Gtk.Align.CENTER }))
+  }
   const badge = kindBadge(row.kind)
   if (badge) expander.add_suffix(badge)
   for (const usage of row.usages) expander.add_row(usageRow(usage, onOpen))
