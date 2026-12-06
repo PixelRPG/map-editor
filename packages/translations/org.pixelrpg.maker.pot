@@ -928,6 +928,9 @@ msgstr ""
 msgid "Fill"
 msgstr ""
 
+msgid "Fill all hearts"
+msgstr ""
+
 msgid "Find brushes"
 msgstr ""
 
@@ -1104,6 +1107,19 @@ msgid "Hatch every tile the hero cannot walk through"
 msgstr ""
 
 msgid "Hatch the tiles the hero cannot walk on"
+msgstr ""
+
+msgid "Heal"
+msgstr ""
+
+#, javascript-format
+msgid "Heal %1$s"
+msgstr ""
+
+msgid "Heal fully"
+msgstr ""
+
+msgid "Hearts"
 msgstr ""
 
 msgid "Height"
@@ -1651,6 +1667,9 @@ msgstr ""
 msgid "On %s. Give it a map to lead to."
 msgstr ""
 
+msgid "One is gone from the bag afterwards."
+msgstr ""
+
 msgid "Onion skin"
 msgstr ""
 
@@ -1688,6 +1707,9 @@ msgid "Open a project to share it."
 msgstr ""
 
 msgid "Open map"
+msgstr ""
+
+msgid "Open the bag"
 msgstr ""
 
 msgid "Open this map in the editor"
@@ -2125,6 +2147,9 @@ msgstr ""
 msgid "Show walls"
 msgstr ""
 
+msgid "Shows the things you can use"
+msgstr ""
+
 msgid "Sign"
 msgstr ""
 
@@ -2356,6 +2381,9 @@ msgstr ""
 msgid "The map the hero wakes up on."
 msgstr ""
 
+msgid "The player picks one and it happens."
+msgstr ""
+
 msgid "The whole game"
 msgstr ""
 
@@ -2544,6 +2572,9 @@ msgid_plural "Used in %d places"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Used up"
+msgstr ""
+
 msgid "Value"
 msgstr ""
 
@@ -2606,6 +2637,9 @@ msgid "Welcome"
 msgstr ""
 
 msgid "What does it look like?"
+msgstr ""
+
+msgid "What happens when you use it"
 msgstr ""
 
 msgid "What it does"

@@ -1,4 +1,6 @@
 import {
+  type ActionData,
+  canConsume,
   type ItemDefinition,
   type ItemKind,
   type ItemUsage,
@@ -43,9 +45,21 @@ export interface ItemDraft {
   spriteId: number
   /** What a shop charges; 0 = not for sale. */
   price: number
+  /** What using it does; empty = it cannot be used from the bag. */
+  useActions: ActionData[]
+  /** One is taken from the bag after the list ends. */
+  useConsumed: boolean
 }
 
-export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = { name: '', kind: 'thing', spriteSetId: '', spriteId: 0, price: 0 }
+export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = {
+  name: '',
+  kind: 'thing',
+  spriteSetId: '',
+  spriteId: 0,
+  price: 0,
+  useActions: [],
+  useConsumed: false,
+}
 
 /** The draft an existing item opens the dialog with. */
 export function draftOfItem(item: ItemDefinition, defaultLocale: string): ItemDraft {
@@ -55,6 +69,8 @@ export function draftOfItem(item: ItemDefinition, defaultLocale: string): ItemDr
     spriteSetId: item.icon?.spriteSetId ?? '',
     spriteId: item.icon?.spriteId ?? 0,
     price: item.price ?? 0,
+    useActions: item.use ? (JSON.parse(JSON.stringify(item.use.actions)) as ActionData[]) : [],
+    useConsumed: item.use?.consumed === true,
   }
 }
 
@@ -84,6 +100,12 @@ export function itemFromDraft(
   if (base?.stack !== undefined) item.stack = base.stack
   if (draft.spriteSetId) item.icon = { spriteSetId: draft.spriteSetId, spriteId: draft.spriteId }
   if (draft.price > 0) item.price = draft.price
+  if (draft.useActions.length > 0) {
+    item.use = {
+      ...(draft.useConsumed && canConsume(item) ? { consumed: true } : {}),
+      actions: draft.useActions,
+    }
+  }
   return item
 }
 

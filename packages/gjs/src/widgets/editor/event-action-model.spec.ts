@@ -42,6 +42,11 @@ export default async () => {
       expect(defaultAction('set-flag', 'd', '')).toStrictEqual({ id: 'd', type: 'set-flag', flag: '', value: true })
       expect(defaultAction('play-sfx', 'e', '')).toStrictEqual({ id: 'e', type: 'play-sfx', sound: '' })
       expect(defaultAction('wait', 'f', '')).toStrictEqual({ id: 'f', type: 'wait', ms: 500 })
+      expect(defaultAction('heal', 'g', '')).toStrictEqual({ id: 'g', type: 'heal', amount: 1 })
+      expect(defaultAction('open-bag', 'h', '')).toStrictEqual({ id: 'h', type: 'open-bag' })
+      expect(actionSummary({ id: 'g', type: 'heal', amount: 'full' }, (id) => id)).toBe('Heal fully')
+      expect(actionSummary({ id: 'g', type: 'heal', amount: 2 }, (id) => id)).toBe('Heal 2')
+      expect(pickableActionTypes(true).includes('open-bag')).toBe(false)
     })
 
     await it('keeps a flag value that fits the kind and replaces one that does not', async () => {
@@ -155,7 +160,7 @@ export default async () => {
       expect(makeActionId('wait', ids)).toBe('wait-1')
       expect(pickableActionTypes(false).includes('ask')).toBe(true)
       expect(pickableActionTypes(true).includes('ask')).toBe(false)
-      expect(pickableActionTypes(true).length).toBe(pickableActionTypes(false).length - 1)
+      expect(pickableActionTypes(true).length).toBe(pickableActionTypes(false).length - 2)
     })
   })
 }

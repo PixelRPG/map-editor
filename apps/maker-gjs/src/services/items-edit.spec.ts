@@ -100,7 +100,34 @@ export default async () => {
 
     await it('opens an item as a draft, with the picture and price', async () => {
       const draft = draftOfItem({ ...potion, icon: { spriteSetId: 's', spriteId: 3 }, price: 4 }, 'en')
-      expect(draft).toStrictEqual({ name: 'Potion', kind: 'thing', spriteSetId: 's', spriteId: 3, price: 4 })
+      expect(draft).toStrictEqual({
+        name: 'Potion',
+        kind: 'thing',
+        spriteSetId: 's',
+        spriteId: 3,
+        price: 4,
+        useActions: [],
+        useConsumed: false,
+      })
+    })
+
+    await it('stores a use list, and never marks a key consumed', async () => {
+      const heal = [{ id: 'h', type: 'heal' as const, amount: 2 }]
+      const thing = itemFromDraft(
+        { ...EMPTY_ITEM_DRAFT, name: 'Potion', useActions: heal, useConsumed: true },
+        null,
+        [],
+        'en',
+      )
+      expect(thing.use).toStrictEqual({ consumed: true, actions: heal })
+      const key = itemFromDraft(
+        { ...EMPTY_ITEM_DRAFT, name: 'Key', kind: 'key', useActions: heal, useConsumed: true },
+        null,
+        [],
+        'en',
+      )
+      expect(key.use).toStrictEqual({ actions: heal })
+      expect(draftOfItem(thing, 'en').useConsumed).toBe(true)
     })
 
     await it('removes an unused item at once and Undo puts it back', async () => {

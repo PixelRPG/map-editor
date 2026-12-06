@@ -25,6 +25,8 @@ export function summaryText(): SummaryText {
     playSound: (sound) => fill(_('Play sound: %1$s'), sound),
     wait: (ms) => fill(_('Wait %1$s ms'), ms),
     ask: (prompt, answers) => fill(_('Ask: %1$s (%2$s)'), prompt, answers),
+    heal: (amount) => (amount === 'full' ? _('Heal fully') : fill(_('Heal %1$s'), amount)),
+    openBag: () => _('Open the bag'),
   }
 }
 
@@ -49,6 +51,10 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Play sound')
     case 'wait':
       return _('Wait')
+    case 'heal':
+      return _('Heal')
+    case 'open-bag':
+      return _('Open the bag')
     case 'ask':
       return _('Ask a question')
   }

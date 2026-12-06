@@ -41,6 +41,9 @@ export interface SummaryText {
   playSound(sound: string): string
   wait(ms: number): string
   ask(prompt: string, answers: number): string
+  /** Hit points handed back: a number of hearts, or all of them. */
+  heal(amount: number | 'full'): string
+  openBag(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -55,6 +58,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   playSound: (sound) => `Play sound: ${sound}`,
   wait: (ms) => `Wait ${ms} ms`,
   ask: (prompt, answers) => `Ask: ${prompt} (${answers})`,
+  heal: (amount) => (amount === 'full' ? 'Heal fully' : `Heal ${amount}`),
+  openBag: () => 'Open the bag',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -68,6 +73,8 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'change-counter': 'list-add-symbolic',
   'play-sfx': 'audio-volume-high-symbolic',
   wait: 'alarm-symbolic',
+  heal: 'emote-love-symbolic',
+  'open-bag': 'package-x-generic-symbolic',
   ask: 'dialog-question-symbolic',
 }
 
@@ -91,6 +98,10 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
       return { id, type, sound: '' }
     case 'wait':
       return { id, type, ms: 500 }
+    case 'heal':
+      return { id, type, amount: 1 }
+    case 'open-bag':
+      return { id, type }
     case 'ask':
       return {
         id,
@@ -141,6 +152,10 @@ export function actionSummary(
       return text.playSound(a.sound || '…')
     case 'wait':
       return text.wait(a.ms)
+    case 'heal':
+      return text.heal(a.amount)
+    case 'open-bag':
+      return text.openBag()
     case 'ask':
       return text.ask(editableText(a.prompt) || '…', a.options.length)
   }
@@ -184,7 +199,8 @@ export function isAskAction(action: ActionData): action is AskAction {
  * deep: a question never sits inside another question's answer.
  */
 export function pickableActionTypes(nested: boolean): ActionData['type'][] {
-  return ACTION_TYPES.filter((type) => !(nested && type === 'ask'))
+  // `open-bag` makes a question too, so it stays out of an answer as well.
+  return ACTION_TYPES.filter((type) => !(nested && (type === 'ask' || type === 'open-bag')))
 }
 
 /** Every action id in a list, nested answer lists included — ids are unique per `actions` component. */
