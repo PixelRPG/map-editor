@@ -986,6 +986,9 @@ def capture_newthing(tier, w, h):
             p.kill()
             p.wait()
 
+ICON_SET, ICON_ID = "kokiri-forest", 5  # any sheet and picture number of the sample game
+
+
 def items_project():
     # A scratch copy of the sample game with three items, one of them named by
     # a thing's item component, so the list has a used and unused item.
@@ -995,7 +998,8 @@ def items_project():
     path = os.path.join(root, "game-project.json")
     with open(path) as f:
         game = json.load(f)
-    game["items"] = [{"id": "potion", "name": "Red potion", "kind": "thing", "price": 20},
+    game["items"] = [{"id": "potion", "name": "Red potion", "kind": "thing", "price": 20,
+                      "icon": {"spriteSetId": ICON_SET, "spriteId": ICON_ID}},
                      {"id": "boss-key", "name": "Boss key", "kind": "key"},
                      {"id": "sword", "name": "Wooden sword", "kind": "gear"}]
     for e in game["entityLibrary"]:
