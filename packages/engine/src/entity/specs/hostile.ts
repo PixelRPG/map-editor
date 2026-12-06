@@ -88,10 +88,8 @@ export const hostileSpec: ComponentSpec = {
       max: 10000,
       step: 100,
     },
-    // A plain string, matching `item.itemId`. The `entity-ref` picker
-    // filtered to `item-def` arrives with the inventory bag that gives
-    // `item-def` entities somewhere to exist.
-    { key: 'dropItemId', label: 'Drops item', input: 'text' },
+    // The id of a project item, picked by name like `item.itemId`.
+    { key: 'dropItemId', label: 'Drops item', input: 'item' },
     {
       key: 'dropChance',
       label: 'Drop chance',

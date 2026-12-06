@@ -20,7 +20,7 @@ import type { ComponentData } from '../types/data/EntityDefinition.ts'
 /**
  * Input kind for one editable field. Maps 1:1 onto an Adwaita row in the
  * generated inspector (text → EntryRow, int/float → SpinRow, bool →
- * SwitchRow, select/facing/*-ref → ComboRow, json → EntryRow + parse
+ * SwitchRow, select/facing/*-ref → ComboRow, item → the project's item picker, json → EntryRow + parse
  * guard). `localized-text` is one authored text (`LocalizedText`) and
  * `localized-text-list` an ordered list of them. The `*-ref` kinds are pickers the editor feeds with
  * project-scoped options (the engine can't know the project's maps /
@@ -35,6 +35,7 @@ export type FieldInput =
   | 'map-ref'
   | 'appearance-ref'
   | 'sprite-ref'
+  | 'item'
   | 'facing'
   | 'localized-text'
   | 'localized-text-list'
