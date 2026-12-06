@@ -14,6 +14,7 @@ import {
 import { HudHeartComponent } from '../components/hud-heart.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
+// combat-boundary-ok: 2026-12-06, removed when the heart row moves onto HUD slots
 import { combatSession, findPlayerActor } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 

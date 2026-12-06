@@ -55,7 +55,8 @@ export function isGameSystemEnabled(spec: GameSystemSpec, project?: SystemsCarri
  * registered ids and has no cycle, so this terminates).
  *
  * Returned in registry order, which is the order `MapScene` adds their
- * ECS systems in.
+ * ECS systems in. Two providers of one capability never both appear: the
+ * earlier in registry order wins (see {@link conflictingProviders}).
  */
 export function effectiveGameSystems(
   project?: SystemsCarrier | null,
@@ -72,7 +73,38 @@ export function effectiveGameSystems(
   for (const spec of Object.values(systems)) {
     if (isGameSystemEnabled(spec, project)) pull(spec.id)
   }
-  return Object.values(systems).filter((spec) => wanted.has(spec.id))
+  const claimed = new Set<string>()
+  return Object.values(systems).filter((spec) => {
+    if (!wanted.has(spec.id)) return false
+    if (spec.provides === undefined) return true
+    if (claimed.has(spec.provides)) return false // the later provider opens off
+    claimed.add(spec.provides)
+    return true
+  })
+}
+
+/**
+ * Enabled systems that lost their capability to an earlier provider, as
+ * `{ capability, kept, dropped }`. Reported at load; the project still opens,
+ * with the dropped system dormant — the same rule as an unknown id.
+ */
+export function conflictingProviders(
+  project?: SystemsCarrier | null,
+  systems: Record<string, GameSystemSpec> = BUILT_IN_GAME_SYSTEMS,
+): { capability: string; kept: string; dropped: string }[] {
+  const running = new Set(effectiveGameSystems(project, systems).map((spec) => spec.id))
+  const keptBy = new Map<string, string>()
+  const conflicts: { capability: string; kept: string; dropped: string }[] = []
+  for (const spec of Object.values(systems)) {
+    if (spec.provides === undefined) continue
+    if (running.has(spec.id)) keptBy.set(spec.provides, spec.id)
+  }
+  for (const spec of Object.values(systems)) {
+    const kept = spec.provides === undefined ? undefined : keptBy.get(spec.provides)
+    if (spec.provides === undefined || kept === undefined || running.has(spec.id)) continue
+    if (isGameSystemEnabled(spec, project)) conflicts.push({ capability: spec.provides, kept, dropped: spec.id })
+  }
+  return conflicts
 }
 
 /**

@@ -2,7 +2,7 @@ import { Logger } from 'excalibur'
 import { migrateProjectDialogue } from './migrate-dialogue'
 import { migrateProjectFlags } from './migrate-flags'
 import { validateEntityDefinition } from '../entity/validate'
-import { unknownGameSystemIds } from '../game-systems/registry'
+import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
 import type { GameProjectData } from '../types'
 import { creditEntryError, flagError, isEntityDefinition, languagesError, soundEntryError } from '../types/data/index'
 import { unlistedLocalesOf } from './project-texts'
@@ -131,6 +131,7 @@ export class GameProjectFormat {
 
     GameProjectFormat.reportUnlistedLocales(data)
     GameProjectFormat.reportUnknownGameSystems(data)
+    GameProjectFormat.reportConflictingProviders(data)
 
     return true
   }
@@ -169,6 +170,16 @@ export class GameProjectFormat {
       `[GameProjectFormat] project enables unknown game system(s) ${unknown.map((id) => `"${id}"`).join(', ')} — ` +
         'this editor does not have them installed. The project opens; their components stay dormant.',
     )
+  }
+
+  /** Two enabled systems providing one capability: the later opens off, and the load says so. */
+  private static reportConflictingProviders(data: GameProjectData): void {
+    for (const { capability, kept, dropped } of conflictingProviders(data)) {
+      Logger.getInstance().warn(
+        `[GameProjectFormat] game systems "${kept}" and "${dropped}" both provide "${capability}" — ` +
+          `"${dropped}" stays off; the project opens with "${kept}".`,
+      )
+    }
   }
 
   /**

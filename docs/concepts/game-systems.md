@@ -20,6 +20,7 @@ interface GameSystemSpec {
   id: string                              // stable wire + save key
   editor: { label, kidLabel, icon, base? }
   requires?: readonly string[]
+  provides?: string                       // 'combat' — one provider per capability
   components: readonly ComponentSpec[]    // exactly one owner per component type
   templates?: readonly EntityTemplate[]
   runtime: (ctx: GameSystemRuntimeContext) => System[]
@@ -182,6 +183,19 @@ same tile — action *talks to* what is in front of you, attack *hits* it.
 too. A GTK overlay would exist only inside the maker, and the first person to export their game
 would lose their health bar with no explanation.
 
+**The combat boundary.** Nothing outside `combat-action` imports combat. `stats` and `inventory` are
+reused by later systems, so a base file that reaches into the realtime set would drag Zelda's rules
+into them. The spec says so with `provides: 'combat'` (the only capability shipped; the list is pinned
+in `GAME_SYSTEM_CAPABILITIES`), and `effectiveGameSystems` never yields two providers of one
+capability: a project enabling a second one opens with the later one off and a `conflictingProviders`
+load report. `scripts/check-combat-boundary.mjs` (CI) owns `COMBAT_MODULES` — the combat components
+(including `hostile` and `hostile-runtime`), the four systems, `utils/combat.ts` and the four combat
+entity specs — and fails when any other file imports one, by path or by naming one of their exports
+through a barrel. Generated `index.ts` barrels are skipped as files (they only `export *`); the
+importer through them is what counts. A crossing needs a `combat-boundary-ok:` marker in the file AND
+an `EXPECTED_EXEMPTIONS` entry: `hud.system.ts` (until the heart row moves onto HUD slots) and
+`npc-movement.system.ts` (it skips hostiles by `HostileComponent`).
+
 ## Reach — what the frame must not preclude
 
 | Item | Status |
@@ -199,7 +213,7 @@ would lose their health bar with no explanation.
 | `inventory` bag — `InventoryComponent`, `item-def` library entities, `INVENTORY_CHANGED` | planned, with the first system that reads a bag |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | A real game over — `combat-action` currently full-heals a defeated hero | planned, with playthrough save-state |
-| `combat-turn` — a second Excalibur scene, encounter tables, party, skills (`GameSystemSpec.scenes`) | planned |
+| `combat-turn` — a second Excalibur scene, encounter tables, party, skills (`GameSystemSpec.scenes`); declares `provides: 'combat'`, so it and `combat-action` are mutually exclusive | planned |
 | `economy` + `time` — shop, crop, tool, stamina, the clock, `schedule`, `GameClockComponent` | planned |
 | Regions as a map primitive (`regionKinds`) | planned, with the two systems that want them |
 | `GameSystemSpec.config` field lists, per-map `mapFields`, `starter` packs | planned, each once a renderer exists for it |
