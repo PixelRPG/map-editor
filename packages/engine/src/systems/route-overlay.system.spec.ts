@@ -56,6 +56,8 @@ function pieces(scene: Scene): Actor[] {
 
 export default async () => {
   await describe('route overlay', async () => {
+    // Graphics need a DOM canvas, which only GJS / the browser provide.
+    if (typeof document === 'undefined') return
     await it('draws a dot per stop and a leg per hop while the walking person is selected', async () => {
       const { scene } = rig()
       person(scene, 'anna', 'route', LOOP)
