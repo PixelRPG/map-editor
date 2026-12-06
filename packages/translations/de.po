@@ -829,7 +829,7 @@ msgid "Draw with"
 msgstr "Zeichnen mit"
 
 msgid "Drawn from"
-msgstr "Gemalt aus"
+msgstr "Sprite-Satz"
 
 msgid "Drops it"
 msgstr "Lässt ihn fallen"
@@ -2587,7 +2587,7 @@ msgid "What it says"
 msgstr "Was gesagt wird"
 
 msgid "What kind"
-msgstr "Was für einer"
+msgstr "Art"
 
 msgid "What the tile grid is set to when you open a map"
 msgstr "Wie das Kachelraster beim Öffnen einer Karte eingestellt ist"
