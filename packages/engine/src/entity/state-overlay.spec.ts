@@ -340,6 +340,31 @@ export default async () => {
       expect(spawned?.has(TileTransformComponent)).toBe(true)
       expect(spawned?.has(CollisionComponent)).toBe(false)
     })
+
+    await it('spawns open when a player already holds the item, e.g. after a map change', async () => {
+      if (!domAvailable) return
+      const events = new EventEmitter<EngineEventMap>()
+      const first = new MapScene(mapResource(), events, { flags: FLAGS })
+      const record = SessionState.get(first, GameSaveStateComponent)?.record
+      if (!record) return
+      record.players.ana = { mapId: null, tileX: null, tileY: null, facing: null, bag: { key: 1 }, gold: 0 }
+
+      const locked = doorDef()
+      locked.states = [
+        {
+          id: 'open',
+          when: { type: 'has-item', itemId: 'key' },
+          components: [opened, { type: 'collision', blocking: false }],
+        },
+      ]
+      const next = new MapScene(mapResource(), events, { flags: FLAGS, entityLibrary: [locked], saveRecord: record })
+      applyRuntimeMode(next, true)
+      next.spawnPlacement({ id: 'door-1', layerId: 'heroes', tileX: DOOR_X, tileY: 1, defId: 'door' })
+      const spawned = next.world.entityManager.entities.find((e) => e.has(EntityStatesComponent))
+      // No tick: the spawn itself read the bag.
+      expect(spawned?.get(EntityStatesComponent)?.activeStateId).toBe('open')
+      expect(spawned?.has(CollisionComponent)).toBe(false)
+    })
   })
 
   await describe('state overlays — validation', async () => {

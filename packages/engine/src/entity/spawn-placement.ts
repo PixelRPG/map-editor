@@ -4,6 +4,7 @@ import {
   conditionStateFor,
   EMPTY_HELD,
   EMPTY_WORLD,
+  type HeldView,
   type WorldRecord,
 } from '../components/game-save-state.component.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
@@ -27,6 +28,8 @@ export interface SpawnOptions extends PlacementGraphicOptions {
    * shown looking wrong for a frame. Ignored outside a run.
    */
   world?: WorldRecord
+  /** What the session carries (see `heldViewOf`); the empty bag when absent. */
+  held?: HeldView
 }
 
 /**
@@ -69,7 +72,7 @@ export function buildPlacementEntity(
   const states = def.states ?? []
   const active =
     options.runtime && states.length > 0
-      ? matchState(states, conditionStateFor(options.world ?? EMPTY_WORLD, placement.id, EMPTY_HELD))
+      ? matchState(states, conditionStateFor(options.world ?? EMPTY_WORLD, placement.id, options.held ?? EMPTY_HELD))
       : null
   const components = active ? effectiveComponents(def.components, states, active.id) : def.components
   const shown: EntityDefinition = active ? { ...def, components: [...components] } : def

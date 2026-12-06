@@ -4,7 +4,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { buildPlacementEntity, placementSpawnWarnings } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
+import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
@@ -58,7 +58,9 @@ export class ObjectSpawnSystem extends System {
     const objectsVisible = areObjectsVisible(scene)
     // A scene built while a run is on (teleport) must not get editor frames.
     const runtime = isRuntimeModeActive(scene)
-    const world = SessionState.get(scene, GameSaveStateComponent)?.world
+    const store = SessionState.get(scene, GameSaveStateComponent)
+    const world = store?.world
+    const held = heldViewOf(store)
     const removed = new Set(world?.removedThings)
     for (const placement of mapData.objectPlacements) {
       if (removed.has(placement.id)) continue
@@ -72,6 +74,7 @@ export class ObjectSpawnSystem extends System {
       const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.registry, {
         runtime,
         world,
+        held,
       })
       // Respect the global objects toggle (Layers page "Objects" row).
       if (entity instanceof Actor && !objectsVisible) entity.graphics.isVisible = false

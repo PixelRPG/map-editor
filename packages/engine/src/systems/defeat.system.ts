@@ -13,7 +13,7 @@ import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
+import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -189,6 +189,7 @@ export class DefeatSystem extends System {
     return buildPlacementEntity(placement, definition, this.mapResource, layersById, this.registry, {
       runtime: true,
       world: this.scene ? SessionState.get(this.scene, GameSaveStateComponent)?.world : undefined,
+      held: this.scene ? heldViewOf(SessionState.get(this.scene, GameSaveStateComponent)) : undefined,
     })
   }
 

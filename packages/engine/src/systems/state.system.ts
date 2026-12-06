@@ -6,7 +6,7 @@ import {
   EMPTY_WORLD,
   GameSaveStateComponent,
   type HeldView,
-  heldView,
+  heldViewOf,
   type WorldRecord,
 } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
@@ -94,7 +94,7 @@ export class StateSystem extends System {
     // A bag change is a record write, so it raises the same revision a flag
     // does: one integer compare per thing, and the union is built once.
     if (this.heldRevision !== revision) {
-      this.held = store ? heldView(store.players) : EMPTY_HELD
+      this.held = heldViewOf(store)
       this.heldRevision = revision
     }
     for (const entity of this.statesQuery.entities) {

@@ -238,6 +238,15 @@ export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, 
   return own ? { bag: own.bag, gold: own.gold } : EMPTY_HELD
 }
 
+/**
+ * The session's held view for a store, or the empty one when the scene has
+ * no record. The ONE place the union is built: a spawn and `StateSystem`
+ * both call it, so a thing never resolves differently when it appears.
+ */
+export function heldViewOf(store: Pick<GameSaveStateComponent, 'players'> | null | undefined): HeldView {
+  return store ? heldView(store.players) : EMPTY_HELD
+}
+
 /** The whole state a condition reads for one placement: its flag view plus what is held. */
 export function conditionStateFor(world: WorldRecord, placementId: string | null, held: HeldView): ConditionState {
   return { flags: resolvedFlagView(world, placementId), bag: held.bag, gold: held.gold }
