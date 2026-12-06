@@ -1113,8 +1113,10 @@ msgid "Heal"
 msgstr ""
 
 #, javascript-format
-msgid "Heal %1$s"
-msgstr ""
+msgid "Heal %d heart"
+msgid_plural "Heal %d hearts"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Heal fully"
 msgstr ""
