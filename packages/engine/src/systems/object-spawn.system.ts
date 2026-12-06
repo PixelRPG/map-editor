@@ -59,7 +59,9 @@ export class ObjectSpawnSystem extends System {
     // A scene built while a run is on (teleport) must not get editor frames.
     const runtime = isRuntimeModeActive(scene)
     const world = SessionState.get(scene, GameSaveStateComponent)?.world
+    const removed = new Set(world?.removedThings)
     for (const placement of mapData.objectPlacements) {
+      if (removed.has(placement.id)) continue
       const def = resolvePlacementDefinition(placement, this.entityLibrary)
       // Surface integrity gaps (dangling defId, incomplete required fields)
       // instead of silently skipping — these used to vanish without a trace.

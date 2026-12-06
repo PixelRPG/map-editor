@@ -82,13 +82,13 @@ rewrite that loses the part it did not understand.
 |---|---|---|
 | `world.flags` | `FlagSystem` | `FLAG_SET` without a `thing` |
 | `world.things[placementId][flagId]` | `FlagSystem` | `FLAG_SET` carrying `thing` |
-| `world.removedThings` | — (M6; the field exists and is read) | — |
+| `world.removedThings` | `InventorySystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed) |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | its own tile-change pass |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`), `ITEM_TAKEN` (`take-item`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`) |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
-`world.flags` and `world.things`; other peers receive the result. That is the host-authoritative
+`world.flags`, `world.things` and `world.removedThings`; other peers receive the result. That is the host-authoritative
 rule the game op vocabulary already states for `object.removed` and `item.granted`, and the split
 is what makes it expressible: before it, a peer writing its own position and a peer writing a world
 flag were the same write to the same bag. A player's own record is written by the peer that plays
@@ -218,7 +218,7 @@ system ships: a field nothing writes is a field that drifts.
 | 2 | `scope: 'thing'` resolves per placement id — `FLAG_SET`/`COUNTER_CHANGED` carry `thing`, `StateSystem` layers the view | **landed** |
 | 3 | `scope` selectable in the editor's new-flag dialog | **landed** |
 | 4 | Player id from the host (`player-id`, GSettings), `players[id]` written by `PlayerSystem` | **landed** (one local player) |
-| 5 | `world.removedThings` written — a taken chest stays taken | planned (M6) |
+| 5 | `world.removedThings` written — a taken pickup stays taken; `ObjectSpawnSystem` skips the id on map load | **landed** (M5; a chest follows with its opening action) |
 | 6a | `PlayerRecord.bag` / `gold`, `InventorySystem` as their writer, `take-item` / `change-gold` | **landed** (M5) |
 | 6b | `has-item` reading the bag; live hit points in the record | planned (M5) |
 | 7 | Saving the record at rest, and reading a file a newer build wrote | planned (M8) |

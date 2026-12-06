@@ -8,7 +8,8 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
- * The single writer of `players[id].bag` and `players[id].gold`.
+ * The single writer of `players[id].bag`, `players[id].gold` and
+ * `world.removedThings`.
  *
  * Folds `ITEM_PICKED_UP`, `ITEM_TAKEN` and `GOLD_CHANGE_REQUESTED` into the
  * acting player's half of the save record through the store's one
@@ -53,6 +54,7 @@ export class InventorySystem extends System {
       }),
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ itemId, qty, playerId }) => this.change(itemId, qty, playerId)),
       this.events.on(EngineEvent.ITEM_TAKEN, ({ itemId, qty, playerId }) => this.change(itemId, -qty, playerId)),
+      this.events.on(EngineEvent.THING_REMOVED, ({ placementId }) => this.remove(placementId)),
       this.events.on(EngineEvent.GOLD_CHANGE_REQUESTED, ({ amount, playerId }) => this.changeGold(amount, playerId)),
     )
   }
@@ -91,6 +93,16 @@ export class InventorySystem extends System {
     if (!changed) return
     SessionState.notifyMutation(scene, store)
     if (moved !== 0) this.events.emit(EngineEvent.INVENTORY_CHANGED, { playerId: owner, itemId, qty: moved, total })
+  }
+
+  private remove(placementId: string): void {
+    const scene = this.scene
+    const store = scene ? SessionState.get(scene, GameSaveStateComponent) : undefined
+    if (!scene || !store) return
+    const changed = store.commit((record) => {
+      if (!record.world.removedThings.includes(placementId)) record.world.removedThings.push(placementId)
+    })
+    if (changed) SessionState.notifyMutation(scene, store)
   }
 
   private changeGold(amount: number, playerId: string | undefined): void {
