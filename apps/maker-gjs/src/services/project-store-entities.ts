@@ -3,6 +3,7 @@ import {
   applyEntityUpsert,
   applyPlayerSet,
   ENTITY_REMOVE_KIND,
+  effectiveLanguages,
   ENTITY_UPSERT_KIND,
   type EntityDefinition,
   type FlagKind,
@@ -11,6 +12,7 @@ import {
   PLAYER_SET_KIND,
   type ProjectLanguages,
   type ProjectOp,
+  resolveText,
 } from '@pixelrpg/engine'
 
 /**
@@ -44,8 +46,16 @@ export function buildRefOptions(
   spriteSets: ReadonlyMap<string, { data?: { name?: string } }> | undefined,
   languages?: ProjectLanguages,
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
-): { maps: RefOption[]; appearances: RefOption[]; languages?: ProjectLanguages; flags: FlagOption[] } {
+  items?: readonly RefOption[],
+): {
+  maps: RefOption[]
+  appearances: RefOption[]
+  languages?: ProjectLanguages
+  flags: FlagOption[]
+  items: RefOption[]
+} {
   return {
+    items: [...(items ?? [])],
     ...(languages ? { languages } : {}),
     flags: (flags ?? []).map((f) => ({ value: f.id, label: f.name, ...(f.kind ? { kind: f.kind } : {}) })),
     maps: (maps ?? []).map((m) => ({ value: m.id, label: m.name ?? m.id })),
@@ -73,4 +83,10 @@ export function applyEntityLibraryOp(data: GameProjectData, op: ProjectOp): bool
     return false
   }
   return true
+}
+
+/** The picker's item list: each item by its name in the project's default language. */
+export function itemChoices(data: Pick<GameProjectData, 'items' | 'languages'> | undefined): RefOption[] {
+  const locale = effectiveLanguages(data?.languages).default
+  return (data?.items ?? []).map((i) => ({ value: i.id, label: resolveText(i.name, locale, locale) }))
 }

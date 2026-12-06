@@ -14,6 +14,7 @@ export type RowKind =
   | 'text'
   | 'text-list'
   | 'reference'
+  | 'item'
   | 'json'
 
 /**
@@ -46,6 +47,8 @@ export function rowKindFor(field: FieldDescriptor, optionCount: number): RowKind
     case 'appearance-ref':
     case 'sprite-ref':
       return 'reference'
+    case 'item':
+      return 'item'
     case 'json':
       return 'json'
     case 'localized-text':

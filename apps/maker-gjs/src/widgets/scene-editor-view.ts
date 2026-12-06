@@ -73,7 +73,7 @@ import {
   type ObjectSheets,
   spriteSetIdsFor,
 } from './scene-editor/object-descriptors.ts'
-import { buildRefOptions } from '../services/project-store-entities.ts'
+import { buildRefOptions, itemChoices } from '../services/project-store-entities.ts'
 import { uniqueIdFrom } from '../services/project-store.ts'
 
 /**
@@ -181,6 +181,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _refProject: LoadedProject | null = null
   /** Makes a flag for the action pickers' "New…"; the window points it at the ProjectStore. */
   flagCreator: ((name: string, kind?: FlagKind, scope?: FlagScope) => string | null) | null = null
+  /** The store's "New item…" for the item pickers; set by the window. */
+  itemCreator: ((name: string) => string | null) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
   flagWriter: ((flag: string, value: FlagValue, thing: string | null) => void) | null = null
   /** Turns the frame-time measurement on or off; returns the file it writes to. */
@@ -1089,9 +1091,15 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!project) return
     const data = project.resource.data
     this._pages.selected.setRefOptions({
-      ...buildRefOptions(data?.maps, project.resource.spriteSets, data?.languages, data?.flags),
+      ...buildRefOptions(data?.maps, project.resource.spriteSets, data?.languages, data?.flags, itemChoices(data)),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
+      createItem: (name) => this.itemCreator?.(name) ?? null,
     })
+  }
+
+  /** The project's item list changed: re-offer it in the item pickers. */
+  refreshItemOptions(): void {
+    this._pushRefOptions()
   }
 
   /** The project's flag list changed: re-offer it in the action pickers. */

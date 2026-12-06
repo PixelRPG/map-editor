@@ -130,6 +130,27 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                 margin-end: 6;
 
                 Gtk.Image {
+                  icon-name: "package-x-generic-symbolic";
+                }
+
+                Gtk.Label {
+                  label: _("Items");
+                  xalign: 0;
+                  hexpand: true;
+                  ellipsize: end;
+                }
+              };
+            }
+
+            Gtk.ListBoxRow {
+              child: Gtk.Box {
+                spacing: 12;
+                margin-top: 8;
+                margin-bottom: 8;
+                margin-start: 6;
+                margin-end: 6;
+
+                Gtk.Image {
                   icon-name: "view-list-symbolic";
                 }
 
@@ -399,6 +420,57 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     Adw.ComboRow test_language_row {
                       title: _("Test in");
                       subtitle: _("Not saved in your game.");
+                    }
+                  }
+                }
+              }
+            };
+          }
+
+          Gtk.StackPage {
+            name: "items";
+
+            child: Gtk.ScrolledWindow {
+              hscrollbar-policy: never;
+
+              Adw.Clamp {
+                maximum-size: 600;
+                tightening-threshold: 500;
+
+                Gtk.Box {
+                  orientation: vertical;
+                  spacing: 24;
+                  margin-top: 18;
+                  margin-bottom: 24;
+                  margin-start: 12;
+                  margin-end: 12;
+
+                  Gtk.ListBox items_list {
+                    selection-mode: none;
+
+                    styles [
+                      "boxed-list",
+                    ]
+                  }
+
+                  // Shown instead of the list while the game has no items.
+                  Adw.StatusPage items_empty {
+                    icon-name: "package-x-generic-symbolic";
+                    title: _("Make the things your game gives out");
+                    description: _("Keys, potions, treasure: add what players can find, carry and use.");
+                    visible: false;
+                  }
+
+                  Gtk.ListBox add_item_list {
+                    selection-mode: none;
+
+                    styles [
+                      "boxed-list",
+                    ]
+
+                    Adw.ButtonRow add_item_row {
+                      title: _("Add an item");
+                      start-icon-name: "list-add-symbolic";
                     }
                   }
                 }

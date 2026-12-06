@@ -9,7 +9,7 @@ import {
   type MapReference,
 } from '@pixelrpg/engine'
 
-import { applyEntityLibraryOp, buildRefOptions, findEntityById } from './project-store-entities.ts'
+import { applyEntityLibraryOp, buildRefOptions, findEntityById, itemChoices } from './project-store-entities.ts'
 
 const npc: EntityDefinition = { id: 'npc-1', name: 'NPC', components: [] }
 const hero: EntityDefinition = { id: 'hero', name: 'Hero', components: [] }
@@ -59,7 +59,16 @@ export default async () => {
     })
 
     await it('yields empty lists with no project loaded', async () => {
-      expect(buildRefOptions(undefined, undefined)).toStrictEqual({ maps: [], appearances: [], flags: [] })
+      expect(buildRefOptions(undefined, undefined)).toStrictEqual({ maps: [], appearances: [], flags: [], items: [] })
+    })
+
+    await it('lists project items by name in the default language', async () => {
+      const data = {
+        languages: { default: 'de', others: ['en'] },
+        items: [{ id: 'potion', name: { de: 'Trank', en: 'Potion' }, kind: 'thing' }],
+      } as unknown as Parameters<typeof itemChoices>[0]
+      expect(itemChoices(data)).toStrictEqual([{ value: 'potion', label: 'Trank' }])
+      expect(itemChoices(undefined)).toStrictEqual([])
     })
 
     await it('lists project flags by name', async () => {

@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
@@ -9,6 +10,8 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
+import type { ItemRow } from '../services/game-items.model.ts'
+import { EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
 import type { GameRuleRow, GameRulesModel } from '../services/game-rules-model.ts'
 import { DEFAULT_GAME_SECTION, GAME_SECTIONS, type GameSection, isGameSection } from '../services/game-section.ts'
 import {
@@ -25,6 +28,8 @@ import {
 import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/languages-edit.ts'
 import { buildCheckupRow } from './game/checkup-list.ts'
 import { buildFlagRow } from './game/flags-list.ts'
+import { type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
+import { buildItemRow } from './game/items-list.ts'
 import { CREDIT_ROLE_LABELS, presentCreditDialog } from './game/credit-dialog.ts'
 import {
   confirmRuleSwitchOff,
@@ -50,6 +55,7 @@ const SECTION_TITLES: Record<GameSection, () => string> = {
   start: () => _('Start'),
   rules: () => _('Rules'),
   languages: () => _('Languages'),
+  items: () => _('Items'),
   flags: () => _('Flags'),
   checkup: () => _('Checkup'),
   about: () => _('About'),
@@ -86,6 +92,10 @@ export interface GameViewModel {
   languages: readonly LanguageRow[]
   /** Every flag with the places that read or write it. */
   flags: readonly FlagRow[]
+  /** Every item with the places that name it. */
+  items: readonly ItemRow[]
+  /** The sprite sheets an item's picture can come from. */
+  itemSheets: readonly PictureSheet[]
 }
 
 /** One language of the game as the Languages section shows it. */
@@ -118,6 +128,10 @@ export interface GameViewCallbacks {
   setTestLocale: (locale: string | undefined) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
+  /** Create (`itemId` null) or change an item from the dialog's draft. */
+  saveItem: (draft: ItemDraft, itemId: string | null) => void
+  /** Remove one item; the controller refuses a used one and tells the user why. */
+  removeItem: (itemId: string) => void
 }
 
 /**
@@ -142,6 +156,9 @@ export class GameView extends ResponsiveEditorView {
   declare _checkup_list: Gtk.ListBox
   declare _flags_list: Gtk.ListBox
   declare _flags_empty: Adw.StatusPage
+  declare _items_list: Gtk.ListBox
+  declare _items_empty: Adw.StatusPage
+  declare _add_item_row: Adw.ButtonRow
   declare _start_map_row: Adw.ActionRow
   declare _hero_row: Adw.ActionRow
   declare _game_rules: Adw.PreferencesGroup
@@ -185,6 +202,9 @@ export class GameView extends ResponsiveEditorView {
           'checkup_list',
           'flags_list',
           'flags_empty',
+          'items_list',
+          'items_empty',
+          'add_item_row',
           'start_map_row',
           'hero_row',
           'game_rules',
@@ -322,6 +342,7 @@ export class GameView extends ResponsiveEditorView {
     this.signals.connect(this._hero_row, 'activated', () => this._pickHero())
     this.signals.connect(this._folder_row, 'activated', () => this._showFolder())
     this.signals.connect(this._add_credit_row, 'activated', () => this._editCredit(null))
+    this.signals.connect(this._add_item_row, 'activated', () => this._editItem(null))
     this.signals.connect(this._add_language_row, 'activated', () => this._addLanguage())
     this.signals.connect(this._test_language_row, 'notify::selected', () => this._onTestLanguagePicked())
   }
@@ -362,6 +383,7 @@ export class GameView extends ResponsiveEditorView {
       this._hero_row,
       this._folder_row,
       this._add_credit_row,
+      this._add_item_row,
       this._add_language_row,
     ]) {
       row.set_sensitive(sensitive)
@@ -374,6 +396,7 @@ export class GameView extends ResponsiveEditorView {
     this._setCredits(model?.credits ?? [])
     this._setLanguages(model?.languages ?? [])
     this._setFlags(model?.flags ?? [])
+    this._setItems(model?.items ?? [])
     // Rebuilt inside the loading fence so the freshly-created switches
     // don't echo their initial value back as a user edit.
     this._setGameRules(model?.gameRules ?? null)
@@ -457,6 +480,68 @@ export class GameView extends ResponsiveEditorView {
     // A tuple target is `win.focus-placement`'s `(ss)` — an action takes
     // one parameter, so two ids travel as one tuple variant.
     this.activate_action(link.action, GLib.Variant.new_tuple(target.map((id) => GLib.Variant.new_string(id))))
+  }
+
+  // ────────────────────────────────────────────────────────────
+  // Items
+  // ────────────────────────────────────────────────────────────
+
+  /** Add (`row` null) or change one item through the form. */
+  private _editItem(row: ItemRow | null): void {
+    const callbacks = this._callbacks
+    if (!callbacks || !this._model) return
+    const draft: ItemDraft = row
+      ? {
+          name: row.name,
+          kind: row.kind,
+          spriteSetId: row.icon?.spriteSetId ?? '',
+          spriteId: row.icon?.spriteId ?? 0,
+          price: row.price ?? 0,
+        }
+      : { ...EMPTY_ITEM_DRAFT }
+    presentItemDialog(
+      this,
+      {
+        title: row ? _('Change item') : _('Add an item'),
+        draft,
+        saveLabel: row ? _('Save') : _('Add'),
+        sheets: this._model.itemSheets,
+      },
+      (saved) => callbacks.saveItem(saved, row?.id ?? null),
+    )
+  }
+
+  /** Rebuild the Items list: one expandable row per item, its usages inside. */
+  private _itemRows: readonly ItemRow[] = []
+  private _itemIcons = new Map<string, Gdk.Paintable>()
+
+  /** Pictures for the rows, which arrive after the page itself. */
+  setItemIcons(icons: Map<string, Gdk.Paintable>): void {
+    this._itemIcons = icons
+    this._setItems(this._itemRows)
+  }
+
+  private _setItems(rows: readonly ItemRow[]): void {
+    this._itemRows = rows
+    let child = this._items_list.get_first_child()
+    while (child) {
+      const next = child.get_next_sibling()
+      this._items_list.remove(child)
+      child = next
+    }
+    for (const row of rows) {
+      this._items_list.append(
+        buildItemRow(
+          row,
+          (link) => this._activateLink(link),
+          () => this._editItem(row),
+          () => this._callbacks?.removeItem(row.id),
+          this._itemIcons.get(row.id) ?? null,
+        ),
+      )
+    }
+    this._items_list.set_visible(rows.length > 0)
+    this._items_empty.set_visible(rows.length === 0)
   }
 
   // ────────────────────────────────────────────────────────────

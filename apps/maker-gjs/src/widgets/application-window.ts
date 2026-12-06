@@ -702,6 +702,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
     this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
+    this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
+    this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
@@ -1977,6 +1979,24 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
   reportFlagRemoved(name: string, undo: () => void): void {
     this._showUndoToast(_('Removed flag “%s”').replace('%s', name), undo)
+  }
+
+  /** {@link ItemRemoveHost} — an item was removed; Undo puts it back. */
+  reportItemRemoved(name: string, undo: () => void): void {
+    this._showUndoToast(_('Removed item “%s”').replace('%s', name), undo)
+  }
+
+  /** {@link ItemRemoveHost} — a used item stays; the Items list says where. */
+  reportItemInUse(name: string, count: number): void {
+    this._showToast(
+      ngettext(
+        '“%s” is still used in %d place. See Game › Items.',
+        '“%s” is still used in %d places. See Game › Items.',
+        count,
+      )
+        .replace('%s', name)
+        .replace('%d', String(count)),
+    )
   }
 
   /** {@link CreditRemoveHost} — a used flag stays; the Flags list says where. */

@@ -179,6 +179,9 @@ msgstr "(Keine)"
 msgid "(none selected)"
 msgstr "(nichts ausgewählt)"
 
+msgid "0 means it is not for sale."
+msgstr "0 heißt: Es ist nicht zu kaufen."
+
 msgid "1 frame"
 msgstr "1 Frame"
 
@@ -216,6 +219,9 @@ msgstr "Eine Flagge ist etwas, das sich dein Spiel merkt. Sie erscheint hier, so
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr "Ein Boden-Pinsel malt eine ganze Fläche. Du zeichnest, wohin er soll, und Kanten und Ecken ergeben sich von selbst."
 
+msgid "A key"
+msgstr "Ein Schlüssel"
+
 msgid "A map"
 msgstr "Eine Karte"
 
@@ -242,6 +248,9 @@ msgstr "Ein Schild, das beim Lesen eine Textzeile anzeigt."
 
 msgid "A square patch and four corner pieces."
 msgstr "Ein quadratisches Feld und vier Eckteile."
+
+msgid "A thing"
+msgstr "Ein Ding"
 
 msgid "A trigger zone that fires a script (no sprite by default)."
 msgstr "Eine Auslösezone, die ein Skript startet (standardmäßig ohne Sprite)."
@@ -325,6 +334,9 @@ msgstr "Fähigkeit hinzufügen"
 msgid "Add an answer"
 msgstr "Antwort hinzufügen"
 
+msgid "Add an item"
+msgstr "Gegenstand hinzufügen"
+
 msgid "Add condition"
 msgstr "Bedingung hinzufügen"
 
@@ -384,6 +396,9 @@ msgstr "Ein Beispielspiel — schau dich um und ändere es"
 
 msgid "An invisible zone that runs an action list on entry."
 msgstr "Eine unsichtbare Zone, die beim Betreten eine Aktionsliste ausführt."
+
+msgid "An item is something the player can pick up. Give it a name."
+msgstr "Ein Gegenstand ist etwas, das man aufheben kann. Gib ihm einen Namen."
 
 msgid "Animation"
 msgstr "Animation"
@@ -514,6 +529,9 @@ msgstr "Ändern um"
 msgid "Change counter"
 msgstr "Zähler ändern"
 
+msgid "Change item"
+msgstr "Gegenstand ändern"
+
 #, javascript-format
 msgid "Change “%1$s” by %2$s"
 msgstr "Ändere „%1$s“ um %2$s"
@@ -540,6 +558,13 @@ msgstr "Figurenoptionen"
 
 msgid "Characters"
 msgstr "Figuren"
+
+msgid "Checks for it"
+msgstr "Prüft, ob man ihn hat"
+
+#, javascript-format
+msgid "Checks for it, on %s"
+msgstr "Prüft, ob man ihn hat, auf %s"
 
 msgid "Checks it"
 msgstr "Prüft sie"
@@ -803,6 +828,19 @@ msgstr "Zeichne die Teile dieser Kachel, an die die Heldenfigur stößt."
 msgid "Draw with"
 msgstr "Zeichnen mit"
 
+msgid "Drawn from"
+msgstr "Sprite-Satz"
+
+msgid "Drops it"
+msgstr "Lässt ihn fallen"
+
+#, javascript-format
+msgid "Drops it, on %s"
+msgstr "Lässt ihn fallen, auf %s"
+
+msgid "Drops item"
+msgstr "Lässt Gegenstand fallen"
+
 msgid "Duplicate"
 msgstr "Duplizieren"
 
@@ -964,6 +1002,9 @@ msgstr "Spiel"
 msgid "Game memory"
 msgstr "Spielgedächtnis"
 
+msgid "Gear"
+msgstr "Ausrüstung"
+
 msgid "Ghost the previous + next frames behind the current one"
 msgstr "Vorherigen und nächsten Frame als Schatten hinter dem aktuellen zeigen"
 
@@ -976,6 +1017,13 @@ msgstr "Gegenstand geben"
 
 msgid "Give this code to a friend, or send them the link."
 msgstr "Gib diesen Code an eine Freundin oder einen Freund weiter oder schick den Link."
+
+msgid "Gives it"
+msgstr "Gibt ihn her"
+
+#, javascript-format
+msgid "Gives it, on %s"
+msgstr "Gibt ihn her, auf %s"
 
 msgid "Go to the door"
 msgstr "Zur Tür gehen"
@@ -1150,8 +1198,8 @@ msgstr "Ist Ja"
 msgid "Item"
 msgstr "Gegenstand"
 
-msgid "Item id"
-msgstr "Gegenstands-ID"
+msgid "Items"
+msgstr "Gegenstände"
 
 msgid "Items arrive later"
 msgstr "Gegenstände kommen später"
@@ -1178,11 +1226,17 @@ msgstr "Nur ein 3×3-Quadrat."
 msgid "Keeps close to your hero."
 msgstr "Bleibt in der Nähe deiner Spielfigur."
 
+msgid "Key"
+msgstr "Schlüssel"
+
 msgid "Keyboard Shortcuts"
 msgstr "Tastenkürzel"
 
 msgid "Keyboard shortcuts"
 msgstr "Tastenkürzel"
+
+msgid "Keys, potions, treasure: add what players can find, carry and use."
+msgstr "Schlüssel, Tränke, Schätze: Füge hinzu, was Spielende finden, tragen und benutzen können."
 
 msgid "Kind"
 msgstr "Art"
@@ -1233,6 +1287,13 @@ msgstr "Bibliothek"
 msgid "Licence"
 msgstr "Lizenz"
 
+msgid "Lies there to pick up"
+msgstr "Liegt zum Aufheben da"
+
+#, javascript-format
+msgid "Lies there to pick up, on %s"
+msgstr "Liegt zum Aufheben da, auf %s"
+
 msgid "Light"
 msgstr "Hell"
 
@@ -1269,6 +1330,9 @@ msgstr "Erstelle eine Karte, auf der das Spiel beginnt."
 
 msgid "Make default"
 msgstr "Zum Standard machen"
+
+msgid "Make the things your game gives out"
+msgstr "Mach die Dinge, die dein Spiel verteilt"
 
 #, javascript-format
 msgid "Map %d"
@@ -1312,6 +1376,9 @@ msgstr "Millisekunden"
 
 msgid "Missing flag"
 msgstr "Flagge fehlt"
+
+msgid "Missing item"
+msgstr "Gegenstand fehlt"
 
 #, javascript-format
 msgid "Missing map “%s”"
@@ -1368,6 +1435,9 @@ msgstr "Name"
 msgid "Name, like “Has the key”"
 msgstr "Name, z. B. „Hat den Schlüssel“"
 
+msgid "Name, like “Red potion”"
+msgstr "Name, z. B. „Roter Trank“"
+
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -1392,6 +1462,9 @@ msgstr "Neue Frames beginnen hier — passe jeden Frame unten an"
 
 msgid "New game"
 msgstr "Neues Spiel"
+
+msgid "New item"
+msgstr "Neuer Gegenstand"
 
 msgid "New map"
 msgstr "Neue Karte"
@@ -1676,6 +1749,12 @@ msgstr "Hier wählst du deinen Pinsel"
 msgid "Pick your colour"
 msgstr "Wähle deine Farbe"
 
+msgid "Picture"
+msgstr "Bild"
+
+msgid "Picture number"
+msgstr "Bildnummer"
+
 msgid "Pictures"
 msgstr "Bilder"
 
@@ -1770,6 +1849,9 @@ msgstr "Drücke „Spielen“, um dein Spiel auszuprobieren"
 msgid "Preview"
 msgstr "Vorschau"
 
+msgid "Price"
+msgstr "Preis"
+
 msgid "Project"
 msgstr "Projekt"
 
@@ -1851,12 +1933,19 @@ msgstr "Flagge entfernen"
 msgid "Remove from credits"
 msgstr "Aus den Mitwirkenden entfernen"
 
+msgid "Remove item"
+msgstr "Gegenstand entfernen"
+
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
 #, javascript-format
 msgid "Removed flag “%s”"
 msgstr "Flagge „%s“ entfernt"
+
+#, javascript-format
+msgid "Removed item “%s”"
+msgstr "Gegenstand „%s“ entfernt"
 
 #, javascript-format
 msgid "Removed “%s”"
@@ -2042,6 +2131,9 @@ msgstr "Schnee"
 
 msgid "Something else"
 msgstr "Etwas anderes"
+
+msgid "Something you wear or hold"
+msgstr "Etwas, das du trägst oder hältst"
 
 msgid "Sort tilesets"
 msgstr "Kachelsätze sortieren"
@@ -2494,6 +2586,9 @@ msgstr "Was sie macht"
 msgid "What it says"
 msgstr "Was gesagt wird"
 
+msgid "What kind"
+msgstr "Art"
+
 msgid "What the tile grid is set to when you open a map"
 msgstr "Wie das Kachelraster beim Öffnen einer Karte eingestellt ist"
 
@@ -2684,6 +2779,12 @@ msgstr[0] "„%s“ wird noch an %d Stelle benutzt. Siehe Spiel › Flaggen."
 msgstr[1] "„%s“ wird noch an %d Stellen benutzt. Siehe Spiel › Flaggen."
 
 #, javascript-format
+msgid "“%s” is still used in %d place. See Game › Items."
+msgid_plural "“%s” is still used in %d places. See Game › Items."
+msgstr[0] "„%s“ wird noch an %d Stelle benutzt. Siehe Spiel › Gegenstände."
+msgstr[1] "„%s“ wird noch an %d Stellen benutzt. Siehe Spiel › Gegenstände."
+
+#, javascript-format
 msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."
 msgstr "„%s“ wird aus dem Projekt entfernt. Figuren, die es verwenden, verlieren ihr Aussehen, bis ihnen ein neues zugewiesen wird. Das lässt sich nicht rückgängig machen."
 
@@ -2700,6 +2801,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Item id"
+#~ msgstr "Gegenstands-ID"
 
 #~ msgid "A character that walks a route + talks when interacted with."
 #~ msgstr "Eine Figur, die eine Route abläuft und beim Ansprechen redet."

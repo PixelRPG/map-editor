@@ -36,6 +36,7 @@ COND_SHOTS = ["27-condition-editor", "27b-change-counter"]
 USAGE_SHOTS = ["28-game-flags", "28b-flag-usages-open", "28c-flag-usage-opened"]
 MEMORY_SHOTS = ["29-game-memory", "29b-game-memory-edited", "29c-game-memory-chest"]
 BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run", "30d-new-thing-templates", "30e-new-thing-name"]
+ITEM_SHOTS = ["31-items-empty", "31b-items-list", "31c-item-dialog", "31d-item-used", "31e-item-picker"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
 
 ap = argparse.ArgumentParser()
@@ -47,7 +48,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -985,6 +986,84 @@ def capture_newthing(tier, w, h):
             p.kill()
             p.wait()
 
+ICON_SET, ICON_ID = "kokiri-forest", 5  # any sheet and picture number of the sample game
+
+
+def items_project():
+    # A scratch copy of the sample game with three items, one of them named by
+    # a thing's item component, so the list has a used and unused item.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="items-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    game["items"] = [{"id": "potion", "name": "Red potion", "kind": "thing", "price": 20,
+                      "icon": {"spriteSetId": ICON_SET, "spriteId": ICON_ID}},
+                     {"id": "boss-key", "name": "Boss key", "kind": "key"},
+                     {"id": "sword", "name": "Wooden sword", "kind": "gear"}]
+    for e in game["entityLibrary"]:
+        if e["id"] == "npc-forest-child":
+            # Only the item, so the item row sits near the top of the inspector.
+            e["components"] = [c for c in e["components"] if c["type"] == "visual"][:0] + [{"type": "item", "itemId": "potion"}]
+    with open(path, "w") as f:
+        json.dump(game, f)
+    return path
+
+
+def capture_items(tier, w, h):
+    # Game > Items: empty (sample game), then a scratch game with items.
+    # ITEM_CLICKS = "addx,addy;usedx,usedy" in window pixels (per size).
+    clicks = [tuple(int(v) for v in c.split(",")) for c in os.environ.get("ITEM_CLICKS", "").split(";") if c]
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - w) // 2, (mh - h) // 2
+    def tap(x, y):
+        subprocess.run(["gjs", "-m", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"),
+                        "click", str(ox + x), str(oy + y), "wait", "1200"], capture_output=True, text=True, timeout=60)
+    for project, empty in ((PROJECT, True), (items_project(), False)):
+        p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+        try:
+            if not wait(lambda s: s.get("mapped"), 90):
+                sys.exit("app never came up")
+            call("ResizeWindow", str(w), str(h))
+            time.sleep(1.5)
+            call("OpenProject", project)
+            wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+            time.sleep(2)
+            act("mode", "game")
+            act("game-section", "items")
+            act("dismiss-toasts")
+            if empty:
+                shot(tier, "31-items-empty")
+                if len(clicks) >= 1:
+                    tap(*clicks[0])
+                    shot(tier, "31c-item-dialog")
+                continue
+            shot(tier, "31b-items-list")
+            if len(clicks) >= 2:
+                tap(*clicks[1])
+                shot(tier, "31d-item-used")
+            act("mode", "world")
+            act("open-scene-by-id", "kokiri-forest")
+            wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+            time.sleep(2)
+            act("dismiss-toasts")
+            act("select-placement", "p-npc-forest-child")
+            act("sheet-page", "selected")
+            time.sleep(1.5)
+            if w < 600:  # the phone sheet opens low: drag its handle up
+                subprocess.run(["gjs", "-m", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"),
+                                "drag", str(ox + w // 2), str(oy + 407), str(ox + w // 2), str(oy + 40), "wait", "1200"],
+                               capture_output=True, text=True, timeout=60)
+            shot(tier, "31e-item-picker")
+        finally:
+            p.terminate()
+            try:
+                p.wait(10)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
+
 
 for tier, w, h in TIERS:
     if not ONLY or ONLY & set(TIER_SHOTS):
@@ -1036,3 +1115,9 @@ if ONLY and ONLY & set(BEHAVIOUR_SHOTS):
             capture_behaviour(tier, w, h)
         if ONLY & {"30d-new-thing-templates", "30e-new-thing-name"}:
             capture_newthing(tier, w, h)
+
+if ONLY and ONLY & set(ITEM_SHOTS):
+    # Only the tier the monitor matches: the click coordinates are per size.
+    tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("ITEM_TIER", t[0])]:
+        capture_items(tier, w, h)

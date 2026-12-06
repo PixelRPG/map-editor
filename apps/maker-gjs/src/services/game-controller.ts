@@ -7,12 +7,16 @@ import {
   type MapData,
   missingTextCount,
 } from '@pixelrpg/engine'
+import type Gdk from '@girs/gdk-4.0'
+import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
 import { buildFlagRows } from './game-flags.model.ts'
+import { buildItemRows } from './game-items.model.ts'
+import { type ItemDraft, type ItemRemoveHost, removeItemWithUndo, saveItemDraft } from './items-edit.ts'
 import { buildGameRulesModel } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -63,11 +67,14 @@ export interface CreditRemoveHost {
   reportFlagInUse(name: string, count: number): void
 }
 
+/** The window's side of removing an item, as {@link ItemRemoveHost}. */
+export type GameHost = CreditRemoveHost & ItemRemoveHost
+
 export class GameController {
   constructor(
     private readonly view: GameView,
     private readonly store: ProjectStore,
-    host: CreditRemoveHost,
+    host: GameHost,
   ) {
     view.bindCallbacks({
       setProjectField: (field, value) => this.setProjectField(field, value),
@@ -83,6 +90,8 @@ export class GameController {
       },
       setTestLocale: (locale) => host.setTestLocale(locale),
       removeFlag: (flagId) => this._removeFlag(flagId, host),
+      saveItem: (draft, itemId) => this._saveItem(draft, itemId),
+      removeItem: (itemId) => this._removeItem(itemId, host),
     })
     store.on('project-changed', (project) => {
       if (!project) {
@@ -125,6 +134,23 @@ export class GameController {
     store.on('flags-changed', () => {
       if (this.store.project) this._rebuild()
     })
+    // New, changed or removed items.
+    store.on('items-changed', () => {
+      if (this.store.project) this._rebuild()
+    })
+  }
+
+  private _defaultLocale(): string {
+    return effectiveLanguages(this.store.data?.languages).default
+  }
+
+  private _saveItem(draft: ItemDraft, itemId: string | null): void {
+    const base = itemId ? (this.store.items().find((i) => i.id === itemId) ?? null) : null
+    saveItemDraft(this.store, draft, base, this._defaultLocale())
+  }
+
+  private _removeItem(itemId: string, host: ItemRemoveHost): void {
+    removeItemWithUndo(this.store, host, itemId, this._defaultLocale())
   }
 
   private _removeFlag(flagId: string, host: CreditRemoveHost): void {
@@ -222,7 +248,37 @@ export class GameController {
       credits: this.store.credits(),
       languages: languageRows(data, maps),
       flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
+      items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
+      itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: set.data?.name ?? id })),
     }
     this.view.setData(model)
+    void this._loadItemIcons(resource, model.items)
+  }
+
+  /**
+   * Draw each item's picture from its sprite sheet and hand the pictures to
+   * the list; the rows show the generic symbol until they arrive, and keep
+   * it for an item with no picture or a sheet that will not load.
+   */
+  private async _loadItemIcons(
+    resource: NonNullable<ProjectStore['resource']>,
+    items: GameViewModel['items'],
+  ): Promise<void> {
+    const icons = new Map<string, Gdk.Paintable>()
+    const sets = new Map<string, GdkSpriteSetResource | null>()
+    for (const item of items) {
+      if (!item.icon) continue
+      const { spriteSetId, spriteId } = item.icon
+      if (!sets.has(spriteSetId)) {
+        const engineSet = resource.spriteSets.get(spriteSetId)
+        sets.set(
+          spriteSetId,
+          engineSet ? await GdkSpriteSetResource.fromEngineResource(engineSet).catch(() => null) : null,
+        )
+      }
+      const paintable = sets.get(spriteSetId)?.getSprite(spriteId)?.createPaintable({ keepAspectRatio: true })
+      if (paintable) icons.set(item.id, paintable)
+    }
+    if (icons.size > 0) this.view.setItemIcons(icons)
   }
 }

@@ -24,6 +24,7 @@ import {
   spinValueFor,
 } from './component-inspector.model.ts'
 import { localizedEntryRow } from './language-text-row.ts'
+import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
@@ -37,6 +38,14 @@ export interface ComponentRefOptions {
   languages?: ProjectLanguages
   /** The project's flags by name; the flag pickers of actions list these. */
   flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
+  /** The project's items by name; the item pickers list these. */
+  items?: ReadonlyArray<{ value: string; label: string }>
+  /**
+   * Create an item called `name` and return its id, or `null` when it could
+   * not be made. A function like `createFlag`, so it is invisible to the
+   * options' JSON comparison.
+   */
+  createItem?: (name: string) => string | null
   /**
    * Create a flag called `name` and return its id, or `null` when it could
    * not be made. A function, so the host's undo toast rides along; it is
@@ -78,6 +87,8 @@ export const SPEC_MSGIDS = [
   N_('Fire once per visit'),
   N_('Script'),
   N_('Dialogue'),
+  N_('Item'),
+  N_('Drops item'),
 ] as const
 
 /** One option with its msgid label translated. */
@@ -339,6 +350,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
         return this._buildComboRow(field, label, options, onEdit)
       case 'reference':
         return this._buildReferenceRow(field, label, options, onEdit)
+      case 'item':
+        return this._buildItemRow(field, label, onEdit)
       case 'json':
         return this._buildJsonRow(field, label, onEdit)
       case 'text':
@@ -507,6 +520,27 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       set: (v) => {
         current = typeof v === 'string' ? v : ''
         render()
+      },
+    }
+  }
+
+  /**
+   * An item of the project, picked by name. After "New…" the host re-sends
+   * the ref options, which rebuilds the rows with the new item listed.
+   */
+  private _buildItemRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
+    let current = typeof field.default === 'string' ? field.default : ''
+    const row = itemPickerRow(this._refOptions, current, label, (id) => {
+      current = id
+      onEdit()
+    })
+    this._appendRow(row)
+    return {
+      field,
+      get: () => current || undefined,
+      set: (v) => {
+        current = typeof v === 'string' ? v : ''
+        selectItemPickerValue(row, current)
       },
     }
   }

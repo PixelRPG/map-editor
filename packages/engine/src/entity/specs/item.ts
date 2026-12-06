@@ -15,7 +15,7 @@ export const itemSpec: ComponentSpec = {
   system: 'inventory',
   editor: { label: 'Item pickup', icon: 'package-x-generic-symbolic', markerColor: '#ffcc33', basic: true },
   fields: [
-    { key: 'itemId', label: 'Item id', input: 'text', required: true, basic: true },
+    { key: 'itemId', label: 'Item', input: 'item', required: true, basic: true },
     { key: 'qty', label: 'Quantity', input: 'int', basic: true, default: 1, min: 1 },
     { key: 'pickupSound', label: 'Pickup sound', input: 'text' },
   ],
