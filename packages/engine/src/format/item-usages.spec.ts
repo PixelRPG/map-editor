@@ -111,6 +111,23 @@ export default async () => {
       ).toStrictEqual([['take-item', 0]])
     })
 
+    await it('counts an equip action as a usage', async () => {
+      const smith = {
+        entityLibrary: [
+          {
+            id: 'smith',
+            name: 'Smith',
+            components: [{ type: 'actions', actions: [{ id: 'e', type: 'equip', itemId: 'sword' }] }],
+          },
+        ],
+      } as unknown as GameProjectData
+      expect(
+        findItemUsages(smith, [])
+          .get('sword')!
+          .map((u) => [u.via, u.actionIndex]),
+      ).toStrictEqual([['equip', 0]])
+    })
+
     await it('carries map and placement, nested ask answers and inline definitions', async () => {
       const usages = findItemUsages(project, [map])
       expect(usages.get('gem')).toStrictEqual([

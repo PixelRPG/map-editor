@@ -329,6 +329,18 @@ export class EventActionSystem extends System {
       case 'heal':
         this.events.emit(EngineEvent.HEAL_REQUESTED, { amount: action.amount, playerId: run.playerId })
         return DONE
+      case 'equip':
+        this.events.emit(EngineEvent.EQUIP_REQUESTED, {
+          itemId: action.itemId,
+          playerId: action.playerId ?? run.playerId,
+        })
+        return DONE
+      case 'unequip':
+        this.events.emit(EngineEvent.UNEQUIP_REQUESTED, {
+          slot: action.slot,
+          playerId: action.playerId ?? run.playerId,
+        })
+        return DONE
       case 'open-bag': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
         const bag = store?.record.players[run.playerId]?.bag ?? {}

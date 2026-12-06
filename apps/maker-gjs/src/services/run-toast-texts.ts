@@ -10,3 +10,8 @@ export function itemToastText(itemName: string | null, itemId: string, qty: numb
     .replace('%d', String(qty))
     .replace('%s', () => label)
 }
+
+/** The toast for gear that equipped itself on pickup: one sentence, not "You got it" and then another. */
+export function itemHeldToastText(itemName: string | null, itemId: string): string {
+  return _('You got “%s”, and you are holding it.').replace('%s', () => itemName ?? itemId)
+}

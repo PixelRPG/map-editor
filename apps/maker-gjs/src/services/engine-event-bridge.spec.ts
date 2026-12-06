@@ -26,6 +26,7 @@ function wire() {
     pointerInput: noop,
     dialogueClosed: () => toasts.push('closed'),
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
+    equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
     flagSet: () => flagSets++,
   })
   return { fire: (e: string, p: unknown) => handlers.get(e)?.(p), toasts, flagSets: () => flagSets }
@@ -33,6 +34,13 @@ function wire() {
 
 export default () => {
   describe('engine event bridge', () => {
+    it('passes a pickup that equipped itself on, and an unequip as null', () => {
+      const b = wire()
+      b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: 'sword', auto: true })
+      b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: null })
+      expect(b.toasts).toStrictEqual(['held:sword:true', 'held:null:false'])
+    })
+
     it('refreshes live state on a flag change without a toast', () => {
       const b = wire()
       b.fire('flag-set', { flag: 'coins', value: 3 })

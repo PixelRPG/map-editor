@@ -4,14 +4,14 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { ActionData, ComponentData, FlagKind, LocalizedText } from '@pixelrpg/engine'
+import { type ActionData, type ComponentData, type FlagKind, ITEM_SLOTS, type LocalizedText } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import { actionLabel, summaryText } from './event-action-summary.ts'
+import { actionLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -434,6 +434,23 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
             this._commit()
           }),
           spinRow(_('Quantity'), action.qty ?? 1, QUANTITY_RANGE, (v) => patch({ qty: v })),
+        ]
+      case 'equip':
+        return [
+          itemPickerRow(this._refOptions, action.itemId, _('Item'), (id, created) => {
+            if (!created) return patch({ itemId: id })
+            this._patch(list, index, { itemId: id })
+            this._commit()
+          }),
+        ]
+      case 'unequip':
+        return [
+          comboRow(
+            _('Where'),
+            ITEM_SLOTS.map((value) => ({ value, label: slotLabels()[value] })),
+            action.slot,
+            (v) => patch({ slot: v }),
+          ),
         ]
       case 'change-gold':
         return [spinRow(_('Change by'), action.amount, FLAG_NUMBER_RANGE, (n) => patch({ amount: n }))]

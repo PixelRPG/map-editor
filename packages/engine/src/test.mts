@@ -118,6 +118,7 @@ import uiInsetSuite from './services/ui-inset.spec.js'
 import flagWriteSuite from './services/flag-write.spec.js'
 import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
+import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
@@ -259,6 +260,7 @@ run({
   uiInsetSuite,
   flagWriteSuite,
   eventActionSystemSuite,
+  equipmentSystemSuite,
   inventorySystemSuite,
   itemUseSuite,
   itemPickupSystemSuite,

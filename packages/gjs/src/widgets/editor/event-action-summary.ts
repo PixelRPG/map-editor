@@ -1,5 +1,5 @@
 import { gettext as _, ngettext } from 'gettext'
-import type { ActionData } from '@pixelrpg/engine'
+import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
 import type { SummaryText } from './event-action-model.ts'
 
 /** Fill `%1$s`, `%2$s`, … so a translation may reorder what it shows. */
@@ -30,6 +30,22 @@ export function summaryText(): SummaryText {
         ? _('Heal fully')
         : ngettext('Heal %d heart', 'Heal %d hearts', amount).replace('%d', String(amount)),
     openBag: () => _('Open the bag'),
+    equip: (item) => fill(_('Hold or wear %1$s'), item),
+    unequip: (slot) => fill(_('Put away: %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
+  }
+}
+
+/** The three places gear goes, in words a child knows. */
+export function slotLabels(): Record<SlotId, string> {
+  return { hand: _('Hand'), body: _('Body'), charm: _('Charm') }
+}
+
+/** One line under each slot name saying what goes there. */
+export function slotHints(): Record<SlotId, string> {
+  return {
+    hand: _('Swords and tools'),
+    body: _('Clothes and armour'),
+    charm: _('Something small that brings luck'),
   }
 }
 
@@ -58,6 +74,10 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Heal')
     case 'open-bag':
       return _('Open the bag')
+    case 'equip':
+      return _('Hold or wear')
+    case 'unequip':
+      return _('Put away')
     case 'ask':
       return _('Ask a question')
   }

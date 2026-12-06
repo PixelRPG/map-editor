@@ -1,7 +1,15 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { type ActionData, canConsume, ITEM_KINDS, type ItemKind } from '@pixelrpg/engine'
-import { type ComponentRefOptions, EventActionListEditor } from '@pixelrpg/gjs'
+import {
+  type ActionData,
+  canConsume,
+  ITEM_KINDS,
+  ITEM_SLOTS,
+  type ItemKind,
+  MODIFIER_LIMIT,
+  type SlotId,
+} from '@pixelrpg/engine'
+import { type ComponentRefOptions, EventActionListEditor, slotHints, slotLabels } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { type ItemDraft, itemDraftComplete } from '../../services/items-edit.ts'
@@ -53,10 +61,46 @@ export function presentItemDialog(
       if (check.get_active()) {
         draft.kind = kind as ItemKind
         consumedRow.set_sensitive(canConsume({ kind: draft.kind }))
+        gearGroup.set_visible(draft.kind === 'gear')
+        modifierGroup.set_visible(draft.kind === 'gear')
       }
     })
     kindGroup.add(row)
   }
+
+  const gearGroup = new Adw.PreferencesGroup({ title: _('Where it goes') })
+  const slotNames = slotLabels()
+  const slotNotes = slotHints()
+  let firstSlot: Gtk.CheckButton | null = null
+  for (const slot of ITEM_SLOTS) {
+    const check = new Gtk.CheckButton({ active: slot === draft.slot })
+    if (firstSlot) check.set_group(firstSlot)
+    else firstSlot = check
+    const row = new Adw.ActionRow({ title: slotNames[slot], subtitle: slotNotes[slot], activatableWidget: check })
+    row.add_prefix(check)
+    check.connect('toggled', () => {
+      if (check.get_active()) draft.slot = slot as SlotId
+    })
+    gearGroup.add(row)
+  }
+
+  const modifierGroup = new Adw.PreferencesGroup({
+    title: _('What it adds'),
+    description: _('Only while you are holding or wearing it.'),
+  })
+  const modifierRow = (title: string): Adw.SpinRow =>
+    new Adw.SpinRow({
+      title,
+      adjustment: new Gtk.Adjustment({ lower: -MODIFIER_LIMIT, upper: MODIFIER_LIMIT, stepIncrement: 1, value: 0 }),
+      digits: 0,
+    })
+  const attackRow = modifierRow(_('Attack'))
+  const defenseRow = modifierRow(_('Defense'))
+  const heartsRow = modifierRow(_('Extra hearts'))
+  attackRow.set_value(draft.attack)
+  defenseRow.set_value(draft.defense)
+  heartsRow.set_value(draft.maxHp)
+  for (const row of [attackRow, defenseRow, heartsRow]) modifierGroup.add(row)
 
   const pictureGroup = new Adw.PreferencesGroup({ title: _('Picture') })
   const sheetRow = new Adw.ComboRow({
@@ -103,7 +147,8 @@ export function presentItemDialog(
     marginStart: 12,
     marginEnd: 12,
   })
-  for (const group of [nameGroup, kindGroup, pictureGroup, priceGroup, useGroup, useEditor]) box.append(group)
+  for (const group of [nameGroup, kindGroup, gearGroup, modifierGroup, pictureGroup, priceGroup, useGroup, useEditor])
+    box.append(group)
 
   const dialog = new Adw.Dialog({ title: options.title, contentWidth: DIALOG_WIDTH })
   const save = new Gtk.Button({ label: options.saveLabel })
@@ -135,7 +180,12 @@ export function presentItemDialog(
     draft.spriteId = Math.round(pictureNumberRow.get_value())
     draft.price = Math.round(priceRow.get_value())
     draft.useConsumed = consumedRow.get_active()
+    draft.attack = Math.round(attackRow.get_value())
+    draft.defense = Math.round(defenseRow.get_value())
+    draft.maxHp = Math.round(heartsRow.get_value())
     consumedRow.set_sensitive(canConsume({ kind: draft.kind }))
+    gearGroup.set_visible(draft.kind === 'gear')
+    modifierGroup.set_visible(draft.kind === 'gear')
     pictureNumberRow.set_visible(sheet !== undefined)
     save.set_sensitive(itemDraftComplete(draft))
   }
@@ -144,6 +194,7 @@ export function presentItemDialog(
   pictureNumberRow.connect('notify::value', sync)
   priceRow.connect('notify::value', sync)
   consumedRow.connect('notify::active', sync)
+  for (const row of [attackRow, defenseRow, heartsRow]) row.connect('notify::value', sync)
   save.connect('clicked', () => {
     sync()
     if (!itemDraftComplete(draft)) return

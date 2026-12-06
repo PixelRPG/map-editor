@@ -1,5 +1,5 @@
 import type { Command } from '../commands/types.ts'
-import type { Facing } from './data/index.ts'
+import type { Facing, SlotId } from './data/index.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
 
@@ -42,6 +42,9 @@ export enum EngineEvent {
   HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
   GOLD_CHANGED = 'gold-changed',
+  EQUIP_REQUESTED = 'equip-requested',
+  UNEQUIP_REQUESTED = 'unequip-requested',
+  EQUIPMENT_CHANGED = 'equipment-changed',
   DAMAGE_DEALT = 'damage-dealt',
   ENTITY_DEFEATED = 'entity-defeated',
   EXPERIENCE_GAINED = 'experience-gained',
@@ -276,6 +279,21 @@ export interface EngineEventMap {
   [EngineEvent.INVENTORY_CHANGED]: { playerId: string; itemId: string; qty: number; total: number }
   /** `InventorySystem` changed a player's gold: the signed `amount` that moved and the new `total`. */
   [EngineEvent.GOLD_CHANGED]: { playerId: string; amount: number; total: number }
+  /**
+   * An `equip` action (or a host) asked for an item to be held or worn.
+   * `EquipmentSystem` is the one writer and refuses what the bag does not
+   * hold, what has no slot, and an unknown player.
+   */
+  [EngineEvent.EQUIP_REQUESTED]: { itemId: string; playerId?: string }
+  /** An `unequip` action asked for a slot to be emptied; the item stays in the bag. */
+  [EngineEvent.UNEQUIP_REQUESTED]: { slot: SlotId; playerId?: string }
+  /**
+   * `EquipmentSystem` changed what a player is using. `itemId: null` =
+   * the slot was emptied. `auto` marks the pickup that equipped itself, so
+   * the host can word one toast instead of two. `StatsSystem` re-sums on
+   * this and on nothing else.
+   */
+  [EngineEvent.EQUIPMENT_CHANGED]: { playerId: string; slot: SlotId; itemId: string | null; auto?: boolean }
   /**
    * A hit landed. Emitted by `combat-action`'s damage sources
    * (`MeleeAttackSystem` for a swing, `HostileAiSystem` for contact) and

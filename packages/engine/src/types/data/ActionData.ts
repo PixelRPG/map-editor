@@ -1,4 +1,5 @@
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
+import { isSlotId, type SlotId } from './slots.ts'
 
 /**
  * One entry in an event's ordered action list — the reduced RPG-Maker
@@ -24,6 +25,8 @@ export type ActionData =
   | { id: string; type: 'wait'; ms: number }
   | { id: string; type: 'heal'; amount: number | 'full' }
   | { id: string; type: 'open-bag' }
+  | { id: string; type: 'equip'; itemId: string; playerId?: string }
+  | { id: string; type: 'unequip'; slot: SlotId; playerId?: string }
   | {
       id: string
       type: 'ask'
@@ -57,6 +60,8 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'wait',
   'heal',
   'open-bag',
+  'equip',
+  'unequip',
   'ask',
 ]
 
@@ -90,6 +95,10 @@ export function isActionData(value: unknown): value is ActionData {
       return a.amount === 'full' || (typeof a.amount === 'number' && Number.isFinite(a.amount) && a.amount > 0)
     case 'open-bag':
       return true
+    case 'equip':
+      return typeof a.itemId === 'string' && (a.playerId === undefined || typeof a.playerId === 'string')
+    case 'unequip':
+      return isSlotId(a.slot) && (a.playerId === undefined || typeof a.playerId === 'string')
     case 'ask':
       return (
         isLocalizedText(a.prompt) &&

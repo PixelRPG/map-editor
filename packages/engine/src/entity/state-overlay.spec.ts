@@ -347,7 +347,15 @@ export default async () => {
       const first = new MapScene(mapResource(), events, { flags: FLAGS })
       const record = SessionState.get(first, GameSaveStateComponent)?.record
       if (!record) return
-      record.players.ana = { mapId: null, tileX: null, tileY: null, facing: null, bag: { key: 1 }, gold: 0 }
+      record.players.ana = {
+        mapId: null,
+        tileX: null,
+        tileY: null,
+        facing: null,
+        bag: { key: 1 },
+        gold: 0,
+        equipped: {},
+      }
 
       const locked = doorDef()
       locked.states = [

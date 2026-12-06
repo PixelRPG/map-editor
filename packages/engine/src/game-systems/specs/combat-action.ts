@@ -68,11 +68,10 @@ export const combatActionGameSystem: GameSystemSpec = {
       id: 'weapon',
       label: 'Weapon',
       icon: 'edit-cut-symbolic',
-      description: 'A pickup that lets whoever carries it swing at enemies.',
+      description: 'A sword or tool to pick up. Make it Gear for the hand, and holding it adds to attack.',
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'item', itemId: '', qty: 1 },
-        { type: 'weapon', damage: 1, reachTiles: 1 },
         { type: 'trigger', on: 'walk-onto' },
       ],
     },

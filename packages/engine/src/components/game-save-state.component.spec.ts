@@ -57,6 +57,7 @@ export default async () => {
         facing: 'down',
         bag: {},
         gold: 0,
+        equipped: {},
       })
       expect(store.players['player-bo']).toStrictEqual({
         mapId: 'tree-house',
@@ -65,6 +66,7 @@ export default async () => {
         facing: 'up',
         bag: {},
         gold: 0,
+        equipped: {},
       })
       // One world flag, read the same by both.
       expect(store.flags['gate-open']).toBe(true)
@@ -132,7 +134,15 @@ export default async () => {
       record.world.flags['gate-open'] = true
       record.world.things['chest-a'] = { 'chest-open': true }
       record.world.removedThings.push('pot-3')
-      record.players['player-ana'] = { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0 }
+      record.players['player-ana'] = {
+        mapId: 'kokiri-forest',
+        tileX: 4,
+        tileY: 7,
+        facing: 'down',
+        bag: {},
+        gold: 0,
+        equipped: {},
+      }
 
       const once = migrateSaveRecord(JSON.parse(JSON.stringify(record)))
       expect(once).toStrictEqual(record)
@@ -158,7 +168,15 @@ export default async () => {
       expect(migrated.world.flags).toStrictEqual({ a: true })
       expect(migrated.world.things['chest-a']).toStrictEqual({ b: 2 })
       expect(migrated.world.removedThings).toStrictEqual(['x'])
-      expect(migrated.players.ana).toStrictEqual({ mapId: 'm', tileX: 1, tileY: null, facing: null, bag: {}, gold: 0 })
+      expect(migrated.players.ana).toStrictEqual({
+        mapId: 'm',
+        tileX: 1,
+        tileY: null,
+        facing: null,
+        bag: {},
+        gold: 0,
+        equipped: {},
+      })
     })
 
     await it('fills the bag and gold of a record written before they existed', async () => {
@@ -205,13 +223,23 @@ export default async () => {
       record.world.flags['gate-open'] = true
       record.world.things['chest-a'] = { 'chest-open': true }
       record.world.removedThings.push('pot-3')
-      record.players['player-ana'] = { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0 }
+      record.players['player-ana'] = {
+        mapId: 'kokiri-forest',
+        tileX: 4,
+        tileY: 7,
+        facing: 'down',
+        bag: {},
+        gold: 0,
+        equipped: {},
+      }
 
       expect(saveSnapshot(record, 'player-ana')).toStrictEqual({
         flags: { 'gate-open': true, 'chest-open': false, coins: 0 },
         thingFlags: { 'chest-a': { 'chest-open': true } },
         removedThings: ['pot-3'],
-        players: { 'player-ana': { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0 } },
+        players: {
+          'player-ana': { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0, equipped: {} },
+        },
         localPlayerId: 'player-ana',
       })
     })
@@ -221,7 +249,7 @@ export default async () => {
       // out the live record would make every comparison pass.
       const record = initialSaveRecord(FLAGS)
       record.world.things['chest-a'] = { 'chest-open': false }
-      record.players['player-ana'] = { mapId: 'm', tileX: 0, tileY: 0, facing: 'down', bag: {}, gold: 0 }
+      record.players['player-ana'] = { mapId: 'm', tileX: 0, tileY: 0, facing: 'down', bag: {}, gold: 0, equipped: {} }
       const before = saveSnapshot(record, 'player-ana')
 
       record.world.flags['gate-open'] = true
@@ -260,6 +288,23 @@ export default async () => {
       record.players.ana = { ...emptyPlayerRecord(), bag: { key: 1 } }
       expect(playerHeldView(record.players, 'ana').bag).toStrictEqual({ key: 1 })
       expect(playerHeldView(record.players, 'ben').bag).toStrictEqual({})
+    })
+
+    await it('equipped: a record without it gets an empty one, and a slot a newer build wrote survives load and save', async () => {
+      const old = migrateSaveRecord({ schemaVersion: 1, players: { ana: { bag: { sword: 1 }, gold: 0 } } })
+      expect(old.players.ana.equipped).toStrictEqual({})
+      const newer = {
+        schemaVersion: 1,
+        players: { ana: { bag: { sword: 1, boots: 1 }, equipped: { hand: 'sword', feet: 'boots', body: 7 } } },
+      }
+      const loaded = migrateSaveRecord(newer)
+      expect(loaded.players.ana.equipped).toStrictEqual({ hand: 'sword', feet: 'boots' })
+      const saved = JSON.parse(JSON.stringify(loaded.players.ana))
+      expect(migrateSaveRecord({ schemaVersion: 1, players: { ana: saved } }).players.ana.equipped).toStrictEqual({
+        hand: 'sword',
+        feet: 'boots',
+      })
+      expect(saveSnapshot(loaded, 'ana').players.ana.equipped).toStrictEqual({ hand: 'sword', feet: 'boots' })
     })
   })
 }
