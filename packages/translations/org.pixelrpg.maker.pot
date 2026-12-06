@@ -446,6 +446,9 @@ msgstr ""
 msgid "At tile %s, %s"
 msgstr ""
 
+msgid "Attack"
+msgstr ""
+
 msgid "Author"
 msgstr ""
 
@@ -489,6 +492,9 @@ msgid "Blocks movement"
 msgstr ""
 
 msgid "Blue flower bed"
+msgstr ""
+
+msgid "Body"
 msgstr ""
 
 msgid "Bottom half blocks"
@@ -571,6 +577,9 @@ msgstr ""
 msgid "Characters"
 msgstr ""
 
+msgid "Charm"
+msgstr ""
+
 msgid "Checks for it"
 msgstr ""
 
@@ -631,6 +640,9 @@ msgid "Close Project"
 msgstr ""
 
 msgid "Close inspector"
+msgstr ""
+
+msgid "Clothes and armour"
 msgstr ""
 
 msgid "Code"
@@ -750,6 +762,9 @@ msgid "Default order"
 msgstr ""
 
 msgid "Default tile size"
+msgstr ""
+
+msgid "Defense"
 msgstr ""
 
 msgid "Defines the look + the available animations."
@@ -914,6 +929,9 @@ msgid "Everything a game needs is here."
 msgstr ""
 
 msgid "Experimental tile-based map editor"
+msgstr ""
+
+msgid "Extra hearts"
 msgstr ""
 
 msgid "Facing"
@@ -1088,6 +1106,9 @@ msgstr ""
 msgid "Ground brushes"
 msgstr ""
 
+msgid "Hand"
+msgstr ""
+
 #. Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Rupee").
 #, javascript-format
 msgid "Has %2$s × %1$s"
@@ -1145,7 +1166,21 @@ msgstr ""
 msgid "History"
 msgstr ""
 
+msgid "Hold or wear"
+msgstr ""
+
+#, javascript-format
+msgid "Hold or wear %1$s"
+msgstr ""
+
 msgid "Holds"
+msgstr ""
+
+msgid "Holds or wears it"
+msgstr ""
+
+#, javascript-format
+msgid "Holds or wears it, on %s"
 msgstr ""
 
 msgid "How many"
@@ -1681,6 +1716,9 @@ msgstr ""
 msgid "Only when switched on by an action"
 msgstr ""
 
+msgid "Only while you are holding or wearing it."
+msgstr ""
+
 msgid "Open"
 msgstr ""
 
@@ -1903,6 +1941,13 @@ msgid "Projects you open show up here."
 msgstr ""
 
 msgid "Purple leaves"
+msgstr ""
+
+msgid "Put away"
+msgstr ""
+
+#, javascript-format
+msgid "Put away: %1$s"
 msgstr ""
 
 msgid "Quantity"
@@ -2176,6 +2221,9 @@ msgstr ""
 msgid "Something else"
 msgstr ""
 
+msgid "Something small that brings luck"
+msgstr ""
+
 msgid "Something you wear or hold"
 msgstr ""
 
@@ -2275,6 +2323,9 @@ msgid "Surface"
 msgstr ""
 
 msgid "Switched off in Game › Rules"
+msgstr ""
+
+msgid "Swords and tools"
 msgstr ""
 
 #, javascript-format
@@ -2644,6 +2695,9 @@ msgstr ""
 msgid "What happens when you use it"
 msgstr ""
 
+msgid "What it adds"
+msgstr ""
+
 msgid "What it does"
 msgstr ""
 
@@ -2703,7 +2757,13 @@ msgstr ""
 msgid "When the player has item %1$s"
 msgstr ""
 
+msgid "Where"
+msgstr ""
+
 msgid "Where is it?"
+msgstr ""
+
+msgid "Where it goes"
 msgstr ""
 
 msgid "Where it is drawn"
@@ -2748,6 +2808,10 @@ msgstr ""
 
 #, javascript-format
 msgid "You got %d × “%s”."
+msgstr ""
+
+#, javascript-format
+msgid "You got “%s”, and you are holding it."
 msgstr ""
 
 #. Two sentences, not ngettext: xgettext requires both plural forms to
