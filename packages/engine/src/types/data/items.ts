@@ -1,0 +1,146 @@
+import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
+
+/**
+ * What an item is for. `thing` is carried and used up or kept, `key`
+ * opens something and is never sold or dropped, `gear` is worn or held.
+ * Later steps give each kind its reader; the kind is stored now so an
+ * author can sort the list.
+ */
+export const ITEM_KINDS = ['thing', 'key', 'gear'] as const
+export type ItemKind = (typeof ITEM_KINDS)[number]
+
+/** How many of one item a bag holds when the definition does not say. */
+export const DEFAULT_ITEM_STACK = 99
+
+/**
+ * One kind of item the game knows, as project data. A `give-item` action,
+ * an `item` component, a hostile's drop and a `has-item` condition name an
+ * item by its `id`, so renaming it never breaks a chest.
+ *
+ * `use`, `slot` and `modifiers` are deliberately absent: each arrives with
+ * the system that reads it (see `docs/concepts/game-systems.md`).
+ */
+export interface ItemDefinition {
+  /** Stable id (the key for references, edits and sync). Unique within the project. */
+  id: string
+  /** What the player reads. */
+  name: LocalizedText
+  /** Author-facing remark; never shown in the game. */
+  note?: string
+  kind: ItemKind
+  /** The picture; absent = the game draws a placeholder. */
+  icon?: { spriteSetId: string; spriteId: number }
+  /** What a shop charges; absent = not for sale. */
+  price?: number
+  /** The most of it one bag holds; absent = {@link DEFAULT_ITEM_STACK}. */
+  stack?: number
+}
+
+const ITEM_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/
+
+export function isItemKind(value: unknown): value is ItemKind {
+  return typeof value === 'string' && (ITEM_KINDS as readonly string[]).includes(value)
+}
+
+/** Is `value` an id an item may carry? */
+export function isItemId(value: unknown): value is string {
+  return typeof value === 'string' && ITEM_ID.test(value)
+}
+
+function nameIsEmpty(name: LocalizedText): boolean {
+  return typeof name === 'string' ? name.trim().length === 0 : !Object.values(name).some((t) => t.trim().length > 0)
+}
+
+function isWholeNumber(value: unknown, min: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min
+}
+
+/** Why `value` is not a valid {@link ItemDefinition}, or `null` when it is. */
+export function itemError(value: unknown): string | null {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'not an object'
+  const v = value as Record<string, unknown>
+  if (!isItemId(v.id)) return 'id is required (letters, digits, - and _)'
+  if (!isLocalizedText(v.name) || nameIsEmpty(v.name)) return 'name is required'
+  if (v.note !== undefined && typeof v.note !== 'string') return 'note must be text'
+  if (!isItemKind(v.kind)) return `unknown kind "${String(v.kind)}"`
+  if (v.icon !== undefined) {
+    const icon = v.icon as Record<string, unknown> | null
+    if (icon == null || typeof icon !== 'object' || Array.isArray(icon)) return 'icon is not an object'
+    if (typeof icon.spriteSetId !== 'string' || icon.spriteSetId.length === 0) return 'icon needs a spriteSetId'
+    if (!isWholeNumber(icon.spriteId, 0)) return 'icon needs a spriteId'
+  }
+  if (v.price !== undefined && !isWholeNumber(v.price, 0)) return 'price must be a whole number, 0 or more'
+  if (v.stack !== undefined && !isWholeNumber(v.stack, 1)) return 'stack must be a whole number, 1 or more'
+  return null
+}
+
+export function isItemDefinition(value: unknown): value is ItemDefinition {
+  return itemError(value) === null
+}
+
+/**
+ * The entries of `list` that are valid, first occurrence of each id wins,
+ * only the known fields copied — the same guard flags get, so a peer
+ * cannot make the project unsaveable.
+ */
+export function sanitizeItems(list: readonly unknown[]): ItemDefinition[] {
+  const seen = new Set<string>()
+  const out: ItemDefinition[] = []
+  for (const item of list) {
+    if (!isItemDefinition(item) || seen.has(item.id)) continue
+    seen.add(item.id)
+    out.push({
+      id: item.id,
+      name: typeof item.name === 'string' ? item.name : { ...item.name },
+      ...(item.note !== undefined ? { note: item.note } : {}),
+      kind: item.kind,
+      ...(item.icon !== undefined
+        ? { icon: { spriteSetId: item.icon.spriteSetId, spriteId: item.icon.spriteId } }
+        : {}),
+      ...(item.price !== undefined ? { price: item.price } : {}),
+      ...(item.stack !== undefined ? { stack: item.stack } : {}),
+    })
+  }
+  return out
+}
+
+/** FNV-1a, 32 bit — a stable, dependency-free hash for ids. */
+function fnv1a(text: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
+
+/**
+ * The id an old project's free-text item name becomes. Deterministic and
+ * idempotent: a name that already looks like an id is kept as it is, any
+ * other name becomes a readable slug plus a hash of the original, so two
+ * names never share an id and a map can be rewritten without seeing the
+ * project.
+ */
+export function itemIdFromName(name: string): string {
+  if (ITEM_ID.test(name)) return name
+  const slug = name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '')
+  return `${slug || 'item'}-${fnv1a(name)}`
+}
+
+/** A new id for an item called `name` that no entry of `list` uses. */
+export function newItemId(list: readonly ItemDefinition[], name: string): string {
+  const taken = new Set(list.map((i) => i.id))
+  const base = itemIdFromName(name.trim() || 'item')
+  if (!taken.has(base)) return base
+  for (let n = 2; ; n++) {
+    const candidate = `${base.slice(0, 58)}-${n}`
+    if (!taken.has(candidate)) return candidate
+  }
+}

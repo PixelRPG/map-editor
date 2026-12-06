@@ -1,0 +1,163 @@
+import type { ActionData } from '../types/data/ActionData.ts'
+import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
+import type { GameProjectData } from '../types/data/GameProjectData.ts'
+import type { MapData } from '../types/data/MapData.ts'
+
+/**
+ * "Where is this item used?" — one pure pass over a project that lists
+ * every place an item id is named, so the editor can show the list and
+ * refuse to remove an item something still names. This is the single
+ * source of truth: the removal check, the "Used in" list and the
+ * migration that adopts old free-text ids all read the same walk.
+ */
+
+/** Which piece of data names the item. */
+export type ItemUsageVia = 'item-component' | 'hostile-drop' | 'give-item' | 'has-item'
+
+/** One place that names one item. */
+export interface ItemUsage {
+  itemId: string
+  via: ItemUsageVia
+  /** The map holding the placement; `null` for a library definition. */
+  mapId: string | null
+  /** The placement; `null` for a library definition. */
+  placementId: string | null
+  /** The definition: the library entry, a placement's `defId`, or its inline definition. */
+  entityId: string
+  /** Index into the definition's `states`; `null` for the base components (or an override). */
+  stateIndex: number | null
+  /** Index of the action in its `actions` list (a nested `ask` answer reports the `ask`'s index); `null` when no action names it. */
+  actionIndex: number | null
+}
+
+/** A live reference: `holder[key]` is the id as authored, so a caller may rewrite it. */
+export interface ItemRef extends Omit<ItemUsage, 'itemId'> {
+  readonly holder: Record<string, unknown>
+  readonly key: 'itemId' | 'dropItemId'
+  /** The id as it stands now. */
+  readonly itemId: string
+}
+
+type Visit = (ref: ItemRef) => void
+type Where = Pick<ItemUsage, 'mapId' | 'placementId' | 'entityId'>
+
+function emit(
+  visit: Visit,
+  where: Where,
+  via: ItemUsageVia,
+  holder: Record<string, unknown>,
+  key: ItemRef['key'],
+  stateIndex: number | null,
+  actionIndex: number | null,
+): void {
+  const id = holder[key]
+  if (typeof id !== 'string' || id.length === 0) return
+  visit({ ...where, via, holder, key, itemId: id, stateIndex, actionIndex })
+}
+
+function walkActions(
+  actions: unknown,
+  visit: Visit,
+  where: Where,
+  stateIndex: number | null,
+  outerIndex: number | null,
+): void {
+  if (!Array.isArray(actions)) return
+  actions.forEach((raw: ActionData | null, i) => {
+    if (raw == null || typeof raw !== 'object') return
+    const index = outerIndex ?? i
+    if (raw.type === 'give-item') emit(visit, where, 'give-item', raw, 'itemId', stateIndex, index)
+    else if (raw.type === 'ask' && Array.isArray(raw.options)) {
+      for (const option of raw.options) walkActions(option?.actions, visit, where, stateIndex, index)
+    }
+  })
+}
+
+function walkComponents(
+  components: readonly ComponentData[] | undefined,
+  visit: Visit,
+  where: Where,
+  stateIndex: number | null,
+): void {
+  for (const component of components ?? []) {
+    if (component == null || typeof component !== 'object') continue
+    if (component.type === 'item') emit(visit, where, 'item-component', component, 'itemId', stateIndex, null)
+    else if (component.type === 'hostile') emit(visit, where, 'hostile-drop', component, 'dropItemId', stateIndex, null)
+    else if (component.type === 'actions') walkActions(component.actions, visit, where, stateIndex, null)
+  }
+}
+
+/** Each typed leaf, and the leaves inside all / any / not. */
+function walkCondition(when: unknown, visit: Visit, where: Where, stateIndex: number): void {
+  if (when == null || typeof when !== 'object') return
+  const c = when as { type?: unknown; of?: unknown }
+  if (c.type === 'all' || c.type === 'any') {
+    if (Array.isArray(c.of)) for (const leaf of c.of) walkCondition(leaf, visit, where, stateIndex)
+    return
+  }
+  if (c.type === 'not') {
+    walkCondition(c.of, visit, where, stateIndex)
+    return
+  }
+  if (c.type === 'has-item') emit(visit, where, 'has-item', when as Record<string, unknown>, 'itemId', stateIndex, null)
+}
+
+function walkDefinition(def: EntityDefinition | undefined, visit: Visit, where: Where): void {
+  if (!def) return
+  walkComponents(def.components, visit, where, null)
+  def.states?.forEach((state, i) => {
+    walkCondition(state.when, visit, where, i)
+    walkComponents(state.components, visit, where, i)
+  })
+}
+
+/**
+ * Visit every item reference in the project, library definitions first,
+ * then each map's placements. The visited object is live (`holder[key]`),
+ * which is what lets the migration rewrite an id in place.
+ */
+export function visitItemRefs(
+  data: Pick<GameProjectData, 'entityLibrary'>,
+  maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
+  visit: Visit,
+): void {
+  for (const def of data.entityLibrary ?? []) {
+    walkDefinition(def, visit, { mapId: null, placementId: null, entityId: def.id })
+  }
+  for (const map of maps) {
+    for (const placement of map.objectPlacements ?? []) {
+      const where: Where = {
+        mapId: map.id,
+        placementId: placement.id,
+        entityId: placement.defId ?? placement.inline?.id ?? placement.id,
+      }
+      walkDefinition(placement.inline, visit, where)
+      walkComponents(placement.overrides?.components, visit, where, null)
+    }
+  }
+}
+
+/**
+ * Every item usage in the project, grouped by item id (in the order
+ * found). Items nothing names are absent from the result.
+ */
+export function findItemUsages(
+  data: Pick<GameProjectData, 'entityLibrary'>,
+  maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
+): Map<string, ItemUsage[]> {
+  const out = new Map<string, ItemUsage[]>()
+  visitItemRefs(data, maps, (ref) => {
+    const list = out.get(ref.itemId) ?? []
+    list.push({
+      itemId: ref.itemId,
+      via: ref.via,
+      mapId: ref.mapId,
+      placementId: ref.placementId,
+      entityId: ref.entityId,
+      stateIndex: ref.stateIndex,
+      actionIndex: ref.actionIndex,
+    })
+    out.set(ref.itemId, list)
+  })
+  return out
+}

@@ -43,6 +43,10 @@ import creditsValidationSuite from './format/credits-validation.spec.js'
 import flagUsagesSuite from './format/flag-usages.spec.js'
 import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
+import itemUsagesSuite from './format/item-usages.spec.js'
+import migrateItemsSuite from './format/migrate-items.spec.js'
+import itemOperationsSuite from './sync/item-operations.spec.js'
+import itemsSuite from './types/data/items.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
@@ -178,6 +182,10 @@ run({
   flagUsagesSuite,
   migrateFlagsSuite,
   flagOperationsSuite,
+  itemUsagesSuite,
+  migrateItemsSuite,
+  itemOperationsSuite,
+  itemsSuite,
   objectSystemValidationSuite,
   characterAnimationsSuite,
   mapResourceSuite,

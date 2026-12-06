@@ -4,6 +4,8 @@ import {
   createEntityRemoveOp,
   createFlagRemoveOp,
   createFlagUpsertOp,
+  createItemRemoveOp,
+  createItemUpsertOp,
   createEntityUpsertOp,
   createGameSystemsSetOp,
   createLanguagesSetOp,
@@ -17,6 +19,7 @@ import {
   createStartupSetOp,
   type EntityDefinition,
   type FlagData,
+  type ItemDefinition,
   type GameProjectData,
   type MapCreatePayload,
   type ProjectLanguages,
@@ -198,4 +201,14 @@ export function broadcastFlagUpsert(session: ProjectSyncSession | null, flag: Fl
 /** Broadcast a flag removal (just the id). */
 export function broadcastFlagRemove(session: ProjectSyncSession | null, flagId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createFlagRemoveOp({ peerId, seq, flagId }))
+}
+
+/** Broadcast one created or edited item; peers replace it by id. */
+export function broadcastItemUpsert(session: ProjectSyncSession | null, item: ItemDefinition): void {
+  session?.sendProjectOp(({ peerId, seq }) => createItemUpsertOp({ peerId, seq, item }))
+}
+
+/** Broadcast an item removal (just the id). */
+export function broadcastItemRemove(session: ProjectSyncSession | null, itemId: string): void {
+  session?.sendProjectOp(({ peerId, seq }) => createItemRemoveOp({ peerId, seq, itemId }))
 }

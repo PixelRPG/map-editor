@@ -32,6 +32,7 @@
 
 import { type CreditEntry, sanitizeCredits } from '../types/data/CreditEntry.ts'
 import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
+import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
 import { languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import type {
@@ -62,6 +63,8 @@ export const CREDITS_SET_KIND = '__project/credits.set'
 export const SOUNDS_SET_KIND = '__project/sounds.set'
 export const FLAG_UPSERT_KIND = '__project/flag.upsert'
 export const FLAG_REMOVE_KIND = '__project/flag.remove'
+export const ITEM_UPSERT_KIND = '__project/item.upsert'
+export const ITEM_REMOVE_KIND = '__project/item.remove'
 export const MAP_EDITOR_DATA_KIND = '__project/map.editor-data'
 export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
 export const SPRITESET_ADD_CHUNK_KIND = '__project/spriteset.add.chunk'
@@ -405,9 +408,34 @@ export interface FlagRemoveOp {
   seq: number
 }
 
+/**
+ * Peer → peers: an item was created or edited; replace it by id. The
+ * receiver validates it ({@link applyItemUpsert}) and ignores a malformed
+ * one.
+ */
+export interface ItemUpsertOp {
+  kind: typeof ITEM_UPSERT_KIND
+  payload: { item: ItemDefinition }
+  peerId: string
+  seq: number
+}
+
+/**
+ * Peer → peers: an item was removed. Carries just the id. The sender
+ * refuses an item that is still used; the receiver applies it as sent.
+ */
+export interface ItemRemoveOp {
+  kind: typeof ITEM_REMOVE_KIND
+  payload: { itemId: string }
+  peerId: string
+  seq: number
+}
+
 export type ProjectOp =
   | FlagUpsertOp
   | FlagRemoveOp
+  | ItemUpsertOp
+  | ItemRemoveOp
   | LanguagesSetOp
   | EntityUpsertOp
   | EntityRemoveOp
@@ -573,6 +601,45 @@ export function applyFlagRemove(data: GameProjectData, flagId: string): boolean 
   const at = (data.flags ?? []).findIndex((f) => f.id === flagId)
   if (at < 0 || !data.flags) return false
   data.flags.splice(at, 1)
+  return true
+}
+
+/** Build an item-upsert envelope. */
+export function createItemUpsertOp(args: { peerId: string; seq: number; item: ItemDefinition }): ItemUpsertOp {
+  return { kind: ITEM_UPSERT_KIND, payload: { item: args.item }, peerId: args.peerId, seq: args.seq }
+}
+
+/** Build an item-remove envelope. */
+export function createItemRemoveOp(args: { peerId: string; seq: number; itemId: string }): ItemRemoveOp {
+  return { kind: ITEM_REMOVE_KIND, payload: { itemId: args.itemId }, peerId: args.peerId, seq: args.seq }
+}
+
+/**
+ * Create or replace the item with the same id IN PLACE. Idempotent. A
+ * malformed item (bad id, empty name, unknown kind, a negative price …)
+ * is ignored and `null` returned, so a peer cannot make the project
+ * unsaveable. Returns the stored (sanitised) item.
+ */
+export function applyItemUpsert(data: GameProjectData, item: unknown): ItemDefinition | null {
+  const [stored] = sanitizeItems([item])
+  if (!stored) return null
+  const items = data.items ?? []
+  const at = items.findIndex((i) => i.id === stored.id)
+  if (at >= 0) items[at] = stored
+  else items.push(stored)
+  data.items = items
+  return stored
+}
+
+/**
+ * Drop the item with this id IN PLACE. Idempotent; `false` when there was
+ * nothing to drop. The SENDER checks usages (`findItemUsages`) before it
+ * sends the op.
+ */
+export function applyItemRemove(data: GameProjectData, itemId: string): boolean {
+  const at = (data.items ?? []).findIndex((i) => i.id === itemId)
+  if (at < 0 || !data.items) return false
+  data.items.splice(at, 1)
   return true
 }
 
