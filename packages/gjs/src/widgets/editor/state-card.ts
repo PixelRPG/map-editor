@@ -7,6 +7,7 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import { ConditionEditor } from './condition-editor.ts'
 import { type ConditionFlag, whenSentence } from './condition-model.ts'
 import { conditionText } from './condition-summary.ts'
+import { itemDisplayName } from './item-picker.model.ts'
 
 const DIALOG_WIDTH = 420
 const DIALOG_HEIGHT = 520
@@ -80,7 +81,11 @@ export class StateCard extends Adw.PreferencesGroup {
   }
 
   private _refreshSentence(): void {
-    this._row.set_title(whenSentence(this._condition, this._flags, conditionText()))
+    this._row.set_title(
+      whenSentence(this._condition, this._flags, conditionText(), (id) =>
+        itemDisplayName(this._refOptions.items ?? [], id, _('Missing item')),
+      ),
+    )
   }
 
   private _presentEditor(): void {

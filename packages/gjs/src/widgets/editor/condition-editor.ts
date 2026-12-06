@@ -26,6 +26,8 @@ import {
 import { conditionKindLabel, conditionText } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
+import { itemDisplayName } from './item-picker.model.ts'
+import { itemPickerRow } from './item-picker-row.ts'
 
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
 
@@ -106,8 +108,12 @@ export class ConditionEditor extends Adw.PreferencesGroup {
     } else this._refreshSummary()
   }
 
+  private _itemLabel(id: string): string {
+    return itemDisplayName(this._refOptions.items ?? [], id, _('Missing item'))
+  }
+
   private _refreshSummary(): void {
-    this.set_description(conditionSummary(this._condition, this._flags, conditionText()))
+    this.set_description(conditionSummary(this._condition, this._flags, conditionText(), (id) => this._itemLabel(id)))
   }
 
   private _rebuild(): void {
@@ -165,7 +171,9 @@ export class ConditionEditor extends Adw.PreferencesGroup {
     }
     if (kind === 'has-item') {
       rows.push(
-        entryRow(_('Item id'), (leaf as { itemId: string }).itemId, (v) => put({ type: 'has-item', itemId: v }, false)),
+        itemPickerRow(this._refOptions, (leaf as { itemId: string }).itemId, _('Item'), (id, created) =>
+          put({ type: 'has-item', itemId: id }, created),
+        ),
       )
       return rows
     }

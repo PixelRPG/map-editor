@@ -227,8 +227,10 @@ export function leafSummary(
   leaf: ConditionLeaf,
   flags: readonly ConditionFlag[],
   text: ConditionText = ENGLISH_CONDITION_TEXT,
+  itemLabel: (id: string) => string = (id) => id,
 ): string {
-  if ('type' in leaf && leaf.type === 'has-item') return text.hasItem(leaf.itemId || text.noFlag)
+  if ('type' in leaf && leaf.type === 'has-item')
+    return text.hasItem(leaf.itemId ? itemLabel(leaf.itemId) : text.noFlag)
   const id = (leaf as { flag: string }).flag
   const name = id ? (flags.find((f) => f.value === id)?.label ?? text.noFlag) : text.noFlag
   if ('type' in leaf && leaf.type === 'counter') return text.counter(name, leaf.op, leaf.value)
@@ -241,10 +243,11 @@ export function conditionSummary(
   condition: Condition,
   flags: readonly ConditionFlag[],
   text: ConditionText = ENGLISH_CONDITION_TEXT,
+  itemLabel: (id: string) => string = (id) => id,
 ): string {
-  if (!isGroup(condition)) return leafSummary(condition, flags, text)
-  if (condition.type === 'not') return text.not(leafSummary(condition.of, flags, text))
-  const parts = condition.of.map((l) => leafSummary(l, flags, text))
+  if (!isGroup(condition)) return leafSummary(condition, flags, text, itemLabel)
+  if (condition.type === 'not') return text.not(leafSummary(condition.of, flags, text, itemLabel))
+  const parts = condition.of.map((l) => leafSummary(l, flags, text, itemLabel))
   return condition.type === 'all' ? text.all(parts) : text.any(parts)
 }
 
@@ -258,11 +261,13 @@ export function whenSentence(
   condition: Condition | undefined,
   flags: readonly ConditionFlag[],
   text: ConditionText = ENGLISH_CONDITION_TEXT,
+  itemLabel: (id: string) => string = (id) => id,
 ): string {
   if (!condition) return text.when.manual
   const name = (id: string) => (id ? (flags.find((f) => f.value === id)?.label ?? text.noFlag) : text.noFlag)
   if (!isGroup(condition)) {
-    if ('type' in condition && condition.type === 'has-item') return text.when.hasItem(condition.itemId || text.noFlag)
+    if ('type' in condition && condition.type === 'has-item')
+      return text.when.hasItem(condition.itemId ? itemLabel(condition.itemId) : text.noFlag)
     if ('type' in condition && condition.type === 'counter')
       return text.when.counter(name(condition.flag), condition.op, condition.value)
     const leaf = condition as { flag: string; equals?: FlagValue }
@@ -271,7 +276,7 @@ export function whenSentence(
       ? text.when.flagIsText(name(leaf.flag), equals)
       : text.when.flagIsYesNo(name(leaf.flag), equals !== false)
   }
-  if (condition.type === 'not') return text.when.not(leafSummary(condition.of, flags, text))
-  const parts = condition.of.map((l) => leafSummary(l, flags, text)).join('; ')
+  if (condition.type === 'not') return text.when.not(leafSummary(condition.of, flags, text, itemLabel))
+  const parts = condition.of.map((l) => leafSummary(l, flags, text, itemLabel)).join('; ')
   return condition.type === 'all' ? text.when.all(parts) : text.when.any(parts)
 }

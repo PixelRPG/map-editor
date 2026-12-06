@@ -105,6 +105,7 @@ export function actionSummary(
   mapLabel: (id: string) => string,
   flagLabel: (id: string) => string = (id) => id,
   text: SummaryText = ENGLISH_SUMMARY,
+  itemLabel: (id: string) => string = (id) => id,
 ): string {
   switch (a.type) {
     case 'show-text': {
@@ -115,7 +116,7 @@ export function actionSummary(
     case 'teleport':
       return text.teleport(mapLabel(a.targetMapId), a.targetTileX, a.targetTileY)
     case 'give-item':
-      return text.giveItem(a.qty ?? 1, a.itemId || '…')
+      return text.giveItem(a.qty ?? 1, a.itemId ? itemLabel(a.itemId) : '…')
     case 'set-flag': {
       const flag = a.flag ? flagLabel(a.flag) : '…'
       return typeof a.value === 'boolean' ? text.setFlagYesNo(flag, a.value) : text.setFlagValue(flag, String(a.value))

@@ -13,6 +13,8 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
 import { actionLabel, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
+import { itemDisplayName } from './item-picker.model.ts'
+import { itemPickerRow } from './item-picker-row.ts'
 import {
   ACTION_ICONS,
   type AskAction,
@@ -261,6 +263,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
         (id) => this._mapLabel(id),
         (id) => this._flagLabel(id),
         summaryText(),
+        (id) => this._itemLabel(id),
       ),
     })
     row.add_prefix(new Gtk.Image({ iconName: ACTION_ICONS[action.type] }))
@@ -276,6 +279,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           (id) => this._mapLabel(id),
           (id) => this._flagLabel(id),
           summaryText(),
+          (id) => this._itemLabel(id),
         ),
       )
       this._emitChange()
@@ -419,7 +423,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
         ]
       case 'give-item':
         return [
-          entryRow(_('Item id'), action.itemId, (v) => patch({ itemId: v })),
+          itemPickerRow(this._refOptions, action.itemId, _('Item'), (id, created) => {
+            if (!created) return patch({ itemId: id })
+            // The host re-sends the options with the new item; this commit shows it selected.
+            this._patch(list, index, { itemId: id })
+            this._commit()
+          }),
           spinRow(_('Quantity'), action.qty ?? 1, QUANTITY_RANGE, (v) => patch({ qty: v })),
         ]
       case 'set-flag':
@@ -598,6 +607,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   }
 
   /** A flag's name; an id the project no longer has reads "Missing flag", never the raw id. */
+  private _itemLabel(id: string): string {
+    return itemDisplayName(this._refOptions.items ?? [], id, _('Missing item'))
+  }
+
   private _flagLabel(id: string): string {
     return flagDisplayName(this._refOptions.flags ?? [], id, _('Missing flag'))
   }
