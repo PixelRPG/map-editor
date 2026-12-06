@@ -34,7 +34,9 @@ export function createRouteOverlay(
   tileHeight: number,
 ): Actor[] {
   const color = Color.fromHex(EDITOR_CONSTANTS.ROUTE_OVERLAY_COLOR)
-  const z = zFor('overlay') + 24
+  // Under the hero-plane actors (zFor('hero') + 1..99), over the tile planes,
+  // so the walker and everyone else stay readable on top of their own route.
+  const z = zFor('hero') + 0.5
   const actors: Actor[] = []
   const points = waypoints.map((w) => centre(w, tileWidth, tileHeight))
   if (points.length > 1) {
@@ -61,8 +63,9 @@ export function createRouteOverlay(
     }
   }
   points.forEach((p, i) => {
-    // The first stop is bigger: it is where the walk starts.
-    const radius = EDITOR_CONSTANTS.ROUTE_OVERLAY_DOT_RADIUS * (i === 0 ? 1.5 : 1)
+    // The first stop is where the person stands: a hollow ring, so the sprite shows through.
+    const first = i === 0
+    const radius = EDITOR_CONSTANTS.ROUTE_OVERLAY_DOT_RADIUS * (first ? 2.5 : 1)
     const dot = new Actor({
       name: `route-dot:${placementId}:${i}`,
       pos: vec(p.x, p.y),
@@ -70,8 +73,17 @@ export function createRouteOverlay(
       height: radius * 2,
       collisionType: CollisionType.PreventCollision,
     })
-    dot.graphics.use(new Circle({ radius, color }))
-    dot.z = z + 1
+    dot.graphics.use(
+      first
+        ? new Circle({
+            radius,
+            color: Color.Transparent,
+            strokeColor: color,
+            lineWidth: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
+          })
+        : new Circle({ radius, color }),
+    )
+    dot.z = z + 0.1
     actors.push(dot)
   })
   return actors

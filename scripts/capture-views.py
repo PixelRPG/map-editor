@@ -35,7 +35,7 @@ FLAG_SHOTS = ["26-flag-picker", "26b-flag-picker-open", "26c-flag-new"]
 COND_SHOTS = ["27-condition-editor", "27b-change-counter"]
 USAGE_SHOTS = ["28-game-flags", "28b-flag-usages-open", "28c-flag-usage-opened"]
 MEMORY_SHOTS = ["29-game-memory", "29b-game-memory-edited", "29c-game-memory-chest"]
-BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run"]
+BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run", "30d-new-thing-templates", "30e-new-thing-name"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
 
 ap = argparse.ArgumentParser()
@@ -920,7 +920,7 @@ def capture_behaviour(tier, w, h):
             sys.exit("app never came up")
         call("ResizeWindow", str(w), str(h))
         time.sleep(1.5)
-        call("OpenProject", behaviour_project(*((8, 16) if w < 600 else (33, 23))))
+        call("OpenProject", behaviour_project(*((7, 20) if w < 600 else (33, 23))))
         s = wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
         time.sleep(2)
         act("mode", "library")
@@ -944,6 +944,39 @@ def capture_behaviour(tier, w, h):
         time.sleep(2)
         shot(tier, "30c-route-hidden-in-run")
         act("play")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
+def capture_newthing(tier, w, h):
+    # The new-thing dialog: template cards, then the name page of the NPC card
+    # with its four "What it does" rows. No action reaches the second page, so
+    # the card is pressed with a real click: NEWTHING_CARD="x,y" on the monitor.
+    inp = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", PROJECT)
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "library")
+        act("library-chip", "things")
+        act("new-thing")
+        act("dismiss-toasts")
+        monitor_shot(tier, "30d-new-thing-templates", w, h)
+        card = os.environ.get("NEWTHING_CARD")
+        if card:
+            subprocess.run(["gjs", "-m", inp, "click", *card.split(",")], timeout=60)
+            time.sleep(2)
+            monitor_shot(tier, "30e-new-thing-name", w, h)
     finally:
         p.terminate()
         try:
@@ -999,4 +1032,7 @@ if ONLY and ONLY & set(MEMORY_SHOTS):
 
 if ONLY and ONLY & set(BEHAVIOUR_SHOTS):
     for tier, w, h in [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]:
-        capture_behaviour(tier, w, h)
+        if ONLY & {"30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run"}:
+            capture_behaviour(tier, w, h)
+        if ONLY & {"30d-new-thing-templates", "30e-new-thing-name"}:
+            capture_newthing(tier, w, h)
