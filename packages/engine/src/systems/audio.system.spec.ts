@@ -8,6 +8,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter, Scene } from 'excalibur'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { FOOTSTEP_VOLUME } from '../services/footstep-sound.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -31,15 +32,30 @@ const PICK: SoundEntry = {
   url: '',
 } as unknown as SoundEntry
 
+const STEP: SoundEntry = {
+  id: 'step',
+  name: {},
+  path: 'builtin:step',
+  kind: 'sfx',
+  license: 'CC0',
+  url: '',
+} as unknown as SoundEntry
+
 function rig(runtime = true, withBackend = true) {
   const events = new EventEmitter<EngineEventMap>()
   const scene = new Scene()
   if (runtime) SessionState.set(scene, new RuntimeModeComponent())
   const played: string[] = []
-  const backend: AudioPlayer = { play: (entry) => void played.push(entry.id) }
-  const system = new AudioSystem(events, [CHEST, PICK], withBackend ? backend : undefined)
+  const options: Array<{ volume?: number; pitch?: number }> = []
+  const backend: AudioPlayer = {
+    play: (entry, o) => {
+      played.push(entry.id)
+      options.push({ volume: o?.volume, pitch: o?.pitch })
+    },
+  }
+  const system = new AudioSystem(events, [CHEST, PICK, STEP], withBackend ? backend : undefined)
   system.onInitialize(scene.world, scene)
-  return { events, system, played }
+  return { events, system, played, options }
 }
 
 export default async () => {
@@ -71,6 +87,41 @@ export default async () => {
       unknown.events.emit(EngineEvent.PLAY_SFX_REQUESTED, { sound: 'nope' })
       unknown.events.emit(EngineEvent.PLAY_SFX_REQUESTED, { sound: 'nope' })
       expect(unknown.played.length).toBe(0)
+    })
+
+    await it('steps differently on grass and stone, quietly, with a pitch', async () => {
+      const { events, played, options } = rig()
+      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 1, tileY: 1, properties: { surface: 'grass' } })
+      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 2, tileY: 1, properties: { surface: 'stone' } })
+      expect(played).toStrictEqual(['step', 'step'])
+      expect(options[0]?.volume).toBe(FOOTSTEP_VOLUME)
+      expect(options[0]?.pitch).toBe(0)
+      expect(options[1]?.pitch).toBe(200 + 55)
+    })
+
+    await it('lets a tile footstepSound win over its surface', async () => {
+      const { events, played } = rig()
+      events.emit(EngineEvent.WALKED_ONTO_TILE, {
+        tileX: 0,
+        tileY: 0,
+        properties: { surface: 'stone', footstepSound: 'chest' },
+      })
+      expect(played).toStrictEqual(['chest'])
+    })
+
+    await it('walks an unknown surface with the default step and a bare tile in silence', async () => {
+      const { events, played } = rig()
+      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'magma' } })
+      events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 1, tileY: 0, properties: { walkable: true } })
+      expect(played).toStrictEqual(['step'])
+    })
+
+    await it('makes no step outside a run or without a backend', async () => {
+      const editor = rig(false)
+      editor.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'grass' } })
+      expect(editor.played.length).toBe(0)
+      const none = rig(true, false)
+      none.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'grass' } })
     })
 
     await it('stops listening once disposed', async () => {

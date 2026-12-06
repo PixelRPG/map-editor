@@ -76,6 +76,7 @@ import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
+import footstepSoundSuite from './services/footstep-sound.spec.js'
 import builtinSoundsSuite from './services/builtin-sounds.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
@@ -216,6 +217,7 @@ run({
   agentMapDataSuite,
   assistantPresenceSuite,
   audioServiceSuite,
+  footstepSoundSuite,
   builtinSoundsSuite,
   soundBankSuite,
   floodFillSuite,
