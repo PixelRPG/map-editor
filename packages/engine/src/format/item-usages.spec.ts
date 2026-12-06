@@ -78,6 +78,23 @@ export default async () => {
       expect(usages.get('key')![0]).toMatchObject({ mapId: null, placementId: null, entityId: 'chest' })
     })
 
+    await it('counts a take-item action as a usage', async () => {
+      const taker = {
+        entityLibrary: [
+          {
+            id: 'toll',
+            name: 'Toll',
+            components: [{ type: 'actions', actions: [{ id: 't', type: 'take-item', itemId: 'coin' }] }],
+          },
+        ],
+      } as unknown as GameProjectData
+      expect(
+        findItemUsages(taker, [])
+          .get('coin')!
+          .map((u) => [u.via, u.actionIndex]),
+      ).toStrictEqual([['take-item', 0]])
+    })
+
     await it('carries map and placement, nested ask answers and inline definitions', async () => {
       const usages = findItemUsages(project, [map])
       expect(usages.get('gem')).toStrictEqual([

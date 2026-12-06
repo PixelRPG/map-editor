@@ -12,7 +12,7 @@ import type { MapData } from '../types/data/MapData.ts'
  */
 
 /** Which piece of data names the item. */
-export type ItemUsageVia = 'item-component' | 'hostile-drop' | 'give-item' | 'has-item'
+export type ItemUsageVia = 'item-component' | 'hostile-drop' | 'give-item' | 'take-item' | 'has-item'
 
 /** One place that names one item. */
 export interface ItemUsage {
@@ -66,7 +66,8 @@ function walkActions(
   actions.forEach((raw: ActionData | null, i) => {
     if (raw == null || typeof raw !== 'object') return
     const index = outerIndex ?? i
-    if (raw.type === 'give-item') emit(visit, where, 'give-item', raw, 'itemId', stateIndex, index)
+    if (raw.type === 'give-item' || raw.type === 'take-item')
+      emit(visit, where, raw.type, raw, 'itemId', stateIndex, index)
     else if (raw.type === 'ask' && Array.isArray(raw.options)) {
       for (const option of raw.options) walkActions(option?.actions, visit, where, stateIndex, index)
     }

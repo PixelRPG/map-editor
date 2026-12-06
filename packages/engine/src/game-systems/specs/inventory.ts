@@ -1,4 +1,5 @@
 import { itemSpec } from '../../entity/specs/item.ts'
+import { InventorySystem } from '../../systems/inventory.system.ts'
 import { ItemPickupSystem } from '../../systems/item-pickup.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 
@@ -11,11 +12,9 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
  * copy of it. Moving `item` out of `core` and under a named owner is what
  * makes that reuse a `requires` line later instead of a merge.
  *
- * The bag itself — an `InventoryComponent` on the session singleton, an
- * `item-def` library entity, `INVENTORY_CHANGED` — lands with the first
- * system that reads a bag. Today `ITEM_PICKED_UP` is surfaced as a
- * playtest toast by the host, which is the whole of the observable
- * behaviour and is unchanged by this milestone.
+ * The bag lives in the save record (`players[id].bag` / `.gold`);
+ * `InventorySystem` is its single writer and `InventoryComponent` on the
+ * player actor names whose bag it is. `ITEM_PICKED_UP` keeps its toast.
  */
 export const inventoryGameSystem: GameSystemSpec = {
   id: 'inventory',
@@ -26,5 +25,5 @@ export const inventoryGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [itemSpec],
-  runtime: (ctx) => [new ItemPickupSystem(ctx.events)],
+  runtime: (ctx) => [new ItemPickupSystem(ctx.events), new InventorySystem(ctx.events, ctx.items, ctx.localPlayerId)],
 }

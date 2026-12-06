@@ -29,6 +29,8 @@ export class ActionRunComponent extends Component {
     public frames: ActionFrame[],
     public blocking: boolean,
     public by: ActionRunCause,
+    /** The player whose trigger started the run: whose bag and gold its steps change. */
+    public playerId: string,
   ) {
     super()
   }

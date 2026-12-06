@@ -263,6 +263,7 @@ export class ProjectLoader {
       entityLibrary: projectData?.entityLibrary ?? [],
       languages: projectData?.languages,
       flags: projectData?.flags,
+      items: projectData?.items,
       saveRecord,
       locale: this.host.playLocale(),
       localPlayerId: this.host.localPlayerId(),

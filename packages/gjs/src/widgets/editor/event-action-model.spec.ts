@@ -37,6 +37,8 @@ export default async () => {
         targetTileY: 0,
       })
       expect(defaultAction('give-item', 'c', '')).toStrictEqual({ id: 'c', type: 'give-item', itemId: '', qty: 1 })
+      expect(defaultAction('take-item', 'c', '')).toStrictEqual({ id: 'c', type: 'take-item', itemId: '', qty: 1 })
+      expect(defaultAction('change-gold', 'c', '')).toStrictEqual({ id: 'c', type: 'change-gold', amount: 10 })
       expect(defaultAction('set-flag', 'd', '')).toStrictEqual({ id: 'd', type: 'set-flag', flag: '', value: true })
       expect(defaultAction('play-sfx', 'e', '')).toStrictEqual({ id: 'e', type: 'play-sfx', sound: '' })
       expect(defaultAction('wait', 'f', '')).toStrictEqual({ id: 'f', type: 'wait', ms: 500 })
@@ -67,6 +69,8 @@ export default async () => {
     await it('summarises each action type for the row title', async () => {
       const mapLabel = (id: string) => (id === 'cave' ? 'Cave' : id || '(None)')
       expect(actionSummary({ id: '1', type: 'give-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe('Give 2× potion')
+      expect(actionSummary({ id: '1', type: 'take-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe('Take 2× potion')
+      expect(actionSummary({ id: '1', type: 'change-gold', amount: -5 }, mapLabel)).toBe('Change gold by -5')
       expect(
         actionSummary({ id: '2', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9 }, mapLabel),
       ).toBe('Teleport → Cave (4, 9)')

@@ -41,9 +41,9 @@ export interface WorldRecord {
 }
 
 /**
- * What belongs to one person. Position today; the bag and live hit
- * points join it when their systems ship (M5) — a field nothing writes
- * is a field that drifts, so they are absent until then.
+ * What belongs to one person: where they stand, what they carry and what
+ * they hold. Live hit points join it when `stats` reads them — a field
+ * nothing writes is a field that drifts, so they are absent until then.
  */
 export interface PlayerRecord {
   /** The map this player is on; `null` before the first spawn. */
@@ -51,6 +51,15 @@ export interface PlayerRecord {
   tileX: number | null
   tileY: number | null
   facing: string | null
+  /**
+   * What this player carries: item id → how many. A record, not a list —
+   * order is no game fact, and a repeated grant of the same item folds
+   * into one entry. An id with none left is absent, never `0`. Written
+   * only by `InventorySystem`.
+   */
+  bag: Record<string, number>
+  /** What this player holds, never negative. Written only by `InventorySystem`. */
+  gold: number
 }
 
 /**
@@ -69,7 +78,7 @@ export const EMPTY_WORLD: Readonly<WorldRecord> = { flags: {}, things: {}, remov
 
 /** A player record before that player has ever spawned. */
 export function emptyPlayerRecord(): PlayerRecord {
-  return { mapId: null, tileX: null, tileY: null, facing: null }
+  return { mapId: null, tileX: null, tileY: null, facing: null, bag: {}, gold: 0 }
 }
 
 /** A record with nothing remembered yet. */
@@ -162,6 +171,18 @@ function playerRecordOf(value: unknown): PlayerRecord {
   if (typeof raw.tileX === 'number' && Number.isFinite(raw.tileX)) out.tileX = raw.tileX
   if (typeof raw.tileY === 'number' && Number.isFinite(raw.tileY)) out.tileY = raw.tileY
   if (typeof raw.facing === 'string') out.facing = raw.facing
+  out.bag = bagOf(raw.bag)
+  if (typeof raw.gold === 'number' && Number.isFinite(raw.gold)) out.gold = Math.max(0, Math.trunc(raw.gold))
+  return out
+}
+
+/** Keep the entries of a stored bag that are whole counts above zero; anything else is not a bag. */
+function bagOf(value: unknown): Record<string, number> {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
+  const out: Record<string, number> = {}
+  for (const [id, qty] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof qty === 'number' && Number.isInteger(qty) && qty > 0) out[id] = qty
+  }
   return out
 }
 
@@ -212,7 +233,9 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
     flags: { ...source.world.flags },
     thingFlags: Object.fromEntries(Object.entries(source.world.things).map(([id, values]) => [id, { ...values }])),
     removedThings: [...source.world.removedThings],
-    players: Object.fromEntries(Object.entries(source.players).map(([id, player]) => [id, { ...player }])),
+    players: Object.fromEntries(
+      Object.entries(source.players).map(([id, player]) => [id, { ...player, bag: { ...player.bag } }]),
+    ),
     localPlayerId,
   }
 }
@@ -232,8 +255,9 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
  * project's `initial` values. Writing the record to disk is a separate
  * round — see `docs/concepts/save-record.md`.
  *
- * Live hit points and the inventory bag join `players[id]` as their
- * owning game systems ship; see `docs/concepts/game-systems.md`.
+ * `players[id].bag` and `.gold` are written by `InventorySystem` and by
+ * nothing else; live hit points join `players[id]` when `stats` reads
+ * them. See `docs/concepts/game-systems.md`.
  */
 export class GameSaveStateComponent extends Component {
   public readonly record: GameSaveRecord

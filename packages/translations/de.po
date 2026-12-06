@@ -529,6 +529,17 @@ msgstr "Ändern um"
 msgid "Change counter"
 msgstr "Zähler ändern"
 
+msgid "Change gold"
+msgstr "Gold ändern"
+
+#, javascript-format
+msgid "Change gold by %1$s"
+msgstr "Ändere Gold um %1$s"
+
+#, javascript-format
+msgid "Change gold by +%1$s"
+msgstr "Ändere Gold um +%1$s"
+
 msgid "Change item"
 msgstr "Gegenstand ändern"
 
@@ -2232,6 +2243,20 @@ msgstr "Oberfläche"
 
 msgid "Switched off in Game › Rules"
 msgstr "Ausgeschaltet unter Spiel › Regeln"
+
+#, javascript-format
+msgid "Take %1$s× %2$s"
+msgstr "%1$s× %2$s nehmen"
+
+msgid "Take item"
+msgstr "Gegenstand nehmen"
+
+msgid "Takes it"
+msgstr "Nimmt ihn weg"
+
+#, javascript-format
+msgid "Takes it, on %s"
+msgstr "Nimmt ihn weg, auf %s"
 
 msgid "Tap a cell below to inspect it"
 msgstr "Tippe unten auf eine Zelle, um sie zu untersuchen"

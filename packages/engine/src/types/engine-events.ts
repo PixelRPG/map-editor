@@ -36,6 +36,10 @@ export enum EngineEvent {
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
   ITEM_PICKED_UP = 'item-picked-up',
+  ITEM_TAKEN = 'item-taken',
+  GOLD_CHANGE_REQUESTED = 'gold-change-requested',
+  INVENTORY_CHANGED = 'inventory-changed',
+  GOLD_CHANGED = 'gold-changed',
   DAMAGE_DEALT = 'damage-dealt',
   ENTITY_DEFEATED = 'entity-defeated',
   EXPERIENCE_GAINED = 'experience-gained',
@@ -201,7 +205,12 @@ export interface EngineEventMap {
    * Listeners narrow by component (TeleportComponent / ItemComponent
    * / …) on the firing entity to decide whether to act.
    */
-  [EngineEvent.TRIGGER_FIRED]: { entityId: number; by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto' }
+  [EngineEvent.TRIGGER_FIRED]: {
+    entityId: number
+    by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
+    /** The player whose trigger it was; absent = the local player. */
+    playerId?: string
+  }
   /**
    * Emitted by `WalkOnTileSystem` when the player steps onto a new
    * tile — carries the resolved `TileProperties` from the
@@ -226,14 +235,34 @@ export interface EngineEventMap {
   }
   /**
    * Emitted by `ItemPickupSystem` when a player triggers an
-   * item-bearing entity. The maker host surfaces it as a playtest toast
-   * today; a real inventory system (add the item) is future work.
+   * item-bearing entity, and by a `give-item` action. The maker host
+   * surfaces it as a playtest toast; `InventorySystem` folds it into the
+   * acting player's bag.
    */
   [EngineEvent.ITEM_PICKED_UP]: {
     itemId: string
     qty: number
     pickupSound?: string
+    /** Whose bag it lands in (the save record's player key); absent = the local player. */
+    playerId?: string
   }
+  /**
+   * A `take-item` action asked for `qty` of an item out of a bag.
+   * `InventorySystem` is the one writer; the bag may hold less, so what
+   * actually left is reported by {@link EngineEvent.INVENTORY_CHANGED}.
+   */
+  [EngineEvent.ITEM_TAKEN]: { itemId: string; qty: number; playerId?: string }
+  /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */
+  [EngineEvent.GOLD_CHANGE_REQUESTED]: { amount: number; playerId?: string }
+  /**
+   * `InventorySystem` changed a bag. `qty` is the SIGNED amount that
+   * actually moved after the stack and zero clamps (never `0`: a write
+   * that changed nothing emits nothing); `total` is what the player now
+   * holds of the item.
+   */
+  [EngineEvent.INVENTORY_CHANGED]: { playerId: string; itemId: string; qty: number; total: number }
+  /** `InventorySystem` changed a player's gold: the signed `amount` that moved and the new `total`. */
+  [EngineEvent.GOLD_CHANGED]: { playerId: string; amount: number; total: number }
   /**
    * A hit landed. Emitted by `combat-action`'s damage sources
    * (`MeleeAttackSystem` for a swing, `HostileAiSystem` for contact) and

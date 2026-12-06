@@ -36,7 +36,7 @@ export class ItemPickupSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
 
     this.subscriptions.add(
-      this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => {
+      this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, playerId }) => {
         const entity = world.entityManager.getById(entityId)
         if (!entity) return
         const item = entity.get(ItemComponent)
@@ -46,6 +46,7 @@ export class ItemPickupSystem extends System {
           itemId: item.itemId,
           qty: item.qty,
           pickupSound: item.pickupSound,
+          playerId,
         })
         this.logger.info(`[ItemPickupSystem] picked up ${item.qty}× ${item.itemId}`)
         scene.world.entityManager.removeEntity(entity)
