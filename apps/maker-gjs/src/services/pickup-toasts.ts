@@ -3,7 +3,7 @@
  * two engine events (`item-picked-up`, then `equipment-changed` with
  * `auto`) in the same turn, and "You got it" followed by "You are holding
  * it" would be two toasts for one thing. Pickups wait one idle turn, so
- * the second event can still say "and you are holding it".
+ * the second event can still say "now using it".
  */
 export class PickupToasts {
   private pending: Array<{ itemId: string; qty: number }> = []

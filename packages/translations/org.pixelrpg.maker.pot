@@ -1685,6 +1685,10 @@ msgstr ""
 msgid "Now tap the tile this piece should use."
 msgstr ""
 
+#, javascript-format
+msgid "Now using “%s”."
+msgstr ""
+
 msgid "Nowhere yet"
 msgstr ""
 
@@ -2808,10 +2812,6 @@ msgstr ""
 
 #, javascript-format
 msgid "You got %d × “%s”."
-msgstr ""
-
-#, javascript-format
-msgid "You got “%s”, and you are holding it."
 msgstr ""
 
 #. Two sentences, not ngettext: xgettext requires both plural forms to
