@@ -2,6 +2,7 @@ import { Actor, type EventEmitter, Logger, Scene } from 'excalibur'
 import {
   EditorModeComponent,
   GameSaveStateComponent,
+  heldViewOf,
   initialSaveRecord,
   LOCAL_PLAYER_ID,
   PlacementIdComponent,
@@ -213,6 +214,7 @@ export class MapScene extends Scene {
     const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.componentRegistry, {
       runtime: isRuntimeModeActive(this),
       world: SessionState.get(this, GameSaveStateComponent)?.world,
+      held: heldViewOf(SessionState.get(this, GameSaveStateComponent)),
     })
     // Respect the global objects toggle for live spawns (place / undo).
     if (entity instanceof Actor && !areObjectsVisible(this)) entity.graphics.isVisible = false

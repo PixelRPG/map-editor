@@ -1,6 +1,12 @@
 import { Actor, CollisionType, type Entity } from 'excalibur'
 import { EntityStatesComponent, PlacementIdComponent, TileTransformComponent } from '../components/index.ts'
-import { EMPTY_WORLD, resolvedFlagView, type WorldRecord } from '../components/game-save-state.component.ts'
+import {
+  conditionStateFor,
+  EMPTY_HELD,
+  EMPTY_WORLD,
+  type HeldView,
+  type WorldRecord,
+} from '../components/game-save-state.component.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -22,6 +28,8 @@ export interface SpawnOptions extends PlacementGraphicOptions {
    * shown looking wrong for a frame. Ignored outside a run.
    */
   world?: WorldRecord
+  /** What the session carries (see `heldViewOf`); the empty bag when absent. */
+  held?: HeldView
 }
 
 /**
@@ -64,7 +72,7 @@ export function buildPlacementEntity(
   const states = def.states ?? []
   const active =
     options.runtime && states.length > 0
-      ? matchState(states, resolvedFlagView(options.world ?? EMPTY_WORLD, placement.id))
+      ? matchState(states, conditionStateFor(options.world ?? EMPTY_WORLD, placement.id, options.held ?? EMPTY_HELD))
       : null
   const components = active ? effectiveComponents(def.components, states, active.id) : def.components
   const shown: EntityDefinition = active ? { ...def, components: [...components] } : def

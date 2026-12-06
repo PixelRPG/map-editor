@@ -2,7 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import { COUNTER_OPERATORS, type CounterOperator, evaluateCondition, isCondition } from './Condition.ts'
 
 const flags = { key: true, coins: 3, name: 'Ada', off: false }
-const state = { flags }
+const bag = { key: 1, rupee: 3 }
+const state = { flags, bag, gold: 0 }
 
 const COMPARE: { op: CounterOperator; value: number; actual: number; holds: boolean }[] = []
 for (const [op, rows] of Object.entries({
@@ -43,7 +44,7 @@ export default async () => {
     for (const row of COMPARE) {
       await it(`counter ${row.actual} ${row.op} ${row.value} is ${row.holds}`, async () => {
         const cond = { type: 'counter', flag: 'n', op: row.op, value: row.value }
-        expect(evaluateCondition(cond, { flags: { n: row.actual } })).toBe(row.holds)
+        expect(evaluateCondition(cond, { flags: { n: row.actual }, bag: {}, gold: 0 })).toBe(row.holds)
       })
     }
 
@@ -72,8 +73,44 @@ export default async () => {
       expect(evaluateCondition({ type: 'flag-is', flag: 'coins', equals: true }, state)).toBe(false)
     })
 
-    await it('has-item holds nothing until items exist', async () => {
-      expect(evaluateCondition({ type: 'has-item', itemId: 'sword' }, state)).toBe(false)
+    await it('has-item compares the bag: present, absent, too few, exactly enough', async () => {
+      const has = (itemId: string, qty?: number) => ({
+        type: 'has-item',
+        itemId,
+        ...(qty === undefined ? {} : { qty }),
+      })
+      expect(evaluateCondition(has('key'), state)).toBe(true)
+      expect(evaluateCondition(has('sword'), state)).toBe(false)
+      expect(evaluateCondition(has('rupee', 4), state)).toBe(false)
+      expect(evaluateCondition(has('rupee', 3), state)).toBe(true)
+      expect(evaluateCondition(has('rupee', 2), state)).toBe(true)
+    })
+
+    await it('has-item answers false for an unknown id and never throws', async () => {
+      for (const id of ['nope', '__proto__', 'constructor', 'toString']) {
+        expect(evaluateCondition({ type: 'has-item', itemId: id }, state)).toBe(false)
+      }
+      expect(evaluateCondition({ type: 'has-item', itemId: 'key' }, { flags, bag: {}, gold: 0 })).toBe(false)
+    })
+
+    await it('not around has-item flips each of those', async () => {
+      const not = (itemId: string, qty?: number) => ({
+        type: 'not',
+        of: { type: 'has-item', itemId, ...(qty === undefined ? {} : { qty }) },
+      })
+      expect(evaluateCondition(not('key'), state)).toBe(false)
+      expect(evaluateCondition(not('sword'), state)).toBe(true)
+      expect(evaluateCondition(not('rupee', 4), state)).toBe(true)
+      expect(evaluateCondition(not('rupee', 3), state)).toBe(false)
+      expect(evaluateCondition(not('nope'), state)).toBe(true)
+    })
+
+    await it('has-item rejects a quantity below one or not whole, and unknown siblings', async () => {
+      expect(isCondition({ type: 'has-item', itemId: 'key', qty: 2 })).toBe(true)
+      for (const qty of [0, -1, 1.5, Number.NaN, '2']) {
+        expect(isCondition({ type: 'has-item', itemId: 'key', qty })).toBe(false)
+      }
+      expect(isCondition({ type: 'has-item', itemId: 'key', extra: 1 })).toBe(false)
     })
 
     await it('combines leaves with all / any / not', async () => {

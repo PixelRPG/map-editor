@@ -6,7 +6,8 @@ import {
   initialSaveRecord,
   isSimpleViewComponent,
   matchState,
-  resolvedFlagView,
+  conditionStateFor,
+  EMPTY_HELD,
   validateEntityDefinitionDetailed,
 } from '@pixelrpg/engine'
 
@@ -67,7 +68,7 @@ export default async () => {
       const def = defOf('chest')
       const flags = template('chest').flags ?? []
       const record = initialSaveRecord(flags)
-      const view = (id: string) => resolvedFlagView(record.world, id)
+      const view = (id: string) => conditionStateFor(record.world, id, EMPTY_HELD)
       expect(matchState(def.states, view('a'))).toBe(null)
       record.world.things.a = { 'chest-open': true }
       expect(matchState(def.states, view('a'))?.id).toBe('open')
@@ -78,7 +79,7 @@ export default async () => {
       // A map change carries the same record: still open. A restart builds a new one.
       expect(matchState(def.states, view('a'))?.id).toBe('open')
       const fresh = initialSaveRecord(flags)
-      expect(matchState(def.states, resolvedFlagView(fresh.world, 'a'))).toBe(null)
+      expect(matchState(def.states, conditionStateFor(fresh.world, 'a', EMPTY_HELD))).toBe(null)
     })
 
     await it('a door that is open stops blocking and keeps its way through', async () => {

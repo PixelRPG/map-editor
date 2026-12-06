@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { ConditionState } from '../types/data/Condition.ts'
 import type { FlagValue } from '../types/data/EntityDefinition.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
 
@@ -204,6 +205,51 @@ export function resolvedFlagView(world: WorldRecord, placementId: string | null)
   const own = placementId == null ? undefined : world.things[placementId]
   if (!own) return world.flags
   return { ...world.flags, ...own }
+}
+
+/** What the session carries, as a condition sees it. */
+export interface HeldView {
+  bag: Readonly<Record<string, number>>
+  gold: number
+}
+
+/** What a scene with no save record holds. */
+export const EMPTY_HELD: Readonly<HeldView> = { bag: {}, gold: 0 }
+
+/**
+ * What the whole session carries: every player's bag folded into one,
+ * the highest quantity per item id, and the highest gold. A door opens
+ * if someone in the session has the key, and it does not flicker as
+ * players move. Built once per record revision, never per frame.
+ */
+export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldView {
+  const bag: Record<string, number> = {}
+  let gold = 0
+  for (const player of Object.values(players)) {
+    for (const [id, qty] of Object.entries(player.bag)) if (qty > (bag[id] ?? 0)) bag[id] = qty
+    if (player.gold > gold) gold = player.gold
+  }
+  return { bag, gold }
+}
+
+/** What ONE player carries: the view a condition addressed to a person ("you may pass") reads. */
+export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, playerId: string): HeldView {
+  const own = players[playerId]
+  return own ? { bag: own.bag, gold: own.gold } : EMPTY_HELD
+}
+
+/**
+ * The session's held view for a store, or the empty one when the scene has
+ * no record. The ONE place the union is built: a spawn and `StateSystem`
+ * both call it, so a thing never resolves differently when it appears.
+ */
+export function heldViewOf(store: Pick<GameSaveStateComponent, 'players'> | null | undefined): HeldView {
+  return store ? heldView(store.players) : EMPTY_HELD
+}
+
+/** The whole state a condition reads for one placement: its flag view plus what is held. */
+export function conditionStateFor(world: WorldRecord, placementId: string | null, held: HeldView): ConditionState {
+  return { flags: resolvedFlagView(world, placementId), bag: held.bag, gold: held.gold }
 }
 
 /**

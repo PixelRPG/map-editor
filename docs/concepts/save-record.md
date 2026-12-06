@@ -197,9 +197,9 @@ events and every panel that shows live state reads that one snapshot.
 
 ## What M5 and M8 add
 
-- **M5 — the rest of the bag.** The `has-item` condition (stored, editable, always `false` today)
-  starts reading the bag through the same resolved view. Live
-  hit points join it there (`StatsRuntimeComponent` is the per-actor live block today and states the
+- **M5 — the rest of the bag.** The `has-item` condition now reads the bag: `StateSystem` hands a
+  state the union of every player's bag (highest quantity per id), rebuilt only when `revision`
+  moves. Live hit points join it there (`StatsRuntimeComponent` is the per-actor live block today and states the
   same not-persisted rule).
 - **M8 — saving at rest.** The record is what gets written. "At rest" is already defined by the
   action sequencer: no blocking run is active, so `frames` and `pending` never reach the file and
@@ -220,7 +220,8 @@ system ships: a field nothing writes is a field that drifts.
 | 4 | Player id from the host (`player-id`, GSettings), `players[id]` written by `PlayerSystem` | **landed** (one local player) |
 | 5 | `world.removedThings` written — a taken pickup stays taken; `ObjectSpawnSystem` skips the id on map load | **landed** (M5; a chest follows with its opening action) |
 | 6a | `PlayerRecord.bag` / `gold`, `InventorySystem` as their writer, `take-item` / `change-gold` | **landed** (M5) |
-| 6b | `has-item` reading the bag; live hit points in the record | planned (M5) |
+| 6b | `has-item` reading the bag (union view) | **landed** (M5) |
+| 6c | live hit points in the record | planned (M5) |
 | 7 | Saving the record at rest, and reading a file a newer build wrote | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 

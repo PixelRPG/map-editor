@@ -1084,6 +1084,11 @@ msgstr "Boden"
 msgid "Ground brushes"
 msgstr "Boden-Pinsel"
 
+#. Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Rupee").
+#, javascript-format
+msgid "Has %2$s × %1$s"
+msgstr "Hat %2$s × %1$s"
+
 msgid "Has an item"
 msgstr "Hat einen Gegenstand"
 
@@ -1123,6 +1128,9 @@ msgstr "Verlauf"
 
 msgid "Holds"
 msgstr "Enthält"
+
+msgid "How many"
+msgstr "Wie viele"
 
 msgid "How you appear to the people you build a game with"
 msgstr "Wie du für die Leute erscheinst, mit denen du ein Spiel baust"
@@ -1211,9 +1219,6 @@ msgstr "Gegenstand"
 
 msgid "Items"
 msgstr "Gegenstände"
-
-msgid "Items arrive later"
-msgstr "Gegenstände kommen später"
 
 #, javascript-format
 msgid "Its settings are kept, and work again once “%s” is on"
@@ -2334,9 +2339,6 @@ msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
 
-msgid "The game has no items yet, so a condition with an item never holds."
-msgstr "Das Spiel hat noch keine Gegenstände, deshalb trifft eine Bedingung mit einem Gegenstand nie zu."
-
 #, javascript-format
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
@@ -2653,6 +2655,11 @@ msgstr "Wenn eins davon stimmt: %1$s"
 #, javascript-format
 msgid "When not: %1$s"
 msgstr "Wenn das nicht stimmt: %1$s"
+
+#. Translators: a state card's condition. %1$s is the name of an item, %2$s how many are needed.
+#, javascript-format
+msgid "When the player has %2$s × %1$s"
+msgstr "Wenn die Spielfigur %2$s × %1$s hat"
 
 #. Translators: a state card's condition. %1$s is the name of an item.
 #, javascript-format

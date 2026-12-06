@@ -35,7 +35,10 @@ export interface ConditionText {
   flagIsText(flag: string, value: string): string
   /** A number flag against a number: "Coins ≥ 3". */
   counter(flag: string, op: CounterOperator, value: number): string
+  /** An item held: "Has item Key". */
   hasItem(item: string): string
+  /** Several of an item held: "Has 3 × Rupee". */
+  hasItems(item: string, qty: number): string
   all(parts: string[]): string
   any(parts: string[]): string
   not(part: string): string
@@ -55,6 +58,7 @@ export interface WhenText {
   flagIsText(flag: string, value: string): string
   counter(flag: string, op: CounterOperator, value: number): string
   hasItem(item: string): string
+  hasItems(item: string, qty: number): string
   /** `parts` are the leaf sentences without a leading "When", joined by the caller. */
   all(parts: string): string
   any(parts: string): string
@@ -68,6 +72,7 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
   flagIsText: (flag, value) => `${flag} is “${value}”`,
   counter: (flag, op, value) => `${flag} ${op} ${value}`,
   hasItem: (item) => `Has item ${item}`,
+  hasItems: (item, qty) => `Has ${qty} × ${item}`,
   all: (parts) => parts.join(' and '),
   any: (parts) => parts.join(' or '),
   not: (part) => `Not: ${part}`,
@@ -77,6 +82,7 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
     flagIsText: (flag, value) => `When ${flag} is “${value}”`,
     counter: (flag, op, value) => `When ${flag} ${op} ${value}`,
     hasItem: (item) => `When the player has item ${item}`,
+    hasItems: (item, qty) => `When the player has ${qty} × ${item}`,
     all: (parts) => `When all of: ${parts}`,
     any: (parts) => `When any of: ${parts}`,
     not: (part) => `When not: ${part}`,
@@ -217,9 +223,9 @@ export function takesManyLeaves(kind: ConditionKind): boolean {
   return kind === 'all' || kind === 'any'
 }
 
-/** Whether a condition mentions an item; items have no runtime yet, so the editor warns. */
-export function usesItems(condition: Condition): boolean {
-  return leavesOf(condition).some((l) => leafKindOf(l) === 'has-item')
+/** How many of an item a `has-item` leaf asks for; absent means one. */
+export function itemQty(leaf: { qty?: number }): number {
+  return leaf.qty !== undefined && Number.isInteger(leaf.qty) && leaf.qty >= 1 ? leaf.qty : 1
 }
 
 /** One leaf as a sentence a child can read. */
@@ -229,8 +235,10 @@ export function leafSummary(
   text: ConditionText = ENGLISH_CONDITION_TEXT,
   itemLabel: (id: string) => string = (id) => id,
 ): string {
-  if ('type' in leaf && leaf.type === 'has-item')
-    return text.hasItem(leaf.itemId ? itemLabel(leaf.itemId) : text.noFlag)
+  if ('type' in leaf && leaf.type === 'has-item') {
+    const item = leaf.itemId ? itemLabel(leaf.itemId) : text.noFlag
+    return itemQty(leaf) > 1 ? text.hasItems(item, itemQty(leaf)) : text.hasItem(item)
+  }
   const id = (leaf as { flag: string }).flag
   const name = id ? (flags.find((f) => f.value === id)?.label ?? text.noFlag) : text.noFlag
   if ('type' in leaf && leaf.type === 'counter') return text.counter(name, leaf.op, leaf.value)
@@ -266,8 +274,10 @@ export function whenSentence(
   if (!condition) return text.when.manual
   const name = (id: string) => (id ? (flags.find((f) => f.value === id)?.label ?? text.noFlag) : text.noFlag)
   if (!isGroup(condition)) {
-    if ('type' in condition && condition.type === 'has-item')
-      return text.when.hasItem(condition.itemId ? itemLabel(condition.itemId) : text.noFlag)
+    if ('type' in condition && condition.type === 'has-item') {
+      const item = condition.itemId ? itemLabel(condition.itemId) : text.noFlag
+      return itemQty(condition) > 1 ? text.when.hasItems(item, itemQty(condition)) : text.when.hasItem(item)
+    }
     if ('type' in condition && condition.type === 'counter')
       return text.when.counter(name(condition.flag), condition.op, condition.value)
     const leaf = condition as { flag: string; equals?: FlagValue }

@@ -1,8 +1,7 @@
 import { Actor, type Component, type ComponentCtor, type Entity } from 'excalibur'
-import type { FlagValues } from '../components/game-save-state.component.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { evaluateCondition } from '../types/data/Condition.ts'
+import { type ConditionState, evaluateCondition } from '../types/data/Condition.ts'
 import type { ComponentData, EntityDefinition, EntityState } from '../types/data/index.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
 import type { ComponentSpecRegistry, SpawnContext } from './component-spec.ts'
@@ -23,8 +22,8 @@ export function overlayComponents(state: EntityState): ComponentData[] {
 }
 
 /** The first state whose condition holds, or `null` for the base composition. */
-export function matchState(states: readonly EntityState[], flags: Readonly<FlagValues>): EntityState | null {
-  return states.find((state) => evaluateCondition(state.when, { flags })) ?? null
+export function matchState(states: readonly EntityState[], view: ConditionState): EntityState | null {
+  return states.find((state) => evaluateCondition(state.when, view)) ?? null
 }
 
 /**
