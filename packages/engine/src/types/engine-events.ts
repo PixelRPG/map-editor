@@ -37,6 +37,7 @@ export enum EngineEvent {
   TELEPORT_REQUESTED = 'teleport-requested',
   ITEM_PICKED_UP = 'item-picked-up',
   ITEM_TAKEN = 'item-taken',
+  THING_REMOVED = 'thing-removed',
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   INVENTORY_CHANGED = 'inventory-changed',
   GOLD_CHANGED = 'gold-changed',
@@ -252,6 +253,12 @@ export interface EngineEventMap {
    * actually left is reported by {@link EngineEvent.INVENTORY_CHANGED}.
    */
   [EngineEvent.ITEM_TAKEN]: { itemId: string; qty: number; playerId?: string }
+  /**
+   * A placement was consumed (a pickup taken) and must stay gone.
+   * `ItemPickupSystem` emits it; `InventorySystem` is the one writer of
+   * `world.removedThings`, and `ObjectSpawnSystem` skips the id when a map loads.
+   */
+  [EngineEvent.THING_REMOVED]: { placementId: string }
   /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */
   [EngineEvent.GOLD_CHANGE_REQUESTED]: { amount: number; playerId?: string }
   /**

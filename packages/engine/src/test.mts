@@ -119,6 +119,7 @@ import flagWriteSuite from './services/flag-write.spec.js'
 import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
+import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
 import hoverOverlaysSuite from './systems/hover-overlays.spec.js'
 import hoverOverlaysMapSuite from './systems/hover-overlays.map.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
@@ -256,6 +257,7 @@ run({
   flagWriteSuite,
   eventActionSystemSuite,
   inventorySystemSuite,
+  itemPickupSystemSuite,
   dialogueSpeakSuite,
   hoverOverlaysSuite,
   hoverOverlaysMapSuite,

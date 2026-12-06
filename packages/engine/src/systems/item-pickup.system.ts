@@ -1,5 +1,5 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
-import { ItemComponent } from '../components/index.ts'
+import { ItemComponent, PlacementIdComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -9,10 +9,11 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * resolved \`itemId\`/\`qty\`, plays the optional pickup sound via
  * the audio bus, and removes the entity from the scene.
  *
- * Re-pickup prevention is the *trigger's* job: setting
- * `TriggerSpec.once: true` on the parent definition keeps
- * `TriggerSystem` from re-firing the trigger after the first
- * pickup. No additional state is needed on this system.
+ * A taken pickup stays taken: the system emits `thing-removed` for the
+ * placement it consumed, `InventorySystem` records it in
+ * `world.removedThings`, and `ObjectSpawnSystem` skips it on the next
+ * map load. `TriggerSpec.once` still keeps the trigger from re-firing
+ * within the scene.
  *
  * Engine stays inventory-agnostic: the `item-picked-up` event
  * carries the bag of pickup data and project code decides what
@@ -38,7 +39,8 @@ export class ItemPickupSystem extends System {
     this.subscriptions.add(
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, playerId }) => {
         const entity = world.entityManager.getById(entityId)
-        if (!entity) return
+        // Removal is deferred to the next update; a second fire in the same frame must not grant again.
+        if (!entity?.isActive) return
         const item = entity.get(ItemComponent)
         if (!item) return
 
@@ -49,6 +51,9 @@ export class ItemPickupSystem extends System {
           playerId,
         })
         this.logger.info(`[ItemPickupSystem] picked up ${item.qty}× ${item.itemId}`)
+        const placementId = entity.get(PlacementIdComponent)?.id
+        if (placementId) this.events.emit(EngineEvent.THING_REMOVED, { placementId })
+        entity.kill()
         scene.world.entityManager.removeEntity(entity)
       }),
     )
