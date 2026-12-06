@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { ItemDefinition } from '@pixelrpg/engine'
-import { declaredItemName } from './run-toast-texts.ts'
+import { declaredItemName } from './run-toast-name.ts'
 
 const ITEMS: ItemDefinition[] = [{ id: 'potion', name: { en: 'Red potion', de: 'Roter Trank' }, kind: 'thing' }]
 
