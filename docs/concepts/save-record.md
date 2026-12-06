@@ -86,6 +86,7 @@ rewrite that loses the part it did not understand.
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | its own tile-change pass |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`), `ITEM_TAKEN` (`take-item`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`) |
+| `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
 `world.flags`, `world.things` and `world.removedThings`; other peers receive the result. That is the host-authoritative
@@ -97,6 +98,10 @@ that player and broadcast as `player.moved`; the host validates it.
 None of that replication is wired yet — phase 6 of the collab plan. What lands here is the shape it
 needs, and the single writer per field that makes "who is allowed to write this" a question with an
 answer.
+
+## Equipped
+
+`equipped` is a record `slot → item id` per player; an absent key is an empty slot. A slot never holds a copy: it names an id that must be in the same player's `bag`, so there is no second quantity to drift. `migrateSaveRecord` gives an older record `equipped: {}`. A slot key this build does not know (a newer build's `feet`) is kept untouched through load and save, so an old build cannot erase a new build's gear. `StatsSystem` ignores an entry whose item is gone from the bag or no longer fits the slot.
 
 ## The bag
 
