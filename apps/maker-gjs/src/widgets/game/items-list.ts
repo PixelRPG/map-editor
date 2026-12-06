@@ -81,13 +81,24 @@ export function buildItemRow(
     titleLines: 1,
     subtitleLines: 1,
   })
-  if (icon) {
-    const picture = new Gtk.Picture({ paintable: icon, canShrink: false, valign: Gtk.Align.CENTER })
-    picture.set_size_request(ICON_SIZE, ICON_SIZE)
-    expander.add_prefix(picture)
-  } else {
-    expander.add_prefix(new Gtk.Image({ iconName: 'package-x-generic-symbolic', valign: Gtk.Align.CENTER }))
-  }
+  // One fixed slot for every row, so the names line up whether the row
+  // has a sprite or only the fallback symbol. The sprite paintable draws
+  // itself nearest-neighbour at whatever size the slot gives it.
+  const slot = new Adw.Bin({
+    widthRequest: ICON_SIZE,
+    heightRequest: ICON_SIZE,
+    valign: Gtk.Align.CENTER,
+    overflow: Gtk.Overflow.HIDDEN,
+  })
+  slot.child = icon
+    ? new Gtk.Image({ paintable: icon, pixelSize: ICON_SIZE, halign: Gtk.Align.CENTER, valign: Gtk.Align.CENTER })
+    : new Gtk.Image({
+        iconName: 'package-x-generic-symbolic',
+        pixelSize: 16,
+        halign: Gtk.Align.CENTER,
+        valign: Gtk.Align.CENTER,
+      })
+  expander.add_prefix(slot)
   const badge = kindBadge(row.kind)
   if (badge) expander.add_suffix(badge)
   for (const usage of row.usages) expander.add_row(usageRow(usage, onOpen))
