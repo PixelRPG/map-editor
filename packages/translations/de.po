@@ -906,6 +906,20 @@ msgstr "Bearbeitet mit dir"
 msgid "Empty"
 msgstr "Leer"
 
+msgid "Equip"
+msgstr "Ausrüsten"
+
+#, javascript-format
+msgid "Equip %1$s"
+msgstr "%1$s ausrüsten"
+
+msgid "Equips it"
+msgstr "Rüstet es aus"
+
+#, javascript-format
+msgid "Equips it, on %s"
+msgstr "Rüstet es aus, auf %s"
+
 msgid "Erase"
 msgstr "Radieren"
 
@@ -1165,22 +1179,8 @@ msgstr "Heldenfiguren"
 msgid "History"
 msgstr "Verlauf"
 
-msgid "Hold or wear"
-msgstr "In die Hand nehmen oder anziehen"
-
-#, javascript-format
-msgid "Hold or wear %1$s"
-msgstr "%1$s in die Hand nehmen oder anziehen"
-
 msgid "Holds"
 msgstr "Enthält"
-
-msgid "Holds or wears it"
-msgstr "Nimmt es in die Hand oder zieht es an"
-
-#, javascript-format
-msgid "Holds or wears it, on %s"
-msgstr "Nimmt es in die Hand oder zieht es an, auf %s"
 
 msgid "How many"
 msgstr "Wie viele"
@@ -1946,13 +1946,6 @@ msgstr "Projekte, die du öffnest, erscheinen hier."
 msgid "Purple leaves"
 msgstr "Violettes Laub"
 
-msgid "Put away"
-msgstr "Ablegen"
-
-#, javascript-format
-msgid "Put away: %1$s"
-msgstr "Ablegen: %1$s"
-
 msgid "Quantity"
 msgstr "Menge"
 
@@ -2597,6 +2590,13 @@ msgstr "Rückgängig"
 
 msgid "Undo (Ctrl+Z)"
 msgstr "Rückgängig (Strg+Z)"
+
+msgid "Unequip"
+msgstr "Ablegen"
+
+#, javascript-format
+msgid "Unequip %1$s"
+msgstr "%1$s ablegen"
 
 msgid "Up"
 msgstr "Oben"

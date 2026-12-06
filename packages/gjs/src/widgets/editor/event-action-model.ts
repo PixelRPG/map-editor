@@ -44,7 +44,7 @@ export interface SummaryText {
   /** Hit points handed back: a number of hearts, or all of them. */
   heal(amount: number | 'full'): string
   openBag(): string
-  /** Hold or wear an item. */
+  /** Equip an item. */
   equip(item: string): string
   /** Empty a slot; `slot` is already the child-friendly name. */
   unequip(slot: string): string
@@ -64,8 +64,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   ask: (prompt, answers) => `Ask: ${prompt} (${answers})`,
   heal: (amount) => (amount === 'full' ? 'Heal fully' : `Heal ${amount}`),
   openBag: () => 'Open the bag',
-  equip: (item) => `Hold or wear ${item}`,
-  unequip: (slot) => `Put away: ${slot}`,
+  equip: (item) => `Equip ${item}`,
+  unequip: (slot) => `Unequip ${slot}`,
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */

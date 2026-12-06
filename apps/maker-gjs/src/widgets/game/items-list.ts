@@ -30,7 +30,7 @@ function usageRow(usage: ItemUsageRow, onOpen: (link: CheckupLink) => void): Adw
   const sentences: Record<ItemUsageRow['via'], [string, string]> = {
     'give-item': [_('Gives it'), _('Gives it, on %s')],
     'take-item': [_('Takes it'), _('Takes it, on %s')],
-    equip: [_('Holds or wears it'), _('Holds or wears it, on %s')],
+    equip: [_('Equips it'), _('Equips it, on %s')],
     'has-item': [_('Checks for it'), _('Checks for it, on %s')],
     'item-component': [_('Lies there to pick up'), _('Lies there to pick up, on %s')],
     'hostile-drop': [_('Drops it'), _('Drops it, on %s')],

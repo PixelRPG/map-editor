@@ -30,8 +30,8 @@ export function summaryText(): SummaryText {
         ? _('Heal fully')
         : ngettext('Heal %d heart', 'Heal %d hearts', amount).replace('%d', String(amount)),
     openBag: () => _('Open the bag'),
-    equip: (item) => fill(_('Hold or wear %1$s'), item),
-    unequip: (slot) => fill(_('Put away: %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
+    equip: (item) => fill(_('Equip %1$s'), item),
+    unequip: (slot) => fill(_('Unequip %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
   }
 }
 
@@ -75,9 +75,9 @@ export function actionLabel(type: ActionData['type']): string {
     case 'open-bag':
       return _('Open the bag')
     case 'equip':
-      return _('Hold or wear')
+      return _('Equip')
     case 'unequip':
-      return _('Put away')
+      return _('Unequip')
     case 'ask':
       return _('Ask a question')
   }

@@ -907,6 +907,20 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
+msgid "Equip"
+msgstr ""
+
+#, javascript-format
+msgid "Equip %1$s"
+msgstr ""
+
+msgid "Equips it"
+msgstr ""
+
+#, javascript-format
+msgid "Equips it, on %s"
+msgstr ""
+
 msgid "Erase"
 msgstr ""
 
@@ -1166,21 +1180,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-msgid "Hold or wear"
-msgstr ""
-
-#, javascript-format
-msgid "Hold or wear %1$s"
-msgstr ""
-
 msgid "Holds"
-msgstr ""
-
-msgid "Holds or wears it"
-msgstr ""
-
-#, javascript-format
-msgid "Holds or wears it, on %s"
 msgstr ""
 
 msgid "How many"
@@ -1947,13 +1947,6 @@ msgstr ""
 msgid "Purple leaves"
 msgstr ""
 
-msgid "Put away"
-msgstr ""
-
-#, javascript-format
-msgid "Put away: %1$s"
-msgstr ""
-
 msgid "Quantity"
 msgstr ""
 
@@ -2597,6 +2590,13 @@ msgid "Undo"
 msgstr ""
 
 msgid "Undo (Ctrl+Z)"
+msgstr ""
+
+msgid "Unequip"
+msgstr ""
+
+#, javascript-format
+msgid "Unequip %1$s"
 msgstr ""
 
 msgid "Up"
