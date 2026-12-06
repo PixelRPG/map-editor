@@ -1,8 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { discoverComponentSpecs } from '../entity/registry.ts'
-import { type GameSystemSpec, isGameSystemSpec } from './game-system-spec.ts'
+import { GAME_SYSTEM_CAPABILITIES, type GameSystemSpec, isGameSystemSpec } from './game-system-spec.ts'
 import {
   BUILT_IN_GAME_SYSTEMS,
+  conflictingProviders,
   effectiveComponentRegistry,
   effectiveGameSystems,
   enabledDependentsOf,
@@ -120,6 +121,24 @@ export default async () => {
       }
       for (const id of Object.keys(BUILT_IN_GAME_SYSTEMS)) walk(id, [])
       expect(cycles).toStrictEqual([])
+    })
+
+    await it('a provides value is one of the pinned capabilities', async () => {
+      for (const system of Object.values(BUILT_IN_GAME_SYSTEMS)) {
+        if (system.provides === undefined) continue
+        expect(`${system.id}: ${GAME_SYSTEM_CAPABILITIES.includes(system.provides as 'combat')}`).toBe(
+          `${system.id}: true`,
+        )
+      }
+      expect(BUILT_IN_GAME_SYSTEMS['combat-action']?.provides).toBe('combat')
+    })
+
+    await it('effective systems never yield two providers of one capability', async () => {
+      const everything = {
+        gameSystems: Object.fromEntries(Object.keys(BUILT_IN_GAME_SYSTEMS).map((id) => [id, { enabled: true }])),
+      }
+      const seen = effectiveGameSystems(everything).flatMap((s) => (s.provides ? [s.provides] : []))
+      expect(seen).toStrictEqual([...new Set(seen)])
     })
 
     await it('a template only seeds components its system can render', async () => {
@@ -267,6 +286,22 @@ export default async () => {
       systems.core.editor.base = true
       expect(effectiveComponentRegistry({}, systems).item).toBeUndefined()
       expect(effectiveComponentRegistry({ gameSystems: { extra: { enabled: true } } }, systems).item).toBe(owned)
+    })
+  })
+
+  await describe('conflicting providers', async () => {
+    await it('a second enabled provider is reported and opens off', async () => {
+      const first = { ...fixture('fight-a'), provides: 'combat' }
+      const second = { ...fixture('fight-b'), provides: 'combat' }
+      const systems = { 'fight-a': first, 'fight-b': second }
+      const both = { gameSystems: { 'fight-a': { enabled: true }, 'fight-b': { enabled: true } } }
+      expect(effectiveGameSystems(both, systems).map((s) => s.id)).toStrictEqual(['fight-a'])
+      expect(conflictingProviders(both, systems)).toStrictEqual([
+        { capability: 'combat', kept: 'fight-a', dropped: 'fight-b' },
+      ])
+      const one = { gameSystems: { 'fight-b': { enabled: true } } }
+      expect(effectiveGameSystems(one, systems).map((s) => s.id)).toStrictEqual(['fight-b'])
+      expect(conflictingProviders(one, systems)).toStrictEqual([])
     })
   })
 

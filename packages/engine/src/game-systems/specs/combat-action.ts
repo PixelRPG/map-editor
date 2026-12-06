@@ -47,6 +47,7 @@ export const combatActionGameSystem: GameSystemSpec = {
   // turns on" row honest, and keeps the dependency true if either ever
   // stops being base.
   requires: ['stats', 'inventory'],
+  provides: 'combat',
   components: [weaponSpec, hostileSpec, hurtboxSpec, invulnerableSpec],
   templates: [
     {

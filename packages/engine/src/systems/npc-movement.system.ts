@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+// combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'

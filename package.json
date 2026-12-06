@@ -19,6 +19,7 @@
     "check:blp-actions": "node scripts/check-blp-actions.mjs",
     "check:signals": "node scripts/check-unemitted-signals.mjs",
     "check:orphan-components": "node scripts/check-orphan-components.mjs",
+    "check:combat-boundary": "node scripts/check-combat-boundary.mjs",
     "i18n:extract": "gjsify workspace @pixelrpg/translations build",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:chrome-stages": "node scripts/check-chrome-stages.mjs",

@@ -26,6 +26,13 @@ import type { EngineEventMap } from '../types/engine-events.ts'
  * and the dormant-vs-unknown distinction.
  */
 
+/**
+ * Capabilities a game system may `provide`. Pinned: a new one is a decision
+ * (it makes every provider of it mutually exclusive), so it is added here
+ * and in `registry.spec.ts`, never by a spec on its own.
+ */
+export const GAME_SYSTEM_CAPABILITIES = ['combat'] as const
+
 /** How a game system presents itself in the editor. */
 export interface GameSystemEditorMeta {
   /** Display label (a gettext msgid; the widget translates it). */
@@ -157,6 +164,14 @@ export interface GameSystemSpec {
    * no cycle.
    */
   requires?: readonly string[]
+  /**
+   * The capability this system supplies (one of `GAME_SYSTEM_CAPABILITIES`).
+   * Two enabled systems may not supply the same one: the later in registry
+   * order opens off and the load reports it. For `'combat'` it also names a
+   * boundary — nothing outside the provider imports its components, systems
+   * or helpers (`scripts/check-combat-boundary.mjs`).
+   */
+  provides?: string
   /**
    * Components this system OWNS. Exactly one owner per component type —
    * the ownership guard fails the build on a duplicate or an orphan, so

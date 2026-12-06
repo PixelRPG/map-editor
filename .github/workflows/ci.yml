@@ -339,6 +339,12 @@ jobs:
         # gaps need a marker in the file AND an entry in the script.
         run: node scripts/check-orphan-components.mjs
 
+      - name: Verify nothing outside combat-action imports combat
+        # `stats` and `inventory` are reused by later systems; a base file
+        # reaching into the realtime-combat set would drag its rules along.
+        # Known crossings need a marker in the file AND a script entry.
+        run: node scripts/check-combat-boundary.mjs
+
       - name: Verify the scene editor's disclosure ladder agrees with itself
         # The ladder is declared twice — as `Adw.Breakpoint` conditions in
         # `scene-editor.blp` and as `STAGE_MIN_CANVAS_PX` in

@@ -94,7 +94,7 @@ Conventions:
 
 ## Cleanup / debt
 
-- **Repo guards — ten scripts in `scripts/`, all CI-gated.** Each exists because the bug class it
+- **Repo guards — eleven scripts in `scripts/`, all CI-gated.** Each exists because the bug class it
   covers had already shipped; add the mechanism with the fix, not just the fix.
   - `check-spec-registration.mjs` — a spec not passed to `run()` in its package's `test.mts` never
     runs while CI stays green.
@@ -115,6 +115,8 @@ Conventions:
   - `check-orphan-components.mjs` — an engine component built by a spec must be read by something;
     `CollisionComponent` shipped a "Blocks movement" toggle that blocked nothing. It is read now (`SolidThingSystem`); three deliberate
     gaps are pinned in the script AND marked `orphan-component-ok:` in their own file.
+  - `check-combat-boundary.mjs` — nothing outside `combat-action` imports its components, systems or helpers;
+    two crossings are pinned in the script AND marked `combat-boundary-ok:` (the HUD heart row, the NPC walker's hostile skip).
   - `check-chrome-stages.mjs` — the scene editor's `Adw.Breakpoint` conditions and
     `STAGE_MIN_CANVAS_PX` must carry the same four numbers, in ascending order; nothing in
     TypeScript can see a Blueprint condition, so a threshold changed on one side only left the
