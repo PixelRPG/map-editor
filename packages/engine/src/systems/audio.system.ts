@@ -116,6 +116,9 @@ export class AudioSystem extends System {
       this.musicPending = true
       return
     }
+    // Handled here, so the run edge in onUpdate does not plan the same thing twice.
+    this.wasRuntime = true
+    this.musicPending = false
     const current = audio.currentMusic?.() ?? null
     const next = this.options.music?.() ?? null
     const step = planMusic(current, next)

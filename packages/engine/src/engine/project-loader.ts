@@ -5,10 +5,11 @@ import { effectiveComponentRegistry, effectiveGameSystems } from '../game-system
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
-import { AudioService, soundUrlResolver } from '../services/audio-service.ts'
+import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap, EngineStatus, type Facing, type ProjectLoadOptions } from '../types/index.ts'
+import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { formatError } from '../utils/format-error.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -79,6 +80,21 @@ export class ProjectLoader {
   private readonly logger = Logger.getInstance()
   private resource: GameProjectResource | null = null
   private audio: AudioService | null = null
+  /**
+   * What scenes hold as their `AudioPlayer`: it outlives any one service, so a
+   * run can end (service disposed, context closed) and the next one start a new
+   * service without rebuilding the scene. Silent and not ready while there is none.
+   */
+  private readonly audioForwarder: AudioPlayer = Object.defineProperties(
+    {
+      play: (entry: SoundEntry, options?: PlaySoundOptions) => this.audio?.play(entry, options),
+      currentMusic: () => this.audio?.currentMusic() ?? null,
+      startMusic: (entry: SoundEntry, volume: number | undefined, fadeMs: number) =>
+        this.audio?.startMusic(entry, volume, fadeMs),
+      stopMusic: (fadeMs: number) => this.audio?.stopMusic(fadeMs),
+    },
+    { isReady: { get: () => this.audio?.isReady ?? false, enumerable: true } },
+  ) as AudioPlayer
   private activeMapId: string | null = null
   private _activeMapBackgroundColor: string | null = null
 
@@ -275,7 +291,7 @@ export class ProjectLoader {
       gameSystemConfig: gameSystemConfigOf(projectData),
       componentRegistry: effectiveComponentRegistry(projectData),
       sounds: projectData?.sounds,
-      audio: this.audio ?? undefined,
+      audio: this.audioForwarder,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
     })
   }
@@ -318,7 +334,8 @@ export class ProjectLoader {
    * a decode (it is synchronous in GJS). A bank that fails to load leaves
    * the game silent, never broken.
    */
-  private async loadAudio(): Promise<void> {
+  async loadAudio(): Promise<void> {
+    if (this.audio) return
     const resource = this.resource
     const sounds = resource?.data.sounds
     if (!resource || !sounds || sounds.length === 0 || typeof AudioContext === 'undefined') return
@@ -340,8 +357,6 @@ export class ProjectLoader {
   private async openStartupMap(projectPath: string, options?: ProjectLoadOptions): Promise<void> {
     this.logger.info('GameProjectResource loaded successfully')
     this.resource?.debugInfo()
-    await this.loadAudio()
-
     this.host.events.emit(EngineEvent.PROJECT_LOADED, { projectPath, options })
 
     const initialMapId = this.resource?.data.startup.initialMapId

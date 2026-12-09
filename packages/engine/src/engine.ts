@@ -798,6 +798,9 @@ export class Engine {
   setRuntimeMode(active: boolean): void {
     const scene = this.activeMapScene()
     if (!scene) return
+    // Sound lives only as long as a run: a run builds it, ending the run closes it.
+    if (active) void this.loader.loadAudio()
+    else this.loader.disposeAudio()
     applyRuntimeMode(scene, active)
     // Swap placement chrome (cell frames + logic markers) out of / back
     // into the render so a playtest shows only the real sprites.
