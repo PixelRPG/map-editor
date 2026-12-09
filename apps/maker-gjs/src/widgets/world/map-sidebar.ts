@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { GameProjectResource } from '@pixelrpg/engine'
+import { type GameProjectResource, resolveText } from '@pixelrpg/engine'
 import {
   buildMapContextMenu,
   mapCaption,
@@ -17,6 +17,7 @@ import {
   SignalScope,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
+import { type MusicChoice, musicChoiceIndex, musicChoices } from './music-picker.model.ts'
 
 import Template from './map-sidebar.blp'
 import {
@@ -34,6 +35,8 @@ export interface MapSidebarSignals extends Adw.Bin.SignalSignatures {
   'map-selected': (id: string) => void
   'map-opened': (id: string) => void
   'map-renamed': (id: string, name: string) => void
+  /** The music row changed: a bank sound id, or `''` for no music. */
+  'map-music-changed': (id: string, soundId: string) => void
   /** A row's "⋯" opened: select that map without treating it as a pick. */
   'map-menu-requested': (id: string) => void
 }
@@ -78,6 +81,8 @@ export class MapSidebar extends Adw.Bin {
   declare _size_row: Adw.ActionRow
   declare _tile_size_row: Adw.ActionRow
   declare _things_row: Adw.ActionRow
+  declare _music_row: Adw.ComboRow
+  private _musicChoices: MusicChoice[] = []
   declare _doors_group: Adw.PreferencesGroup
   declare _open_row: Adw.ButtonRow
 
@@ -107,6 +112,7 @@ export class MapSidebar extends Adw.Bin {
           'size_row',
           'tile_size_row',
           'things_row',
+          'music_row',
           'doors_group',
           'open_row',
         ],
@@ -114,6 +120,7 @@ export class MapSidebar extends Adw.Bin {
           'map-selected': { param_types: [GObject.TYPE_STRING] },
           'map-opened': { param_types: [GObject.TYPE_STRING] },
           'map-renamed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          'map-music-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           'map-menu-requested': { param_types: [GObject.TYPE_STRING] },
         },
       },
@@ -233,12 +240,40 @@ export class MapSidebar extends Adw.Bin {
     const px = tileSizeText(details.tileSize)
     this._tile_size_row.set_subtitle(details.tileSize ? _('%s px').replace('%s', px) : px)
     this._things_row.set_subtitle(String(things))
+    this._refreshMusicRow(details.id)
     for (const door of details.doors) {
       const row = this._buildDoorRow(door)
       this._doors_group.add(row)
       this._doorRows.push(row)
     }
     this._doors_group.set_visible(details.doors.length > 0)
+  }
+
+  /** Re-read the music row after a change that did not come from it (Undo, a peer). */
+  refreshMusic(mapId: string): void {
+    if (this._selectedId === mapId) this._refreshMusicRow(mapId)
+  }
+
+  private _refreshMusicRow(mapId: string): void {
+    const data = this._project?.maps.get(mapId)?.mapData
+    const current = data?.music?.soundId ?? null
+    const locale = GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'
+    const sources = (this._project?.data?.sounds ?? []).map((s) => ({
+      id: s.id,
+      label: resolveText(s.name, locale, s.id),
+      isMusic: s.kind === 'music',
+    }))
+    const next = musicChoices(sources, current, { none: _('No music'), missing: _('Missing sound') })
+    const key = (list: MusicChoice[]) => list.map((c) => `${c.value}\u0000${c.label}`).join('\u0001')
+    const same = key(next) === key(this._musicChoices)
+    this._musicChoices = next
+    this._suppress = true
+    // Swapping the model inside the row's own `notify::selected` emission crashes GTK,
+    // and a pick reaches here through the store event, so only rebuild when the list changed.
+    if (!same) this._music_row.set_model(Gtk.StringList.new(next.map((c) => c.label)))
+    const index = musicChoiceIndex(next, current)
+    if (!same || this._music_row.get_selected() !== index) this._music_row.set_selected(index)
+    this._suppress = false
   }
 
   private _buildDoorRow(door: MapDoorModel): Adw.ActionRow {
@@ -274,6 +309,11 @@ export class MapSidebar extends Adw.Bin {
       const id = this._selectedId
       const name = this._name_row.get_text().trim()
       if (id && name) this.emit('map-renamed', id, name)
+    })
+    this.signals.connect(this._music_row, 'notify::selected', () => {
+      if (this._suppress || !this._selectedId) return
+      const choice = this._musicChoices[this._music_row.get_selected()]
+      if (choice) this.emit('map-music-changed', this._selectedId, choice.value)
     })
     this.signals.connect(this._open_row, 'activated', () => {
       if (this._selectedId) this.emit('map-opened', this._selectedId)

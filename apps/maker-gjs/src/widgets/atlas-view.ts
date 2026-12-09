@@ -55,6 +55,7 @@ export interface AtlasViewSignals extends ResponsiveEditorViewSignals {
   'scene-deselected': () => void
   'scene-moved': (sceneId: string, x: number, y: number) => void
   'map-renamed': (mapId: string, name: string) => void
+  'map-music-changed': (mapId: string, soundId: string) => void
   'door-retargeted': (mapId: string, placementId: string, targetMapId: string, tileX: number, tileY: number) => void
 }
 
@@ -120,6 +121,7 @@ export class AtlasView extends ResponsiveEditorView {
             param_types: [GObject.TYPE_STRING, GObject.TYPE_INT, GObject.TYPE_INT],
           },
           'map-renamed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          'map-music-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           // Forwarded straight from the canvas: the window owns the
           // write, because it needs the door's map open to issue it.
           'door-retargeted': {
@@ -344,6 +346,11 @@ export class AtlasView extends ResponsiveEditorView {
    * taking an id, so it is equally correct after a selection, after a
    * project reload and right after a bar is attached.
    */
+  /** The music of `mapId` changed outside the sidebar row. */
+  refreshMusic(mapId: string): void {
+    this._map_sidebar.refreshMusic(mapId)
+  }
+
   private _refreshSelection(): void {
     const id = this._atlas.selectedId
     const scene = id ? (this._scenes.find((s) => s.id === id) ?? null) : null
@@ -416,6 +423,9 @@ export class AtlasView extends ResponsiveEditorView {
     })
     this.signals.connect(this._map_sidebar, 'map-opened', (_s: MapSidebar, id: string) => {
       this.emit('scene-opened', id)
+    })
+    this.signals.connect(this._map_sidebar, 'map-music-changed', (_s: MapSidebar, id: string, soundId: string) => {
+      this.emit('map-music-changed', id, soundId)
     })
     this.signals.connect(this._map_sidebar, 'map-renamed', (_s: MapSidebar, id: string, name: string) => {
       this.emit('map-renamed', id, name)

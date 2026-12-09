@@ -1453,6 +1453,9 @@ msgstr "Gegenstand fehlt"
 msgid "Missing map “%s”"
 msgstr "Fehlende Karte „%s“"
 
+msgid "Missing sound"
+msgstr "Klang fehlt"
+
 msgid "Missing — file not found"
 msgstr "Fehlt — Datei nicht gefunden"
 
@@ -1488,6 +1491,9 @@ msgstr "Bewegungsgeschwindigkeit"
 
 msgid "Music"
 msgstr "Musik"
+
+msgid "Music changed"
+msgstr "Musik geändert"
 
 msgid "NPC"
 msgstr "NPC"
@@ -1588,6 +1594,9 @@ msgstr "Noch keine Heldenfigur"
 
 msgid "No map yet"
 msgstr "Noch keine Karte"
+
+msgid "No music"
+msgstr "Keine Musik"
 
 msgid "No objects in the library yet"
 msgstr "Noch keine Objekte in der Bibliothek"
@@ -1906,6 +1915,9 @@ msgstr "Spielfigur"
 
 msgid "Player character"
 msgstr "Spielfigur"
+
+msgid "Plays while this map is on screen"
+msgstr "Spielt, solange du diese Karte siehst"
 
 msgid "Polygon"
 msgstr "Polygon"

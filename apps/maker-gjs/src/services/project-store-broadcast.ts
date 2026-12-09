@@ -10,6 +10,7 @@ import {
   createGameSystemsSetOp,
   createLanguagesSetOp,
   createMapRemoveOp,
+  createMapMusicSetOp,
   createMapSpriteSetsSetOp,
   createMapRenameOp,
   createPlayerSetOp,
@@ -24,6 +25,7 @@ import {
   type MapCreatePayload,
   type ProjectLanguages,
   type MapData,
+  type MapMusic,
   type MapReference,
   type SpriteSetReference,
   type ProjectOp,
@@ -158,6 +160,11 @@ export function broadcastMapRename(session: ProjectSyncSession | null, mapId: st
 /** Broadcast a map deletion; peers drop the reference and the map file. */
 export function broadcastMapRemove(session: ProjectSyncSession | null, mapId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createMapRemoveOp({ peerId, seq, mapId }))
+}
+
+/** Broadcast a map's music (`null` = none); peers replace it wholesale. */
+export function broadcastMapMusic(session: ProjectSyncSession | null, mapId: string, music: MapMusic | null): void {
+  session?.sendProjectOp(({ peerId, seq }) => createMapMusicSetOp({ peerId, seq, mapId, music }))
 }
 
 /** Broadcast one map's whole sprite-set list; peers replace it wholesale. */

@@ -1454,6 +1454,9 @@ msgstr ""
 msgid "Missing map “%s”"
 msgstr ""
 
+msgid "Missing sound"
+msgstr ""
+
 msgid "Missing — file not found"
 msgstr ""
 
@@ -1488,6 +1491,9 @@ msgid "Movement speed"
 msgstr ""
 
 msgid "Music"
+msgstr ""
+
+msgid "Music changed"
 msgstr ""
 
 msgid "NPC"
@@ -1588,6 +1594,9 @@ msgid "No hero yet"
 msgstr ""
 
 msgid "No map yet"
+msgstr ""
+
+msgid "No music"
 msgstr ""
 
 msgid "No objects in the library yet"
@@ -1906,6 +1915,9 @@ msgid "Player"
 msgstr ""
 
 msgid "Player character"
+msgstr ""
+
+msgid "Plays while this map is on screen"
 msgstr ""
 
 msgid "Polygon"

@@ -12,6 +12,7 @@ import {
   effectiveLanguages,
   type EditorTool,
   isLayerPlane,
+  type MapMusic,
   type RuntimeSnapshot,
   type SpriteSetData,
 } from '@pixelrpg/engine'
@@ -245,6 +246,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
 
   private signals = new SignalScope()
   private _liveToasts = new Set<Adw.Toast>()
+  /** What "Undo" on the music toast puts back; map music is project data, off the scene's undo stack. */
+  private _musicUndo: { mapId: string; previous: MapMusic | null } | null = null
   /**
    * The `win` action group, kept for the Control D-Bus interface to
    * enumerate + drive. `Adw.ApplicationWindow` (unlike
@@ -704,6 +707,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._scene_editor_view.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
+    this._projectStore.on('map-music-changed', ({ mapId }) => this._atlas_view.refreshMusic(mapId))
     this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
     this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
@@ -809,6 +813,21 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this.signals.connect(this._atlas_view, 'scene-deselected', () => {
       this._scenes.selectedAtlasSceneId = null
       this._refreshMapActions()
+    })
+    this.signals.connect(this._atlas_view, 'map-music-changed', (_v: AtlasView, id: string, soundId: string) => {
+      const previous = this._projectStore.mapMusic(id)
+      const volume = previous?.volume
+      if (
+        this._projectStore.setMapMusic(id, soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null)
+      ) {
+        this._musicUndo = { mapId: id, previous }
+        const toast = new Adw.Toast({
+          title: _('Music changed'),
+          buttonLabel: _('Undo'),
+          actionName: 'win.undo-map-music',
+        })
+        this._addToast(toast)
+      }
     })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
       this._projectStore.renameMap(id, name)
@@ -1122,6 +1141,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         this._refreshMapActions()
       },
       dismissToasts: () => this._dismissToasts(),
+      undoMapMusic: () => this._undoMapMusic(),
       dismissCoachMark: () => this._scene_editor_view.dismissCoachMark(),
       leaveMap: () => this._leaveMap(),
       focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
@@ -1931,6 +1951,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       this._toast_overlay.add_toast(toast)
       return GLib.SOURCE_REMOVE
     })
+  }
+
+  /** `win.undo-map-music`: one step back for the last music pick. */
+  private _undoMapMusic(): void {
+    const step = this._musicUndo
+    this._musicUndo = null
+    if (!step) return
+    this._projectStore.setMapMusic(step.mapId, step.previous)
   }
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
