@@ -475,6 +475,9 @@ msgstr "Zurück"
 msgid "Back to World"
 msgstr "Zurück zur Welt"
 
+msgid "Bag"
+msgstr "Beutel"
+
 msgid "Basics"
 msgstr "Grundlagen"
 
@@ -1099,6 +1102,9 @@ msgstr "Führt nach"
 msgid "Goes to…"
 msgstr "Führt nach …"
 
+msgid "Gold"
+msgstr "Gold"
+
 msgid "Good first game"
 msgstr "Gut für dein erstes Spiel"
 
@@ -1713,6 +1719,9 @@ msgstr "Nichts ausgewählt"
 
 msgid "Nothing uses it yet"
 msgstr "Noch nichts verwendet es"
+
+msgid "Nothing yet"
+msgstr "Noch nichts"
 
 msgid "Now tap the tile this piece should use."
 msgstr "Tippe jetzt auf die Kachel, die dieses Teil verwenden soll."
@@ -2748,6 +2757,9 @@ msgstr "Wand — die ganze Kachel blockiert"
 
 msgid "Water"
 msgstr "Wasser"
+
+msgid "Wearing"
+msgstr "Das trägst du"
 
 msgid "Web address"
 msgstr "Webadresse"

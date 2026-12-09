@@ -44,6 +44,7 @@ import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
+import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
 import { actorTile } from './services/actor-tile.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
@@ -60,6 +61,7 @@ import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
+import type { SlotId } from './types/data/slots.ts'
 import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
 import {
   type ArrivalPickRequest,
@@ -89,6 +91,12 @@ const FRAME_MARGIN = 0.1
  * what the text box says, what the input source publishes.
  */
 export interface RuntimeSnapshot extends SaveSnapshot {
+  /** Each player's bag (item id → quantity), copied out of `players` for the panel. */
+  bags: Record<string, Record<string, number>>
+  /** Each player's purse. */
+  gold: Record<string, number>
+  /** What each player holds, wears or carries, by slot. */
+  equipped: Record<string, Partial<Record<SlotId, string>>>
   /** The LOCAL player's tile, read off the live actor. */
   playerTile: { x: number; y: number } | null
   /** The state `StateSystem` resolved per placement id that declares states; `null` = base composition. */
@@ -976,6 +984,7 @@ export class Engine {
     const scene = this.activeMapScene()
     if (!scene) return null
     const save = SessionState.get(scene, GameSaveStateComponent)
+    const snap = saveSnapshot(save?.record, this._localPlayerId)
     const player = scene.world.entities.find((e): e is Actor => e.has(PlayerComponent))
     const map = scene.mapResource?.mapData
     const tw = map?.tileWidth ?? 16
@@ -990,7 +999,10 @@ export class Engine {
       if (states && id) placementStates[id] = states.activeStateId
     }
     return {
-      ...saveSnapshot(save?.record, this._localPlayerId),
+      ...snap,
+      bags: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.bag }])),
+      gold: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, p.gold])),
+      equipped: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.equipped }])),
       placementStates,
       playerTile: player ? footTile(player, tw, th) : null,
       facing: player?.get(PlayerActorComponent)?.facing ?? null,
@@ -1030,6 +1042,33 @@ export class Engine {
     const scene = this.activeMapScene()
     if (!scene) return false
     return writeFlag(this.events, scene, scene.flags, flag, value, thing)
+  }
+
+  /** The local player has no record until something writes one; the panel's first edit is that write. */
+  private seatLocalPlayer(scene: MapScene, playerId: string): void {
+    if (playerId !== this._localPlayerId || !isRuntimeModeActive(scene)) return
+    SessionState.get(scene, GameSaveStateComponent)?.playerRecord(playerId)
+  }
+
+  /** Make a player hold exactly `qty` of an item — the Game memory panel's bag write. See {@link writeBagItem}. */
+  setBagItem(playerId: string, itemId: string, qty: number): boolean {
+    const scene = this.activeMapScene()
+    if (scene) this.seatLocalPlayer(scene, playerId)
+    return scene ? writeBagItem(this.events, scene, scene.items, playerId, itemId, qty) : false
+  }
+
+  /** Make a player hold exactly `amount` gold. See {@link writeGold}. */
+  setGold(playerId: string, amount: number): boolean {
+    const scene = this.activeMapScene()
+    if (scene) this.seatLocalPlayer(scene, playerId)
+    return scene ? writeGold(this.events, scene, playerId, amount) : false
+  }
+
+  /** Put an item into a slot, or empty the slot for `null`. See {@link writeEquipped}. */
+  setEquipped(playerId: string, slot: SlotId, itemId: string | null): boolean {
+    const scene = this.activeMapScene()
+    if (scene) this.seatLocalPlayer(scene, playerId)
+    return scene ? writeEquipped(this.events, scene, scene.items, playerId, slot, itemId) : false
   }
 
   /** Current runtime-mode state on the active scene (`false` if no scene). */

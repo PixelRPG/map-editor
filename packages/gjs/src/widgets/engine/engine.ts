@@ -509,6 +509,21 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.setFlag(flag, value, thing) ?? false
   }
 
+  /** Forward to `Engine.setBagItem` — the Game memory panel's bag write. */
+  public setBagItem(playerId: string, itemId: string, qty: number): boolean {
+    return this._excalibur?.setBagItem(playerId, itemId, qty) ?? false
+  }
+
+  /** Forward to `Engine.setGold`. */
+  public setGold(playerId: string, amount: number): boolean {
+    return this._excalibur?.setGold(playerId, amount) ?? false
+  }
+
+  /** Forward to `Engine.setEquipped`. */
+  public setEquipped(playerId: string, slot: 'hand' | 'body' | 'charm', itemId: string | null): boolean {
+    return this._excalibur?.setEquipped(playerId, slot, itemId) ?? false
+  }
+
   private _frameProbeStop: (() => void) | null = null
   private _frameProbePath: string | null = null
 

@@ -476,6 +476,9 @@ msgstr ""
 msgid "Back to World"
 msgstr ""
 
+msgid "Bag"
+msgstr ""
+
 msgid "Basics"
 msgstr ""
 
@@ -1100,6 +1103,9 @@ msgstr ""
 msgid "Goes to…"
 msgstr ""
 
+msgid "Gold"
+msgstr ""
+
 msgid "Good first game"
 msgstr ""
 
@@ -1713,6 +1719,9 @@ msgid "Nothing selected"
 msgstr ""
 
 msgid "Nothing uses it yet"
+msgstr ""
+
+msgid "Nothing yet"
 msgstr ""
 
 msgid "Now tap the tile this piece should use."
@@ -2748,6 +2757,9 @@ msgid "Wall — the whole tile blocks"
 msgstr ""
 
 msgid "Water"
+msgstr ""
+
+msgid "Wearing"
 msgstr ""
 
 msgid "Web address"

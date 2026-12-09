@@ -13,6 +13,8 @@ type LayerListChangedPayload = EngineEventMap[EngineEvent.LAYER_LIST_CHANGED]
 type ItemPickedUpPayload = EngineEventMap[EngineEvent.ITEM_PICKED_UP]
 type EquipmentChangedPayload = EngineEventMap[EngineEvent.EQUIPMENT_CHANGED]
 type FlagSetPayload = EngineEventMap[EngineEvent.FLAG_SET]
+type InventoryChangedPayload = EngineEventMap[EngineEvent.INVENTORY_CHANGED]
+type GoldChangedPayload = EngineEventMap[EngineEvent.GOLD_CHANGED]
 type MapLoadedPayload = EngineEventMap[EngineEvent.MAP_LOADED]
 
 /**
@@ -117,6 +119,9 @@ export interface EngineControllerEvents {
   /** What a player holds or wears changed; `auto` = a pickup equipped itself. */
   'equipment-changed': EquipmentChangedPayload
   'flag-set': FlagSetPayload
+  /** A bag quantity or a purse moved. */
+  'inventory-changed': InventoryChangedPayload
+  'gold-changed': GoldChangedPayload
   /** The in-game text box closed (the last page was dismissed). */
   'dialogue-closed': undefined
   /**
@@ -562,6 +567,8 @@ export class EngineController {
         engine.events.on(EngineEvent.ITEM_PICKED_UP, (payload) => this._events.emit('item-picked-up', payload)),
         engine.events.on(EngineEvent.EQUIPMENT_CHANGED, (payload) => this._events.emit('equipment-changed', payload)),
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),
+        engine.events.on(EngineEvent.INVENTORY_CHANGED, (payload) => this._events.emit('inventory-changed', payload)),
+        engine.events.on(EngineEvent.GOLD_CHANGED, (payload) => this._events.emit('gold-changed', payload)),
         engine.events.on(EngineEvent.DIALOGUE_CLOSED, () => this._events.emit('dialogue-closed', undefined)),
       )
       return true

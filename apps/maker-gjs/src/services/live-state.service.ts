@@ -1,4 +1,4 @@
-import type { FlagValue } from '@pixelrpg/engine'
+import type { FlagValue, PlayerRecord, SlotId } from '@pixelrpg/engine'
 
 /**
  * What a test run currently remembers, as far as the window's panels care.
@@ -11,6 +11,12 @@ export interface LiveState {
   readonly flags: Readonly<Record<string, FlagValue>>
   readonly thingFlags: Readonly<Record<string, Readonly<Record<string, FlagValue>>>>
   readonly placementStates?: Readonly<Record<string, string | null>>
+  /** What each player carries, holds and wears (the Bag and Wearing sections read them). */
+  readonly players?: Readonly<Record<string, PlayerRecord>>
+  readonly bags?: Readonly<Record<string, Readonly<Record<string, number>>>>
+  readonly gold?: Readonly<Record<string, number>>
+  readonly equipped?: Readonly<Record<string, Readonly<Partial<Record<SlotId, string>>>>>
+  readonly localPlayerId?: string
 }
 
 /**

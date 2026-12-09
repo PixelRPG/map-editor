@@ -79,6 +79,8 @@ export interface EngineEventBridgeContext {
   dialogueClosed(): void
   /** A flag changed during a run — the shared live state re-reads. */
   flagSet(): void
+  /** A bag, purse or slot changed during a run — the shared live state re-reads. */
+  heldChanged(): void
 }
 
 /**
@@ -103,7 +105,12 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('layer-list-changed', () => ctx.refreshLayers())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
-  engine.on('equipment-changed', ({ itemId, auto }) => ctx.equipmentChanged(itemId, auto === true))
+  engine.on('equipment-changed', ({ itemId, auto }) => {
+    ctx.equipmentChanged(itemId, auto === true)
+    ctx.heldChanged()
+  })
+  engine.on('inventory-changed', () => ctx.heldChanged())
+  engine.on('gold-changed', () => ctx.heldChanged())
   engine.on('flag-set', () => ctx.flagSet())
   engine.on('dialogue-closed', () => ctx.dialogueClosed())
   engine.on('pointer-input', () => ctx.pointerInput())
