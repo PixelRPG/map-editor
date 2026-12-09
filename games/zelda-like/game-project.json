@@ -10,7 +10,10 @@
   "sounds": [
     {
       "id": "step",
-      "name": { "en": "Footstep", "de": "Schritt" },
+      "name": {
+        "en": "Footstep",
+        "de": "Schritt"
+      },
       "path": "builtin:step",
       "kind": "sfx",
       "license": "CC0",
@@ -291,5 +294,57 @@
     "others": [
       "de"
     ]
-  }
+  },
+  "items": [
+    {
+      "id": "stick",
+      "name": {
+        "en": "Wooden stick",
+        "de": "Holzstock"
+      },
+      "kind": "gear",
+      "icon": {
+        "spriteSetId": "kokiri-forest",
+        "spriteId": 371
+      },
+      "slot": "hand",
+      "swing": "quick",
+      "modifiers": {
+        "attack": 1
+      }
+    },
+    {
+      "id": "spear",
+      "name": {
+        "en": "Spear",
+        "de": "Speer"
+      },
+      "kind": "gear",
+      "icon": {
+        "spriteSetId": "kokiri-forest",
+        "spriteId": 372
+      },
+      "slot": "hand",
+      "swing": "long",
+      "modifiers": {
+        "attack": 1
+      }
+    },
+    {
+      "id": "cloak",
+      "name": {
+        "en": "Green cloak",
+        "de": "Grüner Umhang"
+      },
+      "kind": "gear",
+      "icon": {
+        "spriteSetId": "kokiri-forest",
+        "spriteId": 339
+      },
+      "slot": "body",
+      "modifiers": {
+        "defense": 1
+      }
+    }
+  ]
 }

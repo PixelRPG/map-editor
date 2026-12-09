@@ -125100,6 +125100,93 @@
           "template": "spawn-point"
         }
       }
+    },
+    {
+      "id": "p-pickup-stick",
+      "layerId": "layer_functional",
+      "tileX": 70,
+      "tileY": 62,
+      "inline": {
+        "id": "pickup-stick",
+        "name": "Wooden stick",
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "kokiri-forest",
+            "spriteId": 371
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto",
+            "once": true
+          },
+          {
+            "type": "item",
+            "itemId": "stick"
+          }
+        ],
+        "editorData": {
+          "template": "item"
+        }
+      }
+    },
+    {
+      "id": "p-pickup-spear",
+      "layerId": "layer_functional",
+      "tileX": 72,
+      "tileY": 62,
+      "inline": {
+        "id": "pickup-spear",
+        "name": "Spear",
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "kokiri-forest",
+            "spriteId": 372
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto",
+            "once": true
+          },
+          {
+            "type": "item",
+            "itemId": "spear"
+          }
+        ],
+        "editorData": {
+          "template": "item"
+        }
+      }
+    },
+    {
+      "id": "p-pickup-cloak",
+      "layerId": "layer_functional",
+      "tileX": 74,
+      "tileY": 62,
+      "inline": {
+        "id": "pickup-cloak",
+        "name": "Green cloak",
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "kokiri-forest",
+            "spriteId": 339
+          },
+          {
+            "type": "trigger",
+            "on": "walk-onto",
+            "once": true
+          },
+          {
+            "type": "item",
+            "itemId": "cloak"
+          }
+        ],
+        "editorData": {
+          "template": "item"
+        }
+      }
     }
   ],
   "editorData": {
