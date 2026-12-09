@@ -149,10 +149,10 @@ export class GameMemoryPage extends Adw.Bin {
   private _applyPlayer(p: MemoryPlayer, several: boolean): void {
     let g = this._players.get(p.playerId)
     if (!g) {
-      const description = several ? p.playerId : undefined
+      const extra = several ? { description: p.playerId } : {}
       g = {
-        wearing: new Adw.PreferencesGroup({ title: _('Wearing'), description }),
-        bag: new Adw.PreferencesGroup({ title: _('Bag'), description }),
+        wearing: new Adw.PreferencesGroup({ title: _('Wearing'), ...extra }),
+        bag: new Adw.PreferencesGroup({ title: _('Bag'), ...extra }),
         wearingShape: '',
         bagShape: '',
         bagRows: [],

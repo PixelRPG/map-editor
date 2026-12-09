@@ -29,6 +29,7 @@ const PLACEMENTS = [
 ]
 
 export default async () => {
+  await memoryPlayersSuite()
   await describe('game-memory.model', async () => {
     await it('lists game-scoped flags with their written value, else their initial', async () => {
       const { game } = memorySections(DEFS, PLACEMENTS, USAGES, { flags: { coins: 5 }, thingFlags: {} })
@@ -101,7 +102,7 @@ const held = (p: PlayerRecord) => ({
   localPlayerId: 'ana',
 })
 
-export const memoryPlayersSuite = async () => {
+const memoryPlayersSuite = async () => {
   await describe('memoryPlayers', async () => {
     await it('lists every declared item with 0 for an empty bag, and a gold row', async () => {
       const [me] = memoryPlayers(ITEMS, held(player({}, {}, 7)), 'en', 'en')

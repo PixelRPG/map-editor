@@ -1044,21 +1044,30 @@ export class Engine {
     return writeFlag(this.events, scene, scene.flags, flag, value, thing)
   }
 
+  /** The local player has no record until something writes one; the panel's first edit is that write. */
+  private seatLocalPlayer(scene: MapScene, playerId: string): void {
+    if (playerId !== this._localPlayerId || !isRuntimeModeActive(scene)) return
+    SessionState.get(scene, GameSaveStateComponent)?.playerRecord(playerId)
+  }
+
   /** Make a player hold exactly `qty` of an item — the Game memory panel's bag write. See {@link writeBagItem}. */
   setBagItem(playerId: string, itemId: string, qty: number): boolean {
     const scene = this.activeMapScene()
+    if (scene) this.seatLocalPlayer(scene, playerId)
     return scene ? writeBagItem(this.events, scene, scene.items, playerId, itemId, qty) : false
   }
 
   /** Make a player hold exactly `amount` gold. See {@link writeGold}. */
   setGold(playerId: string, amount: number): boolean {
     const scene = this.activeMapScene()
+    if (scene) this.seatLocalPlayer(scene, playerId)
     return scene ? writeGold(this.events, scene, playerId, amount) : false
   }
 
   /** Put an item into a slot, or empty the slot for `null`. See {@link writeEquipped}. */
   setEquipped(playerId: string, slot: SlotId, itemId: string | null): boolean {
     const scene = this.activeMapScene()
+    if (scene) this.seatLocalPlayer(scene, playerId)
     return scene ? writeEquipped(this.events, scene, scene.items, playerId, slot, itemId) : false
   }
 
