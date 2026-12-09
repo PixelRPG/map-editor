@@ -1,7 +1,6 @@
 import type Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import { AUDIO_SETTING_DEFAULTS, type AudioSettings, clampUnit } from '@pixelrpg/engine'
-import { APPLICATION_ID } from '../constants.ts'
 
 const KEYS = {
   volumeMaster: 'volume-master',
@@ -86,9 +85,7 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
     if (settings) {
       settings.connect('changed', (_s: Gio.Settings, key: string) => this.changed(key))
     } else {
-      console.warn(
-        `[AudioSettingsService] GSettings schema "${APPLICATION_ID}" not found — sound settings will not persist`,
-      )
+      console.warn('[AudioSettingsService] GSettings schema not found — sound settings will not persist')
     }
     this.notifyAll()
   }
