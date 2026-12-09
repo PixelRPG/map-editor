@@ -138,11 +138,15 @@ export function presentItemDialog(
   const swingRow = new Adw.ComboRow({
     title: _('How does it swing?'),
     model: Gtk.StringList.new(ITEM_SWINGS.map((id) => swings[id].title)),
-    selected: ITEM_SWINGS.indexOf(draft.swing),
   })
-  const showSwingNote = (): void => swingRow.set_subtitle(swings[draft.swing].note)
+  swingRow.set_selected(ITEM_SWINGS.indexOf(draft.swing))
+  const swingGroup = new Adw.PreferencesGroup()
+  const showSwingNote = (): void => {
+    swingRow.set_subtitle(swings[draft.swing].title)
+    swingGroup.set_description(swings[draft.swing].note)
+  }
   showSwingNote()
-  effectsGroup.add(swingRow)
+  swingGroup.add(swingRow)
 
   const pictureGroup = new Adw.PreferencesGroup({ title: _('Picture') })
   const sheetRow = new Adw.ComboRow({
@@ -189,7 +193,17 @@ export function presentItemDialog(
     marginStart: 12,
     marginEnd: 12,
   })
-  for (const group of [nameGroup, kindGroup, slotGroup, effectsGroup, pictureGroup, priceGroup, useGroup, useEditor])
+  for (const group of [
+    nameGroup,
+    kindGroup,
+    slotGroup,
+    effectsGroup,
+    swingGroup,
+    pictureGroup,
+    priceGroup,
+    useGroup,
+    useEditor,
+  ])
     box.append(group)
 
   const dialog = new Adw.Dialog({ title: options.title, contentWidth: DIALOG_WIDTH })
@@ -231,7 +245,7 @@ export function presentItemDialog(
     const rows = itemDialogRows(draft)
     slotGroup.set_visible(rows.slot)
     effectsGroup.set_visible(rows.effects)
-    swingRow.set_visible(rows.swing)
+    swingGroup.set_visible(rows.swing)
     pictureNumberRow.set_visible(sheet !== undefined)
     save.set_sensitive(itemDraftComplete(draft))
   }
