@@ -29,6 +29,8 @@ export const audioGameSystem: GameSystemSpec = {
       mapId: ctx.mapResource.mapData.id,
       music: () => ctx.mapResource.mapData.music,
       reducedMotion: ctx.reducedMotion,
+      languages: ctx.languages,
+      locale: ctx.locale,
     }),
   ],
 }

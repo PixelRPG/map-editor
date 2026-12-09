@@ -39,6 +39,7 @@ import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assistant-presence.ts'
+import type { AudioSettings } from './services/audio-settings.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { optionsOpen } from './services/ask-state.ts'
@@ -228,6 +229,7 @@ export class Engine {
       localPlayerId: () => this._localPlayerId,
       soundAssetRoot: () => this._soundAssetRoot,
       reducedMotion: () => this._reducedMotion,
+      audioSettings: () => this._audioSettings,
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
@@ -852,6 +854,17 @@ export class Engine {
    */
   setSoundAssetRoot(root: string | undefined): void {
     this._soundAssetRoot = root
+  }
+
+  private _audioSettings: AudioSettings | undefined
+
+  /**
+   * The person's volume, mute and caption wishes, from the host's device config
+   * (GSettings in the maker, `localStorage` in a page). Read by the next run's
+   * sound; a change to the object applies live to a run in progress.
+   */
+  setAudioSettings(settings: AudioSettings | undefined): void {
+    this._audioSettings = settings
   }
 
   private _reducedMotion = false

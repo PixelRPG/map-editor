@@ -4,6 +4,8 @@ import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { toFetchUrl } from '../utils/file.ts'
 import { isBuiltinSoundPath } from '../types/data/SoundEntry.ts'
 import { resolveBuiltinSoundFile } from './builtin-sounds.ts'
+import { AUDIO_SETTING_DEFAULTS, type AudioSettingsValues, type MixLevels, mixLevels } from './audio-mix.ts'
+import type { AudioSettings } from './audio-settings.ts'
 
 /**
  * The mixer channels. Music streams through two decks, `music` and `music-b`,
@@ -32,6 +34,8 @@ export interface AudioPlayer {
   startMusic?(entry: SoundEntry, volume: number | undefined, fadeMs: number): void
   /** Stop the music, fading over `fadeMs` (0 = a cut), and release its pipeline. */
   stopMusic?(fadeMs: number): void
+  /** True when the person wants every played sound captioned. Absent = no. */
+  cueVisible?(): boolean
 }
 
 /** One of the two music decks: a channel, and the element streaming into it. */
@@ -39,6 +43,8 @@ interface Deck {
   readonly channel: 'music' | 'music-b'
   audio: HTMLAudioElement | null
   source: MediaElementAudioSourceNode | null
+  /** The music level, kept apart from the channel gain the crossfade ramps. */
+  trim: GainNode | null
   release: ReturnType<typeof setTimeout> | null
 }
 
@@ -80,15 +86,22 @@ export class AudioService implements AudioPlayer {
   private readonly loaded = new Set<string>()
   private readonly music = new Map<string, { entry: SoundEntry; url: string }>()
   private readonly decks: Deck[] = [
-    { channel: 'music', audio: null, source: null, release: null },
-    { channel: 'music-b', audio: null, source: null, release: null },
+    { channel: 'music', audio: null, source: null, trim: null, release: null },
+    { channel: 'music-b', audio: null, source: null, trim: null, release: null },
   ]
   private active = -1
   private playing: MapMusic | null = null
   private pending: Promise<void> | null = null
   private ready = false
 
-  constructor(entries: readonly SoundEntry[], urlFor: SoundUrlResolver) {
+  private levels: MixLevels = mixLevels(AUDIO_SETTING_DEFAULTS)
+  private stopListening: (() => void) | null = null
+
+  constructor(
+    entries: readonly SoundEntry[],
+    urlFor: SoundUrlResolver,
+    private readonly settings?: AudioSettings,
+  ) {
     const sounds: Array<{ sound: Sound<string>; name: string; channel: AudioChannel; volume?: number }> = []
     for (const entry of entries) {
       const url = urlFor(entry)
@@ -117,6 +130,40 @@ export class AudioService implements AudioPlayer {
       ],
       sounds,
     })
+    this.applySettings()
+    this.stopListening = settings?.onChanged(() => this.applySettings()) ?? null
+  }
+
+  /** The gains the graph is set to now. */
+  get mix(): MixLevels {
+    return this.levels
+  }
+
+  cueVisible(): boolean {
+    return this.settings?.cueVisible ?? AUDIO_SETTING_DEFAULTS.cueVisible
+  }
+
+  /**
+   * Put the person's volumes on the graph: master (0 while muted) on the
+   * manager's output, effects on the `sfx` channel, music on each deck's trim.
+   * Gain sets only — nothing restarts and nothing runs per frame.
+   */
+  private applySettings(): void {
+    const values: AudioSettingsValues = this.settings ?? AUDIO_SETTING_DEFAULTS
+    const levels = mixLevels(values)
+    this.levels = levels
+    this.manager.volume = levels.master
+    this.manager.channel.setVolume('sfx', levels.effects)
+    for (const deck of this.decks) if (deck.trim) this.setTrim(deck.trim, levels.music)
+    this.logger.info(
+      `[AudioService] mix: master=${levels.master} music=${levels.music} effects=${levels.effects} muted=${values.muted}`,
+    )
+  }
+
+  private setTrim(trim: GainNode, value: number): void {
+    const context = this.manager.getChannel('music').audioContext
+    if (trim.gain.setTargetAtTime) trim.gain.setTargetAtTime(value, context.currentTime, 0.02)
+    else trim.gain.value = value
   }
 
   /** True once {@link load} finished and at least tried every entry. */
@@ -148,15 +195,6 @@ export class AudioService implements AudioPlayer {
     else if (this.loaded.has(id)) this.manager.stop(id)
   }
 
-  setChannelVolume(channel: AudioChannel, volume: number): void {
-    this.manager.channel.setVolume(channel, Math.min(1, Math.max(0, volume)))
-  }
-
-  setMuted(muted: boolean): void {
-    if (muted) this.manager.mute()
-    else this.manager.unmute()
-  }
-
   currentMusic(): MapMusic | null {
     return this.playing
   }
@@ -185,9 +223,13 @@ export class AudioService implements AudioPlayer {
     audio.loop = found.entry.loop !== false
     audio.volume = Math.min(1, Math.max(0, mix))
     const source = context.createMediaElementSource(audio)
-    source.connect(channel.input)
+    const trim = context.createGain()
+    trim.gain.value = this.levels.music
+    source.connect(trim)
+    trim.connect(channel.input)
     deck.audio = audio
     deck.source = source
+    deck.trim = trim
     const now = context.currentTime
     const gain = channel.output.gain
     gain.cancelScheduledValues(now)
@@ -231,13 +273,15 @@ export class AudioService implements AudioPlayer {
   private releaseDeck(deck: Deck): void {
     if (deck.release !== null) clearTimeout(deck.release)
     deck.release = null
-    const { audio, source } = deck
+    const { audio, source, trim } = deck
     deck.audio = null
     deck.source = null
+    deck.trim = null
     if (!audio) return
     audio.pause()
     try {
       source?.disconnect()
+      trim?.disconnect()
     } catch {
       // Already disconnected.
     }
@@ -257,6 +301,8 @@ export class AudioService implements AudioPlayer {
    * can never serve the next project.
    */
   dispose(): void {
+    this.stopListening?.()
+    this.stopListening = null
     this.stopMusic(0)
     for (const deck of this.decks) this.releaseDeck(deck)
     this.manager.stop()

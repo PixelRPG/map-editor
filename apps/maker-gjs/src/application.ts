@@ -14,6 +14,7 @@ import { cleanupOrphanedPublishers } from './services/orphan-publisher-cleanup.t
 import { lookupAppSettings } from './services/app-settings.ts'
 import { playerIdentity } from './services/player-identity.ts'
 import { CoachMarksService } from './services/coach-marks.service.ts'
+import { AudioSettingsService } from './services/audio-settings.service.ts'
 import { EditorDefaultsService } from './services/editor-defaults.service.ts'
 import { type PixelrpgIntent, pickPixelrpgIntent } from './services/pixelrpg-url.ts'
 import { coerceThemePreference } from './services/theme-preference.ts'
@@ -77,6 +78,8 @@ export class Application extends Adw.Application {
    */
   readonly editorDefaultsService = new EditorDefaultsService()
   readonly coachMarksService = new CoachMarksService()
+  /** Volume, mute and sound captions (GSettings); handed to every test run's engine. */
+  readonly audioSettingsService = new AudioSettingsService()
 
   /**
    * The name, colour and two switches of Preferences › Together — who
@@ -152,6 +155,7 @@ export class Application extends Adw.Application {
     this.uiTierService.init(settings)
     this.editorDefaultsService.init(settings)
     this.coachMarksService.init(settings)
+    this.audioSettingsService.init(settings)
     this.collabIdentityService.init(settings)
     // Not a service: one value, generated on first read and then fixed.
     this._playerId = playerIdentity(settings)
@@ -343,6 +347,7 @@ export class Application extends Adw.Application {
         this.collabIdentityService,
         this.coachMarksService,
         this._playerId,
+        this.audioSettingsService,
       )
 
     active_window.present()

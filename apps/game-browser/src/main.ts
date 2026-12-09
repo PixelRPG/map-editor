@@ -1,4 +1,4 @@
-import { Engine, EngineEvent } from '@pixelrpg/engine'
+import { Engine, EngineEvent, StorageAudioSettings } from '@pixelrpg/engine'
 
 /**
  * Bootstraps the Excalibur engine against a <canvas id="game"> in index.html
@@ -15,6 +15,11 @@ async function main(): Promise<void> {
   engine.events.on(EngineEvent.ERROR, ({ message, cause }) => {
     console.error('[game-browser] engine error:', message, cause)
   })
+
+  // Volume, mute and captions are device config: localStorage here, GSettings in the maker.
+  const audio = new StorageAudioSettings(window.localStorage)
+  window.addEventListener('storage', () => audio.refresh())
+  engine.setAudioSettings(audio)
 
   await engine.initialize()
 

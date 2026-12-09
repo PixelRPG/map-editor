@@ -106,5 +106,56 @@
         across projects and is never shared with collaborators.
       </description>
     </key>
+    <key name="volume-master" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.8</default>
+      <summary>Master volume</summary>
+      <description>
+        How loud everything is in a test run or a played game, from 0
+        (silent) to 1. Multiplied with the music and effects volumes. A
+        fact about the person at the keyboard: it follows them across
+        projects and is never shared with collaborators.
+      </description>
+    </key>
+    <key name="volume-music" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.6</default>
+      <summary>Music volume</summary>
+      <description>
+        How loud a map's music is, from 0 to 1, before the master volume.
+        A fact about the person at the keyboard: never part of a project
+        and never shared with collaborators.
+      </description>
+    </key>
+    <key name="volume-effects" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.8</default>
+      <summary>Effects volume</summary>
+      <description>
+        How loud footsteps, pickups and swings are, from 0 to 1, before
+        the master volume. A fact about the person at the keyboard: never
+        part of a project and never shared with collaborators.
+      </description>
+    </key>
+    <key name="audio-muted" type="b">
+      <default>false</default>
+      <summary>Mute all sound</summary>
+      <description>
+        Silences a run without stopping it: sounds and music keep
+        running, so unmuting is instant. A fact about the person at the
+        keyboard: never part of a project and never shared with
+        collaborators.
+      </description>
+    </key>
+    <key name="sound-cue-visible" type="b">
+      <default>false</default>
+      <summary>Show a caption for every sound</summary>
+      <description>
+        When on, each sound that plays also shows a short caption in the
+        game, so a sound is never the only way to know something
+        happened. A fact about the person at the keyboard: it follows
+        them across projects and is never shared with collaborators.
+      </description>
+    </key>
   </schema>
 </schemalist>
