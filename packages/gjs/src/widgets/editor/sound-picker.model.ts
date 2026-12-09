@@ -3,13 +3,7 @@
 // bank. GTK-free (and gettext-free) so it can be specced; the caller owns
 // every translated string.
 
-import {
-  type CreditEntry,
-  type LocalizedText,
-  resolveText,
-  type SoundEntry,
-  type SoundKind,
-} from '@pixelrpg/engine'
+import { type CreditEntry, type LocalizedText, resolveText, type SoundEntry, type SoundKind } from '@pixelrpg/engine'
 
 /** One sound as the picker lists it: the stored id, the name shown and what it is for. */
 export interface SoundChoice {
@@ -19,7 +13,11 @@ export interface SoundChoice {
 }
 
 /** The sounds of `kind` (every sound when absent), named in `locale`, in bank order. */
-export function soundChoices(sounds: readonly SoundEntry[], kind: SoundKind | undefined, locale: string): SoundChoice[] {
+export function soundChoices(
+  sounds: readonly SoundEntry[],
+  kind: SoundKind | undefined,
+  locale: string,
+): SoundChoice[] {
   return sounds
     .filter((s) => kind === undefined || s.kind === kind)
     .map((s) => ({ value: s.id, label: resolveText(s.name as LocalizedText, locale, s.id), kind: s.kind }))
@@ -47,7 +45,10 @@ export function importedSoundId(fileName: string, taken: readonly string[]): str
 
 /** The name an imported file shows in the picker: the file name without its extension, spaces for dashes. */
 export function importedSoundName(fileName: string): string {
-  const stem = fileName.replace(/\.[^.]*$/, '').replace(/[_-]+/g, ' ').trim()
+  const stem = fileName
+    .replace(/\.[^.]*$/, '')
+    .replace(/[_-]+/g, ' ')
+    .trim()
   return stem || fileName
 }
 
