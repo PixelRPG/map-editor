@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Logger, Scene } from 'excalibur'
 import { GameSaveStateComponent, initialSaveRecord } from '../components/game-save-state.component.ts'
+import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InventoryComponent } from '../components/inventory.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
@@ -16,7 +17,8 @@ import { StatsSystem } from './stats.system.ts'
 
 const ITEMS: ItemDefinition[] = [
   { id: 'sword', name: 'Sword', kind: 'gear', slot: 'hand', modifiers: { attack: 1 } },
-  { id: 'axe', name: 'Axe', kind: 'gear', slot: 'hand', modifiers: { attack: 2 } },
+  { id: 'axe', name: 'Axe', kind: 'gear', slot: 'hand', modifiers: { attack: 2 }, swing: 'long' },
+  { id: 'dagger', name: 'Dagger', kind: 'gear', slot: 'hand', swing: 'quick' },
   { id: 'tunic', name: 'Tunic', kind: 'gear', slot: 'body', modifiers: { defense: 1, maxHp: 1 } },
   { id: 'coat', name: 'Coat', kind: 'gear', slot: 'body', modifiers: { defense: 2 } },
   { id: 'rock', name: 'Rock', kind: 'thing', slot: 'hand', modifiers: { attack: 9 } },
@@ -55,6 +57,7 @@ function rig() {
     take: (itemId: string) => events.emit(EngineEvent.ITEM_TAKEN, { itemId, qty: 1 }),
     equip: (itemId: string, playerId?: string) => events.emit(EngineEvent.EQUIP_REQUESTED, { itemId, playerId }),
     unequip: (slot: 'hand' | 'body' | 'charm') => events.emit(EngineEvent.UNEQUIP_REQUESTED, { slot }),
+    hand: () => hero.get(EquippedHandComponent),
     live: () => hero.get(StatsRuntimeComponent),
     stats: () => hero.get(StatsComponent)!,
   }
@@ -157,6 +160,63 @@ export default async () => {
       expect(live()?.hp).toBe(2)
       take('tunic')
       expect(live()?.maxHp).toBe(3)
+    })
+
+    await it('the hand component follows the slot: equip adds, swap replaces, unequip removes', async () => {
+      const { hand, pick, equip, unequip } = rig()
+      expect(hand()).toBeUndefined()
+      pick('sword')
+      expect(hand()?.itemId).toBe('sword')
+      expect(hand()?.reachTiles).toBe(1)
+      expect(hand()?.swingMs).toBe(250)
+      expect(hand()?.knockbackTiles).toBe(0.5)
+      pick('axe')
+      equip('axe')
+      expect([hand()?.itemId, hand()?.reachTiles, hand()?.swingMs, hand()?.knockbackTiles]).toStrictEqual([
+        'axe',
+        2,
+        400,
+        0.6,
+      ])
+      unequip('hand')
+      expect(hand()).toBeUndefined()
+    })
+
+    await it('the last copy leaving the bag removes the component with the slot; a body item adds none', async () => {
+      const { hand, pick, take, equip } = rig()
+      pick('dagger')
+      expect(hand()?.swingMs).toBe(150)
+      take('dagger')
+      expect(hand()).toBeUndefined()
+      pick('tunic')
+      equip('tunic')
+      expect(hand()).toBeUndefined()
+    })
+
+    await it('a record loaded with a filled hand has the component after the first frame', async () => {
+      const events = new EventEmitter<EngineEventMap>()
+      const scene = new Scene()
+      const record = initialSaveRecord([])
+      record.players.ana = {
+        mapId: null,
+        tileX: null,
+        tileY: null,
+        facing: null,
+        bag: { axe: 1 },
+        gold: 0,
+        equipped: { hand: 'axe' },
+      }
+      SessionState.set(scene, new GameSaveStateComponent(record))
+      const hero = new Entity()
+      hero.addComponent(new PlayerComponent())
+      scene.world.add(hero)
+      const inventory = new InventorySystem(events, ITEMS, 'ana')
+      const equipment = new EquipmentSystem(events, ITEMS, 'ana')
+      for (const system of [inventory, equipment]) system.onInitialize(scene.world, scene)
+      expect(hero.get(EquippedHandComponent)).toBeUndefined()
+      inventory.onUpdate(16)
+      equipment.onUpdate(16)
+      expect(hero.get(EquippedHandComponent)?.reachTiles).toBe(2)
     })
   })
 }

@@ -6,6 +6,9 @@ import {
   isItemDefinition,
   itemError,
   itemWarning,
+  ITEM_SWINGS,
+  SWING_PRESETS,
+  swingOf,
   itemIdFromName,
   type ItemDefinition,
   newItemId,
@@ -133,6 +136,30 @@ export default async () => {
       expect(itemError(unknown)).toBe(null)
       expect(itemWarning(unknown) === null).toBe(false)
       expect(gearSlot(unknown)).toBe(null)
+    })
+
+    await it('swing: each preset resolves, absent and unknown are steady, a body item ignores it', async () => {
+      const spear = (swing?: string, slot: 'hand' | 'body' = 'hand'): ItemDefinition => ({
+        id: 's',
+        name: 'S',
+        kind: 'gear',
+        slot,
+        ...(swing !== undefined ? { swing } : {}),
+      })
+      for (const id of ITEM_SWINGS) expect(swingOf(spear(id))).toStrictEqual(SWING_PRESETS[id])
+      expect(SWING_PRESETS.steady).toStrictEqual({ reachTiles: 1, swingMs: 250, knockbackTiles: 0.5 })
+      expect(swingOf(spear())).toStrictEqual(SWING_PRESETS.steady)
+      expect(swingOf(spear('lance'))).toStrictEqual(SWING_PRESETS.steady)
+      expect(swingOf(spear('long', 'body'))).toStrictEqual(SWING_PRESETS.steady)
+      expect(swingOf({ kind: 'thing', slot: 'hand', swing: 'long' })).toStrictEqual(SWING_PRESETS.steady)
+      expect(swingOf(undefined)).toStrictEqual(SWING_PRESETS.steady)
+      expect(swingOf(null)).toStrictEqual(SWING_PRESETS.steady)
+      expect(itemWarning(spear('long'))).toBe(null)
+      expect(itemWarning(spear('long', 'body')) === null).toBe(false)
+      expect(itemWarning({ id: 't', name: 'T', kind: 'thing', swing: 'long' }) === null).toBe(false)
+      expect(itemWarning(spear('lance')) === null).toBe(false)
+      expect(itemError(spear('lance'))).toBe(null)
+      expect(sanitizeItems([spear('lance')])).toStrictEqual([spear('lance')])
     })
   })
 }

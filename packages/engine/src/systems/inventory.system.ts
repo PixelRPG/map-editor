@@ -31,6 +31,7 @@ export class InventorySystem extends System {
   private readonly stacks = new Map<string, number>()
   private readonly refused = new Set<string>()
   private scene: Scene | null = null
+  private marked = false
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -129,7 +130,12 @@ export class InventorySystem extends System {
   }
 
   public onUpdate(_elapsed: number): void {
-    // Reactive — work happens in the event subscriptions.
+    // One look until the hero exists, so the bag is named before the first tile change.
+    if (this.marked || !this.scene) return
+    const actor = playerActor(this.scene)
+    if (!actor) return
+    this.marked = true
+    if (!actor.has(InventoryComponent)) actor.addComponent(new InventoryComponent(this.localPlayerId))
   }
 }
 

@@ -126,6 +126,7 @@ export function itemFromDraft(
   }
   if (draft.kind === 'gear') {
     item.slot = draft.slot
+    if (base?.swing !== undefined) item.swing = base.swing
     const modifiers: ItemModifiers = {}
     for (const key of MODIFIER_KEYS) if (draft[key] !== 0) modifiers[key] = draft[key]
     if (Object.keys(modifiers).length > 0) item.modifiers = modifiers
