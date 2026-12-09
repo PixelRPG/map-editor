@@ -12,6 +12,7 @@ import {
   applyLanguagesSet,
   applyMapCreate,
   applyMapEditorData,
+  applyMapMusicSet,
   applyMapSpriteSetsSet,
   applyMapRemove,
   applyMapRename,
@@ -48,7 +49,10 @@ import {
   type GameProjectData,
   type GameSystemsSetOp,
   MAP_EDITOR_DATA_KIND,
+  MAP_MUSIC_SET_KIND,
   MAP_SPRITESETS_SET_KIND,
+  type MapMusic,
+  type MapMusicSetOp,
   type MapSpriteSetsSetOp,
   MAP_REMOVE_KIND,
   MAP_RENAME_KIND,
@@ -94,6 +98,7 @@ import {
   broadcastMapCreate,
   broadcastMapRemove,
   broadcastMapRename,
+  broadcastMapMusic,
   broadcastMapSpriteSets,
   broadcastPlayerSet,
   broadcastProjectMeta,
@@ -790,6 +795,8 @@ export class ProjectStore {
       this._applyRemoteProjectMeta(data, op.payload)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
       this._applyRemoteMapEditorData(op.payload)
+    } else if (op.kind === MAP_MUSIC_SET_KIND) {
+      this._applyRemoteMapMusic(op.payload)
     } else if (op.kind === MAP_SPRITESETS_SET_KIND) {
       this._applyRemoteMapSpriteSets(op.payload)
     } else if (op.kind === GAME_SYSTEMS_SET_KIND) {
@@ -918,6 +925,37 @@ export class ProjectStore {
     if (applyMapEditorData(mapDatas, payload)) {
       this._events.emit('map-editor-data-changed', { mapId: payload.mapId })
     }
+  }
+
+  /** Apply an inbound map-music change: patch, persist the map file, notify. Idempotent; no re-broadcast. */
+  private _applyRemoteMapMusic(payload: MapMusicSetOp['payload']): void {
+    const mapDatas = [...(this.resource?.maps.values() ?? [])].flatMap((m) => (m.mapData ? [m.mapData] : []))
+    const patched = applyMapMusicSet(mapDatas, payload)
+    if (!patched) return
+    this._persistMap(patched)
+    this._events.emit('map-music-changed', { mapId: payload.mapId })
+  }
+
+  /**
+   * Set (or clear, with `null`) the music a map plays: patch the live map
+   * data, persist the map file, broadcast and notify. Returns false for an
+   * unknown map, a malformed value or no change.
+   */
+  setMapMusic(mapId: string, music: MapMusic | null): boolean {
+    const mapDatas = this.mapDatas()
+    const before = JSON.stringify(mapDatas.find((m) => m.id === mapId)?.music ?? null)
+    if (before === JSON.stringify(music)) return false
+    const patched = applyMapMusicSet(mapDatas, { mapId, music })
+    if (!patched) return false
+    this._persistMap(patched)
+    broadcastMapMusic(this._session, mapId, music)
+    this._events.emit('map-music-changed', { mapId })
+    return true
+  }
+
+  /** The music a map plays now, or `null`. */
+  mapMusic(mapId: string): MapMusic | null {
+    return this.mapDatas().find((m) => m.id === mapId)?.music ?? null
   }
 
   /**

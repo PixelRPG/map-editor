@@ -810,6 +810,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       this._scenes.selectedAtlasSceneId = null
       this._refreshMapActions()
     })
+    this.signals.connect(this._atlas_view, 'map-music-changed', (_v: AtlasView, id: string, soundId: string) => {
+      const volume = this._projectStore.mapMusic(id)?.volume
+      this._projectStore.setMapMusic(id, soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null)
+    })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
       this._projectStore.renameMap(id, name)
     })

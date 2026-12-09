@@ -89,6 +89,8 @@ export interface ProjectStoreEvents {
    * persists that map + refreshes the atlas.
    */
   'map-editor-data-changed': { mapId: string }
+  /** A map's music was set or cleared (local pick or a peer's op). */
+  'map-music-changed': { mapId: string }
   /**
    * The project's map LIST changed — a map was created, duplicated,
    * renamed or deleted, locally or by a peer — or the map the game
