@@ -2747,7 +2747,7 @@ msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
 msgid "What it does"
-msgstr "Was sie macht"
+msgstr "Was es bewirkt"
 
 msgid "What it says"
 msgstr "Was gesagt wird"
