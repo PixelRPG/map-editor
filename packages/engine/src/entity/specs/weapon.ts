@@ -53,7 +53,7 @@ export const weaponSpec: ComponentSpec = {
       step: 0.1,
     },
     { key: 'animation', label: 'Swing animation', input: 'text' },
-    { key: 'sound', label: 'Swing sound', input: 'text' },
+    { key: 'sound', label: 'Swing sound', input: 'sound' },
   ],
   build: (data) => buildWeaponComponent(data as WeaponData),
 }

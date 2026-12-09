@@ -51,7 +51,22 @@ const textSpec: ComponentSpec = {
   build: () => null,
 }
 
+const soundSpec: ComponentSpec = {
+  type: 'item',
+  system: 'test',
+  editor: { label: 'Item', icon: 'x' },
+  fields: [{ key: 'pickupSound', label: 'Pickup sound', input: 'sound' }],
+  build: () => null,
+}
+
 export default async () => {
+  await describe('validateComponentData — sound', async () => {
+    await it('takes a sound id and rejects anything else', async () => {
+      expect(validateComponentData(soundSpec, { type: 'item', pickupSound: 'chest' })).toStrictEqual([])
+      expect(validateComponentData(soundSpec, { type: 'item', pickupSound: 3 }).length).toBe(1)
+    })
+  })
+
   await describe('validateComponentData — localized text', async () => {
     await it('accepts a plain or per-language text and a list of them', async () => {
       expect(
