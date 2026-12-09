@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableComponent } from '../components/invulnerable.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
@@ -76,7 +77,10 @@ export class KnockbackSystem extends System {
         const source = sourceId === undefined ? undefined : (world.entityManager.getById(sourceId) as Actor | undefined)
         if (!source?.pos) return
         const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-        const tiles = source.get(WeaponComponent)?.knockbackTiles ?? CONTACT_KNOCKBACK_TILES
+        const weapon = source.get(WeaponComponent)
+        const tiles = weapon
+          ? (source.get(EquippedHandComponent)?.knockbackTiles ?? weapon.knockbackTiles)
+          : CONTACT_KNOCKBACK_TILES
         if (tiles <= 0) return
 
         const dx = target.pos.x - source.pos.x

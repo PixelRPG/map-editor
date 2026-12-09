@@ -119,7 +119,7 @@ live once, in the record. **Whose bag:** a run (`ActionRunComponent.playerId`) s
 player whose trigger fired and defaults to the local player; the pickup and the actions carry that
 id on their event. The record is read through `migrateSaveRecord`, which fills `bag` and `gold`
 for a record written before they existed and drops entries that are not whole counts above zero.
-`equipped` is not in the record: it arrives with its writer.
+`equipped.hand` also fills a runtime-only `EquippedHandComponent` (reach, swing time, knockback from the item's `swing`) on the actor carrying the player's `InventoryComponent`; `EquipmentSystem` writes it on `EQUIPMENT_CHANGED` and once on the first frame that finds the actor, so a loaded record is ready before the first swing. Nothing of it is saved.
 
 ## How `scope: thing` resolves
 

@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
@@ -75,16 +76,19 @@ export class MeleeAttackSystem extends System {
     const weapon = player?.get(WeaponComponent)
     if (!player || !weapon) return
 
-    session.nextSwingAtMs = session.nowMs + weapon.swingMs
-    this.strike(player, weapon, session.nowMs)
+    // What is held decides reach and time; the weapon stays the licence to swing and the damage.
+    const held = player.get(EquippedHandComponent)
+    const reachTiles = held?.reachTiles ?? weapon.reachTiles
+    session.nextSwingAtMs = session.nowMs + (held?.swingMs ?? weapon.swingMs)
+    this.strike(player, weapon, reachTiles, session.nowMs)
   }
 
   /** Emit a hit for every hurtbox inside the swing box. */
-  private strike(player: Actor, weapon: WeaponComponent, nowMs: number): void {
+  private strike(player: Actor, weapon: WeaponComponent, reachTiles: number, nowMs: number): void {
     const facing = player.get(PlayerActorComponent)?.facing ?? 'down'
     const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const box = swingBox(player.pos.x, player.pos.y, facing, weapon.reachTiles, tileWidth, tileHeight)
+    const box = swingBox(player.pos.x, player.pos.y, facing, reachTiles, tileWidth, tileHeight)
 
     this.events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: player.id, sound: weapon.sound })
 

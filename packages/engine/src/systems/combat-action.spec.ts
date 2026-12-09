@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, EventEmitter, Scene, vec } from 'excalibur'
+import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HudHeartComponent } from '../components/hud-heart.component.ts'
@@ -34,6 +35,8 @@ import { MovementComponent } from '../components/movement.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition, Facing, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SWING_PRESETS, type SwingId } from '../types/data/items.ts'
+import { weaponSpec } from '../entity/specs/weapon.ts'
 import { swingBox } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DefeatSystem } from './defeat.system.ts'
@@ -66,6 +69,9 @@ interface RigOptions {
   contactDamage?: number
   weaponDamage?: number
   reachTiles?: number
+  /** What the hero holds, as the equipment system would hand it over. */
+  held?: SwingId
+  noWeapon?: boolean
 }
 
 /**
@@ -125,14 +131,19 @@ function rig(options: RigOptions = {}) {
   hero.addComponent(new PlayerComponent())
   hero.addComponent(new PlayerActorComponent({}, options.heroFacing ?? 'right', 6 * TILE, 'idle-right'))
   hero.addComponent(buildStatsComponent({ type: 'stats', maxHp: options.heroMaxHp ?? 3, attack: 0 }))
-  hero.addComponent(
-    buildWeaponComponent({
-      type: 'weapon',
-      damage: options.weaponDamage ?? 1,
-      reachTiles: options.reachTiles ?? 1,
-      swingMs: 250,
-    }),
-  )
+  if (options.held) {
+    const p = SWING_PRESETS[options.held]
+    hero.addComponent(new EquippedHandComponent('spear', p.reachTiles, p.swingMs, p.knockbackTiles))
+  }
+  if (!options.noWeapon)
+    hero.addComponent(
+      buildWeaponComponent({
+        type: 'weapon',
+        damage: options.weaponDamage ?? 1,
+        reachTiles: options.reachTiles ?? 1,
+        swingMs: 250,
+      }),
+    )
   hero.addComponent(new HurtboxComponent())
   hero.addComponent(buildInvulnerableComponent({ type: 'invulnerable', afterHitMs: 800 }))
   scene.add(hero)
@@ -277,6 +288,62 @@ export default async () => {
       SessionState.unset(scene, RuntimeModeComponent)
       swing()
       expect(slime.get(StatsRuntimeComponent)?.hp).toBe(3)
+    })
+  })
+
+  await describe('combat-action — what the hand holds', async () => {
+    await it('the swing box uses the held reach: long hits two tiles away, quick and empty do not', async () => {
+      for (const held of ['long', 'quick', undefined] as const) {
+        const r = rig({ hostileTile: { x: 4, y: 2 }, hostileHp: 3, held })
+        r.tick()
+        r.swing()
+        expect(`${held}:${r.slime.get(StatsRuntimeComponent)?.hp}`).toBe(`${held}:${held === 'long' ? 2 : 3}`)
+      }
+    })
+
+    await it('the cooldown is the held swing time', async () => {
+      const count = (held?: SwingId) => {
+        const r = rig({ hostileHp: 99, held })
+        r.tick()
+        r.swing()
+        for (let f = 0; f < 11; f += 1) r.tick() // ~180 ms later
+        r.swing()
+        return 99 - (r.slime.get(StatsRuntimeComponent)?.hp ?? 0)
+      }
+      expect(count('quick')).toBe(2)
+      expect(count('long')).toBe(1)
+      expect(count()).toBe(1)
+    })
+
+    await it('knockback takes the held value, an empty hand the own weapon', async () => {
+      const push = (held?: SwingId) => {
+        const r = rig({ hostileHp: 9, behaviour: 'stationary', held })
+        r.tick()
+        r.swing()
+        return Math.round(r.slime.get(KnockbackComponent)?.velX ?? 0)
+      }
+      const speed = (tiles: number) => Math.round((tiles * TILE) / 0.14)
+      expect(push('quick')).toBe(speed(0.3))
+      expect(push('long')).toBe(speed(0.6))
+      expect(push()).toBe(speed(0.5))
+    })
+
+    await it('a hero with no weapon cannot swing a spear', async () => {
+      const r = rig({ hostileHp: 3, held: 'long', noWeapon: true })
+      r.tick()
+      r.swing()
+      expect(r.slime.get(StatsRuntimeComponent)?.hp).toBe(3)
+    })
+
+    await it('every swing preset sits inside the ranges the weapon component declares', async () => {
+      const field = (key: string) => weaponSpec.fields.find((f) => f.key === key)!
+      for (const [id, p] of Object.entries(SWING_PRESETS)) {
+        for (const key of ['reachTiles', 'swingMs', 'knockbackTiles'] as const) {
+          const f = field(key)
+          const ok = p[key] >= (f.min ?? -Infinity) && p[key] <= (f.max ?? Infinity)
+          expect(`${id}.${key}:${ok}`).toBe(`${id}.${key}:true`)
+        }
+      }
     })
   })
 

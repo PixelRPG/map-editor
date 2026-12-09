@@ -47,6 +47,39 @@ export interface ItemDefinition {
   slot?: SlotId
   /** What holding the gear adds to the holder's numbers; read by `StatsSystem`. */
   modifiers?: ItemModifiers
+  /**
+   * How a hand item swings; absent = `steady`. Honoured for `slot: 'hand'`
+   * gear only. Typed as text so an id a newer build wrote survives a round trip.
+   */
+  swing?: SwingId | string
+}
+
+/** The swings a hand item can have. Pinned like `ITEM_SLOTS`: an id a newer build adds stays in the data and resolves to steady. */
+export const ITEM_SWINGS = ['quick', 'steady', 'long'] as const
+export type SwingId = (typeof ITEM_SWINGS)[number]
+
+/** What one swing is: how far it reaches, how long it takes, how hard it pushes. */
+export interface SwingPreset {
+  reachTiles: number
+  swingMs: number
+  knockbackTiles: number
+}
+
+/** `steady` is what an authored `weapon` defaults to. */
+export const SWING_PRESETS: Readonly<Record<SwingId, SwingPreset>> = {
+  quick: { reachTiles: 1, swingMs: 150, knockbackTiles: 0.3 },
+  steady: { reachTiles: 1, swingMs: 250, knockbackTiles: 0.5 },
+  long: { reachTiles: 2, swingMs: 400, knockbackTiles: 0.6 },
+}
+
+export function isSwingId(value: unknown): value is SwingId {
+  return typeof value === 'string' && (ITEM_SWINGS as readonly string[]).includes(value)
+}
+
+/** The swing an item gives: its own preset when it is hand gear that names a known one, else `steady`. Total. */
+export function swingOf(item: Pick<ItemDefinition, 'kind' | 'slot' | 'swing'> | undefined | null): SwingPreset {
+  if (!item || gearSlot(item) !== 'hand' || !isSwingId(item.swing)) return SWING_PRESETS.steady
+  return SWING_PRESETS[item.swing]
 }
 
 /** What a piece of gear adds while it sits in a slot. A negative number takes away. */
@@ -133,6 +166,7 @@ export function itemError(value: unknown): string | null {
     if (!Array.isArray(use.actions) || !use.actions.every(isActionData)) return 'use needs a list of valid actions'
   }
   if (v.slot !== undefined && typeof v.slot !== 'string') return 'slot must be text'
+  if (v.swing !== undefined && typeof v.swing !== 'string') return 'swing must be text'
   if (v.modifiers !== undefined) {
     const m = v.modifiers as Record<string, unknown> | null
     if (m == null || typeof m !== 'object' || Array.isArray(m)) return 'modifiers is not an object'
@@ -152,12 +186,17 @@ export function itemError(value: unknown): string | null {
  * — the item stays in the project and stays inert.
  */
 export function itemWarning(item: ItemDefinition): string | null {
-  const carries = item.slot !== undefined || item.modifiers !== undefined
-  if (item.kind !== 'gear') return carries ? `"${item.id}" is not gear; its slot and modifiers are ignored` : null
+  const carries = item.slot !== undefined || item.modifiers !== undefined || item.swing !== undefined
+  if (item.kind !== 'gear')
+    return carries ? `"${item.id}" is not gear; its slot, modifiers and swing are ignored` : null
   if (item.slot !== undefined && !isSlotId(item.slot))
     return `"${item.id}" names the unknown slot "${item.slot}"; it cannot be held`
   if (item.slot === undefined && item.modifiers !== undefined)
     return `"${item.id}" has modifiers but no slot; they are ignored`
+  if (item.swing !== undefined && item.slot !== 'hand')
+    return `"${item.id}" is not held in the hand; its swing is ignored`
+  if (item.swing !== undefined && !isSwingId(item.swing))
+    return `"${item.id}" names the unknown swing "${item.swing}"; it swings steadily`
   return null
 }
 
@@ -187,6 +226,7 @@ export function sanitizeItems(list: readonly unknown[]): ItemDefinition[] {
       ...(item.price !== undefined ? { price: item.price } : {}),
       ...(item.stack !== undefined ? { stack: item.stack } : {}),
       ...(item.slot !== undefined ? { slot: item.slot } : {}),
+      ...(item.swing !== undefined ? { swing: item.swing } : {}),
       ...(item.modifiers !== undefined ? { modifiers: copyModifiers(item.modifiers) } : {}),
       ...(item.use !== undefined
         ? {
