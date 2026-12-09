@@ -87,6 +87,12 @@ msgstr[0] "%d führt ins Leere"
 msgstr[1] "%d führen ins Leere"
 
 #, javascript-format
+msgid "%d gold"
+msgid_plural "%d gold"
+msgstr[0] "%d Gold"
+msgstr[1] "%d Gold"
+
+#, javascript-format
 msgid "%d maps"
 msgstr "%d Karten"
 
@@ -246,6 +252,9 @@ msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
 msgid "A pickup the player collects by walking onto it."
 msgstr "Etwas zum Einsammeln: Man nimmt es auf, indem man darüberläuft."
 
+msgid "A price of 0 uses the item’s own price."
+msgstr "Bei 0 gilt der Preis des Gegenstands."
+
 msgid "A question can’t be asked inside an answer."
 msgstr "Innerhalb einer Antwort kann keine Frage gestellt werden."
 
@@ -363,6 +372,9 @@ msgstr "Bilder hinzufügen"
 
 msgid "Add someone"
 msgstr "Jemanden hinzufügen"
+
+msgid "Add something to sell"
+msgstr "Etwas zum Verkaufen hinzufügen"
 
 #, javascript-format
 msgid "Add “%s” to this map"
@@ -625,6 +637,9 @@ msgstr "Bild für das Erscheinungsbild wählen"
 
 msgid "Choose tileset image"
 msgstr "Kachelsatz-Bild wählen"
+
+msgid "Choose what to sell"
+msgstr "Wähle, was verkauft wird"
 
 msgid "Choose which map the game opens on."
 msgstr "Wähle, mit welcher Karte das Spiel beginnt."
@@ -1033,6 +1048,9 @@ msgstr "Folgt der Spielfigur"
 msgid "For experts"
 msgstr "Für Profis"
 
+msgid "For sale"
+msgstr "Zu verkaufen"
+
 msgid "Found brushes"
 msgstr "Gefundene Pinsel"
 
@@ -1126,6 +1144,9 @@ msgstr "Grüner Teppich"
 msgid "Green rug"
 msgstr "Grüne Matte"
 
+msgid "Greeting"
+msgstr "Begrüßung"
+
 msgid "Grid"
 msgstr "Raster"
 
@@ -1172,6 +1193,9 @@ msgstr[1] "%d Herzen heilen"
 
 msgid "Heal fully"
 msgstr "Ganz heilen"
+
+msgid "Heals the player for gold when the player presses the action button."
+msgstr "Heilt die Spielfigur gegen Gold, wenn die Aktionstaste gedrückt wird."
 
 msgid "Hearts"
 msgstr "Herzen"
@@ -1278,6 +1302,9 @@ msgstr "Beeinflusst Schrittgeräusche und Begegnungstabellen."
 #. "this one is not in the library".
 msgid "Inline object"
 msgstr "Eingebettetes Objekt"
+
+msgid "Inn"
+msgstr "Gasthaus"
 
 msgid "Invite"
 msgstr "Einladen"
@@ -2177,6 +2204,9 @@ msgstr "Ausgewählte Animation"
 msgid "Selected map"
 msgstr "Ausgewählte Karte"
 
+msgid "Sells things for gold when the player presses the action button."
+msgstr "Verkauft Dinge gegen Gold, wenn die Aktionstaste gedrückt wird."
+
 msgid "Semantic metadata consumed by gameplay systems (audio, encounters, surface effects)."
 msgstr "Semantische Metadaten für Spielsysteme (Audio, Begegnungen, Oberflächeneffekte)."
 
@@ -2207,6 +2237,9 @@ msgstr "Teile dieses Projekt, und ein Freund oder eine Freundin kann mit dir dar
 #, javascript-format
 msgid "Share “%s” and a friend can edit it with you."
 msgstr "Teile „%s“, und ein Freund oder eine Freundin kann mit dir daran arbeiten."
+
+msgid "Shop"
+msgstr "Laden"
 
 msgid "Shorter"
 msgstr "Kürzer"
@@ -2723,6 +2756,9 @@ msgstr[1] "In %d Stellen benutzt"
 
 msgid "Used up"
 msgstr "Wird verbraucht"
+
+msgid "Uses the item’s own price"
+msgstr "Nimmt den Preis des Gegenstands"
 
 msgid "Value"
 msgstr "Wert"

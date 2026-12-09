@@ -15,8 +15,8 @@ interface ShopData extends ComponentData {
 export const shopSpec: ComponentSpec = {
   type: 'shop',
   system: 'economy',
-  editor: { label: 'Shop', icon: 'starred-symbolic', markerColor: '#ffaa33' },
-  fields: [{ key: 'stock', label: 'For sale', input: 'json', default: [] }],
+  editor: { label: 'Shop', icon: 'starred-symbolic', markerColor: '#ffaa33', basic: true },
+  fields: [{ key: 'stock', label: 'For sale', input: 'json', basic: true, default: [] }],
   validate: (data) => {
     const stock = (data as { stock?: unknown }).stock
     if (!Array.isArray(stock)) return ['stock must be a list']

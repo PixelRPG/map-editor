@@ -473,6 +473,23 @@ export default async () => {
       })
     }
 
+    await it('a shop stock edit and an inn edit are one undo step each', async () => {
+      const harness = makeHarness()
+      const stock = { type: 'shop', stock: [{ itemId: 'potion', price: 9 }] }
+      expect(harness.ops.setPlacementOverrides(PLACEMENT_ID, { components: [stock] })).toBe(true)
+      const inn = { type: 'inn', price: 12, line: { en: 'Rest well', de: 'Schlaf gut' } }
+      expect(harness.ops.setPlacementOverrides(PLACEMENT_ID, { components: [inn] })).toBe(true)
+      expect(harness.executed).toHaveLength(2)
+      for (const [i, expected] of [stock, inn].entries()) {
+        const scene = makeReplayScene(placementsOf(harness.scene))
+        const command = harness.executed[i] as PlaceObjectCommand
+        command.apply(scene)
+        expect(placementsOf(scene)[0].overrides?.components).toStrictEqual([expected])
+        command.revert(scene)
+        expect(placementsOf(scene)[0].overrides?.components).toBe(undefined)
+      }
+    })
+
     await it('setPlacementOverrides refuses an unknown placement id', async () => {
       const harness = makeHarness()
       expect(harness.ops.setPlacementOverrides('does-not-exist', { name: 'Nobody' })).toBe(false)

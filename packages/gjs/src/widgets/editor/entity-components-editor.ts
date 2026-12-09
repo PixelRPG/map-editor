@@ -25,17 +25,19 @@ import {
 } from './entity-components-editor.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
+import { ShopStockEditor } from './shop-stock-editor.ts'
 
 /** A per-component editor widget in the stack — the generic inspector or a bespoke one. */
-type ComponentEditor = ComponentInspector | EventActionListEditor
+type ComponentEditor = ComponentInspector | EventActionListEditor | ShopStockEditor
 
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
  * declares. Typed against that list, so adding a key without a factory
  * (or the reverse) fails the type-check rather than the user.
  */
-const BESPOKE_EDITORS: Record<BespokeEditorKey, () => EventActionListEditor> = {
+const BESPOKE_EDITORS: Record<BespokeEditorKey, () => EventActionListEditor | ShopStockEditor> = {
   'actions.actions': () => new EventActionListEditor(),
+  'shop.stock': () => new ShopStockEditor(),
 }
 
 /**
@@ -252,7 +254,9 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _componentEditors(): ComponentEditor[] {
     return this._rendered.filter(
       (child): child is ComponentEditor =>
-        child instanceof ComponentInspector || child instanceof EventActionListEditor,
+        child instanceof ComponentInspector ||
+        child instanceof EventActionListEditor ||
+        child instanceof ShopStockEditor,
     )
   }
 

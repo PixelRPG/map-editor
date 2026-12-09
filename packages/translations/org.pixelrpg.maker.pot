@@ -88,6 +88,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d gold"
+msgid_plural "%d gold"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d maps"
 msgstr ""
 
@@ -247,6 +253,9 @@ msgstr ""
 msgid "A pickup the player collects by walking onto it."
 msgstr ""
 
+msgid "A price of 0 uses the item’s own price."
+msgstr ""
+
 msgid "A question can’t be asked inside an answer."
 msgstr ""
 
@@ -363,6 +372,9 @@ msgid "Add pictures"
 msgstr ""
 
 msgid "Add someone"
+msgstr ""
+
+msgid "Add something to sell"
 msgstr ""
 
 #, javascript-format
@@ -625,6 +637,9 @@ msgid "Choose appearance image"
 msgstr ""
 
 msgid "Choose tileset image"
+msgstr ""
+
+msgid "Choose what to sell"
 msgstr ""
 
 msgid "Choose which map the game opens on."
@@ -1034,6 +1049,9 @@ msgstr ""
 msgid "For experts"
 msgstr ""
 
+msgid "For sale"
+msgstr ""
+
 msgid "Found brushes"
 msgstr ""
 
@@ -1127,6 +1145,9 @@ msgstr ""
 msgid "Green rug"
 msgstr ""
 
+msgid "Greeting"
+msgstr ""
+
 msgid "Grid"
 msgstr ""
 
@@ -1172,6 +1193,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Heal fully"
+msgstr ""
+
+msgid "Heals the player for gold when the player presses the action button."
 msgstr ""
 
 msgid "Hearts"
@@ -1278,6 +1302,9 @@ msgstr ""
 #. or — for a placement carrying its own definition — a word for
 #. "this one is not in the library".
 msgid "Inline object"
+msgstr ""
+
+msgid "Inn"
 msgstr ""
 
 msgid "Invite"
@@ -2178,6 +2205,9 @@ msgstr ""
 msgid "Selected map"
 msgstr ""
 
+msgid "Sells things for gold when the player presses the action button."
+msgstr ""
+
 msgid "Semantic metadata consumed by gameplay systems (audio, encounters, surface effects)."
 msgstr ""
 
@@ -2207,6 +2237,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Share “%s” and a friend can edit it with you."
+msgstr ""
+
+msgid "Shop"
 msgstr ""
 
 msgid "Shorter"
@@ -2723,6 +2756,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Used up"
+msgstr ""
+
+msgid "Uses the item’s own price"
 msgstr ""
 
 msgid "Value"
