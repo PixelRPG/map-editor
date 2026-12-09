@@ -125187,6 +125187,42 @@
           "template": "item"
         }
       }
+    },
+    {
+      "id": "p-sign-bag",
+      "layerId": "layer_functional",
+      "tileX": 73,
+      "tileY": 60,
+      "inline": {
+        "id": "sign-bag",
+        "name": "Bag sign",
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "kokiri-forest",
+            "spriteId": 402
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "bag",
+                "type": "open-bag"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "sign"
+        }
+      }
     }
   ],
   "editorData": {
