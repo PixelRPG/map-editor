@@ -121,6 +121,7 @@ import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
 import uiInsetSuite from './services/ui-inset.spec.js'
 import flagWriteSuite from './services/flag-write.spec.js'
+import inventoryWriteSuite from './services/inventory-write.spec.js'
 import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import equipmentSystemSuite from './systems/equipment.system.spec.js'
@@ -271,6 +272,7 @@ run({
   dialogueStateSuite,
   uiInsetSuite,
   flagWriteSuite,
+  inventoryWriteSuite,
   eventActionSystemSuite,
   equipmentSystemSuite,
   inventorySystemSuite,

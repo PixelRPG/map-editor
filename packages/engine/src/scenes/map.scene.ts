@@ -131,6 +131,8 @@ export class MapScene extends Scene {
   /** Project entity library — used to resolve `defId` placements at spawn time. */
   public readonly entityLibrary: readonly EntityDefinition[]
   public readonly flags: readonly FlagData[]
+  /** The project's declared items; the Game memory panel's bag writes check against them. */
+  public readonly items: readonly ItemDefinition[]
 
   /** The components this scene may build — see {@link MapSceneOptions.componentRegistry}. */
   public readonly componentRegistry: ComponentSpecRegistry
@@ -143,6 +145,7 @@ export class MapScene extends Scene {
     super()
     this.entityLibrary = options.entityLibrary ?? []
     this.flags = options.flags ?? []
+    this.items = options.items ?? []
     this.componentRegistry = options.componentRegistry ?? BUILT_IN_COMPONENT_SPECS
     // PointerGestureSystem must run before any consumer subscribes
     // to its events — it owns the raw `pointer.on('down/move/up')`
