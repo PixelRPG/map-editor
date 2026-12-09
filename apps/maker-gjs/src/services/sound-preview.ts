@@ -1,5 +1,4 @@
 import { AudioService, type SoundEntry, soundUrlResolver } from '@pixelrpg/engine'
-import { PREFIX } from '../constants.ts'
 
 /** What the preview needs from the open project. */
 export interface SoundPreviewSource {
@@ -48,6 +47,8 @@ export class SoundPreview {
 
   private async _ensure(): Promise<AudioService | null> {
     if (typeof AudioContext === 'undefined') return null
+    // Loaded here, not at the top: constants.ts needs Gio, which the node test bundle does not have.
+    const { PREFIX } = await import('../constants.ts')
     const sounds = this._source.sounds()
     const key = JSON.stringify(sounds)
     if (this._service && key === this._key) return this._service
