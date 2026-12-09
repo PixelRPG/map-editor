@@ -450,6 +450,29 @@ export default async () => {
       expect('overrides' in placement).toBe(false)
     })
 
+    // The sound picker rows (play-sfx, weapon.sound, item.pickupSound) all emit one
+    // `data-changed` per pick; the selected page turns that into one override write.
+    // One command means one undo step.
+    for (const [surface, component] of [
+      ['play-sfx', { type: 'actions', actions: [{ id: 'a1', type: 'play-sfx', sound: 'jump' }] }],
+      ['weapon.sound', { type: 'weapon', sound: 'jump' }],
+      ['item.pickupSound', { type: 'item', itemId: 'potion', pickupSound: 'jump' }],
+    ] as const) {
+      await it(`a ${surface} pick is one command and one undo`, async () => {
+        const harness = makeHarness()
+        const before = { components: [JSON.parse(JSON.stringify(component).replace('jump', 'step'))] }
+        placementsOf(harness.scene)[0].overrides = before as never
+        expect(harness.ops.setPlacementOverrides(PLACEMENT_ID, { components: [component] } as never)).toBe(true)
+        expect(harness.executed).toHaveLength(1)
+        const command = harness.executed[0] as PlaceObjectCommand
+        const scene = makeReplayScene(placementsOf(harness.scene))
+        command.apply(scene)
+        expect(JSON.stringify(placementsOf(scene)[0].overrides)).toContain('jump')
+        command.revert(scene)
+        expect(placementsOf(scene)[0].overrides).toStrictEqual(before)
+      })
+    }
+
     await it('setPlacementOverrides refuses an unknown placement id', async () => {
       const harness = makeHarness()
       expect(harness.ops.setPlacementOverrides('does-not-exist', { name: 'Nobody' })).toBe(false)
