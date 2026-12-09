@@ -1,0 +1,98 @@
+import { type EventEmitter, Logger, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { ActionRunComponent } from '../components/action-run.component.ts'
+import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { InnComponent } from '../components/inn.component.ts'
+import { ShopComponent } from '../components/shop.component.ts'
+import { innMenu, resolveStock, sellOffers, shopMenu } from '../services/shop-menu.ts'
+import type { ActionData } from '../types/data/ActionData.ts'
+import type { ItemDefinition } from '../types/data/items.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/**
+ * Shops and inns. Event-driven, nothing per frame: when the action button
+ * fires at a thing carrying `shop` or `inn`, the list is GENERATED from the
+ * pressing player's purse and bag (`shop-menu.ts`) and handed to the
+ * sequencer as a run, so a purchase is an ordinary `give-item` +
+ * `change-gold` and `InventorySystem` stays the only writer of bag and
+ * purse. The buyer is the player whose trigger it was; with several peers
+ * the host validates exactly as it does for any other `InventorySystem` write.
+ */
+export class EconomySystem extends System {
+  public readonly systemType = SystemType.Update
+
+  private readonly logger = Logger.getInstance()
+  private readonly subscriptions = new SubscriptionScope()
+  private readonly warned = new Set<string>()
+  private runs: Query<typeof ActionRunComponent> | null = null
+  private shops: Query<typeof ShopComponent> | null = null
+
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly items: readonly ItemDefinition[] = [],
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+  ) {
+    super()
+  }
+
+  public onInitialize(world: World, scene: Scene): void {
+    if (super.onInitialize) super.onInitialize(world, scene)
+    this.runs = world.queryManager.createQuery([ActionRunComponent])
+    this.shops = world.queryManager.createQuery([ShopComponent])
+    this.shops.entityAdded$.subscribe(this.onShopAdded)
+    for (const entity of this.shops.entities) this.warnSkipped(entity.get(ShopComponent))
+
+    this.subscriptions.add(
+      this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
+        if (by !== 'action-button') return
+        const entity = world.entityManager.getById(entityId)
+        const shop = entity?.get(ShopComponent)
+        const inn = entity?.get(InnComponent)
+        if (!entity || (!shop && !inn)) return
+        if (entity.has(ActionRunComponent) || this.blockingRunActive()) return
+        const buyer = playerId ?? this.localPlayerId
+        const mine = SessionState.get(scene, GameSaveStateComponent)?.record.players[buyer]
+        const gold = mine?.gold ?? 0
+        const actions: ActionData[] = shop
+          ? shopMenu({
+              offers: resolveStock(shop.stock, this.items).offers,
+              sells: sellOffers(this.items, mine?.bag ?? {}, mine?.equipped ?? {}),
+              bag: mine?.bag ?? {},
+              gold,
+            })
+          : innMenu({ price: inn?.price ?? 0, line: inn?.line, gold })
+        // The sequencer advances it on its next tick and takes the controls while it waits.
+        entity.addComponent(new ActionRunComponent([{ actions, cursor: 0 }], true, 'action-button', buyer))
+      }),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    this.shops?.entityAdded$.unsubscribe(this.onShopAdded)
+    this.shops = null
+    this.runs = null
+  }
+
+  public onUpdate(_elapsed: number): void {
+    // No per-frame work — a list is generated when the button is pressed.
+  }
+
+  private readonly onShopAdded = (entity: { get(c: typeof ShopComponent): ShopComponent | undefined }): void =>
+    this.warnSkipped(entity.get(ShopComponent))
+
+  private warnSkipped(shop: ShopComponent | undefined): void {
+    if (!shop) return
+    for (const id of resolveStock(shop.stock, this.items).skipped) {
+      if (this.warned.has(id)) continue
+      this.warned.add(id)
+      this.logger.warn(`[EconomySystem] "${id}" is not for sale: it is not a declared item or has no price; skipped`)
+    }
+  }
+
+  private blockingRunActive(): boolean {
+    for (const entity of this.runs?.entities ?? []) if (entity.get(ActionRunComponent)?.blocking) return true
+    return false
+  }
+}

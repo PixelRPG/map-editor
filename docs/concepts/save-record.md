@@ -85,7 +85,7 @@ rewrite that loses the part it did not understand.
 | `world.removedThings` | `InventorySystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed) |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | its own tile-change pass |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`), `ITEM_TAKEN` (`take-item`) |
-| `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`) |
+| `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes

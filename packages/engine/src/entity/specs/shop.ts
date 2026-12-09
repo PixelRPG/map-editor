@@ -1,0 +1,34 @@
+import { ShopComponent, type ShopStockEntry } from '../../components/shop.component.ts'
+import type { ComponentData } from '../../types/data/index.ts'
+import type { ComponentSpec } from '../component-spec.ts'
+
+interface ShopData extends ComponentData {
+  type: 'shop'
+  stock: ShopStockEntry[]
+}
+
+/**
+ * Shop — what a thing sells. A line without a `price` charges the item's own;
+ * a line whose item has neither is skipped with a load warning
+ * (`EconomySystem`), so one forgotten price never blocks a project.
+ */
+export const shopSpec: ComponentSpec = {
+  type: 'shop',
+  system: 'economy',
+  editor: { label: 'Shop', icon: 'starred-symbolic', markerColor: '#ffaa33' },
+  fields: [{ key: 'stock', label: 'For sale', input: 'json', default: [] }],
+  validate: (data) => {
+    const stock = (data as { stock?: unknown }).stock
+    if (!Array.isArray(stock)) return ['stock must be a list']
+    const errors: string[] = []
+    stock.forEach((line, i) => {
+      const l = line as { itemId?: unknown; price?: unknown } | null
+      if (l == null || typeof l !== 'object' || typeof l.itemId !== 'string' || l.itemId === '')
+        errors.push(`stock line ${i} needs an item`)
+      else if (l.price !== undefined && !(typeof l.price === 'number' && Number.isInteger(l.price) && l.price >= 0))
+        errors.push(`stock line ${i}: price must be a whole number, 0 or more`)
+    })
+    return errors
+  },
+  build: (data) => new ShopComponent(((data as ShopData).stock ?? []).map((l) => ({ ...l }))),
+}

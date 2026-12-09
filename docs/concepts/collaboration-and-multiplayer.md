@@ -252,6 +252,8 @@ For responsive feel, non-host peers run a **local prediction**: when they emit `
 
 Editor ops don't need prediction in the same way — they're discrete user actions, not continuous physics. Local-apply-then-await-confirm is sufficient; latency is mostly invisible because the user already moved their mouse on to the next thing.
 
+The `economy` shop and inn act for the player whose action button fired (`TRIGGER_FIRED.playerId`): the list is generated from that player's purse and the buy is a `give-item` + `change-gold` for them, so the host validates it exactly as it does any other `InventorySystem` write.
+
 ## Sound is local
 
 Nothing audio crosses the wire. A `play-sfx` action, a pickup or a swing plays on the machine that runs the game; a peer watching a session hears its own run, from its own sound bank. There is no sound op and none is planned.

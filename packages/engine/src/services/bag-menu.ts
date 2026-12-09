@@ -1,8 +1,9 @@
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
-import { ASK_MAX_OPTIONS, type ActionData, type AskOption } from '../types/data/ActionData.ts'
+import { ASK_MAX_OPTIONS, type ActionData } from '../types/data/ActionData.ts'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import { canConsume, gearSlot, type ItemDefinition } from '../types/data/items.ts'
 import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
+import { pagedAsk } from './paged-ask.ts'
 
 /**
  * The bag as a question: `open-bag` runs this, and a pause button or menu
@@ -14,8 +15,6 @@ import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
 const TEXT = {
   title: { en: 'Your bag', de: 'Dein Beutel' },
   empty: { en: 'Your bag is empty.', de: 'Dein Beutel ist leer.' },
-  more: { en: 'More…', de: 'Mehr…' },
-  close: { en: 'Close', de: 'Schließen' },
   nothing: { en: 'Nothing yet', de: 'Noch nichts' },
 } as const satisfies Record<string, LocalizedText>
 
@@ -156,31 +155,19 @@ function entryActions(entry: BagEntry, idPrefix: string): ActionData[] {
 }
 
 function page(entries: readonly BagEntry[], n: number, idPrefix: string, prompt: LocalizedText): ActionData {
-  const last = entries.length <= ASK_MAX_OPTIONS
-  const shown = last ? entries : entries.slice(0, BAG_PAGE_SIZE)
-  const options: AskOption[] = shown.map((entry) => ({
-    id: entryId(entry, idPrefix),
-    label: entryLabel(entry),
-    actions: entryActions(entry, idPrefix),
-  }))
-  let cancelOptionId: string | undefined
-  if (!last) {
-    options.push({
-      id: `${idPrefix}-more-${n}`,
-      label: TEXT.more,
-      actions: [page(entries.slice(BAG_PAGE_SIZE), n + 1, idPrefix, prompt)],
-    })
-  } else if (options.length < ASK_MAX_OPTIONS) {
-    cancelOptionId = `${idPrefix}-close-${n}`
-    options.push({ id: cancelOptionId, label: TEXT.close, actions: [] })
-  }
-  return {
-    id: `${idPrefix}-ask-${n}`,
-    type: 'ask',
-    prompt,
-    options,
-    ...(cancelOptionId !== undefined ? { cancelOptionId } : {}),
-  }
+  return pagedAsk(
+    {
+      entries,
+      prompt,
+      idPrefix,
+      optionOf: (entry) => ({
+        id: entryId(entry, idPrefix),
+        label: entryLabel(entry),
+        actions: entryActions(entry, idPrefix),
+      }),
+    },
+    n,
+  )
 }
 
 /** What the player is using, as a sentence in each language; the plain title when nothing is. */

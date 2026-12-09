@@ -221,7 +221,8 @@ an `EXPECTED_EXEMPTIONS` entry: `hud.system.ts` (until the heart row moves onto 
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | A real game over — `combat-action` currently full-heals a defeated hero | planned, with playthrough save-state |
 | `combat-turn` — a second Excalibur scene, encounter tables, party, skills (`GameSystemSpec.scenes`); declares `provides: 'combat'`, so it and `combat-action` are mutually exclusive | planned |
-| `economy` + `time` — shop, crop, tool, stamina, the clock, `schedule`, `GameClockComponent` | planned |
+| `economy` — `shop` (stock, price falls back to the item's own, no price = skipped with a load warning) and `inn` components, `EconomySystem` (event-driven: the action button at a thing carrying either generates the list through `services/shop-menu.ts` on `paged-ask.ts`, the paging the bag shares), templates `shop` and `inn`; buying and resting are `give-item` / `change-gold` / `heal` actions, so `InventorySystem` stays the only writer of bag and purse; selling takes non-key items at half price, rounded down (`canSell`, keys never). Gold has no HUD slot yet | **landed** (inspector rows: next) |
+| `time` — crop, tool, stamina, the clock, `schedule`, `GameClockComponent` | planned |
 | Regions as a map primitive (`regionKinds`) | planned, with the two systems that want them |
 | `GameSystemSpec.config` field lists, per-map `mapFields`, `starter` packs | planned, each once a renderer exists for it |
 | State overlays: `actions`, `visual`, `collision` (live sprite + collider swap) | **landed** — [`state-overlays.md`](state-overlays.md) |
@@ -237,7 +238,7 @@ Each planned row is a registration rather than a refactor — that is what the f
 
 **Why `stats` waited, and what let it in.** Its only reader is a combat system. Registering it earlier would have put eight editable fields — Max HP, HP, Attack, Defense, Speed, Level, Experience, Experience to next — in front of a child, under an always-on row, where setting HP to 10 changed nothing about the game. It therefore shipped in the same commit as `combat-action`, and the rule generalises one level down: **a field earns its place the same way a component does.** Seven of those eight fields have a reader here — `maxHp` draws the heart row, `hp` seeds the live block, `attack` is added to a swing, `defense` is subtracted from a hit, and `level`/`exp`/`expToNext` are the fold a defeated enemy pays into. `speed` does not, so it is **not shipped**: its only reader is `combat-turn`'s speed-sorted `TurnOrderSystem`, and in realtime combat a character's movement rate is already `movement.tilesPerSec`. It arrives with its reader, like everything else in the reach table.
 
-`time` is still out of the base layer for exactly the reason `stats` used to be: its only reader, `economy`, is deferred.
+`time` is still out of the base layer for exactly the reason `stats` used to be: its only reader, a clock-driven system, is deferred.
 
 ## Cross-references
 
