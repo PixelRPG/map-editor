@@ -182,7 +182,7 @@ export default async () => {
       // path — the switch, `requires`, the dormant registry — was exercised
       // only by fixtures.
       const switchable = Object.values(BUILT_IN_GAME_SYSTEMS).filter((s) => !s.editor.base)
-      expect(switchable.map((s) => s.id)).toStrictEqual(['combat-action', 'audio'])
+      expect(switchable.map((s) => s.id)).toStrictEqual(['combat-action', 'economy', 'audio'])
       for (const spec of switchable) expect(isGameSystemEnabled(spec, {})).toBe(false)
     })
 
@@ -271,9 +271,12 @@ export default async () => {
     await it('a switched-on system contributes its components, and only then', async () => {
       const off = effectiveComponentRegistry({ gameSystems: { 'combat-action': { enabled: false } } })
       expect(off.weapon).toBeUndefined()
-      const on = effectiveComponentRegistry({ gameSystems: { 'combat-action': { enabled: true } } })
+      const on = effectiveComponentRegistry({
+        gameSystems: { 'combat-action': { enabled: true }, economy: { enabled: true } },
+      })
       expect(on.weapon).toBeDefined()
       expect(on.hostile).toBeDefined()
+      expect(on.shop).toBeDefined()
       // Every shipped spec is reachable once everything is on — the proof
       // that no component is stranded behind a system nobody can enable.
       expect(Object.keys(on).length).toBe(discoverComponentSpecs().length)

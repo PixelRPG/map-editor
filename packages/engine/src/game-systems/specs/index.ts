@@ -3,5 +3,6 @@
 export * from './audio'
 export * from './combat-action'
 export * from './core'
+export * from './economy'
 export * from './inventory'
 export * from './stats'
