@@ -6,6 +6,7 @@
   "tileHeight": 16,
   "columns": 176,
   "rows": 148,
+  "music": { "soundId": "forest-ambience", "volume": 0.6 },
   "spriteSets": [
     {
       "id": "kokiri-forest",

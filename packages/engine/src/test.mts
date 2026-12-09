@@ -48,6 +48,7 @@ import migrateItemsSuite from './format/migrate-items.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
+import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
 import mapResourceSuite from './resource/map-resource.spec.js'
@@ -81,6 +82,7 @@ import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
 import footstepSoundSuite from './services/footstep-sound.spec.js'
+import musicPlanSuite from './services/music-plan.spec.js'
 import builtinSoundsSuite from './services/builtin-sounds.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
@@ -193,6 +195,7 @@ run({
   itemOperationsSuite,
   itemsSuite,
   objectSystemValidationSuite,
+  mapMusicValidationSuite,
   characterAnimationsSuite,
   mapResourceSuite,
   boundsDerivationSuite,
@@ -232,6 +235,7 @@ run({
   assistantPresenceSuite,
   audioServiceSuite,
   footstepSoundSuite,
+  musicPlanSuite,
   builtinSoundsSuite,
   soundBankSuite,
   floodFillSuite,

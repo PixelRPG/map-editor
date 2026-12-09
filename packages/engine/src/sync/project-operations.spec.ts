@@ -19,6 +19,9 @@ import {
   applyEntityUpsert,
   applyMapCreate,
   applyMapEditorData,
+  applyMapMusicSet,
+  createMapMusicSetOp,
+  MAP_MUSIC_SET_KIND,
   applyMapSpriteSetsSet,
   applyMapRemove,
   applyMapRename,
@@ -419,6 +422,47 @@ export default async () => {
       const patched = applyMapEditorData([map], { mapId: 'unknown', editorData: { atlasX: 1 } })
       expect(patched).toBeNull()
       expect(map.editorData).toBeUndefined()
+    })
+  })
+
+  await describe('map.music.set', async () => {
+    const bare = (id: string): MapData => ({
+      id,
+      version: '1',
+      tileWidth: 16,
+      tileHeight: 16,
+      columns: 4,
+      rows: 4,
+      layers: [],
+    })
+
+    await it('locks the wire string and is a project op', async () => {
+      const op = createMapMusicSetOp({ peerId: 'p', seq: 1, mapId: 'm', music: { soundId: 'a' } })
+      expect(op.kind).toBe('__project/map.music.set')
+      expect(MAP_MUSIC_SET_KIND).toBe(op.kind)
+      expect(isProjectOp(op)).toBe(true)
+    })
+
+    await it('sets, replaces and clears the music of the right map only', async () => {
+      const a = bare('a')
+      const b = bare('b')
+      expect(applyMapMusicSet([a, b], { mapId: 'b', music: { soundId: 'x', volume: 0.5 } })).toBe(b)
+      expect(b.music).toStrictEqual({ soundId: 'x', volume: 0.5 })
+      expect(a.music).toBeUndefined()
+      applyMapMusicSet([a, b], { mapId: 'b', music: null })
+      expect(b.music).toBeUndefined()
+    })
+
+    await it('is idempotent and rejects a malformed value or an unknown map', async () => {
+      const m = bare('m')
+      const payload = { mapId: 'm', music: { soundId: 'x' } }
+      applyMapMusicSet([m], payload)
+      applyMapMusicSet([m], payload)
+      expect(m.music).toStrictEqual({ soundId: 'x' })
+      expect(applyMapMusicSet([m], { mapId: 'm', music: { soundId: '' } })).toBeNull()
+      expect(applyMapMusicSet([m], { mapId: 'm', music: { soundId: 'y', volume: 2 } })).toBeNull()
+      expect(m.music).toStrictEqual({ soundId: 'x' })
+      expect(applyMapMusicSet([m], { mapId: 'nope', music: null })).toBeNull()
     })
   })
 

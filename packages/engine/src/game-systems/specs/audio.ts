@@ -9,6 +9,9 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
  * `item.pickupSound` and `combat-action`'s `weapon.sound`. Those ids resolve
  * against the project's sound bank (`GameProjectData.sounds`).
  *
+ * Music: a map's `music` (bank sound id) plays while the map is on screen; a
+ * door to a room with the same sound keeps it, another sound crossfades.
+ *
  * Switchable and dormant when off: a `play-sfx` action stays in the data and
  * nothing is heard. It requires nothing — with `combat-action` off there is
  * simply no swing to hear. Runtime only; the editor is silent.
@@ -21,5 +24,11 @@ export const audioGameSystem: GameSystemSpec = {
     icon: 'audio-volume-high-symbolic',
   },
   components: [],
-  runtime: (ctx) => [new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio)],
+  runtime: (ctx) => [
+    new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {
+      mapId: ctx.mapResource.mapData.id,
+      music: () => ctx.mapResource.mapData.music,
+      reducedMotion: ctx.reducedMotion,
+    }),
+  ],
 }

@@ -227,6 +227,7 @@ export class Engine {
       playLocale: () => this._playLocale,
       localPlayerId: () => this._localPlayerId,
       soundAssetRoot: () => this._soundAssetRoot,
+      reducedMotion: () => this._reducedMotion,
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
@@ -297,6 +298,7 @@ export class Engine {
     this.assistant.dispose()
     this.detachPeerEditFlash?.()
     this.detachPeerEditFlash = null
+    this.loader.disposeAudio()
     this.excalibur.stop()
     this.setStatus(EngineStatus.READY)
   }
@@ -796,6 +798,9 @@ export class Engine {
   setRuntimeMode(active: boolean): void {
     const scene = this.activeMapScene()
     if (!scene) return
+    // Sound lives only as long as a run: a run builds it, ending the run closes it.
+    if (active) void this.loader.loadAudio()
+    else this.loader.disposeAudio()
     applyRuntimeMode(scene, active)
     // Swap placement chrome (cell frames + logic markers) out of / back
     // into the render so a playtest shows only the real sprites.
@@ -847,6 +852,13 @@ export class Engine {
    */
   setSoundAssetRoot(root: string | undefined): void {
     this._soundAssetRoot = root
+  }
+
+  private _reducedMotion = false
+
+  /** The host's "no animation" wish; a music crossfade becomes a cut. */
+  setReducedMotion(reduced: boolean): void {
+    this._reducedMotion = reduced
   }
 
   /** The key the local player's record is filed under. */
