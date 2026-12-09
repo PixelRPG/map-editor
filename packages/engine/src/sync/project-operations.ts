@@ -34,6 +34,7 @@ import { type CreditEntry, sanitizeCredits } from '../types/data/CreditEntry.ts'
 import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
 import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
 import { languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import type {
   EntityDefinition,
@@ -66,6 +67,7 @@ export const FLAG_REMOVE_KIND = '__project/flag.remove'
 export const ITEM_UPSERT_KIND = '__project/item.upsert'
 export const ITEM_REMOVE_KIND = '__project/item.remove'
 export const MAP_EDITOR_DATA_KIND = '__project/map.editor-data'
+export const MAP_MUSIC_SET_KIND = '__project/map.music.set'
 export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
 export const SPRITESET_ADD_CHUNK_KIND = '__project/spriteset.add.chunk'
 export const SPRITESET_UPDATE_CHUNK_KIND = '__project/spriteset.update.chunk'
@@ -185,6 +187,18 @@ export interface SoundsSetOp {
 export interface MapEditorDataOp {
   kind: typeof MAP_EDITOR_DATA_KIND
   payload: { mapId: string; editorData: MapEditorData }
+  peerId: string
+  seq: number
+}
+
+/**
+ * Peer → peers: a map's music changed. `music` is the whole value or
+ * `null` for "no music" — wholesale and idempotent. Map data, not
+ * editor data: the running game reads it.
+ */
+export interface MapMusicSetOp {
+  kind: typeof MAP_MUSIC_SET_KIND
+  payload: { mapId: string; music: MapMusic | null }
   peerId: string
   seq: number
 }
@@ -445,6 +459,7 @@ export type ProjectOp =
   | CreditsSetOp
   | SoundsSetOp
   | MapEditorDataOp
+  | MapMusicSetOp
   | MapSpriteSetsSetOp
   | MapCreateChunkOp
   | MapRenameOp
@@ -748,6 +763,41 @@ export function applyMapEditorData(maps: Iterable<MapData>, payload: MapEditorDa
   for (const map of maps) {
     if (map.id !== payload.mapId) continue
     map.editorData = { ...map.editorData, ...payload.editorData }
+    return map
+  }
+  return null
+}
+
+/** Build a map-music envelope (`music: null` clears it). */
+export function createMapMusicSetOp(args: {
+  peerId: string
+  seq: number
+  mapId: string
+  music: MapMusic | null
+}): MapMusicSetOp {
+  return {
+    kind: MAP_MUSIC_SET_KIND,
+    payload: { mapId: args.mapId, music: args.music },
+    peerId: args.peerId,
+    seq: args.seq,
+  }
+}
+
+/**
+ * Apply a map-music change to the map with the matching id IN PLACE.
+ * Idempotent. A malformed value is rejected (map unchanged, `null`),
+ * as is an unknown map id; otherwise returns the patched map to persist.
+ */
+export function applyMapMusicSet(maps: Iterable<MapData>, payload: MapMusicSetOp['payload']): MapData | null {
+  if (payload.music !== null && mapMusicError(payload.music) !== null) return null
+  for (const map of maps) {
+    if (map.id !== payload.mapId) continue
+    if (payload.music === null) delete map.music
+    else
+      map.music =
+        payload.music.volume === undefined
+          ? { soundId: payload.music.soundId }
+          : { soundId: payload.music.soundId, volume: payload.music.volume }
     return map
   }
   return null

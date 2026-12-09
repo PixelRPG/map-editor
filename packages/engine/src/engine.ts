@@ -227,6 +227,7 @@ export class Engine {
       playLocale: () => this._playLocale,
       localPlayerId: () => this._localPlayerId,
       soundAssetRoot: () => this._soundAssetRoot,
+      reducedMotion: () => this._reducedMotion,
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
@@ -297,6 +298,7 @@ export class Engine {
     this.assistant.dispose()
     this.detachPeerEditFlash?.()
     this.detachPeerEditFlash = null
+    this.loader.disposeAudio()
     this.excalibur.stop()
     this.setStatus(EngineStatus.READY)
   }
@@ -847,6 +849,13 @@ export class Engine {
    */
   setSoundAssetRoot(root: string | undefined): void {
     this._soundAssetRoot = root
+  }
+
+  private _reducedMotion = false
+
+  /** The host's "no animation" wish; a music crossfade becomes a cut. */
+  setReducedMotion(reduced: boolean): void {
+    this._reducedMotion = reduced
   }
 
   /** The key the local player's record is filed under. */

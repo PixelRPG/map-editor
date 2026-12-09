@@ -1076,6 +1076,7 @@ export class Engine extends Adw.Bin {
         engine.setPlayLocale(this._playLocale)
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
+        engine.setReducedMotion(Gtk.Settings.get_default()?.gtk_enable_animations === false)
         engine.setViewportInset(this._viewportInset)
         this._pushUiInset()
         await engine.initialize()

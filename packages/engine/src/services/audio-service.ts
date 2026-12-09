@@ -1,11 +1,15 @@
-import { Logger, Sound, SoundManager } from 'excalibur'
+import { AudioContextFactory, Logger, Sound, SoundManager } from 'excalibur'
+import type { MapMusic } from '../types/data/MapData.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { toFetchUrl } from '../utils/file.ts'
 import { isBuiltinSoundPath } from '../types/data/SoundEntry.ts'
 import { resolveBuiltinSoundFile } from './builtin-sounds.ts'
 
-/** The mixer channels. `music` is wired for the music step; only `sfx` is loaded today. */
-export const AUDIO_CHANNELS = ['music', 'sfx'] as const
+/**
+ * The mixer channels. Music streams through two decks, `music` and `music-b`,
+ * so a crossfade is two gain ramps on two channels; `sfx` holds the decoded effects.
+ */
+export const AUDIO_CHANNELS = ['music', 'music-b', 'sfx'] as const
 
 export type AudioChannel = (typeof AUDIO_CHANNELS)[number]
 
@@ -20,6 +24,22 @@ export interface PlaySoundOptions {
 /** What a game system asks sound of. The only seam a test needs to double. */
 export interface AudioPlayer {
   play(entry: SoundEntry, options?: PlaySoundOptions): void
+  /** True once sounds can play; a run may begin before the bank is decoded. Absent = always. */
+  readonly isReady?: boolean
+  /** What the music deck is playing now, `null` when silent. Absent = this backend has no music. */
+  currentMusic?(): MapMusic | null
+  /** Stream `entry` as the music; any music already playing fades out over `fadeMs` (0 = a cut). */
+  startMusic?(entry: SoundEntry, volume: number | undefined, fadeMs: number): void
+  /** Stop the music, fading over `fadeMs` (0 = a cut), and release its pipeline. */
+  stopMusic?(fadeMs: number): void
+}
+
+/** One of the two music decks: a channel, and the element streaming into it. */
+interface Deck {
+  readonly channel: 'music' | 'music-b'
+  audio: HTMLAudioElement | null
+  source: MediaElementAudioSourceNode | null
+  release: ReturnType<typeof setTimeout> | null
 }
 
 /** Where the bytes of one bank entry live, or `undefined` when this host cannot say. */
@@ -45,7 +65,7 @@ export function soundUrlResolver(
 }
 
 /** Voices that may sound at once, per channel. */
-const MAX_VOICES: Record<AudioChannel, number> = { music: 1, sfx: 8 }
+const MAX_VOICES: Record<AudioChannel, number> = { music: 1, 'music-b': 1, sfx: 8 }
 
 /**
  * The project's sound, platform-free: one Excalibur `SoundManager` with a
@@ -58,16 +78,27 @@ export class AudioService implements AudioPlayer {
   private readonly logger = Logger.getInstance()
   private readonly manager: SoundManager<AudioChannel, string>
   private readonly loaded = new Set<string>()
+  private readonly music = new Map<string, { entry: SoundEntry; url: string }>()
+  private readonly decks: Deck[] = [
+    { channel: 'music', audio: null, source: null, release: null },
+    { channel: 'music-b', audio: null, source: null, release: null },
+  ]
+  private active = -1
+  private playing: MapMusic | null = null
   private pending: Promise<void> | null = null
   private ready = false
 
   constructor(entries: readonly SoundEntry[], urlFor: SoundUrlResolver) {
     const sounds: Array<{ sound: Sound<string>; name: string; channel: AudioChannel; volume?: number }> = []
     for (const entry of entries) {
-      if (entry.kind !== 'sfx') continue
       const url = urlFor(entry)
       if (url === undefined) {
         this.logger.warn(`[AudioService] no file for sound "${entry.id}" (${entry.path})`)
+        continue
+      }
+      // Music streams, effects decode: a long file never reaches the synchronous decoder.
+      if (entry.kind === 'music') {
+        this.music.set(entry.id, { entry, url })
         continue
       }
       sounds.push({
@@ -81,6 +112,7 @@ export class AudioService implements AudioPlayer {
     this.manager = new SoundManager<AudioChannel, string>({
       channels: [
         { name: 'music', maxConcurrentTracks: MAX_VOICES.music },
+        { name: 'music-b', maxConcurrentTracks: MAX_VOICES['music-b'] },
         { name: 'sfx', maxConcurrentTracks: MAX_VOICES.sfx, voiceStealing: true },
       ],
       sounds,
@@ -123,5 +155,113 @@ export class AudioService implements AudioPlayer {
   setMuted(muted: boolean): void {
     if (muted) this.manager.mute()
     else this.manager.unmute()
+  }
+
+  currentMusic(): MapMusic | null {
+    return this.playing
+  }
+
+  /**
+   * Stream a music entry through an `HTMLAudioElement` routed into the idle
+   * deck's channel. The deck that was playing fades out while this one fades
+   * in (two linear ramps on the two channel gains); `fadeMs` 0 is a cut.
+   */
+  startMusic(entry: SoundEntry, volume: number | undefined, fadeMs: number): void {
+    const found = this.music.get(entry.id)
+    if (!this.ready || !found || typeof Audio === 'undefined') return
+    const mix = (volume ?? 1) * (found.entry.volume ?? 1)
+    const previous = this.active >= 0 ? this.decks[this.active] : null
+    if (previous?.audio && this.playing?.soundId === entry.id) {
+      previous.audio.volume = mix
+      this.playing = { soundId: entry.id, ...(volume !== undefined ? { volume } : {}) }
+      return
+    }
+    const index = this.active === 0 ? 1 : 0
+    const deck = this.decks[index]
+    this.releaseDeck(deck)
+    const channel = this.manager.getChannel(deck.channel)
+    const context = channel.audioContext
+    const audio = new Audio(found.url)
+    audio.loop = found.entry.loop !== false
+    audio.volume = Math.min(1, Math.max(0, mix))
+    const source = context.createMediaElementSource(audio)
+    source.connect(channel.input)
+    deck.audio = audio
+    deck.source = source
+    const now = context.currentTime
+    const gain = channel.output.gain
+    gain.cancelScheduledValues(now)
+    if (fadeMs > 0) {
+      gain.setValueAtTime(0, now)
+      gain.linearRampToValueAtTime(1, now + fadeMs / 1000)
+    } else {
+      gain.setValueAtTime(1, now)
+    }
+    audio.play().catch((error: unknown) => {
+      this.logger.warn(`[AudioService] music "${entry.id}" would not start: ${String(error)}`)
+    })
+    if (previous) this.fadeOut(previous, fadeMs)
+    this.active = index
+    this.playing = { soundId: entry.id, ...(volume !== undefined ? { volume } : {}) }
+  }
+
+  stopMusic(fadeMs: number): void {
+    if (this.active >= 0) this.fadeOut(this.decks[this.active], fadeMs)
+    this.active = -1
+    this.playing = null
+  }
+
+  /** Fade a deck to silence, then let go of its element so the pipeline ends. */
+  private fadeOut(deck: Deck, fadeMs: number): void {
+    if (!deck.audio) return
+    if (fadeMs <= 0) {
+      this.releaseDeck(deck)
+      return
+    }
+    const channel = this.manager.getChannel(deck.channel)
+    const now = channel.audioContext.currentTime
+    const gain = channel.output.gain
+    gain.cancelScheduledValues(now)
+    gain.setValueAtTime(gain.value, now)
+    gain.linearRampToValueAtTime(0, now + fadeMs / 1000)
+    if (deck.release !== null) clearTimeout(deck.release)
+    deck.release = setTimeout(() => this.releaseDeck(deck), fadeMs + 50)
+  }
+
+  private releaseDeck(deck: Deck): void {
+    if (deck.release !== null) clearTimeout(deck.release)
+    deck.release = null
+    const { audio, source } = deck
+    deck.audio = null
+    deck.source = null
+    if (!audio) return
+    audio.pause()
+    try {
+      source?.disconnect()
+    } catch {
+      // Already disconnected.
+    }
+    // Dropping the source ends the host pipeline (`playbin` in GJS).
+    if (typeof audio.removeAttribute === 'function') {
+      audio.removeAttribute('src')
+      audio.load()
+    } else {
+      audio.src = ''
+    }
+  }
+
+  /**
+   * End the service: every track stops, the decks let go, and the audio context
+   * closes (in GJS that stops every pipeline the registry still holds). Excalibur
+   * keeps its context in a singleton, so it is cleared here — a closed context
+   * can never serve the next project.
+   */
+  dispose(): void {
+    this.stopMusic(0)
+    for (const deck of this.decks) this.releaseDeck(deck)
+    this.manager.stop()
+    const context = this.manager.getChannel('music').audioContext
+    void context.close()
+    ;(AudioContextFactory as unknown as { _INSTANCE?: AudioContext })._INSTANCE = undefined
   }
 }

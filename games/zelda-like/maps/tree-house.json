@@ -6,6 +6,7 @@
   "tileHeight": 16,
   "columns": 21,
   "rows": 15,
+  "music": { "soundId": "forest-ambience", "volume": 0.6 },
   "spriteSets": [
     {
       "id": "tree-house",

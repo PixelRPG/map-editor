@@ -1,6 +1,7 @@
 import { validateEntityDefinition } from '../entity/validate'
 import { migrateMapDialogue } from './migrate-dialogue'
 import type { MapData } from '../types'
+import { mapMusicError } from '../types/data/MapData'
 import { isLayerPlane, LAYER_PLANES } from '../types/data/LayerData'
 import { isObjectPlacement } from '../types/data/ObjectPlacement'
 
@@ -177,6 +178,11 @@ export class MapFormat {
         )
       }
     })
+
+    if (data.music !== undefined) {
+      const musicError = mapMusicError(data.music)
+      if (musicError) throw new MapValidationError(musicError, 'music', data.music)
+    }
 
     // Validate object placements. Optional — missing / empty array
     // means the map has no objects yet (NPCs, items, teleports, …).

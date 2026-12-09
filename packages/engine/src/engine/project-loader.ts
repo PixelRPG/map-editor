@@ -60,6 +60,8 @@ export interface ProjectLoaderHost {
    * sounds stay silent. Project-relative sounds do not need it.
    */
   soundAssetRoot?(): string | undefined
+  /** True when the person wants no animation; a music crossfade is then a cut. */
+  reducedMotion?(): boolean
 }
 
 /**
@@ -153,7 +155,7 @@ export class ProjectLoader {
     this.logger.info(`[Engine] Loading project: ${projectPath}`)
 
     this.startupMapLoad = null
-    this.audio = null
+    this.disposeAudio()
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
       preloadAllMaps: options?.preloadAllMaps ?? false,
@@ -274,6 +276,7 @@ export class ProjectLoader {
       componentRegistry: effectiveComponentRegistry(projectData),
       sounds: projectData?.sounds,
       audio: this.audio ?? undefined,
+      reducedMotion: () => this.host.reducedMotion?.() ?? false,
     })
   }
 
@@ -325,6 +328,12 @@ export class ProjectLoader {
     )
     this.audio = service
     await service.load()
+  }
+
+  /** End the sound: tracks stop, decks release, the audio context closes. */
+  disposeAudio(): void {
+    this.audio?.dispose()
+    this.audio = null
   }
 
   /** The tail of a project load: announce it, then open its startup map. */

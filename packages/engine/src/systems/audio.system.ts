@@ -1,6 +1,8 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
+import { MUSIC_CROSSFADE_MS, planMusic } from '../services/music-plan.ts'
+import type { MapMusic } from '../types/data/MapData.ts'
 import {
   createFootstepVoice,
   FOOTSTEP_VOLUME,
@@ -14,6 +16,16 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
+/** Where the system learns about its map, and how motion-sensitive the person is. */
+export interface AudioSystemOptions {
+  /** The map this system's scene shows; a `MAP_LOADED` for another map is not ours. */
+  mapId?: string
+  /** The map's music now (read at each change, so an edit during a run is heard on the next door). */
+  music?: () => MapMusic | null | undefined
+  /** True when animations are unwanted: a crossfade becomes a cut. */
+  reducedMotion?: () => boolean
+}
+
 /**
  * Turns "a sound was asked for" into a sound: a `play-sfx` action, an item's
  * `pickupSound`, a weapon's `sound` on its swing. All work happens in the
@@ -23,6 +35,10 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * `surface` (`services/footstep-sound.ts`). That event comes from
  * `WalkOnTileSystem`, which reads `PLAYER_TILE_CHANGED` — so only the hero
  * steps; NPC footsteps need a per-entity tile event (TODO.md).
+ *
+ * Music: on `MAP_LOADED` (and when a run starts on the map already on screen)
+ * `planMusic` compares what plays with this map's music — keep, start, stop or
+ * crossfade. Leaving the run stops it; the editor stays silent.
  *
  * Runtime only — the editor stays silent. Each peer hears its own run: no
  * sound request ever leaves this process. An id the bank does not hold is
@@ -40,11 +56,14 @@ export class AudioSystem extends System {
   private readonly stepOptions: PlaySoundOptions = { volume: FOOTSTEP_VOLUME, pitch: 0 }
   private steps = 0
   private scene: Scene | null = null
+  private wasRuntime = false
+  private musicPending = false
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
     sounds: readonly SoundEntry[],
     private readonly audio: AudioPlayer | undefined,
+    private readonly options: AudioSystemOptions = {},
   ) {
     super()
     this.bank = { sounds: [...sounds] }
@@ -58,6 +77,9 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
+      this.events.on(EngineEvent.MAP_LOADED, ({ mapId }) => {
+        if (this.options.mapId === undefined || mapId === this.options.mapId) this.changeMusic()
+      }),
     )
   }
 
@@ -66,8 +88,53 @@ export class AudioSystem extends System {
     this.scene = null
   }
 
+  /** Reactive, but for the run flipping on or off: music follows that edge. */
   public onUpdate(_elapsed: number): void {
-    // Reactive — work happens in the event subscriptions.
+    if (!this.audio?.startMusic || !this.scene) return
+    const runtime = SessionState.get(this.scene, RuntimeModeComponent) !== null
+    if (runtime !== this.wasRuntime) {
+      this.wasRuntime = runtime
+      if (runtime) this.musicPending = true
+      else {
+        this.musicPending = false
+        this.audio.stopMusic?.(0)
+        this.logger.info('[AudioSystem] music: stop (run ended)')
+      }
+    }
+    if (this.musicPending && (this.audio.isReady ?? true)) {
+      this.musicPending = false
+      this.changeMusic()
+    }
+  }
+
+  /** Compare what plays with this map's music and do the one thing that makes them agree. */
+  private changeMusic(): void {
+    const audio = this.audio
+    if (!audio?.startMusic || !this.scene) return
+    if (!SessionState.get(this.scene, RuntimeModeComponent)) return
+    if (!(audio.isReady ?? true)) {
+      this.musicPending = true
+      return
+    }
+    const current = audio.currentMusic?.() ?? null
+    const next = this.options.music?.() ?? null
+    const step = planMusic(current, next)
+    this.logger.info(`[AudioSystem] music: ${step} (${current?.soundId ?? '-'} -> ${next?.soundId ?? '-'})`)
+    if (step === 'keep') {
+      if (next && current && next.volume !== current.volume) this.startNext(next, 0)
+      return
+    }
+    const fade = this.options.reducedMotion?.() ? 0 : MUSIC_CROSSFADE_MS
+    if (step === 'stop' || !next) {
+      audio.stopMusic?.(fade)
+      return
+    }
+    this.startNext(next, step === 'start' ? 0 : fade)
+  }
+
+  private startNext(next: MapMusic, fadeMs: number): void {
+    const entry = this.lookup(next.soundId)
+    if (entry) this.audio?.startMusic?.(entry, next.volume, fadeMs)
   }
 
   /** One hero step: no allocation, the voice and the options object are reused. */

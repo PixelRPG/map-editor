@@ -87,6 +87,8 @@ export interface MapSceneOptions {
   sounds?: readonly SoundEntry[]
   /** Plays bank entries; the host's `AudioService`, absent = no sound. */
   audio?: AudioPlayer
+  /** True when the person wants no animation. */
+  reducedMotion?: () => boolean
   /** Per-system settings (`GameProjectData.gameSystems[id].config`). */
   gameSystemConfig?: Readonly<Record<string, Record<string, unknown>>>
   /**
@@ -161,6 +163,7 @@ export class MapScene extends Scene {
         config: options.gameSystemConfig?.[spec.id] ?? {},
         sounds: options.sounds,
         audio: options.audio,
+        reducedMotion: options.reducedMotion,
         componentRegistry: this.componentRegistry,
         languages: options.languages,
         flags: this.flags,

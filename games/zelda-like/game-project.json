@@ -15,6 +15,15 @@
       "kind": "sfx",
       "license": "CC0",
       "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "forest-ambience",
+      "name": { "en": "Forest ambience", "de": "Waldgeräusche" },
+      "path": "builtin:forest-ambience",
+      "kind": "music",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience",
+      "loop": true
     }
   ],
   "startup": {

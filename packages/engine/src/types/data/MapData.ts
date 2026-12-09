@@ -100,9 +100,33 @@ export interface MapData {
   meshingLookBehind?: number
 
   /**
+   * The sound that plays while this map is on screen: a bank sound id
+   * (`GameProjectData.sounds`) and an optional gain. Absent = no music.
+   * Map data, not editor data: the game reads it.
+   */
+  music?: MapMusic
+
+  /**
    * Optional editor-specific data
    */
   editorData?: MapEditorData
+}
+
+/** A map's music: which bank sound, and how loud (0 to 1, absent = full). */
+export interface MapMusic {
+  soundId: string
+  volume?: number
+}
+
+/** Why `value` is not a valid {@link MapMusic}, or `null` when it is. */
+export function mapMusicError(value: unknown): string | null {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'music must be an object'
+  const v = value as Record<string, unknown>
+  if (typeof v.soundId !== 'string' || v.soundId.length === 0) return 'music.soundId is required'
+  if (v.volume !== undefined && (typeof v.volume !== 'number' || !(v.volume >= 0 && v.volume <= 1))) {
+    return 'music.volume must be a number from 0 to 1'
+  }
+  return null
 }
 
 /**

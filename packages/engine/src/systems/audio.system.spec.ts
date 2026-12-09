@@ -13,6 +13,7 @@ import type { AudioPlayer } from '../services/audio-service.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import type { MapMusic } from '../types/data/MapData.ts'
 import { AudioSystem } from './audio.system.ts'
 
 const CHEST: SoundEntry = {
@@ -58,7 +59,81 @@ function rig(runtime = true, withBackend = true) {
   return { events, system, played, options }
 }
 
+const FOREST: SoundEntry = {
+  id: 'forest',
+  name: {},
+  path: 'builtin:forest-ambience',
+  kind: 'music',
+  license: 'CC0',
+  url: '',
+} as unknown as SoundEntry
+const BIRDS: SoundEntry = { ...FOREST, id: 'birds' } as SoundEntry
+
+function musicRig(first: MapMusic | null, reduced = false) {
+  const events = new EventEmitter<EngineEventMap>()
+  const scene = new Scene()
+  SessionState.set(scene, new RuntimeModeComponent())
+  const log: string[] = []
+  let playing: MapMusic | null = null
+  const backend = {
+    isReady: true,
+    play: () => {},
+    currentMusic: () => playing,
+    startMusic: (e: SoundEntry, volume: number | undefined, fade: number) => {
+      log.push(`start ${e.id} ${fade}`)
+      playing = { soundId: e.id, ...(volume !== undefined ? { volume } : {}) }
+    },
+    stopMusic: (fade: number) => {
+      log.push(`stop ${fade}`)
+      playing = null
+    },
+  } as AudioPlayer
+  let music = first
+  const system = new AudioSystem(events, [FOREST, BIRDS], backend, {
+    mapId: 'm',
+    music: () => music,
+    reducedMotion: () => reduced,
+  })
+  system.onInitialize(scene.world, scene)
+  system.onUpdate(0)
+  return {
+    log,
+    system,
+    scene,
+    enter: (next: MapMusic | null) => {
+      music = next
+      events.emit(EngineEvent.MAP_LOADED, { mapId: 'm' })
+    },
+  }
+}
+
 export default async () => {
+  await describe('AudioSystem music', async () => {
+    await it('starts on run start, keeps through a same-sound door, crossfades, stops', async () => {
+      const r = musicRig({ soundId: 'forest' })
+      expect(r.log).toStrictEqual(['start forest 0'])
+      r.enter({ soundId: 'forest' })
+      expect(r.log.length).toBe(1)
+      r.enter({ soundId: 'birds' })
+      expect(r.log[1]).toBe('start birds 600')
+      r.enter(null)
+      expect(r.log[2]).toBe('stop 600')
+    })
+
+    await it('cuts instead of fading with reduced motion', async () => {
+      const r = musicRig({ soundId: 'forest' }, true)
+      r.enter({ soundId: 'birds' })
+      expect(r.log[1]).toBe('start birds 0')
+    })
+
+    await it('ignores a MAP_LOADED of another map and stops when the run ends', async () => {
+      const r = musicRig({ soundId: 'forest' })
+      SessionState.unset(r.scene, RuntimeModeComponent)
+      r.system.onUpdate(0)
+      expect(r.log[1]).toBe('stop 0')
+    })
+  })
+
   await describe('AudioSystem', async () => {
     await it('plays the resolved entry once for a play-sfx action', async () => {
       const { events, played } = rig()
