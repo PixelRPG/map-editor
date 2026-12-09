@@ -9,6 +9,7 @@ function wire() {
   const engine = { on: (event: string, h: Handler) => handlers.set(event, h) } as unknown as EngineController
   const toasts: string[] = []
   let flagSets = 0
+  let held = 0
   const noop = () => {}
   wireEngineEvents(engine, {
     showToast: noop,
@@ -28,8 +29,9 @@ function wire() {
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
     equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
     flagSet: () => flagSets++,
+    heldChanged: () => held++,
   })
-  return { fire: (e: string, p: unknown) => handlers.get(e)?.(p), toasts, flagSets: () => flagSets }
+  return { fire: (e: string, p: unknown) => handlers.get(e)?.(p), toasts, flagSets: () => flagSets, held: () => held }
 }
 
 export default () => {
@@ -46,6 +48,15 @@ export default () => {
       b.fire('flag-set', { flag: 'coins', value: 3 })
       expect(b.flagSets()).toBe(1)
       expect(b.toasts.length).toBe(0)
+    })
+    it('re-reads live state on a bag, purse or gear change, never otherwise', () => {
+      const b = wire()
+      b.fire('inventory-changed', { playerId: 'p', itemId: 'gem', qty: 1, total: 1 })
+      b.fire('gold-changed', { playerId: 'p', amount: 5, total: 5 })
+      b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: null })
+      expect(b.held()).toBe(3)
+      b.fire('flag-set', { flag: 'coins', value: 3 })
+      expect(b.held()).toBe(3)
     })
     it('tells the window when the text box closes', () => {
       const b = wire()

@@ -1,15 +1,36 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { FlagValue } from '@pixelrpg/engine'
+import type { FlagValue, SlotId } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-import { entryRow, spinRow, switchRow } from '../common/preference-rows.ts'
+import { comboRow, entryRow, spinRow, switchRow } from '../common/preference-rows.ts'
 import { valueEditorKind } from './event-action-model.ts'
-import { FLAG_NUMBER_RANGE, type MemoryRow, type MemorySections, memoryShape } from './game-memory.model.ts'
+import {
+  FLAG_NUMBER_RANGE,
+  GOLD_RANGE,
+  type MemoryPlayer,
+  type MemoryRow,
+  type MemorySections,
+  memoryBagShape,
+  memoryShape,
+  memoryWearingShape,
+} from './game-memory.model.ts'
 import Template from './game-memory-page.blp'
 
 /** Puts a new value into a row that is already on screen. */
 type RowUpdater = (value: FlagValue) => void
+
+/** One player's two groups and what they were built from. */
+interface PlayerGroups {
+  wearing: Adw.PreferencesGroup
+  bag: Adw.PreferencesGroup
+  wearingShape: string
+  bagShape: string
+  bagRows: Adw.PreferencesRow[]
+  /** Quantity spinners by item id, plus `''` for the purse. */
+  spinners: Map<string, Adw.SpinRow>
+  combos: Map<SlotId, { row: Adw.ComboRow; ids: (string | null)[] }>
+}
 
 /**
  * The "Game memory" page: what the game remembers during a test run, with
@@ -28,11 +49,18 @@ type RowUpdater = (value: FlagValue) => void
 export class GameMemoryPage extends Adw.Bin {
   declare _game_group: Adw.PreferencesGroup
   declare _things_box: Gtk.Box
+  declare _players_box: Gtk.Box
   declare _empty_label: Gtk.Label
   declare _probe_row: Adw.SwitchRow
 
   /** Asked to set one flag; `thing` is the owning placement for a thing-scoped one. */
   onWrite: ((flag: string, value: FlagValue, thing: string | null) => void) | null = null
+  /** Asked to make a player hold exactly this many of an item. */
+  onBag: ((playerId: string, itemId: string, qty: number) => void) | null = null
+  /** Asked to make a player hold exactly this much gold. */
+  onGold: ((playerId: string, amount: number) => void) | null = null
+  /** Asked to put an item (or nothing) into a slot of a player. */
+  onEquip: ((playerId: string, slot: SlotId, itemId: string | null) => void) | null = null
   /** Asked to switch the frame-time measurement. */
   onProbe: ((on: boolean) => void) | null = null
 
@@ -40,6 +68,7 @@ export class GameMemoryPage extends Adw.Bin {
   private _gameRows: Adw.PreferencesRow[] = []
   private _thingGroups: Adw.PreferencesGroup[] = []
   private readonly _updaters = new Map<string, RowUpdater>()
+  private readonly _players = new Map<string, PlayerGroups>()
   /** True while a snapshot is being put into rows, so setting a row is not mistaken for an edit. */
   private _muted = false
 
@@ -48,7 +77,7 @@ export class GameMemoryPage extends Adw.Bin {
       {
         GTypeName: 'PixelRpgGameMemoryPage',
         Template,
-        InternalChildren: ['game_group', 'things_box', 'empty_label', 'probe_row'],
+        InternalChildren: ['game_group', 'things_box', 'players_box', 'empty_label', 'probe_row'],
       },
       GameMemoryPage,
     )
@@ -65,6 +94,7 @@ export class GameMemoryPage extends Adw.Bin {
   clear(): void {
     this._shape = ''
     this._clearRows()
+    this._clearPlayers()
     this._game_group.set_visible(false)
     this._empty_label.set_visible(false)
   }
@@ -93,6 +123,113 @@ export class GameMemoryPage extends Adw.Bin {
       this._things_box.append(group)
       this._thingGroups.push(group)
     }
+  }
+
+  /**
+   * Show what each player wears and carries. A group is rebuilt only when
+   * its own rows change; a new quantity, purse or choice lands in the row
+   * already on screen, so a spinner under the finger keeps the focus.
+   */
+  setPlayers(players: readonly MemoryPlayer[]): void {
+    const ids = players.map((p) => p.playerId)
+    for (const [id, groups] of [...this._players]) {
+      if (ids.includes(id)) continue
+      this._players.delete(id)
+      this._players_box.remove(groups.wearing)
+      this._players_box.remove(groups.bag)
+    }
+    this._muted = true
+    try {
+      for (const p of players) this._applyPlayer(p, players.length > 1)
+    } finally {
+      this._muted = false
+    }
+  }
+
+  private _applyPlayer(p: MemoryPlayer, several: boolean): void {
+    let g = this._players.get(p.playerId)
+    if (!g) {
+      const description = several ? p.playerId : undefined
+      g = {
+        wearing: new Adw.PreferencesGroup({ title: _('Wearing'), description }),
+        bag: new Adw.PreferencesGroup({ title: _('Bag'), description }),
+        wearingShape: '',
+        bagShape: '',
+        bagRows: [],
+        spinners: new Map(),
+        combos: new Map(),
+      }
+      this._players_box.append(g.wearing)
+      this._players_box.append(g.bag)
+      this._players.set(p.playerId, g)
+    }
+    const wearingShape = memoryWearingShape(p)
+    if (wearingShape !== g.wearingShape) {
+      g.wearingShape = wearingShape
+      this._buildWearing(g, p)
+    }
+    const bagShape = memoryBagShape(p)
+    if (bagShape !== g.bagShape) {
+      g.bagShape = bagShape
+      this._buildBag(g, p)
+    }
+    for (const w of p.wearing) {
+      const c = g.combos.get(w.slot)
+      const at = c ? c.ids.indexOf(w.itemId) : -1
+      if (c && at >= 0 && c.row.get_selected() !== at) c.row.set_selected(at)
+    }
+    g.spinners.get('')?.set_value(p.gold)
+    for (const b of p.bag) g.spinners.get(b.itemId)?.set_value(b.qty)
+  }
+
+  private _buildWearing(g: PlayerGroups, p: MemoryPlayer): void {
+    for (const c of g.combos.values()) g.wearing.remove(c.row)
+    g.combos.clear()
+    for (const w of p.wearing) {
+      const ids = [null, ...w.options.map((o) => o.itemId)]
+      const labels = [_('Nothing yet'), ...w.options.map((o) => o.name)]
+      const row = comboRow(
+        slotTitle(w.slot),
+        labels.map((label, i) => ({ value: String(i), label })),
+        String(Math.max(0, ids.indexOf(w.itemId))),
+        (v) => {
+          if (!this._muted) this.onEquip?.(p.playerId, w.slot, ids[Number(v)] ?? null)
+        },
+      )
+      g.wearing.add(row)
+      g.combos.set(w.slot, { row, ids })
+    }
+  }
+
+  private _buildBag(g: PlayerGroups, p: MemoryPlayer): void {
+    for (const row of g.bagRows) g.bag.remove(row)
+    g.bagRows = []
+    g.spinners.clear()
+    const add = (
+      key: string,
+      title: string,
+      value: number,
+      range: { min: number; max: number; step: number },
+      write: (n: number) => void,
+    ) => {
+      const row = spinRow(title, value, range, (n) => {
+        if (!this._muted) write(n)
+      })
+      g.bag.add(row)
+      g.bagRows.push(row)
+      g.spinners.set(key, row)
+    }
+    add('', _('Gold'), p.gold, GOLD_RANGE, (n) => this.onGold?.(p.playerId, n))
+    for (const b of p.bag)
+      add(b.itemId, b.name, b.qty, { min: 0, max: b.stack, step: 1 }, (n) => this.onBag?.(p.playerId, b.itemId, n))
+  }
+
+  private _clearPlayers(): void {
+    for (const groups of this._players.values()) {
+      this._players_box.remove(groups.wearing)
+      this._players_box.remove(groups.bag)
+    }
+    this._players.clear()
   }
 
   /** Reflect the frame-time switch; `path` is the file it writes to while on. */
@@ -158,6 +295,17 @@ export class GameMemoryPage extends Adw.Bin {
     }
     group.add(row)
     return row
+  }
+}
+
+function slotTitle(slot: SlotId): string {
+  switch (slot) {
+    case 'hand':
+      return _('Hand')
+    case 'body':
+      return _('Body')
+    case 'charm':
+      return _('Charm')
   }
 }
 

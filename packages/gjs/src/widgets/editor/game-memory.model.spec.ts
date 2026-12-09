@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { FlagData, FlagUsage } from '@pixelrpg/engine'
-import { memorySections, memoryShape } from './game-memory.model.ts'
+import { equippedRows, type FlagData, type FlagUsage, type ItemDefinition, type PlayerRecord } from '@pixelrpg/engine'
+import { memoryBagShape, memoryPlayers, memorySections, memoryShape } from './game-memory.model.ts'
 
 const DEFS: FlagData[] = [
   { id: 'coins', name: 'Coins', kind: 'number', initial: 0, scope: 'game' },
@@ -71,6 +71,69 @@ export default async () => {
       expect(memoryShape(after)).toBe(memoryShape(before))
       const fewer = memorySections(DEFS.slice(1), PLACEMENTS, USAGES, { flags: {}, thingFlags: {} })
       expect(memoryShape(fewer) === memoryShape(before)).toBe(false)
+    })
+  })
+}
+
+const ITEMS: ItemDefinition[] = [
+  { id: 'it-potion', name: { en: 'Potion', de: 'Trank' }, kind: 'thing', stack: 5 },
+  { id: 'it-sword', name: 'Sword', kind: 'gear', slot: 'hand' },
+  { id: 'it-tunic', name: 'Tunic', kind: 'gear', slot: 'body' },
+]
+const twelve: ItemDefinition[] = Array.from({ length: 12 }, (_, i) => ({
+  id: `i${i}`,
+  name: `Thing ${i}`,
+  kind: 'thing',
+}))
+const player = (bag: Record<string, number>, equipped: PlayerRecord['equipped'] = {}, gold = 0): PlayerRecord => ({
+  mapId: null,
+  tileX: null,
+  tileY: null,
+  facing: null,
+  bag,
+  gold,
+  equipped,
+})
+const held = (p: PlayerRecord) => ({
+  players: { ana: p },
+  bags: { ana: p.bag },
+  gold: { ana: p.gold },
+  localPlayerId: 'ana',
+})
+
+export const memoryPlayersSuite = async () => {
+  await describe('memoryPlayers', async () => {
+    await it('lists every declared item with 0 for an empty bag, and a gold row', async () => {
+      const [me] = memoryPlayers(ITEMS, held(player({}, {}, 7)), 'en', 'en')
+      expect(me.bag.map((b) => b.qty)).toStrictEqual([0, 0, 0])
+      expect(me.gold).toBe(7)
+    })
+    await it('lists twelve items by name, never by id', async () => {
+      const bag = Object.fromEntries(twelve.map((i, k) => [i.id, k + 1]))
+      const [me] = memoryPlayers(twelve, held(player(bag)), 'en', 'en')
+      expect(me.bag.length).toBe(12)
+      expect(me.bag[3].name).toBe('Thing 3')
+      expect(me.bag.some((b) => b.name.startsWith('i'))).toBe(false)
+    })
+    await it('names follow the language, and the stack is the item limit', async () => {
+      const [me] = memoryPlayers(ITEMS, held(player({ 'it-potion': 2 })), 'de', 'en')
+      expect(me.bag[0]).toStrictEqual({ itemId: 'it-potion', name: 'Trank', qty: 2, stack: 5 })
+      expect(me.bag[1].stack).toBe(99)
+    })
+    await it('wearing rows equal equippedRows, three slots', async () => {
+      const p = player({ 'it-sword': 1 }, { hand: 'it-sword', body: 'it-tunic' })
+      const [me] = memoryPlayers(ITEMS, held(p), 'en', 'en')
+      const rows = equippedRows({ players: { ana: p } }, 'ana', { items: ITEMS })
+      expect(me.wearing.map((w) => [w.slot, w.itemId])).toStrictEqual(rows.map((r) => [r.slot, r.itemId]))
+      expect(me.wearing.length).toBe(3)
+      expect(me.wearing[0].name).toBe('Sword')
+      expect(me.wearing[1].name).toBe('Nothing yet')
+      expect(me.wearing[0].options.map((o) => o.itemId)).toStrictEqual(['it-sword'])
+    })
+    await it('bag shape ignores quantities', async () => {
+      const a = memoryPlayers(ITEMS, held(player({})), 'en', 'en')[0]
+      const b = memoryPlayers(ITEMS, held(player({ 'it-potion': 3 })), 'en', 'en')[0]
+      expect(memoryBagShape(a)).toBe(memoryBagShape(b))
     })
   })
 }

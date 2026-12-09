@@ -84,9 +84,9 @@ rewrite that loses the part it did not understand.
 | `world.things[placementId][flagId]` | `FlagSystem` | `FLAG_SET` carrying `thing` |
 | `world.removedThings` | `InventorySystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed) |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | its own tile-change pass |
-| `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`), `ITEM_TAKEN` (`take-item`) |
-| `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`; `economy`'s shop and inn emit the same event, they never write the record) |
-| `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
+| `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
+| `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
+| `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
 `world.flags`, `world.things` and `world.removedThings`; other peers receive the result. That is the host-authoritative
@@ -193,10 +193,18 @@ of the record and `StateSystem` re-resolves every placement on its next frame. I
 `false`) outside a run, for a flag the project never declared, and for a value of the wrong type for
 the flag's kind; a thing-scoped flag needs the placement id as `thing`.
 
+The bag, the purse and the gear work the same way (`services/inventory-write.ts`):
+`Engine.setBagItem(playerId, itemId, qty)` emits `ITEM_PICKED_UP` / `ITEM_TAKEN` for the difference,
+`Engine.setGold(playerId, amount)` emits `GOLD_CHANGE_REQUESTED`, and `Engine.setEquipped(playerId, slot, itemId | null)`
+emits `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED`. `InventorySystem` and `EquipmentSystem` stay the only writers of
+`players[id]`. Each refuses (returns `false`) outside a run, for an unknown player, for an undeclared item, for a
+negative or fractional value, and, for gear, for an item the bag does not hold or a slot it does not fit. The
+snapshot carries `bags`, `gold` and `equipped` per player id; the panel shows them as a Wearing and a Bag group per player.
+
 It is deliberately not a `Command`: a run's flag values are local, un-persisted runtime state, not
 part of the shared document, so they are neither undoable nor sent to collaborators.
 
-The panel updates on `FLAG_SET` only, never per frame: `LiveStateService`
+The panel updates on `FLAG_SET`, `INVENTORY_CHANGED`, `GOLD_CHANGED` and `EQUIPMENT_CHANGED`, never per frame: `LiveStateService`
 (`apps/maker-gjs/src/services/live-state.service.ts`) re-reads the snapshot once per burst of flag
 events and every panel that shows live state reads that one snapshot.
 
@@ -273,7 +281,9 @@ they have two lifetimes.
   `GetStatus` by `apps/maker-gjs/src/widgets/application-window.ts`.
 - **The write** — `services/flag-write.ts` (`writeFlag`), `engine.ts` `setFlag`; the panel is
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
-- **Specs** — `services/flag-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
+- **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
+  the rows are `memoryPlayers` in `game-memory.model.ts`.
+- **Specs** — `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 
 ## Related concepts

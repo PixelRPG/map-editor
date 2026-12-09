@@ -1,4 +1,17 @@
-import type { FlagData, FlagKind, FlagUsage, FlagValue } from '@pixelrpg/engine'
+import {
+  DEFAULT_ITEM_STACK,
+  equippedRows,
+  type FlagData,
+  type FlagKind,
+  type FlagUsage,
+  type FlagValue,
+  gearSlot,
+  ITEM_SLOTS,
+  type ItemDefinition,
+  type PlayerRecord,
+  resolveText,
+  type SlotId,
+} from '@pixelrpg/engine'
 
 /**
  * What the Game memory panel shows during a test run, as plain data.
@@ -122,3 +135,93 @@ export function memoryShape(sections: MemorySections): string {
     sections.things.map((t) => [t.placementId, t.name, t.tileX, t.tileY, t.rows.map(line)]),
   ])
 }
+
+/** The range a purse spinner covers. */
+export const GOLD_RANGE = { min: 0, max: 99999, step: 1 }
+
+/** One item of the project and how many of it a player holds; shown by NAME, the id is the write key. */
+export interface MemoryBagRow {
+  itemId: string
+  name: string
+  qty: number
+  /** The most one bag holds. */
+  stack: number
+}
+
+/** One slot of a player: what it holds, and what it could hold (gear that fits and sits in the bag). */
+export interface MemoryWearRow {
+  slot: SlotId
+  itemId: string | null
+  /** The item's name, or "Nothing yet". */
+  name: string
+  options: { itemId: string; name: string }[]
+}
+
+/** One player's purse, gear and bag. */
+export interface MemoryPlayer {
+  playerId: string
+  gold: number
+  wearing: MemoryWearRow[]
+  bag: MemoryBagRow[]
+}
+
+/** What a run holds, as `RuntimeSnapshot` carries it. */
+export interface MemoryHeld {
+  players: Readonly<Record<string, PlayerRecord>>
+  bags: Readonly<Record<string, Readonly<Record<string, number>>>>
+  gold: Readonly<Record<string, number>>
+  localPlayerId: string
+}
+
+/**
+ * The panel's Wearing and Bag rows, one {@link MemoryPlayer} per player
+ * (the local one first). Names come from the project's items in `locale`;
+ * the wearing rows are `equippedRows` itself, so the panel and the in-game
+ * question read one answer.
+ */
+export function memoryPlayers(
+  items: readonly ItemDefinition[],
+  held: MemoryHeld,
+  locale: string,
+  fallback: string,
+): MemoryPlayer[] {
+  const text = (name: ItemDefinition['name']) => resolveText(name, locale, fallback)
+  const ids = [held.localPlayerId, ...Object.keys(held.players).filter((id) => id !== held.localPlayerId)]
+  return ids.map((playerId) => {
+    const bag = held.bags[playerId] ?? {}
+    const rows = equippedRows({ players: held.players }, playerId, { items })
+    return {
+      playerId,
+      gold: held.gold[playerId] ?? 0,
+      wearing: rows.map((r) => ({
+        slot: r.slot,
+        itemId: r.itemId,
+        name: text(r.name),
+        options: items
+          .filter((i) => gearSlot(i) === r.slot && (bag[i.id] ?? 0) > 0)
+          .map((i) => ({ itemId: i.id, name: text(i.name) })),
+      })),
+      bag: items.map((i) => ({
+        itemId: i.id,
+        name: text(i.name),
+        qty: bag[i.id] ?? 0,
+        stack: i.stack ?? DEFAULT_ITEM_STACK,
+      })),
+    }
+  })
+}
+
+/** Like {@link memoryShape} for one player's bag: the rows and their names, never the quantities. */
+export function memoryBagShape(player: MemoryPlayer): string {
+  return JSON.stringify([player.playerId, player.bag.map((b) => `${b.itemId}:${b.name}:${b.stack}`)])
+}
+
+/** What the Wearing rows of one player are built from: slots and the choices each offers, never what is chosen. */
+export function memoryWearingShape(player: MemoryPlayer): string {
+  return JSON.stringify([
+    player.playerId,
+    player.wearing.map((w) => [w.slot, w.options.map((o) => `${o.itemId}:${o.name}`)]),
+  ])
+}
+
+export { ITEM_SLOTS }

@@ -21,12 +21,19 @@ export declare const GTypeName: "PixelRpgGameMemoryPage";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["empty_label", "game_group", "things_box", "probe_row"];
+export declare const InternalChildren: [
+  "empty_label",
+  "game_group",
+  "things_box",
+  "players_box",
+  "probe_row",
+];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _empty_label: Gtk.Label;
   _game_group: Adw.PreferencesGroup;
   _things_box: Gtk.Box;
+  _players_box: Gtk.Box;
   _probe_row: Adw.SwitchRow;
 }

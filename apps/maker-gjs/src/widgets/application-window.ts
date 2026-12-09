@@ -300,7 +300,18 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** What the running game remembers; the Game memory page reads it, only during a run. */
   private readonly _liveState = new LiveStateService(() => {
     const snap = this._engineCtl.engine?.getRuntimeSnapshot()
-    return snap ? { flags: snap.flags, thingFlags: snap.thingFlags, placementStates: snap.placementStates } : null
+    return snap
+      ? {
+          flags: snap.flags,
+          thingFlags: snap.thingFlags,
+          placementStates: snap.placementStates,
+          players: snap.players,
+          bags: snap.bags,
+          gold: snap.gold,
+          equipped: snap.equipped,
+          localPlayerId: snap.localPlayerId,
+        }
+      : null
   })
   private _engineCtl = new EngineController(
     (engine) => {
@@ -661,6 +672,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       },
       dialogueClosed: () => this._runToasts.flush(),
       flagSet: () => this._scheduleLiveRefresh(),
+      heldChanged: () => this._scheduleLiveRefresh(),
     })
     this._wireStoreEvents()
   }
@@ -708,6 +720,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._scene_editor_view.setLiveState(this._liveState)
     this._scene_editor_view.flagWriter = (flag, value, thing) =>
       void this._engineCtl.engine?.setFlag(flag, value, thing ?? undefined)
+    this._scene_editor_view.bagWriter = (playerId, itemId, qty) =>
+      this._engineCtl.engine?.setBagItem(playerId, itemId, qty)
+    this._scene_editor_view.goldWriter = (playerId, amount) => this._engineCtl.engine?.setGold(playerId, amount)
+    this._scene_editor_view.equipWriter = (playerId, slot, itemId) =>
+      this._engineCtl.engine?.setEquipped(playerId, slot, itemId)
     this._scene_editor_view.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
@@ -2018,6 +2035,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** {@link CreditRemoveHost} — "Test in": the engine's test runs speak this language from now on. */
   setTestLocale(locale: string | undefined): void {
     this._testLocale = locale
+    this._scene_editor_view.testLocale = locale
     this._engineCtl.engine?.setPlayLocale(locale)
   }
 

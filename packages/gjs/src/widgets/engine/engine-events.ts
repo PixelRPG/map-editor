@@ -65,6 +65,9 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.ITEM_PICKED_UP),
     // What a player holds or wears; the host merges an auto-equip into the pickup toast.
     fwd(EngineEvent.EQUIPMENT_CHANGED),
+    // What a bag or purse holds; the Game memory panel re-reads on both.
+    fwd(EngineEvent.INVENTORY_CHANGED),
+    fwd(EngineEvent.GOLD_CHANGED),
     fwd(EngineEvent.FLAG_SET),
     fwd(EngineEvent.PLAY_SFX_REQUESTED),
     // The two "the human touched the canvas" events, relayed so the host
