@@ -35,7 +35,7 @@ export default async () => {
     await it('different sounds take their own slots, the oldest leaves past the maximum', async () => {
       const t = new SoundCueTracker()
       for (const id of ['a', 'b', 'c', 'd']) t.show(id, id)
-      expect(t.items.map((i) => i.id)).toEqual(['b', 'c', 'd'].slice(-CUE_MAX))
+      expect(t.items.map((i) => i.id).join(',')).toBe(['b', 'c', 'd'].slice(-CUE_MAX).join(','))
     })
 
     await it('a refreshed caption keeps its slot', async () => {
@@ -43,7 +43,7 @@ export default async () => {
       t.show('a', 'A')
       t.show('b', 'B')
       t.show('a', 'A2')
-      expect(t.items.map((i) => i.text)).toEqual(['A2', 'B'])
+      expect(t.items.map((i) => i.text).join(',')).toBe('A2,B')
     })
 
     await it('expires after hold + fade, or after hold alone under reduced motion', async () => {

@@ -13,13 +13,9 @@ export default async () => {
   await describe('StorageAudioSettings', async () => {
     await it('answers the defaults from an empty store', async () => {
       const s = new StorageAudioSettings(store())
-      expect([s.volumeMaster, s.volumeMusic, s.volumeEffects, s.muted, s.cueVisible]).toEqual([
-        0.8,
-        0.6,
-        0.8,
-        false,
-        false,
-      ])
+      expect(String([s.volumeMaster, s.volumeMusic, s.volumeEffects, s.muted, s.cueVisible])).toBe(
+        '0.8,0.6,0.8,false,false',
+      )
     })
 
     await it('reads stored values and clamps a hand-edited one', async () => {

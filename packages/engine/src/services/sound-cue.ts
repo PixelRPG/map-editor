@@ -48,7 +48,7 @@ export class SoundCueTracker {
 
 /** Opacity of a caption `age` ms old: 1 while held, then a linear fade (or a cut when `reducedMotion`). */
 export function cueAlpha(age: number, reducedMotion: boolean): number {
-  if (age < CUE_HOLD_MS) return 1
+  if (age <= CUE_HOLD_MS) return 1
   if (reducedMotion) return 0
   return Math.min(1, Math.max(0, 1 - (age - CUE_HOLD_MS) / CUE_FADE_MS))
 }

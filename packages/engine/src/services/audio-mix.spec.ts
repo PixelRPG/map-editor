@@ -29,40 +29,40 @@ export default async () => {
 
   await describe('mixLevels', async () => {
     await it('passes in-range values through', async () => {
-      expect(mixLevels(settings({ volumeMaster: 0.5, volumeMusic: 0.25, volumeEffects: 1 }))).toEqual({
-        master: 0.5,
-        music: 0.25,
-        effects: 1,
-      })
+      expect(JSON.stringify(mixLevels(settings({ volumeMaster: 0.5, volumeMusic: 0.25, volumeEffects: 1 })))).toBe(
+        JSON.stringify({ master: 0.5, music: 0.25, effects: 1 }),
+      )
     })
 
     await it('clamps out-of-range values per node', async () => {
-      expect(mixLevels(settings({ volumeMaster: 7, volumeMusic: -2, volumeEffects: 1.01 }))).toEqual({
-        master: 1,
-        music: 0,
-        effects: 1,
-      })
+      expect(JSON.stringify(mixLevels(settings({ volumeMaster: 7, volumeMusic: -2, volumeEffects: 1.01 })))).toBe(
+        JSON.stringify({ master: 1, music: 0, effects: 1 }),
+      )
     })
 
     await it('falls back to the default for a non-number', async () => {
       const levels = mixLevels(
         settings({ volumeMaster: Number.NaN, volumeMusic: Number.NaN, volumeEffects: Number.NaN }),
       )
-      expect(levels).toEqual({ master: 0.8, music: 0.6, effects: 0.8 })
+      expect(JSON.stringify(levels)).toBe(JSON.stringify({ master: 0.8, music: 0.6, effects: 0.8 }))
     })
 
     await it('mute is master 0 and leaves the channel gains alone', async () => {
-      expect(mixLevels(settings({ muted: true, volumeMusic: 0.4 }))).toEqual({ master: 0, music: 0.4, effects: 0.8 })
+      expect(JSON.stringify(mixLevels(settings({ muted: true, volumeMusic: 0.4 })))).toBe(
+        JSON.stringify({ master: 0, music: 0.4, effects: 0.8 }),
+      )
     })
 
     await it('the defaults are 0.8 / 0.6 / 0.8, unmuted, cue off', async () => {
-      expect(AUDIO_SETTING_DEFAULTS).toEqual({
-        volumeMaster: 0.8,
-        volumeMusic: 0.6,
-        volumeEffects: 0.8,
-        muted: false,
-        cueVisible: false,
-      })
+      expect(JSON.stringify(AUDIO_SETTING_DEFAULTS)).toBe(
+        JSON.stringify({
+          volumeMaster: 0.8,
+          volumeMusic: 0.6,
+          volumeEffects: 0.8,
+          muted: false,
+          cueVisible: false,
+        }),
+      )
     })
   })
 

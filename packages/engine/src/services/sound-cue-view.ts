@@ -30,7 +30,7 @@ interface CueFrame {
   ratio: number
 }
 
-/** Draws pre-rasterised caption rows, right-aligned and stacked. Per frame: one quad per row. */
+/** Draws pre-rasterised caption rows, left-aligned and stacked. Per frame: one quad per row. */
 class CueGraphic extends Graphic {
   constructor(private readonly state: CueFrame) {
     super({
@@ -51,7 +51,7 @@ class CueGraphic extends Graphic {
         0,
         row.canvas.width,
         row.canvas.height,
-        x + (s.width - row.canvas.width) / s.ratio,
+        x,
         y + (i * (s.rowHeight + s.gap)) / s.ratio,
         row.canvas.width / s.ratio,
         s.rowHeight / s.ratio,
@@ -66,7 +66,7 @@ class CueGraphic extends Graphic {
 }
 
 /**
- * The sound captions in the game canvas, top-right. Text is rasterised once
+ * The sound captions in the game canvas, top-left (the run toolbar owns the top-right). Text is rasterised once
  * per distinct caption and surface size; a frame only re-points at cached
  * canvases and sets their opacity.
  */
@@ -128,7 +128,7 @@ export class SoundCueView {
     }
     const element = new ScreenElement({ name: 'sound-cue', x: 0, y: 0, z: 1001, anchor: vec(0, 0) })
     element.graphics.use(new CueGraphic(frame))
-    element.pos = vec((viewportWidth - frame.width - MARGIN * k) / ratio, (MARGIN * k) / ratio)
+    element.pos = vec((MARGIN * k) / ratio, (MARGIN * k) / ratio)
     this.scene.add(element)
     this.element = element
     this.frame = frame
