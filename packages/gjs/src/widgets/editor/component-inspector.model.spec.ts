@@ -56,6 +56,7 @@ export default async () => {
       expect(rowKindFor(field('json'), 0)).toBe('json')
       expect(rowKindFor(field('localized-text'), 0)).toBe('text')
       expect(rowKindFor(field('localized-text-list'), 0)).toBe('text-list')
+      expect(rowKindFor(field('sound'), 0)).toBe('sound')
     })
 
     await it('gives every reference input a reference row', async () => {

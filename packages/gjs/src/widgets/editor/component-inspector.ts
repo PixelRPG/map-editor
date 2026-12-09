@@ -13,6 +13,7 @@ import {
   isLocalizedText,
   type LocalizedText,
   type ProjectLanguages,
+  type SoundKind,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
@@ -25,6 +26,7 @@ import {
 } from './component-inspector.model.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
+import { soundPickerRow } from './sound-picker-row.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
@@ -46,6 +48,14 @@ export interface ComponentRefOptions {
    * options' JSON comparison.
    */
   createItem?: (name: string) => string | null
+  /** The project's sound bank, named for the UI language; the sound pickers list these. */
+  sounds?: ReadonlyArray<{ value: string; label: string; kind: SoundKind }>
+  /** Play a sound of the bank once (a looping one until `stopSound`). Functions, like `createItem`. */
+  previewSound?: (soundId: string) => void
+  /** Stop whatever `previewSound` started. */
+  stopSound?: () => void
+  /** Copy the audio file at `sourcePath` into the project, add it to the bank and the credits; returns its id. */
+  importSound?: (kind: SoundKind, sourcePath: string) => string | null
   /**
    * Create a flag called `name` and return its id, or `null` when it could
    * not be made. A function, so the host's undo toast rides along; it is
@@ -89,6 +99,9 @@ export const SPEC_MSGIDS = [
   N_('Dialogue'),
   N_('Item'),
   N_('Drops item'),
+  N_('Item pickup'),
+  N_('Pickup sound'),
+  N_('Swing sound'),
 ] as const
 
 /** One option with its msgid label translated. */
@@ -352,6 +365,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
         return this._buildReferenceRow(field, label, options, onEdit)
       case 'item':
         return this._buildItemRow(field, label, onEdit)
+      case 'sound':
+        return this._buildSoundRow(field, label, onEdit)
       case 'json':
         return this._buildJsonRow(field, label, onEdit)
       case 'text':
@@ -541,6 +556,24 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       set: (v) => {
         current = typeof v === 'string' ? v : ''
         selectItemPickerValue(row, current)
+      },
+    }
+  }
+
+  /** A sound of the bank, picked by name with a preview. */
+  private _buildSoundRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
+    let current = typeof field.default === 'string' ? field.default : ''
+    const picker = soundPickerRow(this._refOptions, 'sfx', current, label, (id) => {
+      current = id
+      onEdit()
+    })
+    this._appendRow(picker.row)
+    return {
+      field,
+      get: () => current || undefined,
+      set: (v) => {
+        current = typeof v === 'string' ? v : ''
+        picker.select(current)
       },
     }
   }

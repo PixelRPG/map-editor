@@ -27,6 +27,7 @@ import {
   CREDITS_SET_KIND,
   SOUNDS_SET_KIND,
   type SoundEntry,
+  type SoundKind,
   FLAG_REMOVE_KIND,
   FLAG_UPSERT_KIND,
   ITEM_REMOVE_KIND,
@@ -73,7 +74,8 @@ import {
   withGameSystemEnabled,
   writableCollisionPreset,
 } from '@pixelrpg/engine'
-import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
+import { importedSound, type SpriteSetChoice, type SpriteSetImportResult, soundChoices } from '@pixelrpg/gjs'
+import { SoundPreview } from './sound-preview.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
 import { buildAtlasScenes, type LoadedProject } from './project-loader.ts'
@@ -157,6 +159,11 @@ import {
 import { TypedEmitter } from './typed-emitter.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
+
+/** The UI language code (`de`, `en`) names in the sound pickers are shown in. */
+function uiLocale(): string {
+  return GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'
+}
 export type { ProjectStoreIo } from './project-store-persistence.ts'
 export type { ProjectSyncSession } from './project-store-broadcast.ts'
 export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
@@ -354,6 +361,10 @@ export class ProjectStore {
     items: RefOption[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
     createItem: (name: string) => string | null
+    sounds: { value: string; label: string; kind: SoundKind }[]
+    previewSound: (soundId: string) => void
+    stopSound: () => void
+    importSound: (kind: SoundKind, sourcePath: string) => string | null
   } {
     const resource = this.resource
     return {
@@ -367,7 +378,46 @@ export class ProjectStore {
       languages: this.languages(),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name) => this.createItem(name),
+      sounds: soundChoices(this.sounds(), undefined, uiLocale()),
+      previewSound: (id) => this._soundPreview().play(id),
+      stopSound: () => this._preview?.stop(),
+      importSound: (kind, sourcePath) => this.importSound(kind, sourcePath),
     }
+  }
+
+  private _preview: SoundPreview | null = null
+
+  private _soundPreview(): SoundPreview {
+    this._preview ??= new SoundPreview({
+      sounds: () => this.sounds(),
+      resolvePath: (path) => this.resource?.resolvePath(path),
+    })
+    return this._preview
+  }
+
+  /**
+   * The sound picker's "Add a sound…": copy the audio file into the
+   * project's `sounds/` folder, add it to the bank and a line to the
+   * credits (licence to be filled in Game › Credits). Returns its id.
+   */
+  importSound(kind: SoundKind, sourcePath: string): string | null {
+    const resource = this.resource
+    if (!resource?.data) return null
+    const fileName = GLib.path_get_basename(sourcePath)
+    const { sound, credit } = importedSound(
+      fileName,
+      kind,
+      this.sounds().map((x) => x.id),
+      this.credits().map((x) => x.id),
+    )
+    const dest = GLib.build_filenamev([GLib.path_get_dirname(resource.path), sound.path])
+    if (!this.io.copy(sourcePath, dest)) {
+      this._events.emit('notice', { kind: 'sound-copy-failed' })
+      return null
+    }
+    this.setSounds([...this.sounds(), sound])
+    this.setCredits([...this.credits(), credit])
+    return sound.id
   }
 
   /**

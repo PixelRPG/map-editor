@@ -139,6 +139,7 @@ export function actionSummary(
   flagLabel: (id: string) => string = (id) => id,
   text: SummaryText = ENGLISH_SUMMARY,
   itemLabel: (id: string) => string = (id) => id,
+  soundLabel: (id: string) => string = (id) => id,
 ): string {
   switch (a.type) {
     case 'show-text': {
@@ -161,7 +162,7 @@ export function actionSummary(
     case 'change-counter':
       return text.changeCounter(a.flag ? flagLabel(a.flag) : '…', a.amount)
     case 'play-sfx':
-      return text.playSound(a.sound || '…')
+      return text.playSound(a.sound ? soundLabel(a.sound) : '…')
     case 'wait':
       return text.wait(a.ms)
     case 'heal':
