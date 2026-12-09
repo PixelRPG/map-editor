@@ -343,9 +343,9 @@ export class EventActionSystem extends System {
         return DONE
       case 'open-bag': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
-        const bag = store?.record.players[run.playerId]?.bag ?? {}
         // The generated list is entered like an `ask` answer's: the run carries on after it.
-        return { kind: 'enter', actions: bagMenu(this.items, bag) }
+        const record = store?.record ?? { players: {} }
+        return { kind: 'enter', actions: bagMenu({ items: this.items }, record, run.playerId) }
       }
     }
   }

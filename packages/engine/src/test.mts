@@ -122,6 +122,7 @@ import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
+import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
 import hoverOverlaysSuite from './systems/hover-overlays.spec.js'
@@ -266,6 +267,7 @@ run({
   eventActionSystemSuite,
   equipmentSystemSuite,
   inventorySystemSuite,
+  bagMenuSuite,
   itemUseSuite,
   itemPickupSystemSuite,
   dialogueSpeakSuite,
