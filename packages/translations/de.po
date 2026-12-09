@@ -334,6 +334,9 @@ msgstr "Zeile hinzufügen"
 msgid "Add a ready-made pack, or import your own picture to paint maps or dress your characters."
 msgstr "Füge ein fertiges Paket hinzu oder importiere ein eigenes Bild, um Karten zu malen oder deine Figuren einzukleiden."
 
+msgid "Add a sound…"
+msgstr "Klang hinzufügen …"
+
 msgid "Add action"
 msgstr "Aktion hinzufügen"
 
@@ -712,6 +715,9 @@ msgstr "Ecken"
 
 msgid "Could not copy the image into the project"
 msgstr "Das Bild konnte nicht ins Projekt kopiert werden"
+
+msgid "Could not copy the sound into the project"
+msgstr "Der Klang konnte nicht ins Projekt kopiert werden"
 
 msgid "Could not create the project."
 msgstr "Das Projekt konnte nicht erstellt werden."
@@ -1291,6 +1297,9 @@ msgstr "Ist Ja"
 msgid "Item"
 msgstr "Gegenstand"
 
+msgid "Item pickup"
+msgstr "Gegenstand aufheben"
+
 msgid "Items"
 msgstr "Gegenstände"
 
@@ -1482,6 +1491,9 @@ msgstr "Klang fehlt"
 
 msgid "Missing — file not found"
 msgstr "Fehlt — Datei nicht gefunden"
+
+msgid "More"
+msgstr "Mehr"
 
 msgid "More actions"
 msgstr "Weitere Aktionen"
@@ -1878,6 +1890,9 @@ msgstr "Hier wählst du deinen Pinsel"
 
 msgid "Pick your colour"
 msgstr "Wähle deine Farbe"
+
+msgid "Pickup sound"
+msgstr "Klang beim Aufheben"
 
 msgid "Picture"
 msgstr "Bild"
@@ -2298,6 +2313,9 @@ msgstr "Klang"
 msgid "Sound effects"
 msgstr "Geräusche"
 
+msgid "Sound files"
+msgstr "Klangdateien"
+
 msgid "Spacing"
 msgstr "Abstand"
 
@@ -2389,6 +2407,9 @@ msgstr "Stärkere Angriffe"
 
 msgid "Surface"
 msgstr "Oberfläche"
+
+msgid "Swing sound"
+msgstr "Klang beim Schwingen"
 
 msgid "Switched off in Game › Rules"
 msgstr "Ausgeschaltet unter Spiel › Regeln"
@@ -2510,6 +2531,9 @@ msgstr "Das ganze Spiel"
 
 msgid "Then"
 msgstr "Danach"
+
+msgid "There are no sounds yet."
+msgstr "Es gibt noch keine Klänge."
 
 msgid "There is nothing to point at yet."
 msgstr "Es gibt noch nichts, worauf man zeigen könnte."
@@ -3017,9 +3041,6 @@ msgstr "✓ %d/%d Rollen belegt"
 
 #~ msgid "Where it goes"
 #~ msgstr "Wohin es gehört"
-
-#~ msgid "Item id"
-#~ msgstr "Gegenstands-ID"
 
 #~ msgid "A character that walks a route + talks when interacted with."
 #~ msgstr "Eine Figur, die eine Route abläuft und beim Ansprechen redet."

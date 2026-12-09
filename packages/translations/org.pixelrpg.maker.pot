@@ -335,6 +335,9 @@ msgstr ""
 msgid "Add a ready-made pack, or import your own picture to paint maps or dress your characters."
 msgstr ""
 
+msgid "Add a sound…"
+msgstr ""
+
 msgid "Add action"
 msgstr ""
 
@@ -712,6 +715,9 @@ msgid "Corners"
 msgstr ""
 
 msgid "Could not copy the image into the project"
+msgstr ""
+
+msgid "Could not copy the sound into the project"
 msgstr ""
 
 msgid "Could not create the project."
@@ -1292,6 +1298,9 @@ msgstr ""
 msgid "Item"
 msgstr ""
 
+msgid "Item pickup"
+msgstr ""
+
 msgid "Items"
 msgstr ""
 
@@ -1482,6 +1491,9 @@ msgid "Missing sound"
 msgstr ""
 
 msgid "Missing — file not found"
+msgstr ""
+
+msgid "More"
 msgstr ""
 
 msgid "More actions"
@@ -1878,6 +1890,9 @@ msgid "Pick your brush here"
 msgstr ""
 
 msgid "Pick your colour"
+msgstr ""
+
+msgid "Pickup sound"
 msgstr ""
 
 msgid "Picture"
@@ -2299,6 +2314,9 @@ msgstr ""
 msgid "Sound effects"
 msgstr ""
 
+msgid "Sound files"
+msgstr ""
+
 msgid "Spacing"
 msgstr ""
 
@@ -2389,6 +2407,9 @@ msgid "Stronger attacks"
 msgstr ""
 
 msgid "Surface"
+msgstr ""
+
+msgid "Swing sound"
 msgstr ""
 
 msgid "Switched off in Game › Rules"
@@ -2510,6 +2531,9 @@ msgid "The whole game"
 msgstr ""
 
 msgid "Then"
+msgstr ""
+
+msgid "There are no sounds yet."
 msgstr ""
 
 msgid "There is nothing to point at yet."
