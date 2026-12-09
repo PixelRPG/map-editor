@@ -37,6 +37,7 @@ USAGE_SHOTS = ["28-game-flags", "28b-flag-usages-open", "28c-flag-usage-opened"]
 MEMORY_SHOTS = ["29-game-memory", "29b-game-memory-edited", "29c-game-memory-chest"]
 BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run", "30d-new-thing-templates", "30e-new-thing-name"]
 ITEM_SHOTS = ["31-items-empty", "31b-items-list", "31c-item-dialog", "31d-item-used", "31e-item-picker"]
+SOUND_SHOTS = ["32-sound-prefs", "32b-sound-prefs-muted"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
 
 ap = argparse.ArgumentParser()
@@ -48,7 +49,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + SOUND_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1065,6 +1066,44 @@ def capture_items(tier, w, h):
                 p.wait()
 
 
+def capture_sound(tier, w, h):
+    # Own process: Preferences is a modal dialog no Control action closes.
+    # headless-run forces the memory GSettings backend, so a keyfile one under
+    # a scratch dir is shared with the gsettings CLI for the muted shot; a
+    # scratch data dir keeps the real recent-projects list out of the welcome
+    # view; Tab walks focus down, which scrolls the Sound group into view.
+    import shutil, tempfile
+    scratch = tempfile.mkdtemp(prefix="sound-")
+    genv = {**ENV, "XDG_DATA_HOME": os.path.join(scratch, "data"), "XDG_CONFIG_HOME": os.path.join(scratch, "cfg"),
+            "GSETTINGS_BACKEND": "keyfile", "GSETTINGS_SCHEMA_DIR": os.path.join(CO, "apps/maker-gjs/data")}
+    p = subprocess.Popen([BIN], env=genv, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        act("preferences", scope="app")
+        time.sleep(1.5)
+        steps = []
+        for _ in range(int(os.environ.get("SOUND_TABS", "12"))):
+            steps += ["key", "0xff09"]
+        subprocess.run(["gjs", "-m", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"), *steps, "wait", "800"],
+                       capture_output=True, text=True, timeout=60)
+        shot(tier, "32-sound-prefs")
+        if not ONLY or "32b-sound-prefs-muted" in ONLY:
+            subprocess.run(["gsettings", "set", "org.pixelrpg.maker", "audio-muted", "true"], env=genv, check=True)
+            time.sleep(1)
+            shot(tier, "32b-sound-prefs-muted")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 for tier, w, h in TIERS:
     if not ONLY or ONLY & set(TIER_SHOTS):
         capture_tier(tier, w, h)
@@ -1115,6 +1154,10 @@ if ONLY and ONLY & set(BEHAVIOUR_SHOTS):
             capture_behaviour(tier, w, h)
         if ONLY & {"30d-new-thing-templates", "30e-new-thing-name"}:
             capture_newthing(tier, w, h)
+
+if ONLY and ONLY & set(SOUND_SHOTS):
+    for tier, w, h in [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]:
+        capture_sound(tier, w, h)
 
 if ONLY and ONLY & set(ITEM_SHOTS):
     # Only the tier the monitor matches: the click coordinates are per size.

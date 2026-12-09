@@ -279,6 +279,7 @@ export class Application extends Adw.Application {
       preferencesDialog.setThemeService(this.themeService)
       preferencesDialog.setUiTierService(this.uiTierService)
       preferencesDialog.setEditorDefaults(this.editorDefaultsService)
+      preferencesDialog.setAudioSettings(this.audioSettingsService)
       preferencesDialog.setCollabIdentity(this.collabIdentityService)
       preferencesDialog.setCoachMarks(this.coachMarksService)
       preferencesDialog.present(this.active_window)
