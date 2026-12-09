@@ -21,6 +21,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
+  AudioSystem,
   CameraControlSystem,
   EventActionSystem,
   ObjectSpawnSystem,
@@ -198,7 +199,7 @@ export class MapScene extends Scene {
    */
   setLocale(locale: string | undefined): void {
     for (const system of this.world.systemManager.systems) {
-      if (system instanceof EventActionSystem) system.setLocale(locale)
+      if (system instanceof EventActionSystem || system instanceof AudioSystem) system.setLocale(locale)
     }
   }
 

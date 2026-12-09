@@ -5,6 +5,7 @@ import { effectiveComponentRegistry, effectiveGameSystems } from '../game-system
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
@@ -63,6 +64,8 @@ export interface ProjectLoaderHost {
   soundAssetRoot?(): string | undefined
   /** True when the person wants no animation; a music crossfade is then a cut. */
   reducedMotion?(): boolean
+  /** The person's volume, mute and caption wishes (device config); absent = the defaults. */
+  audioSettings?(): AudioSettings | undefined
 }
 
 /**
@@ -92,6 +95,7 @@ export class ProjectLoader {
       startMusic: (entry: SoundEntry, volume: number | undefined, fadeMs: number) =>
         this.audio?.startMusic(entry, volume, fadeMs),
       stopMusic: (fadeMs: number) => this.audio?.stopMusic(fadeMs),
+      cueVisible: () => this.audio?.cueVisible() ?? false,
     },
     { isReady: { get: () => this.audio?.isReady ?? false, enumerable: true } },
   ) as AudioPlayer
@@ -342,6 +346,7 @@ export class ProjectLoader {
     const service = new AudioService(
       sounds,
       soundUrlResolver(this.host.soundAssetRoot?.(), (path) => resource.resolvePath(path)),
+      this.host.audioSettings?.(),
     )
     this.audio = service
     await service.load()

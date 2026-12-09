@@ -5,6 +5,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
   type AgentMapData,
+  type AudioSettings,
   ASSISTANT_PEER_ID,
   type AwarenessPlace,
   buildAgentMapData,
@@ -313,6 +314,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       // Who a test run saves as. Fixed for the window's lifetime, so
       // unlike the locale it never has to be re-applied later.
       engine.setLocalPlayerId(this._playerId)
+      engine.setAudioSettings(this._audioSettings)
       // Where the engine package's `assets/sounds` live, for `builtin:` sounds.
       engine.setSoundAssetRoot(`${PREFIX}/../../packages/engine`)
       return engine
@@ -591,6 +593,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
      * See `docs/concepts/save-record.md`.
      */
     private readonly _playerId?: string,
+    /** Volume, mute and caption wishes (device config); absent = the engine's defaults. */
+    private readonly _audioSettings?: AudioSettings,
   ) {
     super({ application })
     this._installActions()

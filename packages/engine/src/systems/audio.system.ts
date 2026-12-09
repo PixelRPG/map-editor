@@ -10,6 +10,10 @@ import {
   resolveFootstep,
 } from '../services/footstep-sound.ts'
 import { resolveSound } from '../services/sound-bank.ts'
+import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
+import { SoundCueTracker } from '../services/sound-cue.ts'
+import { SoundCueView } from '../services/sound-cue-view.ts'
+import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { GameProjectData } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -24,6 +28,10 @@ export interface AudioSystemOptions {
   music?: () => MapMusic | null | undefined
   /** True when animations are unwanted: a crossfade becomes a cut. */
   reducedMotion?: () => boolean
+  /** The project's authored-text languages; a sound's caption is its bank `name` in the run language. */
+  languages?: ProjectLanguages
+  /** The run language; absent = the project default. */
+  locale?: string
 }
 
 /**
@@ -58,6 +66,9 @@ export class AudioSystem extends System {
   private scene: Scene | null = null
   private wasRuntime = false
   private musicPending = false
+  private readonly cue = new SoundCueTracker()
+  private cueView: SoundCueView | null = null
+  private locale: string | undefined
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -67,6 +78,12 @@ export class AudioSystem extends System {
   ) {
     super()
     this.bank = { sounds: [...sounds] }
+    this.locale = options.locale
+  }
+
+  /** The language captions use; session state of the host, like the text box's. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -85,11 +102,15 @@ export class AudioSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    this.cue.clear()
+    this.cueView?.dispose()
+    this.cueView = null
     this.scene = null
   }
 
   /** Reactive, but for the run flipping on or off: music follows that edge. */
-  public onUpdate(_elapsed: number): void {
+  public onUpdate(elapsed: number): void {
+    this.updateCue(elapsed)
     if (!this.audio?.startMusic || !this.scene) return
     const runtime = SessionState.get(this.scene, RuntimeModeComponent) !== null
     if (runtime !== this.wasRuntime) {
@@ -97,6 +118,8 @@ export class AudioSystem extends System {
       if (runtime) this.musicPending = true
       else {
         this.musicPending = false
+        this.cue.clear()
+        this.cueView?.hide()
         this.audio.stopMusic?.(0)
         this.logger.info('[AudioSystem] music: stop (run ended)')
       }
@@ -105,6 +128,34 @@ export class AudioSystem extends System {
       this.musicPending = false
       this.changeMusic()
     }
+  }
+
+  /**
+   * Captions: one slot per sound id (a refresh, not a stack) so twenty
+   * footsteps are one caption. Text is rasterised once per caption by the view;
+   * this only ages the slots and points the view at them while any is up.
+   */
+  private updateCue(elapsed: number): void {
+    if (this.cue.items.length === 0 || !this.scene) return
+    const reduced = this.options.reducedMotion?.() ?? false
+    this.cue.tick(elapsed, reduced)
+    if (this.cue.items.length === 0) {
+      this.cueView?.hide()
+      return
+    }
+    if (!pixelFontReady()) return
+    this.cueView ??= new SoundCueView(this.scene)
+    this.cueView.show(this.cue.items, reduced)
+  }
+
+  /** Caption `entry` when the person asked for captions. Never decides whether it plays. */
+  private announce(entry: SoundEntry): void {
+    if (!this.audio?.cueVisible?.() || !(this.audio.isReady ?? true)) return
+    const fallback = effectiveLanguages(this.options.languages).default
+    const text = resolveText(entry.name, this.locale ?? fallback, fallback).trim()
+    if (text === '') return
+    if (!pixelFontReady()) void loadPixelFont()
+    this.cue.show(entry.id, text)
   }
 
   /** Compare what plays with this map's music and do the one thing that makes them agree. */
@@ -150,6 +201,7 @@ export class AudioSystem extends System {
     this.stepOptions.volume = FOOTSTEP_VOLUME * this.voice.gain
     this.stepOptions.pitch = this.voice.cents + footstepJitterCents(this.steps++)
     this.audio.play(entry, this.stepOptions)
+    this.announce(entry)
   }
 
   private lookup(soundId: string): SoundEntry | undefined {
@@ -173,5 +225,6 @@ export class AudioSystem extends System {
       return
     }
     this.audio.play(entry)
+    this.announce(entry)
   }
 }
