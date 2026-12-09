@@ -24,6 +24,7 @@ export type EntityLibraryChangeSource = 'cast' | 'objects' | 'remote'
  */
 export type ProjectStoreNotice =
   | { kind: 'image-copy-failed' }
+  | { kind: 'sound-copy-failed' }
   | { kind: 'sprite-set-save-failed' }
   | { kind: 'project-save-failed' }
   | { kind: 'sprite-set-imported'; name: string }

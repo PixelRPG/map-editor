@@ -36,6 +36,7 @@ export type FieldInput =
   | 'appearance-ref'
   | 'sprite-ref'
   | 'item'
+  | 'sound'
   | 'facing'
   | 'localized-text'
   | 'localized-text-list'

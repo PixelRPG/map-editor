@@ -17,7 +17,7 @@ export const itemSpec: ComponentSpec = {
   fields: [
     { key: 'itemId', label: 'Item', input: 'item', required: true, basic: true },
     { key: 'qty', label: 'Quantity', input: 'int', basic: true, default: 1, min: 1 },
-    { key: 'pickupSound', label: 'Pickup sound', input: 'text' },
+    { key: 'pickupSound', label: 'Pickup sound', input: 'sound' },
   ],
   build: (data) => {
     const d = data as ItemData

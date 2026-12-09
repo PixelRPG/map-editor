@@ -23,6 +23,7 @@
   "exports": {
     "./index.css": "./src/index.css",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",
+    "./sound-picker": "./src/widgets/editor/sound-picker.model.ts",
     ".": "./src/index.ts"
   },
   "dependencies": {

@@ -15,6 +15,8 @@ import { actionLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
+import { soundPickerRow } from './sound-picker-row.ts'
+import { soundDisplayName } from './sound-picker.model.ts'
 import {
   ACTION_ICONS,
   type AskAction,
@@ -267,6 +269,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
         (id) => this._flagLabel(id),
         summaryText(),
         (id) => this._itemLabel(id),
+        (id) => this._soundLabel(id),
       ),
     })
     row.add_prefix(new Gtk.Image({ iconName: ACTION_ICONS[action.type] }))
@@ -283,6 +286,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           (id) => this._flagLabel(id),
           summaryText(),
           (id) => this._itemLabel(id),
+          (id) => this._soundLabel(id),
         ),
       )
       this._emitChange()
@@ -462,7 +466,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           spinRow(_('Change by'), action.amount, FLAG_NUMBER_RANGE, (n) => patch({ amount: n })),
         ]
       case 'play-sfx':
-        return [entryRow(_('Sound'), action.sound, (v) => patch({ sound: v }))]
+        return [soundPickerRow(this._refOptions, 'sfx', action.sound, _('Sound'), (id) => patch({ sound: id })).row]
       case 'wait':
         return [spinRow(_('Milliseconds'), action.ms, WAIT_RANGE, (v) => patch({ ms: v }))]
       case 'heal':
@@ -659,6 +663,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   /** A flag's name; an id the project no longer has reads "Missing flag", never the raw id. */
   private _itemLabel(id: string): string {
     return itemDisplayName(this._refOptions.items ?? [], id, _('Missing item'))
+  }
+
+  private _soundLabel(id: string): string {
+    return soundDisplayName(this._refOptions.sounds ?? [], id, _('Missing sound'))
   }
 
   private _flagLabel(id: string): string {

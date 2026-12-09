@@ -25,6 +25,7 @@ function validateField(field: FieldDescriptor, value: unknown, requireComplete: 
     case 'appearance-ref':
     case 'sprite-ref':
     case 'item':
+    case 'sound':
       if (typeof value !== 'string') return `"${field.key}" must be a string`
       break
     case 'int':

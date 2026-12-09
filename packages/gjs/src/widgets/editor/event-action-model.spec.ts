@@ -94,6 +94,16 @@ export default async () => {
         }),
       ).toBe('Warte 5') // the text comes from the caller
       expect(actionSummary({ id: '5', type: 'play-sfx', sound: 'chime' }, mapLabel)).toBe('Play sound: chime')
+      expect(
+        actionSummary(
+          { id: '5', type: 'play-sfx', sound: 'chime' },
+          mapLabel,
+          undefined,
+          undefined,
+          undefined,
+          () => 'Bell',
+        ),
+      ).toBe('Play sound: Bell') // the bank's name, not the id
       expect(actionSummary({ id: '6', type: 'wait', ms: 500 }, mapLabel)).toBe('Wait 500 ms')
     })
 

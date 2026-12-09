@@ -36,6 +36,7 @@ COND_SHOTS = ["27-condition-editor", "27b-change-counter"]
 USAGE_SHOTS = ["28-game-flags", "28b-flag-usages-open", "28c-flag-usage-opened"]
 MEMORY_SHOTS = ["29-game-memory", "29b-game-memory-edited", "29c-game-memory-chest"]
 BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run", "30d-new-thing-templates", "30e-new-thing-name"]
+PICKER_SHOTS = ["33-sound-row", "33b-sound-picker", "33c-item-sound", "33d-weapon-sound"]
 ITEM_SHOTS = ["31-items-empty", "31b-items-list", "31c-item-dialog", "31d-item-used", "31e-item-picker"]
 SOUND_SHOTS = ["32-sound-prefs", "32b-sound-prefs-muted"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
@@ -49,7 +50,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + SOUND_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + SOUND_SHOTS + PICKER_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1104,6 +1105,89 @@ def capture_sound(tier, w, h):
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def picker_project():
+    # A scratch copy of the sample game: one thing with a play-sound action,
+    # one with an item that has a pickup sound.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="picker-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    game["items"] = [{"id": "potion", "name": "Red potion", "kind": "thing"}]
+    game.setdefault("gameSystems", {})["combat-action"] = {"enabled": True}
+    for e in game["entityLibrary"]:
+        if e["id"] == "npc-forest-child":
+            e["components"] = [
+                {"type": "actions", "actions": [{"id": "a1", "type": "play-sfx", "sound": "step"}]}]
+        if e["id"] == "sign-pond":
+            e["components"] = [
+                {"type": "item", "itemId": "potion", "pickupSound": "step"}]
+        if e["id"] == "sign-welcome":
+            e["components"] = [{"type": "weapon", "sound": "step"}]
+    with open(path, "w") as f:
+        json.dump(game, f)
+    return path
+
+
+def capture_picker(tier, w, h):
+    # PICKER_CLICKS = "expandx,expandy;rowx,rowy" in window pixels (per size): the action card chevron, then its sound row, then the picker close button.
+    clicks = [tuple(int(v) for v in c.split(",")) for c in os.environ.get("PICKER_CLICKS", "").split(";") if c]
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - w) // 2, (mh - h) // 2
+    lib = os.environ["HEADLESS_RUN_LIB"]
+    def tap(x, y):
+        subprocess.run(["gjs", "-m", os.path.join(lib, "headless-input.js"),
+                        "click", str(ox + x), str(oy + y), "wait", "1200"], capture_output=True, text=True, timeout=60)
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", picker_project())
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "world")
+        act("open-scene-by-id", "kokiri-forest")
+        wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+        time.sleep(2)
+        act("dismiss-toasts")
+        for placement, name in (("p-npc-forest-child", "33-sound-row"), ("p-sign-pond", "33c-item-sound"), ("p-sign-welcome", "33d-weapon-sound")):
+            act("select-placement", placement)
+            act("sheet-page", "selected")
+            time.sleep(1.5)
+            if w < 600:
+                subprocess.run(["gjs", "-m", os.path.join(lib, "headless-input.js"),
+                                "drag", str(ox + w // 2), str(oy + 407), str(ox + w // 2), str(oy + 40), "wait", "1200"],
+                               capture_output=True, text=True, timeout=60)
+            if name == "33d-weapon-sound" and w < 600:  # the weapon card is tall: scroll its sound row into view
+                tabs = []
+                for _ in range(int(os.environ.get("WEAPON_TABS", "17"))):
+                    tabs += ["key", "0xff09"]
+                subprocess.run(["gjs", "-m", os.path.join(lib, "headless-input.js"), *tabs, "wait", "1200"],
+                               capture_output=True, text=True, timeout=120)
+            if name == "33-sound-row" and len(clicks) >= 2:
+                tap(*clicks[0])  # expand the action card
+                time.sleep(1.5)
+            shot(tier, name)
+            if name == "33-sound-row" and len(clicks) >= 2:
+                tap(*clicks[1])  # open the picker
+                shot(tier, "33b-sound-picker")
+                if len(clicks) >= 3:
+                    tap(*clicks[2])  # the picker's close button
+                else:
+                    subprocess.run(["gjs", "-m", os.path.join(lib, "headless-input.js"), "key", "0xff1b", "wait", "800"],
+                                   capture_output=True, text=True, timeout=30)
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 for tier, w, h in TIERS:
     if not ONLY or ONLY & set(TIER_SHOTS):
         capture_tier(tier, w, h)
@@ -1164,3 +1248,8 @@ if ONLY and ONLY & set(ITEM_SHOTS):
     tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
     for tier, w, h in [t for t in tiers if t[0] == os.environ.get("ITEM_TIER", t[0])]:
         capture_items(tier, w, h)
+
+if ONLY and ONLY & set(PICKER_SHOTS):
+    tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("PICKER_TIER", t[0])]:
+        capture_picker(tier, w, h)

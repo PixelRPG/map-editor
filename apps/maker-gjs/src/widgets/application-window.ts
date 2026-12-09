@@ -731,7 +731,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._projectStore.on('map-music-changed', ({ mapId }) => this._atlas_view.refreshMusic(mapId))
     this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
+    this._scene_editor_view.soundOptions = () => {
+      const { sounds, previewSound, stopSound, importSound } = this._projectStore.refOptions()
+      return { sounds, previewSound, stopSound, importSound }
+    }
     this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
+    this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
@@ -1937,6 +1942,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     switch (notice.kind) {
       case 'image-copy-failed':
         return _('Could not copy the image into the project')
+      case 'sound-copy-failed':
+        return _('Could not copy the sound into the project')
       case 'sprite-set-save-failed':
         return _('Could not save the sprite set')
       case 'project-save-failed':

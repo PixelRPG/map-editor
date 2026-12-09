@@ -28,6 +28,7 @@ import {
 import {
   type CoachStore,
   CoachMarks,
+  type ComponentRefOptions,
   type CollaboratorEntry,
   EditorPages,
   memoryPlayers,
@@ -186,6 +187,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   flagCreator: ((name: string, kind?: FlagKind, scope?: FlagScope) => string | null) | null = null
   /** The store's "New item…" for the item pickers; set by the window. */
   itemCreator: ((name: string) => string | null) | null = null
+  /** The sound bank and the preview / import hooks the sound pickers use. */
+  soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
   flagWriter: ((flag: string, value: FlagValue, thing: string | null) => void) | null = null
   /** The language the run is tested in (`undefined` = the project default); item names follow it. */
@@ -1120,6 +1123,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ...buildRefOptions(data?.maps, project.resource.spriteSets, data?.languages, data?.flags, itemChoices(data)),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
+      ...(this.soundOptions?.() ?? {}),
     })
   }
 
