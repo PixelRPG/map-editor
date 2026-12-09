@@ -5,6 +5,7 @@ import { ColourDot } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { COLLAB_COLOURS } from '../services/collab-identity.ts'
+import type { AudioSettingsService } from '../services/audio-settings.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
@@ -17,7 +18,7 @@ import Template from './preferences-dialog.blp'
 const SWATCH_PX = 24
 
 /**
- * App preferences. One page, four groups (REDESIGN.md § 4.8):
+ * App preferences. One page, five groups (REDESIGN.md § 4.8):
  *
  * - **View** — the Color Scheme row (Auto · Light · Dark) bound to the
  *   {@link ThemeService}, its row order mirroring `THEME_PREFERENCES`,
@@ -26,6 +27,8 @@ const SWATCH_PX = 24
  *   the "Show N more settings" row).
  * - **Editing** — defaults a session starts from, bound to the
  *   {@link EditorDefaultsService}.
+ * - **Sound** — three volumes, Mute and the sound captions, bound to the
+ *   {@link AudioSettingsService} (the same keys the engine reads).
  * - **Together** — who this user is to everyone else, bound to the
  *   {@link CollabIdentityService}. These are *settings*, not session
  *   controls: who is here right now and how to invite them live in the
@@ -44,6 +47,14 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
           'theme_row',
           'full_view_row',
           'show_grid_row',
+          'volume_master_row',
+          'volume_music_row',
+          'volume_effects_row',
+          'volume_master_adjustment',
+          'volume_music_adjustment',
+          'volume_effects_adjustment',
+          'audio_muted_row',
+          'sound_cue_row',
           'collab_name_row',
           'collab_colour_button',
           'collab_nearby_row',
@@ -58,6 +69,14 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
   private declare _theme_row: Adw.ComboRow
   private declare _full_view_row: Adw.SwitchRow
   private declare _show_grid_row: Adw.SwitchRow
+  private declare _volume_master_row: Adw.PreferencesRow
+  private declare _volume_music_row: Adw.PreferencesRow
+  private declare _volume_effects_row: Adw.PreferencesRow
+  private declare _volume_master_adjustment: Gtk.Adjustment
+  private declare _volume_music_adjustment: Gtk.Adjustment
+  private declare _volume_effects_adjustment: Gtk.Adjustment
+  private declare _audio_muted_row: Adw.SwitchRow
+  private declare _sound_cue_row: Adw.SwitchRow
   private declare _collab_name_row: Adw.EntryRow
   private declare _collab_colour_button: Gtk.MenuButton
   private declare _collab_nearby_row: Adw.SwitchRow
@@ -110,6 +129,32 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
       'active',
       GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.BIDIRECTIONAL,
     )
+  }
+
+  /**
+   * Bind the Sound group to the audio settings service, both ways; call
+   * before presenting. Muting leaves the sliders editable (so a volume can
+   * be set up before unmuting) and only dims them, so the person sees why
+   * nothing is audible without losing the controls.
+   */
+  setAudioSettings(service: AudioSettingsService): void {
+    const both = GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.BIDIRECTIONAL
+    service.bind_property('volume-master', this._volume_master_adjustment, 'value', both)
+    service.bind_property('volume-music', this._volume_music_adjustment, 'value', both)
+    service.bind_property('volume-effects', this._volume_effects_adjustment, 'value', both)
+    service.bind_property('muted', this._audio_muted_row, 'active', both)
+    service.bind_property('cue-visible', this._sound_cue_row, 'active', both)
+
+    for (const row of [this._volume_master_row, this._volume_music_row, this._volume_effects_row]) {
+      service.bind_property_full(
+        'muted',
+        row,
+        'opacity',
+        GObject.BindingFlags.SYNC_CREATE,
+        (_binding, muted: boolean) => [true, muted ? 0.5 : 1],
+        null,
+      )
+    }
   }
 
   /**

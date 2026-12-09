@@ -42,6 +42,125 @@ template $PreferencesDialog: Adw.PreferencesDialog {
     }
 
     Adw.PreferencesGroup {
+      title: _("Sound");
+
+      Adw.PreferencesRow volume_master_row {
+        title: _("All sounds");
+        activatable: false;
+
+        child: Gtk.Box {
+          orientation: vertical;
+          spacing: 6;
+          margin-top: 12;
+          margin-bottom: 6;
+          margin-start: 12;
+          margin-end: 12;
+
+          Gtk.Label {
+            label: bind volume_master_row.title;
+            xalign: 0;
+          }
+
+          Gtk.Scale {
+            adjustment: Gtk.Adjustment volume_master_adjustment {
+              lower: 0;
+              upper: 1;
+              step-increment: 0.05;
+              page-increment: 0.1;
+            };
+
+            hexpand: true;
+            height-request: 48;
+            draw-value: false;
+            accessibility {
+              labelled-by: volume_master_row;
+            }
+          }
+        };
+      }
+
+      Adw.PreferencesRow volume_music_row {
+        title: _("Music");
+        activatable: false;
+
+        child: Gtk.Box {
+          orientation: vertical;
+          spacing: 6;
+          margin-top: 12;
+          margin-bottom: 6;
+          margin-start: 12;
+          margin-end: 12;
+
+          Gtk.Label {
+            label: bind volume_music_row.title;
+            xalign: 0;
+          }
+
+          Gtk.Scale {
+            adjustment: Gtk.Adjustment volume_music_adjustment {
+              lower: 0;
+              upper: 1;
+              step-increment: 0.05;
+              page-increment: 0.1;
+            };
+
+            hexpand: true;
+            height-request: 48;
+            draw-value: false;
+            accessibility {
+              labelled-by: volume_music_row;
+            }
+          }
+        };
+      }
+
+      Adw.PreferencesRow volume_effects_row {
+        title: _("Sound effects");
+        activatable: false;
+
+        child: Gtk.Box {
+          orientation: vertical;
+          spacing: 6;
+          margin-top: 12;
+          margin-bottom: 6;
+          margin-start: 12;
+          margin-end: 12;
+
+          Gtk.Label {
+            label: bind volume_effects_row.title;
+            xalign: 0;
+          }
+
+          Gtk.Scale {
+            adjustment: Gtk.Adjustment volume_effects_adjustment {
+              lower: 0;
+              upper: 1;
+              step-increment: 0.05;
+              page-increment: 0.1;
+            };
+
+            hexpand: true;
+            height-request: 48;
+            draw-value: false;
+            accessibility {
+              labelled-by: volume_effects_row;
+            }
+          }
+        };
+      }
+
+      Adw.SwitchRow audio_muted_row {
+        title: _("Mute");
+        subtitle: _("Plays nothing. Your volumes stay as they are.");
+      }
+
+      Adw.SwitchRow sound_cue_row {
+        title: _("Show what you hear");
+        subtitle: _("Shows a short text for each sound, for example if you can't hear it");
+      }
+    }
+
+    Adw.PreferencesGroup {
       title: _("Together");
       description: _("How you appear to the people you build a game with");
 

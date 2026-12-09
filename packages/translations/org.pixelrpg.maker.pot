@@ -392,6 +392,9 @@ msgstr ""
 msgid "All of these"
 msgstr ""
 
+msgid "All sounds"
+msgstr ""
+
 msgid "Also counts as this"
 msgstr ""
 
@@ -1514,6 +1517,9 @@ msgstr ""
 msgid "Music changed"
 msgstr ""
 
+msgid "Mute"
+msgstr ""
+
 msgid "NPC"
 msgstr ""
 
@@ -1941,6 +1947,9 @@ msgstr ""
 msgid "Player character"
 msgstr ""
 
+msgid "Plays nothing. Your volumes stay as they are."
+msgstr ""
+
 msgid "Plays while this map is on screen"
 msgstr ""
 
@@ -2228,6 +2237,12 @@ msgstr ""
 #. Also reachable from the tileset sheet (REDESIGN.md § 6.5); both
 #. drive `win.toggle-walls`, so the two controls cannot disagree.
 msgid "Show walls"
+msgstr ""
+
+msgid "Show what you hear"
+msgstr ""
+
+msgid "Shows a short text for each sound, for example if you can't hear it"
 msgstr ""
 
 msgid "Shows the things you can use"

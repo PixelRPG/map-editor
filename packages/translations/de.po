@@ -391,6 +391,9 @@ msgstr "Alle Ebenen dieser Karte"
 msgid "All of these"
 msgstr "Alle davon"
 
+msgid "All sounds"
+msgstr "Alle Klänge"
+
 msgid "Also counts as this"
 msgstr "Zählt auch als dieser"
 
@@ -1513,6 +1516,9 @@ msgstr "Musik"
 msgid "Music changed"
 msgstr "Musik geändert"
 
+msgid "Mute"
+msgstr "Stumm"
+
 msgid "NPC"
 msgstr "NPC"
 
@@ -1940,6 +1946,9 @@ msgstr "Spielfigur"
 msgid "Player character"
 msgstr "Spielfigur"
 
+msgid "Plays nothing. Your volumes stay as they are."
+msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
+
 msgid "Plays while this map is on screen"
 msgstr "Spielt, solange du diese Karte siehst"
 
@@ -2228,6 +2237,12 @@ msgstr "Unter „Figuren“ anzeigen — dort bearbeitest du Aussehen, Tempo und
 #. drive `win.toggle-walls`, so the two controls cannot disagree.
 msgid "Show walls"
 msgstr "Wände anzeigen"
+
+msgid "Show what you hear"
+msgstr "Zeigen, was du hörst"
+
+msgid "Shows a short text for each sound, for example if you can't hear it"
+msgstr "Zeigt zu jedem Klang einen kurzen Text, zum Beispiel wenn du ihn nicht hören kannst"
 
 msgid "Shows the things you can use"
 msgstr "Zeigt, was du benutzen kannst"
