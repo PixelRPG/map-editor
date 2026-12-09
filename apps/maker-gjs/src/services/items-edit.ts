@@ -4,9 +4,12 @@ import {
   type ItemDefinition,
   type ItemKind,
   type ItemModifiers,
+  ITEM_SLOTS,
   isSlotId,
+  isSwingId,
   MODIFIER_KEYS,
   type SlotId,
+  type SwingId,
   type ItemUsage,
   newItemId,
   resolveText,
@@ -40,6 +43,12 @@ export interface ItemRemoveHost {
   reportItemInUse(name: string, count: number): void
 }
 
+/** Where the dialog says a piece of gear goes: a slot, or "Nowhere" (kept in the bag, never held). */
+export type SlotChoice = SlotId | 'none'
+
+/** The choices in the order the dialog lists them. */
+export const SLOT_CHOICES: readonly SlotChoice[] = ['none', ...ITEM_SLOTS]
+
 /** What the item dialog edits. Only the name is spoken in the project's default language. */
 export interface ItemDraft {
   name: string
@@ -54,7 +63,9 @@ export interface ItemDraft {
   /** One is taken from the bag after the list ends. */
   useConsumed: boolean
   /** Where gear goes; read for `gear` only. */
-  slot: SlotId
+  slot: SlotChoice
+  /** How a hand item swings; read for gear in a hand only. */
+  swing: SwingId
   /** What gear adds; 0 = nothing. Read for `gear` only. */
   attack: number
   defense: number
@@ -70,9 +81,31 @@ export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = {
   useActions: [],
   useConsumed: false,
   slot: 'hand',
+  swing: 'steady',
   attack: 0,
   defense: 0,
   maxHp: 0,
+}
+
+/** The choice an item opens the slot row with: gear that goes nowhere says so, anything else starts at the hand. */
+export function draftSlot(kind: ItemKind, slot: string | undefined): SlotChoice {
+  if (isSlotId(slot)) return slot
+  return kind === 'gear' ? 'none' : 'hand'
+}
+
+/** The swing an item opens the swing row with; an id this build does not know reads as steady. */
+export function draftSwing(swing: string | undefined): SwingId {
+  return isSwingId(swing) ? swing : 'steady'
+}
+
+/** Which rows of the item dialog show for `draft`: the slot row for gear, its effects once it goes somewhere, the swing for a hand. */
+export function itemDialogRows(draft: Pick<ItemDraft, 'kind' | 'slot'>): {
+  slot: boolean
+  effects: boolean
+  swing: boolean
+} {
+  const gear = draft.kind === 'gear'
+  return { slot: gear, effects: gear && draft.slot !== 'none', swing: gear && draft.slot === 'hand' }
 }
 
 /** The draft an existing item opens the dialog with. */
@@ -85,7 +118,8 @@ export function draftOfItem(item: ItemDefinition, defaultLocale: string): ItemDr
     price: item.price ?? 0,
     useActions: item.use ? (JSON.parse(JSON.stringify(item.use.actions)) as ActionData[]) : [],
     useConsumed: item.use?.consumed === true,
-    slot: isSlotId(item.slot) ? item.slot : 'hand',
+    slot: draftSlot(item.kind, item.slot),
+    swing: draftSwing(item.swing),
     attack: item.modifiers?.attack ?? 0,
     defense: item.modifiers?.defense ?? 0,
     maxHp: item.modifiers?.maxHp ?? 0,
@@ -124,9 +158,13 @@ export function itemFromDraft(
       actions: draft.useActions,
     }
   }
-  if (draft.kind === 'gear') {
+  if (draft.kind === 'gear' && draft.slot !== 'none') {
     item.slot = draft.slot
-    if (base?.swing !== undefined) item.swing = base.swing
+    // A swing id a newer build wrote stays while the author leaves the row on "Steady".
+    if (draft.slot === 'hand') {
+      if (draft.swing !== 'steady') item.swing = draft.swing
+      else if (base?.swing !== undefined && !isSwingId(base.swing)) item.swing = base.swing
+    }
     const modifiers: ItemModifiers = {}
     for (const key of MODIFIER_KEYS) if (draft[key] !== 0) modifiers[key] = draft[key]
     if (Object.keys(modifiers).length > 0) item.modifiers = modifiers

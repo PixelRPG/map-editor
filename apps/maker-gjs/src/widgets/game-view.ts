@@ -4,20 +4,14 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import {
-  type ActionData,
-  type CreditEntry,
-  type GameProjectResource,
-  isSlotId,
-  type ProjectLanguages,
-} from '@pixelrpg/engine'
+import type { ActionData, CreditEntry, GameProjectResource, ProjectLanguages } from '@pixelrpg/engine'
 import { type ComponentRefOptions, MapPreview, ProjectMenuButton, RosterChip, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
-import { EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
+import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
 import type { GameRuleRow, GameRulesModel } from '../services/game-rules-model.ts'
 import { DEFAULT_GAME_SECTION, GAME_SECTIONS, type GameSection, isGameSection } from '../services/game-section.ts'
 import {
@@ -507,7 +501,8 @@ export class GameView extends ResponsiveEditorView {
           price: row.price ?? 0,
           useActions: row.use ? (JSON.parse(JSON.stringify(row.use.actions)) as ActionData[]) : [],
           useConsumed: row.use?.consumed === true,
-          slot: isSlotId(row.slot) ? row.slot : 'hand',
+          slot: draftSlot(row.kind, row.slot),
+          swing: draftSwing(row.swing),
           attack: row.modifiers?.attack ?? 0,
           defense: row.modifiers?.defense ?? 0,
           maxHp: row.modifiers?.maxHp ?? 0,

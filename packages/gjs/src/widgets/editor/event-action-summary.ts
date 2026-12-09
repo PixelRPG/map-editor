@@ -40,15 +40,6 @@ export function slotLabels(): Record<SlotId, string> {
   return { hand: _('Hand'), body: _('Body'), charm: _('Charm') }
 }
 
-/** One line under each slot name saying what goes there. */
-export function slotHints(): Record<SlotId, string> {
-  return {
-    hand: _('Swords and tools'),
-    body: _('Clothes and armour'),
-    charm: _('Something small that brings luck'),
-  }
-}
-
 /** The "Add action" menu label of an action type. */
 export function actionLabel(type: ActionData['type']): string {
   switch (type) {
