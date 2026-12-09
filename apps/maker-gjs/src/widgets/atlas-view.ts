@@ -346,6 +346,11 @@ export class AtlasView extends ResponsiveEditorView {
    * taking an id, so it is equally correct after a selection, after a
    * project reload and right after a bar is attached.
    */
+  /** The music of `mapId` changed outside the sidebar row. */
+  refreshMusic(mapId: string): void {
+    this._map_sidebar.refreshMusic(mapId)
+  }
+
   private _refreshSelection(): void {
     const id = this._atlas.selectedId
     const scene = id ? (this._scenes.find((s) => s.id === id) ?? null) : null

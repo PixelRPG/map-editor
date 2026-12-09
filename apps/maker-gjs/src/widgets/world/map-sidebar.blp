@@ -59,7 +59,8 @@ template $PixelRpgMapSidebar : Adw.Bin {
 
           Adw.ComboRow music_row {
             title: _("Music");
-            subtitle: _("Plays while this map is on screen");
+            tooltip-text: _("Plays while this map is on screen");
+            use-subtitle: true;
           }
 
           Adw.ActionRow things_row {

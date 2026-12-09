@@ -1492,6 +1492,9 @@ msgstr "Bewegungsgeschwindigkeit"
 msgid "Music"
 msgstr "Musik"
 
+msgid "Music changed"
+msgstr "Musik geändert"
+
 msgid "NPC"
 msgstr "NPC"
 

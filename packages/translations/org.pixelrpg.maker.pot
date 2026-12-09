@@ -1493,6 +1493,9 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
+msgid "Music changed"
+msgstr ""
+
 msgid "NPC"
 msgstr ""
 

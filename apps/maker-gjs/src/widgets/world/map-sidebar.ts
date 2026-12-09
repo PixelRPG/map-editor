@@ -249,6 +249,11 @@ export class MapSidebar extends Adw.Bin {
     this._doors_group.set_visible(details.doors.length > 0)
   }
 
+  /** Re-read the music row after a change that did not come from it (Undo, a peer). */
+  refreshMusic(mapId: string): void {
+    if (this._selectedId === mapId) this._refreshMusicRow(mapId)
+  }
+
   private _refreshMusicRow(mapId: string): void {
     const data = this._project?.maps.get(mapId)?.mapData
     const current = data?.music?.soundId ?? null
@@ -258,10 +263,16 @@ export class MapSidebar extends Adw.Bin {
       label: resolveText(s.name, locale, s.id),
       isMusic: s.kind === 'music',
     }))
-    this._musicChoices = musicChoices(sources, current, { none: _('No music'), missing: _('Missing sound') })
+    const next = musicChoices(sources, current, { none: _('No music'), missing: _('Missing sound') })
+    const key = (list: MusicChoice[]) => list.map((c) => `${c.value}\u0000${c.label}`).join('\u0001')
+    const same = key(next) === key(this._musicChoices)
+    this._musicChoices = next
     this._suppress = true
-    this._music_row.set_model(Gtk.StringList.new(this._musicChoices.map((c) => c.label)))
-    this._music_row.set_selected(musicChoiceIndex(this._musicChoices, current))
+    // Swapping the model inside the row's own `notify::selected` emission crashes GTK,
+    // and a pick reaches here through the store event, so only rebuild when the list changed.
+    if (!same) this._music_row.set_model(Gtk.StringList.new(next.map((c) => c.label)))
+    const index = musicChoiceIndex(next, current)
+    if (!same || this._music_row.get_selected() !== index) this._music_row.set_selected(index)
     this._suppress = false
   }
 
