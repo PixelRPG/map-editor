@@ -2759,7 +2759,7 @@ msgid "Water"
 msgstr "Wasser"
 
 msgid "Wearing"
-msgstr "Trägst du gerade"
+msgstr "Das trägst du"
 
 msgid "Web address"
 msgstr "Webadresse"
