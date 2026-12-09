@@ -74,7 +74,8 @@ import {
   withGameSystemEnabled,
   writableCollisionPreset,
 } from '@pixelrpg/engine'
-import { importedSound, type SpriteSetChoice, type SpriteSetImportResult, soundChoices } from '@pixelrpg/gjs'
+import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
+import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
 import { SoundPreview } from './sound-preview.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
