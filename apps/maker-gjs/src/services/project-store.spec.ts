@@ -1372,6 +1372,21 @@ export default async () => {
       expect(store.upsertItem({ ...potion, price: -1 })).toBe(null)
     })
 
+    await it('a swing change travels as an upsert and one undo step puts the old item back', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      const spear = { id: 'spear', name: 'Spear', kind: 'gear' as const, slot: 'hand' as const }
+      store.upsertItem(spear)
+      const changed = store.upsertItem({ ...spear, swing: 'long' })
+      expect(data.items?.[0].swing).toBe('long')
+      expect(changed?.previous).toStrictEqual(spear)
+      store.upsertItem(changed!.previous!)
+      expect(data.items).toStrictEqual([spear])
+      expect(GameProjectFormat.deserialize(io.writes[2].contents).items).toStrictEqual([spear])
+      expect(session.sent.map((o) => o.kind)).toStrictEqual([ITEM_UPSERT_KIND, ITEM_UPSERT_KIND, ITEM_UPSERT_KIND])
+    })
+
     await it('removeItem removes an unused item and refuses one a chest still names', async () => {
       const chest: EntityDefinition = {
         id: 'chest',

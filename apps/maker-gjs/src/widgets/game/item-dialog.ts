@@ -4,20 +4,48 @@ import {
   type ActionData,
   canConsume,
   ITEM_KINDS,
-  ITEM_SLOTS,
+  ITEM_SWINGS,
   type ItemKind,
   MODIFIER_LIMIT,
-  type SlotId,
+  type SwingId,
 } from '@pixelrpg/engine'
-import { type ComponentRefOptions, EventActionListEditor, slotHints, slotLabels } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, EventActionListEditor } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
-import { type ItemDraft, itemDraftComplete } from '../../services/items-edit.ts'
+import {
+  type ItemDraft,
+  itemDialogRows,
+  itemDraftComplete,
+  SLOT_CHOICES,
+  type SlotChoice,
+} from '../../services/items-edit.ts'
 import { itemKindLabels } from './items-list.ts'
 
 const DIALOG_WIDTH = 420
 const PRICE_MAX = 999999
 const PICTURE_MAX = 99999
+
+/** The slot choices as the dialog says them: a plain name and one line under it. */
+function slotChoiceTexts(): Record<SlotChoice, { title: string; note: string }> {
+  return {
+    none: { title: _('Nowhere'), note: _('Just something to keep') },
+    hand: { title: _('In a hand'), note: _('Swords, spears and tools') },
+    body: { title: _('On the body'), note: _('Clothes and armour') },
+    charm: { title: _('A lucky charm'), note: _('Something small that brings luck') },
+  }
+}
+
+/** What each swing means, in the same voice as its name. */
+function swingTexts(): Record<SwingId, { title: string; note: string }> {
+  return {
+    quick: { title: _('Quick and close'), note: _('Hits only what is right next to you, and swings again fast') },
+    steady: { title: _('Steady'), note: _('A middle way: one step of reach and an even pace') },
+    long: {
+      title: _('Slow but reaches further'),
+      note: _('A spear hits things a step further away, but takes longer between swings'),
+    },
+  }
+}
 
 /** A sprite sheet the picture can come from. */
 export interface PictureSheet {
@@ -60,32 +88,36 @@ export function presentItemDialog(
     check.connect('toggled', () => {
       if (check.get_active()) {
         draft.kind = kind as ItemKind
-        consumedRow.set_sensitive(canConsume({ kind: draft.kind }))
-        gearGroup.set_visible(draft.kind === 'gear')
-        modifierGroup.set_visible(draft.kind === 'gear')
+        sync()
       }
     })
     kindGroup.add(row)
   }
 
-  const gearGroup = new Adw.PreferencesGroup({ title: _('Where it goes') })
-  const slotNames = slotLabels()
-  const slotNotes = slotHints()
+  const slotGroup = new Adw.PreferencesGroup({ title: _('Where does it go?') })
+  const slotTexts = slotChoiceTexts()
   let firstSlot: Gtk.CheckButton | null = null
-  for (const slot of ITEM_SLOTS) {
-    const check = new Gtk.CheckButton({ active: slot === draft.slot })
+  for (const choice of SLOT_CHOICES) {
+    const check = new Gtk.CheckButton({ active: choice === draft.slot })
     if (firstSlot) check.set_group(firstSlot)
     else firstSlot = check
-    const row = new Adw.ActionRow({ title: slotNames[slot], subtitle: slotNotes[slot], activatableWidget: check })
+    const row = new Adw.ActionRow({
+      title: slotTexts[choice].title,
+      subtitle: slotTexts[choice].note,
+      activatableWidget: check,
+    })
     row.add_prefix(check)
     check.connect('toggled', () => {
-      if (check.get_active()) draft.slot = slot as SlotId
+      if (check.get_active()) {
+        draft.slot = choice
+        sync()
+      }
     })
-    gearGroup.add(row)
+    slotGroup.add(row)
   }
 
-  const modifierGroup = new Adw.PreferencesGroup({
-    title: _('What it adds'),
+  const effectsGroup = new Adw.PreferencesGroup({
+    title: _('What it does'),
     description: _('Only while you are holding or wearing it.'),
   })
   const modifierRow = (title: string): Adw.SpinRow =>
@@ -94,13 +126,27 @@ export function presentItemDialog(
       adjustment: new Gtk.Adjustment({ lower: -MODIFIER_LIMIT, upper: MODIFIER_LIMIT, stepIncrement: 1, value: 0 }),
       digits: 0,
     })
-  const attackRow = modifierRow(_('Attack'))
-  const defenseRow = modifierRow(_('Defense'))
-  const heartsRow = modifierRow(_('Extra hearts'))
+  const attackRow = modifierRow(_('Stronger attacks'))
+  const defenseRow = modifierRow(_('Better defence'))
+  const heartsRow = modifierRow(_('More hearts'))
   attackRow.set_value(draft.attack)
   defenseRow.set_value(draft.defense)
   heartsRow.set_value(draft.maxHp)
-  for (const row of [attackRow, defenseRow, heartsRow]) modifierGroup.add(row)
+  for (const row of [attackRow, defenseRow, heartsRow]) effectsGroup.add(row)
+
+  const swings = swingTexts()
+  const swingRow = new Adw.ComboRow({
+    title: _('How does it swing?'),
+    model: Gtk.StringList.new(ITEM_SWINGS.map((id) => swings[id].title)),
+  })
+  swingRow.set_selected(ITEM_SWINGS.indexOf(draft.swing))
+  const swingGroup = new Adw.PreferencesGroup()
+  const showSwingNote = (): void => {
+    swingRow.set_subtitle(swings[draft.swing].title)
+    swingGroup.set_description(swings[draft.swing].note)
+  }
+  showSwingNote()
+  swingGroup.add(swingRow)
 
   const pictureGroup = new Adw.PreferencesGroup({ title: _('Picture') })
   const sheetRow = new Adw.ComboRow({
@@ -147,7 +193,17 @@ export function presentItemDialog(
     marginStart: 12,
     marginEnd: 12,
   })
-  for (const group of [nameGroup, kindGroup, gearGroup, modifierGroup, pictureGroup, priceGroup, useGroup, useEditor])
+  for (const group of [
+    nameGroup,
+    kindGroup,
+    slotGroup,
+    effectsGroup,
+    swingGroup,
+    pictureGroup,
+    priceGroup,
+    useGroup,
+    useEditor,
+  ])
     box.append(group)
 
   const dialog = new Adw.Dialog({ title: options.title, contentWidth: DIALOG_WIDTH })
@@ -183,9 +239,13 @@ export function presentItemDialog(
     draft.attack = Math.round(attackRow.get_value())
     draft.defense = Math.round(defenseRow.get_value())
     draft.maxHp = Math.round(heartsRow.get_value())
+    draft.swing = ITEM_SWINGS[swingRow.get_selected()] ?? 'steady'
+    showSwingNote()
     consumedRow.set_sensitive(canConsume({ kind: draft.kind }))
-    gearGroup.set_visible(draft.kind === 'gear')
-    modifierGroup.set_visible(draft.kind === 'gear')
+    const rows = itemDialogRows(draft)
+    slotGroup.set_visible(rows.slot)
+    effectsGroup.set_visible(rows.effects)
+    swingGroup.set_visible(rows.swing)
     pictureNumberRow.set_visible(sheet !== undefined)
     save.set_sensitive(itemDraftComplete(draft))
   }
@@ -195,6 +255,7 @@ export function presentItemDialog(
   priceRow.connect('notify::value', sync)
   consumedRow.connect('notify::active', sync)
   for (const row of [attackRow, defenseRow, heartsRow]) row.connect('notify::value', sync)
+  swingRow.connect('notify::selected', sync)
   save.connect('clicked', () => {
     sync()
     if (!itemDraftComplete(draft)) return

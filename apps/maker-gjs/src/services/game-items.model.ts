@@ -39,6 +39,7 @@ export interface ItemRow {
   readonly price: number | null
   readonly use: ItemDefinition['use']
   readonly slot: ItemDefinition['slot']
+  readonly swing: ItemDefinition['swing']
   readonly modifiers: ItemDefinition['modifiers']
   readonly usages: readonly ItemUsageRow[]
 }
@@ -67,6 +68,7 @@ export function buildItemRows(input: ItemsModelInput): ItemRow[] {
     price: item.price ?? null,
     use: item.use,
     slot: item.slot,
+    swing: item.swing,
     modifiers: item.modifiers,
     usages: (usages.get(item.id) ?? []).map((u, i) => {
       const map = u.mapId ? mapById.get(u.mapId) : undefined

@@ -6,6 +6,7 @@ import {
   EMPTY_ITEM_DRAFT,
   type ItemRemoveHost,
   type ItemStore,
+  itemDialogRows,
   itemDraftComplete,
   itemFromDraft,
   removeItemWithUndo,
@@ -109,6 +110,7 @@ export default async () => {
         useActions: [],
         useConsumed: false,
         slot: 'hand',
+        swing: 'steady',
         attack: 0,
         defense: 0,
         maxHp: 0,
@@ -127,6 +129,70 @@ export default async () => {
       const thing = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Rock', attack: 2, slot: 'hand' }, null, [], 'en')
       expect(thing.slot).toBe(undefined)
       expect(thing.modifiers).toBe(undefined)
+    })
+
+    await it('shows the slot row for gear only, its effects once it goes somewhere, the swing for a hand', async () => {
+      expect(itemDialogRows({ kind: 'thing', slot: 'hand' })).toStrictEqual({
+        slot: false,
+        effects: false,
+        swing: false,
+      })
+      expect(itemDialogRows({ kind: 'key', slot: 'hand' }).slot).toBe(false)
+      expect(itemDialogRows({ kind: 'gear', slot: 'none' })).toStrictEqual({ slot: true, effects: false, swing: false })
+      expect(itemDialogRows({ kind: 'gear', slot: 'body' })).toStrictEqual({ slot: true, effects: true, swing: false })
+      expect(itemDialogRows({ kind: 'gear', slot: 'charm' }).swing).toBe(false)
+      expect(itemDialogRows({ kind: 'gear', slot: 'hand' })).toStrictEqual({ slot: true, effects: true, swing: true })
+    })
+
+    await it('opens gear that goes nowhere on "Nowhere", and any other thing on the hand', async () => {
+      expect(draftOfItem({ id: 'trophy', name: 'Trophy', kind: 'gear' }, 'en').slot).toBe('none')
+      expect(draftOfItem({ id: 'cloak', name: 'Cloak', kind: 'gear', slot: 'body' }, 'en').slot).toBe('body')
+      expect(draftOfItem(potion, 'en').slot).toBe('hand')
+    })
+
+    await it('stores a swing for a hand item, nothing for steady, and keeps one a newer build wrote', async () => {
+      const spear = itemFromDraft(
+        { ...EMPTY_ITEM_DRAFT, name: 'Spear', kind: 'gear', slot: 'hand', swing: 'long' },
+        null,
+        [],
+        'en',
+      )
+      expect(spear.swing).toBe('long')
+      const steady = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Stick', kind: 'gear', slot: 'hand' }, null, [], 'en')
+      expect(steady.swing).toBe(undefined)
+      const body = itemFromDraft(
+        { ...EMPTY_ITEM_DRAFT, name: 'Cloak', kind: 'gear', slot: 'body', swing: 'long' },
+        null,
+        [],
+        'en',
+      )
+      expect(body.swing).toBe(undefined)
+      const newer: ItemDefinition = { id: 'whip', name: 'Whip', kind: 'gear', slot: 'hand', swing: 'lash' }
+      const kept = itemFromDraft(draftOfItem(newer, 'en'), newer, [newer], 'en')
+      expect(kept.swing).toBe('lash')
+      expect(draftOfItem(newer, 'en').swing).toBe('steady')
+    })
+
+    await it('stores gear that goes nowhere with no slot and no modifiers', async () => {
+      const trophy = itemFromDraft(
+        { ...EMPTY_ITEM_DRAFT, name: 'Trophy', kind: 'gear', slot: 'none', attack: 3 },
+        null,
+        [],
+        'en',
+      )
+      expect(trophy.slot).toBe(undefined)
+      expect(trophy.modifiers).toBe(undefined)
+    })
+
+    await it('undoes a swing change with one step', async () => {
+      const spear: ItemDefinition = { id: 'spear', name: 'Spear', kind: 'gear', slot: 'hand' }
+      const list = [spear]
+      const store = fakeStore(list)
+      const saved = saveItemDraft(store, { ...draftOfItem(spear, 'en'), swing: 'long' }, spear, 'en')
+      expect(saved?.item.swing).toBe('long')
+      expect(list[0].swing).toBe('long')
+      store.upsertItem(saved!.previous!)
+      expect(list[0]).toStrictEqual(spear)
     })
 
     await it('stores a use list, and never marks a key consumed', async () => {

@@ -223,7 +223,13 @@ msgstr ""
 msgid "A key"
 msgstr ""
 
+msgid "A lucky charm"
+msgstr ""
+
 msgid "A map"
+msgstr ""
+
+msgid "A middle way: one step of reach and an even pace"
 msgstr ""
 
 msgid "A number"
@@ -245,6 +251,9 @@ msgid "A question can’t be asked inside an answer."
 msgstr ""
 
 msgid "A signpost that shows a line of text when read."
+msgstr ""
+
+msgid "A spear hits things a step further away, but takes longer between swings"
 msgstr ""
 
 msgid "A square patch and four corner pieces."
@@ -446,9 +455,6 @@ msgstr ""
 msgid "At tile %s, %s"
 msgstr ""
 
-msgid "Attack"
-msgstr ""
-
 msgid "Author"
 msgstr ""
 
@@ -477,6 +483,9 @@ msgid "Below"
 msgstr ""
 
 msgid "Below the hero"
+msgstr ""
+
+msgid "Better defence"
 msgstr ""
 
 msgid "Bigger frames"
@@ -764,9 +773,6 @@ msgstr ""
 msgid "Default tile size"
 msgstr ""
 
-msgid "Defense"
-msgstr ""
-
 msgid "Defines the look + the available animations."
 msgstr ""
 
@@ -943,9 +949,6 @@ msgid "Everything a game needs is here."
 msgstr ""
 
 msgid "Experimental tile-based map editor"
-msgstr ""
-
-msgid "Extra hearts"
 msgstr ""
 
 msgid "Facing"
@@ -1180,7 +1183,13 @@ msgstr ""
 msgid "History"
 msgstr ""
 
+msgid "Hits only what is right next to you, and swings again fast"
+msgstr ""
+
 msgid "Holds"
+msgstr ""
+
+msgid "How does it swing?"
 msgstr ""
 
 msgid "How many"
@@ -1241,6 +1250,9 @@ msgstr ""
 msgid "Imported sprite set “%s”"
 msgstr ""
 
+msgid "In a hand"
+msgstr ""
+
 msgid "In front"
 msgstr ""
 
@@ -1291,6 +1303,9 @@ msgid "Joined shared session — open a map to start editing."
 msgstr ""
 
 msgid "Just a 3×3 square."
+msgstr ""
+
+msgid "Just something to keep"
 msgstr ""
 
 msgid "Keeps close to your hero."
@@ -1461,6 +1476,9 @@ msgid "Missing — file not found"
 msgstr ""
 
 msgid "More actions"
+msgstr ""
+
+msgid "More hearts"
 msgstr ""
 
 msgid "More options"
@@ -1698,6 +1716,9 @@ msgstr ""
 msgid "Now using “%s”."
 msgstr ""
 
+msgid "Nowhere"
+msgstr ""
+
 msgid "Nowhere yet"
 msgstr ""
 
@@ -1715,6 +1736,9 @@ msgstr ""
 
 #, javascript-format
 msgid "On %s. Give it a map to lead to."
+msgstr ""
+
+msgid "On the body"
 msgstr ""
 
 msgid "One is gone from the bag afterwards."
@@ -1963,6 +1987,9 @@ msgid "Quantity"
 msgstr ""
 
 msgid "Question"
+msgstr ""
+
+msgid "Quick and close"
 msgstr ""
 
 msgid "Quit"
@@ -2218,6 +2245,9 @@ msgstr ""
 msgid "Sliced cells"
 msgstr ""
 
+msgid "Slow but reaches further"
+msgstr ""
+
 msgid "Small"
 msgstr ""
 
@@ -2303,6 +2333,9 @@ msgstr ""
 msgid "States are checked from top to bottom. The first one whose condition holds is used."
 msgstr ""
 
+msgid "Steady"
+msgstr ""
+
 msgid "Stone"
 msgstr ""
 
@@ -2328,13 +2361,16 @@ msgstr ""
 msgid "Strolls about on its own."
 msgstr ""
 
+msgid "Stronger attacks"
+msgstr ""
+
 msgid "Surface"
 msgstr ""
 
 msgid "Switched off in Game › Rules"
 msgstr ""
 
-msgid "Swords and tools"
+msgid "Swords, spears and tools"
 msgstr ""
 
 #, javascript-format
@@ -2711,9 +2747,6 @@ msgstr ""
 msgid "What happens when you use it"
 msgstr ""
 
-msgid "What it adds"
-msgstr ""
-
 msgid "What it does"
 msgstr ""
 
@@ -2776,10 +2809,10 @@ msgstr ""
 msgid "Where"
 msgstr ""
 
-msgid "Where is it?"
+msgid "Where does it go?"
 msgstr ""
 
-msgid "Where it goes"
+msgid "Where is it?"
 msgstr ""
 
 msgid "Where it is drawn"

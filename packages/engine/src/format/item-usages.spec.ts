@@ -147,10 +147,11 @@ export default async () => {
       ])
     })
 
-    await it('finds nothing for an item nothing names, and nothing in the shipped games', async () => {
+    await it('finds nothing for an item nothing names; Kokiri names only its three pickups', async () => {
       expect(findItemUsages(project, [map]).get('unused')).toBe(undefined)
       expect(findItemUsages(blankStarter as unknown as GameProjectData, []).size).toBe(0)
-      expect(findItemUsages(zeldaLike as unknown as GameProjectData, [kokiri as unknown as MapData]).size).toBe(0)
+      const found = findItemUsages(zeldaLike as unknown as GameProjectData, [kokiri as unknown as MapData])
+      expect([...found.keys()].sort()).toStrictEqual(['cloak', 'spear', 'stick'])
     })
   })
 }
