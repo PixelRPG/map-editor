@@ -26,6 +26,7 @@ const SIMPLE_VIEW_TYPES = [
   'item',
   'movement',
   'npc-route',
+  'shop',
   'spawn-point',
   'stats',
   'teleport',
@@ -33,10 +34,7 @@ const SIMPLE_VIEW_TYPES = [
   'visual',
   'weapon',
 ]
-const FULL_VIEW_ONLY_TYPES = ['custom-data', 'script', 'shop']
-
-/** Components whose Simple-view row has not landed yet; a template may seed them until it does. */
-const ROWS_PENDING = ['shop']
+const FULL_VIEW_ONLY_TYPES = ['custom-data', 'script']
 
 const registry = BUILT_IN_COMPONENT_SPECS
 
@@ -76,12 +74,11 @@ export default async () => {
       for (const system of Object.values(BUILT_IN_GAME_SYSTEMS)) {
         for (const template of system.templates ?? []) {
           for (const component of template.components) {
-            if (ROWS_PENDING.includes(component.type)) continue
             const spec = registry[component.type]
             expect(spec !== undefined).toBe(true)
             if (spec) expect(isSimpleViewComponent(spec)).toBe(true)
           }
-          expect(hiddenSettingsCount({ components: [...template.components] }, registry, ROWS_PENDING)).toBe(0)
+          expect(hiddenSettingsCount({ components: [...template.components] }, registry)).toBe(0)
         }
       }
     })

@@ -9,7 +9,7 @@ import type { ComponentSpec } from '@pixelrpg/engine'
  * neither show nor honestly hide. `EntityComponentsEditor` maps each key
  * to its widget factory, typed against this list so the two cannot drift.
  */
-export const BESPOKE_EDITOR_KEYS = ['actions.actions'] as const
+export const BESPOKE_EDITOR_KEYS = ['actions.actions', 'shop.stock'] as const
 
 export type BespokeEditorKey = (typeof BESPOKE_EDITOR_KEYS)[number]
 

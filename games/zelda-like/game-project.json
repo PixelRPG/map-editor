@@ -5,6 +5,9 @@
   "gameSystems": {
     "audio": {
       "enabled": true
+    },
+    "economy": {
+      "enabled": true
     }
   },
   "sounds": [
@@ -344,6 +347,25 @@
       "slot": "body",
       "modifiers": {
         "defense": 1
+      }
+    },
+    {
+      "id": "potion",
+      "name": {
+        "en": "Potion",
+        "de": "Trank"
+      },
+      "kind": "thing",
+      "price": 5,
+      "use": {
+        "consumed": true,
+        "actions": [
+          {
+            "id": "heal",
+            "type": "heal",
+            "amount": "full"
+          }
+        ]
       }
     }
   ]

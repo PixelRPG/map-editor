@@ -125223,6 +125223,86 @@
           "template": "sign"
         }
       }
+    },
+    {
+      "id": "p-shop-forest",
+      "layerId": "layer_functional",
+      "tileX": 80,
+      "tileY": 64,
+      "inline": {
+        "id": "shop-forest",
+        "name": "Forest shop",
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "scientist",
+            "spriteId": 0,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "shop",
+            "stock": [
+              {
+                "itemId": "potion"
+              },
+              {
+                "itemId": "stick",
+                "price": 3
+              },
+              {
+                "itemId": "cloak",
+                "price": 12
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "shop"
+        }
+      }
+    },
+    {
+      "id": "p-inn-forest",
+      "layerId": "layer_functional",
+      "tileX": 68,
+      "tileY": 63,
+      "inline": {
+        "id": "inn-forest",
+        "name": "Forest inn",
+        "components": [
+          {
+            "type": "visual",
+            "spriteSetId": "scientist",
+            "spriteId": 0,
+            "animationId": "idle-down"
+          },
+          {
+            "type": "collision"
+          },
+          {
+            "type": "trigger",
+            "on": "action-button"
+          },
+          {
+            "type": "inn",
+            "price": 5,
+            "line": {
+              "en": "Welcome, traveller.",
+              "de": "Willkommen, Wanderer."
+            }
+          }
+        ],
+        "editorData": {
+          "template": "inn"
+        }
+      }
     }
   ],
   "editorData": {

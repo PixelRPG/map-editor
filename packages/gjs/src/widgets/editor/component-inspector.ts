@@ -102,6 +102,11 @@ export const SPEC_MSGIDS = [
   N_('Item pickup'),
   N_('Pickup sound'),
   N_('Swing sound'),
+  N_('Shop'),
+  N_('Inn'),
+  N_('Greeting'),
+  N_('Sells things for gold when the player presses the action button.'),
+  N_('Heals the player for gold when the player presses the action button.'),
 ] as const
 
 /** One option with its msgid label translated. */

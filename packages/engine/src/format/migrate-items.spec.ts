@@ -94,7 +94,7 @@ export default async () => {
     await it('the blank starter names no item; Kokiri Forest declares its own, so loading adds none', async () => {
       expect(GameProjectFormat.deserialize(JSON.stringify(blankStarter)).items).toBe(undefined)
       const kokiri = GameProjectFormat.deserialize(JSON.stringify(zeldaLike)).items
-      expect(kokiri?.map((i) => i.id)).toStrictEqual(['stick', 'spear', 'cloak'])
+      expect(kokiri?.map((i) => i.id)).toStrictEqual(['stick', 'spear', 'cloak', 'potion'])
     })
 
     await it('humanises an id as words', async () => {

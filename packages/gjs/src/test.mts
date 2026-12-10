@@ -37,6 +37,7 @@ import eventActionModelSuite from './widgets/editor/event-action-model.spec.js'
 import flagPickerModelSuite from './widgets/editor/flag-picker.model.spec.js'
 import itemPickerModelSuite from './widgets/editor/item-picker.model.spec.js'
 import soundPickerModelSuite from './widgets/editor/sound-picker.model.spec.js'
+import shopStockModelSuite from './widgets/editor/shop-stock.model.spec.js'
 import gameMemoryModelSuite from './widgets/editor/game-memory.model.spec.js'
 import layerSectionsSuite from './widgets/editor/layer-sections.spec.js'
 import mapConnectionsModelSuite from './widgets/editor/map-connections.model.spec.js'
@@ -80,6 +81,7 @@ run({
   flagPickerModelSuite,
   itemPickerModelSuite,
   soundPickerModelSuite,
+  shopStockModelSuite,
   gameMemoryModelSuite,
   layerSectionsSuite,
   mapConnectionsModelSuite,
