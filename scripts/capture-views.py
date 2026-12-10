@@ -37,6 +37,7 @@ USAGE_SHOTS = ["28-game-flags", "28b-flag-usages-open", "28c-flag-usage-opened"]
 MEMORY_SHOTS = ["29-game-memory", "29b-game-memory-edited", "29c-game-memory-chest"]
 BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden-in-run", "30d-new-thing-templates", "30e-new-thing-name"]
 PICKER_SHOTS = ["33-sound-row", "33b-sound-picker", "33c-item-sound", "33d-weapon-sound"]
+MUSIC_SHOTS = ["34-music-row", "34b-music-picker", "34c-music-cleared", "34d-music-undone"]
 ITEM_SHOTS = ["31-items-empty", "31b-items-list", "31c-item-dialog", "31d-item-used", "31e-item-picker"]
 SOUND_SHOTS = ["32-sound-prefs", "32b-sound-prefs-muted"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
@@ -50,7 +51,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + SOUND_SHOTS + PICKER_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1188,6 +1189,53 @@ def capture_picker(tier, w, h):
             p.wait()
 
 
+def capture_music(tier, w, h):
+    # MUSIC_CLICKS = "rowx,rowy;menux,menuy;clearx,cleary;undox,undoy" in window pixels (per size):
+    # the Music row, its "..." button, the Clear button of that menu, the Undo button of the toast, the picker close button.
+    clicks = [tuple(int(v) for v in c.split(",")) for c in os.environ.get("MUSIC_CLICKS", "").split(";") if c]
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - w) // 2, (mh - h) // 2
+    lib = os.environ["HEADLESS_RUN_LIB"]
+    def tap(x, y):
+        subprocess.run(["gjs", "-m", os.path.join(lib, "headless-input.js"),
+                        "click", str(ox + x), str(oy + y), "wait", "1200"], capture_output=True, text=True, timeout=60)
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="music-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", os.path.join(root, "game-project.json"))
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "world")
+        act("select-scene", "kokiri-forest")
+        if w < 600:
+            act("toggle-map-sidebar")
+        act("dismiss-toasts")
+        time.sleep(1)
+        shot(tier, "34-music-row")
+        if len(clicks) >= 5:
+            tap(*clicks[0])  # open the picker
+            shot(tier, "34b-music-picker")
+            tap(*clicks[4])  # the picker's close button
+            tap(*clicks[1])  # the row's menu
+            tap(*clicks[2])  # Clear
+            shot(tier, "34c-music-cleared")
+            tap(*clicks[3])  # Undo
+            shot(tier, "34d-music-undone")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 for tier, w, h in TIERS:
     if not ONLY or ONLY & set(TIER_SHOTS):
         capture_tier(tier, w, h)
@@ -1253,3 +1301,8 @@ if ONLY and ONLY & set(PICKER_SHOTS):
     tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
     for tier, w, h in [t for t in tiers if t[0] == os.environ.get("PICKER_TIER", t[0])]:
         capture_picker(tier, w, h)
+
+if ONLY and ONLY & set(MUSIC_SHOTS):
+    tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("MUSIC_TIER", t[0])]:
+        capture_music(tier, w, h)
