@@ -30,6 +30,83 @@
       "license": "CC0",
       "url": "https://opengameart.org/content/forest-ambience",
       "loop": true
+    },
+    {
+      "id": "open",
+      "name": {
+        "en": "Open door",
+        "de": "Tür öffnen"
+      },
+      "path": "builtin:open",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "chest",
+      "name": {
+        "en": "Open chest",
+        "de": "Truhe öffnen"
+      },
+      "path": "builtin:chest",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "pick-up",
+      "name": {
+        "en": "Pick up",
+        "de": "Aufheben"
+      },
+      "path": "builtin:pick-up",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "confirm",
+      "name": {
+        "en": "Confirm",
+        "de": "Bestätigen"
+      },
+      "path": "builtin:confirm",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "cancel",
+      "name": {
+        "en": "Cancel",
+        "de": "Abbrechen"
+      },
+      "path": "builtin:cancel",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "bump",
+      "name": {
+        "en": "Bump",
+        "de": "Anstoßen"
+      },
+      "path": "builtin:bump",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "hurt",
+      "name": {
+        "en": "Hurt",
+        "de": "Treffer"
+      },
+      "path": "builtin:hurt",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
     }
   ],
   "startup": {
@@ -189,6 +266,16 @@
               "de": "Willkommen im Kokiri-Wald! Bleib auf den Wegen und gib auf das hohe Gras acht."
             }
           ]
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "sign-read",
+              "type": "play-sfx",
+              "sound": "confirm"
+            }
+          ]
         }
       ],
       "editorData": {
@@ -217,6 +304,16 @@
             {
               "en": "The pond is deep. Please do not throw stones in it.",
               "de": "Der Teich ist tief. Bitte wirf keine Steine hinein."
+            }
+          ]
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "sign-read",
+              "type": "play-sfx",
+              "sound": "confirm"
             }
           ]
         }
@@ -284,6 +381,34 @@
       "id": "source-material",
       "role": "other",
       "name": "Original game, characters and locations belong to their rights holder; unofficial fan project, not affiliated or endorsed. See CREDITS.md"
+    },
+    {
+      "id": "kenney-impact-sounds",
+      "role": "sound",
+      "name": "Impact Sounds by Kenney (footstep, bump, hurt)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "kenney-rpg-audio",
+      "role": "sound",
+      "name": "RPG Audio by Kenney (door, chest, pick up)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "kenney-interface-sounds",
+      "role": "sound",
+      "name": "Interface Sounds by Kenney (confirm, cancel)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "tinyworlds-forest-ambience",
+      "role": "music",
+      "name": "Forest Ambience by TinyWorlds (Ludum Dare 29 entry)",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience"
     },
     {
       "id": "pixelrpg",

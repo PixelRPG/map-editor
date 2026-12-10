@@ -15,6 +15,71 @@
       "kind": "sfx",
       "license": "CC0",
       "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "open",
+      "name": { "en": "Open door", "de": "Tür öffnen" },
+      "path": "builtin:open",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "chest",
+      "name": { "en": "Open chest", "de": "Truhe öffnen" },
+      "path": "builtin:chest",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "pick-up",
+      "name": { "en": "Pick up", "de": "Aufheben" },
+      "path": "builtin:pick-up",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "confirm",
+      "name": { "en": "Confirm", "de": "Bestätigen" },
+      "path": "builtin:confirm",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "cancel",
+      "name": { "en": "Cancel", "de": "Abbrechen" },
+      "path": "builtin:cancel",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "bump",
+      "name": { "en": "Bump", "de": "Anstoßen" },
+      "path": "builtin:bump",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "hurt",
+      "name": { "en": "Hurt", "de": "Treffer" },
+      "path": "builtin:hurt",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "forest-ambience",
+      "name": { "en": "Forest ambience", "de": "Waldgeräusche" },
+      "path": "builtin:forest-ambience",
+      "kind": "music",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience",
+      "loop": true
     }
   ],
   "startup": {
@@ -92,6 +157,34 @@
       "name": "Roguelike/RPG pack by Kenney",
       "license": "CC0",
       "url": "https://kenney.nl"
+    },
+    {
+      "id": "kenney-impact-sounds",
+      "role": "sound",
+      "name": "Impact Sounds by Kenney (footstep, bump, hurt)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "kenney-rpg-audio",
+      "role": "sound",
+      "name": "RPG Audio by Kenney (door, chest, pick up)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "kenney-interface-sounds",
+      "role": "sound",
+      "name": "Interface Sounds by Kenney (confirm, cancel)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "tinyworlds-forest-ambience",
+      "role": "music",
+      "name": "Forest Ambience by TinyWorlds (Ludum Dare 29 entry)",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience"
     }
   ]
 }

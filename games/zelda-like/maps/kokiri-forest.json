@@ -124574,6 +124574,16 @@
                 "de": "Hohe Kiefern voraus. Die alten Bäume wachen über den Ostrand."
               }
             ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -124608,6 +124618,16 @@
               {
                 "en": "Mushroom Lane. Look, but don't pick the red ones!",
                 "de": "Pilzweg. Schau dir alles an, aber pflück nicht die roten!"
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
               }
             ]
           }
@@ -124646,6 +124666,16 @@
                 "de": "Hier leuchten abends die Glühwürmchen. Komm wieder, wenn es dunkel wird."
               }
             ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -124680,6 +124710,16 @@
               {
                 "en": "The stream is cold and clear. Mind your step on the stones.",
                 "de": "Der Bach ist kalt und klar. Pass auf den Steinen auf."
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
               }
             ]
           }
@@ -124718,6 +124758,16 @@
                 "de": "Beerensträucher im Norden. Lass auch den Vögeln ein paar übrig!"
               }
             ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -124752,6 +124802,16 @@
               {
                 "en": "Lost? The village is back down the path to the south.",
                 "de": "Verlaufen? Das Dorf liegt hinten am Weg im Süden."
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
               }
             ]
           }
@@ -124790,6 +124850,16 @@
                 "de": "Psst! Die kleinen Eulen schlafen."
               }
             ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -124824,6 +124894,16 @@
               {
                 "en": "Old stump meadow. A nice place to sit and rest.",
                 "de": "Baumstumpfwiese. Ein schöner Platz zum Ausruhen."
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
               }
             ]
           }
@@ -124862,6 +124942,16 @@
                 "de": "Vorsicht: Hier ragen die Wurzeln aus dem Boden."
               }
             ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -124896,6 +124986,16 @@
               {
                 "en": "Moss Hollow. It's cool and quiet down there.",
                 "de": "Moosmulde. Da unten ist es kühl und still."
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
               }
             ]
           }
@@ -124934,6 +125034,16 @@
                 "de": "Waldrand. Atme einmal tief die frische Luft ein!"
               }
             ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -124970,6 +125080,16 @@
                 "de": "Das ist ein freundlicher Weg. Winke allen zu, die du triffst."
               }
             ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -125004,6 +125124,16 @@
               {
                 "en": "The way south is long. Pack something to eat first.",
                 "de": "Der Weg nach Süden ist weit. Nimm vorher etwas zum Essen mit."
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "sign-read",
+                "type": "play-sfx",
+                "sound": "confirm"
               }
             ]
           }
@@ -125047,6 +125177,16 @@
             "targetTileY": 12,
             "facing": "up",
             "label": "Link's Tree House"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "door-open",
+                "type": "play-sfx",
+                "sound": "open"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -125074,6 +125214,16 @@
             "targetTileY": 12,
             "facing": "up",
             "label": "Link's Tree House"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "door-open",
+                "type": "play-sfx",
+                "sound": "open"
+              }
+            ]
           }
         ],
         "editorData": {
@@ -125122,7 +125272,8 @@
           },
           {
             "type": "item",
-            "itemId": "stick"
+            "itemId": "stick",
+            "pickupSound": "pick-up"
           }
         ],
         "editorData": {
@@ -125151,7 +125302,8 @@
           },
           {
             "type": "item",
-            "itemId": "spear"
+            "itemId": "spear",
+            "pickupSound": "pick-up"
           }
         ],
         "editorData": {
@@ -125180,7 +125332,8 @@
           },
           {
             "type": "item",
-            "itemId": "cloak"
+            "itemId": "cloak",
+            "pickupSound": "pick-up"
           }
         ],
         "editorData": {

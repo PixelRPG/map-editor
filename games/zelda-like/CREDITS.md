@@ -40,3 +40,18 @@ distributed as a game.
 When you port further assets or maps into this game, add an entry here
 **in the same commit** — source project, author, link, and which files
 were derived from it.
+
+### Sounds
+
+All sounds are the engine's built-in starter bank (CC0, converted to mono
+OGG; nothing else changed). Credit is optional for CC0 and given anyway.
+
+- **Impact Sounds** by Kenney — footstep, bump, hurt. CC0.
+  [kenney.nl/assets/impact-sounds](https://kenney.nl/assets/impact-sounds)
+- **RPG Audio** by Kenney — door, chest, pick up. CC0.
+  [kenney.nl/assets/rpg-audio](https://kenney.nl/assets/rpg-audio)
+- **Interface Sounds** by Kenney — confirm, cancel. CC0.
+  [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds)
+- **Forest Ambience** by TinyWorlds (Ludum Dare 29 entry) — the forest
+  ambience under the maps. CC0.
+  [opengameart.org/content/forest-ambience](https://opengameart.org/content/forest-ambience)

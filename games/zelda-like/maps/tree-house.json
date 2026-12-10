@@ -1363,6 +1363,16 @@
             "targetTileY": 68,
             "facing": "down",
             "label": "Kokiri Forest"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "door-open",
+                "type": "play-sfx",
+                "sound": "open"
+              }
+            ]
           }
         ],
         "editorData": {
