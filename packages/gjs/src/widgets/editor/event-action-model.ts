@@ -4,6 +4,7 @@ import {
   ASK_MIN_OPTIONS,
   type ActionData,
   type AskOption,
+  blockBodies,
   DEFAULT_LANGUAGES,
   defaultFlagInitial,
   type FlagKind,
@@ -12,6 +13,7 @@ import {
   type LocalizedText,
   resolveText,
 } from '@pixelrpg/engine'
+import { defaultLeaf } from './condition-model.ts'
 
 /**
  * GTK-free logic for the {@link EventActionListEditor} — summaries,
@@ -48,6 +50,12 @@ export interface SummaryText {
   equip(item: string): string
   /** Empty a slot; `slot` is already the child-friendly name. */
   unequip(slot: string): string
+  /** A condition block, by how many steps it holds in both branches. */
+  ifBlock(steps: number): string
+  /** A loop, by how many turns it takes. */
+  repeatBlock(times: number): string
+  /** The step that ends the scene. */
+  stopHere(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -66,6 +74,9 @@ export const ENGLISH_SUMMARY: SummaryText = {
   openBag: () => 'Open the bag',
   equip: (item) => `Equip ${item}`,
   unequip: (slot) => `Unequip ${slot}`,
+  ifBlock: (steps) => `Only if …: ${steps} ${steps === 1 ? 'step' : 'steps'}`,
+  repeatBlock: (times) => `Repeat ${times} ${times === 1 ? 'time' : 'times'}`,
+  stopHere: () => 'Stop here',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -84,6 +95,9 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   equip: 'object-select-symbolic',
   unequip: 'edit-undo-symbolic',
   ask: 'dialog-question-symbolic',
+  if: 'checkbox-checked-symbolic',
+  repeat: 'view-refresh-symbolic',
+  stop: 'media-playback-stop-symbolic',
 }
 
 /** Build a default action of `type` with the given (list-unique) `id`. */
@@ -124,6 +138,20 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
           { id: `${id}-opt-2`, label: '', actions: [] },
         ],
       }
+    case 'if':
+      // `otherwise` is absent, not empty: "and nothing if not" is the
+      // common shape, and an empty list would be a branch to scroll past.
+      return {
+        id,
+        type,
+        condition: defaultLeaf('flag-is'),
+        // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block; it holds an action list, never a function, so the object is not a thenable.
+        then: [],
+      }
+    case 'repeat':
+      return { id, type, times: 2, actions: [] }
+    case 'stop':
+      return { id, type }
   }
 }
 
@@ -175,6 +203,12 @@ export function actionSummary(
       return text.unequip(a.slot)
     case 'ask':
       return text.ask(editableText(a.prompt) || '…', a.options.length)
+    case 'if':
+      return text.ifBlock(a.then.length + (a.otherwise?.length ?? 0))
+    case 'repeat':
+      return text.repeatBlock(a.times)
+    case 'stop':
+      return text.stopHere()
   }
 }
 
@@ -220,11 +254,11 @@ export function pickableActionTypes(nested: boolean): ActionData['type'][] {
   return ACTION_TYPES.filter((type) => !(nested && (type === 'ask' || type === 'open-bag')))
 }
 
-/** Every action id in a list, nested answer lists included — ids are unique per `actions` component. */
+/** Every action id in a list, every nested block body included — ids are unique per `actions` component. */
 export function collectActionIds(list: readonly ActionData[], into: Set<string> = new Set()): Set<string> {
   for (const action of list) {
     into.add(action.id)
-    if (isAskAction(action)) for (const option of action.options) collectActionIds(option.actions, into)
+    for (const body of blockBodies(action)) collectActionIds(body, into)
   }
   return into
 }

@@ -124,6 +124,8 @@ import flagWriteSuite from './services/flag-write.spec.js'
 import inventoryWriteSuite from './services/inventory-write.spec.js'
 import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
+import actionBlocksSuite from './systems/action-blocks.spec.js'
+import runConditionStateSuite from './services/run-condition-state.spec.js'
 import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
 import bagMenuSuite from './services/bag-menu.spec.js'
@@ -274,6 +276,8 @@ run({
   flagWriteSuite,
   inventoryWriteSuite,
   eventActionSystemSuite,
+  actionBlocksSuite,
+  runConditionStateSuite,
   equipmentSystemSuite,
   inventorySystemSuite,
   bagMenuSuite,

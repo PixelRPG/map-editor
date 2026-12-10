@@ -16,12 +16,15 @@ A run in progress is `ActionRunComponent`, attached to the entity whose trigger 
 interface ActionFrame {
   actions: ActionData[]   // the list this frame is walking
   cursor: number          // index of the step to run next
+  kind?: FrameKind        // what pushed it: list | branch | repeat | routine | answer
+  repeatLeft?: number     // turns left AFTER this one; only a `repeat` frame carries it
 }
 
 class ActionRunComponent extends Component {
   frames: ActionFrame[]          // stack; frames[0] is the triggered list
   blocking: boolean              // whether this run holds the control lock
   pending: Pending | null        // why the current step has not finished
+  steps: number                  // steps spent, across every tick (see the run budget)
   by: TriggerCause               // the `by` from TRIGGER_FIRED, for debugging
 }
 
@@ -45,6 +48,22 @@ type Pending =
 There is no `leave` outcome: leaving is what a cursor past the end of a frame means. Five of today's six action types return `done` unchanged; `wait` becomes the first real `waiting`, and T3's `show-text` becomes the second.
 
 Steps keep their stable `id` from `ActionData`, so `{ frames, pending }` is enough to say where a run stands in a log or an inspector row.
+
+## Blocks: steps that hold lists
+
+`ask` was the first action holding lists of its own. `if`, `repeat` and `stop` are the rest of that vocabulary, and each rides machinery the sequencer already had rather than adding any:
+
+| Block | Data | Outcome |
+|---|---|---|
+| `if` | `{ condition, then, otherwise? }` | `enter` with the branch the condition picks; `done` when that branch is empty |
+| `repeat` | `{ times, actions }` | `enter` with `repeatLeft: times - 1`; `done` for 0 turns or an empty body |
+| `stop` | `{}` | `end` — the same outcome `teleport` uses, so the whole run goes, not just the block |
+
+**A loop is one frame, not one frame per turn.** The only tick-loop change is where a frame's cursor reaches the end: a frame with `repeatLeft > 0` resets `cursor` to 0 and decrements instead of popping. Stack depth is therefore the authored nesting depth however many turns are left, and a 99-turn loop costs exactly what a one-turn loop costs.
+
+**An `if` asks about the person standing there.** It reads `runConditionState(record, placementId, run.playerId)`: the world's flags as that placement sees them, plus the bag and gold of the one player whose trigger started the run. This is deliberately *not* what `StateSystem` hands a state's `when`, which reads the union of every player's bag ("somebody has the key, so the door stands open"). Two meanings, one function each, so neither can drift into the other's.
+
+**Three caps, in `ActionData.ts` beside `ASK_MAX_OPTIONS`:** `BLOCK_MAX_DEPTH` (8) is refused by the validator at load; `REPEAT_MAX_TIMES` (99) likewise, with a runtime clamp as the fence against a list another build wrote; `MAX_STEPS_PER_RUN` (20 000) ends a run that spends it and logs once with the entity's placement id. The last is distinct from `MAX_STEPS_PER_TICK` (256), which only decides when a run yields to the next frame — a long loop finishes across ticks, a runaway one does not freeze a tick.
 
 ## The lock is a component on the session singleton
 
@@ -124,3 +143,14 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 **Phase 3b — Dialogue (landed)**: `dialogue` is `{ speaker?, lines[] }` (localized text). `TriggerSystem` fires it on the action button through the facing probe, like any trigger; `EventActionSystem` turns the lines into `show-text` steps ahead of the entity's `actions`, so a dialogue blocks, locks and drops re-triggers exactly like a list. Nothing runs per frame. Spec: `packages/engine/src/systems/dialogue-speak.spec.ts`. Old `dialogueId` data is migrated on load (`format/migrate-dialogue.ts`).
 
 **Phase 3 — Consumers**: the waiting text box (T3) landed as the first `ack` step (`show-text` parks on `DIALOGUE_ACK` until the `DialogueSystem` emits `DIALOGUE_CLOSED`); choices and branches (T4) landed as the first `enter` step: `ask` (prompt + 2-4 options, each an action list) parks on the `ask` ack token, `AskSystem` draws the rows above the text box and emits `ASK_ANSWERED`, and the sequencer pushes the picked option's list as a frame, so the run continues after the ask when it ends. The editor card for `ask` landed in the actions list: options carry nested lists that cannot contain another `ask`.
+
+**Phase 4 — Blocks, engine half (landed)**: `if`, `repeat` and `stop` as data and as steps; see [Blocks](#blocks-steps-that-hold-lists) above.
+- `packages/engine/src/types/data/ActionData.ts` — the three members, `BLOCK_MAX_DEPTH` / `REPEAT_MAX_TIMES` / `MAX_STEPS_PER_RUN`, `isBlockAction` + `blockBodies` (the one place the block set is named), `rawBlockBodies` + `rawBlockCondition` for the format walkers
+- `packages/engine/src/components/action-run.component.ts` — `FrameKind`, `repeatLeft`, `steps`
+- `packages/engine/src/systems/event-action.system.ts` — the three steps; the one tick-loop change is the `repeatLeft` branch where a frame is exhausted
+- `packages/engine/src/services/run-condition-state.ts` — what an `if` reads, beside `StateSystem`'s union view
+- `packages/engine/src/entity/specs/actions.ts` — depth cap, `times` range, every body validated
+- `packages/engine/src/format/{flag,item}-usages.ts`, `migrate-flags.ts`, `project-texts.ts` — a flag, item or text inside a block body is found like any other
+- Specs: `systems/action-blocks.spec.ts`, `services/run-condition-state.spec.ts`, `entity/specs/actions.spec.ts`
+
+The blocks are not in `ACTION_TYPES` yet: the editor's "Add action" menu does not offer them, and the inspector shows a hand-written one as a named row rather than an editor for it. The authoring half (rows, defaults, the embedded condition editor) is the next PR.

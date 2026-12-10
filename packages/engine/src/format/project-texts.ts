@@ -1,5 +1,5 @@
 import type { ActionData, GameProjectData, LocalizedText, MapData } from '../types'
-import { effectiveLanguages, listedLocales, localesOfText, resolveText } from '../types/data/index'
+import { effectiveLanguages, listedLocales, localesOfText, rawBlockBodies, resolveText } from '../types/data/index'
 
 /** What carries authored components: a library entry, a placement's inline definition, a placement's overrides. */
 interface TextSource {
@@ -16,11 +16,11 @@ export function definitionTexts(def: TextSource): LocalizedText[] {
         texts.push(action.text, ...(action.speaker === undefined ? [] : [action.speaker]))
       else if (action?.type === 'ask') {
         texts.push(action.prompt)
-        for (const option of action.options ?? []) {
-          texts.push(option.label)
-          visit(option.actions ?? [])
-        }
+        for (const option of action.options ?? []) texts.push(option.label)
       }
+      // A block's bodies hold ordinary actions, so the texts inside an
+      // `if` branch or a `repeat` are the same texts as anywhere else.
+      for (const body of rawBlockBodies(action)) visit(Array.isArray(body) ? (body as ActionData[]) : [])
     }
   }
   const scan = (components: readonly unknown[] | undefined): void => {

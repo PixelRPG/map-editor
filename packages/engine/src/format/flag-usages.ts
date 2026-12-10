@@ -1,4 +1,4 @@
-import type { ActionData } from '../types/data/ActionData.ts'
+import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/data/ActionData.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
@@ -29,7 +29,12 @@ export interface FlagUsage {
   entityId: string
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
-  /** Index of the action in its `actions` list (a nested `ask` answer reports the `ask`'s index); `null` for a condition. */
+  /**
+   * Index of the action in its `actions` list (an action nested in a
+   * block body reports the block's own index); `null` for a state's
+   * `when`, which belongs to no action. An `if`'s condition reports the
+   * `if`.
+   */
   actionIndex: number | null
 }
 
@@ -49,9 +54,11 @@ function walkActions(actions: unknown, stateIndex: number | null, emit: Emit, ou
     if (raw.type === 'set-flag' && typeof raw.flag === 'string') emit(raw.flag, 'write', 'set-flag', stateIndex, index)
     else if (raw.type === 'change-counter' && typeof raw.flag === 'string') {
       emit(raw.flag, 'write', 'change-counter', stateIndex, index)
-    } else if (raw.type === 'ask' && Array.isArray(raw.options)) {
-      for (const option of raw.options) walkActions(option?.actions, stateIndex, emit, index)
     }
+    // An `if` reads flags the same way a state's `when` does, so removing
+    // a flag only a block asks about has to be refused just as loudly.
+    walkCondition(rawBlockCondition(raw), stateIndex, emit, index)
+    for (const body of rawBlockBodies(raw)) walkActions(body, stateIndex, emit, index)
   })
 }
 
@@ -63,19 +70,23 @@ function walkComponents(components: readonly ComponentData[] | undefined, stateI
   }
 }
 
-/** The shorthand, each typed leaf, and the leaves inside all / any / not. */
-function walkCondition(when: unknown, stateIndex: number, emit: Emit): void {
+/**
+ * The shorthand, each typed leaf, and the leaves inside all / any / not.
+ * `actionIndex` is the `if` block that asks, or `null` for a state's own
+ * `when`.
+ */
+function walkCondition(when: unknown, stateIndex: number | null, emit: Emit, actionIndex: number | null = null): void {
   if (when == null || typeof when !== 'object') return
   const c = when as { type?: unknown; of?: unknown; flag?: unknown }
   if (c.type === 'all' || c.type === 'any') {
-    if (Array.isArray(c.of)) for (const leaf of c.of) walkCondition(leaf, stateIndex, emit)
+    if (Array.isArray(c.of)) for (const leaf of c.of) walkCondition(leaf, stateIndex, emit, actionIndex)
     return
   }
   if (c.type === 'not') {
-    walkCondition(c.of, stateIndex, emit)
+    walkCondition(c.of, stateIndex, emit, actionIndex)
     return
   }
-  if (typeof c.flag === 'string') emit(c.flag, 'read', 'condition', stateIndex, null)
+  if (typeof c.flag === 'string') emit(c.flag, 'read', 'condition', stateIndex, actionIndex)
 }
 
 function walkDefinition(def: EntityDefinition | undefined, emit: Emit): void {

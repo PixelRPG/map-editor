@@ -8,14 +8,16 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
-import { ActionRunComponent, type ActionRunCause } from '../components/action-run.component.ts'
+import { ActionRunComponent, type ActionRunCause, type FrameKind } from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { bagMenu } from '../services/bag-menu.ts'
-import type { ActionData, AskOption } from '../types/data/ActionData.ts'
+import { runConditionState } from '../services/run-condition-state.ts'
+import { type ActionData, type AskOption, MAX_STEPS_PER_RUN, REPEAT_MAX_TIMES } from '../types/data/ActionData.ts'
+import { evaluateCondition } from '../types/data/Condition.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -28,7 +30,14 @@ type RunQuery = Query<typeof ActionRunComponent>
 export type StepOutcome =
   | { kind: 'done' }
   | { kind: 'waiting' }
-  | { kind: 'enter'; actions: readonly ActionData[] }
+  | {
+      kind: 'enter'
+      actions: readonly ActionData[]
+      /** What the pushed frame is; absent reads as `'list'`. */
+      frameKind?: FrameKind
+      /** Turns the pushed frame takes after its first; only a `repeat` sets it. */
+      repeatLeft?: number
+    }
   | { kind: 'end' }
 
 /** The `ack` token of a step that waits for the text box to close. */
@@ -40,6 +49,9 @@ export const ASK_ACK = 'ask'
 const DONE: StepOutcome = { kind: 'done' }
 const WAITING: StepOutcome = { kind: 'waiting' }
 const END: StepOutcome = { kind: 'end' }
+
+/** The branch an `if` with no `otherwise` takes: shared, so a skipped block allocates nothing. */
+const NO_ACTIONS: readonly ActionData[] = []
 
 /**
  * A dialogue is a list of `show-text` steps, one box per line, so it blocks
@@ -163,7 +175,9 @@ export class EventActionSystem extends System {
           this.asked.delete(run)
           run.pending = null
           // The chosen list runs next; when it is done the run carries on after the ask.
-          if (option.actions.length > 0) run.frames.push({ actions: option.actions, cursor: 0 })
+          if (option.actions.length > 0) {
+            run.frames.push({ actions: option.actions, cursor: 0, kind: 'answer', repeatLeft: 0 })
+          }
         }
       }),
     )
@@ -188,7 +202,7 @@ export class EventActionSystem extends System {
       this.logger.debug(`[EventActionSystem] dropped re-trigger (${by}) while a run is active`)
       return
     }
-    const run = new ActionRunComponent([{ actions, cursor: 0 }], true, by, playerId)
+    const run = new ActionRunComponent([{ actions, cursor: 0, kind: 'list', repeatLeft: 0 }], true, by, playerId)
     entity.addComponent(run)
     this.advance(entity, run, 0)
   }
@@ -211,6 +225,7 @@ export class EventActionSystem extends System {
       return
     }
 
+    const thing = entity.get(PlacementIdComponent)?.id
     for (let steps = 0; steps < MAX_STEPS_PER_TICK; steps++) {
       const frame = run.frames[run.frames.length - 1]
       if (!frame) {
@@ -218,10 +233,26 @@ export class EventActionSystem extends System {
         return
       }
       if (frame.cursor >= frame.actions.length) {
+        // A `repeat` frame goes round again instead of popping: one
+        // frame for the whole loop, so the stack depth is the authored
+        // nesting depth however many turns are left.
+        if (frame.repeatLeft && frame.repeatLeft > 0) {
+          frame.repeatLeft--
+          frame.cursor = 0
+          continue
+        }
         run.frames.pop()
         continue
       }
-      const outcome = this.step(run, frame.actions[frame.cursor++], entity.get(PlacementIdComponent)?.id)
+      if (run.steps >= MAX_STEPS_PER_RUN) {
+        this.logger.warn(
+          `[EventActionSystem] run on ${thing ?? 'an entity with no placement id'} spent ${MAX_STEPS_PER_RUN} steps and was ended`,
+        )
+        this.finish(entity)
+        return
+      }
+      run.steps++
+      const outcome = this.step(run, frame.actions[frame.cursor++], thing)
       switch (outcome.kind) {
         case 'done':
           break
@@ -229,7 +260,12 @@ export class EventActionSystem extends System {
           if (run.blocking) this.takeControls()
           return
         case 'enter':
-          run.frames.push({ actions: outcome.actions, cursor: 0 })
+          run.frames.push({
+            actions: outcome.actions,
+            cursor: 0,
+            kind: outcome.frameKind ?? 'list',
+            repeatLeft: outcome.repeatLeft ?? 0,
+          })
           break
         case 'end':
           this.finish(entity)
@@ -347,6 +383,25 @@ export class EventActionSystem extends System {
         const record = store?.record ?? { players: {} }
         return { kind: 'enter', actions: bagMenu({ items: this.items }, record, run.playerId) }
       }
+      case 'if': {
+        const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
+        const state = runConditionState(store?.record, thing ?? null, run.playerId)
+        const branch = evaluateCondition(action.condition, state) ? action.then : (action.otherwise ?? NO_ACTIONS)
+        // An empty branch is a question answered and nothing to do, not a frame to push.
+        if (branch.length === 0) return DONE
+        return { kind: 'enter', actions: branch, frameKind: 'branch' }
+      }
+      case 'repeat': {
+        // The validator refuses a count outside the range; the clamp is
+        // the runtime's own fence against a list another build wrote.
+        const times = Math.min(Math.max(Math.trunc(action.times), 0), REPEAT_MAX_TIMES)
+        if (times === 0 || action.actions.length === 0) return DONE
+        return { kind: 'enter', actions: action.actions, frameKind: 'repeat', repeatLeft: times - 1 }
+      }
+      case 'stop':
+        // Every frame goes, not just this one: "stop here" is about the
+        // scene the player is watching, not about the block it sits in.
+        return END
     }
   }
 }

@@ -32,6 +32,9 @@ export function summaryText(): SummaryText {
     openBag: () => _('Open the bag'),
     equip: (item) => fill(_('Equip %1$s'), item),
     unequip: (slot) => fill(_('Unequip %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
+    ifBlock: (steps) => ngettext('Only if …: %d step', 'Only if …: %d steps', steps).replace('%d', String(steps)),
+    repeatBlock: (times) => ngettext('Repeat %d time', 'Repeat %d times', times).replace('%d', String(times)),
+    stopHere: () => _('Stop here'),
   }
 }
 
@@ -71,5 +74,11 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Unequip')
     case 'ask':
       return _('Ask a question')
+    case 'if':
+      return _('Only if …')
+    case 'repeat':
+      return _('Repeat')
+    case 'stop':
+      return _('Stop here')
   }
 }

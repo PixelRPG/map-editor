@@ -1797,6 +1797,15 @@ msgstr "Danach ist eines aus deinem Beutel weg."
 msgid "Onion skin"
 msgstr "Zwiebelhaut"
 
+msgid "Only if …"
+msgstr "Nur wenn …"
+
+#, javascript-format
+msgid "Only if …: %d step"
+msgid_plural "Only if …: %d steps"
+msgstr[0] "Nur wenn …: %d Schritt"
+msgstr[1] "Nur wenn …: %d Schritte"
+
 msgid "Only one end could be removed"
 msgstr "Nur ein Ende konnte entfernt werden"
 
@@ -2141,6 +2150,15 @@ msgstr "Kachelsatz umbenennen"
 msgid "Rename…"
 msgstr "Umbenennen …"
 
+msgid "Repeat"
+msgstr "Wiederholen"
+
+#, javascript-format
+msgid "Repeat %d time"
+msgid_plural "Repeat %d times"
+msgstr[0] "%d-mal wiederholen"
+msgstr[1] "%d-mal wiederholen"
+
 msgid "Reset to defaults"
 msgstr "Auf Standard zurücksetzen"
 
@@ -2416,6 +2434,9 @@ msgstr "Stopp"
 #, javascript-format
 msgid "Stop following %s"
 msgstr "%s nicht mehr folgen"
+
+msgid "Stop here"
+msgstr "Hier aufhören"
 
 msgid "Stop sharing"
 msgstr "Teilen beenden"

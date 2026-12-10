@@ -4,10 +4,21 @@ import type { ActionData } from '../types/data/ActionData.ts'
 /** Why a run was started — the `by` of the `TRIGGER_FIRED` that began it. */
 export type ActionRunCause = 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
 
+/**
+ * Why a frame is on the stack. Runtime only, like the frame itself: it
+ * is what `stop` and a skip read when they unwind, and what a spec
+ * asserts the stack shape against.
+ */
+export type FrameKind = 'list' | 'branch' | 'repeat' | 'routine' | 'answer'
+
 /** One list a run is walking: the steps and the index of the next one. */
 export interface ActionFrame {
   actions: readonly ActionData[]
   cursor: number
+  /** What put this frame here; absent reads as `'list'`. */
+  kind?: FrameKind
+  /** Turns left AFTER the current one; only a `repeat` frame carries it. */
+  repeatLeft?: number
 }
 
 /** Why the current step has not finished yet. */
@@ -24,6 +35,14 @@ export type ActionPending = { kind: 'timer'; remainingMs: number } | { kind: 'ac
  */
 export class ActionRunComponent extends Component {
   public pending: ActionPending | null = null
+
+  /**
+   * Steps this run has executed, across every tick and every frame. The
+   * fence `MAX_STEPS_PER_RUN` is measured against it — a `repeat` of
+   * `repeat`s ends with a log naming the thing rather than a tick that
+   * never returns.
+   */
+  public steps = 0
 
   constructor(
     public frames: ActionFrame[],

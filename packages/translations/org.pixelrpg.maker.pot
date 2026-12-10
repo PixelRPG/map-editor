@@ -1798,6 +1798,15 @@ msgstr ""
 msgid "Onion skin"
 msgstr ""
 
+msgid "Only if …"
+msgstr ""
+
+#, javascript-format
+msgid "Only if …: %d step"
+msgid_plural "Only if …: %d steps"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Only one end could be removed"
 msgstr ""
 
@@ -2142,6 +2151,15 @@ msgstr ""
 msgid "Rename…"
 msgstr ""
 
+msgid "Repeat"
+msgstr ""
+
+#, javascript-format
+msgid "Repeat %d time"
+msgid_plural "Repeat %d times"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Reset to defaults"
 msgstr ""
 
@@ -2416,6 +2434,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Stop following %s"
+msgstr ""
+
+msgid "Stop here"
 msgstr ""
 
 msgid "Stop sharing"
