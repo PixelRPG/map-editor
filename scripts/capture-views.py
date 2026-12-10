@@ -39,6 +39,7 @@ BEHAVIOUR_SHOTS = ["30-behaviour-detail", "30b-route-overlay", "30c-route-hidden
 PICKER_SHOTS = ["33-sound-row", "33b-sound-picker", "33c-item-sound", "33d-weapon-sound"]
 MUSIC_SHOTS = ["34-music-row", "34b-music-picker", "34c-music-cleared", "34d-music-undone"]
 ITEM_SHOTS = ["31-items-empty", "31b-items-list", "31c-item-dialog", "31d-item-used", "31e-item-picker"]
+ECONOMY_SHOTS = ["33-shop-inspector", "33b-inn-inspector", "33c-shop-line-open", "34-shop-prompt", "34b-inn-prompt"]
 SOUND_SHOTS = ["32-sound-prefs", "32b-sound-prefs-muted"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
 
@@ -51,7 +52,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1068,6 +1069,154 @@ def capture_items(tier, w, h):
                 p.wait()
 
 
+def capture_economy(tier, w, h):
+    # The shop's stock list and the inn's rows, on the shipped Kokiri Forest.
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - w) // 2, (mh - h) // 2
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="economy-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    mpath = os.path.join(root, "maps/kokiri-forest.json")
+    with open(mpath) as f:
+        kmap = json.load(f)
+    for pl in kmap["objectPlacements"]:
+        if pl["id"] in ("p-shop-forest", "p-inn-forest"):
+            # Only the economy component, so its rows sit at the top of the inspector.
+            pl["inline"]["components"] = [c for c in pl["inline"]["components"] if c["type"] in ("shop", "inn")]
+    with open(mpath, "w") as f:
+        json.dump(kmap, f)
+    project = os.path.join(root, "game-project.json")
+    if args.lang:
+        # Item names in the pickers follow the project's default language.
+        with open(project) as f:
+            game = json.load(f)
+        game["languages"] = {"default": args.lang, "others": [l for l in ("en", "de") if l != args.lang]}
+        with open(project, "w") as f:
+            json.dump(game, f)
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", project)
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "world")
+        act("open-scene-by-id", "kokiri-forest")
+        wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+        time.sleep(2)
+        for placement, name in (("p-shop-forest", "33-shop-inspector"), ("p-inn-forest", "33b-inn-inspector")):
+            act("dismiss-toasts")
+            act("select-placement", placement)
+            act("sheet-page", "selected")
+            time.sleep(1.5)
+            if w < 600:  # the phone sheet opens low: drag its handle up
+                subprocess.run(["gjs", "-m", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"),
+                                "drag", str(ox + w // 2), str(oy + 407), str(ox + w // 2), str(oy + 40), "wait", "1200"],
+                               capture_output=True, text=True, timeout=60)
+            shot(tier, name)
+            if placement == "p-shop-forest":
+                # Open the first stock line: its item picker and price spin.
+                ty = 400 if w < 600 else 358
+                subprocess.run(["gjs", "-m", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"),
+                                "click", str(ox + (120 if w < 600 else 1100)), str(oy + ty), "wait", "1200"],
+                               capture_output=True, text=True, timeout=60)
+                shot(tier, "33c-shop-line-open")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
+def capture_economy_live(tier, w, h):
+    # Walk the committed Kokiri Forest to the shop and the inn and shoot each
+    # prompt; a scratch copy only switches the game's default language.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="economy-live-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    project = os.path.join(root, "game-project.json")
+    with open(project) as f:
+        game = json.load(f)
+    if args.lang:
+        game["languages"] = {"default": args.lang, "others": [l for l in ("en", "de") if l != args.lang]}
+    with open(project, "w") as f:
+        json.dump(game, f)
+    lib = os.environ["HEADLESS_RUN_LIB"]
+    inp = os.environ.get("HOLD_INPUT", os.path.join(lib, "headless-input.js"))
+    KEY = {"up": 0xff52, "down": 0xff54, "left": 0xff51, "right": 0xff53}
+
+    def tile():
+        return ((status() or {}).get("runtime") or {}).get("playerTile")
+
+    def walk(axis, target, key_pos, key_neg):
+        for _ in range(40):
+            t = tile()
+            if not t:
+                return
+            cur = t[axis] if isinstance(t, (list, tuple)) else t["xy"[axis]]
+            if cur == target:
+                return
+            subprocess.run(["gjs", "-m", inp, "hold", str(key_pos if cur < target else key_neg), str(min(1000, 330 * abs(cur - target) + 250))], timeout=30)
+            time.sleep(0.3)
+            print("WALK", axis, target, cur, tile(), flush=True)
+
+    def face_and_press(direction):
+        subprocess.run(["gjs", "-m", inp, "click", "180", "300", "hold", str(KEY[direction]), "700"], timeout=30)
+        time.sleep(0.3)
+        subprocess.run(["gjs", "-m", inp, "hold", "0x20", "700"], timeout=30)
+        time.sleep(2)
+        print("PRESSED", tile(), {k: ((status() or {}).get("runtime") or {}).get(k) for k in ("dialogueOpen","ask","dialogue","facing")}, flush=True)
+
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", project)
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "world")
+        act("open-scene-by-id", "kokiri-forest")
+        wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+        time.sleep(2)
+        act("play")
+        time.sleep(6)
+        act("dismiss-toasts")
+        # Focus the canvas so the held keys reach the game.
+        subprocess.run(["gjs", "-m", inp, "click", "180", "300", "wait", "500"], timeout=30)
+        print("START", tile())
+        walk(1, 61, KEY["down"], KEY["up"])
+        walk(0, 80, KEY["right"], KEY["left"])
+        walk(1, 63, KEY["down"], KEY["up"])
+        print("AT SHOP", tile())
+        face_and_press("down")
+        shot(tier, "34-shop-prompt")
+        for _ in range(6):
+            rt = (status() or {}).get("runtime") or {}
+            if not rt.get("dialogueOpen") and not rt.get("ask"):
+                break
+            subprocess.run(["gjs", "-m", inp, "hold", "0xff1b", "700"], timeout=30)
+            time.sleep(1)
+        walk(1, 61, KEY["down"], KEY["up"])
+        walk(0, 68, KEY["right"], KEY["left"])
+        walk(1, 62, KEY["down"], KEY["up"])
+        print("AT INN", tile())
+        face_and_press("down")
+        shot(tier, "34b-inn-prompt")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 def capture_sound(tier, w, h):
     # Own process: Preferences is a modal dialog no Control action closes.
     # headless-run forces the memory GSettings backend, so a keyfile one under
@@ -1290,6 +1439,13 @@ if ONLY and ONLY & set(BEHAVIOUR_SHOTS):
 if ONLY and ONLY & set(SOUND_SHOTS):
     for tier, w, h in [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]:
         capture_sound(tier, w, h)
+
+if ONLY and ONLY & {"33-shop-inspector", "33b-inn-inspector", "33c-shop-line-open"}:
+    for tier, w, h in [("phone-360", 360, 720), ("wide-1280", 1280, 800)]:
+        capture_economy(tier, w, h)
+
+if ONLY and ONLY & {"34-shop-prompt", "34b-inn-prompt"}:
+    capture_economy_live("phone-360", 360, 720)
 
 if ONLY and ONLY & set(ITEM_SHOTS):
     # Only the tier the monitor matches: the click coordinates are per size.
