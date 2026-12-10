@@ -1637,9 +1637,6 @@ msgstr "Noch keine Heldenfigur"
 msgid "No map yet"
 msgstr "Noch keine Karte"
 
-msgid "No music"
-msgstr "Keine Musik"
-
 msgid "No objects in the library yet"
 msgstr "Noch keine Objekte in der Bibliothek"
 

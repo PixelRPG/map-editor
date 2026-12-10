@@ -24,6 +24,7 @@ export declare const GTypeName: "PixelRpgMapSidebar";
 export declare const InternalChildren: [
   "map_list",
   "details_box",
+  "details_group",
   "name_row",
   "size_row",
   "tile_size_row",
@@ -36,6 +37,7 @@ export declare const InternalChildren: [
 export interface Children {
   _map_list: Gtk.ListBox;
   _details_box: Gtk.Box;
+  _details_group: Adw.PreferencesGroup;
   _name_row: Adw.EntryRow;
   _size_row: Adw.ActionRow;
   _tile_size_row: Adw.ActionRow;

@@ -21,7 +21,7 @@ import { markersIn, type PlaceMarkers } from '../services/peer-places.ts'
 import Template from './atlas-view.blp'
 import { ResponsiveEditorView, type ResponsiveEditorViewSignals } from './responsive-editor-view.ts'
 import { applyShellSidebarWidth, ShellSidebarHeader } from './shell-sidebar-header.ts'
-import { MapSidebar } from './world/map-sidebar.ts'
+import { MapSidebar, type MapSoundOptions } from './world/map-sidebar.ts'
 
 GObject.type_ensure(ShellSidebarHeader.$gtype)
 GObject.type_ensure(MapSidebar.$gtype)
@@ -346,6 +346,11 @@ export class AtlasView extends ResponsiveEditorView {
    * taking an id, so it is equally correct after a selection, after a
    * project reload and right after a bar is attached.
    */
+  /** Where the sidebar's music row reads the sound bank and plays previews. */
+  set soundOptions(source: MapSoundOptions | null) {
+    this._map_sidebar.soundOptions = source
+  }
+
   /** The music of `mapId` changed outside the sidebar row. */
   refreshMusic(mapId: string): void {
     this._map_sidebar.refreshMusic(mapId)

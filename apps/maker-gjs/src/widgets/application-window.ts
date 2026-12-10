@@ -248,6 +248,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   private signals = new SignalScope()
   private _liveToasts = new Set<Adw.Toast>()
   /** What "Undo" on the music toast puts back; map music is project data, off the scene's undo stack. */
+  private _musicToast: Adw.Toast | null = null
   private _musicUndo: { mapId: string; previous: MapMusic | null } | null = null
   /**
    * The `win` action group, kept for the Control D-Bus interface to
@@ -608,6 +609,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     private readonly _audioSettings?: AudioSettings,
   ) {
     super({ application })
+    this._projectStore.setAudioSettings(this._audioSettings)
     this._installActions()
     this._attachShellSwitchers()
     this._shareSidebarState()
@@ -731,10 +733,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._projectStore.on('map-music-changed', ({ mapId }) => this._atlas_view.refreshMusic(mapId))
     this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
-    this._scene_editor_view.soundOptions = () => {
+    const soundOptions = () => {
       const { sounds, previewSound, stopSound, importSound } = this._projectStore.refOptions()
       return { sounds, previewSound, stopSound, importSound }
     }
+    this._scene_editor_view.soundOptions = soundOptions
+    this._atlas_view.soundOptions = soundOptions
     this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
@@ -847,11 +851,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         this._projectStore.setMapMusic(id, soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null)
       ) {
         this._musicUndo = { mapId: id, previous }
+        this._musicToast?.dismiss()
         const toast = new Adw.Toast({
           title: _('Music changed'),
           buttonLabel: _('Undo'),
           actionName: 'win.undo-map-music',
         })
+        this._musicToast = toast
         this._addToast(toast)
       }
     })
@@ -1985,6 +1991,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   private _undoMapMusic(): void {
     const step = this._musicUndo
     this._musicUndo = null
+    // A toast button does not close its toast, so it would stay up with nothing left to undo.
+    this._musicToast?.dismiss()
+    this._musicToast = null
     if (!step) return
     this._projectStore.setMapMusic(step.mapId, step.previous)
   }

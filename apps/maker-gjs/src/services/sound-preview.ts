@@ -1,10 +1,12 @@
-import { AudioService, type SoundEntry, soundUrlResolver } from '@pixelrpg/engine'
+import { type AudioSettings, AudioService, type SoundEntry, soundUrlResolver } from '@pixelrpg/engine'
 
 /** What the preview needs from the open project. */
 export interface SoundPreviewSource {
   sounds(): readonly SoundEntry[]
   /** Absolute path of a project-relative file, or `undefined` without a project. */
   resolvePath(path: string): string | undefined
+  /** The person's volume and mute wishes; absent = the engine's defaults. */
+  settings?(): AudioSettings | undefined
 }
 
 /**
@@ -56,6 +58,7 @@ export class SoundPreview {
     const service = new AudioService(
       sounds,
       soundUrlResolver(`${PREFIX}/../../packages/engine`, (path) => this._source.resolvePath(path)),
+      this._source.settings?.(),
     )
     this._service = service
     this._key = key

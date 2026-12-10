@@ -1,5 +1,6 @@
 import GLib from '@girs/glib-2.0'
 import {
+  type AudioSettings,
   applyCreditsSet,
   applySoundsSet,
   applyFlagRemove,
@@ -387,11 +388,20 @@ export class ProjectStore {
   }
 
   private _preview: SoundPreview | null = null
+  private _audioSettings: AudioSettings | undefined
+
+  /** The device volume and mute wishes the pickers' previews play at. */
+  setAudioSettings(settings: AudioSettings | undefined): void {
+    this._audioSettings = settings
+    this._preview?.dispose()
+    this._preview = null
+  }
 
   private _soundPreview(): SoundPreview {
     this._preview ??= new SoundPreview({
       sounds: () => this.sounds(),
       resolvePath: (path) => this.resource?.resolvePath(path),
+      settings: () => this._audioSettings,
     })
     return this._preview
   }

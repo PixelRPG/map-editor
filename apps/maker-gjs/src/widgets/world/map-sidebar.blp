@@ -39,7 +39,7 @@ template $PixelRpgMapSidebar : Adw.Bin {
         spacing: 18;
         visible: false;
 
-        Adw.PreferencesGroup {
+        Adw.PreferencesGroup details_group {
           title: _("Selected map");
 
           Adw.EntryRow name_row {
@@ -55,12 +55,6 @@ template $PixelRpgMapSidebar : Adw.Bin {
           Adw.ActionRow tile_size_row {
             title: _("Tile size");
             styles ["property"]
-          }
-
-          Adw.ComboRow music_row {
-            title: _("Music");
-            tooltip-text: _("Plays while this map is on screen");
-            use-subtitle: true;
           }
 
           Adw.ActionRow things_row {
