@@ -156,47 +156,74 @@
     {
       "id": 23,
       "col": 1,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 24,
       "col": 2,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 25,
       "col": 3,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 26,
       "col": 4,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 27,
       "col": 5,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 28,
       "col": 6,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 29,
       "col": 7,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 30,
       "col": 8,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 31,
       "col": 9,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 32,
@@ -213,12 +240,18 @@
     {
       "id": 34,
       "col": 1,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 35,
       "col": 2,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 36,
@@ -259,7 +292,10 @@
     {
       "id": 42,
       "col": 9,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 43,
@@ -282,7 +318,10 @@
     {
       "id": 46,
       "col": 2,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 47,
@@ -323,7 +362,10 @@
     {
       "id": 53,
       "col": 9,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 54,
@@ -340,7 +382,10 @@
     {
       "id": 56,
       "col": 1,
-      "row": 5
+      "row": 5,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 57,
@@ -368,7 +413,10 @@
     {
       "id": 61,
       "col": 6,
-      "row": 5
+      "row": 5,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 62,
@@ -403,12 +451,18 @@
     {
       "id": 67,
       "col": 1,
-      "row": 6
+      "row": 6,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 68,
       "col": 2,
-      "row": 6
+      "row": 6,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 69,
@@ -419,7 +473,10 @@
     {
       "id": 70,
       "col": 4,
-      "row": 6
+      "row": 6,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 71,
@@ -448,7 +505,10 @@
     {
       "id": 75,
       "col": 9,
-      "row": 6
+      "row": 6,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 76,
@@ -465,12 +525,18 @@
     {
       "id": 78,
       "col": 1,
-      "row": 7
+      "row": 7,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 79,
       "col": 2,
-      "row": 7
+      "row": 7,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 80,
@@ -487,12 +553,18 @@
     {
       "id": 82,
       "col": 5,
-      "row": 7
+      "row": 7,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 83,
       "col": 6,
-      "row": 7
+      "row": 7,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 84,
@@ -509,7 +581,10 @@
     {
       "id": 86,
       "col": 9,
-      "row": 7
+      "row": 7,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 87,
@@ -526,27 +601,42 @@
     {
       "id": 89,
       "col": 1,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 90,
       "col": 2,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 91,
       "col": 3,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 92,
       "col": 4,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 93,
       "col": 5,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 94,
@@ -562,12 +652,18 @@
     {
       "id": 96,
       "col": 8,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 97,
       "col": 9,
-      "row": 8
+      "row": 8,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 98,
@@ -608,7 +704,10 @@
     {
       "id": 104,
       "col": 5,
-      "row": 9
+      "row": 9,
+      "tileProperties": {
+        "surface": "wood"
+      }
     },
     {
       "id": 105,

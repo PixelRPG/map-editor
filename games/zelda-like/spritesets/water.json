@@ -17,152 +17,242 @@
     {
       "id": 0,
       "col": 0,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 1,
       "col": 1,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 2,
       "col": 2,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 3,
       "col": 3,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 4,
       "col": 4,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 5,
       "col": 5,
-      "row": 0
+      "row": 0,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 6,
       "col": 0,
-      "row": 1
+      "row": 1,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 7,
       "col": 1,
-      "row": 1
+      "row": 1,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 8,
       "col": 2,
-      "row": 1
+      "row": 1,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 9,
       "col": 3,
-      "row": 1
+      "row": 1,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 10,
       "col": 4,
-      "row": 1
+      "row": 1,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 11,
       "col": 5,
-      "row": 1
+      "row": 1,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 12,
       "col": 0,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 13,
       "col": 1,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 14,
       "col": 2,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 15,
       "col": 3,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 16,
       "col": 4,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 17,
       "col": 5,
-      "row": 2
+      "row": 2,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 18,
       "col": 0,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 19,
       "col": 1,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 20,
       "col": 2,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 21,
       "col": 3,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 22,
       "col": 4,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 23,
       "col": 5,
-      "row": 3
+      "row": 3,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 24,
       "col": 0,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 25,
       "col": 1,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 26,
       "col": 2,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 27,
       "col": 3,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 28,
       "col": 4,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 29,
       "col": 5,
-      "row": 4
+      "row": 4,
+      "tileProperties": {
+        "surface": "water"
+      }
     }
   ],
   "animations": [
