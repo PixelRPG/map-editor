@@ -2,9 +2,10 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type GameProjectResource, resolveText } from '@pixelrpg/engine'
+import type { GameProjectResource } from '@pixelrpg/engine'
 import {
   buildMapContextMenu,
+  type ComponentRefOptions,
   mapCaption,
   MapPreview,
   MiniMap,
@@ -15,9 +16,10 @@ import {
   type SampleTeleport,
   sceneTileSize,
   SignalScope,
+  type SoundPickerRow,
+  soundPickerRow,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import { type MusicChoice, musicChoiceIndex, musicChoices } from './music-picker.model.ts'
 
 import Template from './map-sidebar.blp'
 import {
@@ -30,6 +32,9 @@ import {
 } from './map-sidebar.model.ts'
 
 const ROW_THUMB_PX = 48
+
+/** The sound bank and the preview calls the music row needs, read fresh on every use. */
+export type MapSoundOptions = () => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>
 
 export interface MapSidebarSignals extends Adw.Bin.SignalSignatures {
   'map-selected': (id: string) => void
@@ -81,8 +86,9 @@ export class MapSidebar extends Adw.Bin {
   declare _size_row: Adw.ActionRow
   declare _tile_size_row: Adw.ActionRow
   declare _things_row: Adw.ActionRow
-  declare _music_row: Adw.ComboRow
-  private _musicChoices: MusicChoice[] = []
+  declare _details_group: Adw.PreferencesGroup
+  private _music: SoundPickerRow | null = null
+  private _soundOptions: MapSoundOptions | null = null
   declare _doors_group: Adw.PreferencesGroup
   declare _open_row: Adw.ButtonRow
 
@@ -112,7 +118,7 @@ export class MapSidebar extends Adw.Bin {
           'size_row',
           'tile_size_row',
           'things_row',
-          'music_row',
+          'details_group',
           'doors_group',
           'open_row',
         ],
@@ -254,26 +260,39 @@ export class MapSidebar extends Adw.Bin {
     if (this._selectedId === mapId) this._refreshMusicRow(mapId)
   }
 
+  /** Where the music row reads the sound bank and plays previews; read on every use. */
+  set soundOptions(source: MapSoundOptions | null) {
+    this._soundOptions = source
+  }
+
   private _refreshMusicRow(mapId: string): void {
-    const data = this._project?.maps.get(mapId)?.mapData
-    const current = data?.music?.soundId ?? null
-    const locale = GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'
-    const sources = (this._project?.data?.sounds ?? []).map((s) => ({
-      id: s.id,
-      label: resolveText(s.name, locale, s.id),
-      isMusic: s.kind === 'music',
-    }))
-    const next = musicChoices(sources, current, { none: _('No music'), missing: _('Missing sound') })
-    const key = (list: MusicChoice[]) => list.map((c) => `${c.value}\u0000${c.label}`).join('\u0001')
-    const same = key(next) === key(this._musicChoices)
-    this._musicChoices = next
-    this._suppress = true
-    // Swapping the model inside the row's own `notify::selected` emission crashes GTK,
-    // and a pick reaches here through the store event, so only rebuild when the list changed.
-    if (!same) this._music_row.set_model(Gtk.StringList.new(next.map((c) => c.label)))
-    const index = musicChoiceIndex(next, current)
-    if (!same || this._music_row.get_selected() !== index) this._music_row.set_selected(index)
-    this._suppress = false
+    const current = this._project?.maps.get(mapId)?.mapData?.music?.soundId ?? ''
+    // `select` moves the row without telling `onPick`, so a pick that reaches here
+    // through the store event never re-enters the row's own signal emission.
+    this._musicRow().select(current)
+  }
+
+  private _musicRow(): SoundPickerRow {
+    if (this._music) return this._music
+    const options = () => this._soundOptions?.() ?? {}
+    const refOptions: ComponentRefOptions = {
+      get sounds() {
+        return options().sounds
+      },
+      previewSound: (id) => options().previewSound?.(id),
+      stopSound: () => options().stopSound?.(),
+      importSound: (kind, path) => options().importSound?.(kind, path) ?? null,
+    }
+    const picker = soundPickerRow(refOptions, 'music', '', _('Music'), (soundId) => {
+      if (this._selectedId) this.emit('map-music-changed', this._selectedId, soundId)
+    })
+    picker.row.set_tooltip_text(_('Plays while this map is on screen'))
+    // The group only appends, so the row goes in before "Things" by re-adding that one.
+    this._details_group.remove(this._things_row)
+    this._details_group.add(picker.row)
+    this._details_group.add(this._things_row)
+    this._music = picker
+    return picker
   }
 
   private _buildDoorRow(door: MapDoorModel): Adw.ActionRow {
@@ -309,11 +328,6 @@ export class MapSidebar extends Adw.Bin {
       const id = this._selectedId
       const name = this._name_row.get_text().trim()
       if (id && name) this.emit('map-renamed', id, name)
-    })
-    this.signals.connect(this._music_row, 'notify::selected', () => {
-      if (this._suppress || !this._selectedId) return
-      const choice = this._musicChoices[this._music_row.get_selected()]
-      if (choice) this.emit('map-music-changed', this._selectedId, choice.value)
     })
     this.signals.connect(this._open_row, 'activated', () => {
       if (this._selectedId) this.emit('map-opened', this._selectedId)
