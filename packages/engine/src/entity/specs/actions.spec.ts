@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { EventActionsComponent } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
-import { isActionData } from '../../types/data/ActionData.ts'
+import { BLOCK_MAX_DEPTH, isActionData, REPEAT_MAX_TIMES } from '../../types/data/ActionData.ts'
 import { actionsSpec } from './actions.ts'
 
 export default async () => {
@@ -89,6 +89,70 @@ export default async () => {
         ask({ options: [opt('a', [{ id: 'x', type: 'play-sfx', sound: 's' }]), opt('b')] }),
       ])
       expect(dup.some((e) => e.includes('duplicate action id'))).toBe(true)
+    })
+  })
+
+  await describe('block action validation', async () => {
+    const run = (actions: unknown): string[] =>
+      actionsSpec.validate?.({ type: 'actions', actions } as ComponentData) ?? []
+    const say = (id: string) => ({ id, type: 'play-sfx', sound: 's' })
+    /**
+     * A raw `if`, its branches given positionally. One builder rather
+     * than a literal per case: the `then` key lints as a would-be thenable
+     * wherever it is written with a value, and a parameter passed through
+     * is not.
+     */
+    const ifBlock = (then: unknown, otherwise?: unknown, condition: unknown = { flag: 'f' }) => ({
+      id: 'a',
+      type: 'if',
+      condition,
+      then,
+      ...(otherwise === undefined ? {} : { otherwise }),
+    })
+    /** `depth` blocks inside one another, innermost holding one step. */
+    const nest = (depth: number): Record<string, unknown> => {
+      let inner: Record<string, unknown> = { id: 'd0', type: 'repeat', times: 1, actions: [say('leaf')] }
+      for (let i = 1; i < depth; i++) inner = { id: `d${i}`, type: 'repeat', times: 1, actions: [inner] }
+      return inner
+    }
+
+    await it('accepts the three block shapes', async () => {
+      expect(isActionData(ifBlock([]))).toBe(true)
+      expect(isActionData(ifBlock([], []))).toBe(true)
+      expect(isActionData({ id: 'b', type: 'repeat', times: 0, actions: [] })).toBe(true)
+      expect(isActionData({ id: 'b', type: 'repeat', times: REPEAT_MAX_TIMES, actions: [] })).toBe(true)
+      expect(isActionData({ id: 'c', type: 'stop' })).toBe(true)
+    })
+
+    await it('refuses half a block rather than running the part it understands', async () => {
+      expect(isActionData({ id: 'a', type: 'if', condition: { flag: 'f' } })).toBe(false) // no `then`
+      expect(isActionData(ifBlock([], undefined, 'nope'))).toBe(false)
+      expect(isActionData(ifBlock([{ id: 'x', type: 'bogus' }]))).toBe(false)
+      expect(isActionData(ifBlock([], [{ id: 'x', type: 'bogus' }]))).toBe(false)
+      expect(isActionData(ifBlock('nope'))).toBe(false)
+      expect(isActionData({ id: 'b', type: 'repeat', actions: [] })).toBe(false) // no `times`
+      expect(isActionData({ id: 'b', type: 'repeat', times: -1, actions: [] })).toBe(false)
+      expect(isActionData({ id: 'b', type: 'repeat', times: 1.5, actions: [] })).toBe(false)
+      expect(isActionData({ id: 'b', type: 'repeat', times: REPEAT_MAX_TIMES + 1, actions: [] })).toBe(false)
+      expect(isActionData({ id: 'b', type: 'repeat', times: 1, actions: 'nope' })).toBe(false)
+    })
+
+    await it('checks ids and entries inside every branch and loop body', async () => {
+      const bad = run([ifBlock([{ id: 'x', type: 'bogus' }])])
+      expect(bad.length).toBeGreaterThan(0)
+      const dup = run([
+        say('x'),
+        { id: 'a', type: 'repeat', times: 1, actions: [{ id: 'x', type: 'play-sfx', sound: 't' }] },
+      ])
+      expect(dup.some((e) => e.includes('duplicate action id'))).toBe(true)
+      const otherwiseDup = run([say('x'), ifBlock([], [{ id: 'x', type: 'stop' }])])
+      expect(otherwiseDup.some((e) => e.includes('duplicate action id'))).toBe(true)
+    })
+
+    await it('accepts nesting up to the cap and refuses the level past it', async () => {
+      expect(run([nest(BLOCK_MAX_DEPTH)]).length).toBe(0)
+      const tooDeep = run([nest(BLOCK_MAX_DEPTH + 1)])
+      expect(tooDeep.some((e) => e.includes(`deeper than ${BLOCK_MAX_DEPTH}`))).toBe(true)
     })
   })
 

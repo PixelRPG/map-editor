@@ -1,4 +1,4 @@
-import type { ActionData } from '../types/data/ActionData.ts'
+import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/data/ActionData.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
@@ -26,7 +26,11 @@ export interface ItemUsage {
   entityId: string
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
-  /** Index of the action in its `actions` list (a nested `ask` answer reports the `ask`'s index); `null` when no action names it. */
+  /**
+   * Index of the action in its `actions` list (an action nested in a
+   * block body reports the block's own index); `null` when no action
+   * names it. An `if`'s `has-item` leaf reports the `if`.
+   */
   actionIndex: number | null
 }
 
@@ -68,9 +72,10 @@ function walkActions(
     const index = outerIndex ?? i
     if (raw.type === 'give-item' || raw.type === 'take-item' || raw.type === 'equip')
       emit(visit, where, raw.type, raw, 'itemId', stateIndex, index)
-    else if (raw.type === 'ask' && Array.isArray(raw.options)) {
-      for (const option of raw.options) walkActions(option?.actions, visit, where, stateIndex, index)
-    }
+    // A `has-item` leaf inside an `if` names an item as much as one in a
+    // state's `when` does, so removal has to see it too.
+    walkCondition(rawBlockCondition(raw), visit, where, stateIndex, index)
+    for (const body of rawBlockBodies(raw)) walkActions(body, visit, where, stateIndex, index)
   })
 }
 
@@ -88,19 +93,30 @@ function walkComponents(
   }
 }
 
-/** Each typed leaf, and the leaves inside all / any / not. */
-function walkCondition(when: unknown, visit: Visit, where: Where, stateIndex: number): void {
+/**
+ * Each typed leaf, and the leaves inside all / any / not. `actionIndex`
+ * is the `if` block that asks, or `null` for a state's own `when`.
+ */
+function walkCondition(
+  when: unknown,
+  visit: Visit,
+  where: Where,
+  stateIndex: number | null,
+  actionIndex: number | null = null,
+): void {
   if (when == null || typeof when !== 'object') return
   const c = when as { type?: unknown; of?: unknown }
   if (c.type === 'all' || c.type === 'any') {
-    if (Array.isArray(c.of)) for (const leaf of c.of) walkCondition(leaf, visit, where, stateIndex)
+    if (Array.isArray(c.of)) for (const leaf of c.of) walkCondition(leaf, visit, where, stateIndex, actionIndex)
     return
   }
   if (c.type === 'not') {
-    walkCondition(c.of, visit, where, stateIndex)
+    walkCondition(c.of, visit, where, stateIndex, actionIndex)
     return
   }
-  if (c.type === 'has-item') emit(visit, where, 'has-item', when as Record<string, unknown>, 'itemId', stateIndex, null)
+  if (c.type === 'has-item') {
+    emit(visit, where, 'has-item', when as Record<string, unknown>, 'itemId', stateIndex, actionIndex)
+  }
 }
 
 function walkDefinition(def: EntityDefinition | undefined, visit: Visit, where: Where): void {

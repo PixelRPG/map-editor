@@ -1,3 +1,4 @@
+import { type Condition, isCondition } from './Condition.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
 import { isSlotId, type SlotId } from './slots.ts'
 
@@ -35,6 +36,21 @@ export type ActionData =
       /** The option a cancel press (Escape / back / controller B) picks; no cancel when absent. */
       cancelOptionId?: string
     }
+  | {
+      id: string
+      type: 'if'
+      /** The same union an {@link EntityState} asks — leaves plus one level of all / any / not. */
+      condition: Condition
+      then: ActionData[]
+      /**
+       * What runs when the condition does not hold; absent means "and
+       * nothing if not". Spelled `otherwise` because `else` is a reserved
+       * word and this shape is read by hand in TS and in JSON alike.
+       */
+      otherwise?: ActionData[]
+    }
+  | { id: string; type: 'repeat'; times: number; actions: ActionData[] }
+  | { id: string; type: 'stop' }
 
 /** One answer of an `ask`: the row's label and the list that runs when it is picked. */
 export interface AskOption {
@@ -47,7 +63,90 @@ export interface AskOption {
 export const ASK_MIN_OPTIONS = 2
 export const ASK_MAX_OPTIONS = 4
 
-/** All action `type` discriminants, in the order the editor's "Add action" menu lists them. */
+/**
+ * How deep lists may nest: the root list is depth 0, the body of a block
+ * in it is depth 1. Eight is far past what a scene a child writes needs
+ * and shallow enough that a validator message stays readable.
+ */
+export const BLOCK_MAX_DEPTH = 8
+
+/** Most turns a `repeat` may take; a whole number from 0 up, so no authored loop can hang. */
+export const REPEAT_MAX_TIMES = 99
+
+/**
+ * Most steps one run may execute before the sequencer ends it. Far past
+ * any hand-authored scene and well inside a `repeat` of `repeat`s —
+ * reaching it is a bug in the list, and it ends with a log rather than a
+ * frozen tick. Distinct from the per-tick budget, which only decides
+ * when a run yields to the next frame.
+ */
+export const MAX_STEPS_PER_RUN = 20000
+
+/** An action that holds another list; everything else is a step. */
+export type BlockAction = Extract<ActionData, { type: 'if' | 'repeat' | 'ask' }>
+
+/** Whether this action holds lists of its own — the one place the block set is named. */
+export function isBlockAction(action: ActionData): action is BlockAction {
+  return action.type === 'if' || action.type === 'repeat' || action.type === 'ask'
+}
+
+/**
+ * Every list a block holds, in authoring order. One reader for the
+ * validator, the usage scans and the editor, so a block type added later
+ * cannot be forgotten by half of them.
+ */
+export function blockBodies(action: ActionData): ActionData[][] {
+  switch (action.type) {
+    case 'if':
+      return action.otherwise === undefined ? [action.then] : [action.then, action.otherwise]
+    case 'repeat':
+      return [action.actions]
+    case 'ask':
+      return action.options.map((option) => option.actions)
+    default:
+      return []
+  }
+}
+
+/**
+ * Every nested list of a RAW action, as read from a project file that may
+ * hold anything. {@link blockBodies} is for data that has already passed
+ * {@link isActionData}; the format walkers (flag and item usages, the
+ * text scan, the flag-name migration) run before that and must not throw
+ * on half a shape, so they share this reader rather than each naming the
+ * block types themselves. Entries that are not lists are returned as they
+ * are — every caller already checks.
+ */
+export function rawBlockBodies(value: unknown): unknown[] {
+  if (value == null || typeof value !== 'object') return []
+  const a = value as Record<string, unknown>
+  switch (a.type) {
+    case 'if':
+      return [a.then, a.otherwise]
+    case 'repeat':
+      return [a.actions]
+    case 'ask':
+      return Array.isArray(a.options)
+        ? a.options.map((option) => (option as { actions?: unknown } | null)?.actions)
+        : []
+    default:
+      return []
+  }
+}
+
+/** The condition a raw `if` asks, or `undefined` for anything else — the walkers' other half of {@link rawBlockBodies}. */
+export function rawBlockCondition(value: unknown): unknown {
+  if (value == null || typeof value !== 'object') return undefined
+  const a = value as Record<string, unknown>
+  return a.type === 'if' ? a.condition : undefined
+}
+
+/**
+ * All action `type` discriminants the editor's "Add action" menu offers,
+ * in the order it lists them. The block types (`if`, `repeat`, `stop`)
+ * are deliberately absent until the editor can author them: a menu entry
+ * that makes a row nobody can fill in is worse than no entry.
+ */
 export const ACTION_TYPES: readonly ActionData['type'][] = [
   'show-text',
   'teleport',
@@ -106,9 +205,29 @@ export function isActionData(value: unknown): value is ActionData {
         a.options.every(isAskOption) &&
         (a.cancelOptionId === undefined || typeof a.cancelOptionId === 'string')
       )
+    case 'if':
+      // A branch that is not a list of valid actions fails the whole
+      // block: half a shape would run its `then` and silently skip the
+      // rest, which is worse than refusing to load it.
+      return (
+        isCondition(a.condition) && isActionList(a.then) && (a.otherwise === undefined || isActionList(a.otherwise))
+      )
+    case 'repeat':
+      return isRepeatTimes(a.times) && isActionList(a.actions)
+    case 'stop':
+      return true
     default:
       return false
   }
+}
+
+function isActionList(value: unknown): value is ActionData[] {
+  return Array.isArray(value) && value.every((entry) => isActionData(entry))
+}
+
+/** A whole number of turns inside the cap; a `repeat` of 0 is legal and runs nothing. */
+function isRepeatTimes(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= REPEAT_MAX_TIMES
 }
 
 function isAskOption(value: unknown): value is AskOption {

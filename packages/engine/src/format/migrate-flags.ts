@@ -1,4 +1,4 @@
-import type { ActionData } from '../types/data/ActionData.ts'
+import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/data/ActionData.ts'
 import type { ComponentData, EntityDefinition, FlagValue } from '../types/data/EntityDefinition.ts'
 import { type FlagData, defaultFlagInitial, flagIdFromName, flagKindOfValue } from '../types/data/FlagData.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
@@ -28,13 +28,12 @@ function visitActions(actions: unknown, visit: (ref: FlagRef) => void): void {
     if (raw == null || typeof raw !== 'object') continue
     if (raw.type === 'set-flag') visit({ role: 'set', holder: raw, value: raw.value })
     else if (raw.type === 'change-counter') visit({ role: 'set', holder: raw, value: raw.amount })
-    else if (raw.type === 'ask' && Array.isArray(raw.options)) {
-      for (const option of raw.options) visitActions(option?.actions, visit)
-    }
+    visitConditionFlagRefs(rawBlockCondition(raw), visit)
+    for (const body of rawBlockBodies(raw)) visitActions(body, visit)
   }
 }
 
-/** Every flag reference in a component list (the `actions` component, nested `ask` answers included). */
+/** Every flag reference in a component list (the `actions` component, every nested block body included). */
 export function visitComponentFlagRefs(
   components: readonly ComponentData[] | undefined,
   visit: (ref: FlagRef) => void,

@@ -480,6 +480,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
         ]
       case 'ask':
         return this._buildAskRows(list, index, afterEdit)
+      case 'if':
+      case 'repeat':
+      case 'stop':
+        // The engine runs these; the "Add action" menu does not offer
+        // them yet (they are not in `ACTION_TYPES`), so a row only
+        // appears for a list written by hand. It says what the block is
+        // rather than pretending to be the editor for it.
+        return [new Adw.ActionRow({ title: actionLabel(action.type) })]
     }
   }
 
