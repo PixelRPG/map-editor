@@ -220,7 +220,7 @@ msgid "A door the player opens to travel to another map."
 msgstr "Eine Tür, durch die man auf eine andere Karte gelangt."
 
 msgid "A flag is"
-msgstr "Ein Merker ist"
+msgstr "Eine Flagge ist"
 
 msgid "A flag is something the game remembers. Give it a name and say what it holds."
 msgstr "Eine Flagge ist etwas, das sich das Spiel merkt. Gib ihr einen Namen und sag, was sie speichert."
