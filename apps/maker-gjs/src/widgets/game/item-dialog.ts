@@ -177,7 +177,7 @@ export function presentItemDialog(
     subtitle: _('One is gone from the bag afterwards.'),
     active: draft.useConsumed,
   })
-  const useEditor = new EventActionListEditor({ nested: true, title: _('Then') })
+  const useEditor = new EventActionListEditor({ questions: false, title: _('Then') })
   useEditor.setRefOptions(options.refOptions)
   useEditor.setData({ type: 'actions', actions: draft.useActions } as never)
   useEditor.connect('data-changed', (_e, json) => {

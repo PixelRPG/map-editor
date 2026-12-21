@@ -1,0 +1,152 @@
+import type { ActionData, ComponentData } from '@pixelrpg/engine'
+
+/**
+ * GTK-free half of the nested action lists: where a sub-list sits inside
+ * one `actions` component, and the session every editor of that
+ * component shares while some of its bodies are open as pages.
+ *
+ * A body is addressed by the chain of blocks leading to it, never by an
+ * array index: ids are unique per component and survive a reorder, a
+ * remote edit and the copy a host makes when it re-sends the data.
+ */
+
+/** One step into a block: the block's action id, and which of its lists. */
+export interface PathStep {
+  readonly action: string
+  /** `then` / `otherwise` of an `if`, `actions` of a `repeat`, an answer's id of an `ask`. */
+  readonly body: string
+}
+
+/** The steps from the component's own list to a sub-list; `[]` is the component's own. */
+export type ActionPath = readonly PathStep[]
+
+/** What a list at some path may hold, as far as the "Add action" menu cares. */
+export interface ListPlace {
+  /** The list's level: the component's own is 0, a body inside a block is 1. */
+  readonly depth: number
+  /** False inside an answer and in an item's use: those lists may not ask anything. */
+  readonly questions: boolean
+}
+
+/** A path that still leads somewhere: the list itself and its place. */
+export interface ResolvedList {
+  readonly list: ActionData[]
+  readonly place: ListPlace
+}
+
+/** The list `body` names inside `action`, or `undefined` when it has none of that name. */
+export function bodyList(action: ActionData, body: string): ActionData[] | undefined {
+  switch (action.type) {
+    case 'if':
+      if (body === 'then') return action.then
+      return body === 'otherwise' ? action.otherwise : undefined
+    case 'repeat':
+      return body === 'actions' ? action.actions : undefined
+    case 'ask':
+      return action.options.find((option) => option.id === body)?.actions
+    default:
+      return undefined
+  }
+}
+
+/**
+ * Walk `path` from `root`. `undefined` once a step no longer resolves —
+ * the block was removed, its `otherwise` dropped, the answer deleted.
+ * The arrays returned are the ones inside `root`, so an edit made through
+ * them is an edit of `root`.
+ */
+export function resolveList(root: ActionData[], path: ActionPath, rootQuestions = true): ResolvedList | undefined {
+  let list = root
+  let questions = rootQuestions
+  for (const step of path) {
+    const action = list.find((a) => a.id === step.action)
+    const next = action ? bodyList(action, step.body) : undefined
+    if (!action || !next) return undefined
+    // An answer's list runs while the question box is up: no second question.
+    if (action.type === 'ask') questions = false
+    list = next
+  }
+  return { list, place: { depth: path.length, questions } }
+}
+
+/** `path` one step further, into `body` of the block `action`. */
+export function childPath(path: ActionPath, action: string, body: string): ActionPath {
+  return [...path, { action, body }]
+}
+
+/** Something that shows part of a session and redraws when another member changed it. */
+export interface ActionListMember {
+  refresh(): void
+}
+
+/**
+ * One `actions` component while it is being edited — by the inline list
+ * and by every page opened from it. The session holds the ONE value; a
+ * page edits the sub-list at its path inside it, and every change hands
+ * the host the whole component again. Nesting therefore changes the
+ * value's shape, never the contract: one `data-changed`, one
+ * last-writer-wins value per component, exactly as before pages existed.
+ */
+export class ActionListSession {
+  private _root: ActionData[] = []
+  private readonly _members = new Set<ActionListMember>()
+
+  /**
+   * `questions`: whether the component's own list may ask (an item's use
+   * may not). `onChange` gets the whole component after every edit.
+   */
+  constructor(
+    readonly questions: boolean,
+    private readonly _onChange: (value: ComponentData) => void,
+  ) {}
+
+  /** The component's own list. */
+  get root(): ActionData[] {
+    return this._root
+  }
+
+  /** The whole component as the host stores it. */
+  value(): ComponentData {
+    return { type: 'actions', actions: this._root } as ComponentData
+  }
+
+  /** The list at `path` and its place, or `undefined` when the path no longer leads anywhere. */
+  resolve(path: ActionPath): ResolvedList | undefined {
+    return resolveList(this._root, path, this.questions)
+  }
+
+  /**
+   * Take a value the host sent. False (and nothing redrawn) when it is
+   * the value already held — the echo of this session's own edit, which
+   * must not rebuild the row the person is typing in.
+   */
+  replace(actions: ActionData[]): boolean {
+    if (JSON.stringify(actions) === JSON.stringify(this._root)) return false
+    this._root = JSON.parse(JSON.stringify(actions)) as ActionData[]
+    for (const member of this._members) member.refresh()
+    return true
+  }
+
+  /** Every member draws again — the project's options changed under all of them. */
+  refreshAll(): void {
+    for (const member of this._members) member.refresh()
+  }
+
+  join(member: ActionListMember): void {
+    this._members.add(member)
+  }
+
+  leave(member: ActionListMember): void {
+    this._members.delete(member)
+  }
+
+  /**
+   * `origin` edited the value in place. The host hears about it once;
+   * after a `structural` edit (an action added, moved or removed) the
+   * other members redraw too, because their counts and titles changed.
+   */
+  changed(origin: ActionListMember, structural: boolean): void {
+    if (structural) for (const member of this._members) if (member !== origin) member.refresh()
+    this._onChange(this.value())
+  }
+}

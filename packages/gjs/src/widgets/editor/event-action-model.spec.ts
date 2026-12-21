@@ -14,7 +14,9 @@ import {
   flagValueForKind,
   type IfAction,
   makeActionId,
+  MissingActionReason,
   makeOptionId,
+  missingActionReasons,
   moveAnswer,
   moveItemTo,
   pickableActionTypes,
@@ -26,7 +28,12 @@ import {
   setIfCondition,
   setRepeatTimes,
   valueEditorKind,
+  withOtherwise,
 } from './event-action-model.ts'
+
+/** The component's own list, and an answer's: the same depth, only one may ask. */
+const TOP = { depth: 0, questions: true }
+const ANSWER = { depth: 1, questions: false }
 
 const ask = (): AskAction => defaultAction('ask', 'ask-1', '') as AskAction
 
@@ -51,7 +58,7 @@ export default async () => {
       expect(defaultAction('open-bag', 'h', '')).toStrictEqual({ id: 'h', type: 'open-bag' })
       expect(actionSummary({ id: 'g', type: 'heal', amount: 'full' }, (id) => id)).toBe('Heal fully')
       expect(actionSummary({ id: 'g', type: 'heal', amount: 2 }, (id) => id)).toBe('Heal 2')
-      expect(pickableActionTypes(true).includes('open-bag')).toBe(false)
+      expect(pickableActionTypes(ANSWER).includes('open-bag')).toBe(false)
     })
 
     await it('keeps a flag value that fits the kind and replaces one that does not', async () => {
@@ -173,9 +180,9 @@ export default async () => {
       const ids = collectActionIds([{ id: 'show-text-1', type: 'show-text', text: 'x' }, a])
       expect([...ids].sort()).toStrictEqual(['ask-1', 'show-text-1', 'wait-9'])
       expect(makeActionId('wait', ids)).toBe('wait-1')
-      expect(pickableActionTypes(false).includes('ask')).toBe(true)
-      expect(pickableActionTypes(true).includes('ask')).toBe(false)
-      expect(pickableActionTypes(true).length).toBe(pickableActionTypes(false).length - 2)
+      expect(pickableActionTypes(TOP).includes('ask')).toBe(true)
+      expect(pickableActionTypes(ANSWER).includes('ask')).toBe(false)
+      expect(pickableActionTypes(ANSWER).length).toBe(pickableActionTypes(TOP).length - 2)
     })
 
     await it('builds blocks the validator accepts before anything is filled in', async () => {
@@ -231,15 +238,38 @@ export default async () => {
     })
 
     await it('offers the blocks everywhere a list may hold them, and none at the depth cap', async () => {
-      for (const nested of [false, true]) {
-        const offered = pickableActionTypes(nested)
+      for (const questions of [true, false]) {
+        const offered = pickableActionTypes({ depth: 0, questions })
         for (const type of ['if', 'repeat', 'stop'] as const) expect(offered.includes(type)).toBe(true)
-        const deepest = pickableActionTypes(nested, BLOCK_MAX_DEPTH - 1)
+        const deepest = pickableActionTypes({ depth: BLOCK_MAX_DEPTH - 1, questions })
         expect(deepest.includes('if')).toBe(true)
-        const full = pickableActionTypes(nested, BLOCK_MAX_DEPTH)
+        const full = pickableActionTypes({ depth: BLOCK_MAX_DEPTH, questions })
         expect(full.filter((type) => type === 'if' || type === 'repeat' || type === 'ask')).toStrictEqual([])
         expect(full.includes('stop')).toBe(true)
       }
+    })
+
+    await it('says why types are missing instead of leaving them out silently', async () => {
+      expect(missingActionReasons(TOP)).toStrictEqual([])
+      expect(missingActionReasons(ANSWER)).toStrictEqual([MissingActionReason.NoQuestions])
+      expect(missingActionReasons({ depth: BLOCK_MAX_DEPTH - 1, questions: true })).toStrictEqual([])
+      expect(missingActionReasons({ depth: BLOCK_MAX_DEPTH, questions: true })).toStrictEqual([
+        MissingActionReason.TooDeep,
+      ])
+      expect(missingActionReasons({ depth: BLOCK_MAX_DEPTH, questions: false })).toStrictEqual([
+        MissingActionReason.TooDeep,
+        MissingActionReason.NoQuestions,
+      ])
+    })
+
+    await it('adds an empty otherwise on request and keeps one that exists', async () => {
+      const inner: ActionData = { id: 'wait-1', type: 'wait', ms: 10 }
+      const block = defaultAction('if', 'if-1', '') as IfAction
+      expect(withOtherwise(block).otherwise).toStrictEqual([])
+      expect(withOtherwise(block).then).toBe(block.then)
+      const both = { ...block, otherwise: [inner] }
+      expect(withOtherwise(both)).toBe(both)
+      expect(isActionData(withOtherwise(block))).toBe(true)
     })
   })
 }
