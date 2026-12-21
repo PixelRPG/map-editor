@@ -1,5 +1,6 @@
 import { gettext as _, ngettext } from 'gettext'
 import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
+import { conditionText } from './condition-summary.ts'
 import type { SummaryText } from './event-action-model.ts'
 
 /** Fill `%1$s`, `%2$s`, … so a translation may reorder what it shows. */
@@ -32,10 +33,18 @@ export function summaryText(): SummaryText {
     openBag: () => _('Open the bag'),
     equip: (item) => fill(_('Equip %1$s'), item),
     unequip: (slot) => fill(_('Unequip %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
-    ifBlock: (steps) => ngettext('Only if …: %d step', 'Only if …: %d steps', steps).replace('%d', String(steps)),
+    // Translators: the title of a condition block; %1$s is a short condition ("Gate is Yes").
+    ifBlock: (condition) => fill(_('If %1$s'), condition),
+    conditionText: conditionText(),
     repeatBlock: (times) => ngettext('Repeat %d time', 'Repeat %d times', times).replace('%d', String(times)),
     stopHere: () => _('Stop here'),
   }
+}
+
+/** How many actions a block body holds. */
+export function actionCountLabel(count: number): string {
+  if (count === 0) return _('No actions yet')
+  return ngettext('%d action', '%d actions', count).replace('%d', String(count))
 }
 
 /** The three places gear goes, in words a child knows. */

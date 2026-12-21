@@ -4,16 +4,26 @@ import {
   ASK_MIN_OPTIONS,
   type ActionData,
   type AskOption,
+  BLOCK_MAX_DEPTH,
   blockBodies,
+  type Condition,
   DEFAULT_LANGUAGES,
   defaultFlagInitial,
   type FlagKind,
   flagKindOfValue,
   flagValueFitsKind,
+  isBlockAction,
   type LocalizedText,
+  REPEAT_MAX_TIMES,
   resolveText,
 } from '@pixelrpg/engine'
-import { defaultLeaf } from './condition-model.ts'
+import {
+  type ConditionText,
+  conditionSummary,
+  defaultLeaf,
+  ENGLISH_CONDITION_TEXT,
+  leavesOf,
+} from './condition-model.ts'
 
 /**
  * GTK-free logic for the {@link EventActionListEditor} — summaries,
@@ -50,8 +60,10 @@ export interface SummaryText {
   equip(item: string): string
   /** Empty a slot; `slot` is already the child-friendly name. */
   unequip(slot: string): string
-  /** A condition block, by how many steps it holds in both branches. */
-  ifBlock(steps: number): string
+  /** A condition block; `condition` is its {@link conditionSummary}. */
+  ifBlock(condition: string): string
+  /** The words that condition is summarised with. */
+  conditionText: ConditionText
   /** A loop, by how many turns it takes. */
   repeatBlock(times: number): string
   /** The step that ends the scene. */
@@ -74,7 +86,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   openBag: () => 'Open the bag',
   equip: (item) => `Equip ${item}`,
   unequip: (slot) => `Unequip ${slot}`,
-  ifBlock: (steps) => `Only if …: ${steps} ${steps === 1 ? 'step' : 'steps'}`,
+  ifBlock: (condition) => `If ${condition}`,
+  conditionText: ENGLISH_CONDITION_TEXT,
   repeatBlock: (times) => `Repeat ${times} ${times === 1 ? 'time' : 'times'}`,
   stopHere: () => 'Stop here',
 }
@@ -204,12 +217,24 @@ export function actionSummary(
     case 'ask':
       return text.ask(editableText(a.prompt) || '…', a.options.length)
     case 'if':
-      return text.ifBlock(a.then.length + (a.otherwise?.length ?? 0))
+      return text.ifBlock(ifCondition(a.condition, flagLabel, text.conditionText, itemLabel))
     case 'repeat':
       return text.repeatBlock(a.times)
     case 'stop':
       return text.stopHere()
   }
+}
+
+function ifCondition(
+  condition: Condition,
+  flagLabel: (id: string) => string,
+  text: ConditionText,
+  itemLabel: (id: string) => string,
+): string {
+  const flags = leavesOf(condition).flatMap((leaf) =>
+    'flag' in leaf && leaf.flag ? [{ value: leaf.flag, label: flagLabel(leaf.flag) }] : [],
+  )
+  return conditionSummary(condition, flags, text, itemLabel)
 }
 
 /**
@@ -246,12 +271,44 @@ export function isAskAction(action: ActionData): action is AskAction {
 }
 
 /**
- * The types an "Add action" menu offers. An answer's own list is one level
- * deep: a question never sits inside another question's answer.
+ * The types an "Add action" menu offers. `nested` is a list that must not
+ * ask a question (an answer's own, an item's use). `depth` is the list's
+ * level, the component's own being 0: at {@link BLOCK_MAX_DEPTH} no block
+ * is offered, so the editor cannot write a list the validator refuses.
  */
-export function pickableActionTypes(nested: boolean): ActionData['type'][] {
-  // `open-bag` makes a question too, so it stays out of an answer as well.
-  return ACTION_TYPES.filter((type) => !(nested && (type === 'ask' || type === 'open-bag')))
+export function pickableActionTypes(nested: boolean, depth = 0): ActionData['type'][] {
+  return ACTION_TYPES.filter((type) => {
+    // `open-bag` makes a question too, so it stays out of an answer as well.
+    if (nested && (type === 'ask' || type === 'open-bag')) return false
+    return depth < BLOCK_MAX_DEPTH || !isBlockAction({ type } as ActionData)
+  })
+}
+
+export type IfAction = Extract<ActionData, { type: 'if' }>
+export type RepeatAction = Extract<ActionData, { type: 'repeat' }>
+
+/** `action` asking something else; both branches stay as they are. */
+export function setIfCondition(action: IfAction, condition: Condition): IfAction {
+  return { ...action, condition }
+}
+
+/** `action` with another number of turns (whole, 0 to {@link REPEAT_MAX_TIMES}); the body stays. */
+export function setRepeatTimes(action: RepeatAction, times: number): RepeatAction {
+  return { ...action, times: Math.min(REPEAT_MAX_TIMES, Math.max(0, Math.round(times) || 0)) }
+}
+
+/** One body of a block as its row shows it: which one, and how many actions it holds. */
+export interface BlockBodyRow {
+  body: 'then' | 'otherwise' | 'actions'
+  count: number
+}
+
+/** The body rows of an `if` or `repeat`; `otherwise` only when the branch exists. */
+export function blockBodyRows(action: IfAction | RepeatAction): BlockBodyRow[] {
+  if (action.type === 'repeat') return [{ body: 'actions', count: action.actions.length }]
+  const rows: BlockBodyRow[] = [{ body: 'then', count: action.then.length }]
+  if (action.otherwise !== undefined) rows.push({ body: 'otherwise', count: action.otherwise.length })
+  return rows
 }
 
 /** Every action id in a list, every nested block body included — ids are unique per `actions` component. */

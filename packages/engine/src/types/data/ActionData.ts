@@ -1,4 +1,4 @@
-import { type Condition, isCondition } from './Condition.ts'
+import { type Condition, isDraftCondition } from './Condition.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
 import { isSlotId, type SlotId } from './slots.ts'
 
@@ -143,9 +143,7 @@ export function rawBlockCondition(value: unknown): unknown {
 
 /**
  * All action `type` discriminants the editor's "Add action" menu offers,
- * in the order it lists them. The block types (`if`, `repeat`, `stop`)
- * are deliberately absent until the editor can author them: a menu entry
- * that makes a row nobody can fill in is worse than no entry.
+ * in the order it lists them.
  */
 export const ACTION_TYPES: readonly ActionData['type'][] = [
   'show-text',
@@ -162,6 +160,9 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'equip',
   'unequip',
   'ask',
+  'if',
+  'repeat',
+  'stop',
 ]
 
 /** Type guard for a single {@link ActionData} entry (used by the spec validator). */
@@ -210,7 +211,9 @@ export function isActionData(value: unknown): value is ActionData {
       // block: half a shape would run its `then` and silently skip the
       // rest, which is worse than refusing to load it.
       return (
-        isCondition(a.condition) && isActionList(a.then) && (a.otherwise === undefined || isActionList(a.otherwise))
+        isDraftCondition(a.condition) &&
+        isActionList(a.then) &&
+        (a.otherwise === undefined || isActionList(a.otherwise))
       )
     case 'repeat':
       return isRepeatTimes(a.times) && isActionList(a.actions)

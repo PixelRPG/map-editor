@@ -1,5 +1,11 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { COUNTER_OPERATORS, type CounterOperator, evaluateCondition, isCondition } from './Condition.ts'
+import {
+  COUNTER_OPERATORS,
+  type CounterOperator,
+  evaluateCondition,
+  isCondition,
+  isDraftCondition,
+} from './Condition.ts'
 
 const flags = { key: true, coins: 3, name: 'Ada', off: false }
 const bag = { key: 1, rupee: 3 }
@@ -122,6 +128,25 @@ export default async () => {
       expect(evaluateCondition({ type: 'any', of: [no, no] }, state)).toBe(false)
       expect(evaluateCondition({ type: 'not', of: no }, state)).toBe(true)
       expect(evaluateCondition({ type: 'not', of: yes }, state)).toBe(false)
+    })
+
+    await it('accepts a condition still being filled in, which never holds', async () => {
+      const unpicked = [
+        { type: 'flag-is', flag: '', equals: true },
+        { flag: '' },
+        { type: 'counter', flag: '', op: '≥', value: 1 },
+        { type: 'has-item', itemId: '' },
+        { type: 'not', of: { type: 'flag-is', flag: '' } },
+        { type: 'any', of: [{ type: 'has-item', itemId: '' }] },
+      ]
+      for (const condition of unpicked) {
+        expect(isCondition(condition)).toBe(false)
+        expect(isDraftCondition(condition)).toBe(true)
+        expect(evaluateCondition(condition, state)).toBe(false)
+      }
+      for (const broken of [{ type: 'flag-is' }, { type: 'later', flag: '' }, { flag: '', extra: 1 }, null]) {
+        expect(isDraftCondition(broken)).toBe(false)
+      }
     })
 
     await it('allows one nesting level only', async () => {

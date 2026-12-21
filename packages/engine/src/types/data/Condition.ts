@@ -133,6 +133,28 @@ export function isCondition(value: unknown): value is Condition {
   return isConditionLeaf(value)
 }
 
+/**
+ * {@link isCondition}, or one a person is still filling in: a flag or item
+ * not picked yet (`''`). The editor saves such a condition like any other
+ * half-written step, so a project holding one has to open again;
+ * {@link evaluateCondition} still answers `false` for it.
+ */
+export function isDraftCondition(value: unknown): boolean {
+  return isCondition(withPickedIds(value))
+}
+
+/** `value` with every empty flag / item id filled, so the strict guard judges only the rest. */
+function withPickedIds(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withPickedIds)
+  if (!isRecord(value)) return value
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => {
+      if (key === 'of') return [key, withPickedIds(entry)]
+      return [key, (key === 'flag' || key === 'itemId') && entry === '' ? '?' : entry]
+    }),
+  )
+}
+
 function compare(actual: number, op: CounterOperator, expected: number): boolean {
   switch (op) {
     case '=':

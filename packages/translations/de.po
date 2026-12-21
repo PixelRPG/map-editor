@@ -51,6 +51,12 @@ msgid "%1$s ↔ %2$s"
 msgstr "%1$s ↔ %2$s"
 
 #, javascript-format
+msgid "%d action"
+msgid_plural "%d actions"
+msgstr[0] "%d Aktion"
+msgstr[1] "%d Aktionen"
+
+#, javascript-format
 msgid "%d animation"
 msgid_plural "%d animations"
 msgstr[0] "%d Animation"
@@ -909,6 +915,9 @@ msgstr "Karte duplizieren"
 msgid "Each thing on its own"
 msgstr "Jedes Ding für sich"
 
+msgid "Each time"
+msgstr "Jedes Mal"
+
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -1250,6 +1259,11 @@ msgstr "Ruhe nach rechts"
 
 msgid "Idle up"
 msgstr "Ruhe nach oben"
+
+#. Translators: the title of a condition block; %1$s is a short condition ("Gate is Yes").
+#, javascript-format
+msgid "If %1$s"
+msgstr "Wenn: %1$s"
 
 msgid "Image"
 msgstr "Bild"
@@ -1734,6 +1748,9 @@ msgstr "Noch nicht benutzt"
 msgid "Not: %1$s"
 msgstr "Nicht: %1$s"
 
+msgid "Nothing after this happens"
+msgstr "Danach passiert nichts mehr"
+
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
 
@@ -1775,6 +1792,10 @@ msgstr "Noch nirgendwohin"
 msgid "Number"
 msgstr "Zahl"
 
+#
+msgid "Number of times"
+msgstr "Wie oft"
+
 msgid "Object"
 msgstr "Objekt"
 
@@ -1799,12 +1820,6 @@ msgstr "Zwiebelhaut"
 
 msgid "Only if …"
 msgstr "Nur wenn …"
-
-#, javascript-format
-msgid "Only if …: %d step"
-msgid_plural "Only if …: %d steps"
-msgstr[0] "Nur wenn …: %d Schritt"
-msgstr[1] "Nur wenn …: %d Schritte"
 
 msgid "Only one end could be removed"
 msgstr "Nur ein Ende konnte entfernt werden"
@@ -1859,6 +1874,9 @@ msgstr "Oranger Teppich"
 
 msgid "Orange rug"
 msgstr "Orange Matte"
+
+msgid "Otherwise"
+msgstr "Sonst"
 
 msgid "Paint"
 msgstr "Malen"
@@ -2581,7 +2599,7 @@ msgid "The whole game"
 msgstr "Das ganze Spiel"
 
 msgid "Then"
-msgstr "Danach"
+msgstr "Dann"
 
 msgid "There are no sounds yet."
 msgstr "Es gibt noch keine Klänge."
@@ -3083,6 +3101,12 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#, javascript-format
+#~ msgid "Only if …: %d step"
+#~ msgid_plural "Only if …: %d steps"
+#~ msgstr[0] "Nur wenn …: %d Schritt"
+#~ msgstr[1] "Nur wenn …: %d Schritte"
 
 #~ msgid "Attack"
 #~ msgstr "Angriff"
