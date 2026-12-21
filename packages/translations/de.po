@@ -261,9 +261,6 @@ msgstr "Etwas zum Einsammeln: Man nimmt es auf, indem man darüberläuft."
 msgid "A price of 0 uses the item’s own price."
 msgstr "Bei 0 gilt der Preis des Gegenstands."
 
-msgid "A question can’t be asked inside an answer."
-msgstr "Innerhalb einer Antwort kann keine Frage gestellt werden."
-
 msgid "A signpost that shows a line of text when read."
 msgstr "Ein Schild, das beim Lesen eine Textzeile anzeigt."
 
@@ -445,9 +442,6 @@ msgstr "Animationen"
 #, javascript-format
 msgid "Answer %d"
 msgstr "Antwort %d"
-
-msgid "Answer text"
-msgstr "Text der Antwort"
 
 msgid "Any of these"
 msgstr "Eine davon"
@@ -1645,6 +1639,11 @@ msgstr "Keine leere Vorlage verfügbar"
 msgid "No block — pick every piece yourself."
 msgstr "Kein Block — wähle jedes Teil selbst aus."
 
+#. Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
+#, javascript-format
+msgid "No blocks here: %d levels is the deepest"
+msgstr "Keine Blöcke mehr: höchstens %d Ebenen"
+
 msgid "No character selected"
 msgstr "Keine Figur ausgewählt"
 
@@ -1680,6 +1679,10 @@ msgstr "Noch keine Karte"
 
 msgid "No objects in the library yet"
 msgstr "Noch keine Objekte in der Bibliothek"
+
+#. Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
+msgid "No questions here: one is already open"
+msgstr "Keine Fragen: Es ist schon eine offen"
 
 msgid "No recent projects"
 msgstr "Keine zuletzt verwendeten Projekte"
@@ -1877,6 +1880,9 @@ msgstr "Orange Matte"
 
 msgid "Otherwise"
 msgstr "Sonst"
+
+msgid "Otherwise…"
+msgstr "Sonst …"
 
 msgid "Paint"
 msgstr "Malen"
@@ -3101,6 +3107,12 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "A question can’t be asked inside an answer."
+#~ msgstr "Innerhalb einer Antwort kann keine Frage gestellt werden."
+
+#~ msgid "Answer text"
+#~ msgstr "Text der Antwort"
 
 #, javascript-format
 #~ msgid "Only if …: %d step"

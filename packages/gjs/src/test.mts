@@ -34,6 +34,7 @@ import doorTargetModelSuite from './widgets/editor/door-target.model.spec.js'
 import entityComponentsEditorModelSuite from './widgets/editor/entity-components-editor.model.spec.js'
 import conditionModelSuite from './widgets/editor/condition-model.spec.js'
 import eventActionModelSuite from './widgets/editor/event-action-model.spec.js'
+import actionListPathModelSuite from './widgets/editor/action-list-path.model.spec.js'
 import flagPickerModelSuite from './widgets/editor/flag-picker.model.spec.js'
 import itemPickerModelSuite from './widgets/editor/item-picker.model.spec.js'
 import soundPickerModelSuite from './widgets/editor/sound-picker.model.spec.js'
@@ -78,6 +79,7 @@ run({
   entityComponentsEditorModelSuite,
   conditionModelSuite,
   eventActionModelSuite,
+  actionListPathModelSuite,
   flagPickerModelSuite,
   itemPickerModelSuite,
   soundPickerModelSuite,

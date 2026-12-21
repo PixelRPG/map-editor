@@ -89,6 +89,8 @@ export class EntityComponentsEditor extends Adw.Bin {
    * ones around it.
    */
   private _rendered: Gtk.Widget[] = []
+  /** The editor built for each component index, so a re-send of the same entity can refill them in place. */
+  private _editors = new Map<number, ComponentEditor>()
   private _id = ''
   private _name = ''
   private _editorData: EntityDefinition['editorData']
@@ -231,12 +233,30 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** Project-scoped picker options for the `*-ref` fields. */
   setRefOptions(options: ComponentRefOptions): void {
     this._refOptions = options
-    for (const editor of this._componentEditors()) editor.setRefOptions(options)
+    for (const editor of this._editors.values()) editor.setRefOptions(options)
     for (const child of this._rendered) if (child instanceof StateCard) child.setRefOptions(options)
   }
 
-  /** Populate from an entity definition (no `entity-changed` echo). */
+  /**
+   * Populate from an entity definition (no `entity-changed` echo).
+   *
+   * A host re-sends the entity it shows after every edit is stored. When
+   * it is the same entity with the same components and states, the
+   * editors already on screen are refilled instead of rebuilt — so an
+   * action list's open pages, which belong to its editor, stay open while
+   * the person works in them.
+   */
   setEntity(def: EntityDefinition): void {
+    if (this._sameShape(def)) {
+      this._name = def.name
+      this._editorData = def.editorData
+      this._components = def.components.map((c) => ({ ...c }))
+      this._silent = true
+      for (const [index, editor] of this._editors) editor.setData(this._components[index])
+      this._silent = false
+      this._refreshMoreRow()
+      return
+    }
     this._id = def.id
     this._name = def.name
     this._editorData = def.editorData
@@ -245,25 +265,28 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rebuild()
   }
 
+  /** Same entity, same component types in the same order, same states: what {@link setEntity} may refill. */
+  private _sameShape(def: EntityDefinition): boolean {
+    return (
+      this._rendered.length > 0 &&
+      def.id === this._id &&
+      def.components.length === this._components.length &&
+      def.components.every((c, i) => c.type === this._components[i].type) &&
+      JSON.stringify(def.states) === JSON.stringify(this._states)
+    )
+  }
+
   /** The registry as this tier offers it: trimmed to Simple-view specs, or whole. */
   private _offeredRegistry(): ComponentSpecRegistry {
     const registry = this._fullView ? this._registry : simpleViewRegistry(this._registry)
     return Object.fromEntries(Object.entries(registry).filter(([type]) => !this._excludedTypes.includes(type)))
   }
 
-  private _componentEditors(): ComponentEditor[] {
-    return this._rendered.filter(
-      (child): child is ComponentEditor =>
-        child instanceof ComponentInspector ||
-        child instanceof EventActionListEditor ||
-        child instanceof ShopStockEditor,
-    )
-  }
-
   private _rebuild(): void {
     this._silent = true
     for (const child of this._rendered) this._box.remove(child)
     this._rendered = []
+    this._editors.clear()
     this._stateCards.clear()
     for (let i = 0; i < this._components.length; i++) {
       const child = this._buildRow(this._components[i], i)
@@ -319,6 +342,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     editor.setData(comp)
     editor.connect('data-changed', (_w: ComponentEditor, json: string) => onDataChanged(json))
     editor.connect('remove-requested', () => this._removeComponent(index))
+    this._editors.set(index, editor)
     return editor
   }
 

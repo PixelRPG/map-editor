@@ -6,6 +6,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
   type ActionData,
+  BLOCK_MAX_DEPTH,
   type ComponentData,
   type FlagKind,
   ITEM_SLOTS,
@@ -16,6 +17,15 @@ import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { TextLanguageState } from './text-language.model.ts'
+import { ActionListPage } from './action-list-page.ts'
+import {
+  type ActionListMember,
+  ActionListSession,
+  type ActionPath,
+  childPath,
+  type ListPlace,
+} from './action-list-path.model.ts'
+import { ActionPagesDialog } from './action-pages-dialog.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
@@ -38,7 +48,9 @@ import {
   editableText,
   flagValueForKind,
   type IfAction,
+  MissingActionReason,
   makeActionId,
+  missingActionReasons,
   moveItemTo,
   pickableActionTypes,
   type RepeatAction,
@@ -49,6 +61,7 @@ import {
   setIfCondition,
   setRepeatTimes,
   valueEditorKind,
+  withOtherwise,
 } from './event-action-model.ts'
 
 /** Bounds shared by every numeric action field (tile coords, quantities, ms). */
@@ -81,20 +94,43 @@ export interface EventActionListEditorSignals extends Adw.PreferencesGroup.Signa
   'remove-requested': () => void
 }
 
+/** What the editors of one component share: the value, the project's options and the way into a body. */
+interface ListContext {
+  readonly session: ActionListSession
+  refOptions(): ComponentRefOptions
+  /**
+   * Open the list at `path` as a page; `title` heads the page, `heading`
+   * the list on it, and its text rows write in `locale` — the language the
+   * list it was opened from is writing in.
+   */
+  open(path: ActionPath, title: string, heading: string, locale: string): void
+}
+
 /**
  * Friendly editor for an entity's ordered `actions` list (the event
  * "page" body) — a drop-in replacement for the generic
  * {@link ComponentInspector} JSON field when the component type is
  * `actions`. Each action is an `Adw.ExpanderRow` (summary title + inline
- * fields), reordered with per-row up/down buttons and removed with a
- * trash button; an "Add action" menu appends a default action of the
- * chosen type. Every mutation emits `data-changed` with the whole
- * `{ type:'actions', actions }` `ComponentData` JSON — the same contract
- * the host ({@link EntityComponentsEditor}) already applies.
+ * fields), reordered from its "⋯" menu or by dragging its handle; an
+ * "Add action" menu appends a default action of the chosen type.
+ *
+ * A block's body is never drawn inline: its row ("Then · 2 actions")
+ * opens the body as a page in an {@link ActionPagesDialog}, holding
+ * another editor of this class over that one sub-list (its `path`). All
+ * of them share one {@link ActionListSession}, so an edit on any page is
+ * an edit of the one value, and every mutation emits `data-changed` with
+ * the whole `{ type:'actions', actions }` `ComponentData` JSON from the
+ * editor the host created — the same contract the host
+ * ({@link EntityComponentsEditor}) already applies.
  */
-export class EventActionListEditor extends Adw.PreferencesGroup {
-  private _actions: ActionData[] = []
-  private _refOptions: ComponentRefOptions = {}
+export class EventActionListEditor extends Adw.PreferencesGroup implements ActionListMember {
+  private readonly _ctx: ListContext
+  /** Where this editor's list sits in the component; `[]` for the component's own list. */
+  private readonly _path: ActionPath
+  /** The host's own options; only the editor of the component's own list holds them. */
+  private _ownRefOptions: ComponentRefOptions = {}
+  /** The bodies opened from this component; only the editor of its own list owns them. */
+  private _pages: ActionPagesDialog | null = null
   /** The language every text row of this editor is writing in. */
   private readonly _textLanguage = new TextLanguageState()
   private _rows: Adw.PreferencesRow[] = []
@@ -104,7 +140,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   private _removeButton: Gtk.Button
   /** Suppresses `data-changed` while (re)building rows from data. */
   private _silent = false
-  private readonly _nested: boolean
 
   static {
     GObject.registerClass(
@@ -125,12 +160,29 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   declare connect_after: GObject.SignalMethods<this, EventActionListEditorSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, EventActionListEditorSignals>['emit']
 
-  /** `nested`: a list inside something else (an item's use), so no question is offered. */
-  constructor(options: { nested?: boolean; title?: string } = {}) {
+  /**
+   * The editor of a component's own list. `questions: false` for a list
+   * that may not ask anything (an item's use, which runs from the bag).
+   * `page` is how a body's editor is made; hosts never pass it.
+   */
+  constructor(
+    options: { questions?: boolean; title?: string } = {},
+    page?: { ctx: ListContext; path: ActionPath; locale: string },
+  ) {
     super({ title: options.title ?? _('Actions') })
-    this._nested = options.nested ?? false
+    this._path = page?.path ?? []
+    this._ctx = page?.ctx ?? {
+      session: new ActionListSession(options.questions ?? true, (value) =>
+        this.emit('data-changed', JSON.stringify(value)),
+      ),
+      refOptions: () => this._ownRefOptions,
+      open: (path, title, heading, locale) => this._openPage(path, title, heading, locale),
+    }
+    this._ctx.session.join(this)
+    this._textLanguage.setLanguages(this._refOptions.languages)
+    if (page) this._textLanguage.locale = page.locale
 
-    this._addButton = this._buildAddButton(this._nested, 0, (type) => this._add(this._actions, type))
+    this._addButton = this._buildAddButton()
     this._removeButton = new Gtk.Button({
       iconName: 'user-trash-symbolic',
       tooltipText: _('Remove component'),
@@ -151,18 +203,18 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   /** Populate from the `actions` component data (no `data-changed` echo). */
   setData(data: ComponentData): void {
     const raw = (data as { actions?: unknown }).actions
-    this._actions = Array.isArray(raw) ? (JSON.parse(JSON.stringify(raw)) as ActionData[]) : []
-    this._rebuild()
+    if (!this._ctx.session.replace(Array.isArray(raw) ? (raw as ActionData[]) : [])) return
+    // A body that is gone (removed here or by a peer) cannot stay open.
+    this._pages?.prune((path) => this._ctx.session.resolve(path) !== undefined)
   }
 
   /** Project-scoped picker options (drives the teleport target-map combo). */
   setRefOptions(options: ComponentRefOptions): void {
     // The host re-sends the same options after every edit; a rebuild then
     // would drop the focus of the row being typed in.
-    if (JSON.stringify(options) === JSON.stringify(this._refOptions)) return
-    this._refOptions = options
-    this._textLanguage.setLanguages(options.languages)
-    this._rebuild()
+    if (JSON.stringify(options) === JSON.stringify(this._ownRefOptions)) return
+    this._ownRefOptions = options
+    this._ctx.session.refreshAll()
   }
 
   /** Show / hide the header remove (🗑) button. */
@@ -170,19 +222,87 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     this._removeButton.set_visible(removable)
   }
 
+  /** Another editor of this component changed it: draw the list again. */
+  refresh(): void {
+    this._rebuild()
+  }
+
+  vfunc_unmap(): void {
+    // The pages edit this component through this editor; once it is out of
+    // view (its host closed or rebuilt it) they have nothing to write to.
+    // Not in `vfunc_unroot()`: GJS runs that from the GC sweep.
+    this._pages?.force_close()
+    super.vfunc_unmap()
+  }
+
+  private get _refOptions(): ComponentRefOptions {
+    return this._ctx.refOptions()
+  }
+
+  /** This editor's own list, the array inside the component's value. */
+  private get _actions(): ActionData[] {
+    return this._ctx.session.resolve(this._path)?.list ?? []
+  }
+
+  /** What this editor's list may hold. A path that no longer resolves may hold nothing new. */
+  private _place(): ListPlace {
+    return this._ctx.session.resolve(this._path)?.place ?? { depth: BLOCK_MAX_DEPTH, questions: false }
+  }
+
+  /** Push the list at `path` as a page; the first one opens the dialog. */
+  private _openPage(path: ActionPath, title: string, heading: string, locale: string): void {
+    if (!this._pages) {
+      const dialog = new ActionPagesDialog()
+      dialog.connect('closed', () => {
+        if (this._pages === dialog) this._pages = null
+      })
+      this._pages = dialog
+      dialog.present(this)
+    }
+    const editor = new EventActionListEditor({ title: heading }, { ctx: this._ctx, path, locale })
+    this._pages.open(
+      new ActionListPage({
+        title,
+        path,
+        content: editor,
+        onDetach: () => this._ctx.session.leave(editor),
+      }),
+    )
+  }
+
   /**
-   * "Add action" menu — one entry per pickable action type. `nested` lists
-   * (an answer's own) leave out `ask`: a question never sits in an answer. At the depth cap no block is offered.
+   * Open body `body` of the block `action` as a page. The header names the
+   * body ("Then"), the list on the page is headed by the block's summary,
+   * which wraps where a header title would be cut off.
    */
-  private _buildAddButton(nested: boolean, depth: number, onPick: (type: ActionData['type']) => void): Gtk.MenuButton {
+  private _openBody(action: ActionData, body: string, title: string, heading = this._summary(action)): void {
+    this._ctx.open(childPath(this._path, action.id, body), title, heading, this._textLanguage.locale)
+  }
+
+  /**
+   * "Add action" menu — one entry per type a list at this place may hold
+   * ({@link pickableActionTypes}), then one dimmed row per reason a type
+   * is missing, so a short menu is explained rather than silent.
+   */
+  private _buildAddButton(): Gtk.MenuButton {
+    const place = this._place()
     const menu = Gio.Menu.new()
     const group = new Gio.SimpleActionGroup()
-    for (const type of pickableActionTypes(nested, depth)) {
+    const types = Gio.Menu.new()
+    for (const type of pickableActionTypes(place)) {
       const action = new Gio.SimpleAction({ name: `add-${type}` })
-      action.connect('activate', () => onPick(type))
+      action.connect('activate', () => this._add(this._actions, type))
       group.add_action(action)
-      menu.append(actionLabel(type), `actions.add-${type}`)
+      types.append(actionLabel(type), `actions.add-${type}`)
     }
+    menu.append_section(null, types)
+    const notes = Gio.Menu.new()
+    for (const reason of missingActionReasons(place)) {
+      // A disabled action renders its item dimmed and untappable.
+      group.add_action(new Gio.SimpleAction({ name: `missing-${reason}`, enabled: false }))
+      notes.append(this._missingNote(reason), `actions.missing-${reason}`)
+    }
+    if (notes.get_n_items() > 0) menu.append_section(null, notes)
     const button = new Gtk.MenuButton({
       label: _('Add action'),
       iconName: 'list-add-symbolic',
@@ -195,25 +315,37 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     return button
   }
 
+  private _missingNote(reason: MissingActionReason): string {
+    switch (reason) {
+      case MissingActionReason.TooDeep:
+        // Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
+        return _('No blocks here: %d levels is the deepest').replace('%d', String(BLOCK_MAX_DEPTH))
+      case MissingActionReason.NoQuestions:
+        // Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
+        return _('No questions here: one is already open')
+    }
+  }
+
   private _mapLabel(id: string): string {
     if (!id) return _('(None)')
     return this._refOptions.maps?.find((m) => m.value === id)?.label ?? id
   }
 
+  /** A field changed: the host hears the whole component once. */
   private _emitChange(): void {
     if (this._silent) return
-    this.emit('data-changed', JSON.stringify({ type: 'actions', actions: this._actions } satisfies ComponentData))
+    this._ctx.session.changed(this, false)
   }
 
   /** One structural edit = one rebuild + ONE `data-changed`, so it is one undo step. */
   private _commit(): void {
     this._rebuild()
-    this._emitChange()
+    this._ctx.session.changed(this, true)
   }
 
   private _add(list: ActionData[], type: ActionData['type']): void {
     const firstMapId = this._refOptions.maps?.[0]?.value ?? ''
-    const id = makeActionId(type, collectActionIds(this._actions))
+    const id = makeActionId(type, collectActionIds(this._ctx.session.root))
     list.push(defaultAction(type, id, firstMapId))
     this._expanded.add(id)
     this._commit()
@@ -238,6 +370,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
 
   private _rebuild(): void {
     this._silent = true
+    this._textLanguage.setLanguages(this._refOptions.languages)
     this._textLanguage.reset()
     for (const row of this._rows) this.remove(row)
     this._rows = []
@@ -250,7 +383,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
       empty.set_sensitive(false)
       this._appendRow(empty)
     } else {
-      for (const row of this._buildListRows(this._actions)) this._appendRow(row)
+      const list = this._actions
+      for (let i = 0; i < list.length; i++) this._appendRow(this._buildActionRow(list, i))
     }
     this._silent = false
   }
@@ -258,11 +392,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   private _appendRow(row: Adw.PreferencesRow): void {
     this.add(row)
     this._rows.push(row)
-  }
-
-  /** `depth` is the list's level: the component's own is 0, a body inside a block is 1. */
-  private _buildListRows(list: ActionData[], depth = 0): Adw.ExpanderRow[] {
-    return list.map((_a, i) => this._buildActionRow(list, i, depth))
   }
 
   /** Remember which expanders are open across rebuilds, keyed by stable id. */
@@ -275,20 +404,22 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     })
   }
 
-  private _buildActionRow(list: ActionData[], index: number, depth: number): Adw.ExpanderRow {
+  /** The row title of `action`: a sentence with the project's names in it. */
+  private _summary(action: ActionData): string {
+    return actionSummary(
+      action,
+      (id) => this._mapLabel(id),
+      (id) => this._flagLabel(id),
+      summaryText(),
+      (id) => this._itemLabel(id),
+      (id) => this._soundLabel(id),
+    )
+  }
+
+  private _buildActionRow(list: ActionData[], index: number): Adw.ExpanderRow {
     const action = list[index]
-    const row = new Adw.ExpanderRow({
-      // A title holds authored words and comparisons such as "Coins < 3", never markup.
-      useMarkup: false,
-      title: actionSummary(
-        action,
-        (id) => this._mapLabel(id),
-        (id) => this._flagLabel(id),
-        summaryText(),
-        (id) => this._itemLabel(id),
-        (id) => this._soundLabel(id),
-      ),
-    })
+    // A title holds authored words and comparisons such as "Coins < 3", never markup.
+    const row = new Adw.ExpanderRow({ useMarkup: false, title: this._summary(action) })
     row.add_prefix(new Gtk.Image({ iconName: ACTION_ICONS[action.type] }))
     row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true))
     this._attachReorder(row, list, index)
@@ -296,20 +427,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
 
     const afterEdit = () => {
       if (this._silent) return
-      row.set_title(
-        actionSummary(
-          list[index],
-          (id) => this._mapLabel(id),
-          (id) => this._flagLabel(id),
-          summaryText(),
-          (id) => this._itemLabel(id),
-          (id) => this._soundLabel(id),
-        ),
-      )
+      row.set_title(this._summary(list[index]))
       this._emitChange()
     }
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
-    else for (const fieldRow of this._buildFields(action, list, index, depth, afterEdit)) row.add_row(fieldRow)
+    else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
     return row
   }
 
@@ -360,24 +482,15 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     this._removeIn(list, index)
   }
 
+  /** The `ask` in this editor's list whose answers `options` is — answers are only ever edited on their ask's row. */
   private _askOwning(options: unknown[]): { list: ActionData[]; index: number; ask: AskAction } | null {
-    const search = (list: ActionData[]): { list: ActionData[]; index: number; ask: AskAction } | null => {
-      for (let i = 0; i < list.length; i++) {
-        const a = list[i]
-        if (a.type !== 'ask') continue
-        if (a.options === options) return { list, index: i, ask: a }
-        for (const o of a.options) {
-          const hit = search(o.actions)
-          if (hit) return hit
-        }
-      }
-      return null
-    }
-    return search(this._actions)
+    const list = this._actions
+    const index = list.findIndex((a) => a.type === 'ask' && a.options === options)
+    return index < 0 ? null : { list, index, ask: list[index] as AskAction }
   }
 
   /** A drag handle prefix plus a drop target on the row: drop moves the dragged item here, within its own list. */
-  private _attachReorder(row: Adw.ExpanderRow, list: unknown[], index: number): void {
+  private _attachReorder(row: Adw.ExpanderRow | Adw.EntryRow, list: unknown[], index: number): void {
     const handle = new Gtk.Image({ iconName: 'list-drag-handle-symbolic', cssClasses: ['dim-label'] })
     const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
     source.connect('prepare', () => {
@@ -417,7 +530,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     action: ActionData,
     list: ActionData[],
     index: number,
-    depth: number,
     afterEdit: () => void,
   ): Adw.PreferencesRow[] {
     // Every field writes its patch and then re-summarises the row; the
@@ -498,7 +610,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           }),
         ]
       case 'ask':
-        return this._buildAskRows(list, index, depth, afterEdit)
+        return this._buildAskRows(list, index, afterEdit)
       case 'if':
         return [] // built by `_addIfRows`, which owns the expander's body
       case 'repeat':
@@ -507,7 +619,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
             list[index] = setRepeatTimes(list[index] as RepeatAction, v)
             afterEdit()
           }),
-          ...this._buildBodyRows(action),
+          ...this._buildBodyRows(list, index),
         ]
       case 'stop':
         return [new Adw.ActionRow({ title: _('Nothing after this happens') })]
@@ -519,7 +631,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
    * row per branch. Editing the condition rewrites `condition` alone.
    */
   private _addIfRows(row: Adw.ExpanderRow, list: ActionData[], index: number, afterEdit: () => void): void {
-    const bodies = this._buildBodyRows(list[index] as IfAction)
+    const bodies = this._buildBodyRows(list, index)
     let shown = false
     const rows = new ConditionRows(
       { add: (child) => row.add_row(child), remove: (child) => row.remove(child) },
@@ -541,16 +653,42 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     rows.setCondition((list[index] as IfAction).condition, this._refOptions)
   }
 
-  /** How many actions each body holds. The rows open nothing yet. */
-  private _buildBodyRows(action: IfAction | RepeatAction): Adw.ActionRow[] {
+  /**
+   * One row per body of an `if` or `repeat`, with how many actions it
+   * holds: tapping it opens the body as a page. An `if` without
+   * "otherwise" gets "Otherwise…" instead, which adds the branch and opens
+   * it — most conditions need no second branch, so none is there until
+   * asked for.
+   */
+  private _buildBodyRows(list: ActionData[], index: number): Adw.PreferencesRow[] {
+    const action = list[index] as IfAction | RepeatAction
     const titles = new Map([
       ['then', _('Then')],
       ['otherwise', _('Otherwise')],
       ['actions', _('Each time')],
     ])
-    return blockBodyRows(action).map(
-      ({ body, count }) => new Adw.ActionRow({ title: titles.get(body), subtitle: actionCountLabel(count) }),
-    )
+    const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body, count }) => {
+      const title = titles.get(body) ?? body
+      return this._openRow(title, actionCountLabel(count), () => this._openBody(list[index], body, title))
+    })
+    if (action.type === 'if' && action.otherwise === undefined) {
+      const add = new Adw.ButtonRow({ title: _('Otherwise…'), startIconName: 'list-add-symbolic' })
+      add.connect('activated', () => {
+        list[index] = withOtherwise(list[index] as IfAction)
+        this._commit()
+        this._openBody(list[index], 'otherwise', _('Otherwise'))
+      })
+      rows.push(add)
+    }
+    return rows
+  }
+
+  /** A 48 px row that opens a list as a page: one tap, the arrow says it leads somewhere. */
+  private _openRow(title: string, subtitle: string, open: () => void): Adw.ActionRow {
+    const row = new Adw.ActionRow({ title, subtitle, activatable: true, useMarkup: false })
+    row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
+    row.connect('activated', open)
+    return row
   }
 
   /** "Heal": a number of hearts, or switch on "Fill all hearts". */
@@ -584,8 +722,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     return _('Answer %d').replace('%d', String(i + 1))
   }
 
-  /** The Ask card body: prompt, 2–4 answers (each with its own action list), "Add an answer", cancel choice. */
-  private _buildAskRows(list: ActionData[], index: number, depth: number, afterEdit: () => void): Adw.PreferencesRow[] {
+  /**
+   * The Ask card body: prompt, 2–4 answers, "Add an answer", cancel choice.
+   * Each answer is its text row — reordered and removed from its "⋯" — and
+   * the row that opens its action list as a page, like any block's body.
+   */
+  private _buildAskRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
     const ask = (): AskAction => list[index] as AskAction
     const set = (next: AskAction) => {
       list[index] = next
@@ -604,30 +746,25 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
 
     let refreshCancel: () => void = () => {}
     ask().options.forEach((option, i) => {
-      const row = new Adw.ExpanderRow({ title: editableText(option.label) || this._answerName(i) })
-      row.add_css_class('nested-expander')
-      row.add_prefix(new Gtk.Image({ iconName: 'mail-reply-sender-symbolic' }))
-      row.add_suffix(this._buildRowMenu(ask().options, i, _('Remove answer'), canRemoveAnswer(ask())))
-      this._attachReorder(row, ask().options, i)
-      this._trackExpanded(row, option.id)
-      row.add_row(
-        this._textRow(
-          _('Answer text'),
-          () => ask().options[i].label,
-          (label) => {
-            set(setAnswerLabel(ask(), i, label))
-            row.set_title(editableText(label) || this._answerName(i))
-            refreshCancel()
-            afterEdit()
-          },
-        ),
+      const label = this._textRow(
+        this._answerName(i),
+        () => ask().options[i].label,
+        (text) => {
+          set(setAnswerLabel(ask(), i, text))
+          refreshCancel()
+          afterEdit()
+        },
       )
-      for (const inner of this._buildListRows(option.actions, depth + 1)) {
-        inner.add_css_class('nested-expander')
-        row.add_row(inner)
-      }
-      row.add_row(this._buildAnswerAddRow(option.actions, depth + 1))
-      rows.push(row)
+      label.add_prefix(new Gtk.Image({ iconName: 'mail-reply-sender-symbolic' }))
+      label.add_suffix(this._buildRowMenu(ask().options, i, _('Remove answer'), canRemoveAnswer(ask())))
+      this._attachReorder(label, ask().options, i)
+      rows.push(label)
+      rows.push(
+        this._openRow(_('Then'), actionCountLabel(option.actions.length), () => {
+          const name = this._answerName(i)
+          this._openBody(ask(), option.id, name, editableText(ask().options[i]?.label) || name)
+        }),
+      )
     })
 
     const addAnswerRow = new Adw.ButtonRow({ title: _('Add an answer'), startIconName: 'list-add-symbolic' })
@@ -635,7 +772,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     addAnswerRow.connect('activated', () => {
       const added = addAnswer(ask())
       set(added)
-      this._expanded.add(added.options[added.options.length - 1].id)
       this._commit()
     })
     rows.push(addAnswerRow)
@@ -665,16 +801,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     }
     rows.push(cancel)
     return rows
-  }
-
-  /** The answer's own "Add action" row; it says, calmly, why a question is not on the menu. */
-  private _buildAnswerAddRow(list: ActionData[], depth: number): Adw.ActionRow {
-    const row = new Adw.ActionRow({
-      title: _('Then'),
-      subtitle: _('A question can’t be asked inside an answer.'),
-    })
-    row.add_suffix(this._buildAddButton(true, depth, (type) => this._add(list, type)))
-    return row
   }
 
   /**

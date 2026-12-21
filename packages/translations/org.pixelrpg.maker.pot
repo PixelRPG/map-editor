@@ -262,9 +262,6 @@ msgstr ""
 msgid "A price of 0 uses the item’s own price."
 msgstr ""
 
-msgid "A question can’t be asked inside an answer."
-msgstr ""
-
 msgid "A signpost that shows a line of text when read."
 msgstr ""
 
@@ -445,9 +442,6 @@ msgstr ""
 
 #, javascript-format
 msgid "Answer %d"
-msgstr ""
-
-msgid "Answer text"
 msgstr ""
 
 msgid "Any of these"
@@ -1646,6 +1640,11 @@ msgstr ""
 msgid "No block — pick every piece yourself."
 msgstr ""
 
+#. Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
+#, javascript-format
+msgid "No blocks here: %d levels is the deepest"
+msgstr ""
+
 msgid "No character selected"
 msgstr ""
 
@@ -1680,6 +1679,10 @@ msgid "No map yet"
 msgstr ""
 
 msgid "No objects in the library yet"
+msgstr ""
+
+#. Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
+msgid "No questions here: one is already open"
 msgstr ""
 
 msgid "No recent projects"
@@ -1876,6 +1879,9 @@ msgid "Orange rug"
 msgstr ""
 
 msgid "Otherwise"
+msgstr ""
+
+msgid "Otherwise…"
 msgstr ""
 
 msgid "Paint"

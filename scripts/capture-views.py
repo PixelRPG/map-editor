@@ -43,6 +43,7 @@ ECONOMY_SHOTS = ["33-shop-inspector", "33b-inn-inspector", "33c-shop-line-open",
 SOUND_SHOTS = ["32-sound-prefs", "32b-sound-prefs-muted"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
 BLOCK_SHOTS = ["35-if-row", "35b-repeat-row", "35c-stop-row", "35d-add-menu"]
+PAGE_SHOTS = ["36-block-list", "36b-branch-page", "36c-answer-page", "36d-item-use-page"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("checkout")
@@ -53,7 +54,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1473,6 +1474,131 @@ def capture_blocks(tier, w, h):
             p.wait()
 
 
+
+def pages_project():
+    # A copy of the sample game whose welcome sign holds three levels of
+    # blocks (an `if` whose "then" repeats a question with an action in one
+    # answer), and an item whose use is an `if` with two steps in it. One
+    # language only, so every text row shows the words it holds.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="pages-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    de = args.lang == "de"
+    t = lambda en, d: d if de else en
+    game["languages"] = {"default": args.lang or "en", "others": []}
+    game["flags"] = [f for f in game.get("flags", []) if f["id"] not in ("gate", "knocks")] + [
+        {"id": "gate", "name": t("Gate open", "Tor offen"), "kind": "yes-no", "initial": True, "scope": "game"},
+        {"id": "knocks", "name": t("Knocks", "Klopfer"), "kind": "number", "initial": 0, "scope": "game"}]
+    game["items"] = (game.get("items") or []) + [{"id": "apple", "name": t("Apple", "Apfel"), "kind": "thing", "price": 5,
+        "use": {"consumed": True, "actions": [{"id": "if-1", "type": "if", "condition": {"type": "flag-is", "flag": "gate"},
+            "then": [{"id": "heal-1", "type": "heal", "amount": 1},
+                     {"id": "show-text-1", "type": "show-text", "text": t("Crunchy!", "Knackig!")}]}]}}]
+    with open(path, "w") as f:
+        json.dump(game, f)
+    scene = [{"id": "if-1", "type": "if", "condition": {"type": "flag-is", "flag": "gate"},
+              "then": [{"id": "repeat-1", "type": "repeat", "times": 2, "actions": [
+                  {"id": "ask-1", "type": "ask", "prompt": t("Knock again?", "Nochmal klopfen?"), "options": [
+                      {"id": "ask-1-opt-1", "label": t("Yes", "Ja"), "actions": [
+                          {"id": "show-text-1", "type": "show-text", "text": t("Knock knock", "Klopf, klopf")},
+                          {"id": "change-counter-1", "type": "change-counter", "flag": "knocks", "amount": 1}]},
+                      {"id": "ask-1-opt-2", "label": t("No", "Nein"), "actions": []}]}]}]}]
+    mpath = os.path.join(root, "maps", "kokiri-forest.json")
+    with open(mpath) as f:
+        mp = json.load(f)
+    for pl in mp["objectPlacements"]:
+        if pl["id"] == "p-sign-welcome":
+            pl.pop("defId", None)
+            # The actions first, so the list sits at the top of the inspector.
+            pl["inline"] = {"id": "door-scene", "name": t("Door", "Tür"), "components": [
+                {"type": "actions", "actions": scene}, {"type": "trigger", "on": "action-button"},
+                {"type": "visual", "spriteSetId": "kokiri-forest", "spriteId": 402}]}
+    with open(mpath, "w") as f:
+        json.dump(mp, f)
+    return path
+
+
+def capture_pages(tier, w, h):
+    # Block bodies open as pages: the list with its open `if`, the "then"
+    # page, an answer's page three levels down, and an item's use page.
+    # The window is resized from the default 1280x800, which mutter keeps
+    # centred on its old top-left unless the new height would leave the monitor.
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - 1280) // 2, min((mh - 800) // 2, mh - h)
+    lib = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
+
+    def tap(*points):
+        steps = [v for x, y in points for v in ("click", ox + x, oy + y, "wait", 1500)]
+        subprocess.run(["gjs", "-m", lib, *map(str, steps)], capture_output=True, text=True, timeout=90)
+
+    def keys(*syms):
+        # The first key of every input session is dropped, so a Shift leads.
+        steps = [v for sym in (0xffe1, *syms) for v in ("key", hex(sym))]
+        subprocess.run(["gjs", "-m", lib, *steps, "wait", "1500"], capture_output=True, text=True, timeout=60)
+
+    phone = w < 600
+    # Window pixels: the inspector's `if` row and its "Then" row, then the
+    # dialog's first row, the repeat's "Each time", the first answer's "Then".
+    if phone:
+        heading, grab, if_row, then_row = (40, 874), (180, 612), (180, 386), (180, 606)
+        top = h - 640 + 124
+        first, each, answer = (180, top), (180, top + 111), (180, top + 166)
+        apple, change, use_if = (180, 310), (180, 360), (180, h - 38)
+    else:
+        heading, if_row, then_row = (1000, 290), (1100, 341), (1100, 560)
+        first, each, answer = (640, 204), (640, 315), (640, 370)
+        apple, change, use_if = (790, 310), (790, 360), (640, 745)
+    project = pages_project()
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", project)
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "world")
+        act("open-scene-by-id", "kokiri-forest")
+        wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+        time.sleep(2)
+        act("dismiss-toasts")
+        act("select-placement", "p-sign-welcome")
+        act("sheet-page", "selected")
+        time.sleep(1.5)
+        if phone:  # a tap on the grabber takes the sheet from Half to Full, once it has settled
+            time.sleep(3)
+        # The first click of a fresh headless session is lost: spend it on
+        # the plain "Actions" heading.
+        tap(heading)
+        if phone:
+            tap(grab)
+        tap(if_row)
+        shot(tier, "36-block-list")
+        tap(then_row, first)
+        shot(tier, "36b-branch-page")
+        tap(each, first, answer)
+        shot(tier, "36c-answer-page")
+        keys(0xff1b, 0xff1b, 0xff1b)
+        act("mode", "game")
+        act("game-section", "items")
+        act("dismiss-toasts")
+        tap(apple, change, use_if)
+        # The use list sits below the fold: Tab walks into its "Then" row
+        # (scrolling it into view) and Enter opens it, as a keyboard would.
+        keys(*([0xff09] * 5), 0xff0d)
+        shot(tier, "36d-item-use-page")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 for tier, w, h in TIERS:
     if not ONLY or ONLY & set(TIER_SHOTS):
         capture_tier(tier, w, h)
@@ -1556,3 +1682,9 @@ if ONLY and ONLY & set(BLOCK_SHOTS):
     tiers = [("phone-360", 360, 1100), ("desktop-1280", 1280, 800)]
     for tier, w, h in [t for t in tiers if t[0] == os.environ.get("BLOCK_TIER", t[0])]:
         capture_blocks(tier, w, h)
+
+if ONLY and ONLY & set(PAGE_SHOTS):
+    # A tall phone window holds the item dialog's use list near its foot.
+    tiers = [("phone-360", 360, 1100), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("PAGE_TIER", t[0])]:
+        capture_pages(tier, w, h)

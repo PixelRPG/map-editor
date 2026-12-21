@@ -24,6 +24,7 @@ import {
   ENGLISH_CONDITION_TEXT,
   leavesOf,
 } from './condition-model.ts'
+import type { ListPlace } from './action-list-path.model.ts'
 
 /**
  * GTK-free logic for the {@link EventActionListEditor} — summaries,
@@ -270,18 +271,31 @@ export function isAskAction(action: ActionData): action is AskAction {
   return action.type === 'ask'
 }
 
-/**
- * The types an "Add action" menu offers. `nested` is a list that must not
- * ask a question (an answer's own, an item's use). `depth` is the list's
- * level, the component's own being 0: at {@link BLOCK_MAX_DEPTH} no block
- * is offered, so the editor cannot write a list the validator refuses.
- */
-export function pickableActionTypes(nested: boolean, depth = 0): ActionData['type'][] {
-  return ACTION_TYPES.filter((type) => {
-    // `open-bag` makes a question too, so it stays out of an answer as well.
-    if (nested && (type === 'ask' || type === 'open-bag')) return false
-    return depth < BLOCK_MAX_DEPTH || !isBlockAction({ type } as ActionData)
-  })
+/** Why a type is left out of an "Add action" menu; the menu says so in a dimmed row. */
+export enum MissingActionReason {
+  /** The list is at {@link BLOCK_MAX_DEPTH}: a block here would nest past what the validator accepts. */
+  TooDeep = 'too-deep',
+  /** An answer's own list, or an item's use: nothing in it may ask a question. */
+  NoQuestions = 'no-questions',
+}
+
+/** Why `type` may not go into a list at `place`, or `null` when it may. The one rule both menu halves read. */
+function missingReason(type: ActionData['type'], place: ListPlace): MissingActionReason | null {
+  if (place.depth >= BLOCK_MAX_DEPTH && isBlockAction({ type } as ActionData)) return MissingActionReason.TooDeep
+  // `open-bag` makes a question too, so it stays out of an answer as well.
+  if (!place.questions && (type === 'ask' || type === 'open-bag')) return MissingActionReason.NoQuestions
+  return null
+}
+
+/** The types an "Add action" menu offers for a list at `place`, so the editor cannot write a list the validator refuses. */
+export function pickableActionTypes(place: ListPlace): ActionData['type'][] {
+  return ACTION_TYPES.filter((type) => missingReason(type, place) === null)
+}
+
+/** Why some types are missing from that menu, each reason once, in a fixed order. */
+export function missingActionReasons(place: ListPlace): MissingActionReason[] {
+  const reasons = new Set(ACTION_TYPES.map((type) => missingReason(type, place)))
+  return Object.values(MissingActionReason).filter((reason) => reasons.has(reason))
 }
 
 export type IfAction = Extract<ActionData, { type: 'if' }>
@@ -295,6 +309,11 @@ export function setIfCondition(action: IfAction, condition: Condition): IfAction
 /** `action` with another number of turns (whole, 0 to {@link REPEAT_MAX_TIMES}); the body stays. */
 export function setRepeatTimes(action: RepeatAction, times: number): RepeatAction {
   return { ...action, times: Math.min(REPEAT_MAX_TIMES, Math.max(0, Math.round(times) || 0)) }
+}
+
+/** `action` with an empty "otherwise" branch, the one it had when there was one already. */
+export function withOtherwise(action: IfAction): IfAction {
+  return action.otherwise === undefined ? { ...action, otherwise: [] } : action
 }
 
 /** One body of a block as its row shows it: which one, and how many actions it holds. */
