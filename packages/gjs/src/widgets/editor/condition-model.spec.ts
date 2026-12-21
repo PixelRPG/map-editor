@@ -25,6 +25,13 @@ const FLAGS: ConditionFlag[] = [
 
 export default async () => {
   await describe('condition-model', async () => {
+    await it('keeps a condition that is still being filled in', async () => {
+      expect(conditionKindOf({ type: 'flag-is', flag: '', equals: true })).toBe('flag-is')
+      expect(conditionKindOf({ type: 'counter', flag: '', op: '≥', value: 1 })).toBe('counter')
+      expect(conditionKindOf({ type: 'has-item', itemId: '' })).toBe('has-item')
+      expect(conditionKindOf({ type: 'all', of: [{ type: 'has-item', itemId: '' }] })).toBe('all')
+    })
+
     await it('reads the shorthand as a flag-is row and rejects non-conditions', async () => {
       expect(conditionKindOf({ flag: 'key' })).toBe('flag-is')
       expect(conditionKindOf({ type: 'counter', flag: 'coins', op: '≥', value: 3 })).toBe('counter')

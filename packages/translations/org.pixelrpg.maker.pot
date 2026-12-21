@@ -52,6 +52,12 @@ msgid "%1$s ↔ %2$s"
 msgstr ""
 
 #, javascript-format
+msgid "%d action"
+msgid_plural "%d actions"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d animation"
 msgid_plural "%d animations"
 msgstr[0] ""
@@ -910,6 +916,9 @@ msgstr ""
 msgid "Each thing on its own"
 msgstr ""
 
+msgid "Each time"
+msgstr ""
+
 msgid "Edit"
 msgstr ""
 
@@ -1250,6 +1259,11 @@ msgid "Idle right"
 msgstr ""
 
 msgid "Idle up"
+msgstr ""
+
+#. Translators: the title of a condition block; %1$s is a short condition ("Gate is Yes").
+#, javascript-format
+msgid "If %1$s"
 msgstr ""
 
 msgid "Image"
@@ -1735,6 +1749,9 @@ msgstr ""
 msgid "Not: %1$s"
 msgstr ""
 
+msgid "Nothing after this happens"
+msgstr ""
+
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr ""
 
@@ -1776,6 +1793,9 @@ msgstr ""
 msgid "Number"
 msgstr ""
 
+msgid "Number of times"
+msgstr ""
+
 msgid "Object"
 msgstr ""
 
@@ -1800,12 +1820,6 @@ msgstr ""
 
 msgid "Only if …"
 msgstr ""
-
-#, javascript-format
-msgid "Only if …: %d step"
-msgid_plural "Only if …: %d steps"
-msgstr[0] ""
-msgstr[1] ""
 
 msgid "Only one end could be removed"
 msgstr ""
@@ -1859,6 +1873,9 @@ msgid "Orange carpet"
 msgstr ""
 
 msgid "Orange rug"
+msgstr ""
+
+msgid "Otherwise"
 msgstr ""
 
 msgid "Paint"

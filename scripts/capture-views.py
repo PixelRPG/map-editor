@@ -42,6 +42,7 @@ ITEM_SHOTS = ["31-items-empty", "31b-items-list", "31c-item-dialog", "31d-item-u
 ECONOMY_SHOTS = ["33-shop-inspector", "33b-inn-inspector", "33c-shop-line-open", "34-shop-prompt", "34b-inn-prompt"]
 SOUND_SHOTS = ["32-sound-prefs", "32b-sound-prefs-muted"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
+BLOCK_SHOTS = ["35-if-row", "35b-repeat-row", "35c-stop-row", "35d-add-menu"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("checkout")
@@ -52,7 +53,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1385,6 +1386,93 @@ def capture_music(tier, w, h):
             p.wait()
 
 
+def blocks_project():
+    # A copy of the sample game with a flag and one placement per block row,
+    # each holding only that action so its row sits at the top of the inspector.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="blocks-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    de = args.lang == "de"
+    if args.lang:
+        game["languages"] = {"default": args.lang, "others": [l for l in ("en", "de") if l != args.lang]}
+    game["flags"] = [{"id": "gate", "name": "Tor offen" if de else "Gate open", "kind": "yes-no",
+                      "initial": False, "scope": "game"}]
+    with open(path, "w") as f:
+        json.dump(game, f)
+    step = lambda i: {"id": f"wait-{i}", "type": "wait", "ms": 500}
+    blocks = {
+        "p-sign-welcome": {"id": "if-1", "type": "if", "condition": {"type": "flag-is", "flag": "gate"},
+                           "then": [step(1), step(2)], "otherwise": []},
+        "p-sign-pond": {"id": "repeat-1", "type": "repeat", "times": 3, "actions": [step(1)]},
+        "p-sign-bag": {"id": "stop-1", "type": "stop"},
+    }
+    mpath = os.path.join(root, "maps", "kokiri-forest.json")
+    with open(mpath) as f:
+        mp = json.load(f)
+    for pl in mp["objectPlacements"]:
+        if pl["id"] in blocks:
+            pl.pop("defId", None)
+            pl["inline"] = {"id": pl["id"][2:], "name": pl["id"][2:], "components": [
+                {"type": "actions", "actions": [blocks[pl["id"]]]}]}
+    with open(mpath, "w") as f:
+        json.dump(mp, f)
+    return path
+
+
+def capture_blocks(tier, w, h):
+    # The `if`, `repeat` and `stop` rows expanded, and the open "Add action"
+    # menu. BLOCK_CLICKS = "rowx,rowy;addx,addy" in window pixels (per size):
+    # the action row, then the "Add action" button.
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - w) // 2, (mh - h) // 2
+    lib = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
+
+    def pointer(*steps):
+        subprocess.run(["gjs", "-m", lib, *map(str, steps), "wait", "1200"], capture_output=True, text=True, timeout=60)
+
+    phone = w < 600
+    row, add = ((180, 387), (310, 337)) if phone else ((1100, 340), (1240, 291))
+    if os.environ.get("BLOCK_CLICKS"):
+        row, add = (tuple(int(v) for v in c.split(",")) for c in os.environ["BLOCK_CLICKS"].split(";"))
+    project = blocks_project()
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", project)
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "world")
+        act("open-scene-by-id", "kokiri-forest")
+        wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+        time.sleep(2)
+        for placement, name in (("p-sign-welcome", "35-if-row"), ("p-sign-pond", "35b-repeat-row"),
+                                ("p-sign-bag", "35c-stop-row")):
+            act("dismiss-toasts")
+            act("select-placement", placement)
+            act("sheet-page", "selected")
+            time.sleep(1.5)
+            if phone and name == "35-if-row":  # the phone sheet opens low: drag its handle up
+                pointer("drag", ox + w // 2, oy + h * 407 // 720, ox + w // 2, oy + 40)
+            pointer("click", ox + row[0], oy + row[1])
+            shot(tier, name)
+        pointer("click", ox + add[0], oy + add[1])
+        # The menu reaches past a desktop window's edges, so crop a margin around it too.
+        monitor_shot(tier, "35d-add-menu", w if phone else w + 320, h if phone else h + 400)
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 for tier, w, h in TIERS:
     if not ONLY or ONLY & set(TIER_SHOTS):
         capture_tier(tier, w, h)
@@ -1462,3 +1550,9 @@ if ONLY and ONLY & set(MUSIC_SHOTS):
     tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
     for tier, w, h in [t for t in tiers if t[0] == os.environ.get("MUSIC_TIER", t[0])]:
         capture_music(tier, w, h)
+
+if ONLY and ONLY & set(BLOCK_SHOTS):
+    # A tall phone window: the sheet then holds an expanded row without scrolling.
+    tiers = [("phone-360", 360, 1100), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("BLOCK_TIER", t[0])]:
+        capture_blocks(tier, w, h)

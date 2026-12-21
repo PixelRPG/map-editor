@@ -4,14 +4,22 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type ActionData, type ComponentData, type FlagKind, ITEM_SLOTS, type LocalizedText } from '@pixelrpg/engine'
+import {
+  type ActionData,
+  type ComponentData,
+  type FlagKind,
+  ITEM_SLOTS,
+  type LocalizedText,
+  REPEAT_MAX_TIMES,
+} from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
+import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import { actionLabel, slotLabels, summaryText } from './event-action-summary.ts'
+import { actionCountLabel, actionLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -22,19 +30,24 @@ import {
   type AskAction,
   actionSummary,
   addAnswer,
+  blockBodyRows,
   canAddAnswer,
   canRemoveAnswer,
   collectActionIds,
   defaultAction,
   editableText,
   flagValueForKind,
+  type IfAction,
   makeActionId,
   moveItemTo,
   pickableActionTypes,
+  type RepeatAction,
   removeAnswer,
   removeItem,
   setAnswerLabel,
   setCancelOption,
+  setIfCondition,
+  setRepeatTimes,
   valueEditorKind,
 } from './event-action-model.ts'
 
@@ -43,6 +56,7 @@ const COUNT_RANGE = { min: 0, max: 100000, step: 1 }
 const QUANTITY_RANGE = { min: 1, max: 100000, step: 1 }
 const WAIT_RANGE = { min: 0, max: 100000, step: 50 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
+const REPEAT_RANGE = { min: 0, max: REPEAT_MAX_TIMES, step: 1 }
 
 /** Teleport facing choices — a function so the labels follow the active locale. */
 const FACING_OPTIONS = (): RowOption[] => [
@@ -116,7 +130,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     super({ title: options.title ?? _('Actions') })
     this._nested = options.nested ?? false
 
-    this._addButton = this._buildAddButton(this._nested, (type) => this._add(this._actions, type))
+    this._addButton = this._buildAddButton(this._nested, 0, (type) => this._add(this._actions, type))
     this._removeButton = new Gtk.Button({
       iconName: 'user-trash-symbolic',
       tooltipText: _('Remove component'),
@@ -158,12 +172,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
 
   /**
    * "Add action" menu — one entry per pickable action type. `nested` lists
-   * (an answer's own) leave out `ask`: a question never sits in an answer.
+   * (an answer's own) leave out `ask`: a question never sits in an answer. At the depth cap no block is offered.
    */
-  private _buildAddButton(nested: boolean, onPick: (type: ActionData['type']) => void): Gtk.MenuButton {
+  private _buildAddButton(nested: boolean, depth: number, onPick: (type: ActionData['type']) => void): Gtk.MenuButton {
     const menu = Gio.Menu.new()
     const group = new Gio.SimpleActionGroup()
-    for (const type of pickableActionTypes(nested)) {
+    for (const type of pickableActionTypes(nested, depth)) {
       const action = new Gio.SimpleAction({ name: `add-${type}` })
       action.connect('activate', () => onPick(type))
       group.add_action(action)
@@ -246,8 +260,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     this._rows.push(row)
   }
 
-  private _buildListRows(list: ActionData[]): Adw.ExpanderRow[] {
-    return list.map((_a, i) => this._buildActionRow(list, i))
+  /** `depth` is the list's level: the component's own is 0, a body inside a block is 1. */
+  private _buildListRows(list: ActionData[], depth = 0): Adw.ExpanderRow[] {
+    return list.map((_a, i) => this._buildActionRow(list, i, depth))
   }
 
   /** Remember which expanders are open across rebuilds, keyed by stable id. */
@@ -260,9 +275,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     })
   }
 
-  private _buildActionRow(list: ActionData[], index: number): Adw.ExpanderRow {
+  private _buildActionRow(list: ActionData[], index: number, depth: number): Adw.ExpanderRow {
     const action = list[index]
     const row = new Adw.ExpanderRow({
+      // A title holds authored words and comparisons such as "Coins < 3", never markup.
+      useMarkup: false,
       title: actionSummary(
         action,
         (id) => this._mapLabel(id),
@@ -291,7 +308,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
       )
       this._emitChange()
     }
-    for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
+    if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
+    else for (const fieldRow of this._buildFields(action, list, index, depth, afterEdit)) row.add_row(fieldRow)
     return row
   }
 
@@ -399,6 +417,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
     action: ActionData,
     list: ActionData[],
     index: number,
+    depth: number,
     afterEdit: () => void,
   ): Adw.PreferencesRow[] {
     // Every field writes its patch and then re-summarises the row; the
@@ -479,16 +498,59 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           }),
         ]
       case 'ask':
-        return this._buildAskRows(list, index, afterEdit)
+        return this._buildAskRows(list, index, depth, afterEdit)
       case 'if':
+        return [] // built by `_addIfRows`, which owns the expander's body
       case 'repeat':
+        return [
+          spinRow(_('Number of times'), action.times, REPEAT_RANGE, (v) => {
+            list[index] = setRepeatTimes(list[index] as RepeatAction, v)
+            afterEdit()
+          }),
+          ...this._buildBodyRows(action),
+        ]
       case 'stop':
-        // The engine runs these; the "Add action" menu does not offer
-        // them yet (they are not in `ACTION_TYPES`), so a row only
-        // appears for a list written by hand. It says what the block is
-        // rather than pretending to be the editor for it.
-        return [new Adw.ActionRow({ title: actionLabel(action.type) })]
+        return [new Adw.ActionRow({ title: _('Nothing after this happens') })]
     }
+  }
+
+  /**
+   * The body of an `if`: the condition rows of the state editor, then one
+   * row per branch. Editing the condition rewrites `condition` alone.
+   */
+  private _addIfRows(row: Adw.ExpanderRow, list: ActionData[], index: number, afterEdit: () => void): void {
+    const bodies = this._buildBodyRows(list[index] as IfAction)
+    let shown = false
+    const rows = new ConditionRows(
+      { add: (child) => row.add_row(child), remove: (child) => row.remove(child) },
+      (condition, created) => {
+        list[index] = setIfCondition(list[index] as IfAction, condition)
+        // A new flag or item: the host re-sends the options, and this shows it selected.
+        if (created) this._commit()
+        else afterEdit()
+      },
+      // The branches stay below the condition rows, which are replaced as a whole.
+      () => {
+        for (const body of bodies) {
+          if (shown) row.remove(body)
+          row.add_row(body)
+        }
+        shown = true
+      },
+    )
+    rows.setCondition((list[index] as IfAction).condition, this._refOptions)
+  }
+
+  /** How many actions each body holds. The rows open nothing yet. */
+  private _buildBodyRows(action: IfAction | RepeatAction): Adw.ActionRow[] {
+    const titles = new Map([
+      ['then', _('Then')],
+      ['otherwise', _('Otherwise')],
+      ['actions', _('Each time')],
+    ])
+    return blockBodyRows(action).map(
+      ({ body, count }) => new Adw.ActionRow({ title: titles.get(body), subtitle: actionCountLabel(count) }),
+    )
   }
 
   /** "Heal": a number of hearts, or switch on "Fill all hearts". */
@@ -523,7 +585,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   }
 
   /** The Ask card body: prompt, 2–4 answers (each with its own action list), "Add an answer", cancel choice. */
-  private _buildAskRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
+  private _buildAskRows(list: ActionData[], index: number, depth: number, afterEdit: () => void): Adw.PreferencesRow[] {
     const ask = (): AskAction => list[index] as AskAction
     const set = (next: AskAction) => {
       list[index] = next
@@ -560,11 +622,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
           },
         ),
       )
-      for (const inner of this._buildListRows(option.actions)) {
+      for (const inner of this._buildListRows(option.actions, depth + 1)) {
         inner.add_css_class('nested-expander')
         row.add_row(inner)
       }
-      row.add_row(this._buildAnswerAddRow(option.actions))
+      row.add_row(this._buildAnswerAddRow(option.actions, depth + 1))
       rows.push(row)
     })
 
@@ -606,12 +668,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup {
   }
 
   /** The answer's own "Add action" row; it says, calmly, why a question is not on the menu. */
-  private _buildAnswerAddRow(list: ActionData[]): Adw.ActionRow {
+  private _buildAnswerAddRow(list: ActionData[], depth: number): Adw.ActionRow {
     const row = new Adw.ActionRow({
       title: _('Then'),
       subtitle: _('A question can’t be asked inside an answer.'),
     })
-    row.add_suffix(this._buildAddButton(true, (type) => this._add(list, type)))
+    row.add_suffix(this._buildAddButton(true, depth, (type) => this._add(list, type)))
     return row
   }
 

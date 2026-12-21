@@ -1,25 +1,30 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import type { ActionData } from '@pixelrpg/engine'
+import { ACTION_TYPES, type ActionData, BLOCK_MAX_DEPTH, isActionData, REPEAT_MAX_TIMES } from '@pixelrpg/engine'
 import {
   type AskAction,
   actionSummary,
   addAnswer,
+  blockBodyRows,
   canAddAnswer,
   canRemoveAnswer,
   collectActionIds,
   defaultAction,
   ENGLISH_SUMMARY,
   flagValueForKind,
+  type IfAction,
   makeActionId,
   makeOptionId,
   moveAnswer,
   moveItemTo,
   pickableActionTypes,
+  type RepeatAction,
   removeAnswer,
   setAnswerActions,
   setAnswerLabel,
   setCancelOption,
+  setIfCondition,
+  setRepeatTimes,
   valueEditorKind,
 } from './event-action-model.ts'
 
@@ -171,6 +176,70 @@ export default async () => {
       expect(pickableActionTypes(false).includes('ask')).toBe(true)
       expect(pickableActionTypes(true).includes('ask')).toBe(false)
       expect(pickableActionTypes(true).length).toBe(pickableActionTypes(false).length - 2)
+    })
+
+    await it('builds blocks the validator accepts before anything is filled in', async () => {
+      for (const type of ACTION_TYPES) expect(isActionData(defaultAction(type, `${type}-1`, ''))).toBe(true)
+      expect(defaultAction('repeat', 'r', '')).toStrictEqual({ id: 'r', type: 'repeat', times: 2, actions: [] })
+      expect(defaultAction('stop', 's', '')).toStrictEqual({ id: 's', type: 'stop' })
+      expect('otherwise' in defaultAction('if', 'i', '')).toBe(false)
+    })
+
+    await it('titles the blocks as sentences', async () => {
+      const mapLabel = (id: string) => id
+      const flagLabel = (id: string) => (id === 'gate' ? 'Gate open' : id)
+      const itemLabel = (id: string) => (id === 'key' ? 'Key' : id)
+      const titled = (action: ActionData) => actionSummary(action, mapLabel, flagLabel, ENGLISH_SUMMARY, itemLabel)
+      const block = defaultAction('if', 'if-1', '') as IfAction
+      expect(titled(block)).toBe('If … is Yes')
+      expect(titled(setIfCondition(block, { flag: 'gate' }))).toBe('If Gate open is Yes')
+      expect(titled(setIfCondition(block, { type: 'has-item', itemId: 'key' }))).toBe('If Has item Key')
+      expect(titled({ id: 'r', type: 'repeat', times: 3, actions: [] })).toBe('Repeat 3 times')
+      expect(titled({ id: 'r', type: 'repeat', times: 1, actions: [] })).toBe('Repeat 1 time')
+      expect(titled({ id: 's', type: 'stop' })).toBe('Stop here')
+    })
+
+    await it('keeps the bodies when the condition or the number of times changes', async () => {
+      const inner: ActionData = { id: 'wait-1', type: 'wait', ms: 1 }
+      const block = {
+        ...(defaultAction('if', 'if-1', '') as IfAction),
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+        then: [inner],
+        otherwise: [] as ActionData[],
+      }
+      const asked = setIfCondition(block, { type: 'counter', flag: 'coins', op: '<', value: 3 })
+      expect(asked.then).toStrictEqual([inner])
+      expect(asked.otherwise).toStrictEqual([])
+      const loop: RepeatAction = { id: 'r', type: 'repeat', times: 2, actions: [inner] }
+      expect(setRepeatTimes(loop, 5)).toStrictEqual({ ...loop, times: 5 })
+      expect(setRepeatTimes(loop, 500).times).toBe(REPEAT_MAX_TIMES)
+      expect(setRepeatTimes(loop, -1).times).toBe(0)
+      expect(setRepeatTimes(loop, 2.6).times).toBe(3)
+    })
+
+    await it('lists a body row per branch that exists, with its action count', async () => {
+      const inner: ActionData = { id: 'wait-1', type: 'wait', ms: 1 }
+      const block = defaultAction('if', 'if-1', '') as IfAction
+      expect(blockBodyRows(block)).toStrictEqual([{ body: 'then', count: 0 }])
+      expect(blockBodyRows({ ...block, otherwise: [inner] })).toStrictEqual([
+        { body: 'then', count: 0 },
+        { body: 'otherwise', count: 1 },
+      ])
+      expect(blockBodyRows({ id: 'r', type: 'repeat', times: 2, actions: [inner, inner] })).toStrictEqual([
+        { body: 'actions', count: 2 },
+      ])
+    })
+
+    await it('offers the blocks everywhere a list may hold them, and none at the depth cap', async () => {
+      for (const nested of [false, true]) {
+        const offered = pickableActionTypes(nested)
+        for (const type of ['if', 'repeat', 'stop'] as const) expect(offered.includes(type)).toBe(true)
+        const deepest = pickableActionTypes(nested, BLOCK_MAX_DEPTH - 1)
+        expect(deepest.includes('if')).toBe(true)
+        const full = pickableActionTypes(nested, BLOCK_MAX_DEPTH)
+        expect(full.filter((type) => type === 'if' || type === 'repeat' || type === 'ask')).toStrictEqual([])
+        expect(full.includes('stop')).toBe(true)
+      }
     })
   })
 }

@@ -65,6 +65,14 @@ Steps keep their stable `id` from `ActionData`, so `{ frames, pending }` is enou
 
 **Three caps, in `ActionData.ts` beside `ASK_MAX_OPTIONS`:** `BLOCK_MAX_DEPTH` (8) is refused by the validator at load; `REPEAT_MAX_TIMES` (99) likewise, with a runtime clamp as the fence against a list another build wrote; `MAX_STEPS_PER_RUN` (20 000) ends a run that spends it and logs once with the entity's placement id. The last is distinct from `MAX_STEPS_PER_TICK` (256), which only decides when a run yields to the next frame — a long loop finishes across ticks, a runaway one does not freeze a tick.
 
+### Blocks in the editor
+
+An `if` row is titled with its condition ("If Gate open is Yes") and holds the same condition rows as a state's "When" (`ConditionRows`), then one row per branch with its action count. "Otherwise" shows only when the branch exists. A `repeat` row holds the number of times and the count of its body; a `stop` row says that nothing after it happens. Editing the condition or the number rewrites that field alone, so both branches and the loop body survive.
+
+The menu offers the three blocks in every list, an answer's own and an item's use included: the sequencer runs them there, and none of them asks a question, which is the only thing those lists refuse (`ask`, `open-bag`). At `BLOCK_MAX_DEPTH` no block is offered.
+
+**A condition may be saved unfinished.** A new `if` has no flag picked, and the project has to open again in that state. `isActionData` therefore accepts `isDraftCondition` (a complete condition, or one with empty flag / item ids); `evaluateCondition` still answers `false` for it, so such an `if` runs its `otherwise` branch.
+
 ## The lock is a component on the session singleton
 
 `ControlLockComponent` lives on the `session-state` singleton while a blocking run is active. `InputSystem` reads it in the same place it already reads `RuntimeModeComponent` and publishes `NEUTRAL` instead of the merged intent. One reader, one hook point, no new path through the input merge.
@@ -153,4 +161,8 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/format/{flag,item}-usages.ts`, `migrate-flags.ts`, `project-texts.ts` — a flag, item or text inside a block body is found like any other
 - Specs: `systems/action-blocks.spec.ts`, `services/run-condition-state.spec.ts`, `entity/specs/actions.spec.ts`
 
-The blocks are not in `ACTION_TYPES` yet: the editor's "Add action" menu does not offer them, and the inspector shows a hand-written one as a named row rather than an editor for it. The authoring half (rows, defaults, the embedded condition editor) is the next PR.
+**Phase 4 — Blocks, rows (landed)**: `if`, `repeat` and `stop` are in `ACTION_TYPES`, so the "Add action" menu offers them; see [Blocks in the editor](#blocks-in-the-editor) below.
+- `packages/gjs/src/widgets/editor/event-action-list-editor.ts` — the three rows
+- `packages/gjs/src/widgets/editor/condition-rows.ts` — the condition rows an `if` body and `ConditionEditor` share
+- `packages/gjs/src/widgets/editor/event-action-model.ts` — defaults, titles, `pickableActionTypes(nested, depth)`, `blockBodyRows`
+- Opening and editing a body is the next step; until then a body shows only its action count.

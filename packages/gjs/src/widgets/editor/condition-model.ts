@@ -4,8 +4,7 @@ import {
   type CounterOperator,
   type FlagKind,
   type FlagValue,
-  isCondition,
-  isConditionLeaf,
+  isDraftCondition,
 } from '@pixelrpg/engine'
 
 /**
@@ -102,11 +101,14 @@ export function leafKindOf(leaf: ConditionLeaf): LeafKind {
   return 'type' in leaf ? leaf.type : 'flag-is'
 }
 
-/** The shape the editor shows for a stored condition; `null` for data that is no condition. */
+/**
+ * The shape the editor shows for a stored condition, one still being filled
+ * in included; `null` for data that is no condition.
+ */
 export function conditionKindOf(condition: unknown): ConditionKind | null {
-  if (!isCondition(condition)) return null
-  if (isConditionLeaf(condition)) return leafKindOf(condition)
-  return condition.type
+  if (!isDraftCondition(condition)) return null
+  const c = condition as Condition
+  return isGroup(c) ? c.type : leafKindOf(c)
 }
 
 /** The leaf shape a flag of this kind is compared with; a flag nobody picked reads as yes/no. */

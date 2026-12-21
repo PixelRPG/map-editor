@@ -27,6 +27,17 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
       cancelOptionId: 'ask-1-opt-2',
     },
   ],
+  blocks: [
+    {
+      id: 'if-1',
+      type: 'if',
+      condition: { type: 'flag-is', flag: 'gate', equals: true },
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      then: [{ id: 'wait-1', type: 'wait', ms: 500 }],
+    },
+    { id: 'repeat-1', type: 'repeat', times: 3, actions: [] },
+    { id: 'stop-1', type: 'stop' },
+  ],
   empty: [],
 }
 
@@ -62,6 +73,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'sign', label: 'Sign (show-text)' },
             { value: 'door', label: 'Door (teleport)' },
             { value: 'ask', label: 'Question (ask with two answers)' },
+            { value: 'blocks', label: 'Blocks (if + repeat + stop)' },
             { value: 'empty', label: 'Empty (no actions)' },
           ],
         },
@@ -76,6 +88,7 @@ export class EventActionListEditorStory extends StoryWidget {
         { value: 'cave', label: 'Cave' },
         { value: 'overworld', label: 'Overworld' },
       ],
+      flags: [{ value: 'gate', label: 'Gate open', kind: 'yes-no' }],
     })
     this._editor.setRemovable(true)
     this._applySample()
