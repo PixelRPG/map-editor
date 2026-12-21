@@ -143,23 +143,24 @@ export function rawBlockCondition(value: unknown): unknown {
 
 /**
  * All action `type` discriminants the editor's "Add action" menu offers,
- * in the order it lists them.
+ * in the order it lists them (the editor groups them into sections but
+ * keeps this order inside each one).
  */
 export const ACTION_TYPES: readonly ActionData['type'][] = [
   'show-text',
-  'teleport',
+  'ask',
+  'set-flag',
+  'change-counter',
   'give-item',
   'take-item',
   'change-gold',
-  'set-flag',
-  'change-counter',
-  'play-sfx',
-  'wait',
   'heal',
-  'open-bag',
   'equip',
   'unequip',
-  'ask',
+  'open-bag',
+  'teleport',
+  'play-sfx',
+  'wait',
   'if',
   'repeat',
   'stop',

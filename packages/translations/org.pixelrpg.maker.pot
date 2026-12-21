@@ -580,6 +580,9 @@ msgstr ""
 msgid "Change item"
 msgstr ""
 
+msgid "Change the game"
+msgstr ""
+
 #, javascript-format
 msgid "Change “%1$s” by %2$s"
 msgstr ""
@@ -786,6 +789,9 @@ msgid "Custom"
 msgstr ""
 
 msgid "Dark"
+msgstr ""
+
+msgid "Decide"
 msgstr ""
 
 msgid "Default"
@@ -1467,6 +1473,9 @@ msgid "Make a map for the game to start on."
 msgstr ""
 
 msgid "Make default"
+msgstr ""
+
+msgid "Make it happen"
 msgstr ""
 
 msgid "Make the things your game gives out"
@@ -2504,6 +2513,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Takes it, on %s"
+msgstr ""
+
+msgid "Talk"
 msgstr ""
 
 msgid "Tap a cell below to inspect it"

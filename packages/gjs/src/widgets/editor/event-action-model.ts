@@ -114,6 +114,48 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   stop: 'media-playback-stop-symbolic',
 }
 
+/** The headings of the "Add action" menu, in the order they are shown. */
+export enum ActionSection {
+  Talk = 'talk',
+  ChangeTheGame = 'change-the-game',
+  MakeItHappen = 'make-it-happen',
+  Decide = 'decide',
+}
+
+/** The menu section of each action type; a type without one does not compile. */
+export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
+  'show-text': ActionSection.Talk,
+  ask: ActionSection.Talk,
+  'set-flag': ActionSection.ChangeTheGame,
+  'change-counter': ActionSection.ChangeTheGame,
+  'give-item': ActionSection.ChangeTheGame,
+  'take-item': ActionSection.ChangeTheGame,
+  'change-gold': ActionSection.ChangeTheGame,
+  heal: ActionSection.ChangeTheGame,
+  equip: ActionSection.ChangeTheGame,
+  unequip: ActionSection.ChangeTheGame,
+  'open-bag': ActionSection.ChangeTheGame,
+  teleport: ActionSection.MakeItHappen,
+  'play-sfx': ActionSection.MakeItHappen,
+  wait: ActionSection.MakeItHappen,
+  if: ActionSection.Decide,
+  repeat: ActionSection.Decide,
+  stop: ActionSection.Decide,
+}
+
+/** One heading of the menu with the types under it. */
+export interface ActionMenuSection {
+  section: ActionSection
+  types: ActionData['type'][]
+}
+
+/** `types` grouped by section in menu order, each keeping its own order; a section with nothing in it is dropped. */
+export function groupBySection(types: readonly ActionData['type'][]): ActionMenuSection[] {
+  return Object.values(ActionSection)
+    .map((section) => ({ section, types: types.filter((type) => ACTION_SECTIONS[type] === section) }))
+    .filter((group) => group.types.length > 0)
+}
+
 /** Build a default action of `type` with the given (list-unique) `id`. */
 export function defaultAction(type: ActionData['type'], id: string, firstMapId: string): ActionData {
   switch (type) {
@@ -290,6 +332,11 @@ function missingReason(type: ActionData['type'], place: ListPlace): MissingActio
 /** The types an "Add action" menu offers for a list at `place`, so the editor cannot write a list the validator refuses. */
 export function pickableActionTypes(place: ListPlace): ActionData['type'][] {
   return ACTION_TYPES.filter((type) => missingReason(type, place) === null)
+}
+
+/** What an "Add action" menu for a list at `place` shows: its sections, only those with something to pick. */
+export function actionMenuSections(place: ListPlace): ActionMenuSection[] {
+  return groupBySection(pickableActionTypes(place))
 }
 
 /** Why some types are missing from that menu, each reason once, in a fixed order. */

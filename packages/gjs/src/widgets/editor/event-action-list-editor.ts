@@ -29,7 +29,7 @@ import { ActionPagesDialog } from './action-pages-dialog.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import { actionCountLabel, actionLabel, slotLabels, summaryText } from './event-action-summary.ts'
+import { actionCountLabel, actionLabel, sectionLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -52,7 +52,7 @@ import {
   makeActionId,
   missingActionReasons,
   moveItemTo,
-  pickableActionTypes,
+  actionMenuSections,
   type RepeatAction,
   removeAnswer,
   removeItem,
@@ -280,22 +280,26 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /**
-   * "Add action" menu — one entry per type a list at this place may hold
-   * ({@link pickableActionTypes}), then one dimmed row per reason a type
-   * is missing, so a short menu is explained rather than silent.
+   * "Add action" menu — one submenu per section ({@link actionMenuSections}),
+   * then one dimmed row per reason a type is missing, so a short menu is
+   * explained rather than silent. Submenus, not one list: seventeen 48 px
+   * entries do not fit a 360×720 window and would need a scroll a child
+   * misses, whereas four headings and then at most nine entries do.
    */
   private _buildAddButton(): Gtk.MenuButton {
     const place = this._place()
     const menu = Gio.Menu.new()
     const group = new Gio.SimpleActionGroup()
-    const types = Gio.Menu.new()
-    for (const type of pickableActionTypes(place)) {
-      const action = new Gio.SimpleAction({ name: `add-${type}` })
-      action.connect('activate', () => this._add(this._actions, type))
-      group.add_action(action)
-      types.append(actionLabel(type), `actions.add-${type}`)
+    for (const { section, types } of actionMenuSections(place)) {
+      const entries = Gio.Menu.new()
+      for (const type of types) {
+        const action = new Gio.SimpleAction({ name: `add-${type}` })
+        action.connect('activate', () => this._add(this._actions, type))
+        group.add_action(action)
+        entries.append(actionLabel(type), `actions.add-${type}`)
+      }
+      menu.append_submenu(sectionLabel(section), entries)
     }
-    menu.append_section(null, types)
     const notes = Gio.Menu.new()
     for (const reason of missingActionReasons(place)) {
       // A disabled action renders its item dimmed and untappable.
@@ -311,6 +315,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       valign: Gtk.Align.CENTER,
     })
     button.set_menu_model(menu)
+    button.get_popover()?.add_css_class('add-action-menu')
     button.insert_action_group('actions', group)
     return button
   }

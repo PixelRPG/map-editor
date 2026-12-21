@@ -1,7 +1,7 @@
 import { gettext as _, ngettext } from 'gettext'
 import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
 import { conditionText } from './condition-summary.ts'
-import type { SummaryText } from './event-action-model.ts'
+import { ActionSection, type SummaryText } from './event-action-model.ts'
 
 /** Fill `%1$s`, `%2$s`, … so a translation may reorder what it shows. */
 function fill(template: string, ...args: Array<string | number>): string {
@@ -50,6 +50,20 @@ export function actionCountLabel(count: number): string {
 /** The three places gear goes, in words a child knows. */
 export function slotLabels(): Record<SlotId, string> {
   return { hand: _('Hand'), body: _('Body'), charm: _('Charm') }
+}
+
+/** The heading of an "Add action" menu section. */
+export function sectionLabel(section: ActionSection): string {
+  switch (section) {
+    case ActionSection.Talk:
+      return _('Talk')
+    case ActionSection.ChangeTheGame:
+      return _('Change the game')
+    case ActionSection.MakeItHappen:
+      return _('Make it happen')
+    case ActionSection.Decide:
+      return _('Decide')
+  }
 }
 
 /** The "Add action" menu label of an action type. */

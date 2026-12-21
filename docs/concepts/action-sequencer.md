@@ -80,6 +80,8 @@ An `if` row is titled with its condition ("If Gate open is Yes") and holds the s
 
 **What a list may hold is decided by its place.** `resolveList` returns, with the list, its `ListPlace`: the depth (the component's own list is 0) and whether it may ask a question — not inside an answer, whose list runs while the question box is up, and not in an item's use (`questions: false`), which runs from the bag. `pickableActionTypes(place)` and `missingActionReasons(place)` read one rule, so the menu never offers what it then explains away: `ask` and `open-bag` are missing where no question may be asked, and every block (`if`, `repeat`, `ask`) at `BLOCK_MAX_DEPTH`. Each missing kind shows as one dimmed row at the foot of the "Add action" menu ("No blocks here: 8 levels is the deepest"), never as a silent gap.
 
+**The add menu is four sections.** `ACTION_SECTIONS` (`event-action-model.ts`) is a `Record<ActionData['type'], ActionSection>`, so a new action type does not compile until it is placed: *Talk* (`show-text`, `ask`), *Change the game* (flags, counters, items, gold, `heal`, gear, `open-bag`), *Make it happen* (`teleport`, `play-sfx`, `wait`), *Decide* (`if`, `repeat`, `stop`). The order inside a section is the order of `ACTION_TYPES`, so there is no second list of types; `actionMenuSections(place)` groups what `pickableActionTypes(place)` allows and drops a section the place leaves empty. Each section is a **submenu** of the `Gtk.PopoverMenu`, not a heading over a flat list: seventeen 48 px entries do not fit a 360×720 window, whereas four entries and then at most nine do. Every entry is a 48 px target (`popover.add-action-menu modelbutton`); the dimmed "missing" rows stay at the foot of the top level.
+
 **A condition may be saved unfinished.** A new `if` has no flag picked, and the project has to open again in that state. `isActionData` therefore accepts `isDraftCondition` (a complete condition, or one with empty flag / item ids); `evaluateCondition` still answers `false` for it, so such an `if` runs its `otherwise` branch.
 
 ## The lock is a component on the session singleton
@@ -182,4 +184,10 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/gjs/src/widgets/editor/event-action-model.ts` — `pickableActionTypes(place)` + `missingActionReasons(place)`, one rule for the menu and its dimmed rows
 - `packages/gjs/src/widgets/editor/entity-components-editor.ts` — the same entity re-sent refills its editors, so open pages survive a host's re-populate
 - Specs: `action-list-path.model.spec.ts` (three-level paths, the depth cap, the single value, last writer wins), `event-action-model.spec.ts`
-- Not yet: the add menu's sections, a breadcrumb in the page header and texts for an empty body.
+- Not yet: a breadcrumb in the page header and texts for an empty body.
+
+**Phase 6 — The add menu in sections (landed)**: see [Blocks in the editor](#blocks-in-the-editor).
+- `packages/gjs/src/widgets/editor/event-action-model.ts` — `ActionSection`, `ACTION_SECTIONS`, `groupBySection`, `actionMenuSections`
+- `packages/gjs/src/widgets/editor/event-action-summary.ts` — `sectionLabel`; `event-action-list-editor.ts` — `_buildAddButton`
+- `packages/engine/src/types/data/ActionData.ts` — `ACTION_TYPES` is listed in section order
+- Specs: `event-action-model.spec.ts` (every type in one section, stable order, an empty section dropped)
