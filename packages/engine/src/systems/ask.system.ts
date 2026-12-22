@@ -2,6 +2,7 @@ import { type EventEmitter, type Scene, ScreenElement, System, SystemType, vec, 
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type AskFrame, AskGraphic } from '../services/ask-graphic.ts'
 import { type AskLayout, askLayout, hitRow } from '../services/ask-layout.ts'
 import { rasterAskRow } from '../services/ask-raster.ts'
@@ -48,6 +49,9 @@ export class AskSystem extends System {
     this.scene = scene
     void loadPixelFont()
     this.subscriptions.add(
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        if (!mode) this.teardown(scene)
+      }),
       this.events.on(EngineEvent.ASK_REQUESTED, (p) => this.open(p.prompt, p.options, p.cancelId)),
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {
         const res = resources.get(scene)

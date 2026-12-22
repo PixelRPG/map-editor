@@ -1,6 +1,7 @@
 import { type EventEmitter, type Scene, ScreenElement, System, SystemType, vec, type World } from 'excalibur'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type DialogueFrame, DialogueGraphic } from '../services/dialogue-graphic.ts'
 import {
   DIALOGUE_LINE_HEIGHT,
@@ -76,6 +77,12 @@ export class DialogueSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    // The box belongs to the run: Stop and Restart take it with them, unanswered.
+    this.subscriptions.add(
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        if (!mode) this.teardown(scene)
+      }),
+    )
     this.subscriptions.add(
       this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => this.open(p.text, p.speaker ?? null, p.hold ?? false)),
     )

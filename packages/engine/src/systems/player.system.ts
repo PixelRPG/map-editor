@@ -361,6 +361,9 @@ export class PlayerSystem extends System {
       pc.currentRole = role
       session.lastTileX = tile.tileX
       session.lastTileY = tile.tileY
+      // A button already down as the run begins (the next map after a
+      // teleport, Enter on a focused Play button) is not a press.
+      session.actionWasHeld = true
     }
     session.wasInRuntime = inRuntime
 
@@ -480,14 +483,13 @@ export class PlayerSystem extends System {
       this.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX, tileY, previous, facing: pc.facing })
     }
 
-    if (input.actionHeld) {
-      if (!session.actionWasHeld) {
-        session.actionWasHeld = true
-        this.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX, tileY, facing: pc.facing })
-      }
-    } else {
-      session.actionWasHeld = false
+    if (input.actionHeld && !session.actionWasHeld) {
+      this.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX, tileY, facing: pc.facing })
     }
+    // A locked run masks `actionHeld`, but the button is still down:
+    // `confirmHeld` comes through the lock, so the press that closed a box
+    // cannot read as a new one once the lock lifts.
+    session.actionWasHeld = input.actionHeld || input.confirmHeld
   }
 
   /**

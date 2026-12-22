@@ -1282,7 +1282,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
           this._runToasts.clear()
         }
       },
-      clearSaveState: () => this._engineCtl.engine?.clearSaveState(),
+      clearSaveState: () => {
+        // Restart does not pass through "stopped": the old run's held toasts go here.
+        this._runToasts.clear()
+        this._engineCtl.engine?.clearSaveState()
+      },
       applyPlayZoom: () => void this._engineCtl.engine?.applyPlayZoom(),
     })
 
