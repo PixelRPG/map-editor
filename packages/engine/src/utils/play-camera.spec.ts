@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { clampCameraFocus, PLAY_MIN_TILES, playZoom, wholeMapZoom } from './play-camera.ts'
+import { clampCameraFocus, easeProgress, PLAY_MIN_TILES, playZoom, wholeMapZoom } from './play-camera.ts'
 
 const MAP = { width: 640, height: 480 }
 const BOUNDS = { min: 0.1, max: 8 }
@@ -143,6 +143,23 @@ export default async () => {
       })
       // A window smaller than one game screen crops at 1:1, never below.
       expect(tooSmall).toBe(1)
+    })
+  })
+
+  await describe('easeProgress', async () => {
+    await it('runs from 0 to 1, slow at both ends', async () => {
+      expect(easeProgress(0, 400)).toBe(0)
+      expect(easeProgress(100, 400)).toBe(0.15625)
+      expect(easeProgress(200, 400)).toBe(0.5)
+      expect(easeProgress(300, 400)).toBe(0.84375)
+      expect(easeProgress(400, 400)).toBe(1)
+      expect(easeProgress(900, 400)).toBe(1)
+    })
+
+    await it('is a jump for no duration, or an unusable one', async () => {
+      expect(easeProgress(0, 0)).toBe(1)
+      expect(easeProgress(0, -5)).toBe(1)
+      expect(easeProgress(0, Number.NaN)).toBe(1)
     })
   })
 

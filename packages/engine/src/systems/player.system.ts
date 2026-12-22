@@ -12,6 +12,7 @@ import {
   type World,
 } from 'excalibur'
 import {
+  CameraFocusComponent,
   emptyPlayerRecord,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
@@ -27,8 +28,8 @@ import {
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { MapBoundsCameraStrategy } from '../runtime/map-bounds-camera.strategy.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
+import { type PlayCameraMap, PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
 import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition, Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { buildCharacterAnimations } from '../utils/character.ts'
@@ -39,6 +40,7 @@ import { applyActorDepth } from '../services/actor-depth.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import {
   actorSpawnPosition,
   actorTile,
@@ -93,6 +95,7 @@ export class PlayerSystem extends System {
   private player: Actor | null = null
   private playerComponent: PlayerActorComponent | null = null
   private readonly feet: TileCoord = { tileX: 0, tileY: 0 }
+  private readonly subscriptions = new SubscriptionScope()
 
   constructor(
     private readonly mapResource: MapResource,
@@ -108,6 +111,8 @@ export class PlayerSystem extends System {
      * system. See `docs/concepts/save-record.md`.
      */
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    /** Whether the person wants no animation; an eased camera move is then a jump. */
+    private readonly reducedMotion: () => boolean = () => false,
   ) {
     super()
   }
@@ -121,6 +126,19 @@ export class PlayerSystem extends System {
     // the spawn pass runs implicitly once with no guard flag needed.
     SessionState.set(scene, new PlayerSessionComponent())
     this.spawnPlayer(scene)
+
+    // A defeat interrupts whatever the camera was showing: the person has to
+    // see their hero. Heard here and not in the combat system, because the
+    // camera is this system's and hit points can end without combat.
+    this.subscriptions.add(
+      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
+        if (entityId === this.player?.id) SessionState.unset(scene, CameraFocusComponent)
+      }),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
   }
 
   public onUpdate(_elapsedMs: number): void {
@@ -345,36 +363,57 @@ export class PlayerSystem extends System {
       this.lockCamera(scene, player)
       session.cameraLocked = true
     } else if (!inRuntime && session.cameraLocked) {
-      scene.camera.clearAllStrategies()
+      this.releaseCamera(scene, player)
       session.cameraLocked = false
     }
   }
 
   /**
-   * Follow the player, but never show the void around the map.
+   * Hand the camera to the run: {@link PlayCameraStrategy} follows the
+   * player and never shows the void around the map.
    *
-   * The clamp is ours rather than excalibur's `limitCameraBounds`
-   * because that one has no case for a map smaller than the view and
-   * pins such a map to the top-left corner of the window — see
-   * `MapBoundsCameraStrategy`. The explicit `camera.pos` write is the
-   * other half: strategies only run on the camera's next update, so
-   * without it the first frame of a run is drawn wherever the editor
-   * happened to have scrolled to.
+   * The explicit `camera.pos` write is the other half: strategies only run
+   * on the camera's next update, so without it the first frame of a run is
+   * drawn wherever the editor happened to have scrolled to.
    */
   private lockCamera(scene: Scene, player: Actor): void {
     try {
-      scene.camera.strategy.lockToActor(player)
-      const mapData = this.mapResource.mapData
-      if (!mapData) return
-      const tw = mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-      const th = mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-      const map: Extent = { width: mapData.columns * tw, height: mapData.rows * th }
-      scene.camera.addStrategy(new MapBoundsCameraStrategy(map))
-      const view: Extent = { width: scene.engine.drawWidth, height: scene.engine.drawHeight }
-      const focus = clampCameraFocus({ x: player.pos.x, y: player.pos.y }, map, view)
-      scene.camera.pos = vec(focus.x, focus.y)
+      const map = this.filmedMap()
+      scene.camera.addStrategy(new PlayCameraStrategy(player, scene, map, this.reducedMotion))
+      this.showPlayer(scene, player, map.size)
     } catch (err) {
-      this.logger.warn('[PlayerSystem] camera lockToActor failed:', err)
+      this.logger.warn('[PlayerSystem] taking the camera failed:', err)
+    }
+  }
+
+  /**
+   * Give the camera back to the editor. It stays where the run left it, so
+   * a run stopped in the middle of a scene first returns to the player —
+   * nothing would bring it back afterwards.
+   */
+  private releaseCamera(scene: Scene, player: Actor): void {
+    scene.camera.clearAllStrategies()
+    if (!SessionState.get(scene, CameraFocusComponent)) return
+    SessionState.unset(scene, CameraFocusComponent)
+    this.showPlayer(scene, player, this.filmedMap().size)
+  }
+
+  /** Put the camera where the follow would have it, at once. */
+  private showPlayer(scene: Scene, player: Actor, map: Extent): void {
+    const view: Extent = { width: scene.engine.drawWidth, height: scene.engine.drawHeight }
+    const focus = clampCameraFocus({ x: player.pos.x, y: player.pos.y }, map, view)
+    scene.camera.pos = vec(focus.x, focus.y)
+  }
+
+  /** This scene's map the way the run camera needs it; without map data nothing is clamped. */
+  private filmedMap(): PlayCameraMap {
+    const map = this.mapResource.mapData
+    const width = map?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    const height = map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    return {
+      id: map?.id ?? '',
+      size: { width: (map?.columns ?? 0) * width, height: (map?.rows ?? 0) * height },
+      tile: { width, height },
     }
   }
 

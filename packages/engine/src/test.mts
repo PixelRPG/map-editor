@@ -61,6 +61,7 @@ import terrainSampleSuite from './resource/terrain-sample.spec.js'
 import tileCollisionSuite from './resource/tile-collision.spec.js'
 import tileShapeDraftSuite from './resource/tile-shape-draft.spec.js'
 import tileStampSuite from './resource/tile-stamp.spec.js'
+import playCameraStrategySuite from './runtime/play-camera.strategy.spec.js'
 import agentMapDataSuite from './services/agent-map-data.spec.js'
 import assistantPresenceSuite from './services/assistant-presence.spec.js'
 import collisionModeSuite from './services/collision-mode.spec.js'
@@ -311,6 +312,7 @@ run({
   projectTextsSuite,
   objectSystemSuite,
   playCameraSuite,
+  playCameraStrategySuite,
   playerInputSuite,
   spriteSetUtilsSuite,
   subscriptionRegistrySuite,

@@ -118,6 +118,29 @@ The app-level source of truth lives on `Application` (the GJS `Adw.Application` 
 
 This decision is part of the broader editor architecture in [`editor-architecture.md`](editor-architecture.md) § "Migration strategy" — Phase 1's singleton lifetime + app-level state-restoration helper is the same machinery used here.
 
+## Who writes the camera
+
+In the editor the camera belongs to the person: pan, zoom and framing write it. For the length of a run it belongs to `PlayerSystem`, which hands it to **one** strategy, `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`), and takes that strategy away again when the run is left. Strategies run after every system of the frame and overwrite `camera.pos`, so each frame has one answer to "where does the camera stand":
+
+| Who | When | What |
+|---|---|---|
+| the follow | a run, by default | the hero's centre, clamped to the map |
+| the focus | a run with a `CameraFocusComponent` for the map on screen | the middle of that tile, clamped to the same bounds |
+| `Engine.panCameraTo` (following another participant) | after the strategies, in a run too | wins the frame it writes; the strategy has the next one |
+| wheel, pinch, `Engine.applyPlayZoom` | any time | the zoom, which the strategy never touches; a position they write is overwritten in the next frame |
+
+**The focus is a branch in the follow, not a second camera path.** `CameraFocusComponent { mapId, tileX, tileY, easeMs }` sits on the session singleton. While it is there the follow yields, and in the frame it is removed the follow is back, with nothing to restore. A system takes the camera with one `SessionState.set(scene, new CameraFocusComponent(…))`; a second focus replaces the first and eases on from where the camera is. The clamp applies to the target *before* the ease as well as to the result, otherwise a move towards the map's edge would arrive early and stand still. With reduced motion (the host's `Engine.setReducedMotion`) the ease is a jump. The component has no `ComponentSpec`, so it is never saved and never sent.
+
+**The camera always comes back.** Every way a scene can end removes the focus:
+
+| What ends | Who removes it |
+|---|---|
+| the blocking action run, by its last step, `stop`, `teleport` or the step limit | `EventActionSystem.finish`, in the same check that releases the control lock |
+| the map | nobody has to: the singleton goes with its scene, and a focus naming another map is ignored |
+| the hero's hit points | `PlayerSystem`, on `ENTITY_DEFEATED` for its own hero. The action run itself goes on, so a later step may take the camera again |
+| the run (Stop) | `PlayerSystem`, which also puts the camera back on the hero: without the strategy nothing else would |
+| the run (Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`, on entering |
+
 ## Windowing (Full Run only)
 
 Live Run + Test Run reuse the **same** `Gtk.GLArea` widget the maker already hosts — no extra window, that's the whole point: you never leave the editor.
@@ -171,7 +194,8 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 **Phase 3 — `PlayerSystem` spawn-override handling (landed)**:
 - The spawn resolution prefers `SpawnOverrideComponent` when present (see `resolveSpawnTile` in `packages/engine/src/systems/player.system.ts`)
-- Entering runtime also takes over the camera (`lockCamera`): it follows the player via excalibur's `lockToActor`, then clamps the focus to the map with our own `MapBoundsCameraStrategy` (`packages/engine/src/runtime/map-bounds-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
+- Entering runtime also takes over the camera (`lockCamera`): `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`) follows the player and clamps to the map — see [Who writes the camera](#who-writes-the-camera). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
+- A scene can point the camera elsewhere (landed, engine half): `packages/engine/src/components/camera-focus.component.ts`, read by `PlayCameraStrategy`, released by the paths listed in [Who writes the camera](#who-writes-the-camera). Specs: `runtime/play-camera.strategy.spec.ts`, `systems/player.system.spec.ts`, `systems/event-action.system.spec.ts`. No authored action sets it yet.
 - A run started from `win.play-from-start` also gets a fresh zoom: `Engine.applyPlayZoom()` (arithmetic in `playZoom`, `utils/play-camera.ts`) picks the largest whole-pixel level that still shows at least 15 × 10 tiles, or the level at which a map smaller than that budget fills the window. The host calls it *before* the mode flip, because the camera clamp above reads the zoom to know how much world the view covers. `win.play` ("Play here") and `win.restart` deliberately keep the editor's zoom — see [`REDESIGN.md`](../design/ui-redesign/REDESIGN.md) § 4.6.
 - A map the engine loads by itself mid-run (a teleport) pulls the window's chrome after it through `map-loaded` → `SceneNavigator.followEngineMap` — see § Scene-switch behaviour above.
 

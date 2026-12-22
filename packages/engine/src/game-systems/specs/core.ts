@@ -80,6 +80,7 @@ export const coreGameSystem: GameSystemSpec = {
       ctx.entityLibrary,
       ctx.componentRegistry,
       ctx.localPlayerId,
+      ctx.reducedMotion,
     ),
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),
