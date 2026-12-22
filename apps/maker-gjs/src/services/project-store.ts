@@ -7,6 +7,8 @@ import {
   applyFlagUpsert,
   applyItemRemove,
   applyItemUpsert,
+  applyRoutineRemove,
+  applyRoutineUpsert,
   applyEntityRemove,
   applyEntityUpsert,
   applyGameSystemsSet,
@@ -33,6 +35,9 @@ import {
   FLAG_UPSERT_KIND,
   ITEM_REMOVE_KIND,
   ITEM_UPSERT_KIND,
+  ROUTINE_REMOVE_KIND,
+  ROUTINE_UPSERT_KIND,
+  type RoutineDefinition,
   type ItemDefinition,
   findItemUsages,
   newItemId,
@@ -78,6 +83,7 @@ import {
 import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
 import { SoundPreview } from './sound-preview.ts'
+import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
 import { buildAtlasScenes, type LoadedProject } from './project-loader.ts'
@@ -97,6 +103,8 @@ import {
   broadcastFlagUpsert,
   broadcastItemRemove,
   broadcastItemUpsert,
+  broadcastRoutineRemove,
+  broadcastRoutineUpsert,
   broadcastGameSystems,
   broadcastLanguages,
   broadcastMapCreate,
@@ -712,6 +720,40 @@ export class ProjectStore {
     return { removed: true, previous: { ...previous } }
   }
 
+  /** The project's routines in file order; empty for a project without any. */
+  routines(): readonly RoutineDefinition[] {
+    return this.data?.routines ?? []
+  }
+
+  /**
+   * Create or replace a routine by id: persist + broadcast a
+   * `__project/routine.upsert` + notify. Returns the stored routine and the
+   * one it replaced (the undo step); `null` for a malformed one (nothing changed).
+   */
+  upsertRoutine(routine: RoutineDefinition): RoutineEditResult | null {
+    const data = this.data
+    if (!data) return null
+    const previous = data.routines?.find((r) => r.id === routine.id) ?? null
+    const stored = applyRoutineUpsert(data, routine)
+    if (!stored) return null
+    this._persistProject()
+    broadcastRoutineUpsert(this._session, stored)
+    this._events.emit('routines-changed', undefined)
+    return { routine: stored, previous: previous ? { ...previous } : null }
+  }
+
+  /** Remove a routine: persist + broadcast a `__project/routine.remove` + notify. */
+  removeRoutine(routineId: string): RoutineRemoveResult {
+    const data = this.data
+    const previous = data?.routines?.find((r) => r.id === routineId)
+    if (!data || !previous) return { removed: false, reason: 'unknown' }
+    applyRoutineRemove(data, routineId)
+    this._persistProject()
+    broadcastRoutineRemove(this._session, routineId)
+    this._events.emit('routines-changed', undefined)
+    return { removed: true, previous: { ...previous } }
+  }
+
   // ────────────────────────────────────────────────────────────
   // Maps (create / duplicate / rename / delete / start map)
   // ────────────────────────────────────────────────────────────
@@ -889,6 +931,16 @@ export class ProjectStore {
       if (applyItemRemove(data, op.payload.itemId)) {
         this._persistProject()
         this._events.emit('items-changed', undefined)
+      }
+    } else if (op.kind === ROUTINE_UPSERT_KIND) {
+      if (applyRoutineUpsert(data, op.payload.routine)) {
+        this._persistProject()
+        this._events.emit('routines-changed', undefined)
+      }
+    } else if (op.kind === ROUTINE_REMOVE_KIND) {
+      if (applyRoutineRemove(data, op.payload.routineId)) {
+        this._persistProject()
+        this._events.emit('routines-changed', undefined)
       }
     } else if (op.kind === LANGUAGES_SET_KIND) {
       if (applyLanguagesSet(data, op.payload.languages)) {

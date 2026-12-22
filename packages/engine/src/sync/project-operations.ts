@@ -35,6 +35,7 @@ import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
 import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
 import { languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
+import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import type {
   EntityDefinition,
@@ -66,6 +67,8 @@ export const FLAG_UPSERT_KIND = '__project/flag.upsert'
 export const FLAG_REMOVE_KIND = '__project/flag.remove'
 export const ITEM_UPSERT_KIND = '__project/item.upsert'
 export const ITEM_REMOVE_KIND = '__project/item.remove'
+export const ROUTINE_UPSERT_KIND = '__project/routine.upsert'
+export const ROUTINE_REMOVE_KIND = '__project/routine.remove'
 export const MAP_EDITOR_DATA_KIND = '__project/map.editor-data'
 export const MAP_MUSIC_SET_KIND = '__project/map.music.set'
 export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
@@ -445,7 +448,29 @@ export interface ItemRemoveOp {
   seq: number
 }
 
+/**
+ * Peer → peers: a routine was created or edited; replace it by id. The
+ * receiver validates it ({@link applyRoutineUpsert}) and ignores a
+ * malformed one.
+ */
+export interface RoutineUpsertOp {
+  kind: typeof ROUTINE_UPSERT_KIND
+  payload: { routine: RoutineDefinition }
+  peerId: string
+  seq: number
+}
+
+/** Peer → peers: a routine was removed. Carries just the id. */
+export interface RoutineRemoveOp {
+  kind: typeof ROUTINE_REMOVE_KIND
+  payload: { routineId: string }
+  peerId: string
+  seq: number
+}
+
 export type ProjectOp =
+  | RoutineUpsertOp
+  | RoutineRemoveOp
   | FlagUpsertOp
   | FlagRemoveOp
   | ItemUpsertOp
@@ -655,6 +680,44 @@ export function applyItemRemove(data: GameProjectData, itemId: string): boolean 
   const at = (data.items ?? []).findIndex((i) => i.id === itemId)
   if (at < 0 || !data.items) return false
   data.items.splice(at, 1)
+  return true
+}
+
+/** Build a routine-upsert envelope. */
+export function createRoutineUpsertOp(args: {
+  peerId: string
+  seq: number
+  routine: RoutineDefinition
+}): RoutineUpsertOp {
+  return { kind: ROUTINE_UPSERT_KIND, payload: { routine: args.routine }, peerId: args.peerId, seq: args.seq }
+}
+
+/** Build a routine-remove envelope. */
+export function createRoutineRemoveOp(args: { peerId: string; seq: number; routineId: string }): RoutineRemoveOp {
+  return { kind: ROUTINE_REMOVE_KIND, payload: { routineId: args.routineId }, peerId: args.peerId, seq: args.seq }
+}
+
+/**
+ * Create or replace the routine with the same id IN PLACE. Idempotent. A
+ * malformed routine is ignored and `null` returned, so a peer cannot make
+ * the project unsaveable. Returns the stored (sanitised) routine.
+ */
+export function applyRoutineUpsert(data: GameProjectData, routine: unknown): RoutineDefinition | null {
+  const [stored] = sanitizeRoutines([routine])
+  if (!stored) return null
+  const routines = data.routines ?? []
+  const at = routines.findIndex((r) => r.id === stored.id)
+  if (at >= 0) routines[at] = stored
+  else routines.push(stored)
+  data.routines = routines
+  return stored
+}
+
+/** Drop the routine with this id IN PLACE. Idempotent; `false` when there was nothing to drop. */
+export function applyRoutineRemove(data: GameProjectData, routineId: string): boolean {
+  const at = (data.routines ?? []).findIndex((r) => r.id === routineId)
+  if (at < 0 || !data.routines) return false
+  data.routines.splice(at, 1)
   return true
 }
 

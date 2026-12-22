@@ -22,7 +22,7 @@ export interface ItemUsage {
   mapId: string | null
   /** The placement; `null` for a library definition. */
   placementId: string | null
-  /** The definition: the library entry, a placement's `defId`, or its inline definition. */
+  /** The library entry, a placement's `defId` or inline definition, or the item or routine whose list names it. */
   entityId: string
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
@@ -134,7 +134,7 @@ function walkDefinition(def: EntityDefinition | undefined, visit: Visit, where: 
  * which is what lets the migration rewrite an id in place.
  */
 export function visitItemRefs(
-  data: Pick<GameProjectData, 'entityLibrary' | 'items'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
   visit: Visit,
 ): void {
@@ -144,6 +144,9 @@ export function visitItemRefs(
   // What an item does when used may give or take items too.
   for (const item of data.items ?? []) {
     walkActions(item?.use?.actions, visit, { mapId: null, placementId: null, entityId: item.id }, null, null)
+  }
+  for (const routine of data.routines ?? []) {
+    walkActions(routine?.actions, visit, { mapId: null, placementId: null, entityId: routine.id }, null, null)
   }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
@@ -163,7 +166,7 @@ export function visitItemRefs(
  * found). Items nothing names are absent from the result.
  */
 export function findItemUsages(
-  data: Pick<GameProjectData, 'entityLibrary' | 'items'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
 ): Map<string, ItemUsage[]> {
   const out = new Map<string, ItemUsage[]>()

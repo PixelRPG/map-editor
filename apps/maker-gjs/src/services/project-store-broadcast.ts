@@ -6,6 +6,8 @@ import {
   createFlagUpsertOp,
   createItemRemoveOp,
   createItemUpsertOp,
+  createRoutineRemoveOp,
+  createRoutineUpsertOp,
   createEntityUpsertOp,
   createGameSystemsSetOp,
   createLanguagesSetOp,
@@ -21,6 +23,7 @@ import {
   type EntityDefinition,
   type FlagData,
   type ItemDefinition,
+  type RoutineDefinition,
   type GameProjectData,
   type MapCreatePayload,
   type ProjectLanguages,
@@ -218,4 +221,14 @@ export function broadcastItemUpsert(session: ProjectSyncSession | null, item: It
 /** Broadcast an item removal (just the id). */
 export function broadcastItemRemove(session: ProjectSyncSession | null, itemId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createItemRemoveOp({ peerId, seq, itemId }))
+}
+
+/** Broadcast one created or edited routine; peers replace it by id. */
+export function broadcastRoutineUpsert(session: ProjectSyncSession | null, routine: RoutineDefinition): void {
+  session?.sendProjectOp(({ peerId, seq }) => createRoutineUpsertOp({ peerId, seq, routine }))
+}
+
+/** Broadcast a routine removal (just the id). */
+export function broadcastRoutineRemove(session: ProjectSyncSession | null, routineId: string): void {
+  session?.sendProjectOp(({ peerId, seq }) => createRoutineRemoveOp({ peerId, seq, routineId }))
 }

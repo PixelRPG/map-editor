@@ -12,6 +12,7 @@ import {
   itemError,
   itemWarning,
   languagesError,
+  routineError,
   soundEntryError,
 } from '../types/data/index'
 import { unlistedLocalesOf } from './project-texts'
@@ -143,6 +144,19 @@ export class GameProjectFormat {
         if (error) throw new Error(`Invalid item at items[${index}]: ${error}`)
         if (seenItemIds.has(item.id)) throw new Error(`Duplicate item id "${item.id}" in items`)
         seenItemIds.add(item.id)
+      })
+    }
+
+    if (data.routines !== undefined) {
+      if (!Array.isArray(data.routines)) {
+        throw new Error('Game project routines must be an array')
+      }
+      const seenRoutineIds = new Set<string>()
+      data.routines.forEach((routine, index) => {
+        const error = routineError(routine)
+        if (error) throw new Error(`Invalid routine at routines[${index}]: ${error}`)
+        if (seenRoutineIds.has(routine.id)) throw new Error(`Duplicate routine id "${routine.id}" in routines`)
+        seenRoutineIds.add(routine.id)
       })
     }
 
