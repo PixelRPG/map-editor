@@ -1648,7 +1648,7 @@ msgstr "Keine leere Vorlage verfügbar"
 msgid "No block — pick every piece yourself."
 msgstr "Kein Block — wähle jedes Teil selbst aus."
 
-#. Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
+#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
 #, javascript-format
 msgid "No blocks here: %d levels is the deepest"
 msgstr "Keine Blöcke mehr: höchstens %d Ebenen"
@@ -1689,7 +1689,7 @@ msgstr "Noch keine Karte"
 msgid "No objects in the library yet"
 msgstr "Noch keine Objekte in der Bibliothek"
 
-#. Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
+#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
 msgstr "Keine Fragen: Es ist schon eine offen"
 

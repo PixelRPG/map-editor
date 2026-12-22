@@ -1649,7 +1649,7 @@ msgstr ""
 msgid "No block — pick every piece yourself."
 msgstr ""
 
-#. Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
+#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
 #, javascript-format
 msgid "No blocks here: %d levels is the deepest"
 msgstr ""
@@ -1690,7 +1690,7 @@ msgstr ""
 msgid "No objects in the library yet"
 msgstr ""
 
-#. Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
+#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
 msgstr ""
 

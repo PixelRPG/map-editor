@@ -1,6 +1,6 @@
-import Adw from '@girs/adw-1'
-import Gtk from '@girs/gtk-4.0'
+import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
+import { presentChoiceDialog } from './choice-dialog.ts'
 import type { AddableComponentGroup } from './entity-components-editor.model.ts'
 
 /**
@@ -10,14 +10,8 @@ import type { AddableComponentGroup } from './entity-components-editor.model.ts'
  *
  * A dialog buys the two things that list could not have: a heading per
  * game system (so the choices read as "what this thing can do", in the
- * same words Game › Rules uses) and room for each row's icon. Built
- * imperatively like `reference-picker.ts` — a throwaway form with no
- * state worth keeping between presentations, and the row IS the choice,
- * so there is no confirm button.
+ * same words Game › Rules uses) and room for each row's icon.
  */
-
-const DIALOG_WIDTH = 380
-const DIALOG_HEIGHT = 520
 
 /** Present the chooser; `onChoose` gets the component type that was picked. */
 export function presentAddComponentDialog(
@@ -25,30 +19,15 @@ export function presentAddComponentDialog(
   groups: readonly AddableComponentGroup[],
   onChoose: (type: string) => void,
 ): void {
-  const dialog = new Adw.Dialog({
+  presentChoiceDialog(parent, {
     title: _('Add an ability'),
-    contentWidth: DIALOG_WIDTH,
-    contentHeight: DIALOG_HEIGHT,
+    groups: groups.map((group) => ({
+      title: _(group.systemLabel),
+      choices: group.specs.map((spec) => ({
+        label: _(spec.editor.label),
+        icon: spec.editor.icon,
+        choose: () => onChoose(spec.type),
+      })),
+    })),
   })
-
-  const page = new Adw.PreferencesPage()
-  for (const group of groups) {
-    const prefs = new Adw.PreferencesGroup({ title: _(group.systemLabel) })
-    for (const spec of group.specs) {
-      const row = new Adw.ActionRow({ title: _(spec.editor.label), activatable: true })
-      row.add_prefix(new Gtk.Image({ iconName: spec.editor.icon, valign: Gtk.Align.CENTER }))
-      row.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic', valign: Gtk.Align.CENTER }))
-      row.connect('activated', () => {
-        dialog.close()
-        onChoose(spec.type)
-      })
-      prefs.add(row)
-    }
-    page.add(prefs)
-  }
-
-  const view = new Adw.ToolbarView({ content: page })
-  view.add_top_bar(new Adw.HeaderBar())
-  dialog.set_child(view)
-  dialog.present(parent)
 }

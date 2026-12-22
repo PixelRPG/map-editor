@@ -52,7 +52,7 @@ export function slotLabels(): Record<SlotId, string> {
   return { hand: _('Hand'), body: _('Body'), charm: _('Charm') }
 }
 
-/** The heading of an "Add action" menu section. */
+/** The heading of an "Add action" chooser section. */
 export function sectionLabel(section: ActionSection): string {
   switch (section) {
     case ActionSection.Talk:
@@ -66,7 +66,7 @@ export function sectionLabel(section: ActionSection): string {
   }
 }
 
-/** The "Add action" menu label of an action type. */
+/** The "Add action" chooser label of an action type. */
 export function actionLabel(type: ActionData['type']): string {
   switch (type) {
     case 'show-text':

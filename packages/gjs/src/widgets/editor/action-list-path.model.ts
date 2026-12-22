@@ -20,7 +20,7 @@ export interface PathStep {
 /** The steps from the component's own list to a sub-list; `[]` is the component's own. */
 export type ActionPath = readonly PathStep[]
 
-/** What a list at some path may hold, as far as the "Add action" menu cares. */
+/** What a list at some path may hold, as far as the "Add action" chooser cares. */
 export interface ListPlace {
   /** The list's level: the component's own is 0, a body inside a block is 1. */
   readonly depth: number

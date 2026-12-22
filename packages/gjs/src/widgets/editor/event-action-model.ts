@@ -114,7 +114,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   stop: 'media-playback-stop-symbolic',
 }
 
-/** The headings of the "Add action" menu, in the order they are shown. */
+/** The headings of the "Add action" chooser, in the order they are shown. */
 export enum ActionSection {
   Talk = 'talk',
   ChangeTheGame = 'change-the-game',
@@ -122,7 +122,7 @@ export enum ActionSection {
   Decide = 'decide',
 }
 
-/** The menu section of each action type; a type without one does not compile. */
+/** The chooser section of each action type; a type without one does not compile. */
 export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   'show-text': ActionSection.Talk,
   ask: ActionSection.Talk,
@@ -143,13 +143,13 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   stop: ActionSection.Decide,
 }
 
-/** One heading of the menu with the types under it. */
+/** One heading of the chooser with the types under it. */
 export interface ActionMenuSection {
   section: ActionSection
   types: ActionData['type'][]
 }
 
-/** `types` grouped by section in menu order, each keeping its own order; a section with nothing in it is dropped. */
+/** `types` grouped by section in chooser order, each keeping its own order; a section with nothing in it is dropped. */
 export function groupBySection(types: readonly ActionData['type'][]): ActionMenuSection[] {
   return Object.values(ActionSection)
     .map((section) => ({ section, types: types.filter((type) => ACTION_SECTIONS[type] === section) }))
@@ -313,7 +313,7 @@ export function isAskAction(action: ActionData): action is AskAction {
   return action.type === 'ask'
 }
 
-/** Why a type is left out of an "Add action" menu; the menu says so in a dimmed row. */
+/** Why a type is left out of an "Add action" chooser; it says so in a dimmed row. */
 export enum MissingActionReason {
   /** The list is at {@link BLOCK_MAX_DEPTH}: a block here would nest past what the validator accepts. */
   TooDeep = 'too-deep',
@@ -321,7 +321,7 @@ export enum MissingActionReason {
   NoQuestions = 'no-questions',
 }
 
-/** Why `type` may not go into a list at `place`, or `null` when it may. The one rule both menu halves read. */
+/** Why `type` may not go into a list at `place`, or `null` when it may. The one rule both chooser halves read. */
 function missingReason(type: ActionData['type'], place: ListPlace): MissingActionReason | null {
   if (place.depth >= BLOCK_MAX_DEPTH && isBlockAction({ type } as ActionData)) return MissingActionReason.TooDeep
   // `open-bag` makes a question too, so it stays out of an answer as well.
@@ -329,17 +329,17 @@ function missingReason(type: ActionData['type'], place: ListPlace): MissingActio
   return null
 }
 
-/** The types an "Add action" menu offers for a list at `place`, so the editor cannot write a list the validator refuses. */
+/** The types an "Add action" chooser offers for a list at `place`, so the editor cannot write a list the validator refuses. */
 export function pickableActionTypes(place: ListPlace): ActionData['type'][] {
   return ACTION_TYPES.filter((type) => missingReason(type, place) === null)
 }
 
-/** What an "Add action" menu for a list at `place` shows: its sections, only those with something to pick. */
+/** What an "Add action" chooser for a list at `place` shows: its sections, only those with something to pick. */
 export function actionMenuSections(place: ListPlace): ActionMenuSection[] {
   return groupBySection(pickableActionTypes(place))
 }
 
-/** Why some types are missing from that menu, each reason once, in a fixed order. */
+/** Why some types are missing from that chooser, each reason once, in a fixed order. */
 export function missingActionReasons(place: ListPlace): MissingActionReason[] {
   const reasons = new Set(ACTION_TYPES.map((type) => missingReason(type, place)))
   return Object.values(MissingActionReason).filter((reason) => reasons.has(reason))
