@@ -296,7 +296,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   private _describePage(page: ActionListPage): void {
     const words: CrumbWords = {
-      then: _('Then'),
+      thenBody: _('Then'),
       otherwise: _('Otherwise'),
       eachTime: _('Each time'),
       answer: (i) => this._answerName(i),

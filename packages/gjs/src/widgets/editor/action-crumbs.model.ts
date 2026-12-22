@@ -11,7 +11,7 @@ import { editableText } from './event-action-model.ts'
 
 /** The words a trail is made of; the widget side translates them. */
 export interface CrumbWords {
-  then: string
+  thenBody: string
   otherwise: string
   eachTime: string
   /** An answer whose label is still empty; `index` is 0-based. */
@@ -33,7 +33,7 @@ export function bodyTitle(action: ActionData, body: string, words: CrumbWords): 
     const index = action.options.findIndex((option) => option.id === body)
     return editableText(action.options[index]?.label).trim() || words.answer(index)
   }
-  if (body === 'then') return words.then
+  if (body === 'then') return words.thenBody
   return body === 'otherwise' ? words.otherwise : words.eachTime
 }
 

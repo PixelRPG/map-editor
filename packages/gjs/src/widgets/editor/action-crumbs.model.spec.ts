@@ -5,7 +5,7 @@ import { type CrumbWords, fullTrail, pageCrumbs, shortTrail, TRAIL_BUDGET } from
 import type { ActionPath } from './action-list-path.model.ts'
 
 const words: CrumbWords = {
-  then: 'Then',
+  thenBody: 'Then',
   otherwise: 'Otherwise',
   eachTime: 'Each time',
   answer: (index) => `Answer ${index + 1}`,
