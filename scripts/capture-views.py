@@ -1436,7 +1436,7 @@ def capture_blocks(tier, w, h):
         subprocess.run(["gjs", "-m", lib, *map(str, steps), "wait", "1200"], capture_output=True, text=True, timeout=60)
 
     phone = w < 600
-    row, add = ((180, 387), (310, 337)) if phone else ((1100, 340), (1240, 291))
+    row, add = ((180, 387), (330, 337)) if phone else ((1100, 340), (1240, 291))
     if os.environ.get("BLOCK_CLICKS"):
         row, add = (tuple(int(v) for v in c.split(",")) for c in os.environ["BLOCK_CLICKS"].split(";"))
     project = blocks_project()
