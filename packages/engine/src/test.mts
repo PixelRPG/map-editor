@@ -47,6 +47,8 @@ import itemUsagesSuite from './format/item-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
+import routinesSuite from './types/data/routines.spec.js'
+import routineOperationsSuite from './sync/routine-operations.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
@@ -202,6 +204,8 @@ run({
   migrateItemsSuite,
   itemOperationsSuite,
   itemsSuite,
+  routinesSuite,
+  routineOperationsSuite,
   objectSystemValidationSuite,
   mapMusicValidationSuite,
   characterAnimationsSuite,

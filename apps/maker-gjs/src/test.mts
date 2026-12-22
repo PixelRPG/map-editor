@@ -69,6 +69,7 @@ import collabSinkBufferSuite from './services/collab-sink-buffer.spec.js'
 import creditsEditSuite from './services/credits-edit.spec.js'
 import flagsEditSuite from './services/flags-edit.spec.js'
 import itemsEditSuite from './services/items-edit.spec.js'
+import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
 import languagesEditSuite from './services/languages-edit.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
@@ -122,6 +123,7 @@ run({
   creditsEditSuite,
   flagsEditSuite,
   itemsEditSuite,
+  routinesEditSuite,
   gameItemsModelSuite,
   languagesEditSuite,
   engineControllerSuite,

@@ -8,6 +8,10 @@ import {
   FLAG_REMOVE_KIND,
   ITEM_REMOVE_KIND,
   ITEM_UPSERT_KIND,
+  createRoutineRemoveOp,
+  createRoutineUpsertOp,
+  ROUTINE_REMOVE_KIND,
+  ROUTINE_UPSERT_KIND,
   createItemRemoveOp,
   createItemUpsertOp,
   FLAG_UPSERT_KIND,
@@ -1351,6 +1355,42 @@ export default async () => {
       expect(data.flags).toStrictEqual([key])
       store.applyRemoteProjectOp(createFlagRemoveOp({ peerId: 'peer-b', seq: 1, flagId: key.id }))
       expect(data.flags).toStrictEqual([])
+      expect(session.sent).toHaveLength(0)
+    })
+  })
+  await describe('ProjectStore — routines', async () => {
+    const rest = { id: 'rest', name: 'Rest', actions: [] }
+
+    await it('upsert and remove persist, broadcast, notify and return the undo step', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      let notified = 0
+      store.on('routines-changed', () => notified++)
+      expect(store.upsertRoutine(rest)?.previous).toBe(null)
+      expect(store.upsertRoutine({ ...rest, name: 'Sleep' })?.previous?.name).toBe('Rest')
+      expect(GameProjectFormat.deserialize(io.writes[1].contents).routines).toStrictEqual([{ ...rest, name: 'Sleep' }])
+      expect(store.upsertRoutine({ ...rest, name: ' ' })).toBe(null)
+      expect(store.removeRoutine('rest').removed).toBe(true)
+      expect(store.removeRoutine('rest').removed).toBe(false)
+      expect(data.routines).toStrictEqual([])
+      expect(session.sent.map((o) => o.kind)).toStrictEqual([
+        ROUTINE_UPSERT_KIND,
+        ROUTINE_UPSERT_KIND,
+        ROUTINE_REMOVE_KIND,
+      ])
+      expect(notified).toBe(3)
+    })
+
+    await it('applies remote routine ops without re-broadcasting and ignores a malformed one', async () => {
+      const { store, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      store.applyRemoteProjectOp(createRoutineUpsertOp({ peerId: 'peer-b', seq: 0, routine: rest }))
+      store.applyRemoteProjectOp(createRoutineUpsertOp({ peerId: 'peer-b', seq: 1, routine: { ...rest, name: '' } }))
+      expect(data.routines).toStrictEqual([rest])
+      store.applyRemoteProjectOp(createRoutineRemoveOp({ peerId: 'peer-b', seq: 2, routineId: rest.id }))
+      expect(data.routines).toStrictEqual([])
       expect(session.sent).toHaveLength(0)
     })
   })

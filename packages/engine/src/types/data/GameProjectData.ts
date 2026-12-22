@@ -7,6 +7,7 @@ import type {
   FlagData,
   GameProjectEditorMetadata,
   ItemDefinition,
+  RoutineDefinition,
   ProjectLanguages,
   Properties,
   SoundEntry,
@@ -133,6 +134,13 @@ export interface GameProjectData {
    * Edits ride `__project/item.upsert` / `__project/item.remove`.
    */
   items?: ItemDefinition[]
+
+  /**
+   * Named action lists, by stable id, kept once so several places can
+   * share one. Absent = none, so older projects open unchanged. Edits
+   * ride `__project/routine.upsert` / `__project/routine.remove`.
+   */
+  routines?: RoutineDefinition[]
 
   /**
    * The languages the game's own text is written in (see

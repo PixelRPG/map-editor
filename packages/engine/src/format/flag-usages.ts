@@ -25,7 +25,7 @@ export interface FlagUsage {
   mapId: string | null
   /** The placement; `null` for a library definition. */
   placementId: string | null
-  /** The definition: the library entry, a placement's `defId`, or its inline definition. */
+  /** The library entry, a placement's `defId` or inline definition, or the routine that names it. */
   entityId: string
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
@@ -104,7 +104,7 @@ function walkDefinition(def: EntityDefinition | undefined, emit: Emit): void {
  * names are absent from the result.
  */
 export function findFlagUsages(
-  data: Pick<GameProjectData, 'entityLibrary'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'routines'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
 ): Map<string, FlagUsage[]> {
   const out = new Map<string, FlagUsage[]>()
@@ -127,6 +127,9 @@ export function findFlagUsages(
     }
 
   for (const def of data.entityLibrary ?? []) walkDefinition(def, collector(null, null, def.id))
+  for (const routine of data.routines ?? []) {
+    walkActions(routine?.actions, null, collector(null, null, routine.id), null)
+  }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
       const entityId = placement.defId ?? placement.inline?.id ?? placement.id

@@ -1,4 +1,5 @@
 import type { FlagValue } from './EntityDefinition.ts'
+import { isStableId, stableIdFromName, unusedId } from './stable-id.ts'
 
 /** What a flag holds: a switch, a counter or a word. */
 export const FLAG_KINDS = ['yes-no', 'number', 'text'] as const
@@ -62,7 +63,7 @@ export function flagKindOfValue(value: unknown): FlagKind {
 export function flagError(value: unknown): string | null {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'not an object'
   const v = value as Record<string, unknown>
-  if (typeof v.id !== 'string' || !FLAG_ID.test(v.id)) return 'id is required (letters, digits, - and _)'
+  if (!isStableId(v.id)) return 'id is required (letters, digits, - and _)'
   if (typeof v.name !== 'string' || v.name.trim().length === 0) return 'name is required'
   if (!isFlagKind(v.kind)) return `unknown kind "${String(v.kind)}"`
   if (!isFlagScope(v.scope)) return `unknown scope "${String(v.scope)}"`
@@ -90,45 +91,12 @@ export function sanitizeFlags(list: readonly unknown[]): FlagData[] {
   return out
 }
 
-const FLAG_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/
-
-/** FNV-1a, 32 bit — a stable, dependency-free hash for ids. */
-function fnv1a(text: string): string {
-  let h = 0x811c9dc5
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return (h >>> 0).toString(16).padStart(8, '0')
-}
-
-/**
- * The id an old project's flag NAME becomes. Deterministic and
- * idempotent: a name that already looks like an id is kept as it is, any
- * other name becomes a readable slug plus a hash of the original, so two
- * names never share an id and a map can be rewritten without seeing the
- * project.
- */
+/** The id an old project's flag NAME becomes, see {@link stableIdFromName}. */
 export function flagIdFromName(name: string): string {
-  if (FLAG_ID.test(name)) return name
-  const slug = name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
-    .replace(/-+$/, '')
-  return `${slug || 'flag'}-${fnv1a(name)}`
+  return stableIdFromName(name, 'flag')
 }
 
 /** A new id for a flag called `name` that no entry of `list` uses. */
 export function newFlagId(list: readonly FlagData[], name: string): string {
-  const taken = new Set(list.map((f) => f.id))
-  const base = flagIdFromName(name.trim() || 'flag')
-  if (!taken.has(base)) return base
-  for (let n = 2; ; n++) {
-    const candidate = `${base.slice(0, 58)}-${n}`
-    if (!taken.has(candidate)) return candidate
-  }
+  return unusedId(list, flagIdFromName(name.trim() || 'flag'))
 }

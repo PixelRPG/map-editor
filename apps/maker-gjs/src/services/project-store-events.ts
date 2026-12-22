@@ -82,6 +82,8 @@ export interface ProjectStoreEvents {
   'flags-changed': undefined
   /** The project's items changed — a local edit or an inbound `__project/item.upsert` / `item.remove`. */
   'items-changed': undefined
+  /** The project's routines changed — a local edit or an inbound `__project/routine.upsert` / `routine.remove`. */
+  'routines-changed': undefined
   /** The project's authored-text languages changed — a local edit or an inbound `__project/languages.set`. */
   'languages-changed': undefined
   /**
