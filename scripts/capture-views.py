@@ -1520,6 +1520,11 @@ def pages_project():
     return path
 
 
+# What a page's breadcrumb pushes its rows down by, in px, when it takes one
+# or two lines.
+CRUMB_ONE, CRUMB_TWO = 23, 40
+
+
 def capture_pages(tier, w, h):
     # Block bodies open as pages: the list with its open `if`, the "then"
     # page, an answer's page three levels down, and an item's use page.
@@ -1544,11 +1549,14 @@ def capture_pages(tier, w, h):
     if phone:
         heading, grab, if_row, then_row = (40, 874), (180, 612), (180, 386), (180, 606)
         top = h - 640 + 124
-        first, each, answer = (180, top), (180, top + 111), (180, top + 166)
+        # The "then" page's crumb is one line, the deeper pages' take two.
+        first, each = (180, top + CRUMB_ONE), (180, top + 111 + CRUMB_ONE)
+        deeper, answer = (180, top + CRUMB_TWO), (180, top + 166 + CRUMB_TWO)
         apple, change, use_if = (180, 310), (180, 360), (180, h - 38)
     else:
         heading, if_row, then_row = (1000, 290), (1100, 341), (1100, 560)
-        first, each, answer = (640, 204), (640, 315), (640, 370)
+        first, each = (640, 204 + CRUMB_ONE), (640, 315 + CRUMB_ONE)
+        deeper, answer = first, (640, 370 + CRUMB_ONE)
         apple, change, use_if = (790, 310), (790, 360), (640, 745)
     project = pages_project()
     p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
@@ -1579,7 +1587,7 @@ def capture_pages(tier, w, h):
         shot(tier, "36-block-list")
         tap(then_row, first)
         shot(tier, "36b-branch-page")
-        tap(each, first, answer)
+        tap(each, deeper, answer)
         shot(tier, "36c-answer-page")
         keys(0xff1b, 0xff1b, 0xff1b)
         act("mode", "game")
@@ -1624,13 +1632,15 @@ def capture_add_chooser(tier, w, h):
     if phone:
         heading, grab, if_row, then_row = (260, 446), (180, 407), (180, 386), (180, 606)
         top = h - 640 + 124
-        first, each, answer = (180, top), (180, top + 111), (180, top + 166)
-        list_add, page_add = (330, 337), (318, top - 46)
+        first, each = (180, top + CRUMB_ONE), (180, top + 111 + CRUMB_ONE)
+        deeper, answer = (180, top + CRUMB_TWO), (180, top + 166 + CRUMB_TWO)
+        list_add, page_add = (330, 337), (318, top - 46 + CRUMB_TWO)
         to_end = (355, 290, 355, h - 5)
     else:
         heading, if_row, then_row = (1000, 290), (1100, 341), (1100, 560)
-        first, each, answer = (640, 204), (640, 315), (640, 370)
-        list_add, page_add = (1250, 291), (856, 162)
+        first, each = (640, 204 + CRUMB_ONE), (640, 315 + CRUMB_ONE)
+        deeper, answer = first, (640, 370 + CRUMB_ONE)
+        list_add, page_add = (1250, 291), (856, 162 + CRUMB_ONE)
         to_end = (824, 220, 824, 660)
     def scroll_to_end():
         x1, y1, x2, y2 = to_end
@@ -1667,7 +1677,7 @@ def capture_add_chooser(tier, w, h):
         keys(0xff1b)
         tap(if_row)
         tap(then_row, first)
-        tap(each, first, answer)
+        tap(each, deeper, answer)
         tap(page_add)
         shot(tier, "37c-add-action-answer")
         scroll_to_end()

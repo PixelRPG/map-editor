@@ -39,6 +39,33 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'stop-1', type: 'stop' },
   ],
   empty: [],
+  // Three pages deep: If → Then → Repeat → Each time → Ask → the answer.
+  deep: [
+    {
+      id: 'if-1',
+      type: 'if',
+      condition: { type: 'flag-is', flag: 'gate', equals: true },
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      then: [
+        {
+          id: 'repeat-1',
+          type: 'repeat',
+          times: 3,
+          actions: [
+            {
+              id: 'ask-1',
+              type: 'ask',
+              prompt: 'Knock again?',
+              options: [
+                { id: 'ask-1-opt-1', label: 'Yes', actions: [] },
+                { id: 'ask-1-opt-2', label: 'No', actions: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
 }
 
 /** Showcase for the friendly per-action event editor. */
@@ -49,10 +76,10 @@ export class EventActionListEditorStory extends StoryWidget {
     GObject.registerClass({ GTypeName: 'EventActionListEditorStory' }, EventActionListEditorStory)
   }
 
-  constructor() {
+  constructor(story = 'Default', sample = 'chest') {
     super({
-      story: 'Default',
-      args: { sample: 'chest' },
+      story,
+      args: { sample },
       meta: EventActionListEditorStory.getMetadata(),
     })
   }
@@ -74,6 +101,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'door', label: 'Door (teleport)' },
             { value: 'ask', label: 'Question (ask with two answers)' },
             { value: 'blocks', label: 'Blocks (if + repeat + stop)' },
+            { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
             { value: 'empty', label: 'Empty (no actions)' },
           ],
         },
@@ -91,6 +119,7 @@ export class EventActionListEditorStory extends StoryWidget {
       flags: [{ value: 'gate', label: 'Gate open', kind: 'yes-no' }],
     })
     this._editor.setRemovable(true)
+    this._editor.setOwnerName('Sign')
     this._applySample()
     this.addContent(this._editor)
   }
@@ -109,4 +138,19 @@ export class EventActionListEditorStory extends StoryWidget {
 
 GObject.type_ensure(EventActionListEditorStory.$gtype)
 
-export const EventActionListEditorStories: StoryModule = { stories: [EventActionListEditorStory] }
+/** The same editor on a list three blocks deep: breadcrumb, answer titles and empty bodies. */
+export class EventActionListEditorDeepStory extends EventActionListEditorStory {
+  static {
+    GObject.registerClass({ GTypeName: 'EventActionListEditorDeepStory' }, EventActionListEditorDeepStory)
+  }
+
+  constructor() {
+    super('Three deep', 'deep')
+  }
+}
+
+GObject.type_ensure(EventActionListEditorDeepStory.$gtype)
+
+export const EventActionListEditorStories: StoryModule = {
+  stories: [EventActionListEditorStory, EventActionListEditorDeepStory],
+}

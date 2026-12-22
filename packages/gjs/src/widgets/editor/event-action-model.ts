@@ -101,7 +101,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'take-item': 'package-x-generic-symbolic',
   'change-gold': 'starred-symbolic',
   'set-flag': 'object-select-symbolic',
-  'change-counter': 'list-add-symbolic',
+  'change-counter': 'view-list-ordered-symbolic',
   'play-sfx': 'audio-volume-high-symbolic',
   wait: 'alarm-symbolic',
   heal: 'emote-love-symbolic',

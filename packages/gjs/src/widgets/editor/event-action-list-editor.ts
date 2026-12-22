@@ -17,6 +17,7 @@ import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { TextLanguageState } from './text-language.model.ts'
+import { type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
 import { ActionListPage } from './action-list-page.ts'
 import { presentAddActionDialog } from './add-action-dialog.ts'
 import {
@@ -97,11 +98,10 @@ interface ListContext {
   readonly session: ActionListSession
   refOptions(): ComponentRefOptions
   /**
-   * Open the list at `path` as a page; `title` heads the page, `heading`
-   * the list on it, and its text rows write in `locale` — the language the
-   * list it was opened from is writing in.
+   * Open the list at `path` as a page; its text rows write in `locale` —
+   * the language the list it was opened from is writing in.
    */
-  open(path: ActionPath, title: string, heading: string, locale: string): void
+  open(path: ActionPath, locale: string): void
 }
 
 /**
@@ -161,23 +161,30 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   declare connect_after: GObject.SignalMethods<this, EventActionListEditorSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, EventActionListEditorSignals>['emit']
 
+  /** The name of the thing this list belongs to, where the host has one. */
+  private _ownerName = ''
+  /** What an empty own list says. */
+  private readonly _emptyText: string | undefined
+
   /**
    * The editor of a component's own list. `questions: false` for a list
-   * that may not ask anything (an item's use, which runs from the bag).
+   * that may not ask anything (an item's use, which runs from the bag);
+   * `emptyText` replaces what an empty own list says.
    * `page` is how a body's editor is made; hosts never pass it.
    */
   constructor(
-    options: { questions?: boolean; title?: string } = {},
+    options: { questions?: boolean; title?: string; emptyText?: string } = {},
     page?: { ctx: ListContext; path: ActionPath; locale: string },
   ) {
     super({ title: options.title ?? _('Actions') })
     this._path = page?.path ?? []
+    this._emptyText = options.emptyText
     this._ctx = page?.ctx ?? {
       session: new ActionListSession(options.questions ?? true, (value) =>
         this.emit('data-changed', JSON.stringify(value)),
       ),
       refOptions: () => this._ownRefOptions,
-      open: (path, title, heading, locale) => this._openPage(path, title, heading, locale),
+      open: (path, locale) => this._openPage(path, locale),
     }
     this._ctx.session.join(this)
     this._textLanguage.setLanguages(this._refOptions.languages)
@@ -218,6 +225,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._ctx.session.refreshAll()
   }
 
+  /** The thing's name, the start of every page's trail. */
+  setOwnerName(name: string): void {
+    if (name === this._ownerName) return
+    this._ownerName = name
+    this._ctx.session.refreshAll()
+  }
+
   /** Show / hide the header remove (🗑) button. */
   setRemovable(removable: boolean): void {
     this._removeButton.set_visible(removable)
@@ -253,7 +267,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /** Push the list at `path` as a page; the first one opens the dialog. */
-  private _openPage(path: ActionPath, title: string, heading: string, locale: string): void {
+  private _openPage(path: ActionPath, locale: string): void {
     if (!this._pages) {
       const dialog = new ActionPagesDialog()
       dialog.connect('closed', () => {
@@ -262,28 +276,40 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._pages = dialog
       dialog.present(this)
     }
-    const editor = new EventActionListEditor({ title: heading }, { ctx: this._ctx, path, locale })
-    this._pages.open(
-      new ActionListPage({
-        title,
-        path,
-        content: editor,
-        onDetach: () => {
-          // The page's block may be gone (removed by a peer) with its chooser still open.
-          editor._chooser?.force_close()
-          this._ctx.session.leave(editor)
-        },
-      }),
-    )
+    const editor = new EventActionListEditor({ title: _('Actions') }, { ctx: this._ctx, path, locale })
+    // A member of its own, so the header follows every redraw of the list.
+    const header: ActionListMember = { refresh: () => this._describePage(page) }
+    const page: ActionListPage = new ActionListPage({
+      path,
+      content: editor,
+      onDetach: () => {
+        // The page's block may be gone (removed by a peer) with its chooser still open.
+        editor._chooser?.force_close()
+        this._ctx.session.leave(editor)
+        this._ctx.session.leave(header)
+      },
+    })
+    this._ctx.session.join(header)
+    header.refresh()
+    this._pages.open(page)
   }
 
-  /**
-   * Open body `body` of the block `action` as a page. The header names the
-   * body ("Then"), the list on the page is headed by the block's summary,
-   * which wraps where a header title would be cut off.
-   */
-  private _openBody(action: ActionData, body: string, title: string, heading = this._summary(action)): void {
-    this._ctx.open(childPath(this._path, action.id, body), title, heading, this._textLanguage.locale)
+  private _describePage(page: ActionListPage): void {
+    const words: CrumbWords = {
+      then: _('Then'),
+      otherwise: _('Otherwise'),
+      eachTime: _('Each time'),
+      answer: (i) => this._answerName(i),
+      block: (action) => this._summary(action),
+    }
+    const crumbs = pageCrumbs(this._ctx.session.root, page.path, this._ownerName || _('Actions'), words)
+    // A path that leads nowhere is about to be pruned; keep what it says.
+    if (crumbs) page.describe(crumbs)
+  }
+
+  /** Open body `body` of the block `action` as a page. */
+  private _openBody(action: ActionData, body: string): void {
+    this._ctx.open(childPath(this._path, action.id, body), this._textLanguage.locale)
   }
 
   /** The "+" in the header: opens the chooser for this editor's own list. */
@@ -362,17 +388,32 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._rows = []
 
     if (this._actions.length === 0) {
-      const empty = new Adw.ActionRow({
-        title: _('No actions yet'),
-        subtitle: _('Use “Add action” to script what this event does.'),
-      })
-      empty.set_sensitive(false)
-      this._appendRow(empty)
+      // The sentence, then the same chooser as the header's "+", where the eye already is.
+      this._appendRow(new Adw.ActionRow({ title: this._emptyMessage(), titleLines: 0, activatable: false }))
+      const add = new Adw.ButtonRow({ title: _('Add action'), startIconName: 'list-add-symbolic' })
+      add.connect('activated', () => this._presentChooser())
+      this._appendRow(add)
     } else {
       const list = this._actions
       for (let i = 0; i < list.length; i++) this._appendRow(this._buildActionRow(list, i))
     }
     this._silent = false
+  }
+
+  /** What an empty list is for, which depends on when it runs. */
+  private _emptyMessage(): string {
+    const step = this._path[this._path.length - 1]
+    if (!step) return this._emptyText ?? _('Nothing happens yet. Add what should happen here.')
+    switch (step.body) {
+      case 'then':
+        return _('Nothing happens yet. Add what should happen when this is true.')
+      case 'otherwise':
+        return _('Nothing happens yet. Add what should happen when this is not true.')
+      case 'actions':
+        return _('Nothing happens yet. Add what should happen each time.')
+      default:
+        return _('Nothing happens yet. Add what should happen after this answer.')
+    }
   }
 
   private _appendRow(row: Adw.PreferencesRow): void {
@@ -655,14 +696,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     ])
     const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body, count }) => {
       const title = titles.get(body) ?? body
-      return this._openRow(title, actionCountLabel(count), () => this._openBody(list[index], body, title))
+      return this._openRow(title, actionCountLabel(count), () => this._openBody(list[index], body))
     })
     if (action.type === 'if' && action.otherwise === undefined) {
       const add = new Adw.ButtonRow({ title: _('Otherwise…'), startIconName: 'list-add-symbolic' })
       add.connect('activated', () => {
         list[index] = withOtherwise(list[index] as IfAction)
         this._commit()
-        this._openBody(list[index], 'otherwise', _('Otherwise'))
+        this._openBody(list[index], 'otherwise')
       })
       rows.push(add)
     }
@@ -746,10 +787,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._attachReorder(label, ask().options, i)
       rows.push(label)
       rows.push(
-        this._openRow(_('Then'), actionCountLabel(option.actions.length), () => {
-          const name = this._answerName(i)
-          this._openBody(ask(), option.id, name, editableText(ask().options[i]?.label) || name)
-        }),
+        this._openRow(_('Then'), actionCountLabel(option.actions.length), () => this._openBody(ask(), option.id)),
       )
     })
 

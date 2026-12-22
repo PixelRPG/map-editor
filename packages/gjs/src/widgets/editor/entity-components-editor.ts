@@ -255,7 +255,10 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._editorData = def.editorData
       this._components = def.components.map((c) => ({ ...c }))
       this._silent = true
-      for (const [index, editor] of this._editors) editor.setData(this._components[index])
+      for (const [index, editor] of this._editors) {
+        if (editor instanceof EventActionListEditor) editor.setOwnerName(def.name)
+        editor.setData(this._components[index])
+      }
       this._silent = false
       this._refreshMoreRow()
       return
@@ -340,6 +343,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     }
     const bespokeKey = bespokeEditorKeyFor(spec)
     const editor = bespokeKey ? BESPOKE_EDITORS[bespokeKey]() : this._buildInspector(spec)
+    if (editor instanceof EventActionListEditor) editor.setOwnerName(this._name)
     editor.setRefOptions(this._refOptions)
     editor.setRemovable(!this._nonRemovableTypes.includes(comp.type))
     editor.setData(comp)
