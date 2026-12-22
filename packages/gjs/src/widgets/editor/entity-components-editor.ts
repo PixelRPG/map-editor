@@ -226,6 +226,9 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** Component types whose group hides its remove button; see `_nonRemovableTypes`. */
   setNonRemovableTypes(types: readonly string[]): void {
+    // A host re-sends this with every refill; a rebuild would replace the
+    // editors and close whatever is open over one (pages, a chooser).
+    if (JSON.stringify(types) === JSON.stringify(this._nonRemovableTypes)) return
     this._nonRemovableTypes = [...types]
     this._rebuild()
   }
