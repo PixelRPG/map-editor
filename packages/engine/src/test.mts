@@ -142,6 +142,8 @@ import actorTileSuite from './services/actor-tile.spec.js'
 import playerSystemSuite from './systems/player.system.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
+import moveRouteSuite from './types/data/move-route.spec.js'
+import moveRouteSystemSuite from './systems/move-route.system.spec.js'
 import routeOverlaySystemSuite from './systems/route-overlay.system.spec.js'
 import stateSystemSuite from './systems/state.system.spec.js'
 import audioSystemSuite from './systems/audio.system.spec.js'
@@ -296,6 +298,8 @@ run({
   playerSystemSuite,
   solidThingSystemSuite,
   npcMovementSystemSuite,
+  moveRouteSuite,
+  moveRouteSystemSuite,
   stateSystemSuite,
   stateOverlaySuite,
   audioSystemSuite,

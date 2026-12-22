@@ -128,6 +128,43 @@ The base layer's payload this round is the thing that makes the simple view able
 
 The hero's sprite is taller than a tile and only its 8 px foot box collides (`player.system.ts`), so the actor's centre sits a row above the ground it stands on. Terrain, and a solid thing (`SolidThingSystem` marks the thing's tile solid for the length of a run), meet that foot box, so every reader of "which tile is the hero on" must ask the same point. `services/actor-tile.ts` is the single source: `actorTile` maps a position plus the foot offset to a tile, `actorSpawnPosition` is its inverse. `playerTile` in the status snapshot, `PLAYER_TILE_CHANGED` (and through it walk-on triggers, pickups, teleporters, footsteps and the save record's position), the spawn and the teleport landing, and the distance and blocking checks of `NpcMovementSystem` all go through it. A teleport to tile (x, y) lands the feet on (x, y); saving at rest and reloading puts the hero on the same tile, never a row lower. Things that are not the hero keep centre = tile, because they have no foot offset.
 
+## Who moves an actor
+
+A moving actor has one writer at a time: the system that sets its velocity, its tile and, for the hero, the way it faces. Which one that is follows from what the actor carries, never from a flag beside it.
+
+| Who | Moves | Yields when |
+|---|---|---|
+| `MoveRouteSystem` | any actor carrying a `MoveRouteComponent` | never |
+| `PlayerSystem` | the hero, from `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
+| `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
+| `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent`, or is a hostile |
+
+`KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards.
+
+**A move route is the claim itself.** `startMoveRoute(scene, actor, steps, { throughWalls })` (`services/move-route.ts`) attaches `MoveRouteComponent`, and taking it off gives the actor back. The steps are `MoveStep` (`types/data/move-route.ts`): walk 1 to 20 tiles, face a direction, pause. The component has no `ComponentSpec`, so it is never saved and never sent. Nothing authored starts a route yet; the action that does is planned.
+
+- **Tile by tile.** Each tile is checked before it is claimed. A wall, a solid thing or a tile a player stands on ends the *step*, and the route goes on with the next one. With `throughWalls` only the edge of the map does.
+- **Each tile and each pause is a timer**, and the velocity is what brings the actor to the tile's centre in that time. A shove cannot keep a route from ending, and the tiles it takes depend neither on the frame rate nor on where inside its tile the actor stood. They follow from the steps, the start tile, the map and who stands in the way, which every peer has. No random number, no clock.
+- **`MOVE_ROUTE_MAX_MS` (30 s of game time)** is charged when a tile or pause begins. A tile that no longer fits is not entered, so a route that is cut short stands on a tile, the same one for everyone.
+- **The body does not collide on a route.** The tile check has already decided, and the hero's foot box standing off centre would catch on a corner. The end of the route gives the body its collision type back.
+- **Distance does not matter.** `NpcMovementSystem` lets people further than 20 tiles from every player stand. A route walks there too, because a scene may be waiting for it; when it is over the person stands still again if nobody is near.
+- **`face` shows on the hero only.** Other things have one picture, so the step passes without a change.
+
+**The hero.** A scene drives one hero, and a route walks only the one it is given: the player whose trigger started the scene. While a list blocks, `ControlLockComponent` already silences the controls. A route nobody waits for can outlive that lock, so `InputSystem` treats a hero on a route as locked as well: no steering, no action button, no attack; menus still answer. Walk-on triggers and doors fire on the way as they always do.
+
+**Every end is announced once**, as `MOVE_ROUTE_FINISHED { routeId, entityId, reason }`, so nothing that waits for a route is left waiting. `routeId` is what `startMoveRoute` returned; when it returned `null`, nothing started and no event follows.
+
+| What ends it | `reason` | Seen by |
+|---|---|---|
+| the last step | `completed` | `MoveRouteSystem`, at the tile |
+| the time limit | `time-limit` | `MoveRouteSystem`, before the next tile |
+| the actor leaves the world | `despawned` | the query's removal |
+| another route on the same actor | `replaced` | the query's removal; the new route finishes the tile first |
+| Stop or Restart | `stopped` | the end of `RuntimeModeComponent`, heard at once because a restart begins the next run in the same tick |
+| the map is left | `map-changed` | the system's `dispose` |
+
+**Handing back.** `NpcMovementSystem` hears the event and decides afresh from the tile the person stands on: a patrol goes on to its next stop, a follower follows, a wanderer wanders around that tile. When the run ends, everything that was moved goes back to the tile it was placed on. `HomeTileComponent` remembers that tile, attached by whichever system moves the thing first, and `NpcMovementSystem` puts them back.
+
 ## The first switchable system: `combat-action`
 
 Realtime fighting, the Zelda / Secret of Mana shape. It exists as much to *prove the frame* as to
@@ -215,6 +252,7 @@ an `EXPECTED_EXEMPTIONS` entry: `hud.system.ts` (until the heart row moves onto 
 | `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4, hero only (the event rides `PLAYER_TILE_CHANGED`) | **landed** (sfx + per-map music: `MapData.music` → `planMusic` keep/start/stop/crossfade on `MAP_LOADED`, 600 ms crossfade, a cut under reduced motion; music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
 | `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, heart HUD, `GameSystemSpec.templates` | **landed** — the first switchable system |
 | `NpcMovementSystem` — `npc-route.behavior` (`still` / `wander` / `route` / `follow`), arrival-driven, host-simulated, still outside 20 tiles of every player | **landed**, in `core` |
+| Move routes, runtime half: `MoveRouteSystem`, `startMoveRoute`, `MOVE_ROUTE_FINISHED`, the `MoveStep` type and its validator (see [Who moves an actor](#who-moves-an-actor)) | **landed**, in `core`; the authored action, its editor and the map overlay are planned |
 | Author-facing choice — "What it does" (`BehaviourChoiceGroup`: four radio rows) on the Things detail and the new-thing dialog's name page; the detail's component editor hides `npc-route.behavior` so the field has one control. `RouteOverlaySystem` draws the stops and legs of the selected person's route in edit mode (built when the selection or route changes, nothing per frame, gone in a run) | **landed**, editor-side (tapping stops onto the map: not built) |
 | `inventory` bag — `players[id].bag` / `.gold` in the save record, `InventoryComponent` (the player id key only) on the player actor, `InventorySystem` as the single writer, `INVENTORY_CHANGED` / `GOLD_CHANGED`, the `take-item` and `change-gold` actions, item `use`, `heal` and `open-bag` | **landed** |
 | `has-item` reading the bag (union view, `qty`) | **landed** |

@@ -31,6 +31,7 @@ import { buildInvulnerableComponent } from '../entity/specs/invulnerable.ts'
 import { buildStatsComponent } from '../entity/specs/stats.ts'
 import { buildWeaponComponent } from '../entity/specs/weapon.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition, Facing, ObjectPlacement } from '../types/data/index.ts'
@@ -348,6 +349,19 @@ export default async () => {
   })
 
   await describe('combat-action — the hostile fights back', async () => {
+    await it('does not steer while a move route walks it, but still hurts to touch', async () => {
+      const { slime, tick, seen } = rig({ hostileTile: { x: 2, y: 2 }, behaviour: 'chase' })
+      slime.pos.x += 2
+      slime.addComponent(new MoveRouteComponent([], false, 2, 2))
+      slime.vel.x = 7
+      tick()
+      expect(slime.vel.x).toBe(7)
+      expect(seen.some((entry) => entry.startsWith('dmg:'))).toBe(true)
+      slime.removeComponent(MoveRouteComponent, true)
+      for (let frame = 0; frame < 20; frame += 1) tick()
+      expect(slime.vel.x < 0).toBe(true)
+    })
+
     await it('chases the player and stops when it is out of aggro range', async () => {
       const near = rig({ hostileTile: { x: 5, y: 2 }, behaviour: 'chase' })
       near.tick()

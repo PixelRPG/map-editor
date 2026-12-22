@@ -16,6 +16,7 @@ import {
   emptyPlayerRecord,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
+  MoveRouteComponent,
   PlayerActorComponent,
   PlayerComponent,
   PlayerSessionComponent,
@@ -168,7 +169,11 @@ export class PlayerSystem extends System {
     const input = SessionState.get(scene, InputSourceComponent)
     if (!input) return
 
-    this.handleInput(player, pc, input)
+    // A move route is the only one that moves the actor it is on: it writes
+    // velocity and facing, and only the matching picture is left to do here.
+    const route = player.get(MoveRouteComponent)
+    if (route) this.showRole(player, pc, route.walking)
+    else this.handleInput(player, pc, input)
     this.emitTileChangeAndAction(player, pc, session, input)
   }
 
@@ -419,9 +424,7 @@ export class PlayerSystem extends System {
 
   /**
    * Read input, write velocity, swap animation role on facing /
-   * motion-state change. Animation role only swaps when it
-   * *changes* so we don't restart the Animation's frame cursor
-   * every tick.
+   * motion-state change.
    */
   private handleInput(player: Actor, pc: PlayerActorComponent, input: InputSourceComponent): void {
     const dx = input.moveX
@@ -432,7 +435,15 @@ export class PlayerSystem extends System {
     player.vel.y = dy * pc.speedPxPerSec
 
     if (moving) pc.facing = pickFacing(dx, dy, pc.facing)
+    this.showRole(player, pc, moving)
+  }
 
+  /**
+   * Show the walk or idle picture for the way the hero faces. Only swaps
+   * when it *changes*, so the Animation's frame cursor is not restarted
+   * every tick.
+   */
+  private showRole(player: Actor, pc: PlayerActorComponent, moving: boolean): void {
     const role = roleFromState(pc.facing, moving)
     if (role !== pc.currentRole) {
       const anim = pc.animationsByRole[role]

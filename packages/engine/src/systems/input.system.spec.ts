@@ -8,8 +8,8 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Entity, Scene, World } from 'excalibur'
-import { Keys } from 'excalibur'
+import type { Entity, Scene } from 'excalibur'
+import { Keys, World } from 'excalibur'
 
 import {
   ControlLockComponent,
@@ -44,7 +44,7 @@ function makeInputScene(): InputFixture {
     engine: { input: { keyboard: { isHeld: (key: Keys) => held.has(key) } } },
   } as unknown as Scene
   const system = new InputSystem()
-  system.onInitialize(undefined as unknown as World, scene)
+  system.onInitialize(new World(scene), scene)
   return { scene, system, held, input: () => SessionState.get(scene, InputSourceComponent) }
 }
 

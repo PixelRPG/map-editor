@@ -2,6 +2,7 @@ import { type Actor, type EventEmitter, type Query, type Scene, System, SystemTy
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
@@ -77,7 +78,8 @@ export class HostileAiSystem extends System {
       if (!hostile || !actor.pos || !actor.vel) continue
 
       const runtime = entity.get(HostileRuntimeComponent) ?? seedRuntime(actor, tileWidth)
-      this.steer(actor, hostile, runtime, player, tileWidth)
+      // A scene is walking it: it still hurts to touch, but it does not steer.
+      if (!entity.has(MoveRouteComponent)) this.steer(actor, hostile, runtime, player, tileWidth)
       if (player) this.tryContactHit(actor, hostile, runtime, player, session.nowMs, tileWidth)
     }
   }
