@@ -580,6 +580,9 @@ msgstr ""
 msgid "Change item"
 msgstr ""
 
+msgid "Change the game"
+msgstr ""
+
 #, javascript-format
 msgid "Change “%1$s” by %2$s"
 msgstr ""
@@ -786,6 +789,9 @@ msgid "Custom"
 msgstr ""
 
 msgid "Dark"
+msgstr ""
+
+msgid "Decide"
 msgstr ""
 
 msgid "Default"
@@ -1469,6 +1475,9 @@ msgstr ""
 msgid "Make default"
 msgstr ""
 
+msgid "Make it happen"
+msgstr ""
+
 msgid "Make the things your game gives out"
 msgstr ""
 
@@ -1640,7 +1649,7 @@ msgstr ""
 msgid "No block — pick every piece yourself."
 msgstr ""
 
-#. Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
+#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
 #, javascript-format
 msgid "No blocks here: %d levels is the deepest"
 msgstr ""
@@ -1681,7 +1690,7 @@ msgstr ""
 msgid "No objects in the library yet"
 msgstr ""
 
-#. Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
+#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
 msgstr ""
 
@@ -2504,6 +2513,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Takes it, on %s"
+msgstr ""
+
+msgid "Talk"
 msgstr ""
 
 msgid "Tap a cell below to inspect it"

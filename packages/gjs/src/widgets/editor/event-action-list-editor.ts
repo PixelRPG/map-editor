@@ -18,6 +18,7 @@ import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../commo
 import { localizedEntryRow } from './language-text-row.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { ActionListPage } from './action-list-page.ts'
+import { presentAddActionDialog } from './add-action-dialog.ts'
 import {
   type ActionListMember,
   ActionListSession,
@@ -29,7 +30,7 @@ import { ActionPagesDialog } from './action-pages-dialog.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import { actionCountLabel, actionLabel, slotLabels, summaryText } from './event-action-summary.ts'
+import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -48,11 +49,8 @@ import {
   editableText,
   flagValueForKind,
   type IfAction,
-  MissingActionReason,
   makeActionId,
-  missingActionReasons,
   moveItemTo,
-  pickableActionTypes,
   type RepeatAction,
   removeAnswer,
   removeItem,
@@ -112,7 +110,8 @@ interface ListContext {
  * {@link ComponentInspector} JSON field when the component type is
  * `actions`. Each action is an `Adw.ExpanderRow` (summary title + inline
  * fields), reordered from its "⋯" menu or by dragging its handle; an
- * "Add action" menu appends a default action of the chosen type.
+ * "+" button opens a chooser ({@link presentAddActionDialog}) that appends
+ * a default action of the chosen type.
  *
  * A block's body is never drawn inline: its row ("Then · 2 actions")
  * opens the body as a page in an {@link ActionPagesDialog}, holding
@@ -134,7 +133,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** The language every text row of this editor is writing in. */
   private readonly _textLanguage = new TextLanguageState()
   private _rows: Adw.PreferencesRow[] = []
-  private _addButton: Gtk.MenuButton
+  private _addButton: Gtk.Button
+  /** The open "Add action" chooser of this editor's list. */
+  private _chooser: Adw.Dialog | null = null
   private _expanded = new Set<string>()
   private _drag: { list: unknown[]; from: number } | null = null
   private _removeButton: Gtk.Button
@@ -228,6 +229,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   vfunc_unmap(): void {
+    // Neither the chooser nor the pages outlive the editor they write through.
+    this._chooser?.force_close()
     // The pages edit this component through this editor; once it is out of
     // view (its host closed or rebuilt it) they have nothing to write to.
     // Not in `vfunc_unroot()`: GJS runs that from the GC sweep.
@@ -265,7 +268,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         title,
         path,
         content: editor,
-        onDetach: () => this._ctx.session.leave(editor),
+        onDetach: () => {
+          // The page's block may be gone (removed by a peer) with its chooser still open.
+          editor._chooser?.force_close()
+          this._ctx.session.leave(editor)
+        },
       }),
     )
   }
@@ -279,51 +286,30 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._ctx.open(childPath(this._path, action.id, body), title, heading, this._textLanguage.locale)
   }
 
-  /**
-   * "Add action" menu — one entry per type a list at this place may hold
-   * ({@link pickableActionTypes}), then one dimmed row per reason a type
-   * is missing, so a short menu is explained rather than silent.
-   */
-  private _buildAddButton(): Gtk.MenuButton {
-    const place = this._place()
-    const menu = Gio.Menu.new()
-    const group = new Gio.SimpleActionGroup()
-    const types = Gio.Menu.new()
-    for (const type of pickableActionTypes(place)) {
-      const action = new Gio.SimpleAction({ name: `add-${type}` })
-      action.connect('activate', () => this._add(this._actions, type))
-      group.add_action(action)
-      types.append(actionLabel(type), `actions.add-${type}`)
-    }
-    menu.append_section(null, types)
-    const notes = Gio.Menu.new()
-    for (const reason of missingActionReasons(place)) {
-      // A disabled action renders its item dimmed and untappable.
-      group.add_action(new Gio.SimpleAction({ name: `missing-${reason}`, enabled: false }))
-      notes.append(this._missingNote(reason), `actions.missing-${reason}`)
-    }
-    if (notes.get_n_items() > 0) menu.append_section(null, notes)
-    const button = new Gtk.MenuButton({
-      label: _('Add action'),
+  /** The "+" in the header: opens the chooser for this editor's own list. */
+  private _buildAddButton(): Gtk.Button {
+    const button = new Gtk.Button({
       iconName: 'list-add-symbolic',
-      alwaysShowArrow: true,
+      tooltipText: _('Add action'),
       cssClasses: ['flat'],
       valign: Gtk.Align.CENTER,
     })
-    button.set_menu_model(menu)
-    button.insert_action_group('actions', group)
+    button.update_property([Gtk.AccessibleProperty.LABEL], [_('Add action')])
+    button.connect('clicked', () => this._presentChooser())
     return button
   }
 
-  private _missingNote(reason: MissingActionReason): string {
-    switch (reason) {
-      case MissingActionReason.TooDeep:
-        // Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
-        return _('No blocks here: %d levels is the deepest').replace('%d', String(BLOCK_MAX_DEPTH))
-      case MissingActionReason.NoQuestions:
-        // Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
-        return _('No questions here: one is already open')
-    }
+  private _presentChooser(): void {
+    this._chooser?.force_close()
+    const chooser = presentAddActionDialog(this, this._place(), (type) => {
+      // Looked up now, not when the chooser opened: a refill swaps the arrays.
+      const list = this._ctx.session.resolve(this._path)?.list
+      if (list) this._add(list, type)
+    })
+    chooser.connect('closed', () => {
+      if (this._chooser === chooser) this._chooser = null
+    })
+    this._chooser = chooser
   }
 
   private _mapLabel(id: string): string {

@@ -1,0 +1,45 @@
+import type Adw from '@girs/adw-1'
+import type Gtk from '@girs/gtk-4.0'
+import { type ActionData, BLOCK_MAX_DEPTH } from '@pixelrpg/engine'
+import { gettext as _ } from 'gettext'
+import type { ListPlace } from './action-list-path.model.ts'
+import { presentChoiceDialog } from './choice-dialog.ts'
+import { ACTION_ICONS, actionMenuSections, MissingActionReason, missingActionReasons } from './event-action-model.ts'
+import { actionLabel, sectionLabel } from './event-action-summary.ts'
+
+/**
+ * The "Add action" chooser of a list at `place`: one heading per section
+ * ({@link actionMenuSections}), then one dimmed row per reason a type is
+ * missing, so a short list is explained rather than silent. A dialog, not
+ * a menu: seventeen rows of 48 px scroll where a 360×720 window cuts a
+ * menu off, and each choice is one tap.
+ */
+export function presentAddActionDialog(
+  parent: Gtk.Widget,
+  place: ListPlace,
+  onChoose: (type: ActionData['type']) => void,
+): Adw.Dialog {
+  return presentChoiceDialog(parent, {
+    title: _('Add action'),
+    groups: actionMenuSections(place).map(({ section, types }) => ({
+      title: sectionLabel(section),
+      choices: types.map((type) => ({
+        label: actionLabel(type),
+        icon: ACTION_ICONS[type],
+        choose: () => onChoose(type),
+      })),
+    })),
+    notes: missingActionReasons(place).map(missingNote),
+  })
+}
+
+function missingNote(reason: MissingActionReason): string {
+  switch (reason) {
+    case MissingActionReason.TooDeep:
+      // Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
+      return _('No blocks here: %d levels is the deepest').replace('%d', String(BLOCK_MAX_DEPTH))
+    case MissingActionReason.NoQuestions:
+      // Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
+      return _('No questions here: one is already open')
+  }
+}

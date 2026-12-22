@@ -2,6 +2,10 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { ACTION_TYPES, type ActionData, BLOCK_MAX_DEPTH, isActionData, REPEAT_MAX_TIMES } from '@pixelrpg/engine'
 import {
+  ACTION_SECTIONS,
+  ActionSection,
+  actionMenuSections,
+  groupBySection,
   type AskAction,
   actionSummary,
   addAnswer,
@@ -247,6 +251,46 @@ export default async () => {
         expect(full.filter((type) => type === 'if' || type === 'repeat' || type === 'ask')).toStrictEqual([])
         expect(full.includes('stop')).toBe(true)
       }
+    })
+
+    await it('puts every type under exactly one section, in a stable order', async () => {
+      const grouped = groupBySection(ACTION_TYPES)
+      expect(grouped.flatMap((g) => g.types).length).toBe(ACTION_TYPES.length)
+      expect(new Set(grouped.flatMap((g) => g.types)).size).toBe(ACTION_TYPES.length)
+      for (const type of ACTION_TYPES) expect(Object.values(ActionSection).includes(ACTION_SECTIONS[type])).toBe(true)
+      expect(grouped.map((g) => [g.section, g.types])).toStrictEqual([
+        [ActionSection.Talk, ['show-text', 'ask']],
+        [
+          ActionSection.ChangeTheGame,
+          [
+            'set-flag',
+            'change-counter',
+            'give-item',
+            'take-item',
+            'change-gold',
+            'heal',
+            'equip',
+            'unequip',
+            'open-bag',
+          ],
+        ],
+        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait']],
+        [ActionSection.Decide, ['if', 'repeat', 'stop']],
+      ])
+    })
+
+    await it('drops a section the place leaves empty, and offers what the place allows', async () => {
+      expect(groupBySection(['if', 'stop']).map((g) => g.section)).toStrictEqual([ActionSection.Decide])
+      expect(actionMenuSections(TOP).length).toBe(4)
+      const inAnswer = actionMenuSections(ANSWER).flatMap((g) => g.types)
+      expect(inAnswer.includes('ask')).toBe(false)
+      expect(inAnswer.includes('open-bag')).toBe(false)
+      expect(inAnswer.includes('show-text')).toBe(true)
+      expect(
+        actionMenuSections({ depth: BLOCK_MAX_DEPTH, questions: false })
+          .flatMap((g) => g.types)
+          .includes('if'),
+      ).toBe(false)
     })
 
     await it('says why types are missing instead of leaving them out silently', async () => {

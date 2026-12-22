@@ -579,6 +579,9 @@ msgstr "Gold um +%1$s ändern"
 msgid "Change item"
 msgstr "Gegenstand ändern"
 
+msgid "Change the game"
+msgstr "Spiel verändern"
+
 #, javascript-format
 msgid "Change “%1$s” by %2$s"
 msgstr "Ändere „%1$s“ um %2$s"
@@ -786,6 +789,9 @@ msgstr "Benutzerdefiniert"
 
 msgid "Dark"
 msgstr "Dunkel"
+
+msgid "Decide"
+msgstr "Entscheiden"
 
 msgid "Default"
 msgstr "Standard"
@@ -1468,6 +1474,9 @@ msgstr "Erstelle eine Karte, auf der das Spiel beginnt."
 msgid "Make default"
 msgstr "Zum Standard machen"
 
+msgid "Make it happen"
+msgstr "Etwas bewirken"
+
 msgid "Make the things your game gives out"
 msgstr "Mach die Dinge, die dein Spiel verteilt"
 
@@ -1639,7 +1648,7 @@ msgstr "Keine leere Vorlage verfügbar"
 msgid "No block — pick every piece yourself."
 msgstr "Kein Block — wähle jedes Teil selbst aus."
 
-#. Translators: a dimmed row of the "Add action" menu; %d is the most levels lists may nest.
+#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
 #, javascript-format
 msgid "No blocks here: %d levels is the deepest"
 msgstr "Keine Blöcke mehr: höchstens %d Ebenen"
@@ -1680,7 +1689,7 @@ msgstr "Noch keine Karte"
 msgid "No objects in the library yet"
 msgstr "Noch keine Objekte in der Bibliothek"
 
-#. Translators: a dimmed row of the "Add action" menu inside an answer or an item's use.
+#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
 msgstr "Keine Fragen: Es ist schon eine offen"
 
@@ -2505,6 +2514,9 @@ msgstr "Nimmt ihn weg"
 #, javascript-format
 msgid "Takes it, on %s"
 msgstr "Nimmt ihn weg, auf %s"
+
+msgid "Talk"
+msgstr "Reden"
 
 msgid "Tap a cell below to inspect it"
 msgstr "Tippe unten auf eine Zelle, um sie zu untersuchen"

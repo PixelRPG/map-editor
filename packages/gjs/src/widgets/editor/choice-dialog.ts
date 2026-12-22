@@ -1,0 +1,61 @@
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+
+/**
+ * The shell of an "add one of these" chooser: a dialog with a heading per
+ * group and one row per choice. The row IS the choice, so there is no
+ * confirm button. Built imperatively like `reference-picker.ts` — a
+ * throwaway form with no state worth keeping between presentations.
+ */
+
+const DIALOG_WIDTH = 380
+const DIALOG_HEIGHT = 520
+
+export interface Choice {
+  readonly label: string
+  readonly icon: string
+  readonly choose: () => void
+}
+
+export interface ChoiceDialogOptions {
+  readonly title: string
+  readonly groups: readonly { readonly title: string; readonly choices: readonly Choice[] }[]
+  /** Dimmed rows below the choices, saying why something is not among them. */
+  readonly notes?: readonly string[]
+}
+
+/** Present the chooser over `parent`; the returned dialog lets the caller close it early. */
+export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOptions): Adw.Dialog {
+  const dialog = new Adw.Dialog({
+    title: options.title,
+    contentWidth: DIALOG_WIDTH,
+    contentHeight: DIALOG_HEIGHT,
+  })
+
+  const page = new Adw.PreferencesPage()
+  for (const group of options.groups) {
+    const prefs = new Adw.PreferencesGroup({ title: group.title })
+    for (const choice of group.choices) {
+      const row = new Adw.ActionRow({ title: choice.label, activatable: true })
+      row.add_prefix(new Gtk.Image({ iconName: choice.icon, valign: Gtk.Align.CENTER }))
+      row.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic', valign: Gtk.Align.CENTER }))
+      row.connect('activated', () => {
+        dialog.close()
+        choice.choose()
+      })
+      prefs.add(row)
+    }
+    page.add(prefs)
+  }
+  if (options.notes?.length) {
+    const prefs = new Adw.PreferencesGroup()
+    for (const note of options.notes) prefs.add(new Adw.ActionRow({ title: note, sensitive: false }))
+    page.add(prefs)
+  }
+
+  const view = new Adw.ToolbarView({ content: page })
+  view.add_top_bar(new Adw.HeaderBar())
+  dialog.set_child(view)
+  dialog.present(parent)
+  return dialog
+}
