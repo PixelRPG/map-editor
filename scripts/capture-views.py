@@ -44,7 +44,7 @@ SOUND_SHOTS = ["32-sound-prefs", "32b-sound-prefs-muted"]
 NEWMAP_SHOTS = ["18-new-map-dialog", "18b-new-map-created", "18c-new-map-shelf"]
 BLOCK_SHOTS = ["35-if-row", "35b-repeat-row", "35c-stop-row", "35d-add-menu"]
 PAGE_SHOTS = ["36-block-list", "36b-branch-page", "36c-answer-page", "36d-item-use-page"]
-MENU_SHOTS = ["37-add-menu-list", "37b-add-menu-list-section", "37c-add-menu-answer", "37d-add-menu-answer-section"]
+CHOOSER_SHOTS = ["37-add-action-list", "37b-add-action-list-end", "37c-add-action-answer", "37d-add-action-answer-end"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("checkout")
@@ -55,7 +55,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + MENU_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -132,7 +132,7 @@ def shot(tier, name, scope="window"):
     print("ok", path, len(data))
 
 
-def monitor_shot(tier, name, w, h, origin=None):
+def monitor_shot(tier, name, w, h):
     # A popover is its own surface, so the window screenshot never holds it:
     # grab the monitor instead and crop to the window (centred on the monitor).
     if ONLY and name not in ONLY:
@@ -150,8 +150,7 @@ def monitor_shot(tier, name, w, h, origin=None):
         return
     mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
     # mutter centres a new window on the monitor.
-    x, y = origin or ((mw - w) // 2, (mh - h) // 2)
-    subprocess.run(["magick", full, "-crop", f"{w}x{h}+{x}+{y}", "+repage", path], check=True)
+    subprocess.run(["magick", full, "-crop", f"{w}x{h}+{(mw - w) // 2}+{(mh - h) // 2}", "+repage", path], check=True)
     os.remove(full)
     print("ok", path)
 
@@ -1427,7 +1426,7 @@ def blocks_project():
 
 def capture_blocks(tier, w, h):
     # The `if`, `repeat` and `stop` rows expanded, and the open "Add action"
-    # menu. BLOCK_CLICKS = "rowx,rowy;addx,addy" in window pixels (per size):
+    # chooser. BLOCK_CLICKS = "rowx,rowy;addx,addy" in window pixels (per size):
     # the action row, then the "Add action" button.
     mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
     ox, oy = (mw - w) // 2, (mh - h) // 2
@@ -1465,8 +1464,7 @@ def capture_blocks(tier, w, h):
             pointer("click", ox + row[0], oy + row[1])
             shot(tier, name)
         pointer("click", ox + add[0], oy + add[1])
-        # The menu reaches past a desktop window's edges, so crop a margin around it too.
-        monitor_shot(tier, "35d-add-menu", w if phone else w + 320, h if phone else h + 400)
+        shot(tier, "35d-add-menu")
     finally:
         p.terminate()
         try:
@@ -1601,38 +1599,43 @@ def capture_pages(tier, w, h):
             p.wait()
 
 
-def capture_add_menu(tier, w, h):
-    # The "Add action" menu, open on the component's own list and on an
-    # answer's page (the one where questions are not offered). Same window
-    # and click layout as capture_pages.
+def capture_add_chooser(tier, w, h):
+    # The "Add action" chooser, opened from the component's own list and from
+    # an answer's page (the one where questions are not offered), each at its
+    # top and at its end. Same window and click layout as capture_pages, but
+    # a 720 px high phone sheet opens half-height and a tap on its grabber
+    # takes it up. The end is reached by dragging the chooser's scrollbar.
     mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
-    ox, oy = (mw - 1280) // 2, min((mh - 800) // 2, mh - h)
-    exact = mw <= 360  # a monitor as small as the phone window: nothing can reach past the screen edge
-    if exact:
-        ox, oy = 0, 0
+    # mutter re-centres the resized window on the monitor.
+    ox, oy = (mw - w) // 2, (mh - h) // 2
     lib = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
 
-    def tap(*points):
-        steps = [v for x, y in points for v in ("click", ox + x, oy + y, "wait", 1500)]
+    def inp(*steps):
         subprocess.run(["gjs", "-m", lib, *map(str, steps)], capture_output=True, text=True, timeout=90)
 
+    def tap(*points):
+        inp(*[v for x, y in points for v in ("click", ox + x, oy + y, "wait", 1500)])
+
     def keys(*syms):
-        steps = [v for sym in (0xffe1, *syms) for v in ("key", hex(sym))]
-        subprocess.run(["gjs", "-m", lib, *steps, "wait", "1500"], capture_output=True, text=True, timeout=60)
+        # The first key of every input session is dropped, so a Shift leads.
+        inp(*[v for sym in (0xffe1, *syms) for v in ("key", hex(sym))], "wait", "1500")
 
     phone = w < 600
-    short = phone and h < 900  # the sheet opens half-height: a drag takes it up, a tap on its tab spends the lost first click
     if phone:
-        heading, grab, if_row, then_row = (260, 446) if short else (40, 874), (180, 612), (180, 386), (180, 606)
+        heading, grab, if_row, then_row = (260, 446), (180, 407), (180, 386), (180, 606)
         top = h - 640 + 124
         first, each, answer = (180, top), (180, top + 111), (180, top + 166)
-        list_add, page_add = (310, 337), (318, top - 46)
+        list_add, page_add = (330, 337), (318, top - 46)
+        to_end = (355, 290, 355, h - 5)
     else:
         heading, if_row, then_row = (1000, 290), (1100, 341), (1100, 560)
         first, each, answer = (640, 204), (640, 315), (640, 370)
-        list_add, page_add = (1240, 291), (856, 162)
-    if os.environ.get("MENU_CLICKS"):
-        list_add, page_add = (tuple(int(v) for v in c.split(",")) for c in os.environ["MENU_CLICKS"].split(";"))
+        list_add, page_add = (1250, 291), (856, 162)
+        to_end = (824, 220, 824, 660)
+    def scroll_to_end():
+        x1, y1, x2, y2 = to_end
+        inp("drag", ox + x1, oy + y1, ox + x2, oy + y2, "wait", 1500)
+
     project = pages_project()
     p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
     try:
@@ -1653,27 +1656,22 @@ def capture_add_menu(tier, w, h):
         time.sleep(1.5)
         if phone:
             time.sleep(3)
+        # The first click of a fresh headless session is lost.
         tap(heading)
-        if short:
-            subprocess.run(["gjs", "-m", lib, "drag", str(ox + w // 2), str(oy + h * 407 // 720), str(ox + w // 2),
-                            str(oy + 40), "wait", "1500"], capture_output=True, text=True, timeout=60)
-        elif phone:
+        if phone:
             tap(grab)
         tap(list_add)
-        # A resized window keeps the top-left of the default 1280x800 one (see ox, oy).
-        size = (w, h) if exact else (w + 240, h) if phone else (w + 320, h + 400)
-        origin = (ox, oy) if phone else None  # `exact`: the whole screen
-        monitor_shot(tier, "37-add-menu-list", *size, origin)
-        keys(0xff54, 0xff0d)  # Down, Enter: "Change the game"
-        monitor_shot(tier, "37b-add-menu-list-section", *size, origin)
-        tap(heading)  # a click outside closes the popover (Esc would also deselect the thing)
+        shot(tier, "37-add-action-list")
+        scroll_to_end()
+        shot(tier, "37b-add-action-list-end")
+        keys(0xff1b)
         tap(if_row)
         tap(then_row, first)
         tap(each, first, answer)
         tap(page_add)
-        monitor_shot(tier, "37c-add-menu-answer", *size, origin)
-        keys(0xff54, 0xff0d)
-        monitor_shot(tier, "37d-add-menu-answer-section", *size, origin)
+        shot(tier, "37c-add-action-answer")
+        scroll_to_end()
+        shot(tier, "37d-add-action-answer-end")
     finally:
         p.terminate()
         try:
@@ -1773,7 +1771,7 @@ if ONLY and ONLY & set(PAGE_SHOTS):
     for tier, w, h in [t for t in tiers if t[0] == os.environ.get("PAGE_TIER", t[0])]:
         capture_pages(tier, w, h)
 
-if ONLY and ONLY & set(MENU_SHOTS):
-    tiers = [("phone-360", 360, 720), ("phone-360-tall", 360, 1100), ("desktop-1280", 1280, 800)]
-    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("MENU_TIER", t[0])]:
-        capture_add_menu(tier, w, h)
+if ONLY and ONLY & set(CHOOSER_SHOTS):
+    tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("CHOOSER_TIER", t[0])]:
+        capture_add_chooser(tier, w, h)
