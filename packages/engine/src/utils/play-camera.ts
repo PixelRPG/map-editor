@@ -12,7 +12,7 @@
  *
  * The maths lives here, free of `excalibur` and `gi://`, because the
  * camera is one of the few things the headless capture harness cannot
- * assert about: see `runtime/map-bounds-camera.strategy.ts` for the thin
+ * assert about: see `runtime/play-camera.strategy.ts` for the thin
  * adapter that feeds it the live engine's numbers.
  *
  * See `docs/design/ui-redesign/REDESIGN.md` § 4.6 for the behaviour
@@ -71,19 +71,29 @@ export interface PlayZoomRequest {
  *   empty margin is split evenly instead of all landing on one side
  * - otherwise → clamp so neither edge of the view leaves the map
  */
-function clampAxis(focus: number, mapSize: number, viewSize: number): number {
+export function clampCameraAxis(focus: number, mapSize: number, viewSize: number): number {
   if (!(mapSize > 0) || !(viewSize > 0) || !Number.isFinite(focus)) return focus
   if (viewSize >= mapSize) return mapSize / 2
   const half = viewSize / 2
   return Math.min(Math.max(focus, half), mapSize - half)
 }
 
-/** Apply the per-axis rule of {@link clampAxis} to a camera focus. */
+/** Apply the per-axis rule of {@link clampCameraAxis} to a camera focus. */
 export function clampCameraFocus(focus: Focus, map: Extent, view: Extent): Focus {
   return {
-    x: clampAxis(focus.x, map.width, view.width),
-    y: clampAxis(focus.y, map.height, view.height),
+    x: clampCameraAxis(focus.x, map.width, view.width),
+    y: clampCameraAxis(focus.y, map.height, view.height),
   }
+}
+
+/**
+ * How far along an eased camera move is, 0 to 1: slow start, slow stop. A
+ * duration of 0 (or an unusable one) is a jump, so it is always 1.
+ */
+export function easeProgress(elapsedMs: number, durationMs: number): number {
+  if (!(durationMs > 0) || elapsedMs >= durationMs) return 1
+  const t = Math.max(0, elapsedMs / durationMs)
+  return t * t * (3 - 2 * t)
 }
 
 /**

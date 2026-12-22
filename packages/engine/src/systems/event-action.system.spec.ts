@@ -1,7 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Scene } from 'excalibur'
 
-import { ActionRunComponent, ControlLockComponent, EventActionsComponent } from '../components/index.ts'
+import {
+  ActionRunComponent,
+  CameraFocusComponent,
+  ControlLockComponent,
+  EventActionsComponent,
+} from '../components/index.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -323,6 +328,25 @@ export default async () => {
       expect(seen.length).toBe(0)
       expect(running()).toBe(false)
       expect(locked()).toBe(false)
+    })
+
+    await it('gives the camera back with the controls, however the blocking run ends', async () => {
+      const endings: ActionData[][] = [
+        [wait(50), flag(1)],
+        [wait(50), { id: 's', type: 'stop' }, wait(50)],
+        [wait(50), { id: 't', type: 'teleport', targetMapId: 'm', targetTileX: 1, targetTileY: 1 }],
+      ]
+      for (const actions of endings) {
+        const { events, scene, entity, sys, locked } = rig(actions)
+        const looking = () => SessionState.get(scene, CameraFocusComponent) !== null
+        fire(events, entity)
+        SessionState.set(scene, new CameraFocusComponent('m', 3, 4, 400))
+        sys.onUpdate(20)
+        expect(looking()).toBe(true) // the run still waits: the camera stays
+        sys.onUpdate(30)
+        expect(looking()).toBe(false)
+        expect(locked()).toBe(false)
+      }
     })
 
     await it('keeps the lock with the scene it belongs to', async () => {

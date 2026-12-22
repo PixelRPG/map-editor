@@ -10,6 +10,7 @@ import {
 } from 'excalibur'
 import { ActionRunComponent, type ActionRunCause, type FrameKind } from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { CameraFocusComponent } from '../components/camera-focus.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
@@ -277,7 +278,11 @@ export class EventActionSystem extends System {
 
   private finish(entity: Entity): void {
     entity.removeComponent(ActionRunComponent, true)
-    if (!this.blockingRunActive() && this.scene) SessionState.unset(this.scene, ControlLockComponent)
+    if (this.blockingRunActive() || !this.scene) return
+    // What a scene took from the player comes back together, however the run
+    // ended: the controls, and the camera.
+    SessionState.unset(this.scene, ControlLockComponent)
+    SessionState.unset(this.scene, CameraFocusComponent)
   }
 
   private takeControls(): void {

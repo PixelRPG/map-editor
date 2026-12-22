@@ -77,7 +77,7 @@ export interface GameSystemRuntimeContext {
   readonly sounds?: readonly SoundEntry[]
   /** Plays bank entries; absent on a host with no sound, which keeps the `audio` system silent. */
   readonly audio?: AudioPlayer
-  /** True when the person wants no animation; a music crossfade is then a cut. */
+  /** True when the person wants no animation; a music crossfade is then a cut, a camera move a jump. */
   readonly reducedMotion?: () => boolean
   /** The project's authored-text languages (absent = English only). */
   readonly languages?: ProjectLanguages

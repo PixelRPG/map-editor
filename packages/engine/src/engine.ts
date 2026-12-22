@@ -877,7 +877,7 @@ export class Engine {
 
   private _reducedMotion = false
 
-  /** The host's "no animation" wish; a music crossfade becomes a cut. */
+  /** The host's "no animation" wish; a music crossfade becomes a cut, a camera move a jump. */
   setReducedMotion(reduced: boolean): void {
     this._reducedMotion = reduced
   }

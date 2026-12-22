@@ -7,9 +7,10 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, CollisionSystem, EventEmitter, MotionSystem, Scene } from 'excalibur'
+import { Actor, CollisionSystem, type Engine, EventEmitter, MotionSystem, Scene } from 'excalibur'
 
 import {
+  CameraFocusComponent,
   CollisionComponent,
   emptyPlayerRecord,
   GameSaveStateComponent,
@@ -24,7 +25,7 @@ import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { CharacterDefinition } from '../types/data/index.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
-import type { EngineEventMap } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { CollisionRegionSystem } from './collision-region.system.ts'
 import { PlayerSystem } from './player.system.ts'
@@ -46,6 +47,8 @@ const SET = 'tiles'
 const FREE = 1
 const ROW = 1
 const THING_X = 4
+/** The camera sees 3 x 3 tiles of the 8 x 3 corridor, so it can stand on x = 24..104. */
+const VIEW = { drawWidth: 3 * TILE, drawHeight: 3 * TILE } as unknown as Engine
 
 type Stepped = SolidThingSystem | CollisionRegionSystem | PlayerSystem | CollisionSystem | MotionSystem
 
@@ -82,12 +85,15 @@ interface Rig {
   store: GameSaveStateComponent
   input: InputSourceComponent
   hero: Actor
+  events: EventEmitter<EngineEventMap>
 }
 
 /** A scene with the game's own order of systems, the hero spawned on `(tileX, ROW)` by the real system. */
 function makeRig(tileX: number, record = initialSaveRecord([])): Rig {
   const mapResource = makeMap()
   const scene = new Scene()
+  scene.engine = VIEW
+  const events = new EventEmitter<EngineEventMap>()
   const store = new GameSaveStateComponent(record)
   SessionState.set(scene, store)
   SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
@@ -95,12 +101,12 @@ function makeRig(tileX: number, record = initialSaveRecord([])): Rig {
   SessionState.set(scene, input)
   scene.world.add(new CollisionRegionSystem())
   scene.world.add(new SolidThingSystem(mapResource))
-  scene.world.add(new PlayerSystem(mapResource, new EventEmitter<EngineEventMap>(), HERO, HERO_SPRITES))
+  scene.world.add(new PlayerSystem(mapResource, events, HERO, HERO_SPRITES))
   for (const system of stepped(scene)) system.onInitialize?.(scene.world, scene)
   mapResource.addToScene(scene)
   applyRuntimeMode(scene, true)
   const hero = scene.world.entityManager.entities.find((e) => e.has(PlayerComponent)) as Actor
-  return { scene, store, input, hero }
+  return { scene, store, input, hero, events }
 }
 
 function stepped(scene: Scene): Stepped[] {
@@ -177,6 +183,83 @@ export default async () => {
         expect(tile.x).toBe(2)
         expect(tile.y).toBe(ROW)
       }
+    })
+  })
+
+  await describe('PlayerSystem and the camera', async () => {
+    /** One frame in excalibur's order: the systems, then the camera. */
+    const frame = (scene: Scene): number => {
+      tick(scene)
+      scene.camera.runStrategies(VIEW, 16)
+      return scene.camera.pos.x
+    }
+    const look = (scene: Scene, tileX: number, mapId = 'corridor') =>
+      SessionState.set(scene, new CameraFocusComponent(mapId, tileX, ROW))
+    const looking = (scene: Scene) => SessionState.get(scene, CameraFocusComponent) !== null
+
+    await it('follows the walking hero', async () => {
+      if (!DOM_AVAILABLE) return
+      const { scene, input, hero } = makeRig(2)
+      expect(frame(scene)).toBe(hero.pos.x)
+      const before = hero.pos.x
+      input.moveX = 1
+      for (let i = 0; i < 20; i++) expect(frame(scene)).toBe(hero.pos.x)
+      expect(hero.pos.x > before).toBe(true)
+    })
+
+    await it('looks elsewhere while there is a focus and is back in the frame it goes', async () => {
+      if (!DOM_AVAILABLE) return
+      const { scene, hero } = makeRig(2)
+      frame(scene)
+      look(scene, 5)
+      expect(frame(scene)).toBe(5.5 * TILE)
+      SessionState.unset(scene, CameraFocusComponent)
+      expect(frame(scene)).toBe(hero.pos.x)
+    })
+
+    await it('comes back when the hero is defeated, not when somebody else is', async () => {
+      if (!DOM_AVAILABLE) return
+      const { scene, hero, events } = makeRig(2)
+      const other = thing(scene)
+      look(scene, 5)
+      events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: other.id })
+      expect(frame(scene)).toBe(5.5 * TILE)
+      events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: hero.id })
+      expect(looking(scene)).toBe(false)
+      expect(frame(scene)).toBe(hero.pos.x)
+    })
+
+    await it('comes back when the test run is left, and leaves the editor camera free', async () => {
+      if (!DOM_AVAILABLE) return
+      const { scene, hero } = makeRig(2)
+      look(scene, 5)
+      frame(scene)
+      applyRuntimeMode(scene, false)
+      expect(frame(scene)).toBe(hero.pos.x)
+      expect(looking(scene)).toBe(false)
+      expect(scene.camera.strategies.length).toBe(0)
+    })
+
+    await it('comes back on a restart, which leaves and re-enters within one tick', async () => {
+      if (!DOM_AVAILABLE) return
+      const { scene, hero } = makeRig(2)
+      look(scene, 5)
+      frame(scene)
+      applyRuntimeMode(scene, false)
+      applyRuntimeMode(scene, true)
+      expect(looking(scene)).toBe(false)
+      expect(frame(scene)).toBe(hero.pos.x)
+    })
+
+    await it('does not follow the player onto the next map', async () => {
+      if (!DOM_AVAILABLE) return
+      const old = makeRig(2)
+      look(old.scene, 5)
+      const next = makeRig(3)
+      expect(looking(next.scene)).toBe(false)
+      expect(frame(next.scene)).toBe(next.hero.pos.x)
+      look(next.scene, 5, 'the-old-map')
+      expect(frame(next.scene)).toBe(next.hero.pos.x)
     })
   })
 }
