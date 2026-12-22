@@ -1,7 +1,7 @@
 import { Component } from 'excalibur'
 
 /**
- * One walking person's live state: where it started, how far its seeded
+ * One walking person's live state: where it stays near, how far its seeded
  * stream has run, whether it is mid-step and where that step ends.
  *
  * Attached by `NpcMovementSystem` the first time it sees a person in a run,
@@ -28,8 +28,9 @@ export class NpcWalkComponent extends Component {
   public targetY = 0
 
   constructor(
-    public readonly homeTileX: number,
-    public readonly homeTileY: number,
+    /** A wanderer stays near this tile: where it first walked from, or where a move route left it. */
+    public leashTileX: number,
+    public leashTileY: number,
     /** From the placement id, so every peer's person draws the same stream. */
     public readonly seed: number,
     public readonly speedPxPerSec: number,

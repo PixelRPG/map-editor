@@ -1,6 +1,8 @@
-import { type Scene, System, SystemType, type World } from 'excalibur'
+import { type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
 import {
@@ -36,18 +38,21 @@ const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld
  * the component always carries the current frame's intent when the
  * player consumes it.
  *
- * Outside runtime mode, while the controls are locked (or with no keyboard, e.g. headless specs)
- * the intent resets to neutral so a mode exit also stops the player.
+ * Outside runtime mode, while the controls are locked and while a move
+ * route walks the hero (or with no keyboard, e.g. headless specs) the
+ * intent resets to neutral, so a mode exit also stops the player.
  */
 export class InputSystem extends System {
   public readonly systemType = SystemType.Update
 
   private scene: Scene | null = null
+  /** The hero, while a move route walks it. */
+  private walkedHero: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
-    void world
     this.scene = scene
+    this.walkedHero = world.queryManager.createQuery([PlayerComponent, MoveRouteComponent])
     SessionState.set(scene, new InputSourceComponent())
     // Seed the touch producer too, so the GTK host can mutate it in
     // place from its first event instead of racing scene setup.
@@ -80,7 +85,9 @@ export class InputSystem extends System {
     // A sequenced action list holds the controls (`ControlLockComponent`):
     // steering stops, everything else keeps ticking. Confirm still gets
     // through so the text box a locked list opened can be closed.
-    const locked = SessionState.get(scene, ControlLockComponent) !== null
+    // A move route nobody waits for can outlive that lock, so the hero it
+    // walks counts as locked too.
+    const locked = SessionState.get(scene, ControlLockComponent) !== null || (this.walkedHero?.entities.length ?? 0) > 0
     this.publish(input, locked ? NEUTRAL : merged)
     const pad = readGamepadMenu(
       (scene.engine as { input?: { gamepads?: { at?: (i: number) => GamepadLike } } })?.input?.gamepads?.at?.(0),

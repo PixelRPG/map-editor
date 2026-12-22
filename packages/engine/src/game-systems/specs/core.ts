@@ -16,6 +16,7 @@ import { DialogueSystem } from '../../systems/dialogue.system.ts'
 import { EventActionSystem } from '../../systems/event-action.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
+import { MoveRouteSystem } from '../../systems/move-route.system.ts'
 import { NpcMovementSystem } from '../../systems/npc-movement.system.ts'
 import { PlayerSystem } from '../../systems/player.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
@@ -72,6 +73,9 @@ export const coreGameSystem: GameSystemSpec = {
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(),
+    // Before everyone who moves actors by themselves: they yield to a route,
+    // and take over in the frame it ends.
+    new MoveRouteSystem(ctx.mapResource, ctx.events),
     new PlayerSystem(
       ctx.mapResource,
       ctx.events,

@@ -1,22 +1,38 @@
-import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type Actor,
+  type Entity,
+  type EventEmitter,
+  type Query,
+  type Scene,
+  System,
+  SystemType,
+  type World,
+} from 'excalibur'
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
+import { HomeTileComponent } from '../components/home-tile.component.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
-import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { rememberHome } from '../services/home-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { LAYER_PLANES } from '../types/data/LayerData.ts'
+import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { DIR_DX, DIR_DY, directionToward, hashString, mixStep } from '../utils/npc-walk.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type WalkerQuery = Query<typeof NpcRouteComponent | typeof MovementComponent>
 type PlayerQuery = Query<typeof PlayerComponent>
+type MovedQuery = Query<typeof HomeTileComponent>
 
 /**
  * A person this many tiles (Chebyshev) from every player stands still.
@@ -59,8 +75,11 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  * the wire (`docs/concepts/collaboration-and-multiplayer.md`).
  *
  * A person never enters a wall (any plane), a tile another solid thing
- * holds, or the one a player is on. A hostile is left to `HostileAiSystem`.
- * When a run stops every person goes back to where it was placed.
+ * holds, or the one a player is on. A hostile is left to `HostileAiSystem`,
+ * and anyone carrying a {@link MoveRouteComponent} to `MoveRouteSystem`;
+ * when that route is over the person carries on from the tile it stands on.
+ * When a run ends, everything a system moved (`HomeTileComponent`) goes back
+ * to where it was placed.
  *
  * Stateless: the cursor, step counter and wait live on each person's
  * {@link NpcWalkComponent}.
@@ -71,12 +90,13 @@ export class NpcMovementSystem extends System {
   private scene: Scene | null = null
   private walkers: WalkerQuery | null = null
   private players: PlayerQuery | null = null
+  private moved: MovedQuery | null = null
+  private readonly subscriptions = new SubscriptionScope()
   private readonly feet: TileCoord = { tileX: 0, tileY: 0 }
   /** Scratch: set by {@link nearestPlayer}, read straight after. */
   private nearX = 0
   private nearY = 0
   private nearDist = Number.POSITIVE_INFINITY
-  private wasRun = false
 
   constructor(
     private readonly mapResource: MapResource,
@@ -90,9 +110,23 @@ export class NpcMovementSystem extends System {
     this.scene = scene
     this.walkers = world.queryManager.createQuery([NpcRouteComponent, MovementComponent])
     this.players = world.queryManager.createQuery([PlayerComponent])
+    this.moved = world.queryManager.createQuery([HomeTileComponent])
+    this.subscriptions.add(
+      // Heard rather than polled: a restart leaves and re-enters the run within
+      // one tick, and has to begin with everyone in their place too.
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        if (!mode) this.sendHome()
+      }),
+      this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ entityId }) => {
+        const entity = world.entityManager.getById(entityId)
+        if (entity) resume(entity)
+      }),
+    )
   }
 
   public dispose(): void {
+    this.subscriptions.closeAll()
+    this.moved = null
     this.walkers = null
     this.players = null
     this.scene = null
@@ -102,18 +136,12 @@ export class NpcMovementSystem extends System {
     const scene = this.scene
     const walkers = this.walkers
     if (!scene || !walkers) return
-    if (!isRuntimeModeActive(scene)) {
-      if (this.wasRun) {
-        this.wasRun = false
-        this.sendHome(walkers)
-      }
-      return
-    }
-    this.wasRun = true
+    if (!isRuntimeModeActive(scene)) return
 
     for (const entity of walkers.entities) {
       const route = entity.get(NpcRouteComponent)
       if (!route || route.behavior === 'still' || entity.has(HostileComponent)) continue
+      if (entity.has(MoveRouteComponent)) continue
       const at = entity.get(TileTransformComponent)
       const actor = entity as Actor
       if (!at || !actor.pos || !actor.vel) continue
@@ -135,6 +163,7 @@ export class NpcMovementSystem extends System {
   private attach(actor: Actor, at: TileTransformComponent): NpcWalkComponent | null {
     const tilesPerSec = actor.get(MovementComponent)?.tilesPerSec ?? 0
     if (tilesPerSec <= 0) return null
+    rememberHome(actor)
     const tw = this.tileWidth()
     const seed = hashString(actor.get(PlacementIdComponent)?.id ?? actor.name)
     const walk = new NpcWalkComponent(at.tileX, at.tileY, seed, tilesPerSec * tw)
@@ -205,7 +234,7 @@ export class NpcMovementSystem extends System {
       const dir = (base + i) & 3
       const x = at.tileX + DIR_DX[dir]
       const y = at.tileY + DIR_DY[dir]
-      if (Math.abs(x - walk.homeTileX) > WANDER_LEASH_TILES || Math.abs(y - walk.homeTileY) > WANDER_LEASH_TILES) {
+      if (Math.abs(x - walk.leashTileX) > WANDER_LEASH_TILES || Math.abs(y - walk.leashTileY) > WANDER_LEASH_TILES) {
         continue
       }
       if (this.canEnter(x, y)) return dir
@@ -265,12 +294,7 @@ export class NpcMovementSystem extends System {
 
   /** Inside the map, no wall on any plane, and no player on or against the tile. */
   private canEnter(x: number, y: number): boolean {
-    const mapData = this.mapResource.mapData
-    if (!mapData || x < 0 || y < 0 || x >= mapData.columns || y >= mapData.rows) return false
-    for (const plane of LAYER_PLANES) {
-      const tile = this.mapResource.getTileMapForPlane(plane)?.getTile(x, y)
-      if (tile && (tile.isSolid || tile.getColliders().length > 0)) return false
-    }
+    if (!isTileOpen(this.mapResource, x, y)) return false
     const players = this.players
     if (!players) return true
     const tw = this.tileWidth()
@@ -309,24 +333,25 @@ export class NpcMovementSystem extends System {
     }
   }
 
-  /** A run just stopped: everyone goes back to the tile they were placed on. */
-  private sendHome(walkers: WalkerQuery): void {
+  /** The run is over: everything that was moved goes back to the tile it was placed on. */
+  private sendHome(): void {
     const tw = this.tileWidth()
     const th = this.tileHeight()
-    for (const entity of walkers.entities) {
-      const walk = entity.get(NpcWalkComponent)
-      if (!walk) continue
+    for (const entity of this.moved?.entities ?? []) {
+      const home = entity.get(HomeTileComponent)
+      const at = entity.get(TileTransformComponent)
+      if (!home || !at) continue
       const actor = entity as Actor
-      actor.pos.x = walk.homeTileX * tw + tw / 2
-      actor.pos.y = walk.homeTileY * th + th / 2
+      actor.pos.x = home.tileX * tw + tw / 2
+      actor.pos.y = home.tileY * th + th / 2
       actor.vel.x = 0
       actor.vel.y = 0
-      const at = entity.get(TileTransformComponent)
-      if (at) {
-        at.tileX = walk.homeTileX
-        at.tileY = walk.homeTileY
-      }
-      entity.removeComponent(NpcWalkComponent)
+      at.tileX = home.tileX
+      at.tileY = home.tileY
+      // At once, not at the end of the frame: a restart is already running by then.
+      entity.removeComponent(HomeTileComponent, true)
+      entity.removeComponent(NpcWalkComponent, true)
+      this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id })
     }
   }
 
@@ -337,6 +362,21 @@ export class NpcMovementSystem extends System {
   private tileHeight(): number {
     return this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   }
+}
+
+/** A move route let go of this person: decide afresh from the tile it left them on. */
+function resume(entity: Entity): void {
+  const walk = entity.get(NpcWalkComponent)
+  const at = entity.get(TileTransformComponent)
+  if (!walk || !at) return
+  walk.moving = false
+  walk.waitMs = 0
+  walk.pauseMs = 0
+  walk.blocked = 0
+  // A wanderer the scene led elsewhere lives there now; it would never move
+  // again if it had to stay near a tile it is nowhere near.
+  walk.leashTileX = at.tileX
+  walk.leashTileY = at.tileY
 }
 
 /** Whether the person has reached (or passed) the centre of the tile it is walking to. */

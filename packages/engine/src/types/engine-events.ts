@@ -32,6 +32,7 @@ export enum EngineEvent {
   PLAYER_TILE_CHANGED = 'player-tile-changed',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
   NPC_TILE_CHANGED = 'npc-tile-changed',
+  MOVE_ROUTE_FINISHED = 'move-route-finished',
   TRIGGER_FIRED = 'trigger-fired',
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
@@ -68,6 +69,13 @@ export enum EngineEvent {
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
 }
+
+/**
+ * Why a move route is over: every step was taken, its time ran out, the run
+ * was stopped, the map was left, the actor is gone, or another route took
+ * the actor over.
+ */
+export type MoveRouteEnd = 'completed' | 'time-limit' | 'stopped' | 'map-changed' | 'despawned' | 'replaced'
 
 export interface EngineEventMap {
   [EngineEvent.STATUS_CHANGED]: { status: EngineStatus }
@@ -193,12 +201,19 @@ export interface EngineEventMap {
     facing?: Facing
   }
   /**
-   * Emitted by `NpcMovementSystem` when a person claims its next tile, with
+   * Emitted by whoever moves a placed thing (`NpcMovementSystem`,
+   * `MoveRouteSystem`) when it claims its next tile, with
    * `TileTransformComponent` already pointing at it. `SolidThingSystem`
    * moves the person's solid tile along. In-process only: a peer runs its
    * own copy of the walk, so nothing here rides the wire.
    */
   [EngineEvent.NPC_TILE_CHANGED]: { entityId: number }
+  /**
+   * A move route is over. Emitted by `MoveRouteSystem` exactly once per
+   * route `startMoveRoute` started, whatever ended it. `routeId` is what
+   * that call returned. In-process only, like `NPC_TILE_CHANGED`.
+   */
+  [EngineEvent.MOVE_ROUTE_FINISHED]: { routeId: number; entityId: number; reason: MoveRouteEnd }
   /**
    * Emitted by {@link PlayerSystem} when the player presses the action
    * button. `facing` resolves the adjacent tile that the `TriggerSystem`
