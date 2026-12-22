@@ -21,7 +21,7 @@ export class PlayerSessionComponent extends Component {
   public lastTileY: number | null = null
   /** Previous-tick runtime-mode flag — drives editor↔runtime transition detection. */
   public wasInRuntime = false
-  /** Edge-trigger for Space / Enter — true while the key is held down. */
+  /** Edge-trigger for the action button — true while it or confirm is held down, locked or not. */
   public actionWasHeld = false
   /** Whether the camera is currently locked onto the player actor. */
   public cameraLocked = false

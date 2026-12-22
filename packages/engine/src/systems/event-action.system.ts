@@ -15,6 +15,7 @@ import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { bagMenu } from '../services/bag-menu.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
 import { type ActionData, type AskOption, MAX_STEPS_PER_RUN, REPEAT_MAX_TIMES } from '../types/data/ActionData.ts'
@@ -143,6 +144,13 @@ export class EventActionSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
+    // Stop and Restart end every run. Heard rather than polled: a restart
+    // leaves and re-enters within one tick.
+    this.subscriptions.add(
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        if (!mode) this.endAll()
+      }),
+    )
 
     this.subscriptions.add(
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
@@ -283,6 +291,15 @@ export class EventActionSystem extends System {
     // ended: the controls, and the camera.
     SessionState.unset(this.scene, ControlLockComponent)
     SessionState.unset(this.scene, CameraFocusComponent)
+  }
+
+  /**
+   * Drop every run and give the controls back. The camera focus stays:
+   * `PlayerSystem` reads it to put the camera back on the hero.
+   */
+  private endAll(): void {
+    for (const entity of this.runs?.entities.slice() ?? []) entity.removeComponent(ActionRunComponent, true)
+    if (this.scene) SessionState.unset(this.scene, ControlLockComponent)
   }
 
   private takeControls(): void {

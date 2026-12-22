@@ -133,6 +133,7 @@ import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
 import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
+import runEndSuite from './systems/run-end.spec.js'
 import economySuite from './systems/economy.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
 import hoverOverlaysSuite from './systems/hover-overlays.spec.js'
@@ -292,6 +293,7 @@ run({
   economySuite,
   itemPickupSystemSuite,
   dialogueSpeakSuite,
+  runEndSuite,
   hoverOverlaysSuite,
   hoverOverlaysMapSuite,
   actorTileSuite,

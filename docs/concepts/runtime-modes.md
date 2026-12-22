@@ -93,6 +93,12 @@ Transitions are user-driven and atomic. The maker UI owns them; the engine expos
 
 Crucially: re-entering edit after live-run **doesn't undo gameplay state changes**. If the user opened a chest in live mode (`ItemPickupSystem` removed the entity), the chest stays gone for that session. To get a "fresh" runtime, the user removes + re-adds the `RuntimeMode` marker, which triggers a scene reload from the map data — that's the equivalent of Mario Maker's "reset" button.
 
+### What ends with a run
+
+Stop and Restart drop every action run, the control lock, the open text box and the open question, unanswered. `EventActionSystem`, `DialogueSystem` and `AskSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
+
+The action button fires on a fresh press only. A button already down as a run begins, or as a locked run ends, has to be released first: `PlayerSystem` counts it as held while `confirmHeld` (published through the lock) is true.
+
 ### Scene-switch behaviour
 
 The session-singleton lives **per scene** — when the user switches maps, the active scene's world (and its singleton) is destroyed, the new scene constructs a fresh one. Mode markers don't auto-carry. The maker reconstructs them on every scene-activate from an app-level source of truth:
@@ -138,7 +144,7 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the blocking action run, by its last step, `stop`, `teleport` or the step limit | `EventActionSystem.finish`, in the same check that releases the control lock |
 | the map | nobody has to: the singleton goes with its scene, and a focus naming another map is ignored |
 | the hero's hit points | `PlayerSystem`, on `ENTITY_DEFEATED` for its own hero. The action run itself goes on, so a later step may take the camera again |
-| the run (Stop) | `PlayerSystem`, which also puts the camera back on the hero: without the strategy nothing else would |
+| the run (Stop) | `PlayerSystem`, which also puts the camera back on the hero: without the strategy nothing else would. `EventActionSystem` leaves the focus for it |
 | the run (Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`, on entering |
 
 ## Windowing (Full Run only)
