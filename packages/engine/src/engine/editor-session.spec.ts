@@ -18,7 +18,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter, Scene } from 'excalibur'
 
-import { ActiveTerrainComponent, ActiveTileComponent } from '../components/index.ts'
+import { ActiveTerrainComponent, ActiveTileComponent, ActiveZoneComponent } from '../components/index.ts'
 import { singleTileStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EngineEventMap } from '../types/index.ts'
@@ -91,6 +91,65 @@ export default async function editorSessionSuite(): Promise<void> {
       // Writes from UI handlers can land before the first map opens.
       session.activeTerrain = PATH
       expect(session.activeTerrain).toBeNull()
+    })
+  })
+
+  await describe('EditorSession — zones', async () => {
+    const ZONES = [{ id: 'pond', name: 'Pond', cells: [] }]
+
+    function makeZoneSession() {
+      const made = makeSession()
+      Object.assign(made.scene, { mapResource: { mapData: { zones: ZONES } } })
+      made.session.activeZone = { zoneId: 'pond' }
+      return made
+    }
+
+    await it('ends zone editing when a tile, a stamp, a terrain or a thing is armed', async () => {
+      const arm: ((session: EditorSession) => void)[] = [
+        (session) => (session.activeTile = 7),
+        (session) => (session.activeStamp = singleTileStamp(7)),
+        (session) => (session.activeTerrain = PATH),
+        (session) => (session.objectBrush = 'npc'),
+        (session) => (session.activeTool = 'object'),
+      ]
+      for (const armSomething of arm) {
+        const { session, scene } = makeZoneSession()
+        expect(session.activeZone).toStrictEqual({ zoneId: 'pond' })
+        armSomething(session)
+        expect(SessionState.get(scene, ActiveZoneComponent)).toBeNull()
+      }
+    })
+
+    await it('stays when something is disarmed or another tool is chosen', async () => {
+      const { session } = makeZoneSession()
+      session.activeTerrain = null
+      session.objectBrush = null
+      session.activeTool = 'eraser'
+      expect(session.activeZone).toStrictEqual({ zoneId: 'pond' })
+    })
+
+    await it('keeps the armed tile for afterwards', async () => {
+      const { session } = makeZoneSession()
+      session.activeTile = 7
+      session.activeZone = { zoneId: 'pond' }
+      expect(session.activeTile).toBe(7)
+    })
+
+    await it('arms none for an id the map does not have', async () => {
+      const { session } = makeZoneSession()
+      session.activeZone = { zoneId: 'gone' }
+      expect(session.activeZone).toStrictEqual({ zoneId: null })
+    })
+
+    await it('tells an observer at once and on each change', async () => {
+      const { session } = makeZoneSession()
+      const seen: unknown[] = []
+      const stop = session.onActiveZoneChanged((zone) => seen.push(zone?.zoneId))
+      session.activeZone = { zoneId: null }
+      session.activeZone = null
+      stop()
+      session.activeZone = { zoneId: 'pond' }
+      expect(seen).toStrictEqual(['pond', null, undefined])
     })
   })
 }

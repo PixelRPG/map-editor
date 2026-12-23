@@ -34,6 +34,7 @@ import { type BrushTool, type DragIntent, isBrushTool, resolveDragIntent } from 
 import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
 import { StrokeSession } from '../services/stroke-session.ts'
 import { HoverOverlays } from './hover-overlays.ts'
+import { ZoneEditing } from './zone-editing.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { makePlacementId } from '../services/placement-id.ts'
@@ -100,7 +101,8 @@ interface TileHit {
  * through {@link DragIntentComponent} instead.
  */
 interface StrokeDrag {
-  readonly layerId: string
+  /** The layer it paints, or `null` when it draws a zone: {@link ZoneEditing} has that stroke. */
+  readonly layerId: string | null
   /** Sample spacing in SCREEN px, fixed at drag start — see `strokeSampleStep`. */
   readonly step: number
   /** Where the previous sample ended, so the next move walks from there. */
@@ -150,6 +152,7 @@ export class TileEditorSystem extends System {
   private scene?: Scene
 
   private readonly overlays = new HoverOverlays()
+  private readonly zones = new ZoneEditing((command) => this.dispatchCommand(command))
   private readonly subscriptions = new SubscriptionScope()
 
   /**
@@ -173,6 +176,7 @@ export class TileEditorSystem extends System {
     this.scene = scene
 
     this.overlays.attach(scene, this.events)
+    this.zones.attach(scene as MapScene, this.events)
 
     // Paint fires on the high-level `POINTER_TAP` from
     // `PointerGestureSystem`, NOT on raw `pointer.on('down')` — the
@@ -250,6 +254,7 @@ export class TileEditorSystem extends System {
   public dispose(): void {
     this.subscriptions.closeAll()
     this.overlays.detach()
+    this.zones.detach()
     this.tileMapsByPlane = null
     // A stroke still open when the map is retired is DROPPED, not
     // reverted: it was never dispatched, so there is nothing on the
@@ -397,6 +402,12 @@ export class TileEditorSystem extends System {
       this.emitTileClicked(hit)
       return
     }
+    // Before the layer and its lock: a zone is on no layer.
+    if (this.zones.active) {
+      this.zones.tap(tool, hit.coords)
+      this.emitTileClicked(hit)
+      return
+    }
 
     const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     if (!layerId) return
@@ -450,6 +461,10 @@ export class TileEditorSystem extends System {
     const tool: EditorTool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
 
     if (LONG_PRESS_PICK_TOOLS.includes(tool)) {
+      if (this.zones.active) {
+        this.zones.pick(hit.coords)
+        return
+      }
       const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
       if (!layerId) return
       // No lock guard — a pick only reads, same as the eyedropper's own
@@ -607,11 +622,12 @@ export class TileEditorSystem extends System {
   private currentDragIntent(): DragIntent {
     const scene = this.scene as MapScene | undefined
     if (!scene) return 'pan'
+    const tool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
     const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     return resolveDragIntent({
       editing: this.isEditingLive(),
-      tool: SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select',
-      layerLocked: layerId === null || this.isLayerLocked(layerId),
+      tool,
+      blocked: this.zones.active ? !this.zones.canStroke(tool) : layerId === null || this.isLayerLocked(layerId),
     })
   }
 
@@ -638,15 +654,17 @@ export class TileEditorSystem extends System {
   private openStroke(screenPos: { x: number; y: number }): void {
     const scene = this.scene as MapScene | undefined
     if (!scene) return
-    const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
-    if (!layerId) return
+    const onZones = this.zones.active
+    const layerId = onZones ? null : this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
+    if (!layerId && !onZones) return
+    if (onZones) this.zones.openStroke(SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select')
     this.stroke = {
       layerId,
       step: this.strokeSampleStep(),
       last: { x: screenPos.x, y: screenPos.y },
       session: null,
     }
-    this.paintStrokeAt(screenPos)
+    this.paintStroke([screenPos])
   }
 
   /**
@@ -673,10 +691,18 @@ export class TileEditorSystem extends System {
   private extendStroke(screenPos: { x: number; y: number }): void {
     const stroke = this.stroke
     if (!stroke) return
-    for (const point of strokeSamples(stroke.last, screenPos, stroke.step)) {
-      this.paintStrokeAt(point)
-    }
+    this.paintStroke(strokeSamples(stroke.last, screenPos, stroke.step))
     stroke.last = { x: screenPos.x, y: screenPos.y }
+  }
+
+  private paintStroke(points: readonly { x: number; y: number }[]): void {
+    if (this.stroke?.layerId !== null) {
+      for (const point of points) this.paintStrokeAt(point)
+      return
+    }
+    // All of a move at once, because the zone stroke is drawn anew each time.
+    const hits = points.map((point) => this.findTileUnderPointer(vec(point.x, point.y)))
+    this.zones.extendStroke(hits.flatMap((hit) => (hit ? [hit.coords] : [])))
   }
 
   /**
@@ -691,7 +717,7 @@ export class TileEditorSystem extends System {
   private paintStrokeAt(point: { x: number; y: number }): void {
     const stroke = this.stroke
     const scene = this.scene as MapScene | undefined
-    if (!stroke || !scene) return
+    if (!stroke?.layerId || !scene) return
     const tool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
     if (!isBrushTool(tool)) return
     const hit = this.findTileUnderPointer(vec(point.x, point.y))
@@ -724,7 +750,8 @@ export class TileEditorSystem extends System {
   private commitStroke(): void {
     const stroke = this.stroke
     this.stroke = null
-    if (!stroke?.session) return
+    this.zones.commitStroke()
+    if (!stroke?.session || !stroke.layerId) return
     const command = stroke.session.toCommand()
     const origin = stroke.session.lastOrigin
     if (!command) return
@@ -737,6 +764,7 @@ export class TileEditorSystem extends System {
     const stroke = this.stroke
     this.stroke = null
     stroke?.session?.revert()
+    this.zones.abandonStroke()
   }
 
   /**

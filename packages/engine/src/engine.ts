@@ -1,6 +1,7 @@
 import { type Actor, Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger, Vector } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
+  type ActiveZone,
   DragIntentComponent,
   type EditorTool,
   type EditorViewFlags,
@@ -37,6 +38,7 @@ import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
 import { GraphicsRecoveryPlugin } from './engine/graphics-recovery.plugin.ts'
+import { RectangleUploadPlugin } from './engine/rectangle-upload.plugin.ts'
 import { SpriteEdgePlugin } from './engine/sprite-edge.plugin.ts'
 import { ViewModeController } from './engine/view-mode.controller.ts'
 import type { GameProjectResource, MissingPicture } from './resource/GameProjectResource.ts'
@@ -252,6 +254,7 @@ export class Engine {
       uvPadding: 0,
       plugins: [
         new SpriteEdgePlugin(),
+        new RectangleUploadPlugin(),
         new GraphicsRecoveryPlugin(
           () => this.excalibur.screen.resolution,
           () => this.events.emit(EngineEvent.GRAPHICS_RESTORED, {}),
@@ -445,6 +448,24 @@ export class Engine {
 
   getObjectBrush(): string | null {
     return this.session.objectBrush
+  }
+
+  /**
+   * Let the tools work on zones: Paint and Fill draw `zoneId`, or nothing
+   * while it is `null`. `null` for the whole ends it, and so does arming a
+   * tile, a terrain or a thing. Kept with the open map, never saved or sent.
+   */
+  setActiveZone(zone: ActiveZone | null): void {
+    this.session.activeZone = zone
+  }
+
+  getActiveZone(): ActiveZone | null {
+    return this.session.activeZone
+  }
+
+  /** Called at once and on every change, also when Pick or a delete made it. */
+  onActiveZoneChanged(cb: (zone: ActiveZone | null) => void): () => void {
+    return this.session.onActiveZoneChanged(cb)
   }
 
   /** Set the active layer for tile painting. Matches a `LayerData.id`. */

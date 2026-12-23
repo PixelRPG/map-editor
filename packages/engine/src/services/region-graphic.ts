@@ -41,7 +41,8 @@ export interface RegionGraphicOptions {
   readonly tileHeight: number
   /** Translucent fill of every cell, or `null` for an outline-only shape. */
   readonly tintColor: Color | null
-  readonly strokeColor: Color
+  /** Colour of the outline, or `null` for none: a ragged region has more lines than runs. */
+  readonly strokeColor: Color | null
   /** Outline width in SCREEN pixels. */
   readonly lineWidth: number
   /**
@@ -107,7 +108,7 @@ export class RegionGraphic extends Graphic {
           x1: run.x1,
         }))
       : []
-    this.lines = computeRegionOutline(options.cells).map((s) => ({
+    this.lines = (options.strokeColor ? computeRegionOutline(options.cells) : []).map((s) => ({
       start: vec((s.x0 - ox) * tileWidth, (s.y0 - oy) * tileHeight),
       end: vec((s.x1 - ox) * tileWidth, (s.y1 - oy) * tileHeight),
       x0: s.x0,
@@ -130,6 +131,7 @@ export class RegionGraphic extends Graphic {
         ctx.drawRectangle(rect.pos, rect.width, rect.height, tintColor)
       }
     }
+    if (!strokeColor) return
     for (const line of this.lines) {
       if (view && (line.x1 < view.left || line.x0 > view.right || line.y1 < view.top || line.y0 > view.bottom)) {
         continue

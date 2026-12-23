@@ -3,7 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { EditorTool } from '../components/active-tool.component.ts'
 import { isBrushTool, resolveDragIntent } from './drag-router.ts'
 
-const base = { editing: true, tool: 'pencil' as EditorTool, layerLocked: false }
+const base = { editing: true, tool: 'pencil' as EditorTool, blocked: false }
 
 export default async () => {
   await describe('resolveDragIntent', async () => {
@@ -35,7 +35,7 @@ export default async () => {
     await it('pans over a locked layer rather than doing nothing', async () => {
       // Refusing the edit is right (§7.3); refusing the gesture too
       // would leave a map whose active layer is padlocked unscrollable.
-      expect(resolveDragIntent({ ...base, layerLocked: true })).toBe('pan')
+      expect(resolveDragIntent({ ...base, blocked: true })).toBe('pan')
     })
   })
 
