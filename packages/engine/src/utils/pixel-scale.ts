@@ -78,12 +78,25 @@ export function pixelScaleOfZoom(zoom: number, pixelRatio: number): number | nul
 }
 
 /**
- * Scale for in-game text and other UI drawn on top of the picture. One
- * rule with {@link pixelScale}: `design` is the size the UI was laid out
- * for, in UI pixels.
+ * The sizes in-game UI is laid out for, in UI pixels. A tall surface has
+ * its own: fitted against the wide one, a phone held upright would get the
+ * smallest scale there is however dense its screen.
  */
-export function uiScale(viewport: Extent, design: Extent): number {
-  return pixelScale({ viewport, content: design })
+export const UI_DESIGN = {
+  landscape: { width: 640, height: 360 },
+  portrait: { width: 360, height: 640 },
+} as const satisfies Record<string, Extent>
+
+export function uiDesignFor(viewport: Extent): Extent {
+  return viewport.height > viewport.width ? UI_DESIGN.portrait : UI_DESIGN.landscape
+}
+
+/**
+ * Device pixels per UI pixel for in-game text and other UI drawn on top of
+ * the picture. One rule with {@link pixelScale}, against {@link uiDesignFor}.
+ */
+export function uiScale(viewport: Extent): number {
+  return pixelScale({ viewport, content: uiDesignFor(viewport) })
 }
 
 /**

@@ -1,4 +1,5 @@
 import { Engine, EngineEvent, StorageAudioSettings } from '@pixelrpg/engine'
+import { reportSafeArea } from './safe-area.ts'
 
 /**
  * Bootstraps the Excalibur engine against a <canvas id="game"> in index.html
@@ -20,6 +21,7 @@ async function main(): Promise<void> {
   const audio = new StorageAudioSettings(window.localStorage)
   window.addEventListener('storage', () => audio.refresh())
   engine.setAudioSettings(audio)
+  reportSafeArea(engine)
 
   await engine.initialize()
 

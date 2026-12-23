@@ -2,12 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>PixelRPG Game Browser</title>
     <style>
       html, body { margin: 0; padding: 0; height: 100%; background: #000; }
       body { display: grid; place-items: center; overflow: hidden; }
-      footer { position: fixed; right: 6px; bottom: 4px; font: 10px sans-serif; opacity: 0.6; }
+      footer { position: fixed; right: calc(6px + env(safe-area-inset-right)); bottom: calc(4px + env(safe-area-inset-bottom)); font: 10px sans-serif; opacity: 0.6; }
       footer a { color: #fff; }
       canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
     </style>

@@ -507,9 +507,9 @@ export class Engine {
   }
 
   /**
-   * Declare which bottom part of the canvas host chrome draws over (touch
-   * controls, the phone sheet), so in-game UI such as the dialogue box
-   * stays clear of it. Host state: never rides the op-log.
+   * Declare which edges of the canvas in-game UI such as the dialogue box
+   * stays clear of: what host chrome draws over (touch controls, the phone
+   * sheet) and the device's safe area. Host state: never rides the op-log.
    */
   setUiInset(inset: Partial<UiInset> | null | undefined): void {
     setUiInset(this.excalibur, inset)

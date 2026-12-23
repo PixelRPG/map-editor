@@ -34,7 +34,7 @@ export interface AskLayout {
   readonly y: number
   readonly width: number
   readonly height: number
-  /** False when the stack would stick out over the top edge. */
+  /** False when the stack would stick out of the safe area at the top. */
   readonly fits: boolean
 }
 
@@ -55,7 +55,8 @@ export function askLayout(
   )
   const total = heights.reduce((sum, h) => sum + h, 0) + Math.max(0, labels.length - 1) * ASK_ROW_GAP
   const stackTop = geometry.originY - (ASK_STACK_GAP + total) * k
-  let y = Math.max(0, stackTop)
+  const top = Math.max(geometry.safeTop, stackTop)
+  let y = top
   const rows = wrapped.map((lines, index): AskRowLayout => {
     const row = { index, lines, x: geometry.originX, y, width: geometry.boxWidth * k, height: heights[index] * k }
     y += (heights[index] + ASK_ROW_GAP) * k
@@ -64,10 +65,10 @@ export function askLayout(
   return {
     rows,
     x: geometry.originX,
-    y: Math.max(0, stackTop),
+    y: top,
     width: geometry.boxWidth * k,
     height: total * k,
-    fits: stackTop >= 0,
+    fits: stackTop >= geometry.safeTop,
   }
 }
 

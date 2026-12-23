@@ -127,6 +127,7 @@ import snapshotPathsSuite from './sync/snapshot-paths.spec.js'
 import combatActionSuite from './systems/combat-action.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
+import uiAnchorSuite from './services/ui-anchor.spec.js'
 import uiInsetSuite from './services/ui-inset.spec.js'
 import flagWriteSuite from './services/flag-write.spec.js'
 import inventoryWriteSuite from './services/inventory-write.spec.js'
@@ -295,6 +296,7 @@ run({
   inputSystemSuite,
   askStateSuite,
   dialogueStateSuite,
+  uiAnchorSuite,
   uiInsetSuite,
   flagWriteSuite,
   inventoryWriteSuite,
