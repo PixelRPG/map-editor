@@ -1,4 +1,5 @@
 import type { Color } from 'excalibur'
+import { context2d } from './canvas-2d.ts'
 import { PIXEL_FONT_FAMILY } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { FUSION_PIXEL_12_METRICS } from './fusion-pixel-12-metrics.ts'
@@ -67,7 +68,7 @@ function canvasOf(width: number, height: number) {
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = width
   canvas.height = height
-  const ctx = canvas.getContext('2d')
+  const ctx = context2d(canvas)
   return ctx && { canvas, ctx }
 }
 
