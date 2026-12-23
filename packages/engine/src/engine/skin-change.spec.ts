@@ -2,19 +2,21 @@ import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter } from 'excalibur'
 
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
-import type { UiSetPayload } from '../sync/project-operations.ts'
-import { parseProjectSnapshot, serializeProjectSnapshot } from '../sync/project-snapshot.ts'
-import { captureProjectSnapshot } from '../sync/snapshot-capture.ts'
+import { applyUiSet, type UiSetPayload } from '../sync/project-operations.ts'
 import { EngineEvent, type EngineEventMap, type GameProjectData } from '../types/index.ts'
-import type { Engine } from '../engine.ts'
-import { applyUiEdit } from './ui-edit.ts'
+import { announceSkinChange, skinKey } from './skin-change.ts'
 
 function setup() {
   const data = {} as GameProjectData
   const events = new EventEmitter<EngineEventMap>()
   const seen: ResolvedUiSkin[] = []
   events.on(EngineEvent.UI_SKIN_CHANGED, ({ skin }) => seen.push(skin))
-  return { data, seen, edit: (payload: UiSetPayload) => applyUiEdit(data, events, payload) }
+  let last = skinKey(data)
+  const edit = (payload: UiSetPayload) => {
+    applyUiSet(data, payload)
+    last = announceSkinChange(data, events, last)
+  }
+  return { data, seen, edit }
 }
 
 export default async () => {
@@ -40,16 +42,6 @@ export default async () => {
       edit({ section: 'skin', value: { base: 'plain', tint: 'red' } })
       edit({ section: 'hud', value: {} } as unknown as UiSetPayload)
       expect(seen).toHaveLength(0)
-    })
-
-    await it('reaches a late joiner through the snapshot', async () => {
-      const { data, edit } = setup()
-      Object.assign(data, { maps: [], spriteSets: [] })
-      edit({ section: 'skin', value: { base: 'plain', tint: '#336699' } })
-      const snapshot = await captureProjectSnapshot({ gameProjectResource: { data } } as unknown as Engine)
-      if (!snapshot) throw new Error('no snapshot')
-      const joined = parseProjectSnapshot(serializeProjectSnapshot(snapshot))
-      expect(joined.project.ui).toStrictEqual({ skin: { base: 'plain', tint: '#336699' } })
     })
   })
 }

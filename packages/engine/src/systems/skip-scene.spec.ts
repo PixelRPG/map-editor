@@ -253,7 +253,7 @@ async function rig(actions: readonly ActionData[], setting: Setting = {}) {
     config: {},
     flags: FLAGS,
     items: setting.items ?? ITEMS,
-    routines: () => setting.routines ?? ROUTINES,
+    routines: setting.routines ?? ROUTINES,
     sounds: [{ id: 'ding', name: 'Ding' }] as unknown as GameSystemRuntimeContext['sounds'],
     audio: { play: (entry: { id: string }) => void heard.push(entry.id) } as unknown as AudioPlayer,
     localPlayerId: 'me',

@@ -87,7 +87,7 @@ export interface ProjectStoreEvents {
   'routines-changed': undefined
   /** The project's authored-text languages changed — a local edit or an inbound `__project/languages.set`. */
   'languages-changed': undefined
-  /** One section of the project's `ui` changed, by a local edit or an inbound `__project/ui.set`; `Engine.setUi` takes it as it is. */
+  /** One section of the project's `ui` changed, by a local edit or an inbound `__project/ui.set`. */
   'ui-changed': UiSetPayload
   /**
    * An inbound `__project/map.editor-data` patched a map's `editorData`

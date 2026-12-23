@@ -1,0 +1,331 @@
+/**
+ * The project belongs to the host; the engine reads the host's object. A run
+ * takes it as it is when it starts and keeps that until it ends.
+ *
+ * The real engine façade, loader, scene and game systems; only Excalibur's
+ * own engine (canvas, GL, clock) is stood in for.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+import { type Actor, Color, type Engine as ExcaliburEngine, EventEmitter, type Loader, type Scene } from 'excalibur'
+
+import { PlaceObjectCommand } from '../commands/index.ts'
+import {
+  ActionRunComponent,
+  PlacementIdComponent,
+  PlayerActorComponent,
+  PlayerComponent,
+  SelectedPlacementsComponent,
+} from '../components/index.ts'
+import { Engine } from '../engine.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import { captureProjectSnapshot } from '../sync/snapshot-capture.ts'
+import {
+  applyEntityUpsert,
+  applyFlagUpsert,
+  applyGameSystemsSet,
+  applyItemUpsert,
+  applyPlayerSet,
+  applyRoutineUpsert,
+} from '../sync/project-operations.ts'
+import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { CommandHistory } from './command-history.ts'
+import { ProjectLoader } from './project-loader.ts'
+
+/** The hero's placeholder picture and the loader need a canvas; the Node leg has none, so it skips. */
+const DOM_AVAILABLE = typeof document !== 'undefined'
+
+const auto = { type: 'trigger', on: 'auto' }
+const thing = (id: string, action: Record<string, unknown>) =>
+  ({ id, name: id, components: [auto, { type: 'actions', actions: [{ id: 'a', ...action }] }] }) as EntityDefinition
+const counter = (amount: number) => thing('counter', { type: 'change-counter', flag: 'count', amount })
+const hero = (id: string, tilesPerSec: number) =>
+  ({
+    id,
+    name: id,
+    components: [
+      { type: 'visual', spriteSetId: 'none', spriteId: 0 },
+      { type: 'movement', tilesPerSec },
+    ],
+  }) as unknown as EntityDefinition
+const routine = (text: string) => ({ id: 'r', name: 'R', actions: [{ id: 's', type: 'show-text' as const, text }] })
+const place = (id: string, tileX: number, defId = id) => ({ id, layerId: 'ground', tileX, tileY: 0, defId })
+
+const map = (id: string): MapData =>
+  ({
+    id,
+    name: id,
+    version: '1.0.0',
+    columns: 6,
+    rows: 6,
+    tileWidth: 16,
+    tileHeight: 16,
+    spriteSets: [],
+    objectPlacements: [place('counter', 0), place('caller', 1)],
+    layers: [{ id: 'ground', name: 'Ground', visible: true, plane: 'ground', sprites: [] }],
+  }) as unknown as MapData
+
+function makeProject(): GameProjectData {
+  return {
+    id: 'p',
+    name: 'P',
+    version: '1.0.0',
+    startup: { initialMapId: 'room' },
+    maps: [
+      { id: 'room', name: 'Room', path: 'maps/room.json' },
+      { id: 'cave', name: 'Cave', path: 'maps/cave.json' },
+    ],
+    spriteSets: [],
+    entityLibrary: [counter(1), thing('caller', { type: 'call-routine', routineId: 'r' }), hero('h1', 2)],
+    playerActorId: 'h1',
+    flags: [{ id: 'count', name: 'count', kind: 'number', initial: 0, scope: 'game' }],
+    items: [{ id: 'apple', name: 'Apple', kind: 'key' }],
+    routines: [routine('old')],
+  } as unknown as GameProjectData
+}
+
+/** What `ex.Engine` does for the loader: hold scenes and initialise the one it goes to. */
+function fakeExcalibur() {
+  const scenes: Record<string, Scene> = {}
+  return {
+    scenes,
+    currentSceneName: 'root',
+    currentScene: undefined as Scene | undefined,
+    backgroundColor: Color.Transparent,
+    drawWidth: 96,
+    drawHeight: 96,
+    screen: {
+      resolution: { width: 96, height: 96 },
+      pixelRatio: 1,
+      events: new EventEmitter(),
+      contentAreaOffset: { x: 0, y: 0 },
+      applyResolutionAndViewport() {},
+    },
+    input: { pointers: { primary: new EventEmitter() } },
+    stats: { currFrame: { actors: {}, physics: {}, graphics: {}, duration: {}, systemDuration: {} } },
+    addScene(key: string, scene: Scene) {
+      scenes[key] = scene
+      scene.engine = this as unknown as ExcaliburEngine
+    },
+    removeScene(key: string) {
+      delete scenes[key]
+    },
+    async goToScene(key: string) {
+      this.currentSceneName = key
+      this.currentScene = scenes[key]
+      scenes[key]?.world.systemManager.initialize()
+    },
+    async start(loader: Loader) {
+      for (const resource of loader.resources) await resource.load()
+      loader.events.emit('afterload')
+    },
+  }
+}
+
+async function open() {
+  const data = makeProject()
+  const maps: Record<string, MapData> = { room: map('room'), cave: map('cave') }
+  const events = new EventEmitter<EngineEventMap>()
+  const excalibur = fakeExcalibur()
+  const engine = Object.create(Engine.prototype) as Engine
+  const scene = () => excalibur.currentScene as MapScene
+  const history = new CommandHistory(scene, events)
+  const loader = new ProjectLoader({
+    excalibur: excalibur as unknown as ExcaliburEngine,
+    events,
+    backdropColor: Color.Transparent,
+    setStatus: () => {},
+    isRuntimeMode: () => engine.isRuntimeMode(),
+    playLocale: () => undefined,
+    localPlayerId: () => 'local',
+  })
+  Object.assign(engine, {
+    events,
+    excalibur,
+    loader,
+    history,
+    _backdropColor: Color.Transparent,
+    _localPlayerId: 'local',
+  })
+  await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id] })
+
+  const texts: string[] = []
+  events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void texts.push(String(text)))
+  const systems = () => (scene() as unknown as { gameSystems: { onUpdate(ms: number): void }[] }).gameSystems
+  const entities = () => scene().world.entities
+  const heroes = () => entities().filter((e) => e.has(PlayerComponent))
+  return {
+    data,
+    maps,
+    engine,
+    scene,
+    entities,
+    heroes,
+    /** Run until the things that start by themselves have run, and say what the game then is. */
+    observe() {
+      texts.length = 0
+      for (let i = 0; i < 8; i++) {
+        for (const system of systems()) system.onUpdate(16)
+        // Nobody is there to read the text; the next thing may start.
+        for (const e of entities()) if (e.has(ActionRunComponent)) events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      }
+      return {
+        text: texts[0],
+        count: engine.getRuntimeSnapshot()?.flags.count,
+        fresh: engine.getRuntimeSnapshot()?.flags.fresh,
+        speed: heroes()[0]?.get(PlayerActorComponent)?.speedPxPerSec,
+        pear: engine.setBagItem('local', 'pear', 1),
+        combat: systems().some((s) => s.constructor.name === 'DefeatSystem'),
+      }
+    },
+    /** One edit of each kind, with the same functions a local edit and a peer's op go through. */
+    editAll() {
+      applyRoutineUpsert(data, routine('new'))
+      applyEntityUpsert(data, counter(5))
+      applyFlagUpsert(data, { id: 'fresh', name: 'fresh', kind: 'yes-no', initial: true, scope: 'game' })
+      applyItemUpsert(data, { id: 'pear', name: 'Pear', kind: 'key' })
+      applyGameSystemsSet(data, { 'combat-action': { enabled: true } })
+      applyEntityUpsert(data, hero('h2', 4))
+      applyPlayerSet(data, 'h2')
+      engine.projectChanged()
+    },
+  }
+}
+
+const OLD = { text: 'old', count: 1, fresh: undefined, speed: 32, pear: false, combat: false }
+const NEW = { text: 'new', count: 5, fresh: true, speed: 64, pear: true, combat: true }
+
+export default async () => {
+  await describe('one project, read when a run starts', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('plays the project as it was opened', async () => {
+      const game = await open()
+      game.engine.setRuntimeMode(true)
+      expect(game.observe()).toStrictEqual(OLD)
+    })
+
+    await it('has every kind of edit in the next run, with the map left open', async () => {
+      const game = await open()
+      game.editAll()
+      game.engine.setRuntimeMode(true)
+      expect(game.observe()).toStrictEqual(NEW)
+      expect(game.heroes()).toHaveLength(1)
+    })
+
+    await it('needs no notice from the host for that', async () => {
+      const game = await open()
+      applyRoutineUpsert(game.data, routine('new'))
+      applyEntityUpsert(game.data, counter(5))
+      game.engine.setRuntimeMode(true)
+      const { text, count } = game.observe()
+      expect([text, count]).toStrictEqual(['new', 5])
+    })
+
+    await it('keeps a run as it began, through a door too, and has the edit in the next', async () => {
+      const game = await open()
+      game.engine.setRuntimeMode(true)
+      game.editAll()
+      expect(game.observe()).toStrictEqual(OLD)
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      // The count is one memory across maps: 1 from the room, 1 from here.
+      expect(game.observe()).toStrictEqual({ ...OLD, count: 2 })
+
+      // Restart: both within one tick.
+      game.engine.clearSaveState()
+      game.engine.setRuntimeMode(false)
+      game.engine.setRuntimeMode(true)
+      expect(game.observe()).toStrictEqual(NEW)
+    })
+
+    await it('restarts with one hero, back on the spawn point', async () => {
+      const game = await open()
+      const spawn = { id: 'spawn', name: 'spawn', components: [{ type: 'spawn-point', spawnId: 'player' }] }
+      applyEntityUpsert(game.data, spawn as unknown as EntityDefinition)
+      game.engine.projectChanged()
+      game.engine.executeCommand(new PlaceObjectCommand({ placement: place('spawn', 2) }))
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      const x = () => (game.heroes()[0] as Actor).pos.x
+      const start = x()
+      ;(game.heroes()[0] as Actor).pos.x += 32
+      game.engine.setRuntimeMode(false)
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      expect(game.heroes()).toHaveLength(1)
+      expect(x()).toBe(start)
+      expect(Math.floor(start / 16)).toBe(2)
+    })
+
+    await it('keeps undo, selection and zoom over "edit the project, play, stop"', async () => {
+      const game = await open()
+      const scene = game.scene()
+      game.engine.executeCommand(new PlaceObjectCommand({ placement: place('second', 3, 'counter') }))
+      SessionState.set(scene, new SelectedPlacementsComponent(['second']))
+      scene.camera.zoom = 3
+      game.editAll()
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      game.engine.setRuntimeMode(false)
+
+      expect(game.scene()).toBe(scene)
+      expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual(['second'])
+      expect(scene.camera.zoom).toBe(3)
+      expect(game.engine.undo()).toBe(true)
+      expect(game.maps.room.objectPlacements?.map((p) => p.id)).toStrictEqual(['counter', 'caller'])
+      expect(game.engine.redo()).toBe(true)
+      expect(game.maps.room.objectPlacements).toHaveLength(3)
+    })
+
+    await it('builds a changed thing again on the open map, and only that one', async () => {
+      const game = await open()
+      const named = (id: string) => game.entities().filter((e) => e.get(PlacementIdComponent)?.id === id)
+      const [counterBefore, callerBefore] = [named('counter')[0], named('caller')[0]]
+      applyEntityUpsert(game.data, counter(6))
+      game.engine.projectChanged()
+      expect(named('counter')).toHaveLength(1)
+      expect(named('counter')[0] === counterBefore).toBe(false)
+      expect(named('caller')[0] === callerBefore).toBe(true)
+    })
+
+    await it('shows a thing placed during a run from a definition made during it once the run ends', async () => {
+      const game = await open()
+      game.engine.setRuntimeMode(true)
+      applyEntityUpsert(game.data, { ...counter(2), id: 'late' })
+      game.engine.projectChanged()
+      game.engine.applyRemoteCommand(new PlaceObjectCommand({ placement: place('late', 4) }))
+      const shown = () => game.entities().some((e) => e.get(PlacementIdComponent)?.id === 'late')
+      expect(shown()).toBe(false)
+      game.engine.setRuntimeMode(false)
+      expect(shown()).toBe(true)
+    })
+
+    await it('starts an unwritten flag from its new initial and leaves a written one', async () => {
+      const game = await open()
+      const start = (initial: number) => {
+        applyFlagUpsert(game.data, { id: 'count', name: 'count', kind: 'number', initial, scope: 'game' })
+        game.engine.projectChanged()
+        return game.engine.getRuntimeSnapshot()?.flags.count
+      }
+      expect(start(7)).toBe(7)
+      game.engine.setRuntimeMode(true)
+      game.engine.setFlag('count', 3)
+      game.engine.setRuntimeMode(false)
+      expect(start(9)).toBe(3)
+    })
+
+    await it('hands a late joiner the edited project and writes nothing into it itself', async () => {
+      const game = await open()
+      game.editAll()
+      const text = JSON.stringify(game.data)
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      game.engine.setRuntimeMode(false)
+      expect(JSON.stringify(game.data)).toBe(text)
+      const snapshot = await captureProjectSnapshot(game.engine)
+      expect(snapshot?.project).toBe(game.data)
+    })
+  })
+}

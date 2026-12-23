@@ -117,6 +117,7 @@ async function openProject() {
   const controller = new EngineController(
     () => {},
     () => engine.widget,
+    () => undefined,
     (id) => project.get(id),
   )
   const saver = new MapPersistenceController(

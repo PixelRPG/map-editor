@@ -1,4 +1,4 @@
-import { EngineEvent, type EngineEventMap, type MapData } from '@pixelrpg/engine'
+import { EngineEvent, type EngineEventMap, type GameProjectData, type MapData } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 import { SerialQueue } from './serial-queue.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -240,6 +240,8 @@ export class EngineController {
    *   `new Engine()`-ed inline so this controller stays free of a value
    *   import from `@pixelrpg/gjs` — that keeps it (and its hook wiring)
    *   unit-testable off the GTK stack.
+   * @param projectData the open project's data. The engine reads that object
+   *   itself, so an edit in the store is an edit in the engine.
    * @param projectMapData the open project's data of one map. The engine
    *   edits that object itself, so the project and the canvas are never
    *   two versions of the same map.
@@ -247,6 +249,7 @@ export class EngineController {
   constructor(
     private readonly slot: EngineSlot,
     private readonly createEngine: () => Engine,
+    private readonly projectData: () => GameProjectData | undefined,
     private readonly projectMapData: (mapId: string) => MapData | undefined,
   ) {}
 
@@ -310,7 +313,7 @@ export class EngineController {
       }
 
       if (this._projectPath !== projectPath) {
-        await engine.loadProject(projectPath, { mapData: this.projectMapData })
+        await engine.loadProject(projectPath, { projectData: this.projectData(), mapData: this.projectMapData })
         this._projectPath = projectPath
         // `loadProject` activates the project's `startup.initialMapId`
         // by itself. Record which map that was instead of assuming

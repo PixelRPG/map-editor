@@ -452,6 +452,11 @@ export class Engine extends Adw.Bin {
     return this._playing
   }
 
+  /** Forward to `Engine.projectChanged` — the host edited the project it handed over. */
+  public projectChanged(): void {
+    this._excalibur?.projectChanged()
+  }
+
   /** Forward to `Engine.skipScene`. */
   public skipScene(): void {
     this._excalibur?.skipScene()

@@ -3,14 +3,20 @@ import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-
 import { PlayCameraComponent, SpawnOverrideComponent } from '../components/index.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
-import type { MapResource } from '../resource/MapResource.ts'
-import { MapScene } from '../scenes/map.scene.ts'
+import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
-import { EngineEvent, type EngineEventMap, EngineStatus, type Facing, type ProjectLoadOptions } from '../types/index.ts'
+import {
+  EngineEvent,
+  type EngineEventMap,
+  EngineStatus,
+  type Facing,
+  type GameProjectData,
+  type ProjectLoadOptions,
+} from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { formatError } from '../utils/format-error.ts'
@@ -82,6 +88,12 @@ export interface ProjectLoaderHost {
 export class ProjectLoader {
   private readonly logger = Logger.getInstance()
   private resource: GameProjectResource | null = null
+  /**
+   * The project as the scene last took it. The host edits
+   * `resource.data` at any time; a run keeps this copy until it ends,
+   * through every door it takes.
+   */
+  private taken: GameProjectData | null = null
   private audio: AudioService | null = null
   /**
    * What scenes hold as their `AudioPlayer`: it outlives any one service, so a
@@ -179,6 +191,7 @@ export class ProjectLoader {
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
       preloadAllMaps: options?.preloadAllMaps ?? false,
+      projectData: options?.projectData,
       mapData: options?.mapData,
     })
 
@@ -230,7 +243,8 @@ export class ProjectLoader {
     // the old one's record (flags, thing state, players) instead of a fresh one.
     const current = this.host.excalibur.currentScene
     const carried = current ? SessionState.get(current, GameSaveStateComponent)?.record : undefined
-    const scene = this.buildScene(mapResource, carried)
+    if (!carryRuntime) this.taken = structuredClone(resource.data)
+    const scene = new MapScene(mapResource, this.host.events, this.sceneOptions(carried))
 
     // Session-singleton state must be in place BEFORE goToScene so the
     // scene's systems read it during their initialize pass.
@@ -271,25 +285,32 @@ export class ProjectLoader {
     this.host.events.emit(EngineEvent.MAP_LOADED, { mapId })
   }
 
+  /** Hand `scene` the project as it is now. Not during a run: that keeps what it started with. */
+  updateScene(scene: MapScene): void {
+    if (!this.resource) return
+    this.taken = structuredClone(this.resource.data)
+    scene.takeProject(this.sceneOptions())
+  }
+
   /**
-   * Compose the scene for `mapResource`. The player's sprite-set is
+   * What a scene needs of the project. The player's sprite-set is
    * resolved at the PROJECT level: character-only sprite-sets (e.g. the
    * scientist) live on the project, not in any map JSON.
    */
-  private buildScene(mapResource: MapResource, saveRecord?: GameSaveRecord): MapScene {
-    const projectData = this.resource?.data
+  private sceneOptions(saveRecord?: GameSaveRecord): MapSceneOptions {
+    const projectData = this.taken
     const playerCharacter = resolvePlayerCharacter(projectData) ?? undefined
     const playerSpriteSet = playerCharacter ? this.resource?.spriteSets.get(playerCharacter.spriteSetId) : undefined
     // Where the project's switched-on game systems become runtime: the
     // effective system list contributes its ECS systems, and the
     // effective component registry gates what the spawn pipeline builds
     // so a component whose system is off stays dormant instead of running.
-    return new MapScene(mapResource, this.host.events, {
+    return {
       entityLibrary: projectData?.entityLibrary ?? [],
       languages: projectData?.languages,
       flags: projectData?.flags,
       items: projectData?.items,
-      routines: () => projectData?.routines ?? [],
+      routines: projectData?.routines,
       saveRecord,
       locale: this.host.playLocale(),
       localPlayerId: this.host.localPlayerId(),
@@ -301,7 +322,7 @@ export class ProjectLoader {
       sounds: projectData?.sounds,
       audio: this.audioForwarder,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
-    })
+    }
   }
 
   private wireLoaderEvents(loader: Loader, projectPath: string, options?: ProjectLoadOptions): void {
@@ -345,7 +366,7 @@ export class ProjectLoader {
   async loadAudio(): Promise<void> {
     if (this.audio) return
     const resource = this.resource
-    const sounds = resource?.data.sounds
+    const sounds = this.taken?.sounds
     if (!resource || !sounds || sounds.length === 0 || typeof AudioContext === 'undefined') return
     const service = new AudioService(
       sounds,

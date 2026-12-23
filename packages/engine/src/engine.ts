@@ -35,7 +35,7 @@ import {
 } from './engine/pointer-observers.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
-import { applyUiEdit } from './engine/ui-edit.ts'
+import { announceSkinChange, skinKey } from './engine/skin-change.ts'
 import { ViewModeController } from './engine/view-mode.controller.ts'
 import type { GameProjectResource } from './resource/GameProjectResource.ts'
 import type { TerrainAddress } from './resource/terrain.ts'
@@ -65,7 +65,7 @@ import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
-import { type AwarenessMessage, RemoteCursorRenderer, type UiSetPayload } from './sync/index.ts'
+import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
 import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
@@ -296,7 +296,9 @@ export class Engine {
   }
 
   async loadProject(projectPath: string, options?: ProjectLoadOptions): Promise<void> {
-    return this.loader.loadProject(projectPath, options)
+    await this.loader.loadProject(projectPath, options)
+    const data = this.gameProjectResource?.data
+    if (data) this.announcedSkin = skinKey(data)
   }
 
   /** Load a map and switch the active scene to it. See {@link ProjectLoader.loadMap}. */
@@ -845,10 +847,16 @@ export class Engine {
   setRuntimeMode(active: boolean): void {
     const scene = this.activeMapScene()
     if (!scene) return
+    if (active && !this.isRuntimeMode()) {
+      this.loader.updateScene(scene)
+      scene.renewGameSystems()
+    }
     // Sound lives only as long as a run: a run builds it, ending the run closes it.
     if (active) void this.loader.loadAudio()
     else this.loader.disposeAudio()
     applyRuntimeMode(scene, active)
+    // What was edited while the run was on waited until here.
+    if (!active) this.loader.updateScene(scene)
     this.paintClearColour()
     // Swap placement chrome (cell frames + logic markers) out of / back
     // into the render so a playtest shows only the real sprites.
@@ -865,14 +873,20 @@ export class Engine {
     this.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
   }
 
+  /** The skin last announced — see {@link announceSkinChange}. */
+  private announcedSkin = ''
+
   /**
-   * An edit to the project's `ui`, here or by a peer. The engine loaded its
-   * own copy of the project, which the run draws from and a late joiner's
-   * snapshot is taken from, so the host passes every edit on.
+   * The host changed the project it handed over (`ProjectLoadOptions.projectData`),
+   * here or for a peer. The map being edited follows at once; a run in
+   * progress keeps what it started with.
    */
-  setUi(edit: UiSetPayload): void {
+  projectChanged(): void {
     const data = this.gameProjectResource?.data
-    if (data) applyUiEdit(data, this.events, edit)
+    if (!data) return
+    const scene = this.activeMapScene()
+    if (scene && !this.isRuntimeMode()) this.loader.updateScene(scene)
+    this.announcedSkin = announceSkinChange(data, this.events, this.announcedSkin)
   }
 
   /** The language test runs show text in; session state, `undefined` = the project default. */

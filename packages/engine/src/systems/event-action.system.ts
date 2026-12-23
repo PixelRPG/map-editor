@@ -210,7 +210,7 @@ export class EventActionSystem extends System {
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
     /** The project's declared items; `open-bag` lists the usable ones. */
     private readonly items: readonly ItemDefinition[] = [],
-    /** The project's routines as they stand now; read once per run, when it starts. */
+    /** The project's routines; read once per run, when it starts. */
     private readonly routines: () => readonly RoutineDefinition[] = () => [],
     /** The map this scene shows; a `camera-look-at` is resolved on it. */
     private readonly map: () => MapData | undefined = () => undefined,

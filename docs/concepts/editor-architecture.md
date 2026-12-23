@@ -204,6 +204,10 @@ export interface Command<P = unknown> {
 
 Stability rule: command payloads reference **stable identifiers** (`layerId`, tile coords, `ObjectPlacement.id`) — **never** Excalibur runtime entity IDs. Entity IDs reset per scene load; placement / layer IDs are stable across save/load. This keeps the undo stack serialisable for "session restore" or collaborative-edit replay.
 
+### One project while the app runs
+
+`game-project.json` exists once in memory as well: the `GameProjectData` the maker's `ProjectStore` owns, handed to the engine as `ProjectLoadOptions.projectData`. The store writes it, the engine only reads it, and a late joiner's snapshot is taken from it. After an edit the host calls `Engine.projectChanged()`; when the engine takes the edit is in [`runtime-modes.md`](runtime-modes.md#a-run-takes-the-project-as-it-is-when-it-starts). A host without a store (the browser export, a preview) passes nothing and the engine reads the file. Sprite sets are not shared: the engine loads its own `SpriteSetResource`s, so a sheet added while a map is open reaches the canvas when the map is opened again.
+
 ### One map while the app runs, and how it is saved
 
 A map exists once in memory: the `MapData` the maker's project holds (`LoadedProject.resource.maps`). The engine loads its own `GameProjectResource`, but `ProjectLoadOptions.mapData` hands it the project's `MapData` objects, so a command run on the canvas changes the very object that is saved, searched ("used in", the checkup, the doors on the World page) and shown in the inspector. Nothing copies map changes from one to the other, and nothing may: a second copy is how every canvas edit was once lost on restart.
