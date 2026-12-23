@@ -1,0 +1,12 @@
+// MUST stay the first import — read the module's comment.
+import '@pixelrpg/engine/node-test-globals'
+// NOTE: HAND-MAINTAINED, like `test.mts` — and GJS-ONLY. The suites here
+// build real widgets, so they run on a workstation and, in CI, under
+// `gtk4-broadwayd`; without a display they skip (counted as ignored).
+import { run } from '@gjsify/unit'
+
+import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js'
+
+run({
+  routineDialogProbeSuite,
+})

@@ -17,7 +17,7 @@ import { buildGameCheckup } from './game-checkup.model.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
-import { type RoutineRemoveHost, removeRoutineWithUndo } from './routines-edit.ts'
+import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
 import { type ItemDraft, type ItemRemoveHost, removeItemWithUndo, saveItemDraft } from './items-edit.ts'
 import { buildGameRulesModel } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
@@ -97,7 +97,7 @@ export class GameController {
       removeItem: (itemId) => this._removeItem(itemId, host),
       createRoutine: (name) => this.store.createRoutine(name),
       saveRoutine: (routine) => {
-        this.store.upsertRoutine(routine)
+        saveRoutine(this.store, routine)
       },
       removeRoutine: (routineId) => {
         removeRoutineWithUndo(this.store, host, routineId)

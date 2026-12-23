@@ -24,7 +24,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
-import type { RoutineRow } from '../services/game-routines.model.ts'
+import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
 import type { GameRuleRow, GameRulesModel } from '../services/game-rules-model.ts'
@@ -332,7 +332,7 @@ export class GameView extends ResponsiveEditorView {
 
   /** Reset to the section list (project swap). */
   resetToOverview(): void {
-    this._routineDialog?.dialog.force_close()
+    this._routineDialog?.discard()
     this._itemDialog?.dialog.force_close()
     this._split.set_show_content(false)
   }
@@ -575,6 +575,8 @@ export class GameView extends ResponsiveEditorView {
   // ────────────────────────────────────────────────────────────
 
   private _routineDialog: RoutineDialog | null = null
+  /** The project the open routine page belongs to; a copy of a project shares routine ids. */
+  private _routineProject: string | null = null
   private _itemDialog: ItemDialog | null = null
   private readonly _routineRows = new Map<string, Adw.ActionRow>()
 
@@ -596,9 +598,9 @@ export class GameView extends ResponsiveEditorView {
     const open = this._routineDialog
     if (!callbacks) return
     if (open) {
-      const row = model?.routines.find((r) => r.id === open.routineId)
+      const row = openRoutineRow(open.routineId, this._routineProject, model)
       if (row) open.update(row, callbacks.refOptions())
-      else open.dialog.force_close()
+      else open.discard()
     }
     if (model) this._itemDialog?.setRefOptions(callbacks.refOptions())
     else this._itemDialog?.dialog.force_close()
@@ -625,14 +627,15 @@ export class GameView extends ResponsiveEditorView {
     const callbacks = this._callbacks
     const row = this._model?.routines.find((r) => r.id === id)
     if (!callbacks || !row || this._routineDialog?.routineId === id) return
-    this._routineDialog?.dialog.force_close()
+    this._routineDialog?.close()
+    this._routineProject = this._model?.projectResource?.path ?? null
     const open = presentRoutineDialog(this, row, callbacks.refOptions(), {
       save: (routine) => callbacks.saveRoutine(routine),
       remove: () => callbacks.removeRoutine(id),
       open: (link) => this._activateLink(link),
     })
     this._routineDialog = open
-    open.dialog.connect('closed', () => {
+    open.onClosed(() => {
       if (this._routineDialog !== open) return
       this._routineDialog = null
       // The list was rebuilt behind the page, so the row that opened it is a new one.

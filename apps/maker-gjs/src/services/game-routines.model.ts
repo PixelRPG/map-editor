@@ -56,3 +56,16 @@ export function buildRoutineRows(input: RoutinesModelInput): RoutineRow[] {
     }),
   }))
 }
+
+/**
+ * The row an open routine page shows now, or `null` when the page has to go:
+ * the routine was removed, or another project took this one's place.
+ */
+export function openRoutineRow(
+  routineId: string,
+  project: string | null,
+  model: { projectResource?: { path: string } | null; routines: readonly RoutineRow[] } | null,
+): RoutineRow | null {
+  if (!model || (model.projectResource?.path ?? null) !== project) return null
+  return model.routines.find((row) => row.id === routineId) ?? null
+}

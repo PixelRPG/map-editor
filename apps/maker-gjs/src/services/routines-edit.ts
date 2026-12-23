@@ -27,6 +27,15 @@ export interface RoutineRemoveHost {
   reportRoutineInUse(name: string, count: number): void
 }
 
+/**
+ * Store an edit of a routine that exists. A late edit of a removed one (or of
+ * a project that was swapped away) is dropped, never a way to create it.
+ */
+export function saveRoutine(store: RoutineStore, routine: RoutineDefinition): RoutineEditResult | null {
+  if (!store.routines().some((r) => r.id === routine.id)) return null
+  return store.upsertRoutine(routine)
+}
+
 /** Remove a routine at once and offer Undo, or say why it stays: the store refuses one something still calls. */
 export function removeRoutineWithUndo(
   store: RoutineStore,

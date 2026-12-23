@@ -26,7 +26,14 @@ export interface RoutineDialogCallbacks {
 /** A routine's page while it is open. */
 export interface RoutineDialog {
   readonly routineId: string
-  readonly dialog: Adw.Dialog
+  /** Close it as the person would: a name or note typed but not applied is stored. */
+  close(): void
+  /**
+   * The routine or its project is gone: close and store nothing more, or
+   * the page would write the routine back.
+   */
+  discard(): void
+  onClosed(handler: () => void): void
   /** The project changed, here or on a peer: show it without closing anything. */
   update(row: RoutineRow, refOptions: ComponentRefOptions): void
 }
@@ -105,7 +112,10 @@ export function presentRoutineDialog(
   callbacks: RoutineDialogCallbacks,
 ): RoutineDialog {
   let current = initial
+  let discarded = false
+  // Checked on every write: a pick made just before a removal commits on idle, after it.
   const save = (change: { name?: string; note?: string; actions?: RoutineDefinition['actions'] }) => {
+    if (discarded) return
     const { id, name, note, actions } = { ...current, ...change }
     current = { ...current, ...change }
     callbacks.save({ id, name, ...(note ? { note } : {}), actions: [...actions] })
@@ -176,10 +186,24 @@ export function presentRoutineDialog(
     note.commit()
   })
   dialog.present(parent)
+  // Start on the page, not in the name: a focused entry raises a phone's keyboard,
+  // and one key would replace the selected name. Tab leads on from here. Only a
+  // grab after `present` holds; the dialog's own first choice is the name.
+  view.set_focusable(true)
+  view.grab_focus()
 
   return {
     routineId: initial.id,
-    dialog,
+    close() {
+      dialog.close()
+    },
+    discard() {
+      discarded = true
+      dialog.force_close()
+    },
+    onClosed(handler) {
+      dialog.connect('closed', handler)
+    },
     update(row, options) {
       current = row
       name.follow(row.name)

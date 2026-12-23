@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { ActionData, GameProjectData, MapData } from '@pixelrpg/engine'
 
-import { buildRoutineRows } from './game-routines.model.ts'
+import { buildRoutineRows, openRoutineRow } from './game-routines.model.ts'
 
 const call = (id: string, routineId: string): ActionData => ({ id, type: 'call-routine', routineId })
 const runs = (id: string, routineId: string) => ({
@@ -52,6 +52,14 @@ export default async () => {
 
     await it('gives a routine that runs itself no link to the page it is on', async () => {
       expect([night.note, night.usages.map((u) => u.link)]).toStrictEqual(['late', [null]])
+    })
+
+    await it('closes an open page when its routine or its project is gone', async () => {
+      const model = { projectResource: { path: '/a' }, routines: [greet] }
+      expect(openRoutineRow('greet', '/a', model)).toBe(greet)
+      expect(openRoutineRow('night', '/a', model)).toBe(null)
+      expect(openRoutineRow('greet', '/b', model)).toBe(null) // a copy of the project has the same ids
+      expect(openRoutineRow('greet', '/a', null)).toBe(null)
     })
   })
 }
