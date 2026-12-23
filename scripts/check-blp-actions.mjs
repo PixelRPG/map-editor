@@ -22,6 +22,13 @@
  * the hand-maintained declaration of the whole `win.*` set) nor
  * constructed as an `app.*` action in `apps/maker-gjs/src/application.ts`.
  *
+ * It also fails on a TypeScript call that would look an action up the
+ * same silent way: `activate_action` on an application or application
+ * window. Both are a `Gio.ActionGroup` too, GJS picks that method over
+ * `Gtk.Widget`'s, and it finds no `win.…` / `app.…` name. So a prefixed
+ * name is only allowed on `this`, and not at all on `this` in a file that
+ * declares a window or application class. Child widgets are fine.
+ *
  * Deliberate scope decisions:
  *  - **The reverse direction is NOT checked.** 15 of the 40 declared
  *    `win.*` actions are referenced by no `.blp` at all — they are
@@ -74,6 +81,7 @@ const TOOLKIT_ACTIONS = new Set()
 const MIN_DECLARED_WIN_ACTIONS = 30
 const MIN_DECLARED_APP_ACTIONS = 3
 const MIN_BLP_FILES = 20
+const MIN_PREFIXED_CALLS = 10
 
 /** Expand the root `package.json#workspaces` globs (one level of `dir/*` only — matches this repo). */
 function listWorkspacePackageDirs(root) {
@@ -93,13 +101,13 @@ function listWorkspacePackageDirs(root) {
   return dirs
 }
 
-/** Recursively collect `*.blp` files under `dir` (skips node_modules/dist). */
-function collectBlueprints(dir, acc = []) {
+/** Recursively collect files ending in `suffix` under `dir` (skips node_modules/dist). */
+function collectFiles(dir, suffix, acc = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === 'dist') continue
     const full = join(dir, entry.name)
-    if (entry.isDirectory()) collectBlueprints(full, acc)
-    else if (entry.name.endsWith('.blp')) acc.push(full)
+    if (entry.isDirectory()) collectFiles(full, suffix, acc)
+    else if (entry.name.endsWith(suffix)) acc.push(full)
   }
   return acc
 }
@@ -155,7 +163,7 @@ let blueprintFiles = 0
 for (const dir of listWorkspacePackageDirs(ROOT)) {
   let blueprints
   try {
-    blueprints = collectBlueprints(join(ROOT, dir, 'src'))
+    blueprints = collectFiles(join(ROOT, dir, 'src'), '.blp')
   } catch {
     continue // no src/ directory (e.g. games/* data-only packages)
   }
@@ -178,7 +186,52 @@ for (const dir of listWorkspacePackageDirs(ROOT)) {
   }
 }
 
+/** `<receiver>.activate_action(` with the start of its first argument, which may be on the next line. */
+const ACTIVATE_CALL = /([\w$)\]]+)[?!]?\.activate_action\(\s*(?:(["'`])(?:win|app)\.)?/g
+const ACTION_GROUP_CLASS = /\bextends\s+(?:Adw|Gtk)\.(?:ApplicationWindow|Application)\b/
+
+const callFailures = []
+let prefixedCalls = 0
+
+for (const dir of listWorkspacePackageDirs(ROOT)) {
+  let sources
+  try {
+    sources = collectFiles(join(ROOT, dir, 'src'), '.ts')
+  } catch {
+    continue
+  }
+
+  for (const file of sources) {
+    // Comments blanked, not removed, so the line numbers stay right.
+    const source = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/.*$/gm, (c) =>
+      c.replace(/[^\n]/g, ' '),
+    )
+    const isActionGroup = ACTION_GROUP_CLASS.test(source)
+    for (const match of source.matchAll(ACTIVATE_CALL)) {
+      const [, receiver, quote] = match
+      if (quote) prefixedCalls++
+      // In a window class every `this.` call is wrong, a name held in a variable included.
+      const silent = receiver === 'this' ? isActionGroup : Boolean(quote)
+      if (!silent) continue
+      const line = source.slice(0, match.index).split('\n').length
+      callFailures.push({ file: relative(ROOT, file).split('\\').join('/'), line, receiver })
+    }
+  }
+}
+
 let failed = 0
+
+if (prefixedCalls < MIN_PREFIXED_CALLS) {
+  console.error(`✗ found only ${prefixedCalls} activate_action('win.…') call(s) — the matcher is broken, not the tree`)
+  failed++
+}
+for (const { file, line, receiver } of callFailures) {
+  console.error(
+    `✗ ${file}:${line} calls ${receiver}.activate_action on what is, or may be, a Gio.ActionGroup: ` +
+      'a `win.` / `app.` name is silently not found there. In the window use `this.activateAction(scope, name, value)`.',
+  )
+  failed++
+}
 
 if (winCount < MIN_DECLARED_WIN_ACTIONS) {
   console.error(
@@ -204,18 +257,19 @@ for (const { file, line, name, text } of failures) {
   failed++
 }
 
-if (failed > 0) {
+if (failures.length > 0) {
   console.error(
-    `\n${failed} unregistered .blp action reference(s). Register the action (and declare it in ` +
+    `\n${failures.length} unregistered .blp action reference(s). Register the action (and declare it in ` +
       `WINDOW_ACTION_NAMES_BY_MODULE, ${ACTION_REGISTRY_TS}), or remove the widget — GTK renders a ` +
       'widget bound to a missing action permanently insensitive, silently.\n' +
       'If the action is installed by GTK/libadwaita itself rather than by this app ' +
       '(`navigation.push` on an Adw.NavigationView, `clipboard.copy` on a Gtk.Text, …), it is not ours ' +
       'to register: add the exact name to TOOLKIT_ACTIONS in this script instead, with a one-line source.',
   )
-  process.exit(1)
 }
+if (failed > 0) process.exit(1)
 console.log(
   `✓ All ${references} .blp action references resolve to a registered action ` +
-    `(${winCount} win.* + ${appCount} app.*, ${blueprintFiles} blueprints scanned)`,
+    `(${winCount} win.* + ${appCount} app.*, ${blueprintFiles} blueprints scanned); ` +
+    `none of ${prefixedCalls} prefixed activate_action calls goes to an action group`,
 )

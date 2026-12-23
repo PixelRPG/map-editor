@@ -1,0 +1,28 @@
+/**
+ * The window's calls to its own actions against a real window: it is a
+ * `Gio.ActionGroup`, where `activate_action` finds no `win.` name.
+ * Needs GTK and a display.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('application window', async () => {
+    const probe = isGjs ? await import('./application-window.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: the window reaches its own actions')
+      return
+    }
+
+    await it('undoes from the "Deleted" toast', async () => {
+      expect(probe.undoFromToast()).toStrictEqual(['undo'])
+    })
+
+    await it('arms the object brush from "Place on map"', async () => {
+      expect(probe.armFromPlace()).toStrictEqual(['set-object-brush hero', 'set-object-brush chest'])
+    })
+  })
+}

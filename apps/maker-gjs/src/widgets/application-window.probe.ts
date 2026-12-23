@@ -1,0 +1,103 @@
+/**
+ * The widget half of `application-window.probe.spec.ts`, loaded lazily so no
+ * other bundle sees `gi://`.
+ */
+
+import '@gjsify/dom-elements/register'
+import '@gjsify/webrtc/register'
+
+import Adw from '@girs/adw-1'
+import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
+import GObject from '@girs/gobject-2.0'
+
+import { AudioSettingsService } from '../services/audio-settings.service.ts'
+import { CoachMarksService } from '../services/coach-marks.service.ts'
+import { CollabIdentityService } from '../services/collab-identity.service.ts'
+import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
+import { UiTierService } from '../services/ui-tier.service.ts'
+// The barrel: it registers every type the window's template names.
+import { ApplicationWindow } from './index.ts'
+
+export { hasDisplay } from './display.probe.ts'
+
+function settle(): void {
+  const context = GLib.MainContext.default()
+  for (let i = 0; i < 200 && context.iteration(false); i++);
+}
+
+/** The window's private parts the callbacks under test hang on. */
+interface Internals {
+  _scene_editor_view: { emit(signal: 'layer-deleted', name: string): void }
+  _liveToasts: Set<Adw.Toast>
+  _winActions: Gio.SimpleActionGroup
+  _scenes: object
+}
+
+/** The one thing the window needs of the app beyond `Adw.Application`, without the real one's startup. */
+const ProbeApplication = GObject.registerClass(
+  {
+    GTypeName: 'PixelRpgProbeApplication',
+    Signals: { 'pixelrpg-intent': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] } },
+  },
+  class extends Adw.Application {},
+)
+
+let application: Adw.Application | null = null
+
+function openWindow() {
+  if (!application) {
+    application = new ProbeApplication({
+      applicationId: 'org.pixelrpg.maker.Probe',
+      flags: Gio.ApplicationFlags.NON_UNIQUE,
+    })
+    application.register(null)
+  }
+  const window = new ApplicationWindow(
+    application,
+    new UiTierService(),
+    new EditorDefaultsService(),
+    new CollabIdentityService(),
+    new CoachMarksService(),
+    undefined,
+    new AudioSettingsService(),
+  )
+  const internals = window as unknown as Internals
+  const ran: string[] = []
+  const record = (name: string) => {
+    const action = internals._winActions.lookup_action(name) as Gio.SimpleAction
+    action.connect('activate', (_action, parameter) =>
+      ran.push(parameter ? `${name} ${parameter.get_string()[0]}` : name),
+    )
+    return action
+  }
+  return { window, internals, ran, record }
+}
+
+/** Delete a layer and press Undo in the toast that answers; report what ran. */
+export function undoFromToast(): string[] {
+  const { window, internals, ran, record } = openWindow()
+  // The window hears its views only while it is mapped.
+  window.present()
+  settle()
+  // No map is open, so there is no history to enable it.
+  record('undo').set_enabled(true)
+  internals._scene_editor_view.emit('layer-deleted', 'Ground')
+  const [toast] = internals._liveToasts
+  toast?.emit('button-clicked')
+  window.destroy()
+  return ran
+}
+
+/** "Place on map" for a character and for a thing; report the brushes armed. */
+export function armFromPlace(): string[] {
+  const { window, internals, ran, record } = openWindow()
+  // Stands in for an open map, which would need a whole project.
+  Object.defineProperty(internals._scenes, 'currentSceneId', { value: 'map' })
+  Object.defineProperty(internals._scenes, 'open', { value: () => {} })
+  record('set-object-brush')
+  window.activateAction('win', 'place-character', 'hero')
+  window.activateAction('win', 'place-thing', 'chest')
+  window.destroy()
+  return ran
+}
