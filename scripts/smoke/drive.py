@@ -78,8 +78,11 @@ gip = subprocess.run(
      "-path", "*/prebuilds/linux-x64"],
     capture_output=True, text=True, check=True,
 ).stdout.split()
+sys.path.insert(0, os.path.dirname(RIG))
+from private_home import private_env  # noqa: E402
+
 ENV = {
-    **os.environ,
+    **private_env(os.environ),
     "GI_TYPELIB_PATH": ":".join(gip),
     "LD_LIBRARY_PATH": ":".join(gip),
 }

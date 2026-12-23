@@ -38,6 +38,7 @@ import { createWriteStream } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { privateEnv } from './private-home.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -153,12 +154,15 @@ function verdict(st, wantMap) {
   return null
 }
 
+// One throwaway home for all runs: none of them may touch the real app data.
+const APP_ENV = privateEnv(process.env)
+
 async function once(index, logDir) {
   const label = `smoke${process.pid.toString(16)}x${index}`
   const logPath = join(logDir, `run-${index}.log`)
   const logFile = createWriteStream(logPath)
   const child = spawn(BIN, [], {
-    env: { ...process.env, PIXELRPG_INSTANCE: label },
+    env: { ...APP_ENV, PIXELRPG_INSTANCE: label },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   })

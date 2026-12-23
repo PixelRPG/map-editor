@@ -7,7 +7,8 @@ usage: capture-views.py <checkout> <outdir> [project.json] [--lang CODE] [--only
 --only IDS    capture just these shot ids (file stems, e.g. 07-map-editor)
 
 Drives a dedicated app instance over the org.pixelrpg.maker.Control D-Bus
-interface (PIXELRPG_INSTANCE=shots), so it never touches a running editor.
+interface (PIXELRPG_INSTANCE=shots), so it never touches a running editor, and with
+throwaway XDG directories, so it never touches the real app data.
 Must run inside a headless session (a nested compositor or Xvfb at 1920x1200
 or larger), otherwise the window opens on the real desktop and steals focus:
 
@@ -15,6 +16,8 @@ or larger), otherwise the window opens on the real desktop and steals focus:
       python3 scripts/capture-views.py "$PWD" /tmp/shots
 """
 import argparse, ast, json, os, re, subprocess, sys, time
+
+from private_home import private_env
 
 # Shots of the per-tier process (01-11) and of the terrain process (12-14).
 TIER_SHOTS = ["01-welcome", "02-world-atlas", "02b-world-selected", "02c-world-sidebar", "02d-world-sidebar-hidden",
@@ -65,7 +68,7 @@ BIN = os.path.join(CO, "apps/maker-gjs/org.pixelrpg.maker")
 PROJECT = args.project or os.path.join(CO, "games/zelda-like/game-project.json")
 gip = subprocess.run(["find", os.path.join(CO, "node_modules"), "-type", "d", "-path", "*/prebuilds/linux-x64"],
                      capture_output=True, text=True).stdout.split()
-ENV = {**os.environ, "GI_TYPELIB_PATH": ":".join(gip), "LD_LIBRARY_PATH": ":".join(gip), "PIXELRPG_INSTANCE": LABEL,
+ENV = {**private_env(os.environ), "GI_TYPELIB_PATH": ":".join(gip), "LD_LIBRARY_PATH": ":".join(gip), "PIXELRPG_INSTANCE": LABEL,
        **({"LANGUAGE": args.lang} if args.lang else {})}
 TIERS = [("desktop", 1280, 800), ("tablet", 768, 1024), ("phone", 400, 880)]
 
@@ -1223,12 +1226,11 @@ def capture_economy_live(tier, w, h):
 def capture_sound(tier, w, h):
     # Own process: Preferences is a modal dialog no Control action closes.
     # headless-run forces the memory GSettings backend, so a keyfile one under
-    # a scratch dir is shared with the gsettings CLI for the muted shot; a
-    # scratch data dir keeps the real recent-projects list out of the welcome
-    # view; Tab walks focus down, which scrolls the Sound group into view.
+    # a scratch dir is shared with the gsettings CLI for the muted shot; Tab
+    # walks focus down, which scrolls the Sound group into view.
     import shutil, tempfile
     scratch = tempfile.mkdtemp(prefix="sound-")
-    genv = {**ENV, "XDG_DATA_HOME": os.path.join(scratch, "data"), "XDG_CONFIG_HOME": os.path.join(scratch, "cfg"),
+    genv = {**ENV, "XDG_CONFIG_HOME": os.path.join(scratch, "cfg"),
             "GSETTINGS_BACKEND": "keyfile", "GSETTINGS_SCHEMA_DIR": os.path.join(CO, "apps/maker-gjs/data")}
     p = subprocess.Popen([BIN], env=genv, stdout=log, stderr=log)
     try:
