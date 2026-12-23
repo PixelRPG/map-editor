@@ -24775,24 +24775,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 61,
-          "y": 27,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 62,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 63,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 28,
           "spriteId": 418,
@@ -24863,18 +24845,6 @@
           "x": 59,
           "y": 28,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 60,
-          "y": 28,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 61,
-          "y": 28,
-          "spriteId": 582,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -24951,12 +24921,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 60,
-          "y": 29,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 30,
           "spriteId": 296,
@@ -25029,12 +24993,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 60,
-          "y": 30,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 31,
           "spriteId": 328,
@@ -25104,12 +25062,6 @@
           "x": 59,
           "y": 31,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 60,
-          "y": 31,
-          "spriteId": 352,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -26169,54 +26121,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 64,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 65,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 66,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 67,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 68,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 69,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 70,
-          "y": 27,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 71,
-          "y": 27,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 72,
           "y": 27,
           "spriteId": 327,
@@ -26265,18 +26169,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 71,
-          "y": 28,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 28,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 73,
           "y": 28,
           "spriteId": 327,
@@ -26319,12 +26211,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 72,
-          "y": 29,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 73,
           "y": 29,
           "spriteId": 0,
@@ -26364,12 +26250,6 @@
           "x": 79,
           "y": 29,
           "spriteId": 2,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 30,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -26412,12 +26292,6 @@
           "x": 79,
           "y": 30,
           "spriteId": 2,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 31,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -27955,42 +27829,6 @@
           "x": 87,
           "y": 31,
           "spriteId": 232,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 31,
-          "spriteId": 232,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 31,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 31,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 31,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 31,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 31,
-          "spriteId": 327,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -39937,12 +39775,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 60,
-          "y": 32,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 33,
           "spriteId": 0,
@@ -40012,12 +39844,6 @@
           "x": 59,
           "y": 33,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 60,
-          "y": 33,
-          "spriteId": 352,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -40093,12 +39919,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 60,
-          "y": 34,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 35,
           "spriteId": 0,
@@ -40168,30 +39988,6 @@
           "x": 59,
           "y": 35,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 60,
-          "y": 35,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 61,
-          "y": 35,
-          "spriteId": 787,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 62,
-          "y": 35,
-          "spriteId": 788,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 63,
-          "y": 35,
-          "spriteId": 789,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -40268,30 +40064,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 60,
-          "y": 36,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 61,
-          "y": 36,
-          "spriteId": 819,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 62,
-          "y": 36,
-          "spriteId": 820,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 63,
-          "y": 36,
-          "spriteId": 821,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 37,
           "spriteId": 232,
@@ -40367,30 +40139,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 60,
-          "y": 37,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 61,
-          "y": 37,
-          "spriteId": 851,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 62,
-          "y": 37,
-          "spriteId": 852,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 63,
-          "y": 37,
-          "spriteId": 853,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 38,
           "spriteId": 940,
@@ -40466,30 +40214,6 @@
           "x": 59,
           "y": 38,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 60,
-          "y": 38,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 61,
-          "y": 38,
-          "spriteId": 883,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 62,
-          "y": 38,
-          "spriteId": 884,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 63,
-          "y": 38,
-          "spriteId": 885,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -40566,12 +40290,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 60,
-          "y": 39,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 48,
           "y": 40,
           "spriteId": 940,
@@ -40643,30 +40361,6 @@
           "x": 59,
           "y": 40,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 60,
-          "y": 40,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 61,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 62,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 63,
-          "y": 40,
-          "spriteId": 385,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -41347,12 +41041,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 72,
-          "y": 32,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 73,
           "y": 32,
           "spriteId": 940,
@@ -41393,12 +41081,6 @@
           "x": 79,
           "y": 32,
           "spriteId": 2,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 33,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -41444,18 +41126,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 72,
-          "y": 34,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 73,
-          "y": 34,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 74,
           "y": 34,
           "spriteId": 0,
@@ -41490,66 +41160,6 @@
           "x": 79,
           "y": 34,
           "spriteId": 65,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 64,
-          "y": 35,
-          "spriteId": 790,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 65,
-          "y": 35,
-          "spriteId": 787,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 66,
-          "y": 35,
-          "spriteId": 788,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 67,
-          "y": 35,
-          "spriteId": 789,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 68,
-          "y": 35,
-          "spriteId": 790,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 69,
-          "y": 35,
-          "spriteId": 787,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 70,
-          "y": 35,
-          "spriteId": 788,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 71,
-          "y": 35,
-          "spriteId": 789,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 35,
-          "spriteId": 790,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 73,
-          "y": 35,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -41589,66 +41199,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 64,
-          "y": 36,
-          "spriteId": 822,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 65,
-          "y": 36,
-          "spriteId": 819,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 66,
-          "y": 36,
-          "spriteId": 820,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 67,
-          "y": 36,
-          "spriteId": 821,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 68,
-          "y": 36,
-          "spriteId": 822,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 69,
-          "y": 36,
-          "spriteId": 819,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 70,
-          "y": 36,
-          "spriteId": 820,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 71,
-          "y": 36,
-          "spriteId": 821,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 36,
-          "spriteId": 822,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 73,
-          "y": 36,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 74,
           "y": 36,
           "spriteId": 0,
@@ -41685,66 +41235,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 64,
-          "y": 37,
-          "spriteId": 854,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 65,
-          "y": 37,
-          "spriteId": 851,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 66,
-          "y": 37,
-          "spriteId": 852,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 67,
-          "y": 37,
-          "spriteId": 853,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 68,
-          "y": 37,
-          "spriteId": 854,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 69,
-          "y": 37,
-          "spriteId": 851,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 70,
-          "y": 37,
-          "spriteId": 852,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 71,
-          "y": 37,
-          "spriteId": 853,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 37,
-          "spriteId": 854,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 73,
-          "y": 37,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 74,
           "y": 37,
           "spriteId": 0,
@@ -41778,66 +41268,6 @@
           "x": 79,
           "y": 37,
           "spriteId": 2,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 64,
-          "y": 38,
-          "spriteId": 886,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 65,
-          "y": 38,
-          "spriteId": 883,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 66,
-          "y": 38,
-          "spriteId": 884,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 67,
-          "y": 38,
-          "spriteId": 885,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 68,
-          "y": 38,
-          "spriteId": 886,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 69,
-          "y": 38,
-          "spriteId": 883,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 70,
-          "y": 38,
-          "spriteId": 884,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 71,
-          "y": 38,
-          "spriteId": 885,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 38,
-          "spriteId": 886,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 73,
-          "y": 38,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -41877,12 +41307,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 73,
-          "y": 39,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 74,
           "y": 39,
           "spriteId": 0,
@@ -41916,96 +41340,6 @@
           "x": 79,
           "y": 39,
           "spriteId": 69,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 64,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 65,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 66,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 67,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 68,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 69,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 70,
-          "y": 40,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 71,
-          "y": 40,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 73,
-          "y": 40,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 74,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 75,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 76,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 77,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 78,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 79,
-          "y": 40,
-          "spriteId": 321,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -42050,60 +41384,6 @@
           "x": 70,
           "y": 41,
           "spriteId": 232,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 71,
-          "y": 41,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 72,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 73,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 74,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 75,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 76,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 77,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 78,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 79,
-          "y": 41,
-          "spriteId": 385,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -42742,30 +42022,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 88,
-          "y": 32,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 32,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 32,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 32,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 94,
           "y": 32,
           "spriteId": 327,
@@ -42823,18 +42079,6 @@
           "x": 87,
           "y": 33,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 33,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 33,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -42898,42 +42142,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 88,
-          "y": 34,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 34,
-          "spriteId": 549,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 34,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 34,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 34,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 34,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 94,
           "y": 34,
           "spriteId": 0,
@@ -42991,43 +42199,6 @@
           "x": 87,
           "y": 35,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 35,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 35,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 35,
-          "spriteId": 940,
-          "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 35,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 35,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 35,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -43091,43 +42262,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 88,
-          "y": 36,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 36,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 36,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 36,
-          "spriteId": 940,
-          "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 36,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 36,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 94,
           "y": 36,
           "spriteId": 0,
@@ -43188,42 +42322,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 88,
-          "y": 37,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 37,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 37,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 37,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 37,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 37,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 94,
           "y": 37,
           "spriteId": 0,
@@ -43276,24 +42374,6 @@
           "x": 86,
           "y": 38,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 38,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 38,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 38,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -43345,30 +42425,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 86,
-          "y": 39,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 39,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 39,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 94,
-          "y": 39,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 95,
           "y": 39,
           "spriteId": 232,
@@ -43376,92 +42432,8 @@
         },
         {
           "x": 80,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 81,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 82,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 83,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 84,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 40,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 40,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 94,
-          "y": 40,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 40,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 80,
-          "y": 41,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 81,
-          "y": 41,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 41,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 80,
           "y": 42,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 81,
-          "y": 42,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 82,
-          "y": 42,
-          "spriteId": 550,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -43478,36 +42450,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 82,
-          "y": 43,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 43,
-          "spriteId": 549,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 43,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 43,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 43,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 80,
           "y": 44,
           "spriteId": 232,
@@ -43517,60 +42459,6 @@
           "x": 81,
           "y": 44,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 82,
-          "y": 44,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 83,
-          "y": 44,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 44,
-          "spriteId": 549,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 44,
-          "spriteId": 386,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 44,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 44,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 44,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 44,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 44,
-          "spriteId": 549,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -43589,61 +42477,6 @@
           "x": 82,
           "y": 45,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 83,
-          "y": 45,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 45,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 45,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 45,
-          "spriteId": 4,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 45,
-          "spriteId": 940,
-          "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 45,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 45,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 45,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 45,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -43666,61 +42499,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 83,
-          "y": 46,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 46,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 46,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 46,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 46,
-          "spriteId": 96,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 46,
-          "spriteId": 98,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 46,
-          "spriteId": 940,
-          "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 46,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 46,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 80,
           "y": 47,
           "spriteId": 850,
@@ -43730,66 +42508,6 @@
           "x": 81,
           "y": 47,
           "spriteId": 4,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 82,
-          "y": 47,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 83,
-          "y": 47,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 47,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 47,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 47,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 47,
-          "spriteId": 192,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 47,
-          "spriteId": 194,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 47,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 47,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 47,
-          "spriteId": 581,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -44661,12 +43379,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 96,
-          "y": 41,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 97,
           "y": 41,
           "spriteId": 232,
@@ -44754,12 +43466,6 @@
           "x": 111,
           "y": 41,
           "spriteId": 297,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 96,
-          "y": 42,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -44853,12 +43559,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 96,
-          "y": 43,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 97,
           "y": 43,
           "spriteId": 940,
@@ -44947,12 +43647,6 @@
           "x": 111,
           "y": 43,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 96,
-          "y": 44,
-          "spriteId": 386,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -45238,12 +43932,6 @@
           "x": 111,
           "y": 46,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 96,
-          "y": 47,
-          "spriteId": 322,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -58816,54 +57504,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 82,
-          "y": 48,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 48,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 48,
-          "spriteId": 4,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 48,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 48,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 48,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 48,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 48,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 80,
           "y": 49,
           "spriteId": 0,
@@ -58873,55 +57513,6 @@
           "x": 81,
           "y": 49,
           "spriteId": 232,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 82,
-          "y": 49,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 49,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 49,
-          "spriteId": 940,
-          "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 49,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 49,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 49,
-          "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 49,
-          "spriteId": 4,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 49,
-          "spriteId": 352,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -58937,56 +57528,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 82,
-          "y": 50,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 50,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 50,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 50,
-          "spriteId": 4,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 50,
-          "spriteId": 940,
-          "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 50,
-          "spriteId": 940,
-          "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 50,
-          "spriteId": 320,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 50,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 80,
           "y": 51,
           "spriteId": 841,
@@ -58999,48 +57540,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 82,
-          "y": 51,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 83,
-          "y": 51,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 51,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 51,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 51,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 51,
-          "spriteId": 321,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 51,
-          "spriteId": 582,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 80,
           "y": 52,
           "spriteId": 940,
@@ -59059,12 +57558,6 @@
           "y": 52,
           "spriteId": 940,
           "animationId": "flower",
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 83,
-          "y": 52,
-          "spriteId": 352,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -59086,42 +57579,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 83,
-          "y": 53,
-          "spriteId": 352,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 53,
-          "spriteId": 549,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 90,
-          "y": 53,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 91,
-          "y": 53,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 53,
-          "spriteId": 550,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 53,
-          "spriteId": 549,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 80,
           "y": 54,
           "spriteId": 257,
@@ -59140,48 +57597,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 83,
-          "y": 54,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 84,
-          "y": 54,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 85,
-          "y": 54,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 86,
-          "y": 54,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 87,
-          "y": 54,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 88,
-          "y": 54,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 54,
-          "spriteId": 386,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 90,
           "y": 54,
           "spriteId": 0,
@@ -59191,30 +57606,6 @@
           "x": 91,
           "y": 54,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 54,
-          "spriteId": 384,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 54,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 94,
-          "y": 54,
-          "spriteId": 385,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 95,
-          "y": 54,
-          "spriteId": 386,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -60095,18 +58486,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 96,
-          "y": 48,
-          "spriteId": 581,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 97,
-          "y": 48,
-          "spriteId": 322,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 98,
           "y": 48,
           "spriteId": 198,
@@ -60191,12 +58570,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 97,
-          "y": 49,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 98,
           "y": 49,
           "spriteId": 230,
@@ -60278,12 +58651,6 @@
           "x": 111,
           "y": 49,
           "spriteId": 232,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 97,
-          "y": 50,
-          "spriteId": 354,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -60371,12 +58738,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 97,
-          "y": 51,
-          "spriteId": 354,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 98,
           "y": 51,
           "spriteId": 230,
@@ -60461,18 +58822,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 96,
-          "y": 52,
-          "spriteId": 549,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 97,
-          "y": 52,
-          "spriteId": 386,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 98,
           "y": 52,
           "spriteId": 230,
@@ -60554,12 +58903,6 @@
           "x": 111,
           "y": 52,
           "spriteId": 0,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 96,
-          "y": 53,
-          "spriteId": 386,
           "spriteSetId": "kokiri-forest"
         },
         {
@@ -99651,6 +97994,1695 @@
       ]
     },
     {
+      "id": "layer_shore",
+      "name": "Shore and islands",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        {
+          "x": 61,
+          "y": 27,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 62,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 63,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 64,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 65,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 66,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 67,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 68,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 69,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 70,
+          "y": 27,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 27,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 28,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 61,
+          "y": 28,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 28,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 28,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 29,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 29,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 30,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 30,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 31,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 31,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 31,
+          "spriteId": 232,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 31,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 31,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 31,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 31,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 31,
+          "spriteId": 327,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 32,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 32,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 32,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 32,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 32,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 32,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 33,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 33,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 33,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 33,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 34,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 34,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 34,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 34,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 34,
+          "spriteId": 549,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 34,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 34,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 34,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 34,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 35,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 61,
+          "y": 35,
+          "spriteId": 787,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 62,
+          "y": 35,
+          "spriteId": 788,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 63,
+          "y": 35,
+          "spriteId": 789,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 64,
+          "y": 35,
+          "spriteId": 790,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 65,
+          "y": 35,
+          "spriteId": 787,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 66,
+          "y": 35,
+          "spriteId": 788,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 67,
+          "y": 35,
+          "spriteId": 789,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 68,
+          "y": 35,
+          "spriteId": 790,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 69,
+          "y": 35,
+          "spriteId": 787,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 70,
+          "y": 35,
+          "spriteId": 788,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 35,
+          "spriteId": 789,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 35,
+          "spriteId": 790,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 35,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 35,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 35,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 35,
+          "spriteId": 940,
+          "animationId": "flower",
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 35,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 35,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 35,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 36,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 61,
+          "y": 36,
+          "spriteId": 819,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 62,
+          "y": 36,
+          "spriteId": 820,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 63,
+          "y": 36,
+          "spriteId": 821,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 64,
+          "y": 36,
+          "spriteId": 822,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 65,
+          "y": 36,
+          "spriteId": 819,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 66,
+          "y": 36,
+          "spriteId": 820,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 67,
+          "y": 36,
+          "spriteId": 821,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 68,
+          "y": 36,
+          "spriteId": 822,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 69,
+          "y": 36,
+          "spriteId": 819,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 70,
+          "y": 36,
+          "spriteId": 820,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 36,
+          "spriteId": 821,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 36,
+          "spriteId": 822,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 36,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 36,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 36,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 36,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 36,
+          "spriteId": 940,
+          "animationId": "flower",
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 36,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 36,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 37,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 61,
+          "y": 37,
+          "spriteId": 851,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 62,
+          "y": 37,
+          "spriteId": 852,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 63,
+          "y": 37,
+          "spriteId": 853,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 64,
+          "y": 37,
+          "spriteId": 854,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 65,
+          "y": 37,
+          "spriteId": 851,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 66,
+          "y": 37,
+          "spriteId": 852,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 67,
+          "y": 37,
+          "spriteId": 853,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 68,
+          "y": 37,
+          "spriteId": 854,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 69,
+          "y": 37,
+          "spriteId": 851,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 70,
+          "y": 37,
+          "spriteId": 852,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 37,
+          "spriteId": 853,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 37,
+          "spriteId": 854,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 37,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 37,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 37,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 37,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 37,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 37,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 37,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 38,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 61,
+          "y": 38,
+          "spriteId": 883,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 62,
+          "y": 38,
+          "spriteId": 884,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 63,
+          "y": 38,
+          "spriteId": 885,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 64,
+          "y": 38,
+          "spriteId": 886,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 65,
+          "y": 38,
+          "spriteId": 883,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 66,
+          "y": 38,
+          "spriteId": 884,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 67,
+          "y": 38,
+          "spriteId": 885,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 68,
+          "y": 38,
+          "spriteId": 886,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 69,
+          "y": 38,
+          "spriteId": 883,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 70,
+          "y": 38,
+          "spriteId": 884,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 38,
+          "spriteId": 885,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 38,
+          "spriteId": 886,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 38,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 38,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 38,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 38,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 39,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 39,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 39,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 39,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 39,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 94,
+          "y": 39,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 60,
+          "y": 40,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 61,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 62,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 63,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 64,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 65,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 66,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 67,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 68,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 69,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 70,
+          "y": 40,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 40,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 40,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 74,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 75,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 76,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 77,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 78,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 79,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 80,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 81,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 84,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 40,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 40,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 94,
+          "y": 40,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 40,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 71,
+          "y": 41,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 72,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 73,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 74,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 75,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 76,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 77,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 78,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 79,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 80,
+          "y": 41,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 81,
+          "y": 41,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 41,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 41,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 81,
+          "y": 42,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 42,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 42,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 43,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 43,
+          "spriteId": 549,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 43,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 43,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 43,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 43,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 44,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 44,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 44,
+          "spriteId": 549,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 44,
+          "spriteId": 386,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 44,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 44,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 44,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 44,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 44,
+          "spriteId": 549,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 44,
+          "spriteId": 386,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 45,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 45,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 45,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 45,
+          "spriteId": 4,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 45,
+          "spriteId": 940,
+          "animationId": "flower",
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 45,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 45,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 45,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 45,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 46,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 46,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 46,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 46,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 46,
+          "spriteId": 96,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 46,
+          "spriteId": 98,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 46,
+          "spriteId": 940,
+          "animationId": "flower",
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 46,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 46,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 47,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 47,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 47,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 47,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 47,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 47,
+          "spriteId": 192,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 47,
+          "spriteId": 194,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 47,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 47,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 47,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 47,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 48,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 48,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 48,
+          "spriteId": 4,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 48,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 48,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 48,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 48,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 48,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 48,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 97,
+          "y": 48,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 49,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 49,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 49,
+          "spriteId": 940,
+          "animationId": "flower",
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 49,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 49,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 49,
+          "spriteId": 0,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 49,
+          "spriteId": 4,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 49,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 97,
+          "y": 49,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 50,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 50,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 50,
+          "spriteId": 322,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 50,
+          "spriteId": 4,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 50,
+          "spriteId": 940,
+          "animationId": "flower",
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 50,
+          "spriteId": 940,
+          "animationId": "flower",
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 50,
+          "spriteId": 320,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 50,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 97,
+          "y": 50,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 82,
+          "y": 51,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 51,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 51,
+          "spriteId": 581,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 51,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 51,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 51,
+          "spriteId": 321,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 51,
+          "spriteId": 582,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 97,
+          "y": 51,
+          "spriteId": 354,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 52,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 52,
+          "spriteId": 549,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 97,
+          "y": 52,
+          "spriteId": 386,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 53,
+          "spriteId": 352,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 53,
+          "spriteId": 549,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 90,
+          "y": 53,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 91,
+          "y": 53,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 53,
+          "spriteId": 550,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 53,
+          "spriteId": 549,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 96,
+          "y": 53,
+          "spriteId": 386,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 83,
+          "y": 54,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 84,
+          "y": 54,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 85,
+          "y": 54,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 86,
+          "y": 54,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 87,
+          "y": 54,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 54,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 54,
+          "spriteId": 386,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 54,
+          "spriteId": 384,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 54,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 94,
+          "y": 54,
+          "spriteId": 385,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 95,
+          "y": 54,
+          "spriteId": 386,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 88,
+          "y": 62,
+          "spriteId": 634,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 89,
+          "y": 62,
+          "spriteId": 635,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 92,
+          "y": 62,
+          "spriteId": 638,
+          "spriteSetId": "kokiri-forest"
+        },
+        {
+          "x": 93,
+          "y": 62,
+          "spriteId": 639,
+          "spriteSetId": "kokiri-forest"
+        }
+      ]
+    },
+    {
       "id": "layer_decorations",
       "name": "Decorations",
       "visible": true,
@@ -110313,18 +110345,6 @@
           "spriteSetId": "kokiri-forest"
         },
         {
-          "x": 88,
-          "y": 62,
-          "spriteId": 634,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 89,
-          "y": 62,
-          "spriteId": 635,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
           "x": 90,
           "y": 62,
           "spriteId": 636,
@@ -110334,18 +110354,6 @@
           "x": 91,
           "y": 62,
           "spriteId": 637,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 92,
-          "y": 62,
-          "spriteId": 638,
-          "spriteSetId": "kokiri-forest"
-        },
-        {
-          "x": 93,
-          "y": 62,
-          "spriteId": 639,
           "spriteSetId": "kokiri-forest"
         },
         {
