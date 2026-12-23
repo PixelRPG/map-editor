@@ -1,6 +1,10 @@
 import type { ImageReference } from '../reference/index'
 
-/** Text colours on a skin's windows, each `#rrggbb`. */
+/**
+ * Text colours of a skin, each `#rrggbb`. `text`, `dim` and `accent` are read
+ * on its windows, plates and buttons; `shadow`, the opposite of `text`, on the
+ * filled `tab` and `cursor`.
+ */
 export interface UiPalette {
   text: string
   dim: string

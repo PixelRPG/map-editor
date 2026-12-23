@@ -1,0 +1,8 @@
+Built-in window skins — licence and credits
+
+The skins "plain", "paper", "wood" and "night" (window pieces and icons) were
+drawn for PixelRPG and are released under Creative Commons Zero 1.0
+(CC0, public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Use in personal and commercial projects needs no permission and no credit.
+
+The pictures are kept as text in packages/engine/src/services/skin-art.ts.

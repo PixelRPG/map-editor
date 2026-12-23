@@ -67,7 +67,8 @@
       "extraFiles": {
         "share/licenses/org.pixelrpg.maker/fusion-pixel/OFL.txt": "../../packages/engine/assets/fonts/fusion-pixel/OFL.txt",
         "share/licenses/org.pixelrpg.maker/fusion-pixel/OFL-ark-pixel.txt": "../../packages/engine/assets/fonts/fusion-pixel/OFL-ark-pixel.txt",
-        "share/licenses/org.pixelrpg.maker/sounds/LICENSE.txt": "../../packages/engine/assets/sounds/LICENSE.txt"
+        "share/licenses/org.pixelrpg.maker/sounds/LICENSE.txt": "../../packages/engine/assets/sounds/LICENSE.txt",
+        "share/licenses/org.pixelrpg.maker/skins/LICENSE.txt": "../../packages/engine/assets/skins/LICENSE.txt"
       }
     },
     "flatpak": {
