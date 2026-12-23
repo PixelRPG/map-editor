@@ -92,6 +92,7 @@ import layerDescriptorsSuite from './services/layer-descriptors.spec.js'
 import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
+import newThingSuite from './services/new-thing.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
@@ -175,6 +176,7 @@ run({
   mapEditorDataSuite,
   mapPersistenceControllerSuite,
   newThingDraftSuite,
+  newThingSuite,
   orphanPublisherCleanupSuite,
   participantRosterSuite,
   peerPlacesSuite,

@@ -123,6 +123,8 @@ component (`movement`, read from the definition by `PlayerSystem`).
 
 A **template** is an editor-side preset: a named starter `components[]` + which fields are "basic". `NPC` = visual+movement+npc-route+trigger; `Item` = visual+item+trigger; `Teleport` = trigger+teleport; `Spawn point` = spawn-point. Beginners pick a template, fill 3 friendly fields, never see a component. Power users open the full component list on the same definition. **Zero engine semantics** — `editorData.template` is a label for the editor; deleting it changes nothing at runtime. New templates are content, not code.
 
+**What the "New thing" chooser offers** (`offeredTemplates`): the built-ins, the templates of every switched-on game system, then, last, `shop` and `inn` while `economy` is off. Such a card says what it turns on; picking it switches the system on (`__project/systems.set`) before it creates the thing, and one Undo takes both back (the system stays on while another thing needs it). **Pictures:** a starter pack may name, per template id, the sprite of the thing and of its `open` state (`pictures` in `games/starter-packs.json`). A new thing gets them when the project holds the pack's sprite set. It is copied onto the definition at creation; nothing reads the catalogue at runtime.
+
 ### States (conditional overlays — the no-code behaviour tier)
 
 The most-loved feature of classic RPG editors is event *pages*: same object, different appearance/behaviour per condition. Modernised, declarative, collab-deterministic:

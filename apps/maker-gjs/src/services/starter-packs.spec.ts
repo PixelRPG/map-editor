@@ -11,12 +11,25 @@ import {
 } from './starter-packs.ts'
 
 const credit: CreditEntry = { id: 'roguelike-pack', role: 'art', name: 'Pack by Someone', license: 'CC0' }
-const pack: StarterPack = { id: 'roguelike', name: 'Roguelike', spriteSet: 'a/b.json', license: 'CC0', credit }
+const pack: StarterPack = {
+  id: 'roguelike',
+  name: 'Roguelike',
+  spriteSet: 'a/b.json',
+  license: 'CC0',
+  credit,
+  pictures: {},
+}
 
 export default async () => {
   await describe('parseStarterPacks', async () => {
     await it('reads a complete entry', async () => {
       expect(parseStarterPacks({ packs: [pack] })).toStrictEqual([pack])
+    })
+
+    await it('keeps the pictures that name one or two sprites and drops the rest', async () => {
+      const pictures = { chest: [3, 4], sign: [5], door: [], inn: [1, 2, 3], shop: [-1], item: 'x' }
+      const [parsed] = parseStarterPacks({ packs: [{ ...pack, pictures }] })
+      expect(parsed.pictures).toStrictEqual({ chest: [3, 4], sign: [5] })
     })
 
     await it('drops entries that are half-made, escape games/ or repeat an id', async () => {

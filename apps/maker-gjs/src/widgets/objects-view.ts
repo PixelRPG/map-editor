@@ -6,7 +6,7 @@ import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { isCharacterEntity } from '@pixelrpg/engine'
 import type { ComponentRefOptions, PeerDots, PeerMarker } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import { ENTITY_TEMPLATES, type EntityTemplate, templatesForView } from '../services/entity-templates.ts'
+import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
 import { behaviourOf, offersBehaviour, withBehaviour } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
@@ -59,7 +59,7 @@ export class ObjectsView extends Adw.Bin {
   private _objects: EntityDefinition[] = []
   private _activeId: string | null = null
   private _refOptions: ComponentRefOptions = {}
-  private _templates: readonly EntityTemplate[] = ENTITY_TEMPLATES
+  private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _fullView = false
   /** The gallery's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
@@ -214,10 +214,9 @@ export class ObjectsView extends Adw.Bin {
   }
 
   /**
-   * The templates the "+" chooser offers — built-ins plus the templates
-   * of every switched-on game system.
+   * The templates the "+" chooser offers — see `offeredTemplates`.
    */
-  setTemplates(templates: readonly EntityTemplate[]): void {
+  setTemplates(templates: readonly OfferedTemplate[]): void {
     this._templates = templates
     this._refreshDetail()
   }
@@ -388,6 +387,7 @@ export class ObjectsView extends Adw.Bin {
       {
         templates: templatesForView(this._templates, this._fullView),
         existingNames: this._objects.map((o) => o.name),
+        pictureSheet: this._refOptions?.pictureSheet,
       },
       (templateId, name, behaviour) => this.emit('object-create-requested', templateId, name, behaviour ?? ''),
     )

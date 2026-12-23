@@ -27,7 +27,7 @@ export const economyGameSystem: GameSystemSpec = {
       id: 'shop',
       label: N_('Shop'),
       icon: 'starred-symbolic',
-      description: N_('Sells things for gold when the player presses the action button.'),
+      description: N_('Your hero can buy and sell things here.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'shop', stock: [] },
@@ -39,7 +39,7 @@ export const economyGameSystem: GameSystemSpec = {
       id: 'inn',
       label: N_('Inn'),
       icon: 'go-home-symbolic',
-      description: N_('Heals the player for gold when the player presses the action button.'),
+      description: N_('Your hero pays gold to rest and feel well again.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'inn', price: 5 },

@@ -280,16 +280,10 @@ msgstr ""
 msgid "A big screen shows more of the map"
 msgstr ""
 
-msgid "A container the player opens to receive an item."
-msgstr ""
-
 msgid "A creature that chases the player and hurts on contact."
 msgstr ""
 
 msgid "A door goes nowhere"
-msgstr ""
-
-msgid "A door the player opens to travel to another map."
 msgstr ""
 
 msgid "A flag is"
@@ -302,6 +296,9 @@ msgid "A flag is something your game remembers. It shows up here once you use on
 msgstr ""
 
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
+msgstr ""
+
+msgid "A hidden spot that waits for your hero."
 msgstr ""
 
 msgid "A key"
@@ -328,13 +325,7 @@ msgstr ""
 msgid "A number compares"
 msgstr ""
 
-msgid "A pad that moves the player to another map / tile."
-msgstr ""
-
 msgid "A person who talks to your hero and can walk around."
-msgstr ""
-
-msgid "A pickup the player collects by walking onto it."
 msgstr ""
 
 msgid "A place on the map"
@@ -344,9 +335,6 @@ msgid "A price of 0 uses the item’s own price."
 msgstr ""
 
 msgid "A routine is a list of actions you write once and run from many places."
-msgstr ""
-
-msgid "A signpost that shows a line of text when read."
 msgstr ""
 
 msgid "A spear hits things a step further away, but takes longer between swings"
@@ -362,9 +350,6 @@ msgid "A thing"
 msgstr ""
 
 msgid "A thing that was removed walks"
-msgstr ""
-
-msgid "A trigger zone that fires a script (no sprite by default)."
 msgstr ""
 
 msgid "A web address starts with http:// or https://"
@@ -536,13 +521,7 @@ msgstr ""
 msgid "Also turns on"
 msgstr ""
 
-msgid "An empty entity — add components yourself."
-msgstr ""
-
 msgid "An example game — look around and change it"
-msgstr ""
-
-msgid "An invisible zone that runs an action list on entry."
 msgstr ""
 
 msgid "An item is something the player can pick up. Give it a name."
@@ -1192,6 +1171,9 @@ msgstr ""
 msgid "Empty heart"
 msgstr ""
 
+msgid "Empty. You choose what it can do."
+msgstr ""
+
 msgid "Enemy"
 msgstr ""
 
@@ -1496,9 +1478,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Heal fully"
-msgstr ""
-
-msgid "Heals the player for gold when the player presses the action button."
 msgstr ""
 
 msgid "Heart"
@@ -1896,9 +1875,6 @@ msgid "Margin"
 msgstr ""
 
 msgid "Mark which part of each sprite blocks movement. The same box applies to every sprite."
-msgstr ""
-
-msgid "Marks where the player (or an NPC) enters a map."
 msgstr ""
 
 msgid "Marks your cursor and your name for everyone else"
@@ -2919,9 +2895,6 @@ msgstr ""
 msgid "Selected map"
 msgstr ""
 
-msgid "Sells things for gold when the player presses the action button."
-msgstr ""
-
 msgid "Semantic metadata consumed by gameplay systems (audio, encounters, surface effects)."
 msgstr ""
 
@@ -3059,6 +3032,9 @@ msgstr ""
 msgid "Something else"
 msgstr ""
 
+msgid "Something happens when your hero walks here."
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
@@ -3151,6 +3127,9 @@ msgid "Stays put"
 msgstr ""
 
 msgid "Steady"
+msgstr ""
+
+msgid "Step on it and your hero is somewhere else."
 msgstr ""
 
 msgid "Stone"
@@ -3630,6 +3609,16 @@ msgstr ""
 msgid "Turn to look up"
 msgstr ""
 
+#. Translators: %s is the name of a part of the game, such as "Shops and inns".
+#, javascript-format
+msgid "Turned on: %s"
+msgstr ""
+
+#. Translators: %s is the name of a part of the game, such as "Shops and inns".
+#, javascript-format
+msgid "Turns on: %s"
+msgstr ""
+
 msgid "Turquoise"
 msgstr ""
 
@@ -3919,6 +3908,9 @@ msgstr ""
 msgid "Where it is drawn"
 msgstr ""
 
+msgid "Where your hero starts on a map."
+msgstr ""
+
 msgid "Which plane the next stroke lands on"
 msgstr ""
 
@@ -4002,6 +3994,24 @@ msgid "Your game has its own colour."
 msgstr ""
 
 msgid "Your game has its own picture for the boxes. If you pick another one, it takes its place."
+msgstr ""
+
+msgid "Your hero can buy and sell things here."
+msgstr ""
+
+msgid "Your hero goes through it to another place."
+msgstr ""
+
+msgid "Your hero opens it and finds something inside."
+msgstr ""
+
+msgid "Your hero pays gold to rest and feel well again."
+msgstr ""
+
+msgid "Your hero picks it up by walking onto it."
+msgstr ""
+
+msgid "Your hero reads what you wrote on it."
 msgstr ""
 
 msgid "Your name"
