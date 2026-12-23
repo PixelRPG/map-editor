@@ -201,9 +201,9 @@ After a stop the zoom is the editor's again but the position stays on the hero, 
 
 `GameProjectData.ui.screen` is `{ zoom: 'dynamic' | 'fixed', resolution? }`. Absent or `dynamic` is everything above. `fixed` shows the same number of game pixels on every screen, with a border around them. The sizes are one table, `UI_RESOLUTIONS` (`services/ui-screen.ts`): `240x160`, `320x180` (the preset), `384x216`, `320x240`.
 
-**Where it goes** is `pictureLayout` (`services/picture-layout.ts`), pure and in device pixels: the largest whole scale at which the picture fits the safe area. It is centred, and on a surface taller than wide it sits at the top, so that thumbs on the controls below do not cover the game; the layout reports that space as `below`. Where not even scale 1 fits, the middle of the picture shows at scale 1: fewer tiles, never blurred ones.
+**Where it goes** is `pictureLayout` (`services/picture-layout.ts`), pure and in device pixels: the largest whole scale at which the picture fits the safe area. It is centred, and on a surface taller than wide it sits at the top, so that thumbs on the controls below do not cover the game; the layout reports that space as `below`. If the host draws over something up there (`Engine.setCoveredAreas`, the maker's run toolbar), the picture starts below it as long as all of it fits, and keeps its scale. Where not even scale 1 fits, the middle of the picture shows at scale 1: fewer tiles, never blurred ones.
 
-`enginePicture` (`services/game-picture.ts`) keeps the layout per engine and returns the same object until the surface, its pixel ratio, the host's inset or the project's choice changes. Everybody tells a change by that object.
+`enginePicture` (`services/game-picture.ts`) keeps the layout per engine and returns the same object until the surface, its pixel ratio, the host's inset, what the host draws over or the project's choice changes. Everybody tells a change by that object.
 
 | Part | What it does with the picture |
 |---|---|

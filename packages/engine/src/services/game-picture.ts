@@ -1,7 +1,9 @@
 import type { Engine as ExcaliburEngine } from 'excalibur'
 import { deviceViewport, type UiViewport } from '../utils/pixel-scale.ts'
 import type { Extent } from '../utils/play-camera.ts'
+import { getCoveredAreas } from './covered-areas.ts'
 import { type PictureLayout, pictureLayout } from './picture-layout.ts'
+import type { UiRect } from './ui-anchor.ts'
 import type { UiInset } from './ui-inset.ts'
 
 /** The fixed picture on the surface as it is now. A change of any kind is a new object. */
@@ -17,7 +19,8 @@ interface Drawn {
   readonly width: number
   readonly height: number
   readonly ratio: number
-  readonly covered: UiInset
+  readonly inset: UiInset
+  readonly covered: readonly UiRect[]
   readonly picture: GamePicture
 }
 
@@ -37,15 +40,16 @@ export function enginePixelRatio(engine: ExcaliburEngine | undefined | null): nu
 }
 
 /**
- * The picture a run on `engine` shows, clear of what the host has `covered`
- * (CSS pixels), or `null` when it fills the surface. Cheap enough for every
+ * The picture a run on `engine` shows, clear of the host's `inset` (CSS pixels)
+ * and `setCoveredAreas`, or `null` when it fills the surface. Cheap enough for every
  * frame: the same object until something moves it.
  */
-export function enginePicture(engine: ExcaliburEngine, covered: UiInset): GamePicture | null {
+export function enginePicture(engine: ExcaliburEngine, inset: UiInset): GamePicture | null {
   const size = sizes.get(engine)
   if (!size || !engine.screen) return null
   const { width, height } = engine.screen.resolution
   const ratio = enginePixelRatio(engine)
+  const covered = getCoveredAreas(engine)
   const before = last.get(engine)
   if (
     before &&
@@ -53,24 +57,31 @@ export function enginePicture(engine: ExcaliburEngine, covered: UiInset): GamePi
     before.width === width &&
     before.height === height &&
     before.ratio === ratio &&
+    before.inset === inset &&
     before.covered === covered
   ) {
     return before.picture
   }
   if (!(width > 0) || !(height > 0)) return null
-  const picture = layOut(size, deviceViewport({ width, height }, ratio), ratio, covered)
-  last.set(engine, { size, width, height, ratio, covered, picture })
+  const picture = layOut(size, deviceViewport({ width, height }, ratio), ratio, inset, covered)
+  last.set(engine, { size, width, height, ratio, inset, covered, picture })
   return picture
 }
 
-function layOut(size: Extent, viewport: Extent, ratio: number, covered: UiInset): GamePicture {
+function layOut(size: Extent, viewport: Extent, ratio: number, host: UiInset, covered: readonly UiRect[]): GamePicture {
   const inset = {
-    top: covered.top * ratio,
-    right: covered.right * ratio,
-    bottom: covered.bottom * ratio,
-    left: covered.left * ratio,
+    top: host.top * ratio,
+    right: host.right * ratio,
+    bottom: host.bottom * ratio,
+    left: host.left * ratio,
   }
-  const layout = pictureLayout({ viewport, inset, size, ratio })
+  const taken = covered.map((rect) => ({
+    x: rect.x * ratio,
+    y: rect.y * ratio,
+    width: rect.width * ratio,
+    height: rect.height * ratio,
+  }))
+  const layout = pictureLayout({ viewport, inset, covered: taken, size, ratio })
   const { x, y, width, height, uiK } = layout
   return {
     ...layout,

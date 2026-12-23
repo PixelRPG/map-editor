@@ -114,6 +114,22 @@ export default async () => {
       expect(at.below).toStrictEqual({ x: 0, y: 180, width: 360, height: 460 })
     })
 
+    await it('starts below a toolbar at the top of an upright screen, at the same scale', async () => {
+      const toolbar = { x: 164, y: 12, width: 184, height: 58 }
+      const at = (rects: UiRect[], viewport = PHONE, inset = {}) => {
+        const { y, k, below } = pictureLayout({ viewport, inset, covered: rects, size: UI_RESOLUTIONS['320x180'] })
+        return [y, k, below.y]
+      }
+      expect(at([toolbar])).toStrictEqual([78, 1, 258])
+      // Two of them, in any order; a button far below is not in the way.
+      const second = { x: 0, y: 100, width: 60, height: 20 }
+      expect(at([second, toolbar])).toStrictEqual([128, 1, 308])
+      expect(at([{ x: 280, y: 560, width: 64, height: 64 }])).toStrictEqual([0, 1, 180])
+      // No room to go down, and a wide screen, where the picture is in the middle.
+      expect(at([toolbar], PHONE, { bottom: 400 })).toStrictEqual([0, 1, 180])
+      expect(at([toolbar], { width: 1000, height: 500 })[0]).toBe(70)
+    })
+
     await it('shows the middle of the picture at scale 1 where not even that fits', async () => {
       const at = pictureLayout({ viewport: { width: 300, height: 150 }, size: UI_RESOLUTIONS['384x216'] })
       expect([at.k, at.x, at.y, at.width, at.height]).toStrictEqual([1, 0, 0, 300, 150])
