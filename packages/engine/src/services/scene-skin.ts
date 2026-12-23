@@ -14,7 +14,6 @@ export interface DrawnSkin {
 }
 
 interface WindowCache {
-  readonly drawn: DrawnSkin
   readonly k: number
   readonly windows: Map<string, HTMLCanvasElement | null>
 }
@@ -22,7 +21,7 @@ interface WindowCache {
 const MAX_WINDOWS = 24
 
 const skins = new WeakMap<ExcaliburEngine, DrawnSkin>()
-const caches = new WeakMap<Scene, WindowCache>()
+const caches = new WeakMap<DrawnSkin, WindowCache>()
 let fallback: DrawnSkin | null = null
 
 /**
@@ -73,12 +72,11 @@ export function sceneSkin(scene: Scene): DrawnSkin {
 }
 
 /** `piece` as a window of `size`, drawn once per skin and scale. Copy from the canvas, never draw on it. */
-export function sceneWindow(scene: Scene, piece: SkinPiece, size: WindowSize, k: number): HTMLCanvasElement | null {
-  const drawn = sceneSkin(scene)
-  let cache = caches.get(scene)
-  if (cache?.drawn !== drawn || cache.k !== k) {
-    cache = { drawn, k, windows: new Map() }
-    caches.set(scene, cache)
+export function skinWindow(drawn: DrawnSkin, piece: SkinPiece, size: WindowSize, k: number): HTMLCanvasElement | null {
+  let cache = caches.get(drawn)
+  if (cache?.k !== k) {
+    cache = { k, windows: new Map() }
+    caches.set(drawn, cache)
   }
   const { windows } = cache
   const key = `${piece}|${size.width}|${size.height}`
@@ -94,12 +92,12 @@ export function sceneWindow(scene: Scene, piece: SkinPiece, size: WindowSize, k:
  * it, for a surface that writes on its window. `null` where there is no canvas.
  */
 export function windowSurface(
-  scene: Scene,
+  drawn: DrawnSkin,
   piece: SkinPiece,
   { width, height }: WindowSize,
   k: number,
 ): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
-  const window = sceneWindow(scene, piece, { width: width / k, height: height / k }, k)
+  const window = skinWindow(drawn, piece, { width: width / k, height: height / k }, k)
   if (!window) return null
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = window.width

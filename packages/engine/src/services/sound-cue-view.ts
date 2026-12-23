@@ -137,22 +137,22 @@ export class SoundCueView {
   private raster(text: string, k: number): HTMLCanvasElement | null {
     const cached = this.cache.get(text)
     if (cached !== undefined) return cached
-    const canvas = rasterCue(this.scene, text, k)
+    const canvas = rasterCue(sceneSkin(this.scene), text, k)
     this.cache.set(text, canvas)
     return canvas
   }
 }
 
 /** One caption drawn once. Exported for its spec. */
-export function rasterCue(scene: Scene, text: string, k: number): HTMLCanvasElement | null {
+export function rasterCue(drawn: DrawnSkin, text: string, k: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null
   let advance = 0
   for (const ch of text) advance += pixelAdvance(ch)
   const width = Math.min(MAX_WIDTH, Math.ceil(advance) + 2 * PAD_X)
-  const surface = windowSurface(scene, 'plate', { width: width * k, height: ROW_HEIGHT * k }, k)
+  const surface = windowSurface(drawn, 'plate', { width: width * k, height: ROW_HEIGHT * k }, k)
   if (!surface) return null
   const { canvas, ctx } = surface
-  ctx.fillStyle = sceneSkin(scene).skin.palette.text
+  ctx.fillStyle = drawn.skin.palette.text
   drawPixelText(ctx, text, PAD_X, (ROW_HEIGHT - PIXEL_LINE_HEIGHT) / 2, k, width - 2 * PAD_X)
   return canvas
 }

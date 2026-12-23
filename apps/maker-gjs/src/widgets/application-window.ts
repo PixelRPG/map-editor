@@ -2032,6 +2032,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       }),
   )
 
+  private _lookToast: Adw.Toast | null = null
+
   private _showRunToast(message: string): void {
     this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)
   }
@@ -2045,10 +2047,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
    * flows in the redesign ask nothing first and answer afterwards, so this
    * toast IS the confirmation — and the window owns the toast surface.
    */
-  private _showUndoToast(message: string, undo: () => void): void {
+  private _showUndoToast(message: string, undo: () => void): Adw.Toast {
     const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo') })
     toast.connect('button-clicked', undo)
     this._addToast(toast)
+    return toast
   }
 
   /**
@@ -2079,6 +2082,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** {@link CreditRemoveHost} — the text colours are the default ones again; Undo brings the own ones back. */
   reportDefaultColours(undo: () => void): void {
     this._showUndoToast(_('The text has its default colours again'), undo)
+  }
+
+  /** {@link CreditRemoveHost} — the windows look different; Undo takes the last tap back. */
+  reportLookChanged(undo: () => void): void {
+    // Trying out colours is many taps: only the last one keeps its toast.
+    this._lookToast?.dismiss()
+    this._lookToast = this._showUndoToast(_('Changed the look'), undo)
   }
 
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */

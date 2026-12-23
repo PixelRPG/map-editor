@@ -23,7 +23,7 @@ import {
 import { loadPixelFont, pixelAdvance as advance, pixelFontReady } from '../services/pixel-font.ts'
 import { layoutText } from '../services/text-layout.ts'
 import { SKIN_ICON_SIZE } from '../services/skin-sheet.ts'
-import { type DrawnSkin, sceneSkin, sceneWindow } from '../services/scene-skin.ts'
+import { type DrawnSkin, sceneSkin, skinWindow } from '../services/scene-skin.ts'
 import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -133,7 +133,7 @@ export class DialogueSystem extends System {
       }
     }
     advanceReveal(data, elapsedMs, this.reducedMotion())
-    this.present(scene, box, state)
+    this.present(box, state)
   }
 
   private open(text: string, speaker: string | null, hold = false): void {
@@ -183,7 +183,7 @@ export class DialogueSystem extends System {
     const box: BoxResource = { element, frame, geometry, drawn: sceneSkin(scene), pageRaster: new Map(), speaker }
     resources.set(scene, box)
     this.rebuild(scene, box, geometry)
-    this.present(scene, box, state)
+    this.present(box, state)
   }
 
   /** (Re)draw the frame and drop cached pages: the surface or the skin changed. */
@@ -198,8 +198,8 @@ export class DialogueSystem extends System {
     box.frame.textTop = (DIALOGUE_TAB_HEIGHT + DIALOGUE_PADDING_Y) * geometry.k
     box.frame.lineHeight = PIXEL_LINE_HEIGHT * geometry.k
     box.frame.textLeft = DIALOGUE_PADDING_X * geometry.k
-    box.frame.frame = rasterFrame(scene, geometry, box.speaker, advance)
-    box.frame.more = sceneWindow(scene, 'more', { width: SKIN_ICON_SIZE, height: SKIN_ICON_SIZE }, geometry.k)
+    box.frame.frame = rasterFrame(box.drawn, geometry, box.speaker, advance)
+    box.frame.more = skinWindow(box.drawn, 'more', { width: SKIN_ICON_SIZE, height: SKIN_ICON_SIZE }, geometry.k)
     box.frame.moreLeft = (geometry.boxWidth - DIALOGUE_PADDING_X - SKIN_ICON_SIZE) * geometry.k
     box.frame.moreTop = (DIALOGUE_TAB_HEIGHT + geometry.boxHeight - SKIN_ICON_SIZE / 2) * geometry.k
     box.element.graphics.use(new DialogueGraphic(box.frame))
@@ -207,9 +207,9 @@ export class DialogueSystem extends System {
   }
 
   /** Point the box at the current page and clip it to what is revealed. */
-  private present(scene: Scene, box: BoxResource, state: DialogueStateComponent): void {
+  private present(box: BoxResource, state: DialogueStateComponent): void {
     if (!box.pageRaster.has(state.page)) {
-      box.pageRaster.set(state.page, rasterPage(scene, box.geometry, state.pages[state.page] ?? []))
+      box.pageRaster.set(state.page, rasterPage(box.drawn, box.geometry, state.pages[state.page] ?? []))
     }
     box.frame.text = box.pageRaster.get(state.page) ?? null
     const widths = revealWidths(state.pages[state.page] ?? [], visibleChars(state as unknown as DialogueData), advance)

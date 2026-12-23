@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type GameProjectData, paintBaseSkin, resolveUiSkin, type UiSkin } from '@pixelrpg/engine'
 
-import { hardToReadOn, SkinCheck, useDefaultColours } from './skin-check.ts'
+import { hardToReadOn, SkinCheck } from './skin-check.ts'
 
 const hard = (skin: UiSkin) => hardToReadOn(paintBaseSkin(resolveUiSkin(skin)), skin)
 const resource = (skin: UiSkin) => ({
@@ -48,25 +48,13 @@ export default async () => {
       })
       expect((check as unknown as SkinCheck).hardToRead(resource(skin))).toBe(true)
     })
-  })
 
-  await describe('useDefaultColours', async () => {
-    await it('drops only the colours, and Undo brings them back', async () => {
-      const before: UiSkin = { base: 'wood', tint: '#336699', palette: { text: '#000000' } }
-      const data = { ui: { skin: before } } as GameProjectData
-      const edits: unknown[] = []
-      let undo = () => {}
-      const store = {
-        data,
-        setUi: (edit: { section: 'skin'; value: UiSkin | null }) => {
-          edits.push(edit)
-          return true
-        },
-      }
-      useDefaultColours(store, { reportDefaultColours: (run) => (undo = run) })
-      expect(edits).toStrictEqual([{ section: 'skin', value: { base: 'wood', tint: '#336699' } }])
-      undo()
-      expect(edits[1]).toStrictEqual({ section: 'skin', value: before })
+    await it('hands out one drawn skin until the look changes', async () => {
+      const check = new SkinCheck(() => {})
+      const paper = check.drawnSkin(resource({ base: 'paper' }))
+      expect(paper.skin.base).toBe('paper')
+      expect(check.drawnSkin(resource({ base: 'paper' }))).toBe(paper)
+      expect(check.drawnSkin(resource({ base: 'paper', tint: '#3584e4' })) === paper).toBe(false)
     })
   })
 }

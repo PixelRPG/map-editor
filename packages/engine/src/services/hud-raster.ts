@@ -3,7 +3,7 @@ import type { HudSlotValue } from '../components/hud-state.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
-import { sceneSkin, sceneWindow, windowSurface } from './scene-skin.ts'
+import { type DrawnSkin, sceneSkin, skinWindow, windowSurface } from './scene-skin.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
 
 /** Sizes in UI pixels. */
@@ -36,14 +36,15 @@ export function rasterHudSlot(
   k: number,
   room: number,
 ): HudPicture | null {
+  const drawn = sceneSkin(scene)
   if (slot.kind === 'pips') {
-    return typeof value === 'object' ? rasterPips(scene, slot.icon, value.filled, value.total, k, room) : null
+    return typeof value === 'object' ? rasterPips(drawn, slot.icon, value.filled, value.total, k, room) : null
   }
-  return typeof value === 'object' ? null : rasterLine(scene, slot.icon, String(value), k, room)
+  return typeof value === 'object' ? null : rasterLine(drawn, slot.icon, String(value), k, room)
 }
 
 function rasterPips(
-  scene: Scene,
+  drawn: DrawnSkin,
   icon: Extract<HudSlotSpec, { kind: 'pips' }>['icon'],
   filled: number,
   total: number,
@@ -52,25 +53,25 @@ function rasterPips(
 ): HudPicture | null {
   if (total < 1) return null
   const columns = pipColumns(total, room)
-  const plate = rasterPlate(scene, columns * SKIN_ICON_SIZE, Math.ceil(total / columns) * SKIN_ICON_SIZE, k)
+  const plate = rasterPlate(drawn, columns * SKIN_ICON_SIZE, Math.ceil(total / columns) * SKIN_ICON_SIZE, k)
   if (!plate) return null
   for (let i = 0; i < total; i++) {
     const x = PADDING + (i % columns) * SKIN_ICON_SIZE
     const y = PADDING + Math.floor(i / columns) * SKIN_ICON_SIZE
-    drawIcon(scene, plate.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
+    drawIcon(drawn, plate.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
   }
   return plate
 }
 
-function rasterLine(scene: Scene, icon: SkinIcon, text: string, k: number, room: number): HudPicture | null {
+function rasterLine(drawn: DrawnSkin, icon: SkinIcon, text: string, k: number, room: number): HudPicture | null {
   if (!text || !pixelFontReady()) return null
   const left = SKIN_ICON_SIZE + TEXT_GAP
   const wanted = Math.ceil([...text].reduce((sum, char) => sum + pixelAdvance(char), 0))
   const width = Math.max(1, Math.min(wanted, room - 2 * PADDING - left))
-  const plate = rasterPlate(scene, left + width, SKIN_ICON_SIZE, k)
+  const plate = rasterPlate(drawn, left + width, SKIN_ICON_SIZE, k)
   if (!plate) return null
-  drawIcon(scene, plate.ctx, icon, PADDING, PADDING, k)
-  plate.ctx.fillStyle = sceneSkin(scene).skin.palette.text
+  drawIcon(drawn, plate.ctx, icon, PADDING, PADDING, k)
+  plate.ctx.fillStyle = drawn.skin.palette.text
   const top = Math.floor((plate.height - PIXEL_LINE_HEIGHT) / 2)
   drawPixelText(plate.ctx, text, PADDING + left, top, k, width)
   return plate
@@ -78,17 +79,24 @@ function rasterLine(scene: Scene, icon: SkinIcon, text: string, k: number, room:
 
 /** The skin's plate around content of `width × height` UI pixels, ready to be drawn on. */
 function rasterPlate(
-  scene: Scene,
+  drawn: DrawnSkin,
   width: number,
   height: number,
   k: number,
 ): (HudPicture & { ctx: CanvasRenderingContext2D }) | null {
   const size = { width: width + 2 * PADDING, height: height + 2 * PADDING }
-  const surface = windowSurface(scene, 'plate', { width: size.width * k, height: size.height * k }, k)
+  const surface = windowSurface(drawn, 'plate', { width: size.width * k, height: size.height * k }, k)
   return surface && { ...surface, ...size }
 }
 
-function drawIcon(scene: Scene, ctx: CanvasRenderingContext2D, icon: SkinIcon, x: number, y: number, k: number): void {
-  const picture = sceneWindow(scene, icon, { width: SKIN_ICON_SIZE, height: SKIN_ICON_SIZE }, k)
+function drawIcon(
+  drawn: DrawnSkin,
+  ctx: CanvasRenderingContext2D,
+  icon: SkinIcon,
+  x: number,
+  y: number,
+  k: number,
+): void {
+  const picture = skinWindow(drawn, icon, { width: SKIN_ICON_SIZE, height: SKIN_ICON_SIZE }, k)
   if (picture) ctx.drawImage(picture, x * k, y * k)
 }

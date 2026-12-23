@@ -1,4 +1,5 @@
 import {
+  type DrawnSkin,
   type GameProjectResource,
   loadSkinPicture,
   paintBaseSkin,
@@ -8,8 +9,6 @@ import {
   textContrast,
   type UiSkin,
 } from '@pixelrpg/engine'
-
-import type { ProjectStore } from './project-store.ts'
 
 /** Below this contrast text is hard to read (WCAG, level AA). */
 const MIN_CONTRAST = 4.5
@@ -30,21 +29,33 @@ export function hardToReadOn(picture: SkinPicture, skin: UiSkin | undefined): bo
 }
 
 /**
- * Measures the project's text colours on the picture its windows are drawn
- * from. A project's own picture has to be loaded for that: until then nothing
- * is said, and `onLoaded` is called when there is an answer. One that cannot be
- * used is not drawn either, so the base picture counts.
+ * The skin a project's windows are drawn from, and whether its text reads on
+ * it. A picture of the project's own has to be loaded for that: until then, and
+ * when it cannot be used, the base picture is drawn, as in a run. `onLoaded` is
+ * called when there is an answer.
  */
 export class SkinCheck {
   private own: { path: string; picture: SkinPicture | 'loading' | 'unusable' } | null = null
+  private last: { key: string; own: SkinPicture | null; drawn: DrawnSkin } | null = null
 
   constructor(private readonly onLoaded: () => void) {}
 
   hardToRead(resource: Pick<GameProjectResource, 'data' | 'resolvePath'>): boolean {
     const skin = resource.data.ui?.skin
     if (!skin?.palette) return false
-    const picture = this.drawn(resolveUiSkin(skin), (path) => resource.resolvePath(path))
-    return picture !== null && hardToReadOn(picture, skin)
+    const { picture } = this.drawnSkin(resource)
+    return !this.loading && hardToReadOn(picture, skin)
+  }
+
+  /** The same object for as long as the look is the same. */
+  drawnSkin(resource: Pick<GameProjectResource, 'data' | 'resolvePath'>): DrawnSkin {
+    const skin = resolveUiSkin(resource.data.ui?.skin)
+    const own = this.ownPicture(skin, (path) => resource.resolvePath(path))
+    const key = JSON.stringify(skin)
+    if (this.last?.key !== key || this.last.own !== own) {
+      this.last = { key, own, drawn: { skin, picture: own ?? paintBaseSkin(skin) } }
+    }
+    return this.last.drawn
   }
 
   /** Load the project's own picture again next time: its file may have changed. */
@@ -52,13 +63,19 @@ export class SkinCheck {
     this.own = null
   }
 
-  private drawn(skin: ResolvedUiSkin, resolvePath: (path: string) => string): SkinPicture | null {
-    if (!skin.image) return paintBaseSkin(skin)
+  private get loading(): boolean {
+    return this.own?.picture === 'loading'
+  }
+
+  private ownPicture(skin: ResolvedUiSkin, resolvePath: (path: string) => string): SkinPicture | null {
+    if (!skin.image) {
+      this.own = null
+      return null
+    }
     const path = resolvePath(skin.image.path)
     if (this.own?.path !== path) void this.load(path)
     const picture = this.own?.picture
-    if (picture === 'unusable') return paintBaseSkin(skin)
-    return picture && picture !== 'loading' ? picture : null
+    return typeof picture === 'object' ? picture : null
   }
 
   private async load(path: string): Promise<void> {
@@ -67,18 +84,4 @@ export class SkinCheck {
     own.picture = await loadSkinPicture(path).catch(() => 'unusable' as const)
     if (this.own === own) this.onLoaded()
   }
-}
-
-/** Drop the project's own text colours; Undo writes the skin back as it was. */
-export function useDefaultColours(
-  store: Pick<ProjectStore, 'data' | 'setUi'>,
-  host: { reportDefaultColours(undo: () => void): void },
-): void {
-  const before = store.data?.ui?.skin
-  if (!before) return
-  const { palette: _palette, ...skin } = before
-  if (!store.setUi({ section: 'skin', value: skin })) return
-  host.reportDefaultColours(() => {
-    store.setUi({ section: 'skin', value: before })
-  })
 }

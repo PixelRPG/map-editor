@@ -155,8 +155,8 @@ export class AskSystem extends System {
     res.frame.width = layout.width
     res.frame.height = layout.height
     res.frame.rows = layout.rows.map((row) => ({
-      idle: rasterAskRow(scene, row, geometry.k, false),
-      highlighted: rasterAskRow(scene, row, geometry.k, true),
+      idle: rasterAskRow(sceneSkin(scene), row, geometry.k, false),
+      highlighted: rasterAskRow(sceneSkin(scene), row, geometry.k, true),
       y: row.y - layout.y,
       width: row.width,
       height: row.height,

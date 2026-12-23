@@ -14,7 +14,9 @@ import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
-import { SkinCheck, useDefaultColours } from './skin-check.ts'
+import { editSkin } from './look-edit.ts'
+import { lookChoices, withDefaultColours, withSkin, withTint } from './look-page.model.ts'
+import { SkinCheck } from './skin-check.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
@@ -68,6 +70,8 @@ export interface CreditRemoveHost {
   reportFlagRemoved(name: string, undo: () => void): void
   /** The project's own text colours were dropped: a toast whose Undo runs `undo`. */
   reportDefaultColours(undo: () => void): void
+  /** The windows have another look: a toast whose Undo runs `undo`. */
+  reportLookChanged(undo: () => void): void
   /** A flag was kept because `count` places still name it. */
   reportFlagInUse(name: string, count: number): void
 }
@@ -90,7 +94,19 @@ export class GameController {
         this.store.setStartMap(mapId)
       },
       setHero: (characterId) => this.store.setPlayerActor(characterId, 'cast'),
-      useDefaultColours: () => useDefaultColours(this.store, host),
+      useDefaultColours: () => editSkin(this.store, withDefaultColours, (undo) => host.reportDefaultColours(undo)),
+      chooseSkin: (id) =>
+        editSkin(
+          this.store,
+          (skin) => withSkin(skin, id),
+          (undo) => host.reportLookChanged(undo),
+        ),
+      chooseTint: (colour) =>
+        editSkin(
+          this.store,
+          (skin) => withTint(skin, colour),
+          (undo) => host.reportLookChanged(undo),
+        ),
       setCredits: (credits) => this.store.setCredits(credits),
       reportCreditRemoved: (name, undo) => host.reportCreditRemoved(name, undo),
       setLanguages: (languages) => {
@@ -154,7 +170,7 @@ export class GameController {
     store.on('routines-changed', () => {
       if (this.store.project) this._rebuild()
     })
-    // The checkup reads the text colours.
+    // The Look page shows the skin, the checkup reads its text colours.
     store.on('ui-changed', () => {
       if (this.store.project) this._rebuild()
     })
@@ -273,6 +289,7 @@ export class GameController {
       projectResource: resource,
       credits: this.store.credits(),
       languages: languageRows(data, maps),
+      look: { skin: data.ui?.skin, choices: lookChoices(data.ui?.skin), drawn: this.skinCheck.drawnSkin(resource) },
       flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       routines: buildRoutineRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),

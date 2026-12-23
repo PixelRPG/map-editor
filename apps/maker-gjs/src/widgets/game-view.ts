@@ -44,6 +44,7 @@ import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/la
 import { buildCheckupFixRow, buildCheckupRow } from './game/checkup-list.ts'
 import { buildFlagRow } from './game/flags-list.ts'
 import { type ItemDialog, type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
+import { type LookModel, LookSection } from './game/look-section.ts'
 import { buildItemRow } from './game/items-list.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
 import { buildRoutineRow } from './game/routines-list.ts'
@@ -66,12 +67,14 @@ import { applyShellSidebarWidth, ShellSidebarHeader } from './shell-sidebar-head
 GObject.type_ensure(ProjectMenuButton.$gtype)
 GObject.type_ensure(RosterChip.$gtype)
 GObject.type_ensure(ShellSidebarHeader.$gtype)
+GObject.type_ensure(LookSection.$gtype)
 
 /** Sidebar label per section; the msgids are the ones the blueprint rows use. */
 const SECTION_TITLES: Record<GameSection, () => string> = {
   start: () => _('Start'),
   rules: () => _('Rules'),
   languages: () => _('Languages'),
+  look: () => _('Look'),
   items: () => _('Items'),
   flags: () => _('Flags'),
   routines: () => _('Routines'),
@@ -108,6 +111,8 @@ export interface GameViewModel {
   credits: readonly CreditEntry[]
   /** The game's languages, default first, each with its count of missing texts. */
   languages: readonly LanguageRow[]
+  /** The look of the in-game windows. */
+  look: LookModel
   /** Every flag with the places that read or write it. */
   flags: readonly FlagRow[]
   /** Every item with the places that name it. */
@@ -140,6 +145,10 @@ export interface GameViewCallbacks {
   setHero: (characterId: string) => void
   /** Drop the project's own text colours; the window shows a toast with Undo. */
   useDefaultColours: () => void
+  /** Draw the windows from a built-in skin. */
+  chooseSkin: (id: string) => void
+  /** Colour the windows, or not at all (`null`). */
+  chooseTint: (colour: string | null) => void
   /** Replace the whole credits list (`__project/credits.set` via the ProjectStore). */
   setCredits: (credits: CreditEntry[]) => void
   /** A credit was removed: show a toast whose Undo runs `undo`. */
@@ -205,6 +214,7 @@ export class GameView extends ResponsiveEditorView {
   declare _credits_group: Adw.PreferencesGroup
   declare _add_credit_row: Adw.ButtonRow
   declare _languages_group: Adw.PreferencesGroup
+  declare _look_section: LookSection
   declare _add_language_row: Adw.ButtonRow
   declare _test_group: Adw.PreferencesGroup
   declare _test_language_row: Adw.ComboRow
@@ -254,6 +264,7 @@ export class GameView extends ResponsiveEditorView {
           'credits_group',
           'add_credit_row',
           'languages_group',
+          'look_section',
           'add_language_row',
           'test_group',
           'test_language_row',
@@ -262,7 +273,7 @@ export class GameView extends ResponsiveEditorView {
           section: GObject.ParamSpec.string(
             'section',
             'Section',
-            'The open section: start, rules, languages, items, flags, routines, checkup or about',
+            'The open section: start, rules, languages, look, items, flags, routines, checkup or about',
             GObject.ParamFlags.READWRITE,
             DEFAULT_GAME_SECTION,
           ),
@@ -383,6 +394,13 @@ export class GameView extends ResponsiveEditorView {
     this.signals.connect(this._add_item_row, 'activated', () => this._editItem(null))
     this.signals.connect(this._add_routine_row, 'activated', () => this._newRoutine())
     this.signals.connect(this._add_language_row, 'activated', () => this._addLanguage())
+    this.signals.connect(this._look_section, 'skin-chosen', (_s: LookSection, id: string) =>
+      this._callbacks?.chooseSkin(id),
+    )
+    this.signals.connect(this._look_section, 'tint-chosen', (_s: LookSection, colour: string) =>
+      this._callbacks?.chooseTint(colour || null),
+    )
+    this.signals.connect(this._look_section, 'default-colours', () => this._callbacks?.useDefaultColours())
     this.signals.connect(this._test_language_row, 'notify::selected', () => this._onTestLanguagePicked())
   }
 
@@ -435,6 +453,8 @@ export class GameView extends ResponsiveEditorView {
     this._setCheckup(model?.checkup ?? [])
     this._setCredits(model?.credits ?? [])
     this._setLanguages(model?.languages ?? [])
+    if (model) this._look_section.setLook(model.look)
+    this._look_section.set_sensitive(model !== null)
     this._setFlags(model?.flags ?? [])
     this._setItems(model?.items ?? [])
     this._setRoutines(model?.routines ?? [])

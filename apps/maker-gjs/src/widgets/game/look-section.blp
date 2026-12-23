@@ -1,0 +1,98 @@
+using Gtk 4.0;
+using Adw 1;
+
+// The Look section: a preview that stays put, and under it the choices.
+template $PixelRpgLookSection : Adw.Bin {
+  child: Gtk.Box {
+    orientation: vertical;
+
+    Gtk.Box {
+      orientation: vertical;
+      spacing: 8;
+      margin-top: 12;
+      margin-bottom: 12;
+
+      // Gives way at the top on a low window, so the choices keep some room.
+      $PixelRpgPixelPicture preview {
+        halign: center;
+        min-height: 160;
+
+        styles [
+          "look-preview",
+        ]
+      }
+
+      Adw.ToggleGroup frame_toggle {
+        halign: center;
+
+        Adw.Toggle {
+          name: "phone";
+          label: _("Phone");
+        }
+
+        Adw.Toggle {
+          name: "computer";
+          label: _("Computer");
+        }
+      }
+    }
+
+    Gtk.Separator {}
+
+    Gtk.ScrolledWindow {
+      hscrollbar-policy: never;
+      vexpand: true;
+
+      Adw.Clamp {
+        maximum-size: 600;
+        tightening-threshold: 500;
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 24;
+          margin-top: 18;
+          margin-bottom: 24;
+          margin-start: 12;
+          margin-end: 12;
+
+          Adw.PreferencesGroup skins_group {
+            title: _("Windows");
+
+            Gtk.FlowBox skins {
+              selection-mode: none;
+              homogeneous: true;
+              min-children-per-line: 2;
+              max-children-per-line: 4;
+              row-spacing: 6;
+              column-spacing: 6;
+            }
+          }
+
+          Adw.PreferencesGroup tints_group {
+            title: _("Colour");
+
+            Gtk.FlowBox tints {
+              selection-mode: none;
+              homogeneous: true;
+              min-children-per-line: 5;
+              max-children-per-line: 10;
+              halign: start;
+            }
+          }
+
+          Adw.PreferencesGroup own_text_group {
+            visible: false;
+
+            Adw.ActionRow {
+              title: _("The letters have their own colours");
+            }
+
+            Adw.ButtonRow default_colours_row {
+              title: _("Use the default colours");
+            }
+          }
+        }
+      }
+    }
+  };
+}

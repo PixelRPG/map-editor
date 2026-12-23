@@ -26,6 +26,7 @@ import serialQueueSuite from './services/serial-queue.spec.js'
 import sceneNavigatorSuite from './services/scene-navigator.spec.js'
 import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
+import lookPageModelSuite from './services/look-page.model.spec.js'
 import skinCheckSuite from './services/skin-check.spec.js'
 import gameFlagsModelSuite from './services/game-flags.model.spec.js'
 import gameRulesModelSuite from './services/game-rules-model.spec.js'
@@ -143,6 +144,7 @@ run({
   behaviourChoiceSuite,
   entityVisualsSuite,
   gameCheckupModelSuite,
+  lookPageModelSuite,
   skinCheckSuite,
   gameFlagsModelSuite,
   gameRulesModelSuite,
