@@ -1862,6 +1862,9 @@ msgstr ""
 msgid "Nothing after this happens"
 msgstr ""
 
+msgid "Nothing found"
+msgstr ""
+
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr ""
 

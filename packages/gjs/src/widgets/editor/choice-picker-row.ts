@@ -154,7 +154,7 @@ function presentChoices(
   const view = new Adw.ToolbarView()
   view.add_top_bar(new Adw.HeaderBar())
   if (rows.length >= SEARCHABLE_FROM) {
-    view.add_top_bar(searchBar(rows))
+    view.add_top_bar(searchBar(group, rows))
     // Start on the list: the dialog would focus the field, which raises a phone's keyboard.
     dialog.set_focus(rows[0].row)
   }
@@ -165,11 +165,12 @@ function presentChoices(
 }
 
 /** Shows the rows whose text holds what is typed. Not focused by itself: that would raise a phone's keyboard. */
-function searchBar(rows: readonly { row: Gtk.Widget; text: string }[]): Gtk.Widget {
+function searchBar(group: Adw.PreferencesGroup, rows: readonly { row: Gtk.Widget; text: string }[]): Gtk.Widget {
   const entry = new Gtk.SearchEntry({ placeholderText: _('Search'), heightRequest: TARGET_PX, hexpand: true })
   entry.connect('search-changed', () => {
     const typed = entry.get_text().trim().toLocaleLowerCase()
     for (const { row, text } of rows) row.set_visible(text.includes(typed))
+    group.set_description(rows.some(({ row }) => row.get_visible()) ? '' : _('Nothing found'))
   })
   return new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 })
 }
