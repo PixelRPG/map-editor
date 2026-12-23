@@ -534,9 +534,6 @@ msgstr ""
 msgid "Auto"
 msgstr ""
 
-msgid "Auto (on load)"
-msgstr ""
-
 msgid "Autumn leaves"
 msgstr ""
 
@@ -1990,6 +1987,9 @@ msgstr ""
 
 #, javascript-format
 msgid "On %s. Give it a map to lead to."
+msgstr ""
+
+msgid "On entering the map"
 msgstr ""
 
 msgid "On the body"

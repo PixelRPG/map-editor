@@ -255,11 +255,22 @@ Two guards, both in the sequencer:
 1. **The entity already has an `ActionRunComponent`** → the new `TRIGGER_FIRED` is dropped. No queue, no restart. A player mashing the action button at a sign re-reads it only after the previous read ends.
 2. **Any blocking run exists in the scene** → no new run starts at all, from any entity.
 
-The second guard is not redundant. The control lock stops walk-onto triggers, because it zeroes movement — but `action-button` triggers survive it, and `auto` triggers fire at initialize. Relying on the lock to prevent interleaving would be relying on a side effect of a different feature.
+The second guard is not redundant. The control lock stops walk-onto triggers, because it zeroes movement — but `action-button` triggers survive it, and `auto` triggers need no movement at all. Relying on the lock to prevent interleaving would be relying on a side effect of a different feature.
 
 Note that `TeleportSystem`, `ItemPickupSystem` and `FlagSystem` subscribe to `TRIGGER_FIRED` independently, so one trigger fans out past the action list. Those subscriptions are untouched here; the guards govern the sequencer's runs only.
 
 A `teleport` **step** is terminal: it ends the run (and releases the lock) because the scene that owns both is about to be retired.
+
+## Lists that start by themselves
+
+An `auto` trigger ("On entering the map" in the editor) starts its list without the hero doing anything:
+
+- **When:** once when a run begins on the map, and once each time the run enters it, by a door included. It waits one frame, so the hero stands there and the map has been drawn. Never while editing. Stop and Play or Restart starts it again.
+- **Several on one map** run one after another, in the order their things were placed (the order the map file lists them). Each starts when no blocking run is left, so none is refused as a re-trigger and none interrupts another. At most one starts per frame, so a [state](state-overlays.md) switched by a flag the previous list set already holds: a thing whose state has an empty list then plays nothing.
+- **Leaving the map** drops the lists still waiting, whether the first one or the hero left. They start on the next visit. A list on the map that is left ends with its scene, and the new map's lists start afresh.
+- **`once`** changes nothing here: an `auto` list starts once per visit anyway, and a new visit or a new run resets `once`. To play something a single time in a whole game, guard the list with a flag.
+
+`TriggerSystem` marks what is waiting with `AutoDueComponent` and takes one mark off at a time.
 
 ## Scene unload
 

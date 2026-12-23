@@ -533,9 +533,6 @@ msgstr "Autor"
 msgid "Auto"
 msgstr "Automatisch"
 
-msgid "Auto (on load)"
-msgstr "Automatisch (beim Laden)"
-
 msgid "Autumn leaves"
 msgstr "Herbstlaub"
 
@@ -1991,6 +1988,9 @@ msgstr "Auf %s"
 #, javascript-format
 msgid "On %s. Give it a map to lead to."
 msgstr "Auf %s. Gib ihr eine Karte als Ziel."
+
+msgid "On entering the map"
+msgstr "Beim Betreten der Karte"
 
 msgid "On the body"
 msgstr "Am Körper"
@@ -3497,6 +3497,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Auto (on load)"
+#~ msgstr "Automatisch (beim Laden)"
 
 #, javascript-format
 #~ msgid "%1$s walks: %2$s step"
