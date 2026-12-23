@@ -71,6 +71,10 @@ export interface SummaryText {
   stopHere(): string
   /** A call of a routine, by its name. */
   callRoutine(routine: string): string
+  /** The camera looks at a thing, by its name. */
+  lookAtThing(thing: string): string
+  lookAtTile(x: number, y: number): string
+  lookAtPlayer(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -94,6 +98,9 @@ export const ENGLISH_SUMMARY: SummaryText = {
   repeatBlock: (times) => `Repeat ${times} ${times === 1 ? 'time' : 'times'}`,
   stopHere: () => 'Stop here',
   callRoutine: (routine) => `Run “${routine}”`,
+  lookAtThing: (thing) => `Look at ${thing}`,
+  lookAtTile: (x, y) => `Look at tile (${x}, ${y})`,
+  lookAtPlayer: () => 'Look at the player',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -116,6 +123,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   repeat: 'view-refresh-symbolic',
   stop: 'media-playback-stop-symbolic',
   'call-routine': 'media-playback-start-symbolic',
+  'camera-look-at': 'find-location-symbolic',
 }
 
 /** The headings of the "Add action" chooser, in the order they are shown. */
@@ -142,6 +150,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   teleport: ActionSection.MakeItHappen,
   'play-sfx': ActionSection.MakeItHappen,
   wait: ActionSection.MakeItHappen,
+  'camera-look-at': ActionSection.MakeItHappen,
   if: ActionSection.Decide,
   repeat: ActionSection.Decide,
   stop: ActionSection.Decide,
@@ -215,6 +224,8 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
       return { id, type }
     case 'call-routine':
       return { id, type, routineId: '' }
+    case 'camera-look-at':
+      return { id, type, target: 'placement', targetPlacementId: '' }
   }
 }
 
@@ -232,6 +243,7 @@ export function actionSummary(
   itemLabel: (id: string) => string = (id) => id,
   soundLabel: (id: string) => string = (id) => id,
   routineLabel: (id: string) => string = (id) => id,
+  placementLabel: (id: string) => string = (id) => id,
 ): string {
   switch (a.type) {
     case 'show-text': {
@@ -275,6 +287,14 @@ export function actionSummary(
       return text.stopHere()
     case 'call-routine':
       return text.callRoutine(a.routineId ? routineLabel(a.routineId) : '…')
+    case 'camera-look-at':
+      if (a.target === 'player') return text.lookAtPlayer()
+      if (a.target === 'tile' && a.tileX !== undefined && a.tileY !== undefined) {
+        return text.lookAtTile(a.tileX, a.tileY)
+      }
+      return text.lookAtThing(
+        a.target === 'placement' && a.targetPlacementId ? placementLabel(a.targetPlacementId) : '…',
+      )
   }
 }
 

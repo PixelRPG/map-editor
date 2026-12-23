@@ -124,6 +124,7 @@ import {
 import {
   applyEntityLibraryOp,
   buildRefOptions,
+  placementChoices,
   itemChoices,
   type FlagOption,
   findEntityById,
@@ -370,6 +371,7 @@ export class ProjectStore {
     languages: ProjectLanguages
     flags: FlagOption[]
     items: RefOption[]
+    placements: RefOption[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
     createItem: (name: string) => string | null
     sounds: { value: string; label: string; kind: SoundKind }[]
@@ -386,6 +388,7 @@ export class ProjectStore {
         this.flags(),
         itemChoices(resource?.data),
         this.routines(),
+        placementChoices(this.mapDatas(), this.entities()),
       ),
       languages: this.languages(),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),

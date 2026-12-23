@@ -77,7 +77,7 @@ import {
   type ObjectSheets,
   spriteSetIdsFor,
 } from './scene-editor/object-descriptors.ts'
-import { buildRefOptions, itemChoices } from '../services/project-store-entities.ts'
+import { buildRefOptions, itemChoices, placementChoices } from '../services/project-store-entities.ts'
 import { uniqueIdFrom } from '../services/project-store.ts'
 
 /**
@@ -1127,6 +1127,10 @@ export class SceneEditorView extends ResponsiveEditorView {
         data?.flags,
         itemChoices(data),
         data?.routines,
+        placementChoices(
+          [...project.resource.maps.values()].flatMap((map) => (map.mapData ? [map.mapData] : [])),
+          data?.entityLibrary ?? [],
+        ),
       ),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,

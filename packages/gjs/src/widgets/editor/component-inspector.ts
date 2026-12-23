@@ -44,6 +44,8 @@ export interface ComponentRefOptions {
   items?: ReadonlyArray<{ value: string; label: string }>
   /** The project's routines by name; an action that runs one shows it. */
   routines?: ReadonlyArray<{ value: string; label: string }>
+  /** The things placed on the maps, by name; an action that looks at one shows it. */
+  placements?: ReadonlyArray<{ value: string; label: string }>
   /**
    * Create an item called `name` and return its id, or `null` when it could
    * not be made. A function like `createFlag`, so it is invisible to the

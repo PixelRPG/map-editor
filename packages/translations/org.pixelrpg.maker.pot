@@ -548,6 +548,9 @@ msgstr ""
 msgid "By position"
 msgstr ""
 
+msgid "Camera"
+msgstr ""
+
 msgid "Can the hero walk here?"
 msgstr ""
 
@@ -1460,6 +1463,21 @@ msgstr ""
 msgid "Longer"
 msgstr ""
 
+#. Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
+#, javascript-format
+msgid "Look at %1$s"
+msgstr ""
+
+msgid "Look at something"
+msgstr ""
+
+msgid "Look at the player"
+msgstr ""
+
+#, javascript-format
+msgid "Look at tile (%1$s, %2$s)"
+msgstr ""
+
 msgid "Looks"
 msgstr ""
 
@@ -1535,6 +1553,9 @@ msgid "Missing routine"
 msgstr ""
 
 msgid "Missing sound"
+msgstr ""
+
+msgid "Missing thing"
 msgstr ""
 
 msgid "Missing — file not found"

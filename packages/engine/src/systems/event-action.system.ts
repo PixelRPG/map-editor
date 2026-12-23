@@ -1,4 +1,5 @@
 import {
+  Actor,
   type Entity,
   type EventEmitter,
   Logger,
@@ -16,11 +17,22 @@ import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { bagMenu } from '../services/bag-menu.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
-import { type ActionData, type AskOption, MAX_STEPS_PER_RUN, REPEAT_MAX_TIMES } from '../types/data/ActionData.ts'
+import {
+  type ActionData,
+  type AskOption,
+  CAMERA_EASE_DEFAULT_MS,
+  CAMERA_EASE_MAX_MS,
+  CAMERA_HOLD_DEFAULT_MS,
+  CAMERA_HOLD_MAX_MS,
+  MAX_STEPS_PER_RUN,
+  REPEAT_MAX_TIMES,
+} from '../types/data/ActionData.ts'
 import { evaluateCondition } from '../types/data/Condition.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
+import type { MapData } from '../types/data/MapData.ts'
 import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -28,6 +40,8 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type RunQuery = Query<typeof ActionRunComponent>
+
+type CameraLookAction = Extract<ActionData, { type: 'camera-look-at' }>
 
 /** What one step reports back to the sequencer. */
 export type StepOutcome =
@@ -90,6 +104,15 @@ function dialogueSteps(
  */
 export const MAX_STEPS_PER_TICK = 256
 
+/** The tile a look names, or why it cannot be looked at. */
+function tileTarget({ tileX, tileY }: CameraLookAction, map: MapData): TileCoord | string {
+  if (tileX === undefined || tileY === undefined) return 'no tile is picked'
+  if (tileX < 0 || tileY < 0 || tileX >= map.columns || tileY >= map.rows) {
+    return `tile (${tileX}, ${tileY}) is outside the map`
+  }
+  return { tileX, tileY }
+}
+
 /**
  * Runs an event's ordered {@link ActionData} list — the runtime half of
  * the event-scripting system. Design: `docs/concepts/action-sequencer.md`.
@@ -136,6 +159,8 @@ export class EventActionSystem extends System {
     private readonly items: readonly ItemDefinition[] = [],
     /** The project's routines as they stand now; read once per run, when it starts. */
     private readonly routines: () => readonly RoutineDefinition[] = () => [],
+    /** The map this scene shows; a `camera-look-at` is resolved on it. */
+    private readonly map: () => MapData | undefined = () => undefined,
   ) {
     super()
   }
@@ -436,7 +461,55 @@ export class EventActionSystem extends System {
         return END
       case 'call-routine':
         return this.callRoutine(run, action.routineId)
+      case 'camera-look-at':
+        return this.lookAt(run, action)
     }
+  }
+
+  /**
+   * Point the run camera and wait while it travels and then stands. The
+   * focus stays after the wait, until the next look or the end of the run.
+   * `player` is a focus too, on the hero, so the way back eases like the way
+   * there. A target that is not there is skipped without waiting.
+   */
+  private lookAt(run: ActionRunComponent, action: CameraLookAction): StepOutcome {
+    const scene = this.scene
+    const map = this.map()
+    if (!scene || !map) return this.skipLook(run, 'the scene has no map')
+    let at: TileCoord | null = null
+    if (action.target !== 'player') {
+      const found = action.target === 'tile' ? tileTarget(action, map) : this.placementTile(action, map)
+      if (typeof found === 'string') return this.skipLook(run, found)
+      at = found
+    }
+    // Clamped like `repeat`: the fence against a list another build wrote.
+    const easeMs = Math.min(Math.max(action.easeMs ?? CAMERA_EASE_DEFAULT_MS, 0), CAMERA_EASE_MAX_MS)
+    const holdMs = Math.min(Math.max(action.holdMs ?? CAMERA_HOLD_DEFAULT_MS, 0), CAMERA_HOLD_MAX_MS)
+    SessionState.set(scene, new CameraFocusComponent(map.id, at?.tileX ?? null, at?.tileY ?? null, easeMs))
+    if (easeMs + holdMs <= 0) return DONE
+    run.pending = { kind: 'timer', remainingMs: easeMs + holdMs }
+    return WAITING
+  }
+
+  /** The tile a thing stands on NOW (it may have walked), or why there is none. */
+  private placementTile(action: CameraLookAction, map: MapData): TileCoord | string {
+    const id = action.targetPlacementId
+    if (!id) return 'no thing is picked'
+    // A picked-up or defeated thing is inactive before the world drops it.
+    const thing = this.scene?.world.entityManager.entities.find(
+      (entity) => entity.isActive && entity.get(PlacementIdComponent)?.id === id,
+    )
+    if (!(thing instanceof Actor)) return `"${id}" is not on this map`
+    // A placement's position is the middle of its cell, so no foot offset.
+    return actorTile(thing.pos.x, thing.pos.y, 0, map.tileWidth, map.tileHeight)
+  }
+
+  private skipLook(run: ActionRunComponent, why: string): StepOutcome {
+    if (!run.skippedLooks.has(why)) {
+      run.skippedLooks.add(why)
+      this.logger.warn(`[EventActionSystem] skipped a camera look: ${why}`)
+    }
+    return DONE
   }
 
   /**

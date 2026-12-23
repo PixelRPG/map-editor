@@ -547,6 +547,9 @@ msgstr "Gebaut mit Excalibur.js, das über die Web-/DOM-Kompatibilitätsschicht 
 msgid "By position"
 msgstr "Nach Position"
 
+msgid "Camera"
+msgstr "Kamera"
+
 msgid "Can the hero walk here?"
 msgstr "Kann die Heldenfigur hier laufen?"
 
@@ -1459,6 +1462,21 @@ msgstr "Ebene sperren"
 msgid "Longer"
 msgstr "Länger"
 
+#. Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
+#, javascript-format
+msgid "Look at %1$s"
+msgstr "%1$s ansehen"
+
+msgid "Look at something"
+msgstr "Etwas ansehen"
+
+msgid "Look at the player"
+msgstr "Spielfigur ansehen"
+
+#, javascript-format
+msgid "Look at tile (%1$s, %2$s)"
+msgstr "Kachel (%1$s, %2$s) ansehen"
+
 msgid "Looks"
 msgstr "Aussehen"
 
@@ -1535,6 +1553,9 @@ msgstr "Routine fehlt"
 
 msgid "Missing sound"
 msgstr "Klang fehlt"
+
+msgid "Missing thing"
+msgstr "Ding fehlt"
 
 msgid "Missing — file not found"
 msgstr "Fehlt — Datei nicht gefunden"
