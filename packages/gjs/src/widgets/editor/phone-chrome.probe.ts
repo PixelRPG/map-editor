@@ -335,7 +335,10 @@ export function probeConditionEditor(): ConditionWidthReport {
         { type: 'trigger', on: 'walk-onto' },
         { type: 'actions', actions: [{ id: 'a1', type: 'change-counter', flag: 'coins', amount: 1 }] },
       ],
-      states: [{ id: 'open', when: { type: 'counter', flag: 'coins', op: '≥', value: 3 } }, { id: 'shut' }],
+      states: [
+        { id: 'open', when: { type: 'counter', flag: 'coins', op: '≥', value: 3 }, components: [] },
+        { id: 'shut', components: [] },
+      ],
     },
   } as never)
   editor.setPlacementSelected('Gate')

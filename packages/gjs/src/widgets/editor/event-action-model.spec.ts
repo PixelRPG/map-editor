@@ -361,7 +361,7 @@ export default async () => {
             'open-bag',
           ],
         ],
-        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at']],
+        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route']],
         [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
       ])
     })
