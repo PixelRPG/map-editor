@@ -87,6 +87,9 @@ import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
 import saveFileSuite from './format/save-file.spec.js'
+import indexedDbSaveStoreSuite from './services/indexed-db-save-store.spec.js'
+import saveRefusalSuite from './services/save-refusal.spec.js'
+import saveStoreSuite from './services/save-store.spec.js'
 import saveSnapshotSuite from './services/save-snapshot.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
 import audioMixSuite from './services/audio-mix.spec.js'
@@ -295,6 +298,9 @@ run({
   agentMapDataSuite,
   assistantPresenceSuite,
   saveFileSuite,
+  indexedDbSaveStoreSuite,
+  saveRefusalSuite,
+  saveStoreSuite,
   saveSnapshotSuite,
   audioServiceSuite,
   audioMixSuite,

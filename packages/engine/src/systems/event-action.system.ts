@@ -23,6 +23,7 @@ import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { bagMenu } from '../services/bag-menu.ts'
+import { hasBlockingRun } from '../services/blocking-run.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
@@ -291,10 +292,7 @@ export class EventActionSystem extends System {
   }
 
   private blockingRunActive(): boolean {
-    for (const entity of this.runs?.entities ?? []) {
-      if (entity.get(ActionRunComponent)?.blocking) return true
-    }
-    return false
+    return hasBlockingRun(this.runs?.entities ?? [])
   }
 
   /**
