@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { MUSIC_CROSSFADE_MS, planMusic } from './music-plan.ts'
+import type { MapData } from '../types/data/index.ts'
+import { MUSIC_CROSSFADE_MS, musicAt, planMusic } from './music-plan.ts'
 
 export default async () => {
   await describe('planMusic', async () => {
@@ -29,6 +30,33 @@ export default async () => {
 
     await it('fades over 600 ms', async () => {
       expect(MUSIC_CROSSFADE_MS).toBe(600)
+    })
+  })
+
+  await describe('musicAt', async () => {
+    const song = { soundId: 'song' }
+    const pond = { soundId: 'pond', volume: 0.5 }
+    const map: Pick<MapData, 'music' | 'zones'> = {
+      music: song,
+      zones: [
+        { id: 'pond', name: 'Pond', music: pond, cells: [[2, 3, 5]] },
+        { id: 'lawn', name: 'Lawn', cells: [[3, 3, 5]] },
+      ],
+    }
+    const inPond = { tileX: 3, tileY: 2 }
+    const all = () => true
+
+    await it('is the music of the zone, else the one of the map', async () => {
+      expect(musicAt(map, inPond, all)).toBe(pond)
+      expect(musicAt(map, { tileX: 3, tileY: 3 }, all)).toBe(song)
+      expect(musicAt(map, { tileX: 2, tileY: 2 }, all)).toBe(song)
+      expect(musicAt(map, null, all)).toBe(song)
+      expect(musicAt({}, inPond, all)).toBe(null)
+    })
+
+    await it('passes over a sound the game does not have', async () => {
+      expect(musicAt(map, inPond, (id) => id !== 'pond')).toBe(song)
+      expect(musicAt(map, inPond, () => false)).toBe(null)
     })
   })
 }

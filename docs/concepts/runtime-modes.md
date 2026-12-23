@@ -211,7 +211,7 @@ The bag, the team, the cards and the options begin with "Back" as their first ro
 
 **The button** is 48 CSS pixels at the top right of the safe area, for either hand, and part of `touchLayout`. It is there whenever the touch controls are in use, also while `ControlLockComponent` hides the others. Where the host's toolbar would push it onto the text of a low fixed picture, it goes below the picture; the window gives way to the toolbar too. It keeps off what the host covers (`Engine.setCoveredAreas`, the maker's run toolbar) and claims its place (`claimUi`), so the HUD slots stack under it, and go on doing so while it hides behind the window.
 
-**Sound:** the music stands still and goes on where it stood. A short effect that has begun rings out.
+**Sound:** the [music](#the-music-of-a-run) stands still and goes on where it stood, and the wait at the border of a zone stands still with it. A short effect that has begun rings out.
 
 **Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.
 
@@ -335,6 +335,24 @@ When the hero this device plays has no hit points left, the run is over. `GAME_O
 - **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Try again" alone: their own run begins anew on this map, with an empty bag, and the host's is untouched.
 
 Specs: `systems/game-over.system.spec.ts`.
+
+## The music of a run
+
+What plays belongs to the tile the hero stands on: the music of the zone there (`ZoneData.music`), else the map's (`MapData.music`). A sound the game no longer has counts as none, so a zone falls back to its map, and a map to silence. `musicAt` (`services/music-plan.ts`) says which, `AudioSystem` acts on it.
+
+| The hero | The music |
+|---|---|
+| arrives: a run begins, a door, a save, "Try again" | is the right one at once. `PLAYER_ARRIVED` says on which tile, and nothing is asked for before it, so the map's music is never heard before the zone's |
+| steps on a tile with other music | follows after 600 ms, or not at all when the hero is back by then. Walking along a border therefore changes nothing. The wait is as long as a crossfade: there are two music decks, and a third sound inside of one fade would cut the first off |
+| steps on a tile with the same sound at another volume | plays on; the volume follows after the same wait |
+
+- **An edit during a run** of a zone, its music or the map's music is heard from the hero's next step on, whoever made it. The wait looks again when it is over, so a zone that was deleted meanwhile does not begin to play.
+- **Reduced motion** makes the crossfade a cut. The wait stays, since it is there against flicker and moves nothing.
+- **Sound off** in the options is the gain 0. The music goes on changing unheard, and "on" is heard in the right place.
+- **With others** everybody hears the place of their own hero. Nothing about it is sent.
+- The title page has no music, and the music of a game that is over does not come back: not from a wait, and not behind a door the hero was on the way through.
+
+A step looks up one zone and nothing runs per frame except that wait. Specs: `engine/music-in-a-run.spec.ts`, `services/music-plan.spec.ts`.
 
 ## Who writes the camera
 

@@ -121,6 +121,11 @@ export interface MapMusic {
   volume?: number
 }
 
+/** Whether both are the same sound at the same volume, or both nothing. */
+export function sameMusic(a: MapMusic | null | undefined, b: MapMusic | null | undefined): boolean {
+  return a?.soundId === b?.soundId && a?.volume === b?.volume
+}
+
 /** Why `value` is not a valid {@link MapMusic}, or `null` when it is. */
 export function mapMusicError(value: unknown): string | null {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'music must be an object'
