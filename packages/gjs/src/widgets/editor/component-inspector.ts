@@ -18,7 +18,7 @@ import {
 import { gettext as _ } from 'gettext'
 import {
   defaultComponentData,
-  overlayRenderedFields,
+  overlayEditedField,
   renderedFieldsOf,
   rowKindFor,
   spinGeometryFor,
@@ -189,7 +189,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   /**
    * The last payload the host set (or this widget emitted). Every edit
    * overlays the rendered rows onto it, so a field no row renders is
-   * never dropped — see `overlayRenderedFields`.
+   * never dropped — see `overlayEditedField`.
    */
   private _data: ComponentData | null = null
   /** Suppresses `data-changed` while the host populates rows. */
@@ -375,7 +375,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const label = _(field.label)
     const options = this._optionsFor(field)
     const onEdit = () => {
-      if (!this._silent) this._emitChange()
+      if (!this._silent) this._emitChange(field)
     }
     switch (rowKindFor(field, options.length)) {
       case 'spin':
@@ -815,10 +815,10 @@ export class ComponentInspector extends Adw.PreferencesGroup {
    * Starting from the payload rather than from the rows is what keeps a
    * field that is not on screen from being silently dropped.
    */
-  private _emitChange(): void {
-    if (!this._spec) return
-    const rendered = this._rows.map((row) => ({ key: row.field.key, value: row.get() }))
-    const data = overlayRenderedFields(this._spec.type, this._data, rendered)
+  private _emitChange(field: FieldDescriptor): void {
+    const row = this._rows.find((r) => r.field === field)
+    if (!this._spec || !row) return
+    const data = overlayEditedField(this._spec.type, this._data, { key: field.key, value: row.get() })
     this._data = data
     this.emit('data-changed', JSON.stringify(data))
   }

@@ -9,6 +9,7 @@ import Gtk from '@girs/gtk-4.0'
 
 import { BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
 import { ActionListSession, STEPS_BODY } from './action-list-path.model.ts'
+import { ComponentInspector } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { MoveStepList } from './move-step-list.ts'
@@ -172,4 +173,27 @@ export function cardAcrossProjectChange(change: 'flag' | 'system-off'): { kept: 
   const result = { kept: first !== null && list() === first, open: card?.get_expanded() ?? false }
   window.destroy()
   return result
+}
+
+/** Type into one row of a component whose other fields were never set; what the inspector reports. */
+export function dataAfterEditingOneField(): unknown {
+  Adw.init()
+  const inspector = new ComponentInspector()
+  inspector.setSpec({
+    type: 'demo',
+    editor: { label: 'Demo' },
+    system: 'demo',
+    fields: [
+      { key: 'speed', label: 'Speed', input: 'int', default: 4 },
+      { key: 'loud', label: 'Loud', input: 'bool', default: false },
+    ],
+  } as never)
+  inspector.setData({ type: 'demo' })
+  let reported: unknown = null
+  inspector.connect('data-changed', (_w: ComponentInspector, json: string) => {
+    reported = JSON.parse(json)
+  })
+  const row = find(inspector, (w) => w instanceof Adw.SpinRow) as Adw.SpinRow | null
+  row?.set_value(7)
+  return reported
 }

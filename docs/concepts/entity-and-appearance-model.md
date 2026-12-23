@@ -164,7 +164,7 @@ The built-in split, pinned by `disclosure.spec.ts`: Simple shows `visual`, `move
 
 Three invariants, each a test:
 
-1. **Simple never drops data.** Filtering is render-only: `ComponentInspector` overlays the rendered rows onto the last payload it was given (`overlayRenderedFields`, `component-inspector.model.spec.ts`), and `EntityComponentsEditor` replaces by index, so a hidden field survives every edit of a visible one.
+1. **Simple never drops data.** Filtering is render-only: `ComponentInspector` overlays the edited row, and only that one, onto the last payload it was given (`overlayEditedField`, `component-inspector.model.spec.ts`), and `EntityComponentsEditor` replaces by index, so a hidden field survives every edit of a visible one.
 2. **Simple never hides a rendered effect.** The spawn pipeline takes no view tier (`spawn-placement.spec.ts` › "Simple view never hides a rendered effect"): a `script`, a `custom-data`, a hidden `once` all reach the runtime.
 3. **N is exact.** `disclosure.spec.ts` builds a definition with *k* hidden components and *m* set, off-default hidden fields and asserts `k + m`.
 
