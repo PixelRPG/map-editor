@@ -49,6 +49,7 @@ import { type MoveAction, type MoveProblem, moveProblems, setMoveTarget } from '
 import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
+import { OpenWalks } from './walk-preview.model.ts'
 import {
   ACTION_ICONS,
   type AskAction,
@@ -103,6 +104,7 @@ const FACING_OPTIONS = (): RowOption[] => [
 export interface EventActionListEditorSignals extends Adw.PreferencesGroup.SignalSignatures {
   'data-changed': (dataJson: string) => void
   'remove-requested': () => void
+  'walk-preview-changed': (walksJson: string) => void
 }
 
 /** Names one body of one block within a list. */
@@ -116,6 +118,10 @@ interface ListContext {
   hostRoutine(): string | null
   /** Whether the thing this component belongs to walks; `undefined` where no one thing has it. */
   ownerWalks(): boolean | undefined
+  /** The walk cards and steps pages that are open anywhere in the component. */
+  readonly walks: OpenWalks
+  /** Say again which of them the map should show. */
+  walksChanged(): void
   /**
    * Open the list at `path` as a page; its text rows write in `locale` —
    * the language the list it was opened from is writing in. `focusBack`
@@ -141,6 +147,10 @@ interface ListContext {
  * the whole `{ type:'actions', actions }` `ComponentData` JSON from the
  * editor the host created — the same contract the host
  * ({@link EntityComponentsEditor}) already applies.
+ *
+ * That editor also emits `walk-preview-changed` while it is on screen: the
+ * walks up to the one whose card or steps page was opened or edited last
+ * (JSON, `''` for none), for a host that can draw the way on a map.
  */
 export class EventActionListEditor extends Adw.PreferencesGroup implements ActionListMember {
   private readonly _ctx: ListContext
@@ -175,6 +185,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           'data-changed': { param_types: [GObject.TYPE_STRING] },
           // The header remove (🗑) was clicked — remove the whole component.
           'remove-requested': {},
+          // The walks up to the open one as JSON, `''` when none is open or the list is off screen.
+          'walk-preview-changed': { param_types: [GObject.TYPE_STRING] },
         },
       },
       EventActionListEditor,
@@ -191,6 +203,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _ownerWalks: boolean | undefined
   /** The routine this component's list is the body of; only the editor of the own list holds it. */
   private _hostRoutine: string | null = null
+  /** The last `walk-preview-changed` of the editor of the own list. */
+  private _shownWalks = ''
   /** What an empty own list says. */
   private readonly _emptyText: string | undefined
 
@@ -208,9 +222,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._path = page?.path ?? []
     this._emptyText = options.emptyText
     this._ctx = page?.ctx ?? {
-      session: new ActionListSession(options.questions ?? true, (value) =>
-        this.emit('data-changed', JSON.stringify(value)),
-      ),
+      session: new ActionListSession(options.questions ?? true, (value) => {
+        this.emit('data-changed', JSON.stringify(value))
+        this._publishWalks()
+      }),
+      walks: new OpenWalks(),
+      walksChanged: () => this._publishWalks(),
       refOptions: () => this._ownRefOptions,
       hostRoutine: () => this._hostRoutine,
       ownerWalks: () => this._ownerWalks,
@@ -244,6 +261,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (!this._ctx.session.replace(Array.isArray(raw) ? (raw as ActionData[]) : [])) return
     // A body that is gone (removed here or by a peer) cannot stay open.
     this._pages?.prune((path) => this._ctx.session.isLive(path))
+    this._publishWalks()
   }
 
   /** Project-scoped picker options (drives the teleport target-map combo). */
@@ -296,6 +314,20 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     )
   }
 
+  /** Only for the editor of the own list: the pages report through it. */
+  private _publishWalks(): void {
+    const lineage = this.get_mapped() ? this._ctx.walks.lineage(this._ctx.session.root) : null
+    const walks = lineage ? JSON.stringify(lineage) : ''
+    if (walks === this._shownWalks) return
+    this._shownWalks = walks
+    this.emit('walk-preview-changed', walks)
+  }
+
+  vfunc_map(): void {
+    super.vfunc_map()
+    this._ctx.walksChanged()
+  }
+
   vfunc_unmap(): void {
     // Neither the chooser nor the pages outlive the editor they write through.
     this._chooser?.force_close()
@@ -304,6 +336,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     // Not in `vfunc_unroot()`: GJS runs that from the GC sweep.
     this._pages?.force_close()
     super.vfunc_unmap()
+    this._ctx.walksChanged()
   }
 
   private get _refOptions(): ComponentRefOptions {
@@ -334,6 +367,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const steps = this._ctx.session.resolveSteps(path) ? new MoveStepList(this._ctx.session, path) : null
     const editor = steps ? null : new EventActionListEditor({ title: _('Actions') }, { ctx: this._ctx, path, locale })
     const content = (steps ?? editor) as MoveStepList | EventActionListEditor
+    const walkId = steps ? path[path.length - 1].action : null
     // A member of its own, so the header follows every redraw of the list.
     const header: ActionListMember = { refresh: () => this._describePage(page) }
     const page: ActionListPage = new ActionListPage({
@@ -346,11 +380,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         editor?._chooser?.force_close()
         this._ctx.session.leave(content)
         this._ctx.session.leave(header)
+        // The cards left open on this page are gone with it, and so is a steps page.
+        for (const id of editor?._expanded ?? []) this._ctx.walks.close('card', id)
+        if (walkId) this._ctx.walks.close('page', walkId)
+        this._ctx.walksChanged()
       },
     })
     this._ctx.session.join(header)
     header.refresh()
     this._pages.open(page)
+    if (walkId) {
+      this._ctx.walks.open('page', walkId)
+      this._ctx.walksChanged()
+    }
   }
 
   private _describePage(page: ActionListPage): void {
@@ -530,6 +572,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     }
     row.connect('notify::expanded', showWay)
     showWay()
+    if (action.type === 'move-route') this._reportExpanded(row, action.id)
     if (this._isSkipped(action)) {
       const warning = new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] })
       warning.update_property([Gtk.AccessibleProperty.LABEL], [_('Skipped by the game')])
@@ -545,6 +588,17 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
     return row
+  }
+
+  /** An expanded walk card asks for its way on the map. */
+  private _reportExpanded(row: Adw.ExpanderRow, id: string): void {
+    const report = () => {
+      if (row.get_expanded()) this._ctx.walks.open('card', id)
+      else this._ctx.walks.close('card', id)
+      this._ctx.walksChanged()
+    }
+    row.connect('notify::expanded', report)
+    report()
   }
 
   /** The "⋯" menu of an action or answer row. */
@@ -837,6 +891,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     // A switch changes no other row, so nothing is drawn again.
     const store = (patch: Partial<MoveAction>) => {
       this._patch(list, index, patch)
+      this._ctx.walks.touch(action.id)
       this._emitChange()
     }
     rows.push(
@@ -883,6 +938,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       if (list && index >= 0) {
         const restoreFocus = this._rememberFocus()
         list[index] = change(list[index])
+        this._ctx.walks.touch(id)
         this._commit()
         restoreFocus()
       }

@@ -160,7 +160,7 @@ export class MapScene extends Scene {
     this.world.add(new CameraControlSystem(events))
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
-    this.world.add(new RouteOverlaySystem(mapResource))
+    this.world.add(new RouteOverlaySystem(mapResource, events))
     this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry))
 
     for (const spec of options.gameSystems ?? []) {

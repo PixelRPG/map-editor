@@ -186,6 +186,13 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 
 **What the game would skip is said on the card and on its header** (`moveProblems`): a removed thing, a thing on another map, a walker that cannot walk, no steps. "Cannot walk" is read from `definitionCanWalk`: `movement` with a speed above 0 in the definition or any of its states. About "this thing" the editor only speaks where it has that thing, so not in a routine or an item's use.
 
+**The way on the map.** While a walk's card is expanded on the *Selected* page, or its steps page is open, the way is drawn from the walker's tile and follows every edit. `RouteOverlaySystem` draws it in place of the selected thing's patrol; the widgets say which walk is open (`walk-preview.model.ts`, the last opened or edited wins) and `Engine.previewWalk` puts it on the session singleton, so it is never saved, sent or undone.
+
+- `traceWalk` (`services/move-route-path.ts`) follows the rules of `MoveRouteSystem`, `isRouteTileOpen` included: a blocked step is cut there (a cross bar) and the way goes on; an arrow head marks the end.
+- A walk starts where the same walker's earlier walks end: those before it in its own list and around the blocks it sits in. Walks inside an earlier `if`, `repeat` or `ask` are not counted.
+- Drawn for `this` and for a `placement` on the open map. Not for `player`, because where the hero stands when the list runs is not known, and not in a routine or an item's use, which have no map.
+- Solid things that stand still cut the way like walls. People who move are not guessed at.
+
 ## Skip
 
 **A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. The player asks with [the Skip control](#the-skip-control).
@@ -385,13 +392,14 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/services/layer-flag-event.ts` — `placementsChange`
 - Specs: `systems/camera-look-at.spec.ts`, `runtime/play-camera.strategy.spec.ts`, `entity/specs/actions.spec.ts`
 
-**Phase 10 — Move route (landed)**: `move-route` as data, as a step and as a card in the chooser with its steps page; see [Move route](#move-route). **Planned:** the way drawn on the map.
+**Phase 10 — Move route (landed)**: `move-route` as data, as a step and as a card in the chooser with its steps page; see [Move route](#move-route).
 - `packages/engine/src/types/data/ActionData.ts` — the member, `MoveRouteTarget`; the steps are `types/data/move-route.ts`
 - `packages/engine/src/systems/event-action.system.ts` — `walk`, `walker`, `moveRouteAck`, `acknowledge`; `onRunGone` for a run whose thing left the world
 - `packages/engine/src/services/move-route.ts`, `systems/move-route.system.ts` — the walk itself
 - `packages/gjs/src/widgets/editor/move-route.model.ts`, `move-route-words.ts`, `move-step-list.ts` — the card's rules and the steps page; `event-action-list-editor.ts` — the card
 - `packages/engine/src/entity/can-walk.ts` — `definitionCanWalk`; `apps/maker-gjs/src/services/project-store-entities.ts` — `walks` per placed thing
-- Specs: `systems/move-route-action.spec.ts`, `entity/specs/actions.spec.ts`, `widgets/editor/move-route.model.spec.ts`
+- The way on the map: `packages/engine/src/services/move-route-path.ts`, `services/route-overlay.ts`, `systems/route-overlay.system.ts`, `components/walk-preview.component.ts`; `packages/gjs/src/widgets/editor/walk-preview.model.ts`, `selected-page.ts`
+- Specs: `systems/move-route-action.spec.ts`, `entity/specs/actions.spec.ts`, `widgets/editor/move-route.model.spec.ts`, `services/move-route-path.spec.ts`, `widgets/editor/walk-preview.model.spec.ts`
 
 **Phase 11 — Skip (landed)**: see [Skip](#skip) and [The Skip control](#the-skip-control).
 - `packages/engine/src/services/skip-policy.ts` — `SKIP_POLICIES`, `skipPolicyOf`, `isPerceptualAction`

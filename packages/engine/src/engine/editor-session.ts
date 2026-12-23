@@ -10,6 +10,8 @@ import {
   PendingArrivalPickComponent,
   PendingPlacementMoveComponent,
   SelectedPlacementsComponent,
+  type WalkPreview,
+  WalkPreviewComponent,
 } from '../components/index.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
@@ -223,6 +225,17 @@ export class EditorSession {
       return
     }
     SessionState.set(scene, new PendingArrivalPickComponent(request.sourceMapId, request.doorPlacementId))
+  }
+
+  /** The walk whose way is drawn on the map; `null` draws none. See {@link WalkPreviewComponent}. */
+  set walkPreview(preview: WalkPreview | null) {
+    const scene = this.activeScene()
+    if (!scene) return
+    if (preview === null) {
+      SessionState.unset(scene, WalkPreviewComponent)
+      return
+    }
+    SessionState.set(scene, new WalkPreviewComponent(preview))
   }
 
   /**

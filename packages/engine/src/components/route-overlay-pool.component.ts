@@ -2,18 +2,21 @@ import type { Actor } from 'excalibur'
 import { Component } from 'excalibur'
 import type { NpcWaypoint } from './npc-route.component.ts'
 
-/** The overlay actors drawn for one selected person, and what they were drawn from. */
+/** The overlay actors drawn for one patrol or walk, and what they were drawn from. */
 export interface RouteOverlayEntry {
-  /** Dots and line pieces; killed together when the route changes or the person is deselected. */
+  /** Line pieces and markers; killed together. */
   actors: Actor[]
   target: Actor
-  /** The waypoint array the pieces were built from — a different one means the route was edited. */
-  waypoints: readonly NpcWaypoint[]
+  /**
+   * What the pieces were built from; a different value means they are stale. A
+   * patrol holds its waypoint array, a walk its path in text.
+   */
+  drawnFrom: readonly NpcWaypoint[] | string
 }
 
 /**
  * Scene-attached pool of `RouteOverlaySystem` overlay actors, keyed by
- * placement id. Same shape and lifetime as
+ * placement id (a walk's key is prefixed, see `services/route-overlay.ts`). Same shape and lifetime as
  * {@link SelectionHighlightPoolComponent}: it dies with the scene.
  */
 export class RouteOverlayPoolComponent extends Component {

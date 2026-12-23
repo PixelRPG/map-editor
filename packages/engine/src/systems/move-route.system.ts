@@ -15,19 +15,16 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
-import { isOnMap, isTileOpen } from '../services/tile-entry.ts'
+import { isRouteTileOpen } from '../services/move-route-path.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { EngineEvent, type EngineEventMap, type MoveRouteEnd } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { DIR_DX, DIR_DY } from '../utils/npc-walk.ts'
+import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type RouteQuery = Query<typeof MoveRouteComponent>
 type PlayerQuery = Query<typeof PlayerComponent>
-
-/** Index into `DIR_DX` / `DIR_DY`. */
-const DIR_OF: Record<Facing, number> = { up: 0, right: 1, down: 2, left: 3 }
 
 /** The part of a tile an actor may be moved ahead to catch up with a late frame; less than half, so no tile is ever skipped. */
 const CATCH_UP_SHARE = 1 / 3
@@ -205,8 +202,8 @@ export class MoveRouteSystem extends System {
    * decides the same.
    */
   private canEnter(actor: Actor, route: MoveRouteComponent, x: number, y: number): boolean {
-    if (route.throughWalls) return isOnMap(this.mapResource, x, y)
-    if (!isTileOpen(this.mapResource, x, y)) return false
+    if (!isRouteTileOpen(this.mapResource, x, y, route.throughWalls)) return false
+    if (route.throughWalls) return true
     const players = this.players?.entities ?? []
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE

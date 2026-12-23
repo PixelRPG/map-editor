@@ -1,42 +1,106 @@
-import { Actor, Circle, Color, CollisionType, type Scene, Rectangle, vec } from 'excalibur'
-import { NpcRouteComponent, type NpcWaypoint, type RouteOverlayEntry, zFor } from '../components/index.ts'
+import {
+  Actor,
+  Circle,
+  Color,
+  CollisionType,
+  type Graphic,
+  Polygon,
+  type Scene,
+  Rectangle,
+  type Vector,
+  vec,
+} from 'excalibur'
+import {
+  CollisionComponent,
+  MovementComponent,
+  NpcRouteComponent,
+  type NpcWaypoint,
+  PlacementIdComponent,
+  type RouteOverlayEntry,
+  type WalkPreview,
+  zFor,
+} from '../components/index.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import type { TileCoord } from './actor-tile.ts'
+import { isRouteTileOpen, traceWalk, type WalkPath } from './move-route-path.ts'
 import { findPlacementActor } from './selection-highlight.ts'
 
 /**
- * Route overlay — the path a selected person walks, drawn on the map
- * while that person is selected in edit mode.
+ * Route overlay — the path a selected person patrols, or the way of the walk
+ * whose card is open, drawn on the map in edit mode.
  *
- * Built from a handful of actors (one dot per waypoint, one thin
- * rectangle per leg) instead of a per-frame line draw: the pieces are
- * made when the selection or the route changes and then just sit in the
- * scene, so a frame costs nothing and allocates nothing. The route is a
- * loop because that is what `NpcMovementSystem` walks.
+ * Built from a handful of actors (a marker per stop, one thin rectangle per
+ * leg) instead of a per-frame line draw: the pieces are made when what they
+ * show changes and then just sit in the scene, so a frame costs nothing and
+ * allocates nothing.
  */
 
 /** Whether the person walks a route that has something to draw. */
 export function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
   const route = target.get(NpcRouteComponent)
-  if (!route || route.behavior !== 'route' || route.waypoints.length === 0) return null
+  if (route?.behavior !== 'route' || route.waypoints.length === 0) return null
   return route.waypoints
 }
 
-/** Centre of a tile in scene pixels — the same point `NpcMovementSystem` walks to. */
-function centre(point: NpcWaypoint, tileWidth: number, tileHeight: number): { x: number; y: number } {
-  return { x: point.tileX * tileWidth + tileWidth / 2, y: point.tileY * tileHeight + tileHeight / 2 }
+/** Centre of a tile in scene pixels — the same point the walkers walk to. */
+function centre(point: TileCoord, tileWidth: number, tileHeight: number): Vector {
+  return vec(point.tileX * tileWidth + tileWidth / 2, point.tileY * tileHeight + tileHeight / 2)
 }
 
-/** The dots and legs of one route, ready to add to a scene. */
+/** One piece of an overlay: a graphic that nothing collides with. */
+function piece(name: string, pos: Vector, graphic: Graphic, rotation = 0, lift = 0): Actor {
+  const actor = new Actor({
+    name,
+    pos,
+    width: graphic.width,
+    height: graphic.height,
+    collisionType: CollisionType.PreventCollision,
+  })
+  actor.graphics.use(graphic)
+  actor.rotation = rotation
+  // Under the hero-plane actors (zFor('hero') + 1..99), over the tile planes,
+  // so the walker and everyone else stay readable on top of their own route.
+  actor.z = zFor('hero') + 0.5 + lift
+  return actor
+}
+
+function overlayColor(): Color {
+  return Color.fromHex(EDITOR_CONSTANTS.ROUTE_OVERLAY_COLOR)
+}
+
+/** The line from `a` to `b`. */
+function leg(name: string, a: Vector, b: Vector): Actor {
+  const delta = b.sub(a)
+  const bar = new Rectangle({
+    width: delta.magnitude,
+    height: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
+    color: overlayColor(),
+  })
+  return piece(name, a.add(b).scale(0.5), bar, Math.atan2(delta.y, delta.x))
+}
+
+const RING_RADIUS = EDITOR_CONSTANTS.ROUTE_OVERLAY_DOT_RADIUS * 2.5
+
+/** Where someone stands before setting off: a hollow ring, so the sprite shows through. */
+function ring(name: string, pos: Vector): Actor {
+  const graphic = new Circle({
+    radius: RING_RADIUS,
+    color: Color.Transparent,
+    strokeColor: overlayColor(),
+    lineWidth: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
+  })
+  return piece(name, pos, graphic, 0, 0.1)
+}
+
+/** The dots and legs of one patrol, ready to add to a scene. It is a loop, because that is what is walked. */
 export function createRouteOverlay(
   placementId: string,
   waypoints: readonly NpcWaypoint[],
   tileWidth: number,
   tileHeight: number,
 ): Actor[] {
-  const color = Color.fromHex(EDITOR_CONSTANTS.ROUTE_OVERLAY_COLOR)
-  // Under the hero-plane actors (zFor('hero') + 1..99), over the tile planes,
-  // so the walker and everyone else stay readable on top of their own route.
-  const z = zFor('hero') + 0.5
   const actors: Actor[] = []
   const points = waypoints.map((w) => centre(w, tileWidth, tileHeight))
   if (points.length > 1) {
@@ -45,48 +109,113 @@ export function createRouteOverlay(
       const b = points[(i + 1) % points.length]
       // A two-point route is one leg walked there and back, not two stacked.
       if (points.length === 2 && i === 1) break
-      const dx = b.x - a.x
-      const dy = b.y - a.y
-      const length = Math.hypot(dx, dy)
-      if (length === 0) continue
-      const leg = new Actor({
-        name: `route-leg:${placementId}:${i}`,
-        pos: vec((a.x + b.x) / 2, (a.y + b.y) / 2),
-        width: length,
-        height: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
-        collisionType: CollisionType.PreventCollision,
-      })
-      leg.rotation = Math.atan2(dy, dx)
-      leg.graphics.use(new Rectangle({ width: length, height: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH, color }))
-      leg.z = z
-      actors.push(leg)
+      if (a.equals(b)) continue
+      actors.push(leg(`route-leg:${placementId}:${i}`, a, b))
     }
   }
   points.forEach((p, i) => {
-    // The first stop is where the person stands: a hollow ring, so the sprite shows through.
-    const first = i === 0
-    const radius = EDITOR_CONSTANTS.ROUTE_OVERLAY_DOT_RADIUS * (first ? 2.5 : 1)
-    const dot = new Actor({
-      name: `route-dot:${placementId}:${i}`,
-      pos: vec(p.x, p.y),
-      width: radius * 2,
-      height: radius * 2,
-      collisionType: CollisionType.PreventCollision,
-    })
-    dot.graphics.use(
-      first
-        ? new Circle({
-            radius,
-            color: Color.Transparent,
-            strokeColor: color,
-            lineWidth: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
-          })
-        : new Circle({ radius, color }),
-    )
-    dot.z = z + 0.1
-    actors.push(dot)
+    const name = `route-dot:${placementId}:${i}`
+    if (i === 0) actors.push(ring(name, p))
+    else {
+      const dot = new Circle({ radius: EDITOR_CONSTANTS.ROUTE_OVERLAY_DOT_RADIUS, color: overlayColor() })
+      actors.push(piece(name, p, dot, 0, 0.1))
+    }
   })
   return actors
+}
+
+/**
+ * The way of one walk: a ring at the start, a line, an arrow head where the
+ * walker ends up and a cross bar wherever a step is cut short. The end and the
+ * cuts differ by shape, not by colour.
+ */
+export function createWalkOverlay(walkerId: string, path: WalkPath, tileWidth: number, tileHeight: number): Actor[] {
+  const { tiles, cuts } = path
+  if (tiles.length === 1 && cuts.length === 0) return []
+  const points = tiles.map((t) => centre(t, tileWidth, tileHeight))
+  const actors: Actor[] = [ring(`route-dot:${walkerId}:start`, points[0])]
+  let from = 0
+  for (let i = 1; i < points.length; i++) {
+    // A straight stretch is one piece.
+    const next = points[i + 1]
+    if (next?.sub(points[i]).equals(points[i].sub(points[i - 1]))) continue
+    actors.push(leg(`route-leg:${walkerId}:${i}`, points[from], points[i]))
+    from = i
+  }
+  const size = Math.min(tileWidth, tileHeight) * 0.75
+  if (points.length > 1) {
+    const heading = points[points.length - 1].sub(points[points.length - 2])
+    const head = new Polygon({ points: [vec(0, 0), vec(size, size / 2), vec(0, size)], color: overlayColor() })
+    actors.push(piece(`route-end:${walkerId}`, points[points.length - 1], head, Math.atan2(heading.y, heading.x), 0.2))
+  }
+  cuts.forEach((cut, i) => {
+    const dir = DIR_OF[cut.dir]
+    // At the tile's edge — but on the start tile that is inside the ring, where the bar would not be seen.
+    const atStart = cut.tileX === tiles[0].tileX && cut.tileY === tiles[0].tileY
+    const clear = atStart ? RING_RADIUS + EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH * 1.5 : 0
+    const edge = centre(cut, tileWidth, tileHeight).add(
+      vec(DIR_DX[dir] * Math.max(tileWidth / 2, clear), DIR_DY[dir] * Math.max(tileHeight / 2, clear)),
+    )
+    const bar = new Rectangle({
+      width: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
+      height: size,
+      color: overlayColor(),
+    })
+    actors.push(piece(`route-cut:${walkerId}:${i}`, edge, bar, Math.atan2(DIR_DY[dir], DIR_DX[dir]), 0.3))
+  })
+  return actors
+}
+
+/** Tiles held by things that block and do not set off by themselves. */
+function standingThingTiles(scene: Scene, mapResource: MapResource, walkerId: string): Set<string> {
+  const placements = new Map(mapResource.mapData?.objectPlacements?.map((p) => [p.id, p]))
+  const tiles = new Set<string>()
+  for (const entity of scene.world.entityManager.entities) {
+    const id = entity.get(PlacementIdComponent)?.id
+    const at = id === undefined || id === walkerId ? undefined : placements.get(id)
+    if (!at) continue
+    if (!entity.has(CollisionComponent)) continue
+    if ((entity.get(NpcRouteComponent)?.behavior ?? 'still') !== 'still') continue
+    tiles.add(`${at.tileX},${at.tileY}`)
+  }
+  return tiles
+}
+
+/**
+ * The way the open walk of `preview` takes from where its walker is placed, or
+ * `null` when nobody can say or nobody would move: the player, a thing that is
+ * not on this map, one that cannot walk.
+ */
+export function previewedWalk(
+  scene: Scene,
+  mapResource: MapResource,
+  preview: WalkPreview,
+): { walker: Actor; walkerId: string; path: WalkPath } | null {
+  const walkerOf = (walk: WalkPreview['walks'][number]) => {
+    if (walk.target === 'player') return null
+    return walk.target === 'this' ? preview.ownerId : (walk.targetPlacementId ?? null)
+  }
+  const shown = preview.walks[preview.walks.length - 1]
+  const walkerId = shown ? walkerOf(shown) : null
+  if (!walkerId) return null
+  const walker = findPlacementActor(scene, walkerId)
+  const placement = mapResource.mapData?.objectPlacements?.find((p) => p.id === walkerId)
+  const speed = walker?.get(MovementComponent)?.tilesPerSec ?? 0
+  if (!walker || !placement || !(speed > 0)) return null
+
+  const blocked = standingThingTiles(scene, mapResource, walkerId)
+  let path: WalkPath = { tiles: [{ tileX: placement.tileX, tileY: placement.tileY }], cuts: [] }
+  for (const walk of preview.walks) {
+    if (walkerOf(walk) !== walkerId) continue
+    const through = walk.throughWalls ?? false
+    path = traceWalk(
+      path.tiles[path.tiles.length - 1],
+      walk.steps,
+      (x, y) => isRouteTileOpen(mapResource, x, y, through) && (through || !blocked.has(`${x},${y}`)),
+      1000 / speed,
+    )
+  }
+  return { walker, walkerId, path }
 }
 
 /** Take one entry's pieces out of the scene. */
@@ -94,11 +223,16 @@ function dropEntry(entry: RouteOverlayEntry): void {
   for (const actor of entry.actors) actor.kill()
 }
 
+/** Whether a patrol's pieces no longer match the person they were drawn for. */
+function patrolStale(entry: RouteOverlayEntry): boolean {
+  return entry.target.isKilled || routeToDraw(entry.target) !== entry.drawnFrom
+}
+
 /**
- * Reconcile the pool with the people that should show a route now:
+ * Reconcile the pool with the people that should show a patrol now:
  * `selectedIds` outside a run, nothing during one. Adds overlays for
- * newly selected people, drops those of deselected ones, and rebuilds
- * one whose route was edited or whose body was replaced.
+ * newly selected people, drops those of deselected ones (and any walk), and
+ * rebuilds one whose route was edited or whose body was replaced.
  */
 export function refreshRouteOverlays(
   scene: Scene,
@@ -109,7 +243,7 @@ export function refreshRouteOverlays(
 ): void {
   const want = new Set(selectedIds)
   for (const [id, entry] of pool) {
-    if (!want.has(id) || entry.target.isKilled || routeToDraw(entry.target) !== entry.waypoints) {
+    if (!want.has(id) || patrolStale(entry)) {
       dropEntry(entry)
       pool.delete(id)
     }
@@ -122,18 +256,42 @@ export function refreshRouteOverlays(
     if (!waypoints) continue
     const actors = createRouteOverlay(id, waypoints, tileWidth, tileHeight)
     for (const actor of actors) scene.add(actor)
-    pool.set(id, { actors, target, waypoints })
+    pool.set(id, { actors, target, drawnFrom: waypoints })
   }
 }
 
+/** Leave the pool holding the way of `preview` and nothing else; an unchanged way keeps its pieces. */
+export function refreshWalkOverlay(
+  scene: Scene,
+  pool: Map<string, RouteOverlayEntry>,
+  mapResource: MapResource,
+  preview: WalkPreview,
+): void {
+  const walk = previewedWalk(scene, mapResource, preview)
+  const key = walk ? `walk:${walk.walkerId}` : null
+  const drawnFrom = walk ? JSON.stringify(walk.path) : ''
+  for (const [id, entry] of pool) {
+    if (id !== key || entry.drawnFrom !== drawnFrom || entry.target !== walk?.walker) {
+      dropEntry(entry)
+      pool.delete(id)
+    }
+  }
+  if (!walk || !key || pool.has(key)) return
+  const data = mapResource.mapData
+  if (!data) return
+  const actors = createWalkOverlay(walk.walkerId, walk.path, data.tileWidth, data.tileHeight)
+  for (const actor of actors) scene.add(actor)
+  pool.set(key, { actors, target: walk.walker, drawnFrom })
+}
+
 /**
- * Whether any pooled overlay no longer matches its person — a cheap
+ * Whether any pooled patrol no longer matches its person — a cheap
  * identity check, so the system can poll it every tick without
  * allocating and only rebuild when the route actually changed.
  */
 export function routeOverlaysStale(pool: ReadonlyMap<string, RouteOverlayEntry>): boolean {
   for (const entry of pool.values()) {
-    if (entry.target.isKilled || routeToDraw(entry.target) !== entry.waypoints) return true
+    if (patrolStale(entry)) return true
   }
   return false
 }
