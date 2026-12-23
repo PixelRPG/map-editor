@@ -62,12 +62,13 @@ export default async () => {
       expect(withFootprint).toStrictEqual([...KINDS_WITH_FOOTPRINT].sort())
     })
 
-    await it('leaves layer-level commands without one', async () => {
+    await it('leaves layer- and zone-level commands without one', async () => {
       // Renaming a layer or reordering planes changes no tiles, so there
-      // is nothing to outline. Absent, not empty — the flash never runs.
-      const layerKinds = Object.keys(BUILT_IN_COMMANDS).filter((kind) => !KINDS_WITH_FOOTPRINT.includes(kind))
-      expect(layerKinds.length).toBe(8)
-      for (const kind of layerKinds) {
+      // is nothing to outline. A zone has cells but no layer, and a
+      // footprint needs one. Absent, not empty — the flash never runs.
+      const otherKinds = Object.keys(BUILT_IN_COMMANDS).filter((kind) => !KINDS_WITH_FOOTPRINT.includes(kind))
+      expect(otherKinds.length).toBe(10)
+      for (const kind of otherKinds) {
         expect(BUILT_IN_COMMANDS[kind]!(payload).footprint).toBe(undefined)
       }
     })

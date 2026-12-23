@@ -23,6 +23,7 @@ import layerLifecycleCommandSuite from './commands/layer-lifecycle.command.spec.
 import layerOrderCommandSuite from './commands/layer-order.command.spec.js'
 import objectPlacementCommandSuite from './commands/object-placement.command.spec.js'
 import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
+import zoneCommandSuite from './commands/zone.command.spec.js'
 import footprintSuite from './commands/footprint.spec.js'
 import registrySuite from './commands/registry.spec.js'
 import tilemapPlaneSuite from './components/tilemap-plane.spec.js'
@@ -52,6 +53,7 @@ import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
+import mapZonesValidationSuite from './format/map-zones-validation.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
 import mapEditsSuite from './resource/map-edits.spec.js'
@@ -214,6 +216,7 @@ import skinSheetSuite from './services/skin-sheet.spec.js'
 import skinFileSuite from './services/skin-file.spec.js'
 import skinPictureSuite from './services/skin-picture.spec.js'
 import windowRasterSuite from './services/window-raster.spec.js'
+import zoneCellsSuite from './services/zone-cells.spec.js'
 import sceneSkinSuite from './services/scene-skin.spec.js'
 import uiSkinSuite from './services/ui-skin.spec.js'
 import uiScreenSuite from './services/ui-screen.spec.js'
@@ -241,6 +244,7 @@ run({
   screenCoordinatesSuite,
   sceneSwapSuite,
   paintTileCommandSuite,
+  zoneCommandSuite,
   layerFlagCommandSuite,
   layerLifecycleCommandSuite,
   layerContentCommandSuite,
@@ -272,6 +276,7 @@ run({
   routineOperationsSuite,
   objectSystemValidationSuite,
   mapMusicValidationSuite,
+  mapZonesValidationSuite,
   characterAnimationsSuite,
   mapEditsSuite,
   mapResourceSuite,
@@ -430,6 +435,7 @@ run({
   skinFileSuite,
   skinPictureSuite,
   windowRasterSuite,
+  zoneCellsSuite,
   sceneSkinSuite,
   uiSkinSuite,
   uiScreenSuite,

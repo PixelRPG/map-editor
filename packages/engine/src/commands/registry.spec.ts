@@ -6,6 +6,7 @@ import { ReorderLayerCommand, SetLayerPlaneCommand } from './layer-order.command
 import { PlaceObjectCommand, RemoveObjectCommand } from './object-placement.command.ts'
 import { EraseTileCommand, PaintCellsCommand, PaintTileCommand } from './paint-tile.command.ts'
 import { BUILT_IN_COMMANDS } from './registry.ts'
+import { EditZoneCommand, PaintZoneCommand } from './zone.command.ts'
 
 /**
  * Auto-discover every shipped Command class from the package barrel: a
@@ -128,6 +129,15 @@ export default async () => {
       const remove = BUILT_IN_COMMANDS[RemoveLayerCommand.KIND]?.(content)
       expect(remove).toBeInstanceOf(RemoveLayerCommand)
       expect(remove?.kind).toBe('layer.remove')
+    })
+
+    await it('roundtrips the zone kinds → instances', async () => {
+      const paint = BUILT_IN_COMMANDS[PaintZoneCommand.KIND]?.({ zoneId: 'pond', cells: [[1, 0, 3]], previous: [] })
+      expect(paint).toBeInstanceOf(PaintZoneCommand)
+      expect(paint?.kind).toBe('zone.paint')
+      const edit = BUILT_IN_COMMANDS[EditZoneCommand.KIND]?.({ zoneId: 'pond', before: null, after: { name: 'Pond' } })
+      expect(edit).toBeInstanceOf(EditZoneCommand)
+      expect(edit?.kind).toBe('zone.edit')
     })
 
     await it('every shipped Command class is registered in BUILT_IN_COMMANDS', async () => {
