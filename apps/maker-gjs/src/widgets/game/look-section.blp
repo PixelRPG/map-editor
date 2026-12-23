@@ -68,6 +68,17 @@ template $PixelRpgLookSection : Adw.Bin {
             }
           }
 
+          Adw.PreferencesGroup letters_group {
+            visible: false;
+
+            Adw.ActionRow letters_row {
+              title: _("The letters are hard to read on your picture");
+              title-lines: 0;
+            }
+
+            Adw.ButtonRow use_letters_row {}
+          }
+
           Adw.PreferencesGroup tints_group {
             title: _("Colour");
 
@@ -89,6 +100,83 @@ template $PixelRpgLookSection : Adw.Bin {
 
             Adw.ButtonRow default_colours_row {
               title: _("Use the default colours");
+            }
+          }
+
+          Adw.PreferencesGroup {
+            Adw.ExpanderRow more_row {
+              title: _("More");
+              subtitle: _("Use your own picture");
+
+              Adw.PreferencesRow {
+                activatable: false;
+                focusable: false;
+
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 12;
+                  margin-top: 12;
+                  margin-bottom: 12;
+                  margin-start: 12;
+                  margin-end: 12;
+
+                  Gtk.Label {
+                    label: _("Save the template and paint on it. Then choose your picture here. Every part has to stay in its place:");
+                    wrap: true;
+                    xalign: 0;
+                  }
+
+                  $PixelRpgPixelPicture sheet_map {
+                    halign: center;
+                  }
+
+                  Gtk.Label sheet_legend {
+                    wrap: true;
+                    xalign: 0;
+
+                    styles [
+                      "dimmed",
+                    ]
+                  }
+                };
+              }
+
+              Adw.ButtonRow save_template_row {
+                title: _("Save the template");
+              }
+
+              Adw.ButtonRow choose_picture_row {
+                title: _("Choose a picture");
+              }
+
+              Adw.SpinRow corner_row {
+                title: _("Corner size");
+                subtitle: _("How much of each corner stays as you painted it");
+
+                adjustment: Gtk.Adjustment {
+                  lower: 1;
+                  step-increment: 1;
+                  page-increment: 1;
+                };
+              }
+
+              Adw.ActionRow edges_row {
+                title: _("Edges");
+
+                Adw.ToggleGroup edges_toggle {
+                  valign: center;
+
+                  Adw.Toggle {
+                    name: "tile";
+                    label: _("Repeat");
+                  }
+
+                  Adw.Toggle {
+                    name: "stretch";
+                    label: _("Stretch");
+                  }
+                }
+              }
             }
           }
         }

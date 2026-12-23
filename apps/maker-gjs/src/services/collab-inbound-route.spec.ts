@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   createSnapshotRequestOp,
   MAP_CREATE_CHUNK_KIND,
+  SKIN_PICTURE_CHUNK_KIND,
   SPRITESET_ADD_CHUNK_KIND,
   SPRITESET_UPDATE_CHUNK_KIND,
 } from '@pixelrpg/engine'
@@ -33,7 +34,7 @@ export default async () => {
       expect(route.kind).toBe('project')
     })
 
-    await it('routes the three chunked kinds to their reassemblers', async () => {
+    await it('routes the four chunked kinds to their reassemblers', async () => {
       const add = routeInboundOp({ kind: SPRITESET_ADD_CHUNK_KIND, payload: {}, peerId: REMOTE, seq: 2 }, LOCAL)
       const update = routeInboundOp({ kind: SPRITESET_UPDATE_CHUNK_KIND, payload: {}, peerId: REMOTE, seq: 3 }, LOCAL)
       // A map-create is a `__project/*` kind, so without its own branch
@@ -43,6 +44,8 @@ export default async () => {
       expect(add.kind).toBe('sprite-set-add')
       expect(update.kind).toBe('sprite-set-update')
       expect(map.kind).toBe('map-create')
+      const picture = routeInboundOp({ kind: SKIN_PICTURE_CHUNK_KIND, payload: {}, peerId: REMOTE, seq: 5 }, LOCAL)
+      expect(picture.kind).toBe('skin-picture')
     })
 
     await it('routes the unchunked map ops to the plain project sink', async () => {

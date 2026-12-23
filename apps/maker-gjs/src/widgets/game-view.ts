@@ -10,6 +10,7 @@ import type {
   GameProjectResource,
   ProjectLanguages,
   RoutineDefinition,
+  UiSkinEdges,
 } from '@pixelrpg/engine'
 import {
   type ComponentRefOptions,
@@ -44,7 +45,8 @@ import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/la
 import { buildCheckupFixRow, buildCheckupRow } from './game/checkup-list.ts'
 import { buildFlagRow } from './game/flags-list.ts'
 import { type ItemDialog, type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
-import { type LookModel, LookSection } from './game/look-section.ts'
+import type { Letters } from '../services/look-page.model.ts'
+import { type LookModel, LookSection, type SkinCut } from './game/look-section.ts'
 import { buildItemRow } from './game/items-list.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
 import { buildRoutineRow } from './game/routines-list.ts'
@@ -149,6 +151,14 @@ export interface GameViewCallbacks {
   chooseSkin: (id: string) => void
   /** Colour the windows, or not at all (`null`). */
   chooseTint: (colour: string | null) => void
+  /** Make the letters in the windows all dark or all light. */
+  chooseLetters: (letters: Letters) => void
+  /** Change how the project's own picture is cut up. */
+  setSkinCut: (cut: SkinCut) => void
+  /** Save the picture that is drawn from now, to paint on. */
+  saveSkinTemplate: () => void
+  /** Pick a file to draw the windows from. */
+  chooseSkinPicture: () => void
   /** Replace the whole credits list (`__project/credits.set` via the ProjectStore). */
   setCredits: (credits: CreditEntry[]) => void
   /** A credit was removed: show a toast whose Undo runs `undo`. */
@@ -401,6 +411,17 @@ export class GameView extends ResponsiveEditorView {
       this._callbacks?.chooseTint(colour || null),
     )
     this.signals.connect(this._look_section, 'default-colours', () => this._callbacks?.useDefaultColours())
+    this.signals.connect(this._look_section, 'letters-chosen', (_s: LookSection, letters: string) =>
+      this._callbacks?.chooseLetters(letters as Letters),
+    )
+    this.signals.connect(this._look_section, 'corner-chosen', (_s: LookSection, insets: number) =>
+      this._callbacks?.setSkinCut({ insets }),
+    )
+    this.signals.connect(this._look_section, 'edges-chosen', (_s: LookSection, edges: string) =>
+      this._callbacks?.setSkinCut({ edges: edges as UiSkinEdges }),
+    )
+    this.signals.connect(this._look_section, 'save-template', () => this._callbacks?.saveSkinTemplate())
+    this.signals.connect(this._look_section, 'choose-picture', () => this._callbacks?.chooseSkinPicture())
     this.signals.connect(this._test_language_row, 'notify::selected', () => this._onTestLanguagePicked())
   }
 

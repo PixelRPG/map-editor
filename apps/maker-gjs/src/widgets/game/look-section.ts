@@ -5,15 +5,34 @@ import {
   BUILT_IN_SKIN_IDS,
   type DrawnSkin,
   loadPixelFont,
+  SKIN_PIECE_SIZE,
+  SKIN_PIECES,
+  type SkinPiece,
   paintBaseSkin,
   resolveUiSkin,
   type UiSkin,
+  type UiSkinEdges,
 } from '@pixelrpg/engine'
 import { ColourDot, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
-import { LOOK_TINTS, type LookChoices, type LookTintId, usableSkin, withSkin } from '../../services/look-page.model.ts'
-import { LOOK_FRAMES, type LookFrame, paintLookPreview, paintSkinSample, SKIN_SAMPLE } from './look-preview.ts'
+import {
+  type Letters,
+  LOOK_TINTS,
+  type LookChoices,
+  type LookTintId,
+  usableSkin,
+  withSkin,
+} from '../../services/look-page.model.ts'
+import {
+  LOOK_FRAMES,
+  type LookFrame,
+  paintLookPreview,
+  paintSkinMap,
+  paintSkinSample,
+  SKIN_MAP,
+  SKIN_SAMPLE,
+} from './look-preview.ts'
 import Template from './look-section.blp'
 import { PixelPicture } from './pixel-picture.ts'
 
@@ -26,13 +45,35 @@ export interface LookModel {
   choices: LookChoices
   /** What a run draws from it. */
   drawn: DrawnSkin
+  /** Whether its letters can be read, and which set could be. */
+  letters: { hard: boolean; offer: Letters | null }
 }
+
+/** What can be changed about how an own picture is cut up. */
+export type SkinCut = { insets: number } | { edges: UiSkinEdges }
 
 const SKIN_NAMES: Readonly<Record<string, () => string>> = {
   plain: () => _('Plain'),
   paper: () => _('Paper'),
   wood: () => _('Wood'),
   night: () => _('Night'),
+}
+
+const PIECE_NAMES: Readonly<Record<SkinPiece, () => string>> = {
+  window: () => _('Text box'),
+  tab: () => _('Name'),
+  plate: () => _('Plate behind the hearts'),
+  button: () => _('Button'),
+  'button-down': () => _('Pressed button'),
+  cursor: () => _('Chosen answer'),
+  heart: () => _('Heart'),
+  'heart-empty': () => _('Empty heart'),
+  coin: () => _('Coin'),
+  key: () => _('Key'),
+  attack: () => _('Fight'),
+  action: () => _('Do something'),
+  pause: () => _('Pause'),
+  more: () => _('More text'),
 }
 
 const TINT_NAMES: Readonly<Record<LookTintId, () => string>> = {
@@ -52,6 +93,11 @@ interface LookSectionSignals extends Adw.Bin.SignalSignatures {
   'skin-chosen': (id: string) => void
   'tint-chosen': (colour: string) => void
   'default-colours': () => void
+  'letters-chosen': (letters: string) => void
+  'corner-chosen': (insets: number) => void
+  'edges-chosen': (edges: string) => void
+  'save-template': () => void
+  'choose-picture': () => void
 }
 
 /** One thing to pick: a tick on it says that it is the chosen one. */
@@ -111,6 +157,17 @@ export class LookSection extends Adw.Bin {
   declare _tints: Gtk.FlowBox
   declare _own_text_group: Adw.PreferencesGroup
   declare _default_colours_row: Adw.ButtonRow
+  declare _letters_group: Adw.PreferencesGroup
+  declare _letters_row: Adw.ActionRow
+  declare _use_letters_row: Adw.ButtonRow
+  declare _more_row: Adw.ExpanderRow
+  declare _sheet_map: PixelPicture
+  declare _sheet_legend: Gtk.Label
+  declare _save_template_row: Adw.ButtonRow
+  declare _choose_picture_row: Adw.ButtonRow
+  declare _corner_row: Adw.SpinRow
+  declare _edges_row: Adw.ActionRow
+  declare _edges_toggle: Adw.ToggleGroup
 
   static {
     GObject.registerClass(
@@ -126,12 +183,30 @@ export class LookSection extends Adw.Bin {
           'tints',
           'own_text_group',
           'default_colours_row',
+          'letters_group',
+          'letters_row',
+          'use_letters_row',
+          'more_row',
+          'sheet_map',
+          'sheet_legend',
+          'save_template_row',
+          'choose_picture_row',
+          'corner_row',
+          'edges_row',
+          'edges_toggle',
         ],
         Signals: {
           'skin-chosen': { param_types: [GObject.TYPE_STRING] },
           /** `#rrggbb`, or nothing for "No colour". */
           'tint-chosen': { param_types: [GObject.TYPE_STRING] },
           'default-colours': {},
+          /** `dark` or `light`. */
+          'letters-chosen': { param_types: [GObject.TYPE_STRING] },
+          'corner-chosen': { param_types: [GObject.TYPE_INT] },
+          /** `tile` or `stretch`. */
+          'edges-chosen': { param_types: [GObject.TYPE_STRING] },
+          'save-template': {},
+          'choose-picture': {},
         },
       },
       LookSection,
@@ -164,6 +239,11 @@ export class LookSection extends Adw.Bin {
       const dot = new ColourDot(colour, DOT_PX)
       this._addDot(colour, new Choice(TINT_NAMES[id](), dot, () => this.emit('tint-chosen', colour)))
     }
+    const parts = SKIN_PIECES.map((piece, index) => `${index + 1}\u00a0${PIECE_NAMES[piece]()}`)
+    this._sheet_legend.set_label(parts.join(' · '))
+    this._sheet_map.update_property([Gtk.AccessibleProperty.LABEL], [_('The parts of the picture')])
+    // Two corners leave at least one pixel of edge between them.
+    this._corner_row.get_adjustment().set_upper(SKIN_PIECE_SIZE / 2 - 1)
     void loadPixelFont().then(() => {
       for (const picture of this._pictures()) picture.repaint()
     })
@@ -178,6 +258,23 @@ export class LookSection extends Adw.Bin {
     this._signals.connect(this._tints, 'child-activated', pick)
     this._signals.connect(this._frame_toggle, 'notify::active-name', () => this._drawPreview())
     this._signals.connect(this._default_colours_row, 'activated', () => this.emit('default-colours'))
+    this._signals.connect(this._use_letters_row, 'activated', () => {
+      const offer = this._model?.letters.offer
+      if (offer) this.emit('letters-chosen', offer)
+    })
+    this._signals.connect(this._save_template_row, 'activated', () => this.emit('save-template'))
+    this._signals.connect(this._choose_picture_row, 'activated', () => this.emit('choose-picture'))
+    // Both also say so when `setLook` sets them, which is no edit.
+    this._signals.connect(this._corner_row, 'notify::value', () => {
+      const insets = Math.round(this._corner_row.get_value())
+      const cut = this._model?.choices.cut
+      if (cut && cut.insets !== insets) this.emit('corner-chosen', insets)
+    })
+    this._signals.connect(this._edges_toggle, 'notify::active-name', () => {
+      const edges = this._edges_toggle.get_active_name()
+      const cut = this._model?.choices.cut
+      if (edges && cut && cut.edges !== edges) this.emit('edges-chosen', edges)
+    })
   }
 
   vfunc_unmap(): void {
@@ -191,6 +288,7 @@ export class LookSection extends Adw.Bin {
     this._showSkins(model)
     this._showTints(model.choices)
     this._own_text_group.set_visible(model.choices.ownTextColours)
+    this._showOwnPicture(model)
   }
 
   private _addDot(colour: string | null, choice: Choice): void {
@@ -200,6 +298,7 @@ export class LookSection extends Adw.Bin {
 
   private *_pictures(): Iterable<PixelPicture> {
     yield this._preview
+    yield this._sheet_map
     for (const card of [...this._skinCards.values(), this._otherSkin]) {
       if (card?.picture instanceof PixelPicture) yield card.picture
     }
@@ -244,6 +343,20 @@ export class LookSection extends Adw.Bin {
             skinName(drawn.skin.base),
           ),
     )
+  }
+
+  private _showOwnPicture({ choices: { cut }, drawn, letters }: LookModel): void {
+    this._sheet_map.setImage(drawn, { ...SKIN_MAP, paint: (ctx, k) => paintSkinMap(ctx, drawn, k) })
+    this._corner_row.set_visible(cut !== null)
+    this._edges_row.set_visible(cut !== null)
+    if (cut) {
+      this._corner_row.set_value(cut.insets)
+      this._edges_toggle.set_active_name(cut.edges)
+    }
+    this._letters_group.set_visible(cut !== null && letters.hard)
+    this._letters_row.set_subtitle(letters.offer ? '' : _('Paint the middle of the boxes lighter or darker.'))
+    this._use_letters_row.set_visible(letters.offer !== null)
+    this._use_letters_row.set_title(letters.offer === 'dark' ? _('Use dark letters') : _('Use light letters'))
   }
 
   private _drawCard(card: Choice, source: unknown, drawn: () => DrawnSkin): void {

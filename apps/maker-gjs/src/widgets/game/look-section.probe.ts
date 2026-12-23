@@ -8,6 +8,7 @@ import Gtk from '@girs/gtk-4.0'
 import { paintBaseSkin, resolveUiSkin, type UiSkin } from '@pixelrpg/engine'
 
 import { lookChoices } from '../../services/look-page.model.ts'
+import { lettersOn } from '../../services/skin-check.ts'
 import { LookSection } from './look-section.ts'
 
 export { hasDisplay } from '../display.probe.ts'
@@ -39,13 +40,24 @@ export function openLook() {
   const sent: string[] = []
   section.connect('skin-chosen', (_s, id) => sent.push(`skin ${id}`))
   section.connect('tint-chosen', (_s, colour) => sent.push(`tint ${colour}`))
+  section.connect('letters-chosen', (_s, letters) => sent.push(`letters ${letters}`))
+  section.connect('corner-chosen', (_s, insets) => sent.push(`corner ${insets}`))
+  section.connect('edges-chosen', (_s, edges) => sent.push(`edges ${edges}`))
+  section.connect('save-template', () => sent.push('template'))
+  section.connect('choose-picture', () => sent.push('picture'))
   const name = (choice: Gtk.Widget) => choice.get_tooltip_text() ?? labelIn(choice) ?? ''
   const all = { skins: section._skins, tints: section._tints }
   return {
     sent,
+    section,
     show: (skin: UiSkin | undefined) => {
       const resolved = resolveUiSkin(skin)
-      section.setLook({ skin, choices: lookChoices(skin), drawn: { skin: resolved, picture: paintBaseSkin(resolved) } })
+      const drawn = { skin: resolved, picture: paintBaseSkin(resolved) }
+      section.setLook({ skin, choices: lookChoices(skin), drawn, letters: lettersOn(drawn) })
+      settle()
+    },
+    openMore: () => {
+      section._more_row.set_expanded(true)
       settle()
     },
     names: (from: keyof typeof all) => children(all[from]).map(name),

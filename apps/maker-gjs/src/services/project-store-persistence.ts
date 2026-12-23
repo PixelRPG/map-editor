@@ -7,7 +7,7 @@ import {
   type SpriteSetData,
   SpriteSetFormat,
 } from '@pixelrpg/engine'
-import { copyFile, deleteFile, readBinaryFile, writeBinaryFile, writeTextFile } from './file-io.ts'
+import { copyFile, deleteFile, fileExists, readBinaryFile, writeBinaryFile, writeTextFile } from './file-io.ts'
 
 /**
  * The disk half of `ProjectStore`: path construction plus the three
@@ -25,6 +25,7 @@ export interface ProjectStoreIo {
   copy: typeof copyFile
   readBinary: typeof readBinaryFile
   remove: typeof deleteFile
+  exists: typeof fileExists
 }
 
 /** The real Gio-backed IO the store uses outside tests. */
@@ -34,6 +35,7 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   copy: copyFile,
   readBinary: readBinaryFile,
   remove: deleteFile,
+  exists: fileExists,
 }
 
 /**
@@ -70,6 +72,28 @@ export function spriteSetPaths(projectPath: string, id: string): SpriteSetPaths 
     image: GLib.build_filenamev([spriteSetDir, imageFile]),
     descriptor: GLib.build_filenamev([spriteSetDir, `${id}.json`]),
   }
+}
+
+/** Where a new window picture goes. Named after what is in it, so two different ones never meet at one path. */
+export function newSkinPicturePath(bytes: Uint8Array): string {
+  const sum = GLib.compute_checksum_for_data(GLib.ChecksumType.SHA256, bytes)
+  return `ui/skin-${sum?.slice(0, 16)}.png`
+}
+
+/**
+ * Write a window picture to `path`, relative to the project. `false` when that
+ * failed, or when another file is there already: nothing is overwritten.
+ */
+export function writeSkinPicture(io: ProjectStoreIo, projectPath: string, path: string, bytes: Uint8Array): boolean {
+  const file = projectFile(projectPath, path)
+  if (!io.exists(file)) return io.writeBinary(file, bytes)
+  const there = io.readBinary(file)
+  return there?.length === bytes.length && there.every((byte, i) => byte === bytes[i])
+}
+
+/** The absolute path of a project-relative one that has been checked. */
+export function projectFile(projectPath: string, path: string): string {
+  return GLib.build_filenamev([GLib.path_get_dirname(projectPath), path])
 }
 
 /** Where a project map's file lives, and how `game-project.json` refers to it. */

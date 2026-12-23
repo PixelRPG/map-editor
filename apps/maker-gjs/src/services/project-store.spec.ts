@@ -42,6 +42,7 @@ import {
   PLAYER_SET_KIND,
   PROJECT_META_UPDATE_KIND,
   type ProjectOp,
+  type SkinPicturePayload,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetUpdatePayload,
@@ -51,7 +52,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { editSkin } from './look-edit.ts'
-import { LOOK_TINTS, lookChoices, withSkin, withTint } from './look-page.model.ts'
+import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
@@ -110,22 +111,30 @@ function makeProject(data: GameProjectData, maps: MapData[] = []): LoadedProject
  * (`throw`). The last one is the shape that used to escape `ProjectStore`
  * entirely on the inbound-peer path.
  */
-function makeIo(
-  behaviour: 'ok' | 'fail' | 'throw' = 'ok',
-): ProjectStoreIo & { writes: Array<{ path: string; contents: string }>; removes: string[] } {
+function makeIo(behaviour: 'ok' | 'fail' | 'throw' = 'ok'): ProjectStoreIo & {
+  writes: Array<{ path: string; contents: string }>
+  removes: string[]
+  files: Map<string, Uint8Array>
+} {
+  const files = new Map<string, Uint8Array>()
   const writes: Array<{ path: string; contents: string }> = []
   const removes: string[] = []
   return {
     writes,
     removes,
+    files,
+    exists: (path: string) => files.has(path),
     writeText: (path: string, contents: string) => {
       if (behaviour === 'throw') throw new Error('disk on fire')
       writes.push({ path, contents })
       return behaviour === 'ok'
     },
-    writeBinary: () => behaviour === 'ok',
+    writeBinary: (path: string, bytes: Uint8Array) => {
+      if (behaviour === 'ok') files.set(path, bytes)
+      return behaviour === 'ok'
+    },
     copy: () => behaviour === 'ok',
-    readBinary: () => null,
+    readBinary: (path: string) => files.get(path) ?? null,
     remove: (path: string) => {
       removes.push(path)
       return behaviour === 'ok'
@@ -138,7 +147,9 @@ function makeSession(): ProjectSyncSession & {
   sent: ProjectOp[]
   sentSpriteSets: SpriteSetUpdatePayload[]
   sentMaps: MapCreatePayload[]
+  sentPictures: SkinPicturePayload[]
 } {
+  const sentPictures: SkinPicturePayload[] = []
   const sent: ProjectOp[] = []
   const sentSpriteSets: SpriteSetUpdatePayload[] = []
   const sentMaps: MapCreatePayload[] = []
@@ -146,6 +157,7 @@ function makeSession(): ProjectSyncSession & {
     sent,
     sentSpriteSets,
     sentMaps,
+    sentPictures,
     sendProjectOp(build) {
       sent.push(build({ peerId: 'local-peer', seq: sent.length }))
     },
@@ -156,6 +168,10 @@ function makeSession(): ProjectSyncSession & {
     sendMapCreate(payload: MapCreatePayload) {
       sentMaps.push(payload)
     },
+    sendSkinPicture(payload: SkinPicturePayload) {
+      sentPictures.push(payload)
+    },
+    onSkinPictureReceived: null,
     onProjectOpReceived: null,
     onSpriteSetAddReceived: null,
     onSpriteSetUpdateReceived: null,
@@ -513,43 +529,6 @@ export default async () => {
       expect(notified).toBe(1)
     })
 
-    await it('takes a tap on the Look page to a peer and back again with Undo', async () => {
-      const mine = makeStore(makeProjectData({ ui: { skin: { base: 'paper', tint: '#123456' } } }))
-      const peer = makeStore(makeProjectData({ ui: { skin: { base: 'paper', tint: '#123456' } } }))
-      const session = makeSession()
-      mine.store.setCollabSession(session)
-      const undos: (() => void)[] = []
-      const tap = (change: Parameters<typeof editSkin>[1]) => editSkin(mine.store, change, (undo) => undos.push(undo))
-      const shown = () => {
-        for (const op of session.sent.splice(0)) peer.store.applyRemoteProjectOp(op)
-        expect(peer.data.ui).toStrictEqual(mine.data.ui as never)
-        const { base, tint } = lookChoices(mine.data.ui?.skin)
-        return [base.kind === 'built-in' ? base.id : base.kind, tint.kind]
-      }
-
-      tap((skin) => withSkin(skin, 'night'))
-      expect(shown()).toStrictEqual(['night', 'own'])
-      tap((skin) => withTint(skin, LOOK_TINTS[0].colour))
-      expect(shown()).toStrictEqual(['night', 'offered'])
-      tap((skin) => withSkin(skin, 'night'))
-      expect(undos).toHaveLength(2)
-      undos[1]()
-      expect(shown()).toStrictEqual(['night', 'own'])
-    })
-
-    await it('leaves no look behind when the first one is undone', async () => {
-      const { store, data } = makeStore()
-      editSkin(
-        store,
-        (skin) => withSkin(skin, 'wood'),
-        (undo) => {
-          expect(data.ui).toStrictEqual({ skin: { base: 'wood' } } as never)
-          undo()
-        },
-      )
-      expect(data.ui).toBe(undefined)
-    })
-
     await it('rejects a malformed local value without persisting or broadcasting', async () => {
       const { store, data } = makeStore()
       const session = makeSession()
@@ -571,6 +550,101 @@ export default async () => {
       store.applyRemoteProjectOp(bad)
       expect(data.languages).toStrictEqual({ default: 'de', others: ['en'] })
       expect(session.sent).toHaveLength(0)
+    })
+  })
+
+  await describe('ProjectStore — a picture for the windows', async () => {
+    if (!hasGLibPaths) {
+      await it.skip('needs GLib paths (GJS): store, send and refuse a picture')
+      return
+    }
+    const PNG = GLib.base64_decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAJAAAAAoCAYAAAAR33OgAAAAZElEQVR42u3SMREAAAjEMEQgAk349wEefs4QA71Wzx6kSgQMhIEwEAYCA2EgDISBwEAYCANhIDAQBsJAGAgMhIEwEAbCQGAgDISBMBAYCANhIAwEBsJAGAgDgYEwEAbCQBgIUg+exZqOLcQB+gAAAABJRU5ErkJggg==',
+    )
+    const OTHER = GLib.base64_decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAJAAAAAoCAYAAAAR33OgAAAAZElEQVR42u3SMREAAAjEMEQgAk349wEefs4QA73WTh+kSgQMhIEwEAYCA2EgDISBwEAYCANhIDAQBsJAGAgMhIEwEAbCQGAgDISBMBAYCANhIAwEBsJAGAgDgYEwEAbCQBgIUg/teZqOjpO8WQAAAABJRU5ErkJggg==',
+    )
+    const DIR = '/tmp/project-store-spec/'
+
+    await it('copies it in, draws from it, and Undo brings the look before it back', async () => {
+      const { store, io, data } = makeStore(makeProjectData({ ui: { skin: { base: 'wood', tint: '#3584e4' } } }))
+      const image = store.addSkinPicture(PNG)
+      if (!image) throw new Error('not stored')
+      expect(/^ui\/skin-[0-9a-f]{16}\.png$/.test(image.path)).toBe(true)
+      expect(io.files.get(DIR + image.path)).toStrictEqual(PNG)
+      expect(io.writes).toHaveLength(0)
+
+      const undos: (() => void)[] = []
+      editSkin(
+        store,
+        (skin) => withPicture(skin, image),
+        (undo) => undos.push(undo),
+      )
+      expect(data.ui?.skin).toStrictEqual({ base: 'wood', image } as never)
+      undos[0]()
+      expect(data.ui?.skin).toStrictEqual({ base: 'wood', tint: '#3584e4' } as never)
+      expect(io.files.size).toBe(1)
+      // The same picture again is the same file, another one is another.
+      expect(store.addSkinPicture(PNG)).toStrictEqual(image)
+      expect(store.addSkinPicture(OTHER)?.path === image.path).toBe(false)
+    })
+
+    await it('says so when it cannot be stored, and changes nothing', async () => {
+      const { store, data, toasts } = makeStore(makeProjectData(), 'fail')
+      expect(store.addSkinPicture(PNG)).toBeNull()
+      expect(data.ui).toBe(undefined)
+      expect(toasts).toStrictEqual(['image-copy-failed'])
+    })
+
+    await it('reaches a peer ahead of the look, again when Undo brings it back', async () => {
+      const mine = makeStore()
+      const peer = makeStore()
+      const session = makeSession()
+      mine.store.setCollabSession(session)
+      const image = mine.store.addSkinPicture(PNG)
+      if (!image) throw new Error('not stored')
+      mine.store.setUi({ section: 'skin', value: { base: 'plain', image } })
+      mine.store.setUi({ section: 'skin', value: { base: 'plain', image, insets: 4 } })
+      expect(session.sentPictures.map(({ path }) => path)).toStrictEqual([image.path])
+
+      peer.store.applyRemoteSkinPicture(session.sentPictures[0])
+      for (const op of session.sent) peer.store.applyRemoteProjectOp(op)
+      expect(peer.data.ui).toStrictEqual(mine.data.ui as never)
+      expect(peer.io.files.get(DIR + image.path)).toStrictEqual(PNG)
+
+      mine.store.setUi({ section: 'skin', value: { base: 'night' } })
+      mine.store.setUi({ section: 'skin', value: { base: 'plain', image } })
+      expect(session.sentPictures).toHaveLength(2)
+    })
+
+    await it('sends no other file a project names as its picture', async () => {
+      const { store, io } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      io.files.set(`${DIR}notes.txt`, PNG)
+      io.files.set(`${DIR}ui/notes.png`, new Uint8Array([1, 2, 3]))
+      for (const path of ['notes.txt', 'ui/notes.png']) {
+        store.setUi({ section: 'skin', value: { base: 'plain', image: { id: 'notes', type: 'image', path } } })
+      }
+      expect(session.sentPictures).toHaveLength(0)
+      expect(session.sent).toHaveLength(2)
+    })
+
+    await it('takes nothing malformed from a peer, and nothing over another file', async () => {
+      const { store, io, data } = makeStore()
+      const good = GLib.base64_encode(PNG)
+      const send = (payload: unknown) => store.applyRemoteSkinPicture(payload as SkinPicturePayload)
+      send(null)
+      send({ path: 'ui/a.png', imageBase64: 'AAAA' })
+      send({ path: 'ui/a.png', imageBase64: 7 })
+      send({ path: '../a.png', imageBase64: good })
+      send({ path: 'game-project.json', imageBase64: good })
+      send({ imageBase64: good })
+      expect(io.files.size).toBe(0)
+      send({ path: 'ui/a.png', imageBase64: good })
+      send({ path: 'ui/a.png', imageBase64: GLib.base64_encode(OTHER) })
+      expect([...io.files]).toStrictEqual([[`${DIR}ui/a.png`, PNG]])
+      expect(data.ui).toBe(undefined)
     })
   })
 

@@ -34,6 +34,7 @@ import {
   type SpriteSetReference,
   type ProjectOp,
   type ProjectMetaUpdateOp,
+  type SkinPicturePayload,
   type SoundEntry,
   type SpriteSetAddPayload,
   type SpriteSetData,
@@ -65,18 +66,21 @@ export interface ProjectSyncSession {
   sendSpriteSetAdd(payload: SpriteSetAddPayload): void
   sendSpriteSetUpdate(payload: SpriteSetUpdatePayload): void
   sendMapCreate(payload: MapCreatePayload): void
+  sendSkinPicture(payload: SkinPicturePayload): void
   onProjectOpReceived: ((op: ProjectOp) => void) | null
   onSpriteSetAddReceived: ((payload: SpriteSetAddPayload) => void) | null
   onSpriteSetUpdateReceived: ((payload: SpriteSetUpdatePayload) => void) | null
   onMapCreateReceived: ((payload: MapCreatePayload) => void) | null
+  onSkinPictureReceived: ((payload: SkinPicturePayload) => void) | null
 }
 
-/** The four inbound handlers the single applier registers on a session. */
+/** The five inbound handlers the single applier registers on a session. */
 export interface ProjectOpSinks {
   projectOp: (op: ProjectOp) => void
   spriteSetAdd: (payload: SpriteSetAddPayload) => void
   spriteSetUpdate: (payload: SpriteSetUpdatePayload) => void
   mapCreate: (payload: MapCreatePayload) => void
+  skinPicture: (payload: SkinPicturePayload) => void
 }
 
 /**
@@ -85,6 +89,8 @@ export interface ProjectOpSinks {
  * applier is ready for them.
  */
 export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSinks | null): void {
+  // First, because setting a sink hands it what waited: the picture has to be there before the `ui.set` that names it.
+  session.onSkinPictureReceived = sinks?.skinPicture ?? null
   session.onProjectOpReceived = sinks?.projectOp ?? null
   session.onSpriteSetAddReceived = sinks?.spriteSetAdd ?? null
   session.onSpriteSetUpdateReceived = sinks?.spriteSetUpdate ?? null
@@ -137,6 +143,11 @@ export function broadcastLanguages(session: ProjectSyncSession | null, languages
 /** Broadcast one section of the project's `ui`; peers validate and replace it. */
 export function broadcastUi(session: ProjectSyncSession | null, edit: UiSetPayload): void {
   session?.sendProjectOp(({ peerId, seq }) => createUiSetOp({ peerId, seq, ...edit }))
+}
+
+/** Send peers the project's own window picture; the {@link broadcastUi} that names it has to follow. */
+export function broadcastSkinPicture(session: ProjectSyncSession | null, path: string, imageBase64: string): void {
+  session?.sendSkinPicture({ path, imageBase64 })
 }
 
 /** Broadcast the project's whole sound bank; peers sanitise and replace it wholesale. */

@@ -614,6 +614,9 @@ msgstr ""
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr ""
 
+msgid "Button"
+msgstr ""
+
 msgid "By position"
 msgstr ""
 
@@ -708,6 +711,9 @@ msgstr ""
 msgid "Chest is open"
 msgstr ""
 
+msgid "Choose a picture"
+msgstr ""
+
 msgid "Choose another set above."
 msgstr ""
 
@@ -724,6 +730,9 @@ msgid "Choose which map the game opens on."
 msgstr ""
 
 msgid "Choose…"
+msgstr ""
+
+msgid "Chosen answer"
 msgstr ""
 
 msgid "Circle"
@@ -760,6 +769,9 @@ msgid "Code"
 msgstr ""
 
 msgid "Code or link"
+msgstr ""
+
+msgid "Coin"
 msgstr ""
 
 msgid "Collision"
@@ -810,6 +822,9 @@ msgstr ""
 msgid "Copy the invite link"
 msgstr ""
 
+msgid "Corner size"
+msgstr ""
+
 msgid "Corners"
 msgstr ""
 
@@ -842,6 +857,9 @@ msgid "Could not save the map"
 msgstr ""
 
 msgid "Could not save the sprite set"
+msgstr ""
+
+msgid "Could not save the template"
 msgstr ""
 
 msgid "Could not set where this door leads"
@@ -933,6 +951,9 @@ msgstr ""
 msgid "Dirt"
 msgstr ""
 
+msgid "Do something"
+msgstr ""
+
 msgid "Door"
 msgstr ""
 
@@ -1000,6 +1021,9 @@ msgstr ""
 msgid "Each time"
 msgstr ""
 
+msgid "Edges"
+msgstr ""
+
 msgid "Edit"
 msgstr ""
 
@@ -1028,6 +1052,9 @@ msgid "Editing with you"
 msgstr ""
 
 msgid "Empty"
+msgstr ""
+
+msgid "Empty heart"
 msgstr ""
 
 msgid "Equip"
@@ -1075,6 +1102,9 @@ msgid "Failed to load map"
 msgstr ""
 
 msgid "Failed to load project"
+msgstr ""
+
+msgid "Fight"
 msgstr ""
 
 msgid "Fill"
@@ -1303,6 +1333,9 @@ msgstr ""
 msgid "Heals the player for gold when the player presses the action button."
 msgstr ""
 
+msgid "Heart"
+msgstr ""
+
 msgid "Hearts"
 msgstr ""
 
@@ -1346,6 +1379,9 @@ msgid "How long it waits there"
 msgstr ""
 
 msgid "How many"
+msgstr ""
+
+msgid "How much of each corner stays as you painted it"
 msgstr ""
 
 msgid "How the text looks in the game"
@@ -1442,6 +1478,12 @@ msgid "Is"
 msgstr ""
 
 msgid "Is yes"
+msgstr ""
+
+msgid "It has to be a PNG file. The template is one: save it and paint on it."
+msgstr ""
+
+msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
 msgstr ""
 
 msgid "It would run itself"
@@ -1705,6 +1747,9 @@ msgid "More hearts"
 msgstr ""
 
 msgid "More options"
+msgstr ""
+
+msgid "More text"
 msgstr ""
 
 msgid "More tiles"
@@ -2149,6 +2194,9 @@ msgstr ""
 msgid "Paint the ground, walls and water"
 msgstr ""
 
+msgid "Paint the middle of the boxes lighter or darker."
+msgstr ""
+
 #, javascript-format
 msgid "Paint with “%s”"
 msgstr ""
@@ -2169,6 +2217,9 @@ msgid "Paths and areas"
 msgstr ""
 
 msgid "Paths only"
+msgstr ""
+
+msgid "Pause"
 msgstr ""
 
 msgid "Pause — show idle pose for the active direction"
@@ -2231,6 +2282,9 @@ msgstr ""
 msgid "Pictures"
 msgstr ""
 
+msgid "Pictures (PNG)"
+msgstr ""
+
 msgid "Pieces"
 msgstr ""
 
@@ -2271,6 +2325,9 @@ msgid "Place on map"
 msgstr ""
 
 msgid "Plain"
+msgstr ""
+
+msgid "Plate behind the hearts"
 msgstr ""
 
 msgid "Play"
@@ -2329,6 +2386,9 @@ msgid "Preferences"
 msgstr ""
 
 msgid "Press Play to try your game"
+msgstr ""
+
+msgid "Pressed button"
 msgstr ""
 
 msgid "Preview"
@@ -2535,6 +2595,15 @@ msgid "Sand"
 msgstr ""
 
 msgid "Save"
+msgstr ""
+
+msgid "Save the template"
+msgstr ""
+
+msgid "Save the template and paint on it. Then choose your picture here. Every part has to stay in its place:"
+msgstr ""
+
+msgid "Saved the template"
 msgstr ""
 
 msgid "Say which character the player is."
@@ -2804,6 +2873,9 @@ msgstr ""
 msgid "Story"
 msgstr ""
 
+msgid "Stretch"
+msgstr ""
+
 msgid "Strolls about on its own."
 msgstr ""
 
@@ -2904,6 +2976,9 @@ msgstr ""
 msgid "Text"
 msgstr ""
 
+msgid "Text box"
+msgstr ""
+
 msgid "That animation has no pictures yet"
 msgstr ""
 
@@ -2941,10 +3016,16 @@ msgstr ""
 msgid "The languages your game's words are written in."
 msgstr ""
 
+msgid "The letters are hard to read on your picture"
+msgstr ""
+
 msgid "The letters have their own colours"
 msgstr ""
 
 msgid "The map the hero wakes up on."
+msgstr ""
+
+msgid "The parts of the picture"
 msgstr ""
 
 msgid "The player"
@@ -3020,10 +3101,16 @@ msgstr ""
 msgid "This door points at a map the project does not have."
 msgstr ""
 
+msgid "This file does not work here"
+msgstr ""
+
 msgid "This game has no flags yet. The ones it sets will show up here."
 msgstr ""
 
 msgid "This picture could not be read."
+msgstr ""
+
+msgid "This picture does not fit"
 msgstr ""
 
 msgid "This piece is borrowed from another one. Tap the tile it should use."
@@ -3206,10 +3293,19 @@ msgstr ""
 msgid "Usage"
 msgstr ""
 
+msgid "Use dark letters"
+msgstr ""
+
+msgid "Use light letters"
+msgstr ""
+
 msgid "Use the default colours"
 msgstr ""
 
 msgid "Use this colour"
+msgstr ""
+
+msgid "Use your own picture"
 msgstr ""
 
 msgid "Used by"
@@ -3580,6 +3676,9 @@ msgid "wait"
 msgstr ""
 
 msgid "who"
+msgstr ""
+
+msgid "windows"
 msgstr ""
 
 #, javascript-format

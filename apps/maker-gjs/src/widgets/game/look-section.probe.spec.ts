@@ -56,6 +56,27 @@ export default async () => {
       expect(look.chosen('skins')).toStrictEqual(['Paper'])
       expect([look.names('skins').length, look.names('tints').length]).toStrictEqual([4, 9])
     })
+
+    await it('offers the corners and edges of an own picture only, and sends what is changed there', async () => {
+      const { section, sent } = look
+      const visible = () =>
+        [section._corner_row, section._edges_row, section._letters_group].map((w) => w.get_visible())
+      expect(visible()).toStrictEqual([false, false, false])
+      sent.length = 0
+      // Light letters on paper, as after painting on the wrong template.
+      const image = { id: 'windows', path: 'ui/a.png', type: 'image' as const }
+      look.show({ base: 'paper', image, insets: 8, edges: 'stretch', palette: { text: '#ffffff' } })
+      expect(visible()).toStrictEqual([true, true, true])
+      expect([section._corner_row.get_value(), section._edges_toggle.get_active_name()]).toStrictEqual([8, 'stretch'])
+      expect(sent).toStrictEqual([])
+      section._corner_row.set_value(7)
+      section._edges_toggle.set_active_name('tile')
+      section._use_letters_row.activate()
+      look.openMore()
+      section._save_template_row.activate()
+      section._choose_picture_row.activate()
+      expect(sent).toStrictEqual(['corner 7', 'edges tile', 'letters dark', 'template', 'picture'])
+    })
     look.close()
   })
 }

@@ -12,6 +12,7 @@ import {
   PROJECT_META_UPDATE_KIND,
   type ProjectOp,
   SPRITESET_REMOVE_KIND,
+  type SkinPicturePayload,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetUpdatePayload,
@@ -63,6 +64,8 @@ function makeSession() {
     onSpriteSetAddReceived: null,
     onSpriteSetUpdateReceived: null,
     onMapCreateReceived: null,
+    sendSkinPicture: () => {},
+    onSkinPictureReceived: null,
   }
   return session
 }
@@ -151,7 +154,7 @@ export default async () => {
   })
 
   await describe('bindProjectSinks', async () => {
-    await it('routes all four inbound channels at the applier', async () => {
+    await it('routes all five inbound channels at the applier', async () => {
       const session = makeSession()
       const seen: string[] = []
       bindProjectSinks(session, {
@@ -159,22 +162,25 @@ export default async () => {
         spriteSetAdd: () => seen.push('add'),
         spriteSetUpdate: () => seen.push('update'),
         mapCreate: () => seen.push('map-create'),
+        skinPicture: () => seen.push('picture'),
       })
 
+      session.onSkinPictureReceived?.({} as SkinPicturePayload)
       session.onProjectOpReceived?.({} as ProjectOp)
       session.onSpriteSetAddReceived?.({} as SpriteSetAddPayload)
       session.onSpriteSetUpdateReceived?.({} as SpriteSetUpdatePayload)
       session.onMapCreateReceived?.({} as MapCreatePayload)
-      expect(seen).toStrictEqual(['op', 'add', 'update', 'map-create'])
+      expect(seen).toStrictEqual(['picture', 'op', 'add', 'update', 'map-create'])
     })
 
-    await it('clears all four so the session buffers again', async () => {
+    await it('clears all five so the session buffers again', async () => {
       const session = makeSession()
       bindProjectSinks(session, {
         projectOp: () => {},
         spriteSetAdd: () => {},
         spriteSetUpdate: () => {},
         mapCreate: () => {},
+        skinPicture: () => {},
       })
       bindProjectSinks(session, null)
 
@@ -182,6 +188,27 @@ export default async () => {
       expect(session.onSpriteSetAddReceived).toBeNull()
       expect(session.onSpriteSetUpdateReceived).toBeNull()
       expect(session.onMapCreateReceived).toBeNull()
+      expect(session.onSkinPictureReceived).toBeNull()
+    })
+
+    await it('takes a waiting picture before the look that names it', async () => {
+      const seen: string[] = []
+      const session = makeSession()
+      for (const [sink, name] of [
+        ['onSkinPictureReceived', 'picture'],
+        ['onProjectOpReceived', 'op'],
+      ]) {
+        Object.defineProperty(session, sink, { set: () => seen.push(name) })
+      }
+      const none = () => {}
+      bindProjectSinks(session, {
+        projectOp: none,
+        spriteSetAdd: none,
+        spriteSetUpdate: none,
+        mapCreate: none,
+        skinPicture: none,
+      })
+      expect(seen).toStrictEqual(['picture', 'op'])
     })
   })
 }

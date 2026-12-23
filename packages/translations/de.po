@@ -613,6 +613,9 @@ msgstr "Eingebaut"
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr "Gebaut mit Excalibur.js, das über die Web-/DOM-Kompatibilitätsschicht von gjsify nativ in GJS läuft, und einer GTK4/libadwaita-Oberfläche."
 
+msgid "Button"
+msgstr "Knopf"
+
 msgid "By position"
 msgstr "Nach Position"
 
@@ -707,6 +710,9 @@ msgstr "Truhe"
 msgid "Chest is open"
 msgstr "Truhe ist offen"
 
+msgid "Choose a picture"
+msgstr "Bild aussuchen"
+
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
 
@@ -724,6 +730,9 @@ msgstr "Wähle, mit welcher Karte das Spiel beginnt."
 
 msgid "Choose…"
 msgstr "Auswählen …"
+
+msgid "Chosen answer"
+msgstr "Gewählte Antwort"
 
 msgid "Circle"
 msgstr "Kreis"
@@ -760,6 +769,9 @@ msgstr "Programmierung"
 
 msgid "Code or link"
 msgstr "Code oder Link"
+
+msgid "Coin"
+msgstr "Münze"
 
 msgid "Collision"
 msgstr "Kollision"
@@ -809,6 +821,9 @@ msgstr "Kopie von %s"
 msgid "Copy the invite link"
 msgstr "Einladungslink kopieren"
 
+msgid "Corner size"
+msgstr "Größe der Ecken"
+
 msgid "Corners"
 msgstr "Ecken"
 
@@ -842,6 +857,9 @@ msgstr "Die Karte konnte nicht gespeichert werden"
 
 msgid "Could not save the sprite set"
 msgstr "Der Sprite-Satz konnte nicht gespeichert werden"
+
+msgid "Could not save the template"
+msgstr "Die Vorlage ließ sich nicht speichern"
 
 msgid "Could not set where this door leads"
 msgstr "Das Ziel dieser Tür konnte nicht gesetzt werden"
@@ -932,6 +950,9 @@ msgstr "Richtung"
 msgid "Dirt"
 msgstr "Erde"
 
+msgid "Do something"
+msgstr "Etwas tun"
+
 msgid "Door"
 msgstr "Tür"
 
@@ -999,6 +1020,9 @@ msgstr "Jedes Ding für sich"
 msgid "Each time"
 msgstr "Jedes Mal"
 
+msgid "Edges"
+msgstr "Ränder"
+
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -1028,6 +1052,9 @@ msgstr "Bearbeitet mit dir"
 
 msgid "Empty"
 msgstr "Leer"
+
+msgid "Empty heart"
+msgstr "Leeres Herz"
 
 msgid "Equip"
 msgstr "Ausrüsten"
@@ -1075,6 +1102,9 @@ msgstr "Karte konnte nicht geladen werden"
 
 msgid "Failed to load project"
 msgstr "Projekt konnte nicht geladen werden"
+
+msgid "Fight"
+msgstr "Kämpfen"
 
 msgid "Fill"
 msgstr "Füllen"
@@ -1302,6 +1332,9 @@ msgstr "Ganz heilen"
 msgid "Heals the player for gold when the player presses the action button."
 msgstr "Heilt die Spielfigur gegen Gold, wenn die Aktionstaste gedrückt wird."
 
+msgid "Heart"
+msgstr "Herz"
+
 msgid "Hearts"
 msgstr "Herzen"
 
@@ -1346,6 +1379,9 @@ msgstr "Verweilzeit dort"
 
 msgid "How many"
 msgstr "Wie viele"
+
+msgid "How much of each corner stays as you painted it"
+msgstr "So viel von jeder Ecke bleibt, wie du sie gemalt hast"
 
 msgid "How the text looks in the game"
 msgstr "So sieht der Text im Spiel aus"
@@ -1442,6 +1478,12 @@ msgstr "Ist"
 
 msgid "Is yes"
 msgstr "Ist Ja"
+
+msgid "It has to be a PNG file. The template is one: save it and paint on it."
+msgstr "Es muss eine PNG-Datei sein. Die Vorlage ist eine: Speicher sie und mal darauf."
+
+msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
+msgstr "Es ist %s Pixel groß, muss aber %t groß sein. Speicher die Vorlage und mal darauf, dann passt es."
 
 msgid "It would run itself"
 msgstr "Sie würde sich selbst ausführen"
@@ -1705,6 +1747,9 @@ msgstr "Mehr Herzen"
 
 msgid "More options"
 msgstr "Weitere Optionen"
+
+msgid "More text"
+msgstr "Text geht weiter"
 
 msgid "More tiles"
 msgstr "Mehr Kacheln"
@@ -2149,6 +2194,9 @@ msgstr "Male eine Bodenart — die Kanten ergeben sich von selbst"
 msgid "Paint the ground, walls and water"
 msgstr "Male Boden, Wände und Wasser"
 
+msgid "Paint the middle of the boxes lighter or darker."
+msgstr "Mal die Mitte der Kästen heller oder dunkler."
+
 #, javascript-format
 msgid "Paint with “%s”"
 msgstr "Mit „%s“ malen"
@@ -2170,6 +2218,9 @@ msgstr "Wege und Flächen"
 
 msgid "Paths only"
 msgstr "Nur Wege"
+
+msgid "Pause"
+msgstr "Pause"
 
 msgid "Pause — show idle pose for the active direction"
 msgstr "Pause — Ruhepose für die aktive Richtung zeigen"
@@ -2231,6 +2282,9 @@ msgstr "Bildnummer"
 msgid "Pictures"
 msgstr "Bilder"
 
+msgid "Pictures (PNG)"
+msgstr "Bilder (PNG)"
+
 msgid "Pieces"
 msgstr "Teile"
 
@@ -2272,6 +2326,9 @@ msgstr "Auf Karte platzieren"
 
 msgid "Plain"
 msgstr "Schlicht"
+
+msgid "Plate behind the hearts"
+msgstr "Schild hinter den Herzen"
 
 msgid "Play"
 msgstr "Spielen"
@@ -2330,6 +2387,9 @@ msgstr "Einstellungen"
 
 msgid "Press Play to try your game"
 msgstr "Drücke „Spielen“, um dein Spiel auszuprobieren"
+
+msgid "Pressed button"
+msgstr "Gedrückter Knopf"
 
 msgid "Preview"
 msgstr "Vorschau"
@@ -2536,6 +2596,15 @@ msgstr "Sand"
 
 msgid "Save"
 msgstr "Speichern"
+
+msgid "Save the template"
+msgstr "Vorlage speichern"
+
+msgid "Save the template and paint on it. Then choose your picture here. Every part has to stay in its place:"
+msgstr "Speicher die Vorlage und mal darauf. Dann such hier dein Bild aus. Jedes Teil muss an seinem Platz bleiben:"
+
+msgid "Saved the template"
+msgstr "Vorlage gespeichert"
 
 msgid "Say which character the player is."
 msgstr "Lege fest, welche Figur die Spielerin oder der Spieler ist."
@@ -2804,6 +2873,9 @@ msgstr "Teilen beendet."
 msgid "Story"
 msgstr "Geschichte"
 
+msgid "Stretch"
+msgstr "Strecken"
+
 msgid "Strolls about on its own."
 msgstr "Spaziert von allein herum."
 
@@ -2904,6 +2976,9 @@ msgstr "Testen in"
 msgid "Text"
 msgstr "Text"
 
+msgid "Text box"
+msgstr "Textkasten"
+
 msgid "That animation has no pictures yet"
 msgstr "Diese Animation hat noch keine Bilder"
 
@@ -2941,11 +3016,17 @@ msgstr "Die Heldenfigur kann darauf laufen"
 msgid "The languages your game's words are written in."
 msgstr "Die Sprachen, in denen die Wörter deines Spiels geschrieben sind."
 
+msgid "The letters are hard to read on your picture"
+msgstr "Die Buchstaben sind auf deinem Bild schwer zu lesen"
+
 msgid "The letters have their own colours"
 msgstr "Die Schrift hat eigene Farben"
 
 msgid "The map the hero wakes up on."
 msgstr "Die Karte, auf der die Heldenfigur aufwacht."
+
+msgid "The parts of the picture"
+msgstr "Die Teile des Bildes"
 
 msgid "The player"
 msgstr "Die Spielfigur"
@@ -3020,11 +3101,17 @@ msgstr "Diese Tür führt jetzt nach „%s“"
 msgid "This door points at a map the project does not have."
 msgstr "Diese Tür zeigt auf eine Karte, die das Projekt nicht hat."
 
+msgid "This file does not work here"
+msgstr "Diese Datei geht hier nicht"
+
 msgid "This game has no flags yet. The ones it sets will show up here."
 msgstr "Dieses Spiel hat noch keine Flaggen. Die, die es setzt, erscheinen hier."
 
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."
+
+msgid "This picture does not fit"
+msgstr "Dieses Bild passt nicht"
 
 msgid "This piece is borrowed from another one. Tap the tile it should use."
 msgstr "Dieses Teil ist von einem anderen geliehen. Tippe auf die Kachel, die es verwenden soll."
@@ -3206,11 +3293,20 @@ msgstr "Oben"
 msgid "Usage"
 msgstr "Verwendung"
 
+msgid "Use dark letters"
+msgstr "Dunkle Buchstaben nehmen"
+
+msgid "Use light letters"
+msgstr "Helle Buchstaben nehmen"
+
 msgid "Use the default colours"
 msgstr "Standardfarben verwenden"
 
 msgid "Use this colour"
 msgstr "Diese Farbe verwenden"
+
+msgid "Use your own picture"
+msgstr "Nimm dein eigenes Bild"
 
 msgid "Used by"
 msgstr "Verwendet von"
@@ -3581,6 +3677,9 @@ msgstr "warten"
 
 msgid "who"
 msgstr "Wer"
+
+msgid "windows"
+msgstr "kaesten"
 
 #, javascript-format
 msgid "“%s” and everything on it will be deleted."

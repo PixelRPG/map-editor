@@ -2,6 +2,7 @@ import type {
   MapCreateChunkOp,
   ProjectOp,
   SessionProtocolOp,
+  SkinPictureChunkOp,
   SpriteSetAddChunkOp,
   SpriteSetUpdateChunkOp,
 } from '@pixelrpg/engine'
@@ -9,6 +10,7 @@ import {
   isProjectOp,
   isSessionProtocolOp,
   MAP_CREATE_CHUNK_KIND,
+  SKIN_PICTURE_CHUNK_KIND,
   SPRITESET_ADD_CHUNK_KIND,
   SPRITESET_UPDATE_CHUNK_KIND,
 } from '@pixelrpg/engine'
@@ -19,7 +21,7 @@ import {
  *
  *   - session-protocol frames drive the snapshot exchange,
  *   - `__project/*` ops mutate project-level data (no engine needed),
- *   - the three chunked kinds (two sprite-set, one map-create) need
+ *   - the four chunked kinds (two sprite-set, map-create, window picture) need
  *     reassembly first,
  *   - everything else is a scene `Command` op for the SessionController.
  */
@@ -28,6 +30,7 @@ export type InboundOpRoute =
   | { kind: 'sprite-set-add'; op: SpriteSetAddChunkOp }
   | { kind: 'sprite-set-update'; op: SpriteSetUpdateChunkOp }
   | { kind: 'map-create'; op: MapCreateChunkOp }
+  | { kind: 'skin-picture'; op: SkinPictureChunkOp }
   | { kind: 'project'; op: ProjectOp }
   | { kind: 'command' }
   | { kind: 'own-echo' }
@@ -49,6 +52,7 @@ export function routeInboundOp(op: unknown, localPeerId: string): InboundOpRoute
     if (op.kind === SPRITESET_ADD_CHUNK_KIND) return { kind: 'sprite-set-add', op: op as SpriteSetAddChunkOp }
     if (op.kind === SPRITESET_UPDATE_CHUNK_KIND) return { kind: 'sprite-set-update', op: op as SpriteSetUpdateChunkOp }
     if (op.kind === MAP_CREATE_CHUNK_KIND) return { kind: 'map-create', op: op as MapCreateChunkOp }
+    if (op.kind === SKIN_PICTURE_CHUNK_KIND) return { kind: 'skin-picture', op }
     return { kind: 'project', op }
   }
   if ((op as { peerId?: unknown }).peerId === localPeerId) return { kind: 'own-echo' }
