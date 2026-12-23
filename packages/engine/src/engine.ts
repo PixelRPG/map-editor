@@ -103,7 +103,6 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   playerTile: { x: number; y: number } | null
   /** The state `StateSystem` resolved per placement id that declares states; `null` = base composition. */
   placementStates: Record<string, string | null>
-  /** The open question: option count, highlighted row, rows visible and live. */
   /** The hero's facing direction. */
   facing: string | null
   /** The hero's live hit points, `null` without a `stats` component. */
@@ -114,7 +113,8 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   skipOffered: boolean
   /** What the open box says: its speaker and the text of the page on screen (null when closed). */
   dialogue: { speaker: string | null; text: string; page: number; pageCount: number } | null
-  ask: { count: number; highlight: number; rowsOpen: boolean } | null
+  /** The open question: option count, highlighted row, rows visible and live, whether the player may back out. */
+  ask: { count: number; highlight: number; rowsOpen: boolean; leavable: boolean } | null
   /** What the input source publishes this frame. */
   input: { actionHeld: boolean; confirmHeld: boolean; cancelHeld: boolean; menuY: number } | null
 }
@@ -840,6 +840,11 @@ export class Engine {
     this.events.emit(EngineEvent.SKIP_REQUESTED, {})
   }
 
+  /** Back out of the open question, when it has a way out; nothing otherwise. */
+  leaveQuestion(): void {
+    this.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+  }
+
   /** The language test runs show text in; session state, `undefined` = the project default. */
   private _playLocale: string | undefined
 
@@ -1046,7 +1051,14 @@ export class Engine {
             pageCount: box.pages.length,
           }
         : null,
-      ask: ask ? { count: ask.count, highlight: ask.highlight, rowsOpen: box ? optionsOpen(box) : false } : null,
+      ask: ask
+        ? {
+            count: ask.count,
+            highlight: ask.highlight,
+            rowsOpen: box ? optionsOpen(box) : false,
+            leavable: ask.cancelIndex !== null,
+          }
+        : null,
       input: src
         ? { actionHeld: src.actionHeld, confirmHeld: src.confirmHeld, cancelHeld: src.cancelHeld, menuY: src.menuY }
         : null,

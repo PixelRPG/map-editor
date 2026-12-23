@@ -68,7 +68,6 @@ const VIEW_MODE_MAP_TS = 'apps/maker-gjs/src/services/view-mode-map.ts'
 const WINDOW_BLP = 'apps/maker-gjs/src/widgets/application-window.blp'
 const BACK_ORDER_TS = 'apps/maker-gjs/src/services/back-order.ts'
 const BACK_ACTIONS_TS = 'apps/maker-gjs/src/actions/back-actions.ts'
-const ACCELS_TS = 'apps/maker-gjs/src/actions/accels.ts'
 const WINDOW_TS = 'apps/maker-gjs/src/widgets/application-window.ts'
 
 /**
@@ -284,26 +283,6 @@ function blankNestedStacks(body) {
   }
 }
 
-/**
- * Rows of an accelerator table — `export const <name> … = [['win.x',
- * ['<Primary>x']], …]`. Parsed as whole rows rather than by harvesting
- * every quoted string: the two levels hold different things, and a
- * matcher that flattened them would check action names against keys.
- * The table ends at the first `]` in column 1, which is how Biome
- * formats it.
- */
-function accelTable(source, name) {
-  const m = source.match(new RegExp(`export const ${name}\\b[^=]*=\\s*\\[`))
-  if (!m) return []
-  const rest = source.slice(m.index + m[0].length)
-  const end = rest.search(/\n\]/)
-  const body = end === -1 ? rest : rest.slice(0, end)
-  return [...body.matchAll(/\[\s*'([^']+)'\s*,\s*\[([^\]]*)\]/g)].map((row) => ({
-    action: row[1],
-    keys: [...row[2].matchAll(/'([^']+)'/g)].map((x) => x[1]),
-  }))
-}
-
 /** `stop-run` → `stopRun`: a back step's name and its performer's. */
 const camel = (kebab) => kebab.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
 
@@ -325,7 +304,6 @@ const mapTs = read(VIEW_MODE_MAP_TS)
 const windowBlp = read(WINDOW_BLP)
 const backOrderTs = stripComments(read(BACK_ORDER_TS))
 const backActionsTs = stripComments(read(BACK_ACTIONS_TS))
-const accelsTs = stripComments(read(ACCELS_TS))
 const windowTs = stripComments(read(WINDOW_TS))
 
 const modes = unionMembers(modeTs, 'EditorMode')
@@ -340,7 +318,6 @@ const rootPages = stackPages(windowBlp, 'root_stack', 'Gtk.StackPage')
 const shellPages = stackPages(windowBlp, 'shell_stack', 'Adw.ViewStackPage')
 const setters = breakpointSetters(windowBlp)
 const backSteps = arrayLiteral(backOrderTs, 'BACK_STEPS')
-const windowShortcuts = accelTable(accelsTs, 'WINDOW_SHORTCUTS')
 
 const failures = []
 const fail = (message) => failures.push(message)
@@ -361,8 +338,6 @@ if (!rootUnion.found || !shellUnion.found)
   fail(`could not parse ViewRoute's root/shell field unions from ${VIEW_MODE_MAP_TS} — the matcher is broken`)
 if (backSteps.length < MIN_BACK_STEPS)
   fail(`parsed only ${backSteps.length} BACK_STEPS member(s) from ${BACK_ORDER_TS} — the matcher is broken`)
-if (windowShortcuts.length < 1)
-  fail(`parsed no WINDOW_SHORTCUTS row from ${ACCELS_TS} — the matcher is broken, not the tree`)
 
 const modeSet = new Set(modes)
 const viewNameSet = new Set(viewNames)
@@ -584,24 +559,15 @@ for (const page of shellPages) {
   }
 }
 
-// 13. Back is navigation too, and it is declared across four files
-//     (REDESIGN.md § 3.4): the step order in `back-order.ts`, the
-//     performer per step in `back-actions.ts`, the keys in `accels.ts`
-//     and the gesture controllers in `application-window.ts`. None of
-//     the three seams `tsc` cannot see is loud when it breaks — a back
-//     that does nothing looks exactly like a back with nothing to undo:
+// 13. Back is navigation too (REDESIGN.md § 3.4): the step order is in
+//     `back-order.ts`, the performer per step in `back-actions.ts` and the
+//     gestures in `widgets/window-shortcuts.ts`. Neither seam `tsc` cannot
+//     see is loud when it breaks — a back that does nothing looks exactly
+//     like a back with nothing to undo:
 //      - the `switch` in `installBackActions` has no `never` arm, so a
 //        new `BackStep` falls through it and the step is silently a
 //        no-op;
-//      - `_installBackGestures` looks its handler up in a
-//        `Record<string, …>`, so a key declared with no handler is dead
-//        and only warns at runtime, where nobody is reading;
-//      - the controllers must stay in the BUBBLE phase. In the capture
-//        phase `Escape` is taken from every popover, dialog and entry
-//        before the focused widget is asked.
-//     That `WINDOW_SHORTCUTS` and `WINDOW_ACCELS` share no key is
-//     checked in `accels.spec.ts` instead — both tables are plain data
-//     a spec can import.
+//      - a window that never installs the gestures has no back key at all.
 const backStepNames = new Set(backSteps)
 for (const step of backSteps) {
   const body = backActionsTs.match(new RegExp(`case '${step}':([\\s\\S]*?)\\bbreak\\b`))?.[1]
@@ -625,37 +591,11 @@ for (const step of backSteps) {
 if (!backStepNames.has('none'))
   fail(`${BACK_ORDER_TS}: BACK_STEPS has no "none" member — the gestures cannot tell "handled" from "nothing to undo"`)
 
-// Anchored on the DEFINITION, not the call: the call comes first in the
-// file, and a body read from there would be the next unrelated literal.
-const backGesturesAt = windowTs.search(/private\s+_installBackGestures\s*\(/)
-const backGestures = backGesturesAt === -1 ? null : braceBody(windowTs, backGesturesAt)
-if (!/\bthis\._installBackGestures\(performBack\)/.test(windowTs) || backGestures === null) {
+if (!/\binstallWindowShortcuts\(this,/.test(windowTs))
   fail(
-    `${WINDOW_TS}: no \`this._installBackGestures(performBack)\` with a body — ` +
-      '`Esc`, `Alt+←` and the mouse back button would not be bound at all.',
+    `${WINDOW_TS}: no \`installWindowShortcuts(this, …)\` — \`Esc\`, \`Alt+←\`, the tool keys ` +
+      'and the mouse back button would not be bound at all.',
   )
-} else {
-  for (const { action } of windowShortcuts) {
-    if (!backGestures.includes(`'${action}':`))
-      fail(
-        `${WINDOW_TS}: _installBackGestures has no handler for the window shortcut "${action}" — ` +
-          `its ${ACCELS_TS} keys are dead, and only a runtime console.warn says so.`,
-      )
-  }
-  const bubbles = [...backGestures.matchAll(/set_propagation_phase\(Gtk\.PropagationPhase\.(\w+)\)/g)]
-  if (bubbles.length < 2)
-    fail(
-      `${WINDOW_TS}: _installBackGestures sets a propagation phase on ${bubbles.length} of its 2 controllers — ` +
-        'an unset phase is BUBBLE by default, but the keyboard and mouse backs must say so together.',
-    )
-  for (const [, phase] of bubbles) {
-    if (phase !== 'BUBBLE')
-      fail(
-        `${WINDOW_TS}: _installBackGestures puts a controller in the ${phase} phase — ` +
-          'only BUBBLE lets the focused widget answer first, which is why these keys are not application accels.',
-      )
-  }
-}
 
 if (failures.length > 0) {
   for (const message of failures) console.error(`✗ ${message}`)

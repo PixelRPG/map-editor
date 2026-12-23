@@ -129,6 +129,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     backState: () => ({
       running: false,
       skipOffered: false,
+      questionLeavable: false,
       sidebarOpen: false,
       inMap: false,
       sheetOpen: false,
@@ -136,6 +137,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
       pushedPage: false,
     }),
     skipScene: noop,
+    leaveQuestion: noop,
     stopRun: noop,
     collapseSheet: noop,
     clearSelection: noop,

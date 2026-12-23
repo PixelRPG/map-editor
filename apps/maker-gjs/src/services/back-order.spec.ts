@@ -6,6 +6,7 @@ import { BACK_STEPS, type BackState, pushedPageFor, resolveBackStep } from './ba
 const idle: BackState = {
   running: false,
   skipOffered: false,
+  questionLeavable: false,
   sidebarOpen: false,
   inMap: false,
   sheetOpen: false,
@@ -24,6 +25,7 @@ export default async () => {
     await it('follows the order REDESIGN.md § 3.4 fixes', async () => {
       expect([...BACK_STEPS]).toStrictEqual([
         'skip-scene',
+        'leave-question',
         'stop-run',
         'close-sidebar',
         'collapse-sheet',
@@ -43,6 +45,11 @@ export default async () => {
     await it('presses Skip while the scene shows it, and stops the run with the next back', async () => {
       expect(resolveBackStep(state({ running: true, skipOffered: true, inMap: true }))).toBe('skip-scene')
       expect(resolveBackStep(state({ running: true, inMap: true }))).toBe('stop-run')
+    })
+
+    await it('leaves an open question before it stops the run', async () => {
+      expect(resolveBackStep(state({ running: true, questionLeavable: true }))).toBe('leave-question')
+      expect(resolveBackStep(state({ running: false, questionLeavable: true }))).toBe('none')
     })
 
     await it('closes the map sidebar overlay before anything underneath', async () => {

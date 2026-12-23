@@ -53,6 +53,7 @@ export class AskSystem extends System {
         if (!mode) this.teardown(scene)
       }),
       this.events.on(EngineEvent.ASK_REQUESTED, (p) => this.open(p.prompt, p.options, p.cancelId)),
+      this.events.on(EngineEvent.ASK_LEAVE_REQUESTED, () => this.leave(scene)),
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {
         const res = resources.get(scene)
         if (res) res.tap = { x: screenPos.x, y: screenPos.y }
@@ -100,9 +101,21 @@ export class AskSystem extends System {
     const stepped = stepAsk(state, { menuY: input?.menuY ?? 0, confirmHeld: held, cancelHeld: cancel })
     if (picked === null) picked = stepped
     res.frame.highlight = picked ?? state.highlight
-    if (picked === null) return
+    if (picked !== null) this.answer(scene, state.ids[picked])
+  }
 
-    const optionId = state.ids[picked]
+  /**
+   * A host's back gesture. It answers at once, rows on screen or not: the
+   * host decided on the state it saw at the press, and the next press
+   * must find the question gone.
+   */
+  private leave(scene: Scene): void {
+    const state = SessionState.get(scene, AskStateComponent)
+    if (!state || state.cancelIndex === null) return
+    this.answer(scene, state.ids[state.cancelIndex])
+  }
+
+  private answer(scene: Scene, optionId: string): void {
     this.teardown(scene)
     this.events.emit(EngineEvent.ASK_ANSWERED, { optionId })
   }

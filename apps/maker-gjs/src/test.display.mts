@@ -6,7 +6,9 @@ import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
 
 import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js'
+import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 
 run({
   routineDialogProbeSuite,
+  windowShortcutsProbeSuite,
 })

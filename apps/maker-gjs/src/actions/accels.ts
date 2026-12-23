@@ -1,22 +1,43 @@
 import type Gtk from '@girs/gtk-4.0'
 
 /**
- * Keyboard accelerators for the window actions. `win.atlas-fit` is bound
- * to a bare `0`; the action itself guards to the atlas, and text entries
- * still eat the key before it reaches the window.
+ * Keys bound on the APPLICATION: they fire before the focused widget is
+ * asked. Only chords no text field uses belong here — anything a person
+ * can be typing goes to {@link WINDOW_SHORTCUTS}.
  */
 export const WINDOW_ACCELS: ReadonlyArray<readonly [string, readonly string[]]> = [
-  ['win.undo', ['<Primary>z']],
-  ['win.redo', ['<Primary><Shift>z', '<Primary>y']],
   ['win.toggle-grid', ['<Primary>g']],
   ['win.toggle-transparency', ['<Primary>t']],
   // Not a bare `<Primary>w`: people reach for that to close a window,
   // and silently turning on hatching instead would be a nasty surprise.
   ['win.toggle-walls', ['<Primary><Shift>w']],
   ['win.play', ['F5']],
-  ['win.atlas-fit', ['0']],
   ['win.toggle-map-sidebar', ['F9']],
   ['win.share-session', ['<Primary><Shift>s']],
+  ['win.zoom-in', ['<Primary>plus']],
+  ['win.zoom-out', ['<Primary>minus']],
+  ['win.zoom-reset', ['<Primary>0']],
+]
+
+/**
+ * Keys bound on the WINDOW, in the bubble phase, so the focused widget
+ * answers first: whatever has a text cursor keeps what is typed into it,
+ * popovers and dialogs keep their `Escape`, and a key nothing wanted
+ * reaches the window.
+ *
+ * The one widget that keeps every key is the game canvas; see
+ * {@link takenFromGame}. The controllers are built in
+ * `widgets/window-shortcuts.ts`: this module is in the node test graph,
+ * which has no gi stack, so `@girs/gtk-4.0` stays a type-only import.
+ */
+export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  // One back, five gestures (REDESIGN.md § 3.4). The mouse back button
+  // is not a key: it is a `Gtk.GestureClick` next to these controllers.
+  ['win.back', ['Escape', '<Alt>Left']],
+  // Text fields have an undo of their own on the same chords.
+  ['win.undo', ['<Primary>z']],
+  ['win.redo', ['<Primary><Shift>z', '<Primary>y']],
+  ['win.atlas-fit', ['0']],
   // Tool keys. The tool group carries verbs only at the widest rung and
   // is not shown at all at the narrowest (`STAGE_MIN_CANVAS_PX` in
   // `@pixelrpg/gjs`'s `chrome-stages.ts` owns those widths — do not
@@ -29,45 +50,25 @@ export const WINDOW_ACCELS: ReadonlyArray<readonly [string, readonly string[]]> 
   ['win.set-tool::eyedropper', ['i']],
   ['win.set-tool::object', ['o']],
   // Zoom, now that the readout is transient and the +/- buttons are gone.
-  ['win.zoom-in', ['plus', 'equal', '<Primary>plus']],
-  ['win.zoom-out', ['minus', '<Primary>minus']],
-  ['win.zoom-reset', ['<Primary>0']],
+  ['win.zoom-in', ['plus', 'equal']],
+  ['win.zoom-out', ['minus']],
 ]
 
 /**
- * Keys bound on the WINDOW, not on the application.
- *
- * `Gtk.Application.set_accels_for_action` installs a global accelerator:
- * it fires in the capture phase, before the focused widget is asked, so
- * `Escape` there would be taken away from every popover, dialog and
- * entry in the app — a person typing a map name could not abandon the
- * entry, and the brush popover could not be dismissed. These live on a
- * bubble-phase `Gtk.ShortcutController` instead, which the focused
- * widget gets to refuse first, and whose handler reports back whether it
- * did anything, so an unused `Escape` still travels on.
- *
- * The controller is built in `ApplicationWindow` rather than here: this
- * module is in the node test graph, which has no gi stack to construct a
- * `Gtk.ShortcutController` with — `@girs/gtk-4.0` must stay a type-only
- * import.
- *
- * They are declared here all the same, so the shortcut dialog can list
- * them and `accels.spec.ts` can hold them to the same two invariants as
- * {@link WINDOW_ACCELS}.
+ * Whether the window takes `action`'s keys before a focused game canvas
+ * sees them. While editing the game has no use for any of them; in a
+ * test run it gets every key except the back ones.
  */
-export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]]> = [
-  // One back, five gestures (REDESIGN.md § 3.4). The mouse back button
-  // is not an accelerator at all — it is a `Gtk.GestureClick` on button
-  // 8, wired next to this controller.
-  ['win.back', ['Escape', '<Alt>Left']],
-]
+export function takenFromGame(action: string, running: boolean): boolean {
+  return !running || action === 'win.back'
+}
 
 /**
  * The shortcut reference, grouped the way a person looks one up — by
  * task, not by the module the action happens to live in.
  *
  * Titles live here, accelerators do NOT: each row names an action and
- * {@link acceleratorFor} reads the keys back out of {@link WINDOW_ACCELS},
+ * {@link acceleratorFor} reads the keys back out of the two tables above,
  * so the dialog cannot tell the user a key the window does not bind.
  * A hand-written mirror is exactly the drift `check-blp-actions.mjs`
  * exists for — the "Keyboard Shortcuts" menu item shipped greyed out in
@@ -133,11 +134,11 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
 
 /**
  * The first accelerator bound to `action`, or `null` when it has none.
- * Searches both tables: where a key is installed is an implementation
- * detail of the key, and the shortcut dialog has to list either kind.
+ * Searches both tables, the window's first: it holds the plain key where
+ * an action has a plain one and a chord.
  */
 export function acceleratorFor(action: string): string | null {
-  const row = WINDOW_ACCELS.find(([name]) => name === action) ?? WINDOW_SHORTCUTS.find(([name]) => name === action)
+  const row = WINDOW_SHORTCUTS.find(([name]) => name === action) ?? WINDOW_ACCELS.find(([name]) => name === action)
   return row?.[1][0] ?? null
 }
 

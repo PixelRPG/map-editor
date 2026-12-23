@@ -1,0 +1,74 @@
+/**
+ * The widget half of `window-shortcuts.probe.spec.ts`, loaded lazily so no
+ * other bundle sees `gi://`.
+ */
+
+import Adw from '@girs/adw-1'
+import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+
+import { installWindowShortcuts } from './window-shortcuts.ts'
+
+export function hasDisplay(): boolean {
+  if (!Gtk.init_check()) return false
+  Adw.init()
+  return true
+}
+
+function settle(): void {
+  const context = GLib.MainContext.default()
+  for (let i = 0; i < 200 && context.iteration(false); i++);
+}
+
+function shortcut(window: Gtk.Window, phase: Gtk.PropagationPhase, key: string): Gtk.Shortcut {
+  const controllers = window.observe_controllers()
+  for (let i = 0; i < controllers.get_n_items(); i++) {
+    const controller = controllers.get_item(i)
+    if (!(controller instanceof Gtk.ShortcutController) || controller.get_propagation_phase() !== phase) continue
+    for (let j = 0; j < controller.get_n_items(); j++) {
+      const entry = controller.get_item(j) as Gtk.Shortcut
+      if (entry.get_trigger()?.to_string() === key) return entry
+    }
+  }
+  throw new Error(`no ${key} shortcut in phase ${phase}`)
+}
+
+/**
+ * Press `key` the way each controller would, with the focus on the game
+ * or beside it, and report what ran.
+ */
+export function press(
+  key: string,
+  options: { phase: 'capture' | 'bubble'; focus: 'game' | 'beside'; running?: boolean },
+): string[] {
+  // An application window on purpose: it is a `Gio.ActionGroup` as well.
+  const window = new Adw.ApplicationWindow()
+  const game = new Gtk.Button()
+  const beside = new Gtk.Button()
+  const box = new Gtk.Box()
+  box.append(game)
+  box.append(beside)
+  window.set_content(box)
+
+  const ran: string[] = []
+  const group = new Gio.SimpleActionGroup()
+  const tool = new Gio.SimpleAction({ name: 'set-tool', parameterType: new GLib.VariantType('s') })
+  tool.connect('activate', (_action, parameter) => ran.push(`set-tool ${parameter?.get_string()[0]}`))
+  group.add_action(tool)
+  window.insert_action_group('win', group)
+  installWindowShortcuts(window, {
+    performBack: () => ran.push('back') > 0,
+    game: () => game,
+    running: () => options.running ?? false,
+  })
+
+  window.present()
+  ;(options.focus === 'game' ? game : beside).grab_focus()
+  settle()
+  const phase = options.phase === 'capture' ? Gtk.PropagationPhase.CAPTURE : Gtk.PropagationPhase.BUBBLE
+  const bound = shortcut(window, phase, key)
+  bound.get_action()?.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, bound.get_arguments())
+  window.destroy()
+  return ran
+}

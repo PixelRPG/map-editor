@@ -353,4 +353,25 @@ export default async () => {
       expect(width(english)).toBe(width(german))
     })
   })
+
+  await describe('a host backing out of a question', async () => {
+    await inGame('picks the way out, rows on screen or not', async () => {
+      const g = await game([ask, flag])
+      g.tick()
+      expect(g.question() !== null).toBe(true)
+      g.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+      expect(g.question()).toBe(null)
+      expect(g.heard.answers).toStrictEqual(['no'])
+      g.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+      expect(g.heard.answers.length).toBe(1)
+    })
+
+    await inGame('leaves a question without a way out open', async () => {
+      const g = await game([{ ...ask, cancelOptionId: undefined }])
+      g.tick()
+      g.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+      expect(g.question() !== null).toBe(true)
+      expect(g.heard.answers).toStrictEqual([])
+    })
+  })
 }

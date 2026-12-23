@@ -1,0 +1,71 @@
+import Gdk from '@girs/gdk-4.0'
+import Gio from '@girs/gio-2.0'
+import Gtk from '@girs/gtk-4.0'
+
+import { takenFromGame, WINDOW_SHORTCUTS } from '../actions/accels.ts'
+import { onePerPress } from './one-per-press.ts'
+
+/** What the window's keys need to know, asked at the moment of each press. */
+export interface WindowShortcutsHost {
+  /** One back step; `false` when there was nothing to undo. */
+  performBack(): boolean
+  /** The widget the game runs in. It keeps every key that reaches it. */
+  game(): Gtk.Widget | null
+  /** A test run is on. */
+  running(): boolean
+}
+
+/**
+ * Bind {@link WINDOW_SHORTCUTS} and the mouse back button.
+ *
+ * Every key is bound twice: in the bubble phase, where the focused widget
+ * answers first, and in the capture phase for the one case where the game
+ * has the focus and would keep a key that is the window's. Each handler
+ * reports whether it did anything, so an unused key travels on.
+ */
+export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcutsHost): void {
+  const back = onePerPress(window, [Gdk.KEY_Escape, Gdk.KEY_Left], () => host.performBack())
+  const gameHasFocus = (): boolean => {
+    const game = host.game()
+    const focus = window.get_focus()
+    return !!game && !!focus && (focus === game || focus.is_ancestor(game))
+  }
+
+  const fromGame = new Gtk.ShortcutController()
+  fromGame.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+  const fromEverywhere = new Gtk.ShortcutController()
+  fromEverywhere.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
+
+  for (const [detailed, keys] of WINDOW_SHORTCUTS) {
+    const [, name, target] = Gio.Action.parse_detailed_name(detailed)
+    // Not `window.activate_action`: a `Gtk.ApplicationWindow` is a
+    // `Gio.ActionGroup` too, GJS picks that method, and it finds no `win.` name.
+    const action = name === 'win.back' ? Gtk.CallbackAction.new(() => back()) : Gtk.NamedAction.new(name)
+    for (const key of keys) {
+      const trigger = Gtk.ShortcutTrigger.parse_string(key)
+      if (!trigger) {
+        console.warn(`[window-shortcuts] "${key}" is not a parseable accelerator`)
+        continue
+      }
+      fromEverywhere.add_shortcut(new Gtk.Shortcut({ trigger, action, arguments: target }))
+      const unlessTheGameKeepsIt = Gtk.CallbackAction.new(
+        () =>
+          gameHasFocus() &&
+          takenFromGame(name, host.running()) &&
+          action.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, target),
+      )
+      fromGame.add_shortcut(new Gtk.Shortcut({ trigger, action: unlessTheGameKeepsIt }))
+    }
+  }
+  window.add_controller(fromGame)
+  window.add_controller(fromEverywhere)
+
+  // The mouse back button is a button press, not an accelerator, so it
+  // needs its own gesture. `button: 8` is X11/Wayland's "back"; GTK has
+  // no named constant for it.
+  const mouseBack = new Gtk.GestureClick()
+  mouseBack.set_button(8)
+  mouseBack.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
+  mouseBack.connect('pressed', () => void host.performBack())
+  window.add_controller(mouseBack)
+}

@@ -12,6 +12,8 @@ export interface BackActionsContext {
   backState(): BackState
   /** Pass over the running scene, while the game offers it. */
   skipScene(): void
+  /** Answer the run's open question with its way out. */
+  leaveQuestion(): void
   /** Step 1 — leave the Live Run (`win.play` off). */
   stopRun(): void
   /** Step 2 — collapse the editor's phone sheet to its peek bar. */
@@ -49,6 +51,9 @@ export function installBackActions(
     switch (step) {
       case 'skip-scene':
         ctx.skipScene()
+        break
+      case 'leave-question':
+        ctx.leaveQuestion()
         break
       case 'stop-run':
         ctx.stopRun()

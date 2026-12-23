@@ -1013,6 +1013,7 @@ it returns. The precedence is REDESIGN § 3.4's:
 | Step | When | Performed by |
 |---|---|---|
 | `skip-scene` | the running game shows its Skip control | `ctx.skipScene()` |
+| `leave-question` | the running game asks a question that has a way out | `ctx.leaveQuestion()` |
 | `stop-run` | a Live Run is playing | `ctx.stopRun()` |
 | `collapse-sheet` | in `map`, the bottom sheet is expanded | `ctx.collapseSheet()` |
 | `clear-selection` | in `map`, something is selected | `ctx.clearSelection()` |
@@ -1032,16 +1033,23 @@ Three shapes of this are easy to get wrong:
   alive across a switch, so an expanded sheet on a *hidden* editor
   would otherwise swallow World's back. A run, by contrast, owns the
   whole window while it lasts — back stops it from anywhere.
-- **`Esc` and `Alt+←` are NOT in `WINDOW_ACCELS`.** An application
-  accel for `Escape` wins over every popover, `Adw.Dialog` and
-  `Gtk.Entry` in the window. They live in a separate
-  `WINDOW_SHORTCUTS` table and are installed as a
-  `Gtk.ShortcutController` in `Gtk.PropagationPhase.BUBBLE` by
-  `ApplicationWindow`, so focused widgets get first refusal.
+- **No key a text field uses is in `WINDOW_ACCELS`.** An application
+  accel fires before the focused widget is asked: a bare letter there is
+  lost from every entry, and `Escape` from every popover and dialog.
+  Back, the tool keys, `0`, `+`/`-` and undo/redo live in
+  `WINDOW_SHORTCUTS`, which `widgets/window-shortcuts.ts` binds in
+  `Gtk.PropagationPhase.BUBBLE`, so focused widgets get first refusal.
   `acceleratorFor()` searches both tables, which is what keeps the
-  shortcuts window honest. The game is such a widget: while it has the
-  keyboard focus it keeps every key, so `Esc` there reaches the game
-  (which skips a scene or leaves a question) and not this table.
+  shortcuts window honest.
+- **The game canvas is the exception.** It keeps every key that reaches
+  it, so the same keys are bound a second time in the capture phase,
+  acting only while the game has the focus: all of them while editing
+  (the game reads no key then), only back in a test run (`takenFromGame`).
+- **In a test run, back does one thing, decided at the press:** press
+  Skip while the scene shows it, else back out of an open question that
+  has a way out, else stop the run. Where the focus is makes no
+  difference. The game never sees an `Escape` in the maker; an exported
+  game reads it itself.
 - **A held key is one back.** GTK repeats it, and without
   `onePerPress` (`widgets/one-per-press.ts`) an `Esc` held a moment too
   long would skip a scene and then stop the run it is in.
