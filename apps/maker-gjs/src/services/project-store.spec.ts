@@ -16,6 +16,10 @@ import {
   createItemUpsertOp,
   FLAG_UPSERT_KIND,
   LANGUAGES_SET_KIND,
+  createUiSetOp,
+  UI_SET_KIND,
+  type UiSetOp,
+  type UiSetPayload,
   createCreditsSetOp,
   createEntityRemoveOp,
   createEntityUpsertOp,
@@ -527,6 +531,52 @@ export default async () => {
       const bad = createLanguagesSetOp({ peerId: 'peer-b', seq: 1, languages: { default: 'de', others: ['de'] } })
       store.applyRemoteProjectOp(bad)
       expect(data.languages).toStrictEqual({ default: 'de', others: ['en'] })
+      expect(session.sent).toHaveLength(0)
+    })
+  })
+
+  await describe('ProjectStore — ui', async () => {
+    const edit: UiSetPayload = { section: 'skin', value: { base: 'plain', tint: '#336699' } }
+
+    await it('setUi persists, broadcasts ui.set and hands the edit on', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      const seen: UiSetPayload[] = []
+      store.on('ui-changed', (payload) => seen.push(payload))
+
+      expect(store.setUi(edit)).toBe(true)
+
+      expect(data.ui).toStrictEqual({ skin: edit.value } as never)
+      expect(GameProjectFormat.deserialize(io.writes[0].contents).ui).toStrictEqual({ skin: edit.value } as never)
+      expect(session.sent).toHaveLength(1)
+      expect(session.sent[0].kind).toBe(UI_SET_KIND)
+      expect((session.sent[0] as UiSetOp).payload).toStrictEqual(edit)
+      expect(seen).toStrictEqual([edit])
+    })
+
+    await it('rejects a malformed local value without persisting or broadcasting', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      expect(store.setUi({ section: 'skin', value: { base: 'plain', tint: 'red' } })).toBe(false)
+      expect(data.ui).toBe(undefined)
+      expect(io.writes).toHaveLength(0)
+      expect(session.sent).toHaveLength(0)
+    })
+
+    await it('applies a remote ui.set without re-broadcasting, ignores an unknown section', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      const seen: UiSetPayload[] = []
+      store.on('ui-changed', (payload) => seen.push(payload))
+      const op = createUiSetOp({ peerId: 'peer-b', seq: 0, ...edit })
+      store.applyRemoteProjectOp(op)
+      store.applyRemoteProjectOp({ ...op, seq: 1, payload: { section: 'hud', value: {} } } as unknown as UiSetOp)
+      expect(data.ui).toStrictEqual({ skin: edit.value } as never)
+      expect(io.writes).toHaveLength(1)
+      expect(seen).toStrictEqual([edit])
       expect(session.sent).toHaveLength(0)
     })
   })

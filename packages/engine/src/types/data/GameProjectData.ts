@@ -9,6 +9,7 @@ import type {
   ItemDefinition,
   RoutineDefinition,
   ProjectLanguages,
+  ProjectUi,
   Properties,
   SoundEntry,
 } from './index'
@@ -148,6 +149,14 @@ export interface GameProjectData {
    * older projects open unchanged. Edits ride `__project/languages.set`.
    */
   languages?: ProjectLanguages
+
+  /**
+   * How the running game presents itself. Absent = the defaults, so older
+   * projects open unchanged. Bad data is reported at load and drawn with the
+   * defaults, never rejected. Edits ride `__project/ui.set`, one section at
+   * a time.
+   */
+  ui?: ProjectUi
 
   /**
    * Optional editor-specific data

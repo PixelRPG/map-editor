@@ -230,6 +230,14 @@ Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) i
 
 What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box. The heart row is still sized in CSS pixels and only shifts by the top and left inset.
 
+### The look of the windows
+
+`GameProjectData.ui.skin` (`types/data/ProjectUi.ts`) carries it as data; nothing draws from it yet, the text box and the question rows still use their own colours. `base` names a built-in skin (`BUILT_IN_SKINS`, `services/ui-skin.ts`; only `plain` so far), `tint` recolours it, `image` is the project's own sheet in its place, `insets`, `edges` and `palette` refine it. `resolveUiSkin` turns any of that, or nothing, into a complete skin; it is the one place that knows the defaults, for the engine and the editor. `services/skin-sheet.ts` is the one place that knows where each piece and icon sits on the 144 × 40 sheet.
+
+- **Bad skin data never closes a project.** An unknown `base` or an unusable value stays in the file, is reported at load and drawn with its default. A picture's size is known only once it is loaded, so whoever loads it has to compare it with `SKIN_SHEET_SIZE` and fall back to the base picture.
+- **Edits ride `__project/ui.set`**, `{ section, value }`: one whole section, so two people editing different sections do not overwrite each other. `value: null` clears the section, and the last one cleared takes the `ui` key with it. A malformed value is refused. A section this build does not know is ignored on the wire and kept in the file.
+- **`UI_SKIN_CHANGED`** carries the resolved skin and fires when that differs from the one before, during a run too. The engine runs on its own copy of the project, so the host passes each `ui-changed` of its `ProjectStore` to `Engine.setUi`; the copy is also what a late joiner's snapshot is taken from.
+
 ## Open questions
 
 - **Save-state during Live Run** — if the user paints a tile while the runtime is active and then hits Stop, does the painted tile persist? Default proposal: yes. Editor edits always commit to the project, in memory and in its file; the runtime is just a *renderer* of that project and writes nothing. Ghost spawn is the only state that doesn't commit.

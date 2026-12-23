@@ -1,3 +1,4 @@
+import type { UiSetPayload } from '@pixelrpg/engine'
 import type { LoadedProject } from './project-loader.ts'
 
 /**
@@ -86,6 +87,8 @@ export interface ProjectStoreEvents {
   'routines-changed': undefined
   /** The project's authored-text languages changed — a local edit or an inbound `__project/languages.set`. */
   'languages-changed': undefined
+  /** One section of the project's `ui` changed, by a local edit or an inbound `__project/ui.set`; `Engine.setUi` takes it as it is. */
+  'ui-changed': UiSetPayload
   /**
    * An inbound `__project/map.editor-data` patched a map's `editorData`
    * (today: atlas card position). The host — the owner of map-file IO —

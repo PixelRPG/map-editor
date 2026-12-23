@@ -35,6 +35,7 @@ import {
 } from './engine/pointer-observers.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
+import { applyUiEdit } from './engine/ui-edit.ts'
 import { ViewModeController } from './engine/view-mode.controller.ts'
 import type { GameProjectResource } from './resource/GameProjectResource.ts'
 import type { TerrainAddress } from './resource/terrain.ts'
@@ -63,7 +64,7 @@ import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { playZoom, wholeMapZoom } from './utils/play-camera.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
-import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
+import { type AwarenessMessage, RemoteCursorRenderer, type UiSetPayload } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
 import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
@@ -861,6 +862,16 @@ export class Engine {
   /** Back out of the open question, when it has a way out; nothing otherwise. */
   leaveQuestion(): void {
     this.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
+  }
+
+  /**
+   * An edit to the project's `ui`, here or by a peer. The engine loaded its
+   * own copy of the project, which the run draws from and a late joiner's
+   * snapshot is taken from, so the host passes every edit on.
+   */
+  setUi(edit: UiSetPayload): void {
+    const data = this.gameProjectResource?.data
+    if (data) applyUiEdit(data, this.events, edit)
   }
 
   /** The language test runs show text in; session state, `undefined` = the project default. */

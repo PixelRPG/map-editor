@@ -4,6 +4,7 @@ import { migrateProjectFlags } from './migrate-flags'
 import { migrateProjectItems } from './migrate-items'
 import { validateEntityDefinition } from '../entity/validate'
 import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
+import { projectUiWarnings } from '../services/ui-skin'
 import type { GameProjectData } from '../types'
 import {
   creditEntryError,
@@ -169,6 +170,7 @@ export class GameProjectFormat {
     GameProjectFormat.reportItemWarnings(data)
     GameProjectFormat.reportUnknownGameSystems(data)
     GameProjectFormat.reportConflictingProviders(data)
+    GameProjectFormat.reportUiWarnings(data)
 
     return true
   }
@@ -188,6 +190,13 @@ export class GameProjectFormat {
     for (const item of data.items ?? []) {
       const warning = itemWarning(item)
       if (warning) Logger.getInstance().warn(`[GameProjectFormat] item ${warning}`)
+    }
+  }
+
+  /** Reported, never rejected: `resolveUiSkin` draws the default for whatever is not usable. */
+  private static reportUiWarnings(data: GameProjectData): void {
+    for (const warning of projectUiWarnings(data.ui)) {
+      Logger.getInstance().warn(`[GameProjectFormat] ui: ${warning}`)
     }
   }
 

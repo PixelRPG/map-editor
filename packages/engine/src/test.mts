@@ -177,6 +177,9 @@ import clearColourSuite from './services/clear-colour.spec.js'
 import localizedTextSuite from './types/data/localized-text.spec.js'
 import objectSystemSuite from './types/data/object-system.spec.js'
 import languagesValidationSuite from './format/languages-validation.spec.js'
+import skinSheetSuite from './services/skin-sheet.spec.js'
+import uiSkinSuite from './services/ui-skin.spec.js'
+import uiEditSuite from './engine/ui-edit.spec.js'
 import projectTextsSuite from './format/project-texts.spec.js'
 import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
@@ -349,6 +352,9 @@ run({
   clearColourSuite,
   localizedTextSuite,
   languagesValidationSuite,
+  skinSheetSuite,
+  uiSkinSuite,
+  uiEditSuite,
   projectTextsSuite,
   objectSystemSuite,
   playCameraSuite,

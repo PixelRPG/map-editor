@@ -13,6 +13,7 @@ import {
   applyEntityUpsert,
   applyGameSystemsSet,
   applyLanguagesSet,
+  applyUiSet,
   applyMapCreate,
   applyMapEditorData,
   applyMapMusicSet,
@@ -54,6 +55,8 @@ import {
   effectiveLanguages,
   GAME_SYSTEMS_SET_KIND,
   LANGUAGES_SET_KIND,
+  UI_SET_KIND,
+  type UiSetPayload,
   type ProjectLanguages,
   type GameProjectData,
   type GameSystemsSetOp,
@@ -109,6 +112,7 @@ import {
   broadcastRoutineUpsert,
   broadcastGameSystems,
   broadcastLanguages,
+  broadcastUi,
   broadcastMapCreate,
   broadcastMapRemove,
   broadcastMapRename,
@@ -350,6 +354,20 @@ export class ProjectStore {
     this._persistProject()
     broadcastLanguages(this._session, this.languages())
     this._events.emit('languages-changed', undefined)
+    return true
+  }
+
+  /**
+   * Replace one section of the project's `ui`, or clear it with `null`:
+   * persist + broadcast a `__project/ui.set` + notify. A malformed value is
+   * rejected (returns `false`, nothing changes).
+   */
+  setUi(edit: UiSetPayload): boolean {
+    const data = this.data
+    if (!data || !applyUiSet(data, edit)) return false
+    this._persistProject()
+    broadcastUi(this._session, edit)
+    this._events.emit('ui-changed', edit)
     return true
   }
 
@@ -971,6 +989,11 @@ export class ProjectStore {
       if (applyLanguagesSet(data, op.payload.languages)) {
         this._persistProject()
         this._events.emit('languages-changed', undefined)
+      }
+    } else if (op.kind === UI_SET_KIND) {
+      if (applyUiSet(data, op.payload)) {
+        this._persistProject()
+        this._events.emit('ui-changed', op.payload)
       }
     } else if (op.kind === MAP_RENAME_KIND) {
       this._applyRemoteMapRename(data, op.payload)

@@ -13,6 +13,9 @@ import {
   applyLanguagesSet,
   createLanguagesSetOp,
   LANGUAGES_SET_KIND,
+  applyUiSet,
+  createUiSetOp,
+  UI_SET_KIND,
   createCreditsSetOp,
   CREDITS_SET_KIND,
   applyEntityRemove,
@@ -306,6 +309,73 @@ export default async () => {
         expect(applyLanguagesSet(data, bad)).toBe(false)
       }
       expect(data.languages).toStrictEqual(languages)
+    })
+  })
+
+  await describe('ui.set', async () => {
+    const skin = { base: 'plain', tint: '#336699', palette: { text: '#ffffff' } }
+
+    await it('builds a project op, so a peer without this kind ignores it', async () => {
+      const op = createUiSetOp({ peerId: 'p1', seq: 1, section: 'skin', value: skin })
+      expect(op.kind).toBe(UI_SET_KIND)
+      expect(op.kind).toBe('__project/ui.set')
+      expect(isProjectOp(op)).toBe(true)
+    })
+
+    await it('survives a JSON wire round-trip and applies twice like once', async () => {
+      const data = projectData([])
+      const op = createUiSetOp({ peerId: 'p1', seq: 2, section: 'skin', value: skin })
+      const wire = JSON.parse(JSON.stringify(op)) as typeof op
+      expect(applyUiSet(data, wire.payload)).toBe(true)
+      expect(applyUiSet(data, wire.payload)).toBe(true)
+      expect(data.ui).toStrictEqual({ skin })
+    })
+
+    await it('null clears the section and leaves no ui key behind', async () => {
+      const data = projectData([])
+      const before = JSON.stringify(data)
+      applyUiSet(data, { section: 'skin', value: skin })
+      expect(applyUiSet(data, { section: 'skin', value: null })).toBe(true)
+      expect(applyUiSet(data, { section: 'skin', value: null })).toBe(true)
+      expect(JSON.stringify(data)).toBe(before)
+    })
+
+    await it('keeps the sections and skins of a newer editor', async () => {
+      const data = projectData([])
+      const hud = { hearts: 'top-right' }
+      data.ui = { hud } as never
+      const newer = { base: 'from-the-future', glow: 2 }
+      expect(applyUiSet(data, { section: 'skin', value: newer })).toBe(true)
+      expect(data.ui).toStrictEqual({ hud, skin: newer } as never)
+      expect(applyUiSet(data, { section: 'skin', value: null })).toBe(true)
+      expect(data.ui).toStrictEqual({ hud } as never)
+    })
+
+    await it('ignores an unknown section and a malformed payload', async () => {
+      const data = projectData([])
+      data.ui = { skin }
+      for (const bad of [
+        { section: 'hud', value: { hearts: 'top-right' } },
+        { section: '__proto__', value: { polluted: true } },
+        { section: 'skin' },
+        { section: 'skin', value: 'wood' },
+        { section: 'skin', value: { base: 'plain', tint: 'red' } },
+        { section: 'skin', value: { base: 'plain', image: { id: 'x', type: 'image', path: '../../x.png' } } },
+        undefined,
+        null,
+      ]) {
+        expect(applyUiSet(data, bad)).toBe(false)
+      }
+      expect(data.ui).toStrictEqual({ skin })
+    })
+
+    await it('repairs a ui that is not an object', async () => {
+      for (const broken of ['dark', ['dark'], null, 4]) {
+        const data = projectData([])
+        data.ui = broken as never
+        expect(applyUiSet(data, { section: 'skin', value: skin })).toBe(true)
+        expect(data.ui).toStrictEqual({ skin })
+      }
     })
   })
 

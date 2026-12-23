@@ -20,6 +20,7 @@ import {
   createSoundsSetOp,
   createSpriteSetRemoveOp,
   createStartupSetOp,
+  createUiSetOp,
   type EntityDefinition,
   type FlagData,
   type ItemDefinition,
@@ -37,6 +38,7 @@ import {
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetUpdatePayload,
+  type UiSetPayload,
 } from '@pixelrpg/engine'
 
 /**
@@ -130,6 +132,11 @@ export function broadcastGameSystems(
 /** Broadcast the project's whole languages block; peers validate and replace it. */
 export function broadcastLanguages(session: ProjectSyncSession | null, languages: ProjectLanguages): void {
   session?.sendProjectOp(({ peerId, seq }) => createLanguagesSetOp({ peerId, seq, languages }))
+}
+
+/** Broadcast one section of the project's `ui`; peers validate and replace it. */
+export function broadcastUi(session: ProjectSyncSession | null, edit: UiSetPayload): void {
+  session?.sendProjectOp(({ peerId, seq }) => createUiSetOp({ peerId, seq, ...edit }))
 }
 
 /** Broadcast the project's whole sound bank; peers sanitise and replace it wholesale. */

@@ -1,5 +1,6 @@
 import type { Command } from '../commands/types.ts'
 import type { Facing, SlotId } from './data/index.ts'
+import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
 
@@ -73,6 +74,7 @@ export enum EngineEvent {
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
   PLACEMENTS_CHANGED = 'placements-changed',
+  UI_SKIN_CHANGED = 'ui-skin-changed',
 }
 
 /**
@@ -547,4 +549,6 @@ export interface EngineEventMap {
    * contract as `LAYER_LIST_CHANGED`.
    */
   [EngineEvent.PLACEMENTS_CHANGED]: { placementId: string }
+  /** The look of the in-game windows is a different one now, by an edit here or a peer's; also during a run. */
+  [EngineEvent.UI_SKIN_CHANGED]: { skin: ResolvedUiSkin }
 }
