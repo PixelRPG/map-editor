@@ -17,6 +17,7 @@ import { gettext as _ } from 'gettext'
 import {
   countSheetUsers,
   filterCharactersByRole,
+  animationToOpen,
   findAnimationToEdit,
   findCharacterById,
   findCharacterBySheet,
@@ -530,7 +531,8 @@ export class CastView extends Adw.Bin {
       {
         character,
         spriteSet,
-        existing: findAnimationToEdit(animId, spriteSet?.data?.characterAnimations, character.animations),
+        existing: animationToOpen(animId, spriteSet?.data?.characterAnimations, character.animations),
+        fullView: this.fullView,
       },
       {
         add: (animation) => this._onAddAnimation?.(sheetId, animation),

@@ -1,0 +1,73 @@
+/**
+ * The animation editor on its real controls. Needs GTK and a display, so
+ * it skips (counted as ignored) under the node target and headless runners.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('animation editor', async () => {
+    const rig = isGjs ? await import('../editor/pixel-probe.ts') : null
+    const probe = isGjs ? await import('./add-animation-dialog.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: the dialog')
+      return
+    }
+    const walk = () => ({ id: 'walk-down', frames: [6, 7, 8].map((spriteId) => ({ spriteId, duration: 200 })) })
+    const sprites = (run: { saved: { frames: { spriteId: number }[] } | null }) =>
+      run.saved?.frames.map((frame) => frame.spriteId) ?? null
+
+    await it('saves nothing after taps on pictures alone', async () => {
+      expect(probe.runDialog(walk(), [{ tap: 1 }, { tap: 1 }, { tap: 2 }]).saved).toBeNull()
+    })
+
+    await it('does what each button says to the selected picture', async () => {
+      expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, 'remove']))).toStrictEqual([6, 8])
+      expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, 'copy']))).toStrictEqual([6, 7, 7, 8])
+      expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, 'earlier']))).toStrictEqual([7, 6, 8])
+      expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, 'later']))).toStrictEqual([6, 8, 7])
+      const timed = probe.runDialog(walk(), [{ tap: 1 }, 'longer', { tap: 2 }, 'shorter'])
+      expect(timed.saved?.frames.map((frame) => frame.duration)).toStrictEqual([200, 250, 150])
+    })
+
+    await it('takes everything back with Undo', async () => {
+      expect(probe.runDialog(walk(), ['remove', 'copy', 'later', 'undo', 'undo', 'undo']).saved).toBeNull()
+    })
+
+    await it('adds at the end, swaps in place, and closes the sheet after one pick', async () => {
+      const added = probe.runDialog(walk(), [{ pick: 9, as: 'add' }])
+      expect(sprites(added)).toStrictEqual([6, 7, 8, 9])
+      expect(added.sheetOpen).toBe(false)
+      expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, { pick: 9, as: 'swap' }]))).toStrictEqual([6, 9, 8])
+      const both = [
+        { pick: 9, as: 'swap' as const },
+        { pick: 5, as: 'add' as const },
+      ]
+      expect(sprites(probe.runDialog(walk(), both))).toStrictEqual([9, 7, 8, 5])
+    })
+
+    await it('fills an empty role without asking for a name', async () => {
+      const run = probe.runDialog({ id: 'walk-up', frames: [] }, [{ pick: 1, as: 'add' }])
+      expect(run.title).toBe('Walk up')
+      expect(run.nameShown).toBe(false)
+      expect(run.canSave).toBe(true)
+      expect(run.saved).toStrictEqual({ id: 'walk-up', frames: [{ spriteId: 1, duration: 200 }] })
+    })
+
+    await it('asks for a name for a new animation, and cannot save without', async () => {
+      const run = probe.runDialog(undefined, [{ pick: 1, as: 'add' }])
+      expect(run.nameShown).toBe(true)
+      expect(run.canSave).toBe(false)
+    })
+
+    await it('fits the row for the selected picture on a phone in German', async () => {
+      const row = probe.germanActionRow()
+      expect(row.words).toContain('Entfernen')
+      expect(row.width).toBeLessThan(329)
+      expect(row.lowest).toBeGreaterThan(47)
+    })
+  })
+}

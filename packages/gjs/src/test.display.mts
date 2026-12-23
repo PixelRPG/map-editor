@@ -10,6 +10,7 @@
 import { run } from '@gjsify/unit'
 
 import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js'
+import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
 import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-dialog.probe.spec.js'
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
@@ -25,6 +26,7 @@ import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
   gdkSpritePaintableSuite,
+  addAnimationDialogProbeSuite,
   spriteSetImportDialogProbeSuite,
   sequenceStripProbeSuite,
   brushBadgeProbeSuite,

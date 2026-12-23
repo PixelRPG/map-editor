@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { CharacterAnimation } from '@pixelrpg/engine'
 
+import { AnimationSpeed } from './add-animation-dialog.model.ts'
 import { AnimationDraft } from './animation-draft.ts'
 
 const walk = (): CharacterAnimation => ({
@@ -21,8 +22,13 @@ const EDITS: Record<string, (draft: AnimationDraft) => boolean> = {
   remove: (d) => d.remove(),
   move: (d) => d.move(1, 0),
   setDuration: (d) => d.setDuration(1, 350),
-  'nudge longer': (d) => d.nudge(1, 1),
-  'nudge shorter': (d) => d.nudge(1, -1),
+  longer: (d) => d.nudge(1),
+  shorter: (d) => d.nudge(-1),
+  earlier: (d) => d.shift(-1),
+  later: (d) => d.shift(1),
+  copy: (d) => d.copy(),
+  swap: (d) => d.swap(9),
+  speed: (d) => d.setSpeed(AnimationSpeed.Fast),
   setAllDurations: (d) => d.setAllDurations(150),
 }
 
@@ -68,7 +74,12 @@ export default async () => {
       expect(draft.move(7, 0)).toBe(false)
       expect(draft.setDuration(0, 200)).toBe(false)
       expect(draft.setDuration(7, 300)).toBe(false)
-      expect(draft.nudge(7, 1)).toBe(false)
+      expect(draft.swap(6)).toBe(false)
+      expect(draft.setSpeed(draft.speed)).toBe(false)
+      const empty = new AnimationDraft()
+      const edits = [empty.copy(), empty.swap(1), empty.nudge(1), empty.shift(1), empty.setSpeed(AnimationSpeed.Slow)]
+      expect(edits).toStrictEqual([false, false, false, false, false])
+      expect(empty.canUndo).toBe(false)
       expect(new AnimationDraft().remove()).toBe(false)
       expect(new AnimationDraft().setAllDurations(100)).toBe(false)
       expect(draft.canUndo).toBe(false)
@@ -89,9 +100,63 @@ export default async () => {
       const draft = new AnimationDraft(walk())
       draft.append(9)
       expect(draft.selected).toBe(3)
-      draft.insert(1, 5, 300)
+      draft.insert(1, 5)
       expect(draft.selected).toBe(1)
-      expect(draft.selectedFrame).toStrictEqual({ spriteId: 5, duration: 300 })
+      draft.copy()
+      expect(draft.selected).toBe(2)
+      expect(ids(draft)).toStrictEqual([6, 5, 5, 7, 8, 9])
+    })
+
+    await it('gives a new picture the time of the one before it', async () => {
+      const draft = new AnimationDraft(walk())
+      draft.append(9)
+      draft.insert(2, 5)
+      draft.insert(0, 4)
+      expect(draft.durations).toStrictEqual([200, 200, 100, 100, 400, 400])
+      const empty = new AnimationDraft()
+      empty.append(9)
+      expect(empty.durations).toStrictEqual([200])
+    })
+
+    await it('keeps place and time of a picture that is swapped', async () => {
+      const draft = new AnimationDraft(walk())
+      draft.select(1)
+      draft.swap(9)
+      expect(draft.frames[1]).toStrictEqual({ spriteId: 9, duration: 100 })
+      expect(draft.frameCount).toBe(3)
+    })
+
+    await it('does nothing for Earlier on the first picture and Later on the last', async () => {
+      const draft = new AnimationDraft(walk())
+      expect(draft.canShift(-1)).toBe(false)
+      expect(draft.shift(-1)).toBe(false)
+      draft.select(2)
+      expect(draft.canShift(1)).toBe(false)
+      expect(draft.shift(1)).toBe(false)
+      expect([...draft.frames]).toStrictEqual(walk().frames)
+      expect(draft.canUndo).toBe(false)
+    })
+
+    await it('walks a picture through the whole list, selected all the way', async () => {
+      const draft = new AnimationDraft(walk())
+      draft.shift(1)
+      expect(ids(draft)).toStrictEqual([7, 6, 8])
+      draft.shift(1)
+      expect(ids(draft)).toStrictEqual([7, 8, 6])
+      expect(draft.selected).toBe(2)
+      draft.shift(-1)
+      expect(ids(draft)).toStrictEqual([7, 6, 8])
+    })
+
+    await it('knows whether there is anything to save', async () => {
+      const draft = new AnimationDraft(walk())
+      expect(draft.isChanged('walk-down')).toBe(false)
+      expect(draft.isChanged('strut')).toBe(true)
+      draft.nudge(1)
+      expect(draft.isChanged('walk-down')).toBe(true)
+      draft.undo()
+      expect(draft.isChanged('walk-down')).toBe(false)
+      expect(new AnimationDraft().isChanged('strut')).toBe(true)
     })
 
     await it('selects the next picture after a removal, the last one at the end', async () => {
@@ -119,10 +184,14 @@ export default async () => {
       const draft = new AnimationDraft(walk())
       draft.setDuration(0, 9)
       expect(draft.durations[0]).toBe(50)
-      expect(draft.nudge(0, -1)).toBe(false)
+      expect(draft.canNudge(-1)).toBe(false)
+      expect(draft.nudge(-1)).toBe(false)
+      expect(draft.canNudge(1)).toBe(true)
+      draft.select(2)
       draft.setDuration(2, 99999)
       expect(draft.durations[2]).toBe(2000)
-      expect(draft.nudge(2, 1)).toBe(false)
+      expect(draft.canNudge(1)).toBe(false)
+      expect(draft.nudge(1)).toBe(false)
     })
 
     await it('makes one undo step of one turned dial, and a step of each tap', async () => {
@@ -133,8 +202,8 @@ export default async () => {
       expect(draft.durations).toStrictEqual([230, 100, 400])
       draft.undo()
       expect(draft.durations).toStrictEqual([200, 100, 400])
-      draft.nudge(0, 1)
-      draft.nudge(0, 1)
+      draft.nudge(1)
+      draft.nudge(1)
       draft.undo()
       expect(draft.durations[0]).toBe(250)
     })
@@ -143,7 +212,7 @@ export default async () => {
       const draft = new AnimationDraft(walk())
       draft.select(2)
       expect(JSON.stringify(draft.build('walk-down'))).toBe(JSON.stringify(walk()))
-      draft.nudge(2, 1)
+      draft.nudge(1)
       draft.undo()
       expect(JSON.stringify(draft.build('walk-down'))).toBe(JSON.stringify(walk()))
     })
@@ -151,7 +220,7 @@ export default async () => {
     await it('never writes into the animation it was opened on', async () => {
       const source = walk()
       const draft = new AnimationDraft(source)
-      draft.nudge(0, 1)
+      draft.nudge(1)
       draft.build('walk-down').frames[1].duration = 1
       draft.remove()
       expect(source).toStrictEqual(walk())

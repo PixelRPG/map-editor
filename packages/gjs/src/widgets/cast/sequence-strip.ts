@@ -1,18 +1,18 @@
 import Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { AnimationFrame, CharacterAnimation } from '@pixelrpg/engine'
+import type { AnimationFrame } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
-import { chipWidthForDuration, DEFAULT_DURATION_MS, SEQUENCE_THUMB_SIZE } from './add-animation-dialog.model.ts'
-import { AnimationDraft } from './animation-draft.ts'
+import { CHIP_MIN_WIDTH, chipWidthForDuration } from './add-animation-dialog.model.ts'
+
+/** Height of a picture (px): a tall figure is drawn twice as high as it is wide. */
+const CHIP_HEIGHT = 72
 
 /**
- * The in-progress drag's payload, armed by the source (a sequence chip or
- * a draggable picker swatch outside the strip) and read by a gap
- * drop-zone. `move` reorders the frame at `from`; `insert` adds a new
- * frame for `spriteId`.
+ * The in-progress drag's payload, armed by the source (a chip, or a
+ * swatch of the picker outside the strip) and read by the drop.
  */
 type DragPayload = { kind: 'move'; from: number } | { kind: 'insert'; spriteId: number }
 
@@ -26,55 +26,49 @@ type DragPayload = { kind: 'move'; from: number } | { kind: 'insert'; spriteId: 
  * rather than replacing it at run time.
  */
 export interface SequenceStripSignals extends Gtk.Box.SignalSignatures {
-  'frames-changed': () => void
-  'duration-changed': () => void
+  'picture-selected': (index: number) => void
+  'picture-moved': (from: number, gap: number) => void
+  'picture-inserted': (gap: number, spriteId: number) => void
+  'add-requested': () => void
+  'remove-requested': () => void
+  'play-toggled': () => void
 }
 
 /**
- * Horizontal strip of the animation's frame sequence, a view on the
- * {@link AnimationDraft} it holds while the dialog is open.
+ * The pictures of an animation in playing order, ending in "+". It is
+ * the timeline as well: longer pictures are wider, and the one on
+ * screen is marked while the animation plays.
  *
- * Each frame renders as a chip: the sprite thumbnail (click selects; drag
- * onto a caret gap reorders) over a −/ms/+ duration stepper. Chip width
- * scales with the frame's duration so the strip reads as a timeline. A
- * caret gap is interleaved around every chip (gap `i` sits before frame
- * `i`), acting as a drop-zone that inserts a dragged picker swatch or
- * moves a dragged chip to that index.
+ * A view only. It never changes the list; it says what a person asked
+ * for, and the host answers with {@link setFrames} and {@link select}.
  *
- * Emits `frames-changed` on a structural edit (append / remove / insert /
- * reorder / undo) and `duration-changed` when a stepper retimes one frame in
- * place — the host distinguishes them because a retime must not reset
- * playback position. Selecting a frame changes nothing and emits nothing.
+ * A tap selects. With a mouse a picture can be dragged to another place;
+ * on a touch screen the same movement scrolls the strip, and the buttons
+ * below it move the picture. Keys on a picture: arrows select, Delete
+ * removes, Space plays.
  */
 export class SequenceStrip extends Gtk.Box {
-  private _draft = new AnimationDraft()
+  private _chips: Gtk.ToggleButton[] = []
+  private _sprites: number[] = []
   private _spriteSet: GdkSpriteSetResource | null = null
-  private _defaultDuration = DEFAULT_DURATION_MS
+  private _selected = -1
+  private _hadChipFocus = false
   private _dragPayload: DragPayload | null = null
-  private _chips: Gtk.Button[] = []
+  private _addButton: Gtk.Button
 
   static {
     GObject.registerClass(
       {
         GTypeName: 'PixelRpgSequenceStrip',
-        Properties: {
-          'default-duration': GObject.ParamSpec.int(
-            'default-duration',
-            'Default duration',
-            'Duration (ms) a newly appended or inserted frame starts at',
-            GObject.ParamFlags.READWRITE,
-            1,
-            10000,
-            DEFAULT_DURATION_MS,
-          ),
-        },
         Signals: {
-          // A frame was added, removed or reordered — the sequence's
-          // shape changed, so playback restarts from the first frame.
-          'frames-changed': {},
-          // One frame was retimed in place; the sequence's shape is
-          // unchanged, so the host retimes without seeking.
-          'duration-changed': {},
+          'picture-selected': { param_types: [GObject.TYPE_INT] },
+          // Drag-and-drop: the second argument of a move and the first of
+          // an insert count GAPS (0 = before the first picture).
+          'picture-moved': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'picture-inserted': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
+          'add-requested': {},
+          'remove-requested': {},
+          'play-toggled': {},
         },
       },
       SequenceStrip,
@@ -86,278 +80,188 @@ export class SequenceStrip extends Gtk.Box {
   declare emit: GObject.SignalMethods<this, SequenceStripSignals>['emit']
 
   constructor() {
-    // Orientation / spacing / alignment are declared in
-    // `add-animation-dialog.blp`, where this strip is instantiated.
     super()
-    this._rebuild()
+    this._addButton = new Gtk.Button({
+      iconName: 'list-add-symbolic',
+      tooltipText: _('Add a picture'),
+      cssClasses: ['sequence-chip', 'sequence-add'],
+      widthRequest: CHIP_MIN_WIDTH,
+    })
+    this._addButton.connect('clicked', () => this.emit('add-requested'))
+    this._addDropTarget(this._addButton, () => this._chips.length)
+    this.append(this._addButton)
+
+    const keys = new Gtk.EventControllerKey()
+    // Before the focused button: it would take Space as a click.
+    keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+    keys.connect('key-pressed', (_k, keyval: number, _code: number, state: Gdk.ModifierType) =>
+      this._onKey(keyval, state),
+    )
+    this.add_controller(keys)
   }
 
-  get defaultDuration(): number {
-    return this._defaultDuration ?? DEFAULT_DURATION_MS
-  }
-
-  // notify-only: read per USE, not per build — `_defaultDuration` seeds
-  // the duration of frames appended or dropped from here on. Existing
-  // chips carry their own duration, so a change deliberately does not
-  // retime them; `_rebuild`'s `?? this._defaultDuration` is a fallback
-  // for a frame that somehow has none, not a build-time capture.
-  set defaultDuration(value: number) {
-    if (this._defaultDuration === value) return
-    this._defaultDuration = value
-    this.notify('default-duration')
-  }
-
-  get frames(): readonly AnimationFrame[] {
-    return this._draft.frames
-  }
-
-  /** The animation as it stands, under the id it is to be saved as. */
-  buildAnimation(id: string): CharacterAnimation {
-    return this._draft.build(id)
-  }
-
-  /** Index of the selected frame, `-1` when there is none. */
-  get selectedIndex(): number {
-    return this._draft.selected
-  }
-
-  get canUndo(): boolean {
-    return this._draft.canUndo
-  }
-
-  /** Per-frame durations (ms) in sequence order — the timeline's model. */
-  get durations(): number[] {
-    return this._draft.durations
-  }
-
-  get frameCount(): number {
-    return this._draft.frameCount
-  }
-
-  /** Start over on `animation` (`null` = an empty one). Silent — no signal is emitted. */
-  open(animation: CharacterAnimation | null): void {
-    this._draft = new AnimationDraft(animation)
-    this._rebuild()
-  }
-
-  /** Sprite source for chip thumbnails; `null` renders empty chips. */
+  /** Where the pictures come from; `null` shows empty chips. */
   setSpriteSet(spriteSet: GdkSpriteSetResource | null): void {
     this._spriteSet = spriteSet
-    this._rebuild()
-  }
-
-  /** Append a sprite at the default duration (the picker's click path). */
-  appendFrame(spriteId: number): void {
-    this._announce(this._draft.append(spriteId, this._defaultDuration))
-  }
-
-  /** Take the selected frame out of the sequence. */
-  removeSelected(): void {
-    this._announce(this._draft.remove())
-  }
-
-  /** Take the last change back. */
-  undo(): void {
-    this._announce(this._draft.undo())
-  }
-
-  /** Set every frame's duration to `duration` ("Apply default to all"). */
-  applyDurationToAll(duration: number): void {
-    if (!this._draft.setAllDurations(duration)) return
-    this._rebuild()
-    this.emit('duration-changed')
+    // Drawn again by the next `setFrames`: the same ids are other pictures now.
+    this._sprites = []
   }
 
   /**
-   * Arm an INSERT for the next gap drop — called by the host when a
-   * draggable picker swatch starts its drag, so a caret drop adds a new
-   * frame there instead of appending.
+   * Show this list. Chips are kept and re-dressed rather than rebuilt, so
+   * a tapped button keeps its focus, and typing through a list does not
+   * leave a pile of dead widgets for the collector.
    */
+  setFrames(frames: readonly AnimationFrame[]): void {
+    // The focused chip may be one that goes; `select` then hands the focus on.
+    this._hadChipFocus = this._focusedChip() >= 0
+    while (this._chips.length > frames.length) {
+      const chip = this._chips.pop()
+      if (chip) this.remove(chip)
+    }
+    while (this._chips.length < frames.length) this._addChip()
+    this._chips.forEach((chip, i) => {
+      const picture = chip.get_child() as Gtk.Picture
+      picture.set_size_request(chipWidthForDuration(frames[i].duration), CHIP_HEIGHT)
+      if (this._sprites[i] === frames[i].spriteId) return
+      const sprite = this._spriteSet?.getSprite(frames[i].spriteId)
+      picture.set_paintable(sprite?.createPaintable({ keepAspectRatio: true }) ?? null)
+    })
+    this._sprites = frames.map((frame) => frame.spriteId)
+  }
+
+  /** Mark the selected picture (`-1` = none) and take the keyboard focus along. */
+  select(index: number): void {
+    const hadFocus = this._hadChipFocus || this._focusedChip() >= 0
+    this._hadChipFocus = false
+    this._selected = index
+    this._chips.forEach((chip, i) => {
+      chip.set_active(i === index)
+    })
+    if (hadFocus) this.focusSelected()
+  }
+
+  /** Put the focus on the selected picture, or on "+" when there is none. */
+  focusSelected(): void {
+    this.selectedWidget.grab_focus()
+  }
+
+  /** What has to be on screen: the selected picture, or "+". */
+  get selectedWidget(): Gtk.Widget {
+    return this._chips[this._selected] ?? this._addButton
+  }
+
+  /** Mark the picture that is on screen while the animation plays; `-1` clears it. */
+  setPlaying(index: number): void {
+    this._chips.forEach((chip, i) => {
+      if (i === index) chip.add_css_class('playing')
+      else chip.remove_css_class('playing')
+    })
+  }
+
+  /** The host's picker began to drag a sprite: a drop now inserts it. */
   armInsert(spriteId: number): void {
     this._dragPayload = { kind: 'insert', spriteId }
   }
 
-  /** Drop the armed payload (the picker's drag ended without a caret drop). */
+  /** The picker's drag ended without a drop. */
   disarm(): void {
     this._dragPayload = null
   }
 
-  /** Rebuild the chips and announce the change, if there was one. */
-  private _announce(changed: boolean): void {
-    if (!changed) return
-    this._rebuild()
-    this.emit('frames-changed')
+  private _addChip(): void {
+    const index = this._chips.length
+    const chip = new Gtk.ToggleButton({
+      child: new Gtk.Picture({ contentFit: Gtk.ContentFit.CONTAIN, canShrink: true }),
+      tooltipText: _('Picture %d').replace('%d', String(index + 1)),
+      cssClasses: ['flat', 'sequence-chip'],
+    })
+    // One of the group is always pressed, so a tap on it cannot let go of it.
+    if (this._chips[0]) chip.set_group(this._chips[0])
+    chip.connect('clicked', () => this.emit('picture-selected', index))
+    chip.add_controller(this._buildDragSource(index, chip.get_child() as Gtk.Picture))
+    this._addDropTarget(chip, (x) => (x > chip.get_width() / 2 ? index + 1 : index))
+    this.insert_child_after(chip, this._chips[index - 1] ?? null)
+    this._chips.push(chip)
   }
 
-  private _rebuild(): void {
-    // Drop existing chips before re-adding so removal + append produce
-    // the same widget shape (no append-only growth).
-    let child = this.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this.remove(child)
-      child = next
-    }
-
-    // Interleave a caret gap around every chip: gap 0, chip 0, gap 1, …,
-    // chip n-1, gap n. Each gap is a drop-zone that inserts/moves a frame
-    // AT that position (see `_buildGap`).
-    this._chips = []
-    this.append(this._buildGap(0))
-    this._draft.frames.forEach((frame, i) => {
-      this.append(this._buildChip(frame, i))
-      this.append(this._buildGap(i + 1))
-    })
-  }
-
-  private _select(index: number): void {
-    if (!this._draft.select(index)) return
-    this._chips.forEach((chip, i) => {
-      if (i === index) chip.add_css_class('selected')
-      else chip.remove_css_class('selected')
-    })
-  }
-
-  /**
-   * Build one caret gap. A thin drop-zone that accepts either a dragged
-   * picker swatch (insert a new frame here) or a dragged chip (move the
-   * frame here) — `gapIndex` is the insertion index. Highlights while a
-   * drag hovers so the drop position reads as a caret.
-   */
-  private _buildGap(gapIndex: number): Gtk.Widget {
-    const gap = new Gtk.Box({ cssClasses: ['timeline-caret'], valign: Gtk.Align.FILL })
-    gap.set_size_request(8, -1)
-    const drop = new Gtk.DropTarget({ actions: Gdk.DragAction.COPY | Gdk.DragAction.MOVE })
-    // Accept both a picker swatch (string tile id) + a chip (int index); the
-    // payload side-channel decides what to do, matching the repo's DnD style.
-    drop.set_gtypes([GObject.TYPE_STRING, GObject.TYPE_INT])
-    drop.connect('enter', () => {
-      gap.add_css_class('drop-active')
-      return this._dragPayload?.kind === 'insert' ? Gdk.DragAction.COPY : Gdk.DragAction.MOVE
-    })
-    drop.connect('leave', () => gap.remove_css_class('drop-active'))
-    drop.connect('drop', () => {
-      gap.remove_css_class('drop-active')
-      return this._applyDrop(gapIndex)
-    })
-    gap.add_controller(drop)
-    return gap
-  }
-
-  /**
-   * Apply the armed drag payload at `gapIndex`: insert a new frame
-   * (default duration) for a picker swatch, or move the dragged chip
-   * there. Returns whether the drop was handled (GTK's `drop` contract).
-   */
-  private _applyDrop(gapIndex: number): boolean {
-    const payload = this._dragPayload
-    this._dragPayload = null
-    if (!payload) return false
-    this._announce(
-      payload.kind === 'insert'
-        ? this._draft.insert(gapIndex, payload.spriteId, this._defaultDuration)
-        : this._draft.move(payload.from, gapIndex),
-    )
-    return true
-  }
-
-  /**
-   * Build one chip: the frame's sprite thumbnail (click selects; drag it
-   * onto a caret gap to reorder — the chip is a `Gtk.DragSource`, the gaps
-   * are the drop-zones) stacked over a per-frame duration stepper. Click
-   * and drag coexist — GTK suppresses the click once a press turns into a
-   * drag.
-   */
-  private _buildChip(frame: AnimationFrame, index: number): Gtk.Box {
-    const chip = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2 })
-
-    const paintable = this._spriteSet?.getSprite(frame.spriteId)?.createPaintable({ keepAspectRatio: true }) ?? null
-    const picture = new Gtk.Picture({
-      contentFit: Gtk.ContentFit.CONTAIN,
-      canShrink: true,
-      widthRequest: chipWidthForDuration(frame.duration),
-      heightRequest: SEQUENCE_THUMB_SIZE,
-    })
-    picture.set_paintable(paintable)
-
-    const button = new Gtk.Button({
-      tooltipText: _('Drag to reorder · click to select'),
-      cssClasses: index === this._draft.selected ? ['flat', 'sequence-chip', 'selected'] : ['flat', 'sequence-chip'],
-    })
-    button.set_child(picture)
-    button.connect('clicked', () => this._select(index))
-    this._chips.push(button)
-    button.add_controller(this._buildDragSource(index, paintable))
-
-    chip.append(button)
-    // Resize this chip live as its duration changes (timeline width),
-    // without a full strip rebuild (which would destroy the stepper the
-    // user is clicking).
-    chip.append(
-      this._buildDurationStepper(index, () => {
-        picture.set_size_request(
-          chipWidthForDuration(this._draft.frames[index]?.duration ?? this._defaultDuration),
-          SEQUENCE_THUMB_SIZE,
-        )
-      }),
-    )
-    return chip
-  }
-
-  /**
-   * Drag source arming a MOVE of this frame's index; a gap drop-zone
-   * reads the payload + reorders. The dragged sprite shows as the icon.
-   */
-  private _buildDragSource(index: number, paintable: Gdk.Paintable | null): Gtk.DragSource {
-    const dragSource = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-    dragSource.connect('prepare', () => {
+  private _buildDragSource(index: number, picture: Gtk.Picture): Gtk.DragSource {
+    const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
+    source.connect('prepare', () => {
+      // A finger scrolls. In a strip that fits, a swipe would move a picture by accident.
+      if (source.get_current_event_device()?.get_source() === Gdk.InputSource.TOUCHSCREEN) return null
       this._dragPayload = { kind: 'move', from: index }
       const value = new GObject.Value()
       value.init(GObject.TYPE_INT)
       value.set_int(index)
       return Gdk.ContentProvider.new_for_value(value)
     })
-    if (paintable) {
-      const hotspot = Math.round(SEQUENCE_THUMB_SIZE / 2)
-      dragSource.connect('drag-begin', () => dragSource.set_icon(paintable, hotspot, hotspot))
+    source.connect('drag-begin', () => {
+      const paintable = picture.get_paintable()
+      if (paintable) source.set_icon(paintable, 0, 0)
+    })
+    source.connect('drag-end', () => this.disarm())
+    return source
+  }
+
+  /** Accept a drop on `widget`; `gapAt` says before which picture it lands. */
+  private _addDropTarget(widget: Gtk.Widget, gapAt: (x: number) => number): void {
+    const target = new Gtk.DropTarget({ actions: Gdk.DragAction.COPY | Gdk.DragAction.MOVE })
+    // A swatch carries a string, a chip its number; the armed payload decides.
+    target.set_gtypes([GObject.TYPE_STRING, GObject.TYPE_INT])
+    const ownGap = gapAt(0)
+    const mark = (gap: number | null) => {
+      widget.remove_css_class('drop-before')
+      widget.remove_css_class('drop-after')
+      if (gap !== null) widget.add_css_class(gap > ownGap ? 'drop-after' : 'drop-before')
     }
-    dragSource.connect('drag-end', () => {
+    const hover = (_t: Gtk.DropTarget, x: number) => {
+      if (!this._dragPayload) return 0 as Gdk.DragAction
+      mark(gapAt(x))
+      return this._dragPayload.kind === 'insert' ? Gdk.DragAction.COPY : Gdk.DragAction.MOVE
+    }
+    target.connect('enter', hover)
+    target.connect('motion', hover)
+    target.connect('leave', () => mark(null))
+    target.connect('drop', (_t: Gtk.DropTarget, _value: unknown, x: number) => {
+      mark(null)
+      const payload = this._dragPayload
       this._dragPayload = null
+      if (!payload) return false
+      if (payload.kind === 'insert') this.emit('picture-inserted', gapAt(x), payload.spriteId)
+      else this.emit('picture-moved', payload.from, gapAt(x))
+      return true
     })
-    return dragSource
+    widget.add_controller(target)
   }
 
-  /**
-   * Compact −/ms/+ stepper for one frame's duration. Adjusts the frame in
-   * fixed steps (clamped) and announces a retime so the host can re-time
-   * a mixed-duration loop without seeking.
-   */
-  private _buildDurationStepper(index: number, onChange: () => void): Gtk.Box {
-    const row = new Gtk.Box({
-      orientation: Gtk.Orientation.HORIZONTAL,
-      spacing: 0,
-      halign: Gtk.Align.CENTER,
-      cssClasses: ['linked'],
-    })
-    const label = new Gtk.Label({ cssClasses: ['caption', 'numeric'], widthChars: 6 })
-    const setLabel = () => label.set_label(`${this._draft.frames[index]?.duration ?? 0} ms`)
-    const nudge = (steps: number) => {
-      if (!this._draft.nudge(index, steps)) return
-      setLabel()
-      onChange()
-      this.emit('duration-changed')
+  private _focusedChip(): number {
+    return this._chips.findIndex((chip) => chip.has_focus)
+  }
+
+  private _onKey(keyval: number, state: Gdk.ModifierType): boolean {
+    const mask = Gtk.accelerator_get_default_mod_mask()
+    if ((state & mask) !== 0) return false
+    const focused = this._focusedChip()
+    if (focused < 0) return false
+    switch (keyval) {
+      case Gdk.KEY_Left:
+        if (focused > 0) this.emit('picture-selected', focused - 1)
+        return true
+      case Gdk.KEY_Right:
+        if (focused === this._chips.length - 1) this._addButton.grab_focus()
+        else this.emit('picture-selected', focused + 1)
+        return true
+      case Gdk.KEY_Delete:
+      case Gdk.KEY_BackSpace:
+        this.emit('remove-requested')
+        return true
+      case Gdk.KEY_space:
+        this.emit('play-toggled')
+        return true
+      default:
+        return false
     }
-    row.append(this._stepperButton('list-remove-symbolic', _('Shorter'), () => nudge(-1)))
-    row.append(label)
-    row.append(this._stepperButton('list-add-symbolic', _('Longer'), () => nudge(1)))
-    setLabel()
-    return row
-  }
-
-  private _stepperButton(iconName: string, tooltip: string, onClick: () => void): Gtk.Button {
-    const button = new Gtk.Button({ iconName, cssClasses: ['flat', 'circular'], tooltipText: tooltip })
-    button.connect('clicked', onClick)
-    return button
   }
 }
 

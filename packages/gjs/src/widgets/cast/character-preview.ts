@@ -3,10 +3,10 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
 
 import { GdkSpritePaintable, type GdkSpriteSetResource } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { animationTitle } from './animation-title.ts'
 import {
   animationIdFor,
   type DirectionRole,
@@ -424,10 +424,9 @@ export class CharacterPreview extends Adw.Bin {
    * paused state will produce when the user clicks an arrow.
    */
   private _refreshDirectionTooltips(): void {
-    const labels: Record<DirectionRole, string> = this._paused
-      ? { up: _('Idle up'), down: _('Idle down'), left: _('Idle left'), right: _('Idle right') }
-      : { up: _('Walk up'), down: _('Walk down'), left: _('Walk left'), right: _('Walk right') }
-    for (const [direction, button] of this._directionEntries()) button.set_tooltip_text(labels[direction])
+    for (const [direction, button] of this._directionEntries()) {
+      button.set_tooltip_text(animationTitle(animationIdFor(direction, this._paused)))
+    }
   }
 
   private _restart(): void {

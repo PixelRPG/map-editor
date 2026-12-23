@@ -113,6 +113,11 @@ into the pages that have a split to collapse (`library-view.blp`); the
 window's `show-inspector` is not bound to it, because nothing behind the
 Library's header is a drawer.
 
+The animation editor (`AddAnimationDialog`) uses the same pattern inside a
+dialog, with its own breakpoint because a dialog is narrower than its
+window: from 720 px the sprite sheet stays beside the strip, below that
+"+" and "Swap picture" push it as a page and a pick returns.
+
 The rule is one line per call site: `this.showInspector = true`
 in the selection handler. The setter is a no-op when the panel is
 already open, so re-firing on every click is cheap and the user

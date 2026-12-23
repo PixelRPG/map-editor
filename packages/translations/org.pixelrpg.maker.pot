@@ -419,9 +419,6 @@ msgstr ""
 msgid "Add a door back"
 msgstr ""
 
-msgid "Add a frame"
-msgstr ""
-
 msgid "Add a hero or an NPC to get started."
 msgstr ""
 
@@ -432,6 +429,9 @@ msgid "Add a layer"
 msgstr ""
 
 msgid "Add a line"
+msgstr ""
+
+msgid "Add a picture"
 msgstr ""
 
 msgid "Add a ready-made pack, or import your own picture to paint maps or dress your characters."
@@ -555,9 +555,6 @@ msgstr ""
 msgid "Appearances"
 msgstr ""
 
-msgid "Apply default to all"
-msgstr ""
-
 msgid "Area with corners"
 msgstr ""
 
@@ -635,9 +632,6 @@ msgid "Below the hero"
 msgstr ""
 
 msgid "Better defence"
-msgstr ""
-
-msgid "Bigger frames"
 msgstr ""
 
 msgid "Blank"
@@ -991,9 +985,6 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-msgid "Default frame duration"
-msgstr ""
-
 msgid "Default order"
 msgstr ""
 
@@ -1088,9 +1079,6 @@ msgstr ""
 msgid "Drag to mark tiles as walls"
 msgstr ""
 
-msgid "Drag to reorder · click to select"
-msgstr ""
-
 msgid "Drag to resize, tap to cycle"
 msgstr ""
 
@@ -1133,6 +1121,9 @@ msgid "Each thing on its own"
 msgstr ""
 
 msgid "Each time"
+msgstr ""
+
+msgid "Earlier"
 msgstr ""
 
 msgid "Edges"
@@ -1233,6 +1224,9 @@ msgstr ""
 msgid "Failed to load project"
 msgstr ""
 
+msgid "Fast"
+msgstr ""
+
 msgid "Fight"
 msgstr ""
 
@@ -1319,12 +1313,6 @@ msgstr ""
 msgid "Frame indices into the character's sprite-set. Required roles are marked with a checkmark."
 msgstr ""
 
-msgid "Frame sequence"
-msgstr ""
-
-msgid "Frames"
-msgstr ""
-
 msgid "Free — the hero walks straight through"
 msgstr ""
 
@@ -1350,9 +1338,6 @@ msgid "Gear"
 msgstr ""
 
 msgid "Gentle"
-msgstr ""
-
-msgid "Ghost the previous + next frames behind the current one"
 msgstr ""
 
 #, javascript-format
@@ -1606,6 +1591,9 @@ msgstr ""
 msgid "In front"
 msgstr ""
 
+msgid "In milliseconds. 1000 is one second."
+msgstr ""
+
 msgid "Initial facing"
 msgstr ""
 
@@ -1724,6 +1712,9 @@ msgid "Languages"
 msgstr ""
 
 msgid "Large"
+msgstr ""
+
+msgid "Later"
 msgstr ""
 
 msgid "Layer name"
@@ -2007,9 +1998,6 @@ msgstr ""
 msgid "New flag"
 msgstr ""
 
-msgid "New frames start here — tune each frame below"
-msgstr ""
-
 msgid "New game"
 msgstr ""
 
@@ -2075,9 +2063,6 @@ msgstr ""
 msgid "No frames"
 msgstr ""
 
-msgid "No frames yet. Pick from the grid →"
-msgstr ""
-
 msgid "No graphics yet"
 msgstr ""
 
@@ -2094,6 +2079,9 @@ msgid "No objects in the library yet"
 msgstr ""
 
 msgid "No pictures yet"
+msgstr ""
+
+msgid "No pictures yet. Tap + to add one."
 msgstr ""
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
@@ -2509,6 +2497,10 @@ msgstr ""
 msgid "Picture"
 msgstr ""
 
+#, javascript-format
+msgid "Picture %d"
+msgstr ""
+
 msgid "Picture number"
 msgstr ""
 
@@ -2738,9 +2730,6 @@ msgstr ""
 msgid "Remove step"
 msgstr ""
 
-msgid "Remove the selected picture"
-msgstr ""
-
 msgid "Remove this shape"
 msgstr ""
 
@@ -2833,6 +2822,9 @@ msgstr ""
 msgid "Run “%1$s”"
 msgstr ""
 
+msgid "Same time for all pictures"
+msgstr ""
+
 msgid "Sand"
 msgstr ""
 
@@ -2899,9 +2891,6 @@ msgid "Selected map"
 msgstr ""
 
 msgid "Semantic metadata consumed by gameplay systems (audio, encounters, surface effects)."
-msgstr ""
-
-msgid "Set every frame to the default duration"
 msgstr ""
 
 msgid "Set flag"
@@ -2995,6 +2984,9 @@ msgstr ""
 msgid "Shows a short text for each sound, for example if you can't hear it"
 msgstr ""
 
+msgid "Shows the pictures before and after as shadows"
+msgstr ""
+
 msgid "Shows the things you can use"
 msgstr ""
 
@@ -3017,13 +3009,13 @@ msgstr ""
 msgid "Slot %s"
 msgstr ""
 
+msgid "Slow"
+msgstr ""
+
 msgid "Slow but reaches further"
 msgstr ""
 
 msgid "Small"
-msgstr ""
-
-msgid "Smaller frames"
 msgstr ""
 
 msgid "Snow"
@@ -3170,6 +3162,9 @@ msgid "Stronger attacks"
 msgstr ""
 
 msgid "Surface"
+msgstr ""
+
+msgid "Swap picture"
 msgstr ""
 
 msgid "Swimming"
@@ -3530,6 +3525,9 @@ msgid "Tiles per second"
 msgstr ""
 
 msgid "Tilesets"
+msgstr ""
+
+msgid "Time for this picture"
 msgstr ""
 
 msgid "Tips will show on your next new game"

@@ -1,26 +1,25 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
 import { REQUIRED_ROLES } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
-import { cellAspectOf, cellDimensions } from '../editor/tile-palette.geometry.ts'
+import { cellAspectOf } from '../editor/tile-palette.geometry.ts'
 import { TilePalette } from '../editor/tile-palette.ts'
 import {
-  clampZoomLevel,
-  DEFAULT_DURATION_MS,
-  DEFAULT_ZOOM_LEVEL,
+  type AnimationSpeed,
   isAnimationNameValid,
+  MAX_FRAME_MS,
+  MIN_FRAME_MS,
   reservedAnimationNames,
-  ZOOM_LEVELS,
-  zoomPercent,
+  sheetTileSize,
 } from './add-animation-dialog.model.ts'
-import { AnimationTimeline } from './animation-timeline.ts'
-import { frameAtTime, frameStartTime, totalDuration } from './animation-timeline.geometry.ts'
+import { AnimationDraft } from './animation-draft.ts'
+import { animationTitle } from './animation-title.ts'
 import { OnionSkinPreview } from './onion-skin-preview.ts'
 import { SequenceStrip } from './sequence-strip.ts'
 
@@ -28,7 +27,6 @@ import Template from './add-animation-dialog.blp'
 
 GObject.type_ensure(TilePalette.$gtype)
 GObject.type_ensure(OnionSkinPreview.$gtype)
-GObject.type_ensure(AnimationTimeline.$gtype)
 GObject.type_ensure(SequenceStrip.$gtype)
 
 /**
@@ -45,74 +43,64 @@ export interface AddAnimationDialogSignals extends Adw.Dialog.SignalSignatures {
   'animation-edited': (animationId: string, animation: CharacterAnimation) => void
 }
 
+/** What a tap on the sheet does. */
+type SheetUse = 'add' | 'swap'
+
 /**
- * Modal dialog for creating a custom `CharacterAnimation`. Three
- * editable surfaces inside the dialog drive one piece of state:
+ * The animation editor: the figure, the strip of its pictures, and what
+ * can be done with the selected one.
  *
- * - Name (`Adw.EntryRow`) — becomes the animation id. Validated
- *   non-empty, not already used by an existing animation on the
- *   character, and not a reserved required-role name (the
- *   walk-/idle- prefixes paired with each of four directions).
- * - Default duration (`Adw.SpinRow`) — milliseconds a *new* frame
- *   starts at; "Apply default to all" pushes it across the sequence.
- * - Frame sequence — a {@link SequenceStrip} owning the frame list,
- *   built by clicking sprites in the frame picker (`TilePalette`
- *   reused as a sprite-sheet grid) and edited chip by chip.
+ * All edits go through one {@link AnimationDraft}; after each of them the
+ * dialog shows the draft again ({@link _refresh}). Nothing reaches the
+ * project before Save, and Save says nothing when nothing changed: every
+ * write is broadcast as the whole sheet, over whatever a peer just did.
  *
- * The dialog adapts to its host:
- *
- * - ≥ 720sp content width → settings column on the left
- *   (name / duration / preview / sequence) + picker grid on the
- *   right.
- * - Below the breakpoint → vertical stack of the same children;
- *   libadwaita additionally switches the dialog itself to a
- *   bottom-sheet presentation on narrow windows.
- *
- * Emits `animation-created` with the assembled
- * {@link CharacterAnimation} on Save. The host (cast view) wires
- * that into its existing controller callback so the new animation
- * lands on the character + persists to `game-project.json`.
+ * Emits `animation-created` for a new custom animation and
+ * `animation-edited` for one that was opened, an empty role included.
  */
 export class AddAnimationDialog extends Adw.Dialog {
+  declare _split: Adw.NavigationSplitView
+  declare _edit_page: Adw.NavigationPage
+  declare _sheet_page: Adw.NavigationPage
   declare _cancel_button: Gtk.Button
   declare _save_button: Gtk.Button
-  declare _zoom_out_button: Gtk.Button
-  declare _zoom_reset_button: Gtk.Button
-  declare _zoom_in_button: Gtk.Button
+  declare _name_group: Adw.PreferencesGroup
   declare _name_row: Adw.EntryRow
-  declare _duration_row: Adw.SpinRow
   declare _onion_preview: OnionSkinPreview
-  declare _onion_toggle: Gtk.ToggleButton
-  declare _sequence_stack: Gtk.Stack
-  declare _sequence_strip: SequenceStrip
-  declare _timeline: AnimationTimeline
-  declare _play_toggle: Gtk.ToggleButton
-  declare _time_label: Gtk.Label
-  declare _palette: TilePalette
-  declare _add_frame_button: Gtk.MenuButton
-  declare _apply_all_button: Gtk.Button
-  declare _remove_button: Gtk.Button
   declare _undo_button: Gtk.Button
-  declare _frame_picker: TilePalette
+  declare _play_button: Gtk.Button
+  declare _strip_viewport: Gtk.Viewport
+  declare _sequence_strip: SequenceStrip
+  declare _empty_hint: Gtk.Label
+  declare _action_grid: Gtk.Grid
+  declare _shorter_button: Gtk.Button
+  declare _longer_button: Gtk.Button
+  declare _earlier_button: Gtk.Button
+  declare _later_button: Gtk.Button
+  declare _copy_button: Gtk.Button
+  declare _swap_button: Gtk.Button
+  declare _remove_button: Gtk.Button
+  declare _speed_box: Gtk.Box
+  declare _speed_group: Adw.ToggleGroup
+  declare _duration_row: Adw.SpinRow
+  declare _duration_adjustment: Gtk.Adjustment
+  declare _same_time_row: Adw.ButtonRow
+  declare _onion_row: Adw.SwitchRow
+  declare _palette: TilePalette
 
   private _character: CharacterDefinition | null = null
   private _spriteSet: GdkSpriteSetResource | null = null
-  private _sequenceState = 'empty'
-  private _previewIndex = 0
-  private _previewTimeoutId = 0
-  /** Whether the preview loop is running (timeline transport + auto-play). */
-  private _playing = true
-  private _zoomLevel = DEFAULT_ZOOM_LEVEL
-  private _zoomLabel = ''
-  private _cellAspect: number | null = null
-  /**
-   * Non-null when the dialog was opened to edit an existing
-   * animation rather than create a new one. Holds the original id
-   * so the save handler can emit the right signal +
-   * `_refreshValidity` knows to allow the unchanged name through
-   * its uniqueness check.
-   */
+  private _draft = new AnimationDraft()
+  /** Id of the animation that was opened, `null` for a new one. */
   private _editingId: string | null = null
+  private _fullView = false
+  private _sheetUse: SheetUse = 'add'
+  private _playing = true
+  /** The picture the figure shows. */
+  private _shown = 0
+  private _timer = 0
+  /** The controls are being set from the draft, not by a person. */
+  private _syncing = false
   private _signals = new SignalScope()
 
   static {
@@ -121,57 +109,48 @@ export class AddAnimationDialog extends Adw.Dialog {
         GTypeName: 'PixelRpgAddAnimationDialog',
         Template,
         InternalChildren: [
+          'split',
+          'edit_page',
+          'sheet_page',
           'cancel_button',
           'save_button',
-          'zoom_out_button',
-          'zoom_reset_button',
-          'zoom_in_button',
+          'name_group',
           'name_row',
-          'duration_row',
           'onion_preview',
-          'onion_toggle',
-          'sequence_stack',
-          'sequence_strip',
-          'timeline',
-          'play_toggle',
-          'time_label',
-          'palette',
-          'add_frame_button',
-          'apply_all_button',
-          'remove_button',
           'undo_button',
-          'frame_picker',
+          'play_button',
+          'strip_viewport',
+          'sequence_strip',
+          'empty_hint',
+          'action_grid',
+          'shorter_button',
+          'longer_button',
+          'earlier_button',
+          'later_button',
+          'copy_button',
+          'swap_button',
+          'remove_button',
+          'speed_box',
+          'speed_group',
+          'duration_row',
+          'duration_adjustment',
+          'same_time_row',
+          'onion_row',
+          'palette',
         ],
         Properties: {
-          // Drives the Gtk.Stack between the "no frames yet" hint
-          // and the populated thumbnail strip. Exposed as a property
-          // so the BLP bind is the single source of truth — TS just
-          // flips the value, no manual `set_visible_child_name`
-          // calls scattered around mutation paths.
-          'sequence-state': GObject.ParamSpec.string(
-            'sequence-state',
-            'Sequence state',
-            'Stack page name shown in the frame sequence section (empty | populated)',
+          'full-view': GObject.ParamSpec.boolean(
+            'full-view',
+            'Full view',
+            'Whether times in milliseconds and the onion skin are offered',
             GObject.ParamFlags.READWRITE,
-            'empty',
-          ),
-          // Bound to the OSD zoom pill's middle button so the user
-          // sees the current zoom as a percentage relative to the
-          // default tile-size. TS updates this on every zoom change.
-          'zoom-label': GObject.ParamSpec.string(
-            'zoom-label',
-            'Zoom Label',
-            'Percentage caption shown in the centre zoom button (e.g. `100%`)',
-            GObject.ParamFlags.READWRITE,
-            '100%',
+            false,
           ),
         },
         Signals: {
           'animation-created': { param_types: [GObject.TYPE_JSOBJECT] },
-          // Fires on Save when the dialog was opened in edit mode.
-          // First arg is the ORIGINAL id (so the controller can find
-          // the existing entry to replace even when the name was
-          // edited); second is the updated `CharacterAnimation`.
+          // The ORIGINAL id first: the host finds the entry to replace by
+          // it even when the name was changed.
           'animation-edited': { param_types: [GObject.TYPE_STRING, GObject.TYPE_JSOBJECT] },
         },
       },
@@ -185,43 +164,24 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   constructor() {
     super()
-    this._refreshValidity()
-    this._applyZoom()
+    this._duration_adjustment.configure(MIN_FRAME_MS, MIN_FRAME_MS, MAX_FRAME_MS, 10, 100, 0)
+    this._addUndoKey()
   }
 
-  get sequenceState(): string {
-    return this._sequenceState ?? 'empty'
+  get fullView(): boolean {
+    return this._fullView ?? false
   }
 
-  set sequenceState(value: string) {
-    if (this._sequenceState === value) return
-    this._sequenceState = value
-    this.notify('sequence-state')
-  }
-
-  get zoomLabel(): string {
-    return this._zoomLabel ?? '100%'
-  }
-
-  set zoomLabel(value: string) {
-    if (this._zoomLabel === value) return
-    this._zoomLabel = value
-    this.notify('zoom-label')
+  set fullView(value: boolean) {
+    if (this._fullView === value) return
+    this._fullView = value
+    this.notify('full-view')
+    this._syncOnion()
   }
 
   /**
-   * Wire the dialog to a specific character + sprite-set. Called by
-   * the cast view before `present()`. The character drives name-
-   * uniqueness validation; the sprite-set populates the picker grid
-   * and renders sequence thumbnails + the preview.
-   *
-   * Pass `existingAnimation` to open the dialog in EDIT mode — name,
-   * duration, and frames pre-populate from the existing entry; the
-   * title swaps from "New animation" to "Edit animation"; required-
-   * role names are locked (renaming `walk-up` to anything else would
-   * break the role binding); and Save emits `animation-edited`
-   * instead of `animation-created`. Without `existingAnimation` the
-   * dialog opens fresh in CREATE mode.
+   * Open the dialog on an animation, or on none to make a new one. A role
+   * keeps its name, so it shows no name field.
    */
   setContext(
     character: CharacterDefinition,
@@ -231,315 +191,263 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._character = character
     this._spriteSet = spriteSet
     this._editingId = existingAnimation?.id ?? null
+    this._draft = new AnimationDraft(existingAnimation ?? null)
+
+    const isRole = (REQUIRED_ROLES as readonly string[]).includes(this._editingId ?? '')
+    const title = this._editingId === null ? _('New animation') : animationTitle(this._editingId)
+    this.set_title(title)
+    this._edit_page.set_title(title)
+    this._name_group.set_visible(!isRole)
+    this._name_row.set_text(this._editingId ?? '')
+
     this._sequence_strip.setSpriteSet(spriteSet)
-
-    if (existingAnimation) {
-      // Per-frame durations round-trip verbatim; seed the default row
-      // from the first frame so "Apply default to all" is a sane no-op.
-      this._sequence_strip.open(existingAnimation)
-      this._name_row.set_text(existingAnimation.id)
-      this._duration_row.set_value(existingAnimation.frames[0]?.duration ?? DEFAULT_DURATION_MS)
-      const isRequiredRole = (REQUIRED_ROLES as readonly string[]).includes(existingAnimation.id)
-      this._name_row.set_sensitive(!isRequiredRole)
-      this.set_title(_('Edit animation'))
-    } else {
-      this._sequence_strip.open(null)
-      this._name_row.set_text('')
-      this._duration_row.set_value(DEFAULT_DURATION_MS)
-      this._name_row.set_sensitive(true)
-      this.set_title(_('New animation'))
-    }
-
-    this._previewIndex = 0
-    this._syncDefaultDuration()
-    this._refreshSequenceState()
-    this._refreshPreview()
-    this._refreshValidity()
-    this._populatePalette()
+    this._palette.tileSize = sheetTileSize(cellAspectOf(spriteSet?.spriteSheet?.sprites[0]))
+    if (spriteSet?.spriteSheet) this._palette.setFromSpriteSheet(spriteSet.spriteSheet)
+    else this._palette.setTiles([])
+    this._shown = 0
+    this._syncOnion()
+    this._refresh()
   }
 
-  // Lifecycle hooks — keep the preview timer scoped to "mapped". A
-  // dialog can be unmapped without a full close (host flows), and the
-  // timeout would otherwise keep churning the hidden Picture's
-  // paintable. Stop on unmap, resume on (re)map — matches
-  // CharacterPreview. vfunc_closed stays the final teardown.
   vfunc_map(): void {
     super.vfunc_map?.()
-    this._wireButtons()
-    this._wireZoom()
-    this._wireInputs()
-    this._wirePalette()
-    this._wireSequence()
-    this._restartPreviewTimer()
+    this._wireHeader()
+    this._wireFigure()
+    this._wireStrip()
+    this._wireActions()
+    this._wireTiming()
+    this._wireSheet()
+    this._schedule()
+    this._sequence_strip.focusSelected()
   }
 
   vfunc_unmap(): void {
     this._signals.disconnectAll()
-    this._stopPreviewTimer()
+    this._stopTimer()
     super.vfunc_unmap?.()
   }
 
   vfunc_closed(): void {
-    this._stopPreviewTimer()
+    this._stopTimer()
     super.vfunc_closed?.()
   }
 
-  private _wireButtons(): void {
+  private _wireHeader(): void {
     this._signals.connect(this._cancel_button, 'clicked', () => this.close())
-    this._signals.connect(this._save_button, 'clicked', () => {
-      const animation = this._buildAnimation()
-      if (!animation) return
-      if (this._editingId !== null) this.emit('animation-edited', this._editingId, animation)
-      else this.emit('animation-created', animation)
-      this.close()
-    })
+    this._signals.connect(this._save_button, 'clicked', () => this._save())
+    this._signals.connect(this._name_row, 'changed', () => this._syncValidity())
   }
 
-  /**
-   * Bottom-right OSD zoom pill — mirrors the scene editor's
-   * `FloatingZoom` pattern (the atlas's zoom pill): `[-] [N%] [+]`,
-   * flat buttons inside a
-   * `toolbar.osd` Box. Clamps at the endpoints; reset jumps back to
-   * the default level.
-   */
-  private _wireZoom(): void {
-    this._signals.connect(this._zoom_out_button, 'clicked', () => this._setZoomLevel(this._zoomLevel - 1))
-    this._signals.connect(this._zoom_in_button, 'clicked', () => this._setZoomLevel(this._zoomLevel + 1))
-    this._signals.connect(this._zoom_reset_button, 'clicked', () => this._setZoomLevel(DEFAULT_ZOOM_LEVEL))
+  private _wireFigure(): void {
+    this._signals.connect(this._undo_button, 'clicked', () => this._edit(() => this._draft.undo()))
+    this._signals.connect(this._play_button, 'clicked', () => this._setPlaying(!this._playing))
+    this._signals.connect(this._onion_row, 'notify::active', () => this._syncOnion())
   }
 
-  private _setZoomLevel(level: number): void {
-    const next = clampZoomLevel(level)
-    if (next === this._zoomLevel) return
-    this._zoomLevel = next
-    this._applyZoom()
-  }
-
-  /**
-   * Push the current zoom level to the picker (tile-size) + the
-   * preview frame (via `_refreshPreviewSize`) so the rendered sprite
-   * size is identical in both surfaces. Updates the OSD label as a
-   * percentage relative to the default level and re-greys the
-   * endpoint buttons.
-   */
-  private _applyZoom(): void {
-    this._palette.tileSize = ZOOM_LEVELS[this._zoomLevel]
-    this._refreshPreviewSize()
-    this.zoomLabel = `${zoomPercent(this._zoomLevel)}%`
-    this._zoom_out_button.set_sensitive(this._zoomLevel > 0)
-    this._zoom_in_button.set_sensitive(this._zoomLevel < ZOOM_LEVELS.length - 1)
-  }
-
-  /**
-   * Resize the preview picture so its render rect matches the
-   * picker's swatch dimensions. The frame wraps to fit the picture +
-   * its 8px margins, so the on-screen character ends up at the SAME
-   * pixel size as in the picker cells the user is selecting from.
-   */
-  private _refreshPreviewSize(): void {
-    const [w, h] = cellDimensions(this._palette.tileSize, this._cellAspect)
-    this._onion_preview.set_size_request(w, h)
-  }
-
-  private _wireInputs(): void {
-    this._signals.connect(this._onion_toggle, 'toggled', () =>
-      this._onion_preview.setOnion(this._onion_toggle.get_active()),
+  private _wireStrip(): void {
+    const strip = this._sequence_strip
+    this._signals.connect(strip, 'picture-selected', (_s: SequenceStrip, index: number) => this._select(index))
+    this._signals.connect(strip, 'picture-moved', (_s: SequenceStrip, from: number, gap: number) =>
+      this._edit(() => this._draft.move(from, gap)),
     )
-    this._signals.connect(this._name_row, 'changed', () => this._refreshValidity())
-    // The duration row is now the DEFAULT for new frames (per-frame
-    // durations are edited on each chip); "Apply default to all" pushes
-    // it across the whole sequence.
-    this._signals.connect(this._duration_row, 'notify::value', () => this._syncDefaultDuration())
-    this._signals.connect(this._apply_all_button, 'clicked', () =>
-      this._sequence_strip.applyDurationToAll(this._defaultDuration()),
+    this._signals.connect(strip, 'picture-inserted', (_s: SequenceStrip, gap: number, spriteId: number) =>
+      this._edit(() => this._draft.insert(gap, spriteId)),
     )
+    this._signals.connect(strip, 'add-requested', () => this._openSheet('add'))
+    this._signals.connect(strip, 'remove-requested', () => this._edit(() => this._draft.remove()))
+    this._signals.connect(strip, 'play-toggled', () => this._setPlaying(!this._playing))
   }
 
-  private _wirePalette(): void {
-    // Both pickers (the big side grid + the compact header popover) append
-    // the clicked sprite to the end of the sequence. The popover also
-    // pops down so the user lands back on the timeline.
-    this._signals.connect(this._palette, 'tile-selected', (_p: TilePalette, spriteId: number) =>
-      this._sequence_strip.appendFrame(spriteId),
+  private _wireActions(): void {
+    const edits: [Gtk.Button, () => boolean][] = [
+      [this._shorter_button, () => this._draft.nudge(-1)],
+      [this._longer_button, () => this._draft.nudge(1)],
+      [this._earlier_button, () => this._draft.shift(-1)],
+      [this._later_button, () => this._draft.shift(1)],
+      [this._copy_button, () => this._draft.copy()],
+      [this._remove_button, () => this._draft.remove()],
+    ]
+    for (const [button, edit] of edits) this._signals.connect(button, 'clicked', () => this._edit(edit))
+    this._signals.connect(this._swap_button, 'clicked', () => this._openSheet('swap'))
+  }
+
+  private _wireTiming(): void {
+    this._signals.connect(this._speed_group, 'notify::active-name', () => {
+      const speed = this._speed_group.get_active_name() as AnimationSpeed | null
+      if (speed) this._edit(() => this._draft.setSpeed(speed))
+    })
+    this._signals.connect(this._duration_adjustment, 'value-changed', () => {
+      this._edit(() => this._draft.setDuration(this._draft.selected, Math.round(this._duration_adjustment.value)))
+    })
+    this._signals.connect(this._same_time_row, 'activated', () => {
+      const time = this._draft.selectedFrame?.duration
+      if (time !== undefined) this._edit(() => this._draft.setAllDurations(time))
+    })
+  }
+
+  private _wireSheet(): void {
+    this._signals.connect(this._palette, 'tile-selected', (_p: TilePalette, spriteId: number) => this._pick(spriteId))
+    this._signals.connect(this._palette, 'tile-drag-started', (_p: TilePalette, spriteId: number) =>
+      this._sequence_strip.armInsert(spriteId),
     )
-    this._signals.connect(this._frame_picker, 'tile-selected', (_p: TilePalette, spriteId: number) => {
-      this._sequence_strip.appendFrame(spriteId)
-      this._add_frame_button.popdown()
+    this._signals.connect(this._palette, 'tile-drag-ended', () => this._sequence_strip.disarm())
+    // Going back without a pick must not leave the next tap swapping.
+    this._signals.connect(this._split, 'notify::show-content', () => {
+      if (!this._split.get_show_content()) this._useSheetTo('add')
     })
-    // Dragging a swatch arms an INSERT so a gap drop-zone adds a new frame
-    // at that caret (vs. click, which appends). Both pickers are drag-source
-    // enabled in the blp.
-    for (const picker of [this._palette, this._frame_picker]) {
-      this._signals.connect(picker, 'tile-drag-started', (_p: TilePalette, spriteId: number) =>
-        this._sequence_strip.armInsert(spriteId),
-      )
-      this._signals.connect(picker, 'tile-drag-ended', () => this._sequence_strip.disarm())
-    }
   }
 
-  /**
-   * Wire the sequence strip + the timeline dock: structural edits restart
-   * playback from the first frame, a retime only re-times it, the
-   * play/pause transport toggles the loop, and dragging the playhead
-   * scrubs — pausing playback and jumping the preview to the frame under
-   * the playhead.
-   */
-  private _wireSequence(): void {
-    this._signals.connect(this._sequence_strip, 'frames-changed', () => {
-      this._previewIndex = 0
-      this._refreshSequenceState()
-      this._refreshPreview()
-      this._refreshValidity()
-    })
-    this._signals.connect(this._sequence_strip, 'duration-changed', () => {
-      this._refreshSequenceState()
-      this._refreshPreview()
-    })
-    this._signals.connect(this._remove_button, 'clicked', () => this._sequence_strip.removeSelected())
-    this._signals.connect(this._undo_button, 'clicked', () => this._sequence_strip.undo())
-    this._signals.connect(this._play_toggle, 'toggled', () => this._setPlaying(this._play_toggle.get_active()))
-    this._signals.connect(this._timeline, 'scrubbed', (_t: AnimationTimeline, timeMs: number) => this._onScrub(timeMs))
+  /** Ctrl+Z belongs to this dialog while it is open, with or without a step left. */
+  private _addUndoKey(): void {
+    const keys = new Gtk.ShortcutController()
+    keys.add_shortcut(
+      new Gtk.Shortcut({
+        trigger: Gtk.ShortcutTrigger.parse_string('<Primary>z'),
+        action: Gtk.CallbackAction.new(() => {
+          this._edit(() => this._draft.undo())
+          // Passed on, it would undo something on the map behind the dialog.
+          return true
+        }),
+      }),
+    )
+    this.add_controller(keys)
   }
 
-  /** Duration (ms) a newly added frame starts at — the settings spin row. */
-  private _defaultDuration(): number {
-    return Math.round(this._duration_row.get_value())
+  /** Run one edit of the draft and show what it left behind. */
+  private _edit(change: () => boolean): void {
+    if (this._syncing) return
+    const changed = change()
+    // A control that asked for something impossible goes back, too.
+    if (changed && !this._playing) this._shown = this._draft.selected
+    this._refresh()
   }
 
-  private _syncDefaultDuration(): void {
-    this._sequence_strip.defaultDuration = this._defaultDuration()
+  /** Select a picture and stop on it: it is what the person wants to look at. */
+  private _select(index: number): void {
+    this._draft.select(index)
+    this._shown = this._draft.selected
+    this._setPlaying(false)
+    this._refresh()
   }
 
-  private _refreshSequenceState(): void {
-    this.sequenceState = this._sequence_strip.frameCount === 0 ? 'empty' : 'populated'
-    this._remove_button.set_sensitive(this._sequence_strip.selectedIndex >= 0)
-    this._undo_button.set_sensitive(this._sequence_strip.canUndo)
+  private _openSheet(use: SheetUse): void {
+    this._useSheetTo(use)
+    this._split.set_show_content(true)
+    // With the keyboard the next step is on the sheet, far from this button.
+    this._palette.child_focus(Gtk.DirectionType.TAB_FORWARD)
   }
 
-  /** Start / stop the preview loop + reflect it in the transport icon. */
-  private _setPlaying(playing: boolean): void {
-    this._playing = playing
-    this._play_toggle.set_icon_name(playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic')
-    if (playing) this._restartPreviewTimer()
-    else this._stopPreviewTimer()
+  private _useSheetTo(use: SheetUse): void {
+    this._sheetUse = use
+    this._sheet_page.set_title(use === 'swap' ? _('Swap picture') : _('Add a picture'))
+    const current = this._draft.selectedFrame
+    if (use === 'swap' && current) this._palette.selectTile(current.spriteId)
+    else this._palette.clearSelection()
   }
 
-  /**
-   * Handle a timeline scrub: pause playback (via the transport, so the icon
-   * stays in sync) and snap the preview to the frame under the playhead,
-   * leaving the playhead at the exact drag position.
-   */
-  private _onScrub(timeMs: number): void {
-    const durations = this._sequence_strip.durations
-    if (durations.length === 0) return
-    if (this._play_toggle.get_active()) this._play_toggle.set_active(false)
-    else this._setPlaying(false)
-    const idx = frameAtTime(durations, timeMs)
-    if (idx >= 0) {
-      this._previewIndex = idx
-      this._onion_preview.setCurrentIndex(idx)
-    }
-    this._timeline.setPlayheadTime(timeMs)
-    this._updateTimeLabel(timeMs)
+  private _pick(spriteId: number): void {
+    const use = this._sheetUse
+    this._edit(() => (use === 'swap' ? this._draft.swap(spriteId) : this._draft.append(spriteId)))
+    this._useSheetTo('add')
+    this._split.set_show_content(false)
+    this._sequence_strip.focusSelected()
   }
 
-  /** Update the "current / total ms" caption beside the timeline. */
-  private _updateTimeLabel(timeMs: number): void {
-    const durations = this._sequence_strip.durations
-    const total = durations.length === 0 ? 0 : totalDuration(durations)
-    this._time_label.set_label(`${Math.round(timeMs)} / ${total} ms`)
-  }
-
-  private _populatePalette(): void {
-    const sheet = this._spriteSet?.spriteSheet
-    if (!sheet) {
-      this._palette.setTiles([])
-      this._frame_picker.setTiles([])
-      this._cellAspect = null
-      this._refreshPreviewSize()
-      return
-    }
-    this._palette.setFromSpriteSheet(sheet)
-    this._frame_picker.setFromSpriteSheet(sheet)
-    // Drives `_refreshPreviewSize` so the preview frame matches the
-    // picker's swatch dimensions.
-    this._cellAspect = cellAspectOf(sheet.sprites[0]) ?? 1
-    this._refreshPreviewSize()
-  }
-
-  private _refreshPreview(): void {
-    this._syncPreviewFrames()
-    this._stopPreviewTimer()
-    this._applyPreviewFrame()
-    this._restartPreviewTimer()
-  }
-
-  /**
-   * Rebuild the onion-skin preview's frame paintables from the current
-   * sequence (1:1 with the strip's frames, `null` for an unresolved sprite
-   * so the playback index stays aligned). Called on every sequence
-   * mutation; the per-tick path only moves the current index.
-   */
-  private _syncPreviewFrames(): void {
-    const set = this._spriteSet
+  /** Show the draft: the strip, the figure, and what can be done now. */
+  private _refresh(): void {
+    const { frames, selected, selectedFrame, durations } = this._draft
+    this._syncing = true
+    this._sequence_strip.setFrames(frames)
+    this._sequence_strip.select(selected)
     this._onion_preview.setFrames(
-      set
-        ? this._sequence_strip.frames.map(
-            (f) => set.getSprite(f.spriteId)?.createPaintable({ keepAspectRatio: true }) ?? null,
-          )
-        : [],
+      frames.map((f) => this._spriteSet?.getSprite(f.spriteId)?.createPaintable({ keepAspectRatio: true }) ?? null),
     )
-    // The timeline shares the sequence's per-frame durations.
-    this._timeline.setFrames(this._sequence_strip.durations)
+    this._empty_hint.set_visible(!selectedFrame)
+    this._action_grid.set_visible(selectedFrame !== null)
+    this._undo_button.set_sensitive(this._draft.canUndo)
+    this._shorter_button.set_sensitive(this._draft.canNudge(-1))
+    this._longer_button.set_sensitive(this._draft.canNudge(1))
+    this._earlier_button.set_sensitive(this._draft.canShift(-1))
+    this._later_button.set_sensitive(this._draft.canShift(1))
+    // One picture has no speed: it stands still at any.
+    this._speed_box.set_visible(frames.length > 1)
+    this._play_button.set_sensitive(frames.length > 1)
+    this._speed_group.set_active_name(this._draft.speed)
+    this._duration_row.set_sensitive(selectedFrame !== null)
+    this._duration_adjustment.set_value(selectedFrame?.duration ?? MIN_FRAME_MS)
+    this._same_time_row.set_sensitive(new Set(durations).size > 1)
+    this._syncing = false
+    this._syncValidity()
+    this._showSelected()
+    this._show(this._shown < frames.length ? this._shown : 0)
+    this._schedule()
   }
 
-  private _restartPreviewTimer(): void {
-    this._stopPreviewTimer()
-    if (!this._playing) return
-    const durations = this._sequence_strip.durations
-    if (durations.length <= 1) return
-    // Per-frame timing: schedule off the CURRENT frame's own duration and
-    // reschedule each tick so a mixed-duration loop plays back accurately.
-    const duration = Math.max(50, durations[this._previewIndex % durations.length] ?? DEFAULT_DURATION_MS)
-    this._previewTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, duration, () => {
-      this._previewIndex = (this._previewIndex + 1) % Math.max(1, this._sequence_strip.frameCount)
-      this._applyPreviewFrame()
-      this._previewTimeoutId = 0
-      this._restartPreviewTimer()
+  /** Bring the selected picture into view once its new size is known. */
+  private _showSelected(): void {
+    let frames = 0
+    this._sequence_strip.add_tick_callback(() => {
+      if (++frames < 2) return GLib.SOURCE_CONTINUE
+      this._strip_viewport.scroll_to(this._sequence_strip.selectedWidget, null)
       return GLib.SOURCE_REMOVE
     })
   }
 
-  private _stopPreviewTimer(): void {
-    if (this._previewTimeoutId !== 0) {
-      GLib.Source.remove(this._previewTimeoutId)
-      this._previewTimeoutId = 0
-    }
+  private _syncOnion(): void {
+    this._onion_preview.setOnion(this.fullView && this._onion_row.get_active())
   }
 
-  private _applyPreviewFrame(): void {
-    const durations = this._sequence_strip.durations
-    if (durations.length === 0) {
-      this._updateTimeLabel(0)
-      return
-    }
-    const idx = this._previewIndex % durations.length
-    this._onion_preview.setCurrentIndex(idx)
-    this._timeline.setPlayheadFrame(idx)
-    this._updateTimeLabel(frameStartTime(durations, idx))
+  private _setPlaying(playing: boolean): void {
+    this._playing = playing
+    this._show(this._shown)
+    this._schedule()
   }
 
-  /** Recompute Save-button sensitivity from the current name + frames state. */
-  private _refreshValidity(): void {
+  private _show(index: number): void {
+    this._shown = index
+    this._onion_preview.setCurrentIndex(index)
+    const playing = this._playing && this._draft.frameCount > 1
+    this._play_button.set_icon_name(playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic')
+    this._sequence_strip.setPlaying(playing ? index : -1)
+  }
+
+  /** Wait out the shown picture's own time, then show the next one. */
+  private _schedule(): void {
+    this._stopTimer()
+    const { durations } = this._draft
+    if (!this._playing || durations.length < 2 || !this.get_mapped()) return
+    const wait = Math.max(MIN_FRAME_MS, durations[this._shown] ?? MIN_FRAME_MS)
+    this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, wait, () => {
+      this._timer = 0
+      this._show((this._shown + 1) % durations.length)
+      this._schedule()
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  private _stopTimer(): void {
+    if (this._timer === 0) return
+    GLib.Source.remove(this._timer)
+    this._timer = 0
+  }
+
+  private _name(): string {
+    return this._name_row.get_text().trim()
+  }
+
+  private _syncValidity(): void {
     const reserved = reservedAnimationNames(REQUIRED_ROLES, this._character?.animations ?? [], this._editingId)
-    const name = this._name_row.get_text().trim()
-    this._save_button.set_sensitive(isAnimationNameValid(name, reserved, this._sequence_strip.frameCount))
+    this._save_button.set_sensitive(isAnimationNameValid(this._name(), reserved, this._draft.frameCount))
   }
 
-  private _buildAnimation(): CharacterAnimation | null {
-    const name = this._name_row.get_text().trim()
-    if (!name || this._sequence_strip.frameCount === 0) return null
-    return this._sequence_strip.buildAnimation(name)
+  private _save(): void {
+    const id = this._name()
+    if (this._draft.frameCount > 0 && this._draft.isChanged(id)) {
+      const animation = this._draft.build(id)
+      if (this._editingId !== null) this.emit('animation-edited', this._editingId, animation)
+      else this.emit('animation-created', animation)
+    }
+    this.close()
   }
 }
 

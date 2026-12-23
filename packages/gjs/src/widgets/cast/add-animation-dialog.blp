@@ -2,383 +2,324 @@ using Gtk 4.0;
 using Adw 1;
 
 template $PixelRpgAddAnimationDialog : Adw.Dialog {
-  title: _("New animation");
-  // The dialog adapts to its host: on desktop it presents as a
-  // centered modal sized to the content-width/height hints below;
-  // on smartphone widths libadwaita switches to a bottom-sheet
-  // presentation automatically. The internal layout adapts to that
-  // too via the Adw.BreakpointBin further down.
-  content-width: 760;
-  content-height: 560;
+  content-width: 800;
+  content-height: 640;
+  width-request: 320;
+  height-request: 300;
 
-  child: Adw.ToolbarView {
-    top-bar-style: flat;
+  // Wide enough for both: the sheet stands beside the animation. Below
+  // that it is a page of its own, opened by "+" and "Swap picture".
+  Adw.Breakpoint {
+    condition ("max-width: 719sp")
 
-    [top]
-    Adw.HeaderBar {
-      show-start-title-buttons: false;
-      show-end-title-buttons: false;
-
-      [start]
-      Gtk.Button cancel_button {
-        label: _("Cancel");
-      }
-
-      [end]
-      Gtk.Button save_button {
-        // Disabled until the user has picked at least one frame
-        // and entered a name that isn't already taken.
-        sensitive: false;
-        label: _("Save");
-        styles ["suggested-action"]
-      }
+    setters {
+      split.collapsed: true;
     }
+  }
 
-    // `Gtk.Overlay` wraps the dialog content so the zoom OSD pill
-    // can float in the bottom-right corner — the same pattern used
-    // by the atlas's `FloatingZoom` (see
-    // `packages/gjs/src/widgets/editor/floating-zoom.blp`).
-    // Toolbar.osd styling, three flat buttons with the current
-    // tile-size in the middle. Wired in `add-animation-dialog.ts`
-    // to bump the picker's tile-size up / down through a fixed set
-    // of stops; the preview frame size derives from the same value
-    // (see `_refreshPreviewSize`) so the on-screen sprite matches
-    // the cells the user is picking from.
-    content: Gtk.Overlay {
-      [overlay]
-      Gtk.WindowHandle {
-        halign: end;
-        valign: end;
-        margin-end: 12;
-        margin-bottom: 12;
+  child: Adw.NavigationSplitView split {
+    min-sidebar-width: 360;
+    max-sidebar-width: 420;
+    sidebar-width-fraction: 0.5;
 
-        child: Gtk.Box {
-          orientation: horizontal;
-          spacing: 2;
-          styles ["toolbar", "osd"]
+    sidebar: Adw.NavigationPage edit_page {
+      title: _("New animation");
 
-          Gtk.Button zoom_out_button {
-            icon-name: "zoom-out-symbolic";
-            tooltip-text: _("Smaller frames");
-            styles ["flat"]
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {
+          show-start-title-buttons: false;
+          show-end-title-buttons: false;
+
+          // Between two buttons a phone leaves room for one word; "Nach
+          // rechts gehen" is three. Two lines instead of an ellipsis.
+          title-widget: Gtk.Label {
+            label: bind edit_page.title;
+            wrap: true;
+            wrap-mode: word_char;
+            lines: 2;
+            ellipsize: end;
+            justify: center;
+            styles ["heading"]
+          };
+
+          [start]
+          Gtk.Button cancel_button {
+            label: _("Cancel");
           }
 
-          Gtk.Button zoom_reset_button {
-            tooltip-text: _("Reset zoom");
-            styles ["flat"]
-
-            child: Gtk.Inscription zoom_label {
-              text: bind template.zoom-label;
-              styles ["caption", "numeric"]
-              margin-start: 6;
-              margin-end: 6;
-              min-chars: 4;
-              nat-chars: 4;
-              xalign: 0.5;
-            };
+          [end]
+          Gtk.Button save_button {
+            sensitive: false;
+            label: _("Save");
+            styles ["suggested-action"]
           }
-
-          Gtk.Button zoom_in_button {
-            icon-name: "zoom-in-symbolic";
-            tooltip-text: _("Bigger frames");
-            styles ["flat"]
-          }
-        };
-      }
-
-      child: Adw.BreakpointBin {
-      width-request: 1;
-      height-request: 1;
-
-      // ≥ 720sp = desktop split layout: settings column (name +
-      // duration + preview + sequence strip) on the left, frame
-      // picker grid on the right. Below the breakpoint the same
-      // children stack vertically and the picker takes the bottom
-      // half — natural smartphone scroll.
-      Adw.Breakpoint {
-        condition ("min-width: 720sp")
-
-        setters {
-          split_box.orientation: horizontal;
-          settings_column.width-request: 280;
-          settings_column.hexpand: false;
         }
-      }
 
-      child: Gtk.Box split_box {
-        orientation: vertical;
-        spacing: 16;
-        margin-top: 16;
-        margin-bottom: 16;
-        margin-start: 16;
-        margin-end: 16;
+        content: Gtk.ScrolledWindow {
+          hscrollbar-policy: never;
 
-        Gtk.Box settings_column {
-          orientation: vertical;
-          spacing: 16;
-          hexpand: true;
-
-          Adw.PreferencesGroup {
-            title: _("Animation");
-
-            Adw.EntryRow name_row {
-              title: _("Name");
-              // Lowercase + dashes recommended for IDs; the validation
-              // logic in `add-animation-dialog.ts` rejects spaces +
-              // the reserved walk-*/idle-* role names.
-              input-hints: lowercase;
-            }
-
-            Adw.SpinRow duration_row {
-              title: _("Default frame duration");
-              subtitle: _("New frames start here — tune each frame below");
-
-              adjustment: Gtk.Adjustment {
-                lower: 50;
-                upper: 2000;
-                step-increment: 50;
-                page-increment: 100;
-                value: 200;
-              };
-            }
-          }
-
-          // Live preview of the assembled sequence — cycles through
-          // the picked frames at the duration set above. Frame
-          // index resets on each sequence/duration mutation so the
-          // user always sees the loop from frame 0.
-          Gtk.Box preview_box {
+          child: Gtk.Box {
             orientation: vertical;
-            spacing: 8;
-            halign: center;
+            spacing: 12;
+            margin-top: 6;
+            margin-bottom: 16;
+            margin-start: 16;
+            margin-end: 16;
 
-            // Frame sizes itself to fit the inner Picture + the 8px
-            // margins. The Picture's width / height-request are set
-            // from TS in `_refreshPreviewSize` so the rendered sprite
-            // matches the picker's cell size exactly — same on-screen
-            // size in both surfaces.
-            Gtk.Frame preview_frame {
-              halign: center;
-              styles ["card"]
-
-              child: $PixelRpgOnionSkinPreview onion_preview {
-                halign: center;
-                valign: center;
-                margin-top: 8;
-                margin-bottom: 8;
-                margin-start: 8;
-                margin-end: 8;
-              };
+            // Hidden for the walk and idle roles: the game finds those by name.
+            Adw.PreferencesGroup name_group {
+              Adw.EntryRow name_row {
+                title: _("Name");
+                input-hints: lowercase;
+              }
             }
 
-            Gtk.Box {
-              orientation: horizontal;
-              spacing: 8;
-              halign: center;
-
-              Gtk.Label {
-                label: _("Preview");
-                valign: center;
-                styles ["caption", "dim-label"]
-              }
-
-              Gtk.ToggleButton onion_toggle {
-                label: _("Onion skin");
-                active: true;
-                tooltip-text: _("Ghost the previous + next frames behind the current one");
-                valign: center;
-                styles ["flat", "caption"]
-              }
-
-              // In this row because the sequence header is already wider than a phone.
+            // The buttons stand beside the figure, not under it: a phone
+            // has the width to spare and not the height.
+            Gtk.CenterBox {
+              [start]
               Gtk.Button undo_button {
                 icon-name: "edit-undo-symbolic";
                 tooltip-text: _("Undo");
                 sensitive: false;
-                valign: center;
-                styles ["flat", "circular"]
+                valign: end;
+                styles ["circular", "animation-transport"]
+              }
+
+              [center]
+              $PixelRpgOnionSkinPreview onion_preview {
+                width-request: 192;
+                height-request: 192;
+              }
+
+              [end]
+              Gtk.Button play_button {
+                icon-name: "media-playback-pause-symbolic";
+                tooltip-text: _("Play / pause the preview");
+                valign: end;
+                styles ["circular", "animation-transport"]
+              }
+            }
+
+            Gtk.ScrolledWindow strip_scroller {
+              hscrollbar-policy: automatic;
+              vscrollbar-policy: never;
+
+              child: Gtk.Viewport strip_viewport {
+                child: $PixelRpgSequenceStrip sequence_strip {
+                  orientation: horizontal;
+                  spacing: 4;
+                  halign: center;
+                  // Room for the scrollbar, which lies over the pictures otherwise.
+                  margin-bottom: 10;
+                };
+              };
+            }
+
+            Gtk.Label empty_hint {
+              label: _("No pictures yet. Tap + to add one.");
+              wrap: true;
+              justify: center;
+              styles ["dim-label"]
+            }
+
+            // Two rows: seven buttons a finger can hit do not fit one on a phone.
+            Gtk.Grid action_grid {
+              column-homogeneous: true;
+              column-spacing: 6;
+              row-spacing: 6;
+
+              Gtk.Button shorter_button {
+                height-request: 52;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 2;
+                  valign: center;
+
+                  Gtk.Image { icon-name: "list-remove-symbolic"; }
+
+                  Gtk.Label { label: _("Shorter"); styles ["caption"] }
+                };
+
+                layout { column: 0; row: 0; }
+              }
+
+              Gtk.Button longer_button {
+                height-request: 52;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 2;
+                  valign: center;
+
+                  Gtk.Image { icon-name: "list-add-symbolic"; }
+
+                  Gtk.Label { label: _("Longer"); styles ["caption"] }
+                };
+
+                layout { column: 1; row: 0; }
+              }
+
+              Gtk.Button earlier_button {
+                height-request: 52;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 2;
+                  valign: center;
+
+                  Gtk.Image { icon-name: "go-previous-symbolic"; }
+
+                  Gtk.Label { label: _("Earlier"); styles ["caption"] }
+                };
+
+                layout { column: 2; row: 0; }
+              }
+
+              Gtk.Button later_button {
+                height-request: 52;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 2;
+                  valign: center;
+
+                  Gtk.Image { icon-name: "go-next-symbolic"; }
+
+                  Gtk.Label { label: _("Later"); styles ["caption"] }
+                };
+
+                layout { column: 3; row: 0; }
+              }
+
+              Gtk.Button copy_button {
+                height-request: 52;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 2;
+                  valign: center;
+
+                  Gtk.Image { icon-name: "edit-copy-symbolic"; }
+
+                  Gtk.Label { label: _("Copy"); styles ["caption"] }
+                };
+
+                layout { column: 0; row: 1; }
+              }
+
+              Gtk.Button swap_button {
+                height-request: 52;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 2;
+                  valign: center;
+
+                  Gtk.Image { icon-name: "image-x-generic-symbolic"; }
+
+                  Gtk.Label { label: _("Swap picture"); styles ["caption"] }
+                };
+
+                layout { column: 1; row: 1; column-span: 2; }
               }
 
               Gtk.Button remove_button {
-                icon-name: "user-trash-symbolic";
-                tooltip-text: _("Remove the selected picture");
-                sensitive: false;
-                valign: center;
-                styles ["flat", "circular"]
+                height-request: 52;
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 2;
+                  valign: center;
+
+                  Gtk.Image { icon-name: "user-trash-symbolic"; }
+
+                  Gtk.Label { label: _("Remove"); styles ["caption"] }
+                };
+
+                layout { column: 3; row: 1; }
               }
             }
-          }
 
-          // The picked-frames strip — a small timeline. Each thumbnail
-          // is a flat button: click selects the frame, drag reorders it
-          // within the strip. The "+" in the header opens a frame-picker
-          // popover (the sheet's sprites) so a frame can be added without
-          // leaving the strip — handy on the narrow/bottom-sheet layout
-          // where the big picker grid sits far below. Empty placeholder
-          // swaps in via the bound `sequence-state` when nothing's picked.
-          Gtk.Box sequence_section {
-            orientation: vertical;
-            spacing: 6;
-
-            Gtk.Box {
-              orientation: horizontal;
+            Gtk.Box speed_box {
+              orientation: vertical;
               spacing: 6;
 
               Gtk.Label {
-                label: _("Frame sequence");
+                label: _("Speed");
                 halign: start;
-                hexpand: true;
                 styles ["caption-heading"]
               }
 
-              Gtk.Button apply_all_button {
-                label: _("Apply default to all");
-                tooltip-text: _("Set every frame to the default duration");
-                valign: center;
-                styles ["flat"]
-              }
+              Adw.ToggleGroup speed_group {
+                homogeneous: true;
+                can-shrink: true;
 
-              Gtk.MenuButton add_frame_button {
-                icon-name: "list-add-symbolic";
-                tooltip-text: _("Add a frame");
-                valign: center;
-                styles ["flat", "circular"]
+                Adw.Toggle {
+                  name: "slow";
+                  label: _("Slow");
+                }
 
-                popover: Gtk.Popover {
-                  child: Gtk.ScrolledWindow {
-                    width-request: 320;
-                    height-request: 260;
-                    hscrollbar-policy: never;
-                    vscrollbar-policy: automatic;
+                Adw.Toggle {
+                  name: "normal";
+                  label: _("Normal");
+                }
 
-                    child: $PixelRpgTilePalette frame_picker {
-                      aspect-mode: "contain";
-                      wrap: true;
-                      tile-size: 40;
-                      drag-source: true;
-                      halign: start;
-                      valign: start;
-                      hexpand: true;
-                    };
-                  };
-                };
+                Adw.Toggle {
+                  name: "fast";
+                  label: _("Fast");
+                }
               }
             }
 
-            Gtk.Stack sequence_stack {
-              transition-type: crossfade;
-              visible-child-name: bind template.sequence-state;
+            Adw.PreferencesGroup full_group {
+              visible: bind template.full-view;
 
-              Gtk.StackPage {
-                name: "empty";
+              Adw.SpinRow duration_row {
+                title: _("Time for this picture");
+                subtitle: _("In milliseconds. 1000 is one second.");
 
-                child: Gtk.Label {
-                  label: _("No frames yet. Pick from the grid →");
-                  styles ["dim-label", "caption"]
-                  margin-top: 12;
-                  margin-bottom: 12;
-                  halign: center;
+                adjustment: Gtk.Adjustment duration_adjustment {
+                  step-increment: 10;
+                  page-increment: 100;
                 };
               }
 
-              Gtk.StackPage {
-                name: "populated";
+              Adw.ButtonRow same_time_row {
+                title: _("Same time for all pictures");
+              }
 
-                child: Gtk.Box {
-                  orientation: vertical;
-                  spacing: 6;
-
-                  Gtk.ScrolledWindow {
-                    hscrollbar-policy: automatic;
-                    vscrollbar-policy: never;
-                    height-request: 92;
-
-                    child: $PixelRpgSequenceStrip sequence_strip {
-                      orientation: horizontal;
-                      spacing: 4;
-                      valign: center;
-                    };
-                  }
-
-                  // Timeline dock — a ruler + scrubbing playhead over the
-                  // sequence (proportional to each frame's duration), with a
-                  // play/pause transport + the current/total time. Dragging
-                  // the playhead pauses playback + jumps the preview.
-                  Gtk.Box {
-                    orientation: horizontal;
-                    spacing: 8;
-
-                    Gtk.ToggleButton play_toggle {
-                      icon-name: "media-playback-pause-symbolic";
-                      active: true;
-                      tooltip-text: _("Play / pause the preview");
-                      valign: center;
-                      styles ["flat", "circular"]
-                    }
-
-                    $PixelRpgAnimationTimeline timeline {
-                      hexpand: true;
-                      valign: center;
-                    }
-
-                    Gtk.Label time_label {
-                      valign: center;
-                      width-chars: 11;
-                      xalign: 1;
-                      styles ["caption", "numeric", "dim-label"]
-                    }
-                  }
-                };
+              Adw.SwitchRow onion_row {
+                title: _("Onion skin");
+                subtitle: _("Shows the pictures before and after as shadows");
+                active: true;
               }
             }
-          }
-        }
-
-        // Frame picker — the character's sprite-set rendered as a
-        // grid; clicking a cell appends its sprite index to the
-        // sequence. Reuses `TilePalette` which already knows how
-        // to lay out the sprite-sheet as a FlowBox and emits
-        // `tile-selected::<spriteId>` on activation.
-        Gtk.Box picker_column {
-          orientation: vertical;
-          spacing: 6;
-          hexpand: true;
-          vexpand: true;
-
-          Gtk.Label {
-            label: _("Frames");
-            halign: start;
-            styles ["caption-heading"]
-          }
-
-          Gtk.ScrolledWindow {
-            hexpand: true;
-            vexpand: true;
-            hscrollbar-policy: automatic;
-            vscrollbar-policy: automatic;
-
-            child: $PixelRpgTilePalette palette {
-              // `contain` preserves the sprite's aspect ratio so
-              // tall character sprites (16×32, etc.) keep their
-              // proportions inside the cells.
-              //
-              // `wrap` lets the grid flow to the available width
-              // instead of pinning the column count to the sheet's
-              // native layout — a scientist sheet's 20 sprites
-              // wrap into a few rows so they're all visible at
-              // once without horizontal scrolling.
-              aspect-mode: "contain";
-              wrap: true;
-              tile-size: 48;
-              drag-source: true;
-              halign: start;
-              valign: start;
-              hexpand: true;
-              vexpand: false;
-            };
-          }
-        }
+          };
+        };
       };
+    };
+
+    content: Adw.NavigationPage sheet_page {
+      title: _("Add a picture");
+
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {
+          show-start-title-buttons: false;
+          show-end-title-buttons: false;
+        }
+
+        content: Gtk.ScrolledWindow {
+          hscrollbar-policy: never;
+
+          child: $PixelRpgTilePalette palette {
+            aspect-mode: "contain";
+            wrap: true;
+            drag-source: true;
+            halign: start;
+            valign: start;
+            margin-top: 6;
+            margin-bottom: 16;
+            margin-start: 16;
+            margin-end: 16;
+          };
+        };
       };
     };
   };
