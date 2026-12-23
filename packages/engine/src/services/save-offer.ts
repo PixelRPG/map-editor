@@ -1,0 +1,133 @@
+import { type EventEmitter, Logger, type Scene } from 'excalibur'
+import { MenuStateComponent } from '../components/menu-state.component.ts'
+import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { openMenu, replaceMenuPage } from './menu-state.ts'
+import { CONTINUE_GAME_ROW, LOOK_AGAIN_ROW, newestSave } from './save-offer-menu.ts'
+import type { SaveHost, SaveSlotId, SaveSlotInfo } from './save-store.ts'
+
+/** A store that answers sooner is not worth a window saying "One moment". */
+const QUIET_MS = 250
+/** After this the player can begin without the store. */
+const PATIENCE_MS = 5000
+
+/** The saves a page offers to go on from, as they become known. Written by {@link SaveOfferPage} alone. */
+export class SaveOffer {
+  /** What the store said; `null` while it is asked. */
+  public slots: readonly SaveSlotInfo[] | null = null
+  /** The store could not be read, or did not answer in time. */
+  public unreadable = false
+  /** Saves that looked well and did not load. */
+  public readonly failed = new Set<SaveSlotId>()
+  /** The player has picked how to begin, and it is on its way: from this save, or another way. */
+  public begun: SaveSlotId | 'other' | null = null
+  /** Goes up with each reading, so a late answer is told from the last one. */
+  public reading = 0
+}
+
+/** What tells one of these pages from another. */
+export interface SaveOfferPageSpec {
+  readonly id: string
+  readonly build: (offer: SaveOffer) => MenuPage
+  /** The rows that begin without a save, and how. */
+  readonly begin: Readonly<Record<string, () => void>>
+}
+
+/**
+ * A page from which the player goes on from the newest save or begins another
+ * way: the title, the end of a game. It reads the saves, draws the page anew
+ * when they are known, and lets one pick be carried out at a time. How a run
+ * begins is up to the engine, which hears the events; that takes the page away.
+ */
+export class SaveOfferPage {
+  private readonly logger = Logger.getInstance()
+  private offer: SaveOffer | null = null
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly events: EventEmitter<EngineEventMap>,
+    /** Absent = this game cannot be saved. */
+    private readonly host: SaveHost | undefined,
+    private readonly spec: SaveOfferPageSpec,
+  ) {}
+
+  /** Hear what the player picks and how a load went. The result goes into the caller's `SubscriptionScope`. */
+  listen(): { close(): void }[] {
+    return [
+      this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => {
+        if (page === this.spec.id && this.offer) this.pick(this.offer, row)
+      }),
+      this.events.on(EngineEvent.SAVE_LOAD_FAILED, ({ slotId }) => {
+        if (!this.offer || !slotId || this.offer.begun !== slotId) return
+        this.offer.failed.add(slotId)
+        this.letPick(this.offer)
+      }),
+      this.events.on(EngineEvent.ERROR, () => this.offer && this.letPick(this.offer)),
+    ]
+  }
+
+  open(offer: SaveOffer): void {
+    this.offer = offer
+    void this.read(offer)
+  }
+
+  /** Whatever is still on its way has nobody to tell any more. The menu closes with the run. */
+  close(): void {
+    this.offer = null
+  }
+
+  private async read(offer: SaveOffer): Promise<void> {
+    const reading = ++offer.reading
+    const waits = () => this.offer === offer && offer.reading === reading
+    const answer = (slots: SaveOffer['slots']) => {
+      offer.reading++
+      offer.slots = slots
+      offer.unreadable = slots === null
+      this.show(offer)
+    }
+    const store = this.host?.isGuest() ? null : this.host?.store()
+    if (!store) return answer([])
+
+    offer.slots = null
+    offer.unreadable = false
+    setTimeout(() => waits() && this.show(offer), QUIET_MS)
+    setTimeout(() => waits() && answer(null), PATIENCE_MS)
+    let slots: SaveOffer['slots'] = null
+    try {
+      slots = await store.list()
+    } catch (error) {
+      this.logger.error('[SaveOfferPage] the saves could not be read:', error)
+    }
+    if (waits()) answer(slots)
+  }
+
+  /** Draw the page anew where it is open, also below another one. The cursor stays on its row. */
+  private show(offer: SaveOffer): void {
+    const page = this.spec.build(offer)
+    if (SessionState.get(this.scene, MenuStateComponent)) replaceMenuPage(this.scene, page)
+    else openMenu(this.scene, page)
+  }
+
+  private pick(offer: SaveOffer, row: string): void {
+    // A second press while the first one is carried out would begin twice.
+    if (offer.begun) return
+    if (row === CONTINUE_GAME_ROW) {
+      const newest = newestSave(offer.slots, offer.failed)
+      if (!newest) return
+      offer.begun = newest.slotId
+      this.show(offer)
+      this.events.emit(EngineEvent.LOAD_REQUESTED, { slotId: newest.slotId })
+    } else if (row === LOOK_AGAIN_ROW) {
+      void this.read(offer)
+      this.show(offer)
+    } else if (Object.hasOwn(this.spec.begin, row)) {
+      offer.begun = 'other'
+      this.spec.begin[row]()
+    }
+  }
+
+  private letPick(offer: SaveOffer): void {
+    offer.begun = null
+    if (offer.slots || offer.unreadable) this.show(offer)
+  }
+}

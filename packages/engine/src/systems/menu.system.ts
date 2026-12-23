@@ -65,6 +65,7 @@ import {
 } from '../services/options-menu.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { playerOptions } from '../services/player-options.ts'
+import { leaveRun, RunHome, runHome } from '../services/run-home.ts'
 import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
@@ -114,7 +115,7 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${OPTIONS_PAGE}/${LANGUAGE_ROW}`]: (context) => pushMenuPage(context.scene, languagesOf(context)),
   [`${LANGUAGE_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [LANGUAGE_PAGE]: ({ scene }, row) => playerOptions(scene.engine).set(languageOfRow(row) ?? {}),
-  [`${QUIT_PAGE}/${QUIT_ROW}`]: ({ events }) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
+  [`${QUIT_PAGE}/${QUIT_ROW}`]: ({ scene, events }) => leaveRun(scene, events),
   [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: ({ scene }) => resumeRun(scene),
   [`${TITLE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   // Nobody plays yet, so there is nothing to ask about.
@@ -254,7 +255,7 @@ export class MenuSystem extends System {
       team: pages.includes('team') && heroesOf(this.context(scene)).some(({ stats }) => stats),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       options: optionRows(optionsOf(this.context(scene))).length > 0,
-      quit: canQuit(scene.engine),
+      quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
     })
   }
 

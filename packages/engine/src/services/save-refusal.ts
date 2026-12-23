@@ -1,6 +1,8 @@
 import type { Scene } from 'excalibur'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
+import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { hasBlockingRun } from './blocking-run.ts'
 import { isHeroOf } from './save-snapshot.ts'
 import type { SaveWrite } from './save-store.ts'
@@ -35,6 +37,7 @@ export type HeroRefusal = Exclude<SaveRefusal, SaveRefusal.Guest>
  * request and not per frame.
  */
 export function heroRefusal(scene: Scene, localPlayerId: string): HeroRefusal | null {
+  if (SessionState.get(scene, GameOverStateComponent)) return SaveRefusal.Defeated
   const hero = scene.world.entities.find((entity) => isHeroOf(entity, localPlayerId))
   const hp = hero?.get(StatsRuntimeComponent)?.hp
   if (hp !== undefined && hp <= 0) return SaveRefusal.Defeated

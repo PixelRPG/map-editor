@@ -20,7 +20,6 @@ import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
@@ -47,6 +46,7 @@ import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { whenRunIsOver } from '../services/run-over.ts'
 
 type RunQuery = Query<typeof ActionRunComponent>
 
@@ -206,13 +206,9 @@ export class EventActionSystem extends System {
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.runs.entityRemoved$.subscribe(this.onRunGone)
     this.routes = world.queryManager.createQuery([MoveRouteComponent])
-    // Stop and Restart end every run. Heard rather than polled: a restart
+    // Stop, Restart and the end of the game end every run. Heard rather than polled: a restart
     // leaves and re-enters within one tick.
-    this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) this.endAll()
-      }),
-    )
+    this.subscriptions.add(whenRunIsOver(scene, () => this.endAll()))
 
     this.subscriptions.add(
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {

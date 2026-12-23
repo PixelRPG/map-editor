@@ -177,6 +177,7 @@ import touchControlSuite from './systems/touch-control.system.spec.js'
 import menuSystemSuite from './systems/menu.system.spec.js'
 import saveMenuSystemSuite from './systems/save-menu.system.spec.js'
 import titleSystemSuite from './systems/title.system.spec.js'
+import gameOverSuite from './systems/game-over.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
 import economySuite from './systems/economy.spec.js'
@@ -395,6 +396,7 @@ run({
   menuSystemSuite,
   saveMenuSystemSuite,
   titleSystemSuite,
+  gameOverSuite,
   runEndSuite,
   triggerSystemSuite,
   hoverOverlaysSuite,

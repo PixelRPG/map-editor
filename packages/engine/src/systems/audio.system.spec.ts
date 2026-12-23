@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter, Scene } from 'excalibur'
+import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { FOOTSTEP_VOLUME } from '../services/footstep-sound.ts'
@@ -124,6 +125,14 @@ export default async () => {
       expect(r.log[1]).toBe('start birds 600')
       r.enter(null)
       expect(r.log[2]).toBe('stop 600')
+    })
+
+    await it('fades out when the game is over, and does not come back', async () => {
+      const r = musicRig({ soundId: 'forest' })
+      SessionState.set(r.scene, new GameOverStateComponent())
+      SessionState.set(r.scene, new PausedComponent(false))
+      SessionState.unset(r.scene, PausedComponent)
+      expect(r.log).toStrictEqual(['start forest 0', 'stop 600'])
     })
 
     await it('holds through a pause and goes on with the same track', async () => {

@@ -74,6 +74,7 @@ import {
 } from './services/viewport-inset.ts'
 import { followUiSkin } from './services/scene-skin.ts'
 import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
+import { RunHome, setRunHome } from './services/run-home.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -1135,6 +1136,7 @@ export class Engine {
   openGame(): Promise<boolean> {
     const resource = this.gameProjectResource
     const { skip, image } = resolveTitle(resource?.data.startup.title)
+    setRunHome(this.excalibur, skip ? RunHome.Game : RunHome.Title)
     if (!resource || skip) return this.newGame()
     return this.loader.newGame(undefined, () => {
       this.beginAnew(false)
@@ -1156,12 +1158,15 @@ export class Engine {
 
   /** Begin a run the way the player asked for in a menu; the systems have no engine to ask. */
   private hearBeginRequests(): void {
-    this.events.on(EngineEvent.NEW_GAME_REQUESTED, () => {
-      this.newGame().catch((error: unknown) => {
+    const begin = (beginning: Promise<boolean>) =>
+      beginning.catch((error: unknown) => {
         const cause = error instanceof Error ? error : new Error(String(error))
         this.events.emit(EngineEvent.ERROR, { message: 'The game could not begin', cause })
       })
+    this.events.on(EngineEvent.NEW_GAME_REQUESTED, ({ here }) => {
+      void begin(this.newGame((here && this.currentMapId) || undefined))
     })
+    this.events.on(EngineEvent.TITLE_REQUESTED, () => void begin(this.openGame()))
     this.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => void this.loadSlot(slotId))
   }
 

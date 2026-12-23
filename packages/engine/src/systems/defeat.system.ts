@@ -4,7 +4,6 @@ import { InvulnerableUntilComponent } from '../components/invulnerable-until.com
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
-import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -13,15 +12,16 @@ import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
+import { GameSaveStateComponent, heldViewOf, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { isHeroOf } from '../services/save-snapshot.ts'
 import { combatSession } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How long a defeated hostile stays away before coming back. */
 const RESPAWN_MS = 5000
-/** Breathing room after the hero is defeated, so the killer cannot re-kill instantly. */
-const PLAYER_DEFEAT_GRACE_MS = 2000
+/** Breathing room for a hero who gets up again, so the killer cannot strike at once. */
+const GET_UP_GRACE_MS = 2000
 
 /**
  * What a defeated body does: pay out, drop, disappear, and — if the
@@ -41,9 +41,10 @@ const PLAYER_DEFEAT_GRACE_MS = 2000
  * same way. The map's `objectPlacements` array is read here and never
  * written.
  *
- * The hero's own defeat is a **placeholder**: full heal plus a grace
- * period, so a playtest cannot dead-end. A real game-over / retry flow
- * needs a save to go back to, and none is written yet (TODO.md).
+ * **The hero's own defeat ends the run**: it emits `GAME_OVER`, and the page
+ * is `GameOverSystem`'s. A project that wants no such end says
+ * `heroGetsUp: true` in the settings of `combat-action`; the hero then stands
+ * up on the spot. Only the hero this device plays: another player's is theirs.
  *
  * Stateless — the respawn queue lives on {@link CombatSessionComponent}.
  */
@@ -59,6 +60,8 @@ export class DefeatSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly entityLibrary: readonly EntityDefinition[] = [],
     private readonly registry?: ComponentSpecRegistry,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    private readonly heroGetsUp = false,
   ) {
     super()
   }
@@ -71,11 +74,8 @@ export class DefeatSystem extends System {
       this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
         const entity = world.entityManager.getById(entityId)
         if (!entity) return
-        if (entity.get(PlayerComponent)) {
-          this.reviveHero(entity, scene)
-          return
-        }
-        if (entity.get(HostileComponent)) this.defeatHostile(entity, scene)
+        if (isHeroOf(entity, this.localPlayerId)) this.defeatHero(entity, scene)
+        else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene)
       }),
     )
   }
@@ -192,21 +192,18 @@ export class DefeatSystem extends System {
     })
   }
 
-  /** Full heal plus a grace period — the placeholder game-over. */
-  private reviveHero(entity: Entity, scene: Scene): void {
+  private defeatHero(entity: Entity, scene: Scene): void {
+    if (!this.heroGetsUp) {
+      this.events.emit(EngineEvent.GAME_OVER, {})
+      return
+    }
     const live = entity.get(StatsRuntimeComponent)
-    const authored = entity.get(StatsComponent)
     if (live) live.hp = live.maxHp
-    else if (authored)
-      entity.addComponent(
-        new StatsRuntimeComponent(authored.maxHp, authored.maxHp, authored.level, authored.exp, authored.expToNext),
-      )
 
     const nowMs = combatSession(scene).nowMs
     const until = entity.get(InvulnerableUntilComponent)
-    if (until) until.untilMs = nowMs + PLAYER_DEFEAT_GRACE_MS
-    else entity.addComponent(new InvulnerableUntilComponent(nowMs + PLAYER_DEFEAT_GRACE_MS))
-    this.logger.info('[DefeatSystem] hero defeated — restored (placeholder game-over)')
+    if (until) until.untilMs = nowMs + GET_UP_GRACE_MS
+    else entity.addComponent(new InvulnerableUntilComponent(nowMs + GET_UP_GRACE_MS))
   }
 
   /** The player's runtime entity id, or `null` before the hero spawned. */

@@ -6,6 +6,8 @@ import {
   SaveSessionComponent,
   SpawnOverrideComponent,
   VisitGoesOnComponent,
+  GameOverStateComponent,
+  PausedComponent,
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
@@ -16,7 +18,7 @@ import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
-import { isRunPaused, pauseRun } from '../services/run-pause.ts'
+import { pauseRun } from '../services/run-pause.ts'
 import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import type { SaveHost, SaveSlotId, SaveStore } from '../services/save-store.ts'
@@ -376,14 +378,18 @@ export class ProjectLoader {
       running: carryRuntime,
       spawnOverride: spawn && new SpawnOverrideComponent(spawn.tileX, spawn.tileY, spawn.facing),
     })
-    if (carryRuntime && isRunPaused(current)) pauseRun(scene)
+    if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
 
     const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
     await this.show(mapId, mapResource, scene, carryRuntime)
     if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
     // Somebody may have asked while the scenes changed places.
-    if (carryRuntime && isRunPaused(current)) pauseRun(scene)
+    if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
     this.announce(mapId, mapResource)
+    // A last hit was dealt on the way out.
+    if (carryRuntime && SessionState.get(current, GameOverStateComponent)) {
+      SessionState.set(scene, new GameOverStateComponent())
+    }
   }
 
   /** A scene that is ready to be shown. A run on the current one hands its zoom on. */

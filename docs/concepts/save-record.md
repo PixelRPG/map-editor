@@ -131,7 +131,7 @@ out. It never throws.
 | Restart, and every start of a run | begin anew from the project; Restart (`Engine.newGame`) also empties the record |
 | A loaded save | are those of the save: like a door, with the file in the place of the scene that is left |
 | A map opened in the editor | begin anew: that is no door, the next run starts there |
-| A defeat | the hero stands up on the spot with full hit points, level and experience stay; a door after that carries the full hit points |
+| A defeat | the run is over: the player goes on from a save or begins anew ([the end of a game](runtime-modes.md#the-end-of-a-game)). With `heroGetsUp` the hero stands up on the spot with full hit points, level and experience stay, and a door after that carries the full hit points |
 
 `StatsSystem` starts the live blocks over when a run starts, and a scene built in the middle of a run is not
 a start.
@@ -282,7 +282,7 @@ component's data are the component's own to check, in its `save.apply`.
 
 **When a save may be taken.** `saveRefusal(scene, who)` (`services/save-refusal.ts`) says `null` or why not:
 `guest` (the file holds the world, and the host owns that), `defeated` (the hero has 0
-hit points), `busy` (a blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
+hit points, or the game is over), `busy` (a blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
 an action list captures in the middle of that list.
 
 ## The save store
@@ -496,6 +496,7 @@ The file format and the store are landed (see [The save file](#the-save-file) an
 | 7d | Going on from a save, a new game, saves in memory for a test run | **landed** |
 | 7e | The cards in the pause menu, the older copy of a damaged save on its card | **landed** |
 | 7f | The title page: Continue, New game ([runtime-modes.md](runtime-modes.md#the-title-page)) | **landed** |
+| 7g | The end of a game leads to a save | **landed** |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
 ## The player id
@@ -531,8 +532,8 @@ they have two lifetimes.
   `serializeSaveFile`.
 - **The store** — `services/save-store.ts` (the interface and what both hosts decide alike), `services/indexed-db-save-store.ts`,
   `apps/maker-gjs/src/services/file-save-store.ts` + `save-file-ops.ts`; `services/save-refusal.ts`.
-- **On screen** — `services/save-menu.ts`, `systems/save-menu.system.ts` (the cards); `services/title-menu.ts`,
-  `systems/title.system.ts` (the title page).
+- **On screen** — `services/save-menu.ts`, `systems/save-menu.system.ts` (the cards); `services/save-offer.ts`,
+  `services/save-offer-menu.ts` (going on from the newest save), `systems/title.system.ts`, `systems/game-over.system.ts` (where).
 - **Component data** — `entity/component-spec.ts` (`saved`, `save`), `services/save-snapshot.ts`
   (`captureSnapshot`, `restoreSnapshot`), `entity/specs/stats.ts` + `services/stats-block.ts` (the check);
   carried over a map change by `engine/project-loader.ts`.

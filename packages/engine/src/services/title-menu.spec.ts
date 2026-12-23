@@ -4,7 +4,8 @@ import type { MenuPage } from '../types/MenuPage.ts'
 import { resolveText } from '../types/data/LocalizedText.ts'
 import { SAVE_SLOT_IDS, type SaveHeader, type SaveSlotId, type SaveSlotInfo } from './save-store.ts'
 import { coverCrop } from './title-backdrop.ts'
-import { newestSave, titlePage } from './title-menu.ts'
+import { newestSave } from './save-offer-menu.ts'
+import { titlePage } from './title-menu.ts'
 
 const header = (over: Partial<SaveHeader> = {}): SaveHeader => ({
   projectId: 'p',
@@ -106,7 +107,7 @@ export default async () => {
 
     await it('keeps its lines while the save loads', async () => {
       const input = { name: 'P', slots: slots(ok('1')) }
-      const [row] = titlePage({ ...input, loading: '1' }).rows
+      const [row] = titlePage({ ...input, begun: '1' }).rows
       expect(row.details?.length).toBe(titlePage(input).rows[0].details?.length)
       expect(resolveText(row.details?.[0].text, 'en', 'en')).toBe('One moment…')
     })

@@ -16,6 +16,7 @@ import { CombatSessionComponent } from '../components/combat-session.component.t
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HudStateComponent } from '../components/hud-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { InventoryComponent } from '../components/inventory.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { ItemComponent } from '../components/item.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
@@ -59,6 +60,7 @@ const TILE = 16
 const DOM_AVAILABLE = typeof document !== 'undefined'
 
 interface RigOptions {
+  heroGetsUp?: boolean
   /** Where the slime stands, in tiles, relative to a hero at (2,2). */
   hostileTile?: { x: number; y: number }
   hostileHp?: number
@@ -166,7 +168,14 @@ function rig(options: RigOptions = {}) {
     new MeleeAttackSystem(mapResource, events),
     new HostileAiSystem(mapResource, events),
     new KnockbackSystem(mapResource, events),
-    new DefeatSystem(mapResource, events, entityLibrary as unknown as EntityDefinition[]),
+    new DefeatSystem(
+      mapResource,
+      events,
+      entityLibrary as unknown as EntityDefinition[],
+      undefined,
+      undefined,
+      options.heroGetsUp,
+    ),
   ]
   for (const system of systems) system.onInitialize(scene.world, scene)
 
@@ -598,14 +607,29 @@ export default async () => {
       expect(hostiles().length).toBe(0)
     })
 
-    await it('restores the hero instead of dead-ending the playtest', async () => {
-      // Placeholder game-over — deliberately not a real one, which needs
-      // save-state that survives a scene load (TODO.md).
+    await it('ends the game with the hero of this device, and with nobody else', async () => {
       const { hero, events, tick } = rig({ heroMaxHp: 2 })
+      let overs = 0
+      events.on(EngineEvent.GAME_OVER, () => void overs++)
       tick()
+      const bag = new InventoryComponent('somebody-else')
+      hero.addComponent(bag)
+      events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: hero.id })
+      expect(overs).toBe(0)
+      hero.removeComponent(InventoryComponent, true)
       events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 99 })
-      expect(hero.get(StatsRuntimeComponent)?.hp).toBe(2)
-      expect(hero.get(InvulnerableUntilComponent)).toBeDefined()
+      expect([overs, hero.get(StatsRuntimeComponent)?.hp]).toStrictEqual([1, 0])
+    })
+
+    await it('lets the hero get up again where the project says so, safe for a moment', async () => {
+      const { hero, events, slime, session, tick } = rig({ heroMaxHp: 2, heroGetsUp: true })
+      let overs = 0
+      events.on(EngineEvent.GAME_OVER, () => void overs++)
+      tick()
+      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 99, sourceId: slime.id })
+      expect([overs, hero.get(StatsRuntimeComponent)?.hp]).toStrictEqual([0, 2])
+      const until = hero.get(InvulnerableUntilComponent)?.untilMs ?? 0
+      expect(until - (session()?.nowMs ?? 0)).toBe(2000)
     })
   })
 
@@ -633,8 +657,8 @@ export default async () => {
   })
 
   await describe('combat-action — the hearts it costs', async () => {
-    await it('shows a revived hero with every heart', async () => {
-      const { hero, events, hearts, tick } = rig({ heroMaxHp: 3 })
+    await it('shows a hero who got up with every heart', async () => {
+      const { hero, events, hearts, tick } = rig({ heroMaxHp: 3, heroGetsUp: true })
       tick()
       events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 1 })
       expect(hearts()).toStrictEqual({ filled: 2, total: 3 })

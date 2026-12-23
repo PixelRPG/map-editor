@@ -2,7 +2,6 @@ import { type EventEmitter, type Scene, ScreenElement, System, SystemType, vec, 
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type AskFrame, AskGraphic } from '../services/ask-graphic.ts'
 import { type AskLayout, askLayout, hitRow } from '../services/ask-layout.ts'
 import { rasterAskRow } from '../services/ask-raster.ts'
@@ -14,6 +13,7 @@ import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '..
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { whenRunIsOver } from '../services/run-over.ts'
 
 interface RowsResource {
   readonly element: ScreenElement
@@ -52,9 +52,7 @@ export class AskSystem extends System {
     this.scene = scene
     void loadPixelFont()
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) this.teardown(scene)
-      }),
+      whenRunIsOver(scene, () => this.teardown(scene)),
       this.events.on(EngineEvent.ASK_REQUESTED, (p) => this.open(p.prompt, p.options, p.cancelId)),
       this.events.on(EngineEvent.ASK_LEAVE_REQUESTED, () => this.leave(scene)),
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {
