@@ -16,14 +16,19 @@ export interface DialogueFrame {
   textLeft: number
   /** Visible width of each line, in device pixels (the typewriter's clip). */
   clip: readonly number[]
+  /** The arrow on the bottom edge of the window, and whether another page waits for the reader. */
+  more: HTMLCanvasElement | null
+  moreShown: boolean
+  moreLeft: number
+  moreTop: number
   /** Device pixels per logical pixel. */
   ratio: number
 }
 
 /**
- * Draws a pre-rasterised text box. Per frame: one quad for the frame and
- * one per visible line — the typewriter clips the line image, it never
- * re-lays-out or re-draws text.
+ * Draws a pre-rasterised text box. Per frame: one quad for the frame, one
+ * per visible line and one for the arrow — the typewriter clips the line
+ * image, it never re-lays-out or re-draws text.
  */
 export class DialogueGraphic extends Graphic {
   constructor(private readonly state: DialogueFrame) {
@@ -53,6 +58,19 @@ export class DialogueGraphic extends Graphic {
         s.lineHeight / s.ratio,
       )
     }
+    if (!s.more || !s.moreShown) return
+    const { width, height } = s.more
+    ctx.drawImage(
+      s.more,
+      0,
+      0,
+      width,
+      height,
+      x + s.moreLeft / s.ratio,
+      y + s.moreTop / s.ratio,
+      width / s.ratio,
+      height / s.ratio,
+    )
   }
 
   clone(): DialogueGraphic {

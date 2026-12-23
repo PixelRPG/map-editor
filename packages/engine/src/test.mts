@@ -146,6 +146,7 @@ import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
 import shippedScenesSuite from './systems/shipped-scenes.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
+import skinnedTextSuite from './systems/skinned-text.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
@@ -330,6 +331,7 @@ run({
   dialogueSpeakSuite,
   shippedScenesSuite,
   skipSceneSuite,
+  skinnedTextSuite,
   skipControlSuite,
   runEndSuite,
   triggerSystemSuite,

@@ -2,9 +2,9 @@ import { type EventEmitter, type Engine as ExcaliburEngine, Logger, type Scene }
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { formatErrorMessage } from '../utils/format-error.ts'
-import { loadSkinPicture, paintSkinArt, type SkinPicture, tintSkin } from './skin-picture.ts'
+import { loadSkinPicture, paintBaseSkin, type SkinPicture } from './skin-picture.ts'
 import type { SkinPiece } from './skin-sheet.ts'
-import { builtInSkinArt, type ResolvedUiSkin, resolveUiSkin } from './ui-skin.ts'
+import { type ResolvedUiSkin, resolveUiSkin } from './ui-skin.ts'
 import { rasterWindow, type WindowSize } from './window-raster.ts'
 
 /** The skin windows are drawn from now. A change of any kind is a new object, so holding the old one tells it apart. */
@@ -25,11 +25,6 @@ const skins = new WeakMap<ExcaliburEngine, DrawnSkin>()
 const caches = new WeakMap<Scene, WindowCache>()
 let fallback: DrawnSkin | null = null
 
-function drawBase(skin: ResolvedUiSkin): DrawnSkin {
-  const picture = paintSkinArt(builtInSkinArt(skin.base))
-  return { skin, picture: skin.tint ? tintSkin(picture, skin.tint) : picture }
-}
-
 /**
  * Draw `engine`'s windows from `skin`, at once: a project's own picture takes
  * the place of the base picture when it has loaded, and never does when it
@@ -40,7 +35,7 @@ export async function setUiSkin(
   skin: ResolvedUiSkin,
   resolvePath: (path: string) => string,
 ): Promise<void> {
-  const drawn = drawBase(skin)
+  const drawn: DrawnSkin = { skin, picture: paintBaseSkin(skin) }
   skins.set(engine, drawn)
   if (!skin.image) return
   try {
@@ -70,7 +65,10 @@ export function followUiSkin(
 export function sceneSkin(scene: Scene): DrawnSkin {
   const drawn = skins.get(scene.engine)
   if (drawn) return drawn
-  fallback ??= drawBase(resolveUiSkin(undefined))
+  if (!fallback) {
+    const skin = resolveUiSkin(undefined)
+    fallback = { skin, picture: paintBaseSkin(skin) }
+  }
   return fallback
 }
 
@@ -89,4 +87,25 @@ export function sceneWindow(scene: Scene, piece: SkinPiece, size: WindowSize, k:
     windows.set(key, rasterWindow(drawn.picture, drawn.skin, piece, size, k))
   }
   return windows.get(key) ?? null
+}
+
+/**
+ * A canvas of `width` × `height` device pixels with `piece` drawn over all of
+ * it, for a surface that writes on its window. `null` where there is no canvas.
+ */
+export function windowSurface(
+  scene: Scene,
+  piece: SkinPiece,
+  { width, height }: WindowSize,
+  k: number,
+): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+  const window = sceneWindow(scene, piece, { width: width / k, height: height / k }, k)
+  if (!window) return null
+  const canvas = document.createElement('canvas') as HTMLCanvasElement
+  canvas.width = window.width
+  canvas.height = window.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.drawImage(window, 0, 0)
+  return { canvas, ctx }
 }

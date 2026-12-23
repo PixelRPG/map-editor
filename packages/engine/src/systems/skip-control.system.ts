@@ -16,6 +16,7 @@ import { SkipOfferComponent } from '../components/skip-offer.component.ts'
 import { AskGraphic } from '../services/ask-graphic.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { pixelAdvance as advance, loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
+import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { hitSkip, SKIP_LABEL, type SkipLayout, skipLayout } from '../services/skip-layout.ts'
 import { SKIP_OFFER_DELAY_MS } from '../services/skip-offer.ts'
@@ -25,11 +26,11 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-/** The control on screen, and the surface it was laid out for. */
+/** The control on screen, and what it was laid out and drawn for. */
 interface ControlResource {
   readonly element: ScreenElement
   layout: SkipLayout
-  drawnFor: { geometry: DialogueGeometry; ratio: number } | null
+  drawnFor: { geometry: DialogueGeometry; ratio: number; skin: DrawnSkin } | null
 }
 
 const resources = new WeakMap<Scene, ControlResource>()
@@ -45,7 +46,7 @@ const resources = new WeakMap<Scene, ControlResource>()
  * `EventActionSystem` alone. It appears and goes without a fade, so there
  * is nothing to leave out for somebody who wants no motion.
  *
- * Drawn once when it appears and again only when the surface changes.
+ * Drawn once when it appears and again only when the surface or the skin changes.
  */
 export class SkipControlSystem extends System {
   public readonly systemType = SystemType.Update
@@ -147,13 +148,20 @@ export class SkipControlSystem extends System {
     SessionState.unset(scene, SkipOfferComponent)
   }
 
-  /** Lay the control out again when the box it sits on has moved or the display scale changed. */
+  /** Lay the control out again when the box it sits on has moved, the display scale or the skin changed. */
   private fit(scene: Scene): void {
     const control = resources.get(scene)
     const geometry = sceneDialogueGeometry(scene)
     if (!control || !geometry) return
     const drawn = control.drawnFor
-    if (drawn && drawn.ratio === scenePixelRatio(scene) && sameDialogueGeometry(drawn.geometry, geometry)) return
+    if (
+      drawn &&
+      drawn.skin === sceneSkin(scene) &&
+      drawn.ratio === scenePixelRatio(scene) &&
+      sameDialogueGeometry(drawn.geometry, geometry)
+    ) {
+      return
+    }
     control.layout = this.measure(scene, geometry)
     this.draw(scene, control, geometry)
   }
@@ -168,10 +176,10 @@ export class SkipControlSystem extends System {
     const { element, layout } = control
     const { width, height } = layout
     const ratio = scenePixelRatio(scene)
-    const image = rasterSkip(layout)
+    const image = rasterSkip(scene, layout)
     const row = { idle: image, highlighted: image, y: 0, width, height }
     element.graphics.use(new AskGraphic({ rows: [row], highlight: 0, width, height, ratio }))
     element.pos = vec(layout.x / ratio, layout.y / ratio)
-    control.drawnFor = { geometry, ratio }
+    control.drawnFor = { geometry, ratio, skin: sceneSkin(scene) }
   }
 }

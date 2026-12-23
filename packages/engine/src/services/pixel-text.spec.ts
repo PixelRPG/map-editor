@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
+import type { Engine as ExcaliburEngine, Scene } from 'excalibur'
 
 import { askLayout } from './ask-layout.ts'
 import { rasterAskRow } from './ask-raster.ts'
@@ -6,15 +7,18 @@ import { DIALOGUE_LINES, DIALOGUE_PADDING_Y, DIALOGUE_TAB_HEIGHT, dialogueGeomet
 import { rasterFrame, rasterPage } from './dialogue-raster.ts'
 import { loadPixelFont, pixelAdvance } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
+import { setUiSkin } from './scene-skin.ts'
 import { skipLayout } from './skip-layout.ts'
 import { rasterSkip } from './skip-raster.ts'
 import { rasterCue } from './sound-cue-view.ts'
+import { BUILT_IN_SKIN_IDS, resolveUiSkin } from './ui-skin.ts'
 
 /**
  * Letters that reach the first and the last row of the line. Not Å and Ů: font
  * hinting lifts their ring by one device pixel, whatever the picture leaves room for.
  */
 const TALL = 'ÄÖÜÉgţ'
+const scene = { engine: {} } as Scene
 const DARK = [0x15, 0x19, 0x2b]
 
 type Ink = (r: number, g: number, b: number, a: number) => boolean
@@ -66,7 +70,7 @@ export default async () => {
       })
 
       await it('shows whole letters on every line of the text box', async () => {
-        const page = rasterPage(geometry, new Array(DIALOGUE_LINES).fill(TALL)) as HTMLCanvasElement
+        const page = rasterPage(scene, geometry, new Array(DIALOGUE_LINES).fill(TALL)) as HTMLCanvasElement
         const rows = inkRows(page, k, opaque, 0, geometry.boxWidth)
         for (let i = 0; i < DIALOGUE_LINES; i++) {
           const top = DIALOGUE_TAB_HEIGHT + DIALOGUE_PADDING_Y + i * PIXEL_LINE_HEIGHT
@@ -75,15 +79,15 @@ export default async () => {
       })
 
       await it('shows whole letters on the speaker tab', async () => {
-        const frame = rasterFrame(geometry, TALL, pixelAdvance) as HTMLCanvasElement
+        const frame = rasterFrame(scene, geometry, TALL, pixelAdvance) as HTMLCanvasElement
         expect(inkRows(frame, k, dark, 0, right - 4).slice(0, PIXEL_LINE_HEIGHT)).toStrictEqual(line)
       })
 
       await it('shows whole letters in a question row, highlighted or not', async () => {
         const [row] = askLayout(geometry, [`${TALL}\n${TALL}\n${TALL}`], pixelAdvance).rows
         const top = (row.height / k - 3 * PIXEL_LINE_HEIGHT) / 2
-        const idle = inkRows(rasterAskRow(row, k, false) as HTMLCanvasElement, k, light, 12, right + 6)
-        const lit = inkRows(rasterAskRow(row, k, true) as HTMLCanvasElement, k, dark, 12, right + 6)
+        const idle = inkRows(rasterAskRow(scene, row, k, false) as HTMLCanvasElement, k, light, 12, right + 6)
+        const lit = inkRows(rasterAskRow(scene, row, k, true) as HTMLCanvasElement, k, dark, 12, right + 6)
         const three = [...line, ...line, ...line]
         expect(idle.slice(top, top + three.length)).toStrictEqual(three)
         expect(lit.slice(top, top + three.length)).toStrictEqual(three)
@@ -92,13 +96,76 @@ export default async () => {
       await it('shows whole letters on the Skip control', async () => {
         const layout = skipLayout(geometry, TALL, 1, pixelAdvance)
         const top = (layout.height / k - PIXEL_LINE_HEIGHT) / 2
-        const rows = inkRows(rasterSkip(layout) as HTMLCanvasElement, k, light, 4, right + 2)
+        const rows = inkRows(rasterSkip(scene, layout) as HTMLCanvasElement, k, light, 4, right + 2)
         expect(rows.slice(top, top + PIXEL_LINE_HEIGHT)).toStrictEqual(line)
       })
 
       await it('shows whole letters in a sound caption', async () => {
-        const rows = inkRows(rasterCue(TALL, k) as HTMLCanvasElement, k, light, 2, right - 4)
+        const rows = inkRows(rasterCue(scene, TALL, k) as HTMLCanvasElement, k, light, 2, right - 4)
         expect(rows.slice(1, 1 + PIXEL_LINE_HEIGHT)).toStrictEqual(line)
+      })
+    })
+  }
+
+  /** UI pixels of `canvas` whose device pixels are not all the same. */
+  const split = (canvas: HTMLCanvasElement, k: number): number => {
+    const { data, width, height } = (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    )
+    const words = new Uint32Array(data.buffer, data.byteOffset, width * height)
+    let count = 0
+    for (let y = 0; y < height; y += k) {
+      for (let x = 0; x < width; x += k) {
+        const first = words[y * width + x]
+        let whole = true
+        for (let i = 0; i < k * k; i++) whole &&= words[(y + Math.floor(i / k)) * width + x + (i % k)] === first
+        if (!whole) count++
+      }
+    }
+    return count
+  }
+
+  for (const base of BUILT_IN_SKIN_IDS) {
+    const skinned = { engine: {} as ExcaliburEngine } as Scene
+    const skin = resolveUiSkin({ base })
+    await setUiSkin(skinned.engine, skin, (path) => path)
+
+    await describe(`the text surfaces in the skin "${base}"`, async () => {
+      const k = 3
+      const geometry = dialogueGeometry({ width: 360 * k, height: 640 * k })
+      const [row] = askLayout(geometry, ['Ja, gern!'], pixelAdvance).rows
+      const idle = rasterAskRow(skinned, row, k, false) as HTMLCanvasElement
+      const selected = rasterAskRow(skinned, row, k, true) as HTMLCanvasElement
+
+      await it('puts every letter and every border on whole UI pixels', async () => {
+        const text = 'Hello! 128'
+        const surfaces = [
+          rasterFrame(skinned, geometry, text, pixelAdvance),
+          rasterPage(skinned, geometry, [text, text, text]),
+          rasterSkip(skinned, skipLayout(geometry, text, k, pixelAdvance)),
+          rasterCue(skinned, text, k),
+          idle,
+          selected,
+        ]
+        expect(surfaces.map((canvas) => split(canvas as HTMLCanvasElement, k))).toStrictEqual([0, 0, 0, 0, 0, 0])
+      })
+
+      await it('marks the selected row with a shape, not with its colour alone', async () => {
+        /** The colours in the 8 × 8 UI pixels around the place of the mark. */
+        const colours = (canvas: HTMLCanvasElement) => {
+          const { data } = (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(
+            5 * k,
+            canvas.height / 2 - 4 * k,
+            6 * k,
+            8 * k,
+          )
+          return new Set(new Uint32Array(data.buffer, data.byteOffset, data.length / 4)).size
+        }
+        expect(colours(idle)).toBe(1)
+        expect(colours(selected)).toBe(2)
       })
     })
   }

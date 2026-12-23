@@ -276,8 +276,21 @@ What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.
 
 ### The look of the windows
 
-`GameProjectData.ui.skin` (`types/data/ProjectUi.ts`) carries it as data. The pictures and the function that turns them into windows are in; the text box and the question rows still use their own colours. `base` names a built-in skin (`BUILT_IN_SKINS`, `services/ui-skin.ts`: `plain`, `paper`, `wood`, `night`), `tint` recolours it, `image` is the project's own sheet in its place, `insets`, `edges` and `palette` refine it. `resolveUiSkin` turns any of that, or nothing, into a complete skin; it is the one place that knows the defaults, for the engine and the editor. `services/skin-sheet.ts` is the one place that knows where each piece and icon sits on the 144 × 40 sheet.
+`GameProjectData.ui.skin` (`types/data/ProjectUi.ts`) carries it as data. Everything a run writes on is drawn from it (the table below). `base` names a built-in skin (`BUILT_IN_SKINS`, `services/ui-skin.ts`: `plain`, `paper`, `wood`, `night`), `tint` recolours it, `image` is the project's own sheet in its place, `insets`, `edges` and `palette` refine it. `resolveUiSkin` turns any of that, or nothing, into a complete skin; it is the one place that knows the defaults, for the engine and the editor. `services/skin-sheet.ts` is the one place that knows where each piece and icon sits on the 144 × 40 sheet.
 
+| Surface | Piece | Letters |
+|---|---|---|
+| text box, its arrow | `window`, icon `more` | `text` |
+| speaker's name | `tab`, over the window's top border | `shadow` |
+| question row | `window` | `text` |
+| the selected row | `cursor`, with a square mark at the left | `shadow` |
+| Skip | `window` | `text` |
+| sound captions | `plate` | `text` |
+
+- **Letters and borders sit on the same grid** of whole UI pixels, so a surface's size is a whole number of them too. Spec: `services/pixel-text.spec.ts`, in every built-in skin.
+- **The selected row is told by a shape**, not by its colour alone: the mark is there in every skin.
+- **The arrow under the text** shows when the page is written out and another one follows.
+- **An open surface redraws when `sceneSkin` returns another object**, and draws nothing otherwise. Spec: `systems/skinned-text.spec.ts`.
 - **Bad skin data never closes a project.** An unknown `base` or an unusable value stays in the file, is reported at load and drawn with its default. A picture's size is known only once it is loaded: one that does not measure `SKIN_SHEET_SIZE`, or does not load, is reported then and the base picture stays.
 - **The built-in pictures are text in the code** (`services/skin-art.ts`, CC0, licence in `assets/skins/`): rows of letters, one colour per letter, laid out like the sheet. They are painted into pixels in memory, so the maker, the Flatpak and a browser export have them without finding, fetching or decoding a file. The icons have one set of shapes for all skins, each skin its own colours for them. A new skin is one drawing and one entry in `BUILT_IN_SKINS`, and `skin-picture.spec.ts` holds it to the contrast below.
 - **A run never waits for a skin.** `setUiSkin` (`services/scene-skin.ts`) shows the base picture at once. A project's own picture takes its place when it has loaded, unless the skin changed in the meantime.

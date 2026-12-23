@@ -37,6 +37,7 @@ export default async () => {
             const at = skipLayout(box, label, ratio, pixelAdvance)
             expect(at.width >= SKIP_MIN_TARGET * ratio).toBe(true)
             expect(at.height >= SKIP_MIN_TARGET * ratio).toBe(true)
+            expect([at.width % at.k, at.height % at.k]).toStrictEqual([0, 0])
             expect(at.x >= 0 && at.x + at.width <= viewport.width).toBe(true)
             // Above the text box, below what sits at the top.
             expect(at.y + at.height <= box.originY).toBe(true)
