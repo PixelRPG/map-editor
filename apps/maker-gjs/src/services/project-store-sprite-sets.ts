@@ -122,24 +122,21 @@ export function writeTileSurface(def: SpriteSetData['sprites'][number], surface:
   def.tileProperties = Object.keys(next).length === 0 ? undefined : next
 }
 
-/** What saving a ground brush writes onto its tiles. */
+/** What saving a ground brush writes onto its tiles; an absent answer leaves every tile as it is. */
 export interface TerrainTileWrite {
-  /** The tiles `collision` is for. */
   readonly spriteIds: readonly number[]
   /** A collision pictogram's name. */
-  readonly collision: string
-  /** Absent = every tile keeps its surface. */
-  readonly surface?: { readonly spriteIds: readonly number[]; readonly value: string | null }
+  readonly collision?: string
+  readonly surface?: string | null
 }
 
 /** Apply a {@link TerrainTileWrite} to a descriptor in place; unknown ids are skipped. */
 export function writeTerrainTiles(data: SpriteSetData, tiles: TerrainTileWrite): void {
-  const preset = writableCollisionPreset(tiles.collision)
-  const collision = new Set(tiles.spriteIds)
-  const surface = new Set(tiles.surface?.spriteIds)
-  for (const def of data.sprites) {
-    if (preset && collision.has(def.id)) writeTileCollision(def, preset, data.spriteWidth, data.spriteHeight)
-    if (tiles.surface && surface.has(def.id)) writeTileSurface(def, tiles.surface.value)
+  const preset = tiles.collision === undefined ? null : writableCollisionPreset(tiles.collision)
+  const wanted = new Set(tiles.spriteIds)
+  for (const def of data.sprites.filter((sprite) => wanted.has(sprite.id))) {
+    if (preset) writeTileCollision(def, preset, data.spriteWidth, data.spriteHeight)
+    if (tiles.surface !== undefined) writeTileSurface(def, tiles.surface)
   }
 }
 

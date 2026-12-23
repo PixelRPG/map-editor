@@ -27,6 +27,7 @@ import {
   assignPiece,
   brushesChangedBy,
   brushSurface,
+  brushWalk,
   cellsUsingPiece,
   type FixupCell,
   fixupCells,
@@ -48,6 +49,7 @@ import {
   type SurfaceReader,
   terrainIdFor,
   toggleTerrainMember,
+  type WalkReader,
 } from './terrain-define-dialog.model.ts'
 import { SURFACE_KEYS, type SurfaceKey } from './surface-choices.ts'
 import { TerrainPresetSilhouette } from './terrain-preset-silhouette.ts'
@@ -60,8 +62,8 @@ export interface TerrainDialogSheet {
   readonly grid: SheetGrid
   /** Paintable for a LOCAL sprite id — `null` where the set has none. */
   readonly paintable: (spriteId: number) => Gdk.Paintable | null
-  /** Whether the set marks this sprite as a wall — the walk switch's initial answer. */
-  readonly isSolid?: (spriteId: number) => boolean
+  /** Whether this sprite blocks the hero — the walk switch's initial answer. */
+  readonly walkOf?: WalkReader
   /** What the set says this sprite is — the "What is it?" row's initial answer. */
   readonly surfaceOf?: SurfaceReader
   /**
@@ -80,18 +82,18 @@ export interface TerrainDialogSheet {
 export interface TerrainDraft {
   readonly terrain: TerrainData
   /**
-   * Every sprite the block covers, blank cells included — the tiles the
-   * walkable switch writes collision for.
+   * The brush's tiles, which both answers below are for: every sprite the
+   * block covers, blank cells included, and the "Also counts as this" ones.
    */
   readonly spriteIds: number[]
-  /** The switch's answer: the hero can walk on it. */
-  readonly walkable: boolean
   /**
-   * The "What is it?" answer and the tiles it is for — the block's and the
-   * "Also counts as this" ones. Absent unless the author picked, so saving
-   * a brush never rewrites what its tiles already say.
+   * The walk switch's answer. Absent unless the author moved it (or a new
+   * brush told them its tiles will all become walls), so saving a brush
+   * never rewrites walls somebody set tile by tile.
    */
-  readonly surface?: { readonly spriteIds: number[]; readonly value: string | null }
+  readonly walkable?: boolean
+  /** The "What is it?" answer; absent unless the author picked one. */
+  readonly surface?: string | null
 }
 
 export interface TerrainDefineDialogSignals extends Adw.Dialog.SignalSignatures {
@@ -171,6 +173,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
   declare _name_row: Adw.EntryRow
   declare _walk_row: Adw.SwitchRow
   declare _surface_row: Adw.ComboRow
+  declare _fixup_walk_row: Adw.SwitchRow
   declare _fixup_surface_row: Adw.ComboRow
   declare _sheet: TileSheet
   declare _fixup_row: Adw.ActionRow
@@ -203,7 +206,10 @@ export class TerrainDefineDialog extends Adw.Dialog {
   private _presetRows: Gtk.Widget[] = []
   private _partEcho = false
   private _nameEcho = false
-  private _surfaceEcho = false
+  /** Set while the two rows are being filled, so filling is not answering. */
+  private _rowEcho = false
+  /** Where the author put the walk switch; `undefined` until they move it. */
+  private _walkPick: boolean | undefined
   /** The author's "What is it?" answer; `undefined` until they give one. */
   private _surfacePick: SurfaceKey | undefined
   /**
@@ -248,6 +254,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
           'walk_row',
           'surface_row',
           'fixup_surface_row',
+          'fixup_walk_row',
           'sheet',
           'fixup_row',
           'fixup_page',
@@ -299,6 +306,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._members = []
     this._fixupCell = null
     this._surfacePick = undefined
+    this._walkPick = undefined
     this._sheet.setSheet(sheet?.texture ?? null, sheet?.grid ?? null)
     this._fixup_sheet.setSheet(sheet?.texture ?? null, sheet?.grid ?? null)
     this._buildBrushList()
@@ -367,7 +375,9 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._signals.connect(this._sheet, 'tile-selected', (_sheet, index: number) => this._tapped(index))
     this._signals.connect(this._part_group, 'notify::active-name', () => this._partChanged())
     this._signals.connect(this._name_row, 'changed', () => this._nameChanged())
-    this._signals.connect(this._walk_row, 'notify::active', () => this._syncSurface())
+    for (const row of [this._walk_row, this._fixup_walk_row]) {
+      this._signals.connect(row, 'notify::active', () => this._walkMoved(row))
+    }
     for (const row of [this._surface_row, this._fixup_surface_row]) {
       this._signals.connect(row, 'notify::selected', () => this._surfacePicked(row))
     }
@@ -540,7 +550,8 @@ export class TerrainDefineDialog extends Adw.Dialog {
       }
       if (alpha) terrain.overlay = ids.some((id) => alpha.hasTransparency(id))
       this._terrains.push(terrain)
-      this.emit('terrain-saved', { terrain, spriteIds: ids, walkable: true })
+      // No switch was shown, so there is no answer about walls to write.
+      this.emit('terrain-saved', { terrain, spriteIds: ids })
     }
     this._buildBrushList()
     this._nav.pop_to_tag('list')
@@ -586,8 +597,8 @@ export class TerrainDefineDialog extends Adw.Dialog {
         _('Brush'),
       ),
     )
-    this._walk_row.set_active(true)
     this._surfacePick = undefined
+    this._walkPick = undefined
     this._create_button.set_label(_('Create'))
     this._fixup_create_button.set_label(_('Create'))
   }
@@ -607,8 +618,8 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._members = [...(terrain.members ?? [])]
     this._fixupCell = null
     this._setName(terrain.name || terrain.id)
-    this._walk_row.set_active(this._walkableNow(terrain))
     this._surfacePick = undefined
+    this._walkPick = undefined
     this._create_button.set_label(_('Save'))
     this._fixup_create_button.set_label(_('Save'))
 
@@ -649,21 +660,6 @@ export class TerrainDefineDialog extends Adw.Dialog {
       this._nameEcho = false
     }
     this._syncCreateButton()
-  }
-
-  /**
-   * Where the switch stands for a brush that already exists: off as
-   * soon as ANY of its tiles is a wall.
-   *
-   * Asked of the sprite set rather than remembered on the brush,
-   * because collision is a property of the tiles and the author may
-   * have changed it tile by tile since. The asymmetry is deliberate —
-   * one wall among the shores is still "the hero cannot walk here".
-   */
-  private _walkableNow(terrain: TerrainData): boolean {
-    const isSolid = this._sheetInfo?.isSolid
-    if (!isSolid) return true
-    return !Object.values(terrain.tiles ?? {}).some((spriteId) => isSolid(spriteId))
   }
 
   private _openPlacePage(): void {
@@ -758,7 +754,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._sheet.setFrames(placementFrames(placement, sheet.grid))
     this._sample.setTiles(this._sampleTiles(tiles), this._floorPaintable(used), sheet.grid.tileWidth)
     this._syncCreateButton()
-    this._syncSurface()
+    this._syncRows()
   }
 
   /**
@@ -807,7 +803,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._fixup_sheet.setFrames(this._fixupFrames(cells))
     this._fixup_hint.set_label(this._fixupHint(cells))
     this._syncCreateButton()
-    this._syncSurface()
+    this._syncRows()
   }
 
   /** Is the sheet editing "Also counts as this" rather than a piece? */
@@ -1029,19 +1025,17 @@ export class TerrainDefineDialog extends Adw.Dialog {
     if (this._members.length > 0) terrain.members = [...this._members]
     else delete terrain.members
     const tableIds = [...new Set(Object.values(tiles))].sort((a, b) => a - b)
-    const covered = this._coveredIds()
     const overlay = this._deriveOverlay(
       placement ? [...new Set([...placementTableSpriteIds(placement, sheet.grid), ...tableIds])] : tableIds,
     )
     if (overlay === null) delete terrain.overlay
     else terrain.overlay = overlay
+    const walkable = this._walkAnswer()
     this.emit('terrain-saved', {
       terrain,
-      spriteIds: covered,
-      walkable: this._walk_row.get_active(),
-      ...(this._surfacePick === undefined
-        ? {}
-        : { surface: { spriteIds: this._surfaceIds(), value: this._surfacePick } }),
+      spriteIds: this._brushIds(),
+      ...(walkable === undefined ? {} : { walkable }),
+      ...(this._surfacePick === undefined ? {} : { surface: this._surfacePick }),
     })
     this.close()
   }
@@ -1058,49 +1052,91 @@ export class TerrainDefineDialog extends Adw.Dialog {
     return [...new Set([...block, ...Object.values(this._draftTiles())])].sort((a, b) => a - b)
   }
 
-  /** The brush's tiles for "What is it?": those that count as this ground are it too. */
-  private _surfaceIds(): number[] {
+  /** The tiles both rows speak for: those that count as this ground are part of it. */
+  private _brushIds(): number[] {
     return [...new Set([...this._coveredIds(), ...this._members])].sort((a, b) => a - b)
   }
 
+  private _walkMoved(row: Adw.SwitchRow): void {
+    if (this._rowEcho) return
+    this._walkPick = row.active
+    this._syncRows()
+  }
+
+  /**
+   * What Save writes about walls. A new brush with some walls shows the
+   * switch off and says that all become walls, so that is an answer. Where
+   * the tiles agree they already are what the switch shows, and writing it
+   * again would only flatten their part-tile shapes.
+   */
+  private _walkAnswer(): boolean | undefined {
+    if (this._walkPick !== undefined) return this._walkPick
+    const walkOf = this._sheetInfo?.walkOf ?? (() => undefined)
+    return this._editing === null && brushWalk(this._brushIds(), walkOf).mixed ? false : undefined
+  }
+
+  /** "Also changes tiles of …" for the other brushes `changes` would reach, or nothing. */
+  private _sharedLine(ids: readonly number[], changes: (spriteId: number) => boolean): string[] {
+    const others = this._terrains.filter((terrain) => terrain.id !== this._editing?.id)
+    const changed = brushesChangedBy(ids, others, changes)
+    if (changed.length === 0) return []
+    const names = changed.map((terrain) => terrainLabel(terrain.name || terrain.id)).join(', ')
+    const line = ngettext('Also changes tiles of the brush %s', 'Also changes tiles of the brushes %s', changed.length)
+    return [line.replace('%s', () => names)]
+  }
+
   private _surfacePicked(row: Adw.ComboRow): void {
-    if (this._surfaceEcho) return
+    if (this._rowEcho) return
     // "Different" sits before the answers while the tiles disagree, and
     // picking it again takes the answer back.
     const offset = (row.model?.get_n_items() ?? 0) - SURFACE_KEYS.length
     this._surfacePick = SURFACE_KEYS[row.selected - offset]
-    this._syncSurface()
+    this._syncRows()
   }
 
-  /** Both "What is it?" rows from the tiles, the answer and the walk switch. */
-  private _syncSurface(): void {
+  /** The walk switch and "What is it?", on both pages, from the tiles and the answers. */
+  private _syncRows(): void {
+    const ids = this._brushIds()
+
+    const walkOf = this._sheetInfo?.walkOf ?? (() => undefined)
+    const walk = brushWalk(ids, walkOf)
+    const answer = this._walkAnswer()
+    const walkable = answer ?? walk.walkable
+    const walkLines =
+      answer === undefined
+        ? []
+        : this._sharedLine(ids, (id) => {
+            const now = walkOf(id)
+            return now !== undefined && now !== (answer ? 'free' : 'wall')
+          })
+    if (walk.mixed && this._walkPick === undefined) {
+      walkLines.push(answer === undefined ? _('Some tiles are walls') : _('All tiles become walls'))
+    }
+
     const surfaceOf = this._sheetInfo?.surfaceOf ?? (() => undefined)
-    const ids = this._surfaceIds()
     const now = brushSurface(ids, surfaceOf)
     const offset = now.mixed ? 1 : 0
     const pick = this._surfacePick
     const shown = pick !== undefined ? pick : 'value' in now ? now.value : undefined
-    const lines: string[] = []
-    if (pick !== undefined) {
-      const others = this._terrains.filter((terrain) => terrain.id !== this._editing?.id)
-      const changed = brushesChangedBy(ids, pick, others, surfaceOf)
-      if (changed.length > 0) {
-        const names = changed.map((terrain) => terrainLabel(terrain.name || terrain.id)).join(', ')
-        lines.push(
-          ngettext(
-            'Also changes tiles of the brush %s',
-            'Also changes tiles of the brushes %s',
-            changed.length,
-          ).replace('%s', () => names),
-        )
-      }
-    }
-    if (shown === 'water' && !this._walk_row.active) lines.push(_('The hero cannot go in'))
+    const lines =
+      pick === undefined
+        ? []
+        : this._sharedLine(ids, (id) => {
+            const before = surfaceOf(id)
+            return before !== undefined && before !== pick
+          })
+    // Off over mixed tiles is not yet "the hero cannot go in".
+    const blocked = !walkable && !(walk.mixed && answer === undefined)
+    if (shown === 'water' && blocked) lines.push(_('The hero cannot go in'))
     else if (shown === undefined) lines.push(_('Pick one for all tiles'))
     const subtitle = lines.join('\n') || _('For every tile of this brush')
 
-    this._surfaceEcho = true
+    this._rowEcho = true
     try {
+      for (const row of [this._walk_row, this._fixup_walk_row]) {
+        row.active = walkable
+        row.subtitle = walkLines.join('\n')
+      }
       for (const row of [this._surface_row, this._fixup_surface_row]) {
         if (row.model?.get_n_items() !== SURFACE_KEYS.length + offset) {
           row.model = Gtk.StringList.new([...(now.mixed ? [_('Different')] : []), ...surfaceLabels()])
@@ -1109,7 +1145,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
         row.subtitle = subtitle
       }
     } finally {
-      this._surfaceEcho = false
+      this._rowEcho = false
     }
   }
 

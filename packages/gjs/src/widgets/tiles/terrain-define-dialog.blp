@@ -211,7 +211,7 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
 
                   Adw.SwitchRow walk_row {
                     title: _("The hero can walk on it");
-                    active: true;
+                    use-markup: false;
                   }
 
                   // Filled in code: "Different" is an entry only while the
@@ -406,6 +406,11 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
 
                   Adw.EntryRow fixup_name_row {
                     title: _("Name");
+                  }
+
+                  Adw.SwitchRow fixup_walk_row {
+                    title: _("The hero can walk on it");
+                    use-markup: false;
                   }
 
                   Adw.ComboRow fixup_surface_row {

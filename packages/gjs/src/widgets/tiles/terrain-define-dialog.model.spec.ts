@@ -4,6 +4,7 @@ import { TerrainPreset } from '@pixelrpg/engine'
 import {
   brushesChangedBy,
   brushSurface,
+  brushWalk,
   assignPiece,
   cellsUsingPiece,
   clampToSheet,
@@ -345,12 +346,21 @@ export default async () => {
       expect(brushSurface([3], surfaceOf)).toStrictEqual({ mixed: true })
     })
 
+    await it('reads the walk switch off the tiles, and says when it cannot speak for all', async () => {
+      const walks: Record<number, 'free' | 'wall' | 'shape'> = { 0: 'free', 1: 'wall', 2: 'shape' }
+      const walkOf = (id: number) => walks[id]
+
+      expect(brushWalk([0], walkOf)).toStrictEqual({ walkable: true, mixed: false })
+      expect(brushWalk([1, 2, 99], walkOf)).toStrictEqual({ walkable: false, mixed: false })
+      expect(brushWalk([0, 2], walkOf)).toStrictEqual({ walkable: false, mixed: true })
+    })
+
     await it('names the other brushes an answer would change, and no others', async () => {
       const shore = { id: 'shore', name: 'Shore', tiles: {}, members: [1] }
       const apart = { id: 'apart', name: 'Apart', tiles: {}, members: [2] }
 
-      expect(brushesChangedBy([0, 1], 'sand', [shore, apart], surfaceOf)).toStrictEqual([shore])
-      expect(brushesChangedBy([0, 1], 'water', [shore, apart], surfaceOf)).toStrictEqual([])
+      expect(brushesChangedBy([0, 1], [shore, apart], (id) => id === 1)).toStrictEqual([shore])
+      expect(brushesChangedBy([0, 1], [shore, apart], () => false)).toStrictEqual([])
     })
   })
 }

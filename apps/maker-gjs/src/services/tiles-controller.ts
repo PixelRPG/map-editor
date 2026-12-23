@@ -109,11 +109,10 @@ export class TilesController {
     // Brush and tiles go in one, so one Create costs one persist and one
     // peer op.
     setTerrain: (spriteSetId: string, draft: TerrainDraft) => {
-      const written = this.store.setTerrain(spriteSetId, draft.terrain, {
-        spriteIds: draft.spriteIds,
-        collision: draft.walkable ? CollisionPreset.Free : CollisionPreset.Wall,
-        surface: draft.surface,
-      })
+      const { walkable, surface, spriteIds } = draft
+      const collision = walkable === undefined ? undefined : walkable ? CollisionPreset.Free : CollisionPreset.Wall
+      const tiles = collision === undefined && surface === undefined ? undefined : { spriteIds, collision, surface }
+      const written = this.store.setTerrain(spriteSetId, draft.terrain, tiles)
       if (!written) return
       this.view.refreshInspectorForSelection()
       this.view.refreshTileCollision()

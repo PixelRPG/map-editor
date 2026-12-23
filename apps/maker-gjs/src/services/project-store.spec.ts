@@ -1029,12 +1029,14 @@ export default async () => {
       store.setTerrain(
         'tiles',
         { id: 'water', name: 'Water', tiles: { '255': 1 }, members: [0] },
-        { spriteIds: [1], collision: 'free', surface: { spriteIds: [0, 1], value: 'water' } },
+        { spriteIds: [0, 1], collision: 'free', surface: 'water' },
       )
 
       expect(engineSet.data.sprites[0].tileProperties?.surface).toBe('water')
       expect(engineSet.data.sprites[1].tileProperties?.surface).toBe('water')
       expect(engineSet.data.terrains).toHaveLength(1)
+      expect(engineSet.data.sprites[0].solid).toBe(false)
+      expect(engineSet.data.sprites[1].solid).toBe(false)
       expect(io.writes).toHaveLength(1)
       expect(session.sentSpriteSets).toHaveLength(1)
       expect(events).toStrictEqual(['terrains-changed', 'tile-properties-changed'])
@@ -1051,16 +1053,25 @@ export default async () => {
       expect(engineSet.data.sprites[1].tileProperties).toBeUndefined()
     })
 
+    await it('setTerrain without a walk answer keeps walls set tile by tile', async () => {
+      if (!hasGLibPaths) return
+      const { store, engineSet } = makeStoreWithSpriteSet()
+      store.setTileCollision('tiles', 0, 'half-bottom')
+      const before = JSON.stringify(engineSet.data.sprites[0].colliders)
+
+      store.setTerrain('tiles', { id: 'p', name: 'P', tiles: { '255': 0 } }, { spriteIds: [0, 1], surface: 'sand' })
+
+      expect(JSON.stringify(engineSet.data.sprites[0].colliders)).toBe(before)
+      expect(engineSet.data.sprites[0].solid).toBe(true)
+      expect(engineSet.data.sprites[1].solid).toBeUndefined()
+    })
+
     await it('setTerrain answering "None" clears the surface', async () => {
       if (!hasGLibPaths) return
       const { store, engineSet } = makeStoreWithSpriteSet()
       store.setTileSurface('tiles', 0, 'grass')
 
-      store.setTerrain(
-        'tiles',
-        { id: 'p', name: 'P', tiles: { '255': 0 } },
-        { spriteIds: [0], collision: 'free', surface: { spriteIds: [0], value: null } },
-      )
+      store.setTerrain('tiles', { id: 'p', name: 'P', tiles: { '255': 0 } }, { spriteIds: [0], surface: null })
 
       expect(engineSet.data.sprites[0].tileProperties).toBeUndefined()
     })

@@ -36,7 +36,34 @@ export default async () => {
 
     await it('answers for every tile of the brush, those that only count as it too', async () => {
       const run = probe.runBrushDialog({ 1: 'water' }, { pick: 'Sand' })
-      expect(run.draft?.surface).toStrictEqual({ spriteIds: [1, 2, 3], value: 'sand' })
+      expect(run.draft?.surface).toBe('sand')
+      expect(run.draft?.spriteIds).toStrictEqual([1, 2, 3])
+    })
+
+    await it('says that some tiles are walls, and writes none while the switch is not moved', async () => {
+      const run = probe.runBrushDialog(water, { walls: [3] })
+      expect(run.walkOn).toBe(false)
+      expect(run.walkSubtitle).toBe('Some tiles are walls')
+      expect(run.draft !== null).toBe(true)
+      expect(run.draft?.walkable).toBeUndefined()
+    })
+
+    await it('writes a moved switch for every tile, those that only count as it too', async () => {
+      const run = probe.runBrushDialog(water, { walls: [1, 2, 3], walk: [true] })
+      expect(run.walkSubtitle).toBe('')
+      expect(run.draft?.walkable).toBe(true)
+      expect(run.draft?.spriteIds).toStrictEqual([1, 2, 3])
+    })
+
+    await it('takes a switch moved there and back as the answer', async () => {
+      expect(probe.runBrushDialog(water, { walls: [3], walk: [true, false] }).draft?.walkable).toBe(false)
+    })
+
+    await it('keeps what the tiles of a new brush agree on, and settles those that do not', async () => {
+      expect(probe.runBrushDialog(water, { isNew: true, walls: [1, 2] }).draft?.walkable).toBeUndefined()
+      const mixed = probe.runBrushDialog(water, { isNew: true, walls: [2] })
+      expect(mixed.walkSubtitle).toBe('Also changes tiles of the brush Water\nAll tiles become walls')
+      expect(mixed.draft?.walkable).toBe(false)
     })
 
     await it('writes nothing when the dialog is closed instead', async () => {
