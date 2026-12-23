@@ -5,12 +5,14 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, EventEmitter, Scene } from 'excalibur'
+import { type Actor, Animation, EventEmitter, Scene } from 'excalibur'
 
 import {
+  DepthSortComponent,
   GameSaveStateComponent,
   GroundEffectComponent,
   initialSaveRecord,
+  PlayerActorComponent,
   PlayerComponent,
   SpawnOverrideComponent,
 } from '../components/index.ts'
@@ -44,6 +46,11 @@ const LAND_AT = 1
 const WATER_AT = 3
 const ISLAND_AT = 5
 const WALL_AT = 7
+/** Water with grass on one side: the shore. */
+const SHORE_AT = 2
+/** The placeholder hero is 16 px tall, and two fifths of it may be under. */
+const HERO_HEIGHT = 16
+const CUT = 6
 
 function makeMap(): MapResource {
   const tile = (id: number, surface: string, solid = false) => ({
@@ -118,7 +125,17 @@ function makeRig(tileX: number) {
     }
   }
   const factor = () => hero.get(GroundEffectComponent)?.speedFactor ?? 1
-  return { scene, events, input, hero, tick, factor }
+  /** Put the hero's foot in the middle of a tile and let it take the step. */
+  const stepTo = (tileX: number) => {
+    hero.pos.x = tileX * TILE + TILE / 2
+    tick(2)
+  }
+  const shown = () => {
+    const picture = hero.graphics.current
+    if (!(picture instanceof Animation)) throw new Error('the hero shows no animation')
+    return picture
+  }
+  return { scene, events, input, hero, tick, factor, stepTo, shown }
 }
 
 export default async () => {
@@ -183,6 +200,99 @@ export default async () => {
       expect(hero.has(GroundEffectComponent)).toBe(true)
       applyRuntimeMode(scene, false)
       expect(hero.has(GroundEffectComponent)).toBe(false)
+    })
+
+    await it('sinks in open water, and stands whole at the shore, beside an island and on it', async () => {
+      if (!DOM_AVAILABLE) return
+      const { hero, stepTo, shown, tick } = makeRig(LAND_AT)
+      tick()
+      const seen = [LAND_AT, SHORE_AT, WATER_AT, ISLAND_AT - 1, ISLAND_AT, ISLAND_AT + 1, WALL_AT + 1, LAND_AT].map(
+        (x) => {
+          stepTo(x)
+          return [hero.get(GroundEffectComponent)?.sunkPx ?? null, shown().height]
+        },
+      )
+      expect(seen).toStrictEqual([
+        [null, HERO_HEIGHT],
+        [0, HERO_HEIGHT],
+        [TILE / 2, HERO_HEIGHT - CUT],
+        [0, HERO_HEIGHT],
+        [null, HERO_HEIGHT],
+        [0, HERO_HEIGHT],
+        [TILE / 2, HERO_HEIGHT - CUT],
+        [null, HERO_HEIGHT],
+      ])
+    })
+
+    await it('is sunk in the first frame of every run that begins in open water, and whole on land', async () => {
+      if (!DOM_AVAILABLE) return
+      const { scene, tick, shown } = makeRig(WATER_AT)
+      tick()
+      const heights = [shown().height]
+      for (const tileX of [WATER_AT, LAND_AT, WATER_AT]) {
+        applyRuntimeMode(scene, false)
+        tick()
+        SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
+        applyRuntimeMode(scene, true)
+        tick()
+        heights.push(shown().height)
+      }
+      const sunk = HERO_HEIGHT - CUT
+      expect(heights).toStrictEqual([sunk, sunk, HERO_HEIGHT, sunk])
+    })
+
+    await it('keeps the upper edge, the foot, the depth order and the collider where they were', async () => {
+      if (!DOM_AVAILABLE) return
+      const { hero, stepTo } = makeRig(LAND_AT)
+      const where = () => ({
+        top: hero.graphics.localBounds.top,
+        y: hero.pos.y,
+        z: hero.z,
+        foot: hero.get(PlayerActorComponent)?.footOffsetY,
+        sortFoot: hero.get(DepthSortComponent)?.footOffset,
+        collider: hero.collider.localBounds.bottom,
+      })
+      stepTo(SHORE_AT)
+      const before = where()
+      stepTo(WATER_AT)
+      expect(hero.graphics.localBounds.bottom).toBe(HERO_HEIGHT / 2 - CUT)
+      expect(where()).toStrictEqual(before)
+      stepTo(SHORE_AT)
+      expect(hero.graphics.localBounds.bottom).toBe(HERO_HEIGHT / 2)
+      expect(where()).toStrictEqual(before)
+    })
+
+    await it('goes on with the same step on both sides of the waterline', async () => {
+      if (!DOM_AVAILABLE) return
+      const { hero, input, stepTo, shown } = makeRig(LAND_AT)
+      input.moveX = 1
+      stepTo(SHORE_AT)
+      const cursor = () => [shown().currentFrameIndex, shown().currentFrameTimeLeft]
+      hero.graphics.update(150, 1)
+      expect(cursor()).toStrictEqual([1, 90])
+      stepTo(WATER_AT)
+      expect(shown().height).toBe(14 - CUT)
+      expect(cursor()).toStrictEqual([1, 90])
+      hero.graphics.update(100, 2)
+      expect(cursor()).toStrictEqual([0, 110])
+      stepTo(SHORE_AT)
+      expect(cursor()).toStrictEqual([0, 110])
+    })
+
+    await it('cuts each picture once, however often the hero goes in and out', async () => {
+      if (!DOM_AVAILABLE) return
+      const { input, stepTo, shown } = makeRig(LAND_AT)
+      const inWater = new Set<Animation>()
+      const onLand = new Set<Animation>()
+      for (let i = 0; i < 100; i++) {
+        input.moveX = i % 2
+        stepTo(WATER_AT)
+        inWater.add(shown())
+        stepTo(SHORE_AT)
+        onLand.add(shown())
+      }
+      // Standing as it began, walking right, standing to the right.
+      expect([inWater.size, onLand.size]).toStrictEqual([3, 3])
     })
   })
 }

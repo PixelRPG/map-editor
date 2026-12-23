@@ -182,6 +182,16 @@ The tier itself is a fact about the person at the keyboard, not about the projec
 - `PlayerSystem` (spawn handling) instantiates it at the `spawn-point { spawnId:'player' }` placement and attaches the **existing** `PlayerComponent` marker + `PlayerActorComponent` (runtime state: facing, speed, role-indexed animations).
 - Simple-maker case stays one toggle in the Cast detail ("is the default player?" → writes `playerActorId`).
 
+### Standing in the ground
+
+`GroundEffectComponent.sunkPx` is how deep the hero stands in the ground. `PlayerSystem` then shows the walk and idle pictures without their lowest part, so no author has to draw swimming (`services/sunk-animation.ts`).
+
+- **Never the sheet's own sprites.** They belong to everyone who wears the sheet, so each frame is cloned before it is cut. The cut pictures are made once per role and depth and kept on `PlayerActorComponent.sunkPictures`; a new hero (door, new run, changed in the editor) starts without any.
+- **Nothing jumps.** The upper edge stays where it was, the step goes on at the same frame, and foot, collider, hurtbox, depth order and camera do not know about it.
+- **At most two fifths of the picture**, so a hero of 16 px loses 6 px of the 8, and one of 48 px on small tiles only wades.
+- The cut starts at the lower edge of the picture, which is where the hero stands everywhere else too. A sheet with empty rows below the feet sinks less.
+- Hero only, and only on this machine: people and enemies stay whole, and no other player's hero is drawn in a run yet.
+
 ## Editor surfaces
 
 All three live behind ONE rail row, **Library**, as chip pages of `LibraryView` (`apps/maker-gjs/src/widgets/library-view.blp`): Characters, Things, Graphics. They were three rail rows of the same master-detail shape over the same data (the entity library + the sprite sets) — Things already listed the cast with a badge and Graphics sent every appearance edit to Characters — so they are one place with a chip filter now. A deep link is `win.mode('library')` plus `win.library-chip`; the class names below are the code words (`CastView` / `ObjectsView` / `TilesView`), the chip labels are the UI words (see the "UI words" table in [`README.md`](README.md)).

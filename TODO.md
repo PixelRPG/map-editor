@@ -76,7 +76,6 @@ Conventions:
 
 ## Engine / runtime
 
-- **A swimming hero looks like a walking one** — `swimming` changes the speed only; the picture should sit lower in the water. *owner: engine*
 - **People and enemies walk over water** — `swimming` slows the hero only; a person who should stay out needs a wall there, which keeps the hero out too. *owner: engine*
 - **Game-system names stay English in the catalogue** — the Game page calls `_()` on `editor.label` / `kidLabel`, but only `swimming` marks its two with `N_()`; the other specs, their templates and component labels do not. *owner: engine + maker*
 - **In-game credits scene** — `GameProjectData.credits` (role / name / licence / http(s) url, edited via `__project/credits.set`) has one reader so far, the editor; the credits scene in the exported game is the second. Open only `http`/`https` urls. *owner: engine + game-browser*

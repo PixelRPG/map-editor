@@ -201,6 +201,7 @@ import systemLifetimeSuite from './systems/system-lifetime.spec.js'
 import tileEditorSystemSuite from './systems/tile-editor.system.spec.js'
 import walkOnTileSuite from './systems/walk-on-tile.system.spec.js'
 import swimSuite from './systems/swim.system.spec.js'
+import sunkAnimationSuite from './services/sunk-animation.spec.js'
 import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import depthSortSuite from './services/depth-sort.spec.js'
 import depthSortSystemSuite from './systems/depth-sort.system.spec.js'
@@ -423,6 +424,7 @@ run({
   tileEditorSystemSuite,
   walkOnTileSuite,
   swimSuite,
+  sunkAnimationSuite,
   swimmingInARunSuite,
   depthSortSuite,
   depthSortSystemSuite,
