@@ -44,6 +44,7 @@ export enum EngineEvent {
   TELEPORT_REQUESTED = 'teleport-requested',
   ITEM_PICKED_UP = 'item-picked-up',
   ITEM_TAKEN = 'item-taken',
+  ITEM_MISSING = 'item-missing',
   THING_REMOVED = 'thing-removed',
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   HEAL_REQUESTED = 'heal-requested',
@@ -307,6 +308,12 @@ export interface EngineEventMap {
     /** Whose bag it lands in (the save record's player key); absent = the local player. */
     playerId?: string
   }
+  /**
+   * A `give-item` action or a pickup names no item, or one the project does
+   * not declare: nothing was given. A gap for the author, so the maker's test
+   * run says it; the published game has no listener.
+   */
+  [EngineEvent.ITEM_MISSING]: { itemId: string }
   /**
    * A `take-item` action asked for `qty` of an item out of a bag.
    * `InventorySystem` is the one writer; the bag may hold less, so what

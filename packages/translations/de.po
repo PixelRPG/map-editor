@@ -2083,6 +2083,9 @@ msgstr "Noch keine Grafiken"
 msgid "No hero yet"
 msgstr "Noch keine Heldenfigur"
 
+msgid "No item yet. Choose one."
+msgstr "Kein Gegenstand. Wähle einen."
+
 msgid "No map yet"
 msgstr "Noch keine Karte"
 

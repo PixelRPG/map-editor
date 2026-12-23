@@ -23,6 +23,7 @@ import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
@@ -185,7 +186,7 @@ export class EventActionSystem extends System {
     private locale?: string,
     /** Whose run it is when a trigger does not say: the player this scene drives. */
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
-    /** The project's declared items; `open-bag` lists the usable ones. */
+    /** The project's declared items: what `give-item` may give and `open-bag` lists. */
     private readonly items: readonly ItemDefinition[] = [],
     /** The project's routines; read once per run, when it starts. */
     private readonly routines: () => readonly RoutineDefinition[] = () => [],
@@ -535,6 +536,10 @@ export class EventActionSystem extends System {
         // The scene that owns this run and the lock is about to be retired.
         return END
       case 'give-item':
+        if (!isDeclaredItem(this.items, action.itemId)) {
+          this.events.emit(EngineEvent.ITEM_MISSING, { itemId: action.itemId })
+          return DONE
+        }
         this.events.emit(EngineEvent.ITEM_PICKED_UP, {
           itemId: action.itemId,
           qty: action.qty ?? 1,

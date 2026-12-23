@@ -1,5 +1,7 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { ItemComponent, PlacementIdComponent } from '../components/index.ts'
+import { isDeclaredItem } from '../services/declared-item.ts'
+import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -29,7 +31,10 @@ export class ItemPickupSystem extends System {
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
 
-  constructor(private readonly events: EventEmitter<EngineEventMap>) {
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly items: readonly ItemDefinition[] = [],
+  ) {
     super()
   }
 
@@ -44,19 +49,24 @@ export class ItemPickupSystem extends System {
         const item = entity.get(ItemComponent)
         if (!item) return
 
-        this.events.emit(EngineEvent.ITEM_PICKED_UP, {
-          itemId: item.itemId,
-          qty: item.qty,
-          pickupSound: item.pickupSound,
-          playerId,
-        })
-        this.logger.info(`[ItemPickupSystem] picked up ${item.qty}× ${item.itemId}`)
+        this.grant(item, playerId)
         const placementId = entity.get(PlacementIdComponent)?.id
         if (placementId) this.events.emit(EngineEvent.THING_REMOVED, { placementId })
         entity.kill()
         scene.world.entityManager.removeEntity(entity)
       }),
     )
+  }
+
+  /** What the taken thing hands over. With no item of the project it is only gone, sound and all. */
+  private grant({ itemId, qty, pickupSound }: ItemComponent, playerId: string | undefined): void {
+    if (!isDeclaredItem(this.items, itemId)) {
+      this.events.emit(EngineEvent.ITEM_MISSING, { itemId })
+      if (pickupSound) this.events.emit(EngineEvent.PLAY_SFX_REQUESTED, { sound: pickupSound })
+      return
+    }
+    this.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, pickupSound, playerId })
+    this.logger.info(`[ItemPickupSystem] picked up ${qty}× ${itemId}`)
   }
 
   public dispose(): void {

@@ -18,7 +18,8 @@ function setup(actions: ActionData[] | null) {
   const entity = new Entity()
   if (actions) entity.addComponent(new EventActionsComponent(actions))
   scene.world.add(entity)
-  const sys = new EventActionSystem(events)
+  const items = ['potion', 'key'].map((id) => ({ id, name: id, kind: 'thing' as const }))
+  const sys = new EventActionSystem(events, undefined, undefined, undefined, items)
   sys.onInitialize(scene.world, scene)
   const seen: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => {
@@ -46,6 +47,17 @@ export default async () => {
       ])
       events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'action-button' })
       expect(seen).toStrictEqual(['text:hi', 'item:potionx2', 'flag:opened=true', 'sfx:chime', 'tp:dungeon'])
+    })
+
+    await it('gives no item it was not told about, says so and goes on', async () => {
+      const { events, entity, seen } = setup([
+        { id: '1', type: 'give-item', itemId: '' },
+        { id: '2', type: 'give-item', itemId: 'gone', qty: 2 },
+        { id: '3', type: 'set-flag', flag: 'opened', value: true },
+      ])
+      events.on(EngineEvent.ITEM_MISSING, (p) => seen.push(`missing:${p.itemId}`))
+      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'action-button' })
+      expect(seen).toStrictEqual(['missing:', 'missing:gone', 'flag:opened=true'])
     })
 
     await it('maps change-counter onto COUNTER_CHANGED with its signed amount', async () => {

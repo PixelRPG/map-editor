@@ -127,6 +127,7 @@ export interface EngineControllerEvents {
    * in-game text box inside the engine and no host event.
    */
   'item-picked-up': ItemPickedUpPayload
+  'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
   /** What a player holds or wears changed; `auto` = a pickup equipped itself. */
   'equipment-changed': EquipmentChangedPayload
   'flag-set': FlagSetPayload
@@ -615,6 +616,7 @@ export class EngineController {
     this._attachOnce('runtime-effects', (engine) => {
       this._hookSubs.push(
         engine.events.on(EngineEvent.ITEM_PICKED_UP, (payload) => this._events.emit('item-picked-up', payload)),
+        engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
         engine.events.on(EngineEvent.EQUIPMENT_CHANGED, (payload) => this._events.emit('equipment-changed', payload)),
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),
         engine.events.on(EngineEvent.INVENTORY_CHANGED, (payload) => this._events.emit('inventory-changed', payload)),
