@@ -35,6 +35,25 @@ export function isPageRevealed(data: DialogueData): boolean {
   return visibleChars(data) >= pageChars(data.pages[data.page] ?? [])
 }
 
+/**
+ * The page of `after` that has the first word of page `page` of `before`: the
+ * same text, wrapped to another width. The spaces a line break swallowed do
+ * not count.
+ */
+export function samePlace(
+  before: readonly (readonly string[])[],
+  page: number,
+  after: readonly (readonly string[])[],
+): number {
+  const letters = (lines: readonly string[]) => lines.join('').replace(/\s/g, '').length
+  let left = before.slice(0, page).reduce((total, lines) => total + letters(lines), 0)
+  for (const [index, lines] of after.entries()) {
+    left -= letters(lines)
+    if (left < 0) return index
+  }
+  return Math.max(0, after.length - 1)
+}
+
 /** Let the typewriter run for `elapsedMs`; `instant` (reduced motion) shows the page at once. */
 export function advanceReveal(data: DialogueData, elapsedMs: number, instant: boolean): void {
   const total = pageChars(data.pages[data.page] ?? [])

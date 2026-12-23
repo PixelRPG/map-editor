@@ -27,6 +27,7 @@ import {
   CameraControlSystem,
   EventActionSystem,
   ObjectSpawnSystem,
+  PictureBorderSystem,
   PointerGestureSystem,
   RouteOverlaySystem,
   SelectionHighlightSystem,
@@ -163,6 +164,7 @@ export class MapScene extends Scene {
     // tile-editor / camera consumers.
     this.world.add(new PointerGestureSystem(events))
     this.world.add(new CameraControlSystem(events, mapResource, options.reducedMotion))
+    this.world.add(new PictureBorderSystem())
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
     this.world.add(new RouteOverlaySystem(mapResource, events))

@@ -1,4 +1,5 @@
 import type { Engine as ExcaliburEngine } from 'excalibur'
+import { enginePicture } from './game-picture.ts'
 
 /**
  * Canvas edges that in-game UI must stay clear of: host chrome drawn over
@@ -32,6 +33,17 @@ export function setUiInset(engine: ExcaliburEngine, inset: Partial<UiInset> | nu
   insets.set(engine, normalizeUiInset(inset))
 }
 
-export function getUiInset(engine: ExcaliburEngine | undefined | null): UiInset {
+/** What the host and the device cover, as {@link setUiInset} was told. */
+export function getHostInset(engine: ExcaliburEngine | undefined | null): UiInset {
   return (engine && insets.get(engine)) || EMPTY_UI_INSET
+}
+
+/**
+ * What in-game UI keeps clear of: {@link getHostInset}, and with a fixed
+ * picture the whole border around it. The same object until one of them
+ * changes, so holding on to it tells a change apart.
+ */
+export function getUiInset(engine: ExcaliburEngine | undefined | null): UiInset {
+  const host = getHostInset(engine)
+  return (engine && enginePicture(engine, host)?.inset) || host
 }

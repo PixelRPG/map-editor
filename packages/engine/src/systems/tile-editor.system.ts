@@ -35,6 +35,7 @@ import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
 import { StrokeSession } from '../services/stroke-session.ts'
 import { HoverOverlays } from './hover-overlays.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
+import { worldUnder } from '../services/play-camera.ts'
 import { makePlacementId } from '../services/placement-id.ts'
 import { findTileIdForSpriteInfo } from '../services/sprite-info.resolver.ts'
 import { worldToTile } from '../services/tile-geometry.ts'
@@ -290,7 +291,8 @@ export class TileEditorSystem extends System {
   private findTileUnderPointer(screenPos: Vector): TileHit | null {
     if (!this.scene?.engine) return null
 
-    const worldPos = this.scene.engine.screen.screenToWorldCoordinates(screenPos)
+    const worldPos = worldUnder(this.scene, screenPos)
+    if (!worldPos) return null
     // The active layer's plane determines which of the (typically
     // three) tilemaps in the scene this click should land on. All
     // plane tilemaps share identical dimensions + position, so we can

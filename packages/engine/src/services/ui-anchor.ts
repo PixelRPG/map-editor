@@ -1,3 +1,4 @@
+import type { UiViewport } from '../utils/pixel-scale.ts'
 import type { Extent } from '../utils/play-camera.ts'
 import type { UiInset } from './ui-inset.ts'
 
@@ -45,7 +46,7 @@ export interface UiSafeArea {
  * the rest is split left and right, and goes above the grid, so what hangs
  * from the bottom edge stays flush with it.
  */
-export function uiSafeArea(viewport: Extent, k: number, inset: Partial<UiInset> = {}): UiSafeArea {
+export function uiSafeArea(viewport: UiViewport, k: number, inset: Partial<UiInset> = {}): UiSafeArea {
   const originX = Math.floor((viewport.width % k) / 2)
   const originY = viewport.height % k
   const columns = Math.floor(viewport.width / k)
@@ -54,7 +55,11 @@ export function uiSafeArea(viewport: Extent, k: number, inset: Partial<UiInset> 
   const y = Math.max(0, Math.ceil(((inset.top ?? 0) - originY) / k))
   const right = Math.min(columns, Math.floor((viewport.width - (inset.right ?? 0) - originX) / k))
   const bottom = Math.min(rows, Math.floor((viewport.height - (inset.bottom ?? 0) - originY) / k))
-  return { safe: { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) }, originX, originY }
+  return {
+    safe: { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) },
+    originX: (viewport.x ?? 0) + originX,
+    originY: (viewport.y ?? 0) + originY,
+  }
 }
 
 /**

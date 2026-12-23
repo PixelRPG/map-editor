@@ -175,6 +175,7 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | `restK`, `minK`, `maxK` | the step this surface and map ask for, and how far the player may go |
 | `toK` | the step the camera is on, or on its way to. `toK - restK` is the player's wish |
 | `fromK`, `elapsedMs` | the running transition; at rest once `elapsedMs` reaches `PLAY_ZOOM_MS` |
+| `picture` | the [fixed picture](#a-fixed-picture) the steps were computed for, `null` without one |
 | `editorZoom` | what the editor gets back |
 
 `restK` is the largest step that still shows 15 × 10 tiles, or the one at which a smaller map fills the surface (`playSteps`). The player may go one step either side of it, never below one device pixel and never further out than the whole map.
@@ -185,6 +186,7 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | map change in a run | cut to the new map's `restK`, plus the player's wish as far as it fits | `ProjectLoader` carries the component, `CameraControlSystem` cuts |
 | surface resized, display scale changed | cut, same rule | `CameraControlSystem`, on the screen's events |
 | wheel, pinch (one step per quarter the fingers spread or close), zoom actions, `Engine.stepPlayZoom` | **eased** | `stepPlayCamera` |
+| the project's picture size, or what the host covers around a fixed picture | cut, same rule | `CameraControlSystem`, comparing `picture` in each frame |
 | run stop | cut to `editorZoom` | `CameraControlSystem` |
 
 A transition is interpolated in log space with an ease-out. A new target restarts it from the ratio on screen. Nothing has to finish it early: every way to leave it is one of the cuts above, and a cut always lands on a whole step or on the editor's zoom. With reduced motion (`Engine.setReducedMotion`, fed live by the desktop's animation setting in the maker and by `prefers-reduced-motion` in a page) the eased row is a cut too.
@@ -194,6 +196,27 @@ At rest `CameraControlSystem` returns at once and `PlayCameraStrategy` puts the 
 After a stop the zoom is the editor's again but the position stays on the hero, so the spot where the run went wrong is on screen to be fixed.
 
 **Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
+
+### A fixed picture
+
+`GameProjectData.ui.screen` is `{ zoom: 'dynamic' | 'fixed', resolution? }`. Absent or `dynamic` is everything above. `fixed` shows the same number of game pixels on every screen, with a border around them. The sizes are one table, `UI_RESOLUTIONS` (`services/ui-screen.ts`): `240x160`, `320x180` (the preset), `384x216`, `320x240`.
+
+**Where it goes** is `pictureLayout` (`services/picture-layout.ts`), pure and in device pixels: the largest whole scale at which the picture fits the safe area. It is centred, and on a surface taller than wide it sits at the top, so that thumbs on the controls below do not cover the game; the layout reports that space as `below`. Where not even scale 1 fits, the middle of the picture shows at scale 1: fewer tiles, never blurred ones.
+
+`enginePicture` (`services/game-picture.ts`) keeps the layout per engine and returns the same object until the surface, its pixel ratio, the host's inset or the project's choice changes. Everybody tells a change by that object.
+
+| Part | What it does with the picture |
+|---|---|
+| zoom | `restK`, `minK` and `maxK` are all the picture's scale, so wheel, pinch and zoom actions have nowhere to go |
+| follow and focus | clamp and centre against the picture. The camera stands in the middle of the *surface*, so `readPlayView` adds the way there from the middle of the picture |
+| border | `PictureBorderSystem` covers what is not the picture in the skin's `shadow` colour |
+| in-game UI | is laid out on the picture, see [below](#in-game-ui-scale-and-placement) |
+| pointer | `worldUnder` answers `null` on the border. A tap there still turns the page of a text, which belongs to no place |
+| run stop | the camera goes back to the hero, because the middle of the picture need not be the middle of the editor's view |
+
+**The border covers, it does not clip.** Excalibur sorts all draws of a frame by `z` into shared batches and has no clip per layer, and a smaller viewport would take the UI, the pointer and the editor with it. Up to four bars at `PICTURE_BORDER_Z` (990) work on every renderer. They are drawn as a stretched pixel, so they stay in the image batch of the world and the HUD; rectangles would split the frame into three. The rule that makes it hold: whatever stands in the world has a `z` below 990, the other participants' cursors (950) and edit flashes (900) included; the screen's own things lie above it, the on-screen controls at 995 and the HUD at 999. A second storey (`STOREY_Z_STRIDE`, not built yet) would start at 1000, so the values for the screen have to move up with it. The bars are built once per picture and colour.
+
+An unknown `resolution` stays in the file, is reported at load and drawn as the preset. An unusable `zoom` is reported and read as `dynamic`. `__project/ui.set` refuses a malformed value and takes an unknown size, which may be one of a newer build. A change during a run counts at once, like the skin.
 
 ## Windowing (Full Run only)
 
@@ -270,9 +293,15 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 Text, the question rows, the Skip control, the sound captions, the HUD slots and the on-screen controls are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
 
+**In a fixed picture the UI belongs to the picture.** `sceneSurface` (`services/scene-ui.ts`) hands every drawer the picture as its surface, with its place and its own `k`; no drawer knows about the mode. `deviceSurface` is the whole screen, for what belongs to the device: on-screen controls ask there. `k` is the picture's scale, so text is as coarse as the tiles and a line breaks at the same word on every screen. The exception is a picture drawn so small that a UI pixel would be under two thirds of a CSS pixel (384 × 216 upright on a phone with two device pixels per CSS pixel): there `k` is the next readable step, as far as 160 × 90 UI pixels remain.
+
+On an upright phone the text box stays at the bottom of the picture instead of moving into the free space. The eye is on the game, the box covers no control, and its place is the one the author saw. At the usual phone densities the letters are at least about as large as in dynamic mode, whose scale is bound by the same width.
+
+**Answers get smaller where there is no room** (`askLayout`). In a low picture or window the rows lose height, then lines, down to one line each; only a stack without room even for that covers the question. Two short answers keep their 44 UI pixels in the preset size, four are 22 high.
+
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 
-What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box.
+What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box.
 
 ### The HUD slots
 

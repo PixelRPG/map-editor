@@ -2,6 +2,7 @@ import { type EventEmitter, type Scene, System, SystemType, type World } from 'e
 import { DragIntentComponent, PlayCameraComponent, RuntimeModeComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { advancePlayCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
+import { scenePicture } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { PLAY_ZOOM_MS } from '../utils/play-camera.ts'
@@ -117,7 +118,10 @@ export class CameraControlSystem extends System {
   public onUpdate(elapsedMs: number): void {
     if (!this.scene) return
     const play = SessionState.get(this.scene, PlayCameraComponent)
-    if (!play || play.elapsedMs >= PLAY_ZOOM_MS) return
+    if (!play) return
+    // The project's choice or what the host covers changed; neither tells anybody.
+    if (play.picture !== scenePicture(this.scene)) cutPlayCamera(this.scene, this.mapResource.mapData)
+    if (play.elapsedMs >= PLAY_ZOOM_MS) return
     advancePlayCamera(this.scene, play, this.reducedMotion() ? PLAY_ZOOM_MS : elapsedMs)
   }
 }

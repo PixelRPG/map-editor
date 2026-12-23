@@ -5,12 +5,15 @@ import { type Engine, EventEmitter, PointerType, Scene } from 'excalibur'
 import { ControlLockComponent, InputSourceComponent } from '../components/index.ts'
 import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
 import { coreGameSystem } from '../game-systems/specs/core.ts'
+import { setPictureSize } from '../services/game-picture.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { scenePicture } from '../services/scene-ui.ts'
 import { noteTouch, raiseTouchControls, sceneTouchLayout } from '../services/scene-touch.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InputSystem } from './input.system.ts'
+import { PICTURE_BORDER_Z } from './picture-border.system.ts'
 import { PointerGestureSystem } from './pointer-gesture.system.ts'
 import { TouchControlSystem } from './touch-control.system.ts'
 
@@ -184,6 +187,22 @@ export default async () => {
       noteTouch(scene.engine)
       tick()
       expect(visible()).toStrictEqual(['touch-action', 'touch-attack'])
+    })
+  })
+
+  await describe('the controls beside a fixed picture', async () => {
+    await it('stay in the corners of the device, under the picture and over its border', async () => {
+      const { scene, tick } = run()
+      const before = sceneTouchLayout(scene)!.buttons
+      setPictureSize(scene.engine, { width: 320, height: 180 })
+      tick()
+      const { buttons } = sceneTouchLayout(scene)!
+      expect(buttons).toStrictEqual(before)
+      const picture = scenePicture(scene)!
+      expect(buttons.every(({ y }) => y >= picture.y + picture.height)).toBe(true)
+      const drawn = scene.world.entityManager.entities.filter((e) => e.name.startsWith('touch-') && e.isActive)
+      expect(drawn.length).toBeGreaterThan(0)
+      expect(drawn.every((e) => (e as unknown as { z: number }).z > PICTURE_BORDER_Z)).toBe(true)
     })
   })
 }

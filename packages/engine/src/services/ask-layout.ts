@@ -1,4 +1,4 @@
-import type { DialogueGeometry } from './dialogue-layout.ts'
+import { DIALOGUE_TAB_HEIGHT, type DialogueGeometry } from './dialogue-layout.ts'
 import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { layoutText } from './text-layout.ts'
 
@@ -8,7 +8,7 @@ import { layoutText } from './text-layout.ts'
  * stack follows the box, so it clears the same bottom inset. Pure.
  */
 
-/** A row is never shorter than this: a finger-sized target at every `k`. */
+/** A row is this tall wherever there is room: a finger-sized target at every `k`. */
 export const ASK_ROW_MIN_HEIGHT = 44
 export const ASK_ROW_PADDING_X = 14
 export const ASK_ROW_PADDING_Y = 6
@@ -17,6 +17,8 @@ export const ASK_ROW_GAP = 6
 export const ASK_STACK_GAP = 4
 /** A label longer than this many lines is cut, so four rows always fit a phone. */
 export const ASK_ROW_MAX_LINES = 3
+/** Gap between rows that had to be made smaller. */
+const TIGHT_GAP = 2
 
 export interface AskRowLayout {
   readonly index: number
@@ -35,11 +37,16 @@ export interface AskLayout {
   readonly y: number
   readonly width: number
   readonly height: number
-  /** False when the stack would stick out of the safe area at the top. */
+  /** False when even the smallest rows have no room above the box and cover it. */
   readonly fits: boolean
 }
 
-/** Rows for `labels`, stacked upwards from the box `geometry` describes. */
+/**
+ * Rows for `labels`, stacked upwards from the box `geometry` describes. Where
+ * the full-sized stack would leave the safe area, in a low window or a small
+ * fixed picture, the rows get smaller and lose lines instead, down to one
+ * line each; a stack without room even for that covers the box.
+ */
 export function askLayout(
   geometry: DialogueGeometry,
   labels: readonly string[],
@@ -49,18 +56,24 @@ export function askLayout(
   const maxWidth = geometry.boxWidth - 2 * ASK_ROW_PADDING_X
   const wrapped = labels.map((label) => {
     const page = layoutText(label, { maxWidth, maxLines: ASK_ROW_MAX_LINES, advance })[0]
-    return page?.lines ?? ['']
+    return [...(page?.lines ?? [''])]
   })
   const heights = wrapped.map((lines) =>
     Math.max(ASK_ROW_MIN_HEIGHT, lines.length * PIXEL_LINE_HEIGHT + 2 * ASK_ROW_PADDING_Y),
   )
-  const total = heights.reduce((sum, h) => sum + h, 0) + Math.max(0, labels.length - 1) * ASK_ROW_GAP
-  const stackTop = geometry.originY - (ASK_STACK_GAP + total) * k
-  const top = Math.max(geometry.safeTop, stackTop)
+  const gaps = Math.max(0, labels.length - 1)
+  const above = Math.floor((geometry.originY - geometry.safeTop) / k) - ASK_STACK_GAP
+  const roomy = sum(heights) + gaps * ASK_ROW_GAP <= above
+  const fits = roomy || labels.length * PIXEL_LINE_HEIGHT + gaps * TIGHT_GAP <= above
+  const covered = ASK_STACK_GAP + DIALOGUE_TAB_HEIGHT + geometry.boxHeight
+  const gap = roomy ? ASK_ROW_GAP : TIGHT_GAP
+  if (!roomy) tighten(wrapped, heights, (fits ? above : above + covered) - gaps * TIGHT_GAP)
+  const total = sum(heights) + gaps * gap
+  const top = geometry.originY - ((fits ? ASK_STACK_GAP : ASK_STACK_GAP - covered) + total) * k
   let y = top
   const rows = wrapped.map((lines, index): AskRowLayout => {
     const row = { index, lines, x: geometry.originX, y, width: geometry.boxWidth * k, height: heights[index] * k }
-    y += (heights[index] + ASK_ROW_GAP) * k
+    y += (heights[index] + gap) * k
     return row
   })
   return {
@@ -69,8 +82,23 @@ export function askLayout(
     y: top,
     width: geometry.boxWidth * k,
     height: total * k,
-    fits: stackTop >= geometry.safeTop,
+    fits,
   }
+}
+
+const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0)
+
+/** Cut `lines` and `heights` down in place until the rows together are at most `room` UI pixels high. */
+function tighten(lines: string[][], heights: number[], room: number): void {
+  const text = () => lines.reduce((total, row) => total + row.length, 0) * PIXEL_LINE_HEIGHT
+  while (text() > room) {
+    const longest = lines.reduce((a, b) => (b.length > a.length ? b : a), [])
+    if (longest.length <= 1) break
+    longest.pop()
+  }
+  // Even, so the text stays on whole UI pixels.
+  const spare = 2 * Math.floor(Math.max(0, room - text()) / lines.length / 2)
+  for (const [i, row] of lines.entries()) heights[i] = Math.min(heights[i], row.length * PIXEL_LINE_HEIGHT + spare)
 }
 
 /** The row under the device-pixel point (x, y), or -1. */

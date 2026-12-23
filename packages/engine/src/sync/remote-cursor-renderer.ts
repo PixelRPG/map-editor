@@ -117,9 +117,9 @@ export class RemoteCursorRenderer {
     }
     const actor = new Actor({
       pos: new Vector(peer.cursor.x, peer.cursor.y),
-      // Z above any tilemap (max layer z is typically < 1000) so
-      // the cursor floats on top of every editor surface.
-      z: 10_000,
+      // Above every tilemap and actor, so the cursor floats on top of the
+      // map, and below what a run draws on the screen (from 990 on).
+      z: 950,
     })
     this.applyGraphics(actor, peer)
     scene.add(actor)

@@ -34,8 +34,8 @@ import {
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-/** Under the text box and the captions, over the game. */
-const Z = 900
+/** Under the text box and the captions, over the game and the border around its picture (990). */
+const Z = 995
 /** The stick's plate is large and only a hint: the map stays readable through it. */
 const STICK_BASE_OPACITY = 0.5
 

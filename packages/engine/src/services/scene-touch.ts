@@ -3,9 +3,9 @@ import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
-import { scenePixelRatio, sceneSurface } from './scene-ui.ts'
+import { deviceSurface, scenePixelRatio } from './scene-ui.ts'
 import { type TouchLayout, touchControlAt, touchLayout } from './touch-layout.ts'
-import { getUiInset, type UiInset } from './ui-inset.ts'
+import { getHostInset, type UiInset } from './ui-inset.ts'
 
 /** Engines a finger has touched. Never taken back: controls that vanish in a run are worse than idle ones. */
 const touched = new WeakSet<ExcaliburEngine>()
@@ -52,7 +52,7 @@ export function sceneTouchLayout(scene: Scene): TouchLayout | null {
   if (!controls || !touched.has(engine) || !isRuntimeModeActive(scene)) return null
   const { width, height } = engine.screen.resolution
   const ratio = scenePixelRatio(scene)
-  const inset = getUiInset(engine)
+  const inset = getHostInset(engine)
   const raise = raised.get(engine) ?? 0
   let last = layouts.get(scene)
   const same =
@@ -62,7 +62,8 @@ export function sceneTouchLayout(scene: Scene): TouchLayout | null {
     last.inset === inset &&
     last.raise === raise
   if (!last || !same) {
-    const surface = sceneSurface(scene)
+    // The thumbs hold the device, not the game's picture.
+    const surface = deviceSurface(scene)
     if (!surface) return null
     const bottom = Math.max(surface.inset.bottom, raise * ratio)
     const request = { ...surface, inset: { ...surface.inset, bottom }, verbs: controls.verbs }

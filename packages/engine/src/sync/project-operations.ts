@@ -37,6 +37,7 @@ import { languagesError, type ProjectLanguages } from '../types/data/LocalizedTe
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
+import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiSkinErrors } from '../services/ui-skin.ts'
 import type {
   EntityDefinition,
@@ -48,6 +49,7 @@ import type {
   Properties,
   SpriteSetData,
   SpriteSetReference,
+  UiScreen,
   UiSkin,
 } from '../types/index.ts'
 import { assertSafeRelativePath } from './snapshot-paths.ts'
@@ -407,7 +409,7 @@ export interface LanguagesSetOp {
 }
 
 /** One section of the project's `ui`, whole. `null` clears it back to the defaults. */
-export type UiSetPayload = { section: 'skin'; value: UiSkin | null }
+export type UiSetPayload = { section: 'skin'; value: UiSkin | null } | { section: 'screen'; value: UiScreen | null }
 
 /**
  * Peer → peers: one section of the project's `ui` changed. Wholesale and
@@ -773,10 +775,20 @@ export function applyLanguagesSet(data: GameProjectData, languages: unknown): bo
 export function createUiSetOp(args: { peerId: string; seq: number } & UiSetPayload): UiSetOp {
   return {
     kind: UI_SET_KIND,
-    payload: { section: args.section, value: args.value },
+    payload: { section: args.section, value: args.value } as UiSetPayload,
     peerId: args.peerId,
     seq: args.seq,
   }
+}
+
+/** What is wrong with a value, per section of `ui` this build knows. */
+const UI_SECTION_ERRORS: Record<UiSetPayload['section'], (value: unknown) => string[]> = {
+  skin: uiSkinErrors,
+  screen: uiScreenErrors,
+}
+
+function isUiSection(section: unknown): section is UiSetPayload['section'] {
+  return typeof section === 'string' && Object.hasOwn(UI_SECTION_ERRORS, section)
 }
 
 /**
@@ -787,11 +799,11 @@ export function createUiSetOp(args: { peerId: string; seq: number } & UiSetPaylo
  */
 export function applyUiSet(data: GameProjectData, payload: unknown): boolean {
   const { section, value } = (payload ?? {}) as { section?: unknown; value?: unknown }
-  if (section !== 'skin') return false
-  if (value !== null && uiSkinErrors(value).length > 0) return false
+  if (!isUiSection(section)) return false
+  if (value !== null && UI_SECTION_ERRORS[section](value).length > 0) return false
   const ui: ProjectUi = typeof data.ui === 'object' && !Array.isArray(data.ui) ? { ...data.ui } : {}
-  if (value === null) delete ui.skin
-  else ui.skin = JSON.parse(JSON.stringify(value)) as UiSkin
+  if (value === null) delete ui[section]
+  else Object.assign(ui, { [section]: JSON.parse(JSON.stringify(value)) })
   if (Object.keys(ui).length > 0) data.ui = ui
   else delete data.ui
   return true

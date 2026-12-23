@@ -87,16 +87,26 @@ export const UI_DESIGN = {
   portrait: { width: 360, height: 640 },
 } as const satisfies Record<string, Extent>
 
+/** A surface UI is laid out on. A part of the screen, like a fixed picture, also says where it is and its own scale. */
+export interface UiViewport extends Extent {
+  /** Device pixels from the top left of the screen; absent = 0. */
+  readonly x?: number
+  readonly y?: number
+  /** Device pixels per UI pixel; absent = the largest the design fits at. */
+  readonly k?: number
+}
+
 export function uiDesignFor(viewport: Extent): Extent {
   return viewport.height > viewport.width ? UI_DESIGN.portrait : UI_DESIGN.landscape
 }
 
 /**
  * Device pixels per UI pixel for in-game text and other UI drawn on top of
- * the picture. One rule with {@link pixelScale}, against {@link uiDesignFor}.
+ * the picture. One rule with {@link pixelScale}, against {@link uiDesignFor},
+ * unless the surface names its own.
  */
-export function uiScale(viewport: Extent): number {
-  return pixelScale({ viewport, content: uiDesignFor(viewport) })
+export function uiScale(viewport: UiViewport): number {
+  return viewport.k ?? pixelScale({ viewport, content: uiDesignFor(viewport) })
 }
 
 /**
