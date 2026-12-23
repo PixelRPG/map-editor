@@ -10,6 +10,7 @@ import {
   playerHeldView,
   initialSaveRecord,
   migrateSaveRecord,
+  type PlayerRecord,
   resolvedFlagView,
   saveSnapshot,
 } from './game-save-state.component.ts'
@@ -158,7 +159,7 @@ export default async () => {
       expect(migrateSaveRecord({ schemaVersion: 99, world: { flags: { a: 1 } } }).schemaVersion).toBe(99)
     })
 
-    await it('drops nothing it understands and invents nothing it does not', async () => {
+    await it('leaves out a value that makes no sense and keeps a key it does not know', async () => {
       const migrated = migrateSaveRecord({
         schemaVersion: 1,
         world: {
@@ -166,7 +167,7 @@ export default async () => {
           things: { 'chest-a': { b: 2, worse: [] } },
           removedThings: ['x', 5],
         },
-        players: { ana: { mapId: 'm', tileX: 1, tileY: 'two', extra: 'ignored' } },
+        players: { ana: { mapId: 'm', tileX: 1, tileY: 'two', extra: 'kept' } },
       })
       expect(migrated.world.flags).toStrictEqual({ a: true })
       expect(migrated.world.things['chest-a']).toStrictEqual({ b: 2 })
@@ -180,7 +181,8 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
-      })
+        extra: 'kept',
+      } as PlayerRecord)
     })
 
     await it('fills the bag and gold of a record written before they existed', async () => {

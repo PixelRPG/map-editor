@@ -76,12 +76,15 @@ Three deliberate properties:
 
 ### `schemaVersion`
 
-`schemaVersion` is on the record because the record is what a save file will contain (M8), and a
-save written by one build is read by another. It is `2` today: `1` was the split into `world` and
-`players`, `2` added the two `components` containers. A reader that finds a higher number
-reads what it understands and leaves the rest untouched, the same discipline `GameProjectData`
-already follows for a component type from a newer build: reduced behaviour, never an error, never a
-rewrite that loses the part it did not understand.
+`schemaVersion` is on the record because the record is what a save file contains, and a save written
+by one build is read by another. It is `2` today: `1` was the split into `world` and `players`, `2`
+added the two `components` containers. It is the only version: the file around the record has none of
+its own, because two numbers could disagree.
+
+A reader that finds a higher number keeps the number, reads what it understands and carries the rest
+along: every key it does not know, in the record, in `world`, in a player and in a component's data,
+is still there when the record is captured and written again. That works because of one rule: **a known
+key never changes its shape. A new shape gets a new key.**
 
 ## Component data
 
@@ -208,20 +211,74 @@ it makes a pure total function depend on something that can throw.
 
 ## Migration
 
-The old shape is `{ flags: Record<string, FlagValue> }` — no `world`, no `players`, no
-`schemaVersion`. `migrateSaveRecord` reads it into `world.flags` verbatim and adds the empty
-`things`, `removedThings` and `players`. Version 1 becomes version 2 by gaining the empty
-`world.components` and `players[id].components`. Nothing is dropped and nothing is renamed, so the
-migration is lossless and idempotent (a record of the current version is returned unchanged), the same contract `format/migrate-flags.ts` holds for the flag-name → flag-id bridge.
+`migrateSaveRecord` is a chain of pure steps, one per version (`MIGRATIONS` in `format/save-record.ts`).
+A record runs through the steps from its own version up to `SAVE_RECORD_VERSION`; a new version adds one
+step and touches no older one.
 
-There is no save file yet, so today the migration has exactly one real caller: a `runtime` snapshot
-or an in-memory record built by an older build in the same process. It ships with the shape rather
-than after it, because the first thing M8 does is read a file some build wrote.
+| Step | What it does |
+|---|---|
+| 0 → 1 | the flat `{ flags }` with no `schemaVersion` goes into `world.flags`; a value `world` already has wins |
+| 1 → 2 | `world` and every player gain an empty `components` |
+
+No step drops or renames a value, so the chain is lossless, and a record of the current version comes back
+equal. A record of a newer version runs through no step and keeps its number. After the steps every known
+key is read with a check, and a value that makes no sense is left out (see the table below). The function
+never throws, whatever it gets.
 
 One behaviour change is not a migration and is named instead: a project whose flag is declared
 `scope: 'thing'` used to get one global value and now gets one value per placement. That is the bug
 this round fixes. A project that relied on the old behaviour — one flag, one value, several things
 — declares the flag `scope: 'game'`, which is what it always meant.
+
+## The save file
+
+`format/save-file.ts` is the format only: text in, `SaveFile` out, and back. Nothing writes or reads a file yet.
+
+```ts
+interface SaveFile {
+  projectId: string            // GameProjectData.id: whose save this is
+  projectName: string
+  savedAt: string | null       // ISO 8601, UTC
+  mapName: string
+  playTimeMs: number
+  playerId: string | null      // the key in record.players of the person who saved
+  record: GameSaveRecord
+}
+```
+
+Everything beside `record` is there so that a card can show the save without loading the game. `playerId` is
+the exception: a player id belongs to an installation, so on another machine it is what says which entry of
+`players` goes on.
+
+`parseSaveFile(text, projectId)` never throws and trusts nothing. It gives a `SaveFile`, or one reason:
+
+| `SaveDamage` | The file |
+|---|---|
+| `empty` | has nothing in it |
+| `unreadable` | is not JSON, as after a write that was cut off |
+| `not-a-save` | is JSON without a project id, a record or a version (a whole number from 1) |
+| `other-game` | is a save of another project |
+| `incomplete` | has no `world` or no `players`, or one of their parts is not the container it must be |
+
+**Damaged or left out?** A file is damaged when a whole part of the playthrough is gone: loading it would
+start the player without their bag or their flags, and the next save would write over what is left. One bad
+value is left out and the rest loads:
+
+| Value | Becomes |
+|---|---|
+| a flag value that is no boolean, number or text; a bag count that is no whole number above 0; an id that is no text | the entry is absent |
+| a tile that is no whole number from 0; a map or a facing that is no text | `null` |
+| gold that is no whole number from 0 | `0` |
+| a play time below 0 or too large; a date that is not ISO 8601 in UTC | `0`; `null` |
+| a name that is no text | the empty text |
+| a `__proto__` key, at any depth | absent |
+
+A container that is **absent** counts as empty: it may be from before the container existed. The numbers in a
+component's data are the component's own to check, in its `save.apply`.
+
+**When a save may be taken.** Not while the hero has 0 hit points, and not while a blocking action list runs.
+The step that writes files makes this check, because only it has a caller to refuse. `captureSnapshot` does
+not check: a door taken by an action list captures in the middle of that list.
 
 ## The runtime snapshot
 
@@ -278,8 +335,7 @@ events and every panel that shows live state reads that one snapshot.
   rather than a dump, and `world`/`players` is what makes "continue on another machine" and "a
   second player joins a saved world" the same read.
 
-Neither is built here. The fields they need are named above and absent from the type until their
-system ships: a field nothing writes is a field that drifts.
+The file format is landed (see [The save file](#the-save-file)), writing and loading are not.
 
 ## Phase tracker
 
@@ -293,7 +349,8 @@ system ships: a field nothing writes is a field that drifts.
 | 6a | `PlayerRecord.bag` / `gold`, `InventorySystem` as their writer, `take-item` / `change-gold` | **landed** (M5) |
 | 6b | `has-item` reading the bag (union view) | **landed** (M5) |
 | 6c | component data in the record (`ComponentSpec.saved`), live hit points, level and experience first; they survive a map change | **landed** |
-| 7 | Saving the record at rest, and reading a file a newer build wrote | planned (M8) |
+| 7a | The save file format: header, migration chain, reading a damaged file and one a newer build wrote | **landed** |
+| 7b | Writing and loading files, and the check whether a save may be taken now | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
 ## The player id
@@ -321,9 +378,12 @@ they have two lifetimes.
 
 ## Where this is implemented
 
-- **The record** — `packages/engine/src/components/game-save-state.component.ts`:
-  `GameSaveRecord`, `WorldRecord`, `PlayerRecord`, `SAVE_RECORD_VERSION`, `LOCAL_PLAYER_ID`,
-  `emptySaveRecord`, `initialFlagValues`, `migrateSaveRecord`, `resolvedFlagView`.
+- **The record** — `packages/engine/src/format/save-record.ts`: `GameSaveRecord`, `WorldRecord`,
+  `PlayerRecord`, `SAVE_RECORD_VERSION`, `LOCAL_PLAYER_ID`, `emptySaveRecord`, `migrateSaveRecord`.
+- **The running game's copy** — `packages/engine/src/components/game-save-state.component.ts`:
+  `GameSaveStateComponent`, `initialFlagValues`, `resolvedFlagView`.
+- **The file** — `packages/engine/src/format/save-file.ts`: `SaveFile`, `SaveDamage`, `parseSaveFile`,
+  `serializeSaveFile`.
 - **Component data** — `entity/component-spec.ts` (`saved`, `save`), `services/save-snapshot.ts`
   (`captureSnapshot`, `restoreSnapshot`), `entity/specs/stats.ts` + `services/stats-block.ts` (the check);
   carried over a map change by `engine/project-loader.ts`.
@@ -344,7 +404,7 @@ they have two lifetimes.
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
   the rows are `memoryPlayers` in `game-memory.model.ts`.
-- **Specs** — `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
+- **Specs** — `format/save-file.spec.ts` (round trip, older, newer and damaged files), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 
 ## Related concepts
@@ -365,8 +425,8 @@ they have two lifetimes.
 - **Pruning.** `world.things` grows one entry per placement that was ever written, and
   `removedThings` one per thing taken. Both are bounded by the number of placements in the project,
   so a save is small; a project with tens of thousands of placements would want the defaults
-  stripped on write. Defer until a save file exists to measure.
+  stripped on write. Defer until saves are written and can be measured.
 - **A thing that is deleted from the project** leaves an orphan entry in `world.things` keyed by a
   placement id no map holds. Harmless (nothing reads it) and lossless (an undo that puts the
-  placement back finds its memory intact), which is why it is not pruned on load. Revisit with the
-  save file.
+  placement back finds its memory intact), which is why it is not pruned on load. Revisit when
+  saves are loaded.
