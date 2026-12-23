@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import type { Actor } from 'excalibur'
 import { GroundEffectComponent, SpawnOverrideComponent } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
@@ -112,6 +113,26 @@ export default async () => {
       game.frame()
       expect(game.swims()).toStrictEqual([true])
       expect(game.engine.getRuntimeSnapshot()?.players.local?.tileX).toBe(1)
+    })
+
+    await it('keeps its picture when the hero is changed during the run, and cuts the new one in the next', async () => {
+      const game = await play()
+      const hero = game.heroes()[0] as Actor
+      expect(hero.graphics.current?.height).toBe(10)
+      const shown = hero.graphics.current
+      game.editAll()
+      // That switched to combat alone.
+      applyGameSystemsSet(game.data, { swimming: { enabled: true } })
+      game.engine.projectChanged()
+      game.frame()
+      expect(game.heroes()[0] === hero && hero.graphics.current === shown).toBe(true)
+      game.engine.setRuntimeMode(false)
+      game.engine.setRuntimeMode(true)
+      game.frame()
+      const next = game.heroes()[0] as Actor
+      expect(next === hero).toBe(false)
+      expect(next.graphics.current === shown).toBe(false)
+      expect(next.graphics.current?.height).toBe(10)
     })
 
     await it('does nothing in a project that has not switched swimming on', async () => {

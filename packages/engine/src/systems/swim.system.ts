@@ -3,8 +3,9 @@ import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { tilePropertiesAt } from '../services/tile-surface.ts'
+import { isSurroundedBySurface, tilePropertiesAt } from '../services/tile-surface.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -12,9 +13,21 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 export const SWIM_SPEED_FACTOR = 0.5
 
 /**
+ * How deep water is, in tiles. Half a tile leaves head and shoulders of a
+ * hero two tiles tall; three quarters already covered the eyes.
+ */
+export const SWIM_DEPTH_TILES = 0.5
+
+const WATER = 'water'
+
+type GroundEffect = Pick<GroundEffectComponent, 'speedFactor' | 'sunkPx'>
+
+/**
  * A hero whose tile has `surface: 'water'` swims: it carries a
  * {@link GroundEffectComponent} until it stands on anything else or the
- * run ends.
+ * run ends. Where the water is open, with water on all eight sides too, it
+ * also sinks in; next to land it wades, because half of a shore tile is
+ * grass and a hero cut off there would stick in the meadow.
  *
  * Asked on a tile step (`WALKED_ONTO_TILE`) and once on arrival
  * (`PLAYER_ARRIVED`: a run that begins, a door, a loaded save), where
@@ -41,12 +54,15 @@ export class SwimSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.heroes = world.queryManager.createQuery([PlayerComponent])
     this.subscriptions.add(
-      this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.stand(properties.surface === 'water')),
+      this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ tileX, tileY, properties }) => {
+        this.stand(this.effectAt(scene, tileX, tileY, properties.surface))
+      }),
       this.events.on(EngineEvent.PLAYER_ARRIVED, ({ tileX, tileY }) => {
-        this.stand(tilePropertiesAt(this.mapResource, scene, tileX, tileY).surface === 'water')
+        const { surface } = tilePropertiesAt(this.mapResource, scene, tileX, tileY)
+        this.stand(this.effectAt(scene, tileX, tileY, surface))
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) this.stand(false)
+        if (!running) this.stand(null)
       }),
     )
   }
@@ -60,12 +76,22 @@ export class SwimSystem extends System {
     // Reactive — work happens in the event subscriptions.
   }
 
-  private stand(inWater: boolean): void {
-    for (const hero of this.heroes?.entities ?? []) this.apply(hero as Entity, inWater)
+  /** What the ground at the tile does to a hero, `null` for nothing. */
+  private effectAt(scene: Scene, tileX: number, tileY: number, surface: unknown): GroundEffect | null {
+    if (surface !== WATER) return null
+    const open = isSurroundedBySurface(this.mapResource, scene, tileX, tileY, WATER)
+    const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    return { speedFactor: SWIM_SPEED_FACTOR, sunkPx: open ? SWIM_DEPTH_TILES * tileHeight : 0 }
   }
 
-  private apply(hero: Entity, inWater: boolean): void {
-    if (!inWater) hero.removeComponent(GroundEffectComponent, true)
-    else if (!hero.has(GroundEffectComponent)) hero.addComponent(new GroundEffectComponent(SWIM_SPEED_FACTOR))
+  private stand(effect: GroundEffect | null): void {
+    for (const hero of this.heroes?.entities ?? []) this.apply(hero as Entity, effect)
+  }
+
+  private apply(hero: Entity, effect: GroundEffect | null): void {
+    const now = hero.get(GroundEffectComponent)
+    if (now?.speedFactor === effect?.speedFactor && now?.sunkPx === effect?.sunkPx) return
+    if (now) hero.removeComponent(GroundEffectComponent, true)
+    if (effect) hero.addComponent(new GroundEffectComponent(effect.speedFactor, effect.sunkPx))
   }
 }

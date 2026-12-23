@@ -1,5 +1,12 @@
 import { type Animation, Component } from 'excalibur'
+import type { SunkAnimation } from '../services/sunk-animation.ts'
 import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
+
+/** The hero's pictures cut for one depth; made the first time the hero stands that deep. */
+export interface SunkPictures {
+  readonly sunkPx: number
+  readonly byRole: Partial<Record<CharacterAnimationRole, SunkAnimation>>
+}
 
 /**
  * Runtime-only state attached to the player {@link Actor}.
@@ -15,6 +22,10 @@ import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
  * the lifetime.
  */
 export class PlayerActorComponent extends Component {
+  /** How deep the picture shown now is sunk: `GroundEffectComponent.sunkPx` as of the last swap. */
+  public currentSunkPx = 0
+  public sunkPictures: SunkPictures | null = null
+
   constructor(
     public animationsByRole: Partial<Record<CharacterAnimationRole, Animation>>,
     public facing: Facing,

@@ -5,6 +5,7 @@ import type { TileProperties } from '../types/data/index.ts'
 import { orderLayersForWalkOn } from './layer-order.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
+import { isOnMap } from './tile-entry.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /**
@@ -53,4 +54,27 @@ export function tilePropertiesAt(mapResource: MapResource, scene: Scene, tileX: 
     if (def?.tileProperties) return def.tileProperties
   }
   return { walkable: true }
+}
+
+/**
+ * Whether the tile at `(tileX, tileY)` and all eight around it have
+ * `surface`, so nothing else can show in its picture.
+ *
+ * A shore tile counts as water although half of it is grass, and nothing in
+ * the data says which half. But wherever land shows in a tile, land is next
+ * to it. Beyond the edge of the map the surface goes on.
+ */
+export function isSurroundedBySurface(
+  mapResource: MapResource,
+  scene: Scene,
+  tileX: number,
+  tileY: number,
+  surface: string,
+): boolean {
+  for (let y = tileY - 1; y <= tileY + 1; y++) {
+    for (let x = tileX - 1; x <= tileX + 1; x++) {
+      if (isOnMap(mapResource, x, y) && tilePropertiesAt(mapResource, scene, x, y).surface !== surface) return false
+    }
+  }
+  return true
 }

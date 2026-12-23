@@ -13,6 +13,8 @@ export class GroundEffectComponent extends Component {
   constructor(
     /** Factor on the speed the actor walks at under its own input. */
     public readonly speedFactor: number,
+    /** How deep the actor stands in the ground, in px: that much of its picture is not drawn. */
+    public readonly sunkPx: number = 0,
   ) {
     super()
   }

@@ -1,6 +1,6 @@
 import {
   Actor,
-  type Animation,
+  Animation,
   CollisionType,
   type EventEmitter,
   Logger,
@@ -44,6 +44,7 @@ import { mapHeightPx } from '../services/depth-sort.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
+import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
 import { isOnMap, isTileOpen } from '../services/tile-entry.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -389,6 +390,7 @@ export class PlayerSystem extends System {
       const initialGraphic = pc.animationsByRole[role]
       if (initialGraphic) player.graphics.use(initialGraphic)
       pc.currentRole = role
+      pc.currentSunkPx = 0
       session.lastTileX = tile.tileX
       session.lastTileY = tile.tileY
       // A button already down as the run begins (the next map after a
@@ -479,19 +481,40 @@ export class PlayerSystem extends System {
   }
 
   /**
-   * Show the walk or idle picture for the way the hero faces. Only swaps
-   * when it *changes*, so the Animation's frame cursor is not restarted
-   * every tick.
+   * Show the walk or idle picture for the way the hero faces, as deep in
+   * the ground as it stands. Only swaps when either *changes*, so the
+   * Animation's frame cursor is not restarted every tick.
    */
   private showRole(player: Actor, pc: PlayerActorComponent, moving: boolean): void {
     const role = roleFromState(pc.facing, moving)
-    if (role !== pc.currentRole) {
-      const anim = pc.animationsByRole[role]
-      if (anim) {
-        player.graphics.use(anim)
-        pc.currentRole = role
-      }
+    const sunkPx = player.get(GroundEffectComponent)?.sunkPx ?? 0
+    if (role === pc.currentRole && sunkPx === pc.currentSunkPx) return
+    const whole = pc.animationsByRole[role]
+    if (!whole) return
+    const { animation, cutPx } = sunkPx > 0 ? this.sunkPicture(pc, role, whole, sunkPx) : { animation: whole, cutPx: 0 }
+
+    // The same step goes on across the waterline.
+    const shown = player.graphics.current
+    if (role === pc.currentRole && shown instanceof Animation) {
+      animation.goToFrame(shown.currentFrameIndex, shown.currentFrameTimeLeft)
     }
+    // A picture hangs by its middle: half the cut higher, its upper edge stays where it was.
+    player.graphics.use(animation, { offset: vec(0, -cutPx / 2) })
+    pc.currentRole = role
+    pc.currentSunkPx = sunkPx
+  }
+
+  /** `whole` cut for `sunkPx`, made once per picture and depth. */
+  private sunkPicture(
+    pc: PlayerActorComponent,
+    role: CharacterAnimationRole,
+    whole: Animation,
+    sunkPx: number,
+  ): SunkAnimation {
+    if (pc.sunkPictures?.sunkPx !== sunkPx) pc.sunkPictures = { sunkPx, byRole: {} }
+    const pictures = pc.sunkPictures.byRole
+    pictures[role] ??= sunkAnimation(whole, sunkPx)
+    return pictures[role]
   }
 
   /**
