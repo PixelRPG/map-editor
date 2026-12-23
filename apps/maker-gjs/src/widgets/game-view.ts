@@ -512,7 +512,9 @@ export class GameView extends ResponsiveEditorView {
    */
   private _setCover(model: GameViewModel | null): void {
     const mapId = model?.startMap?.id ?? null
-    const key = mapId && model?.projectResource ? `${model.projectResource.path}#${mapId}` : null
+    // A picture that came back changes the cover of the same map.
+    const missing = model?.projectResource?.missingPictures().length
+    const key = mapId && model?.projectResource ? `${model.projectResource.path}#${mapId}#${missing}` : null
     if (key === this._coverKey) return
     this._coverKey = key
     this._cover.set_child(null)
@@ -539,8 +541,14 @@ export class GameView extends ResponsiveEditorView {
       this._checkup_list.remove(child)
       child = next
     }
+    const lastPicture = rows.findLast((row) => row.fact.kind === 'picture-missing')
     for (const row of rows) {
       this._checkup_list.append(buildCheckupRow(row, this._checkupActivation(row)))
+      if (row === lastPicture) {
+        this._checkup_list.append(
+          buildCheckupFixRow(_('Try again'), () => this.activate_action('win.retry-pictures', null)),
+        )
+      }
       if (row.fact.kind === 'hard-to-read') {
         this._checkup_list.append(
           buildCheckupFixRow(_('Use the default colours'), () => this._callbacks?.useDefaultColours()),

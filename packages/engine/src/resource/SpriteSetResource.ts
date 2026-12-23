@@ -158,14 +158,7 @@ export class SpriteSetResource {
         this.data = this.spriteSetData
       }
 
-      // Load all images
-      this.imageLoaders = await this.loadImages(this.spriteSetData)
-
-      for (const [imageId, imageSource] of this.imageLoaders) {
-        this.spriteSheets.set(imageId, createSpriteSheet(imageSource, this.spriteSetData))
-      }
-      this.sprites = createSprites(this.spriteSetData, this.spriteSheets)
-      this.animations = createAnimations(this.spriteSetData, this.sprites)
+      await this.loadGraphics(this.spriteSetData)
 
       return this.spriteSetData
     } catch (error) {
@@ -174,8 +167,33 @@ export class SpriteSetResource {
     }
   }
 
+  /** Load the picture and cut `data`'s sprites and animations out of it. */
+  private async loadGraphics(data: SpriteSetData): Promise<void> {
+    this.imageLoaders = await this.loadImages(data)
+    for (const [imageId, imageSource] of this.imageLoaders) {
+      this.spriteSheets.set(imageId, createSpriteSheet(imageSource, data))
+    }
+    this.sprites = createSprites(data, this.spriteSheets)
+    this.animations = createAnimations(data, this.sprites)
+  }
+
   get isLoaded(): boolean {
     return !!this.data
+  }
+
+  /** The picture did not load: the set still names its tiles, but none of them can be drawn. */
+  get pictureMissing(): boolean {
+    const image = this.data?.image
+    return !!image && !this.imageLoaders.has(image.id)
+  }
+
+  /**
+   * Load a missing picture again, into this same object: every map holds
+   * a reference to it. Answers whether the picture is there now.
+   */
+  async retryPicture(): Promise<boolean> {
+    if (this.pictureMissing) await this.loadGraphics(this.data)
+    return !this.pictureMissing
   }
 
   /**

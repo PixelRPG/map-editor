@@ -57,6 +57,7 @@ import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
 import mapEditsSuite from './resource/map-edits.spec.js'
 import mapResourceSuite from './resource/map-resource.spec.js'
 import shadowFoldSuite from './resource/shadow-fold.spec.js'
+import spriteSetPictureSuite from './resource/sprite-set-picture.spec.js'
 import spriteSoliditySuite from './resource/sprite-solidity.spec.js'
 import terrainSuite from './resource/terrain.spec.js'
 import terrainDetectSuite from './resource/terrain-detect.spec.js'
@@ -259,6 +260,7 @@ run({
   mapResourceSuite,
   boundsDerivationSuite,
   shadowFoldSuite,
+  spriteSetPictureSuite,
   spriteSoliditySuite,
   terrainSuite,
   terrainDetectSuite,

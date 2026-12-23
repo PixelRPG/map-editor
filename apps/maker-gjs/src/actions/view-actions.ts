@@ -22,6 +22,8 @@ export interface ViewActionsContext {
   selectScene(sceneId: string): void
   /** Close every toast on screen (screenshots, scripted drivers). */
   dismissToasts(): void
+  /** Load the pictures again that did not load. */
+  retryPictures(): void
   /** Put a map's previous music back — the Undo of the "Music changed" toast. */
   undoMapMusic(): void
   /** Dismiss the first-run tip on screen, as a tap does (scripted drivers). */
@@ -168,6 +170,10 @@ export function installViewActions(
   const dismissToasts = new Gio.SimpleAction({ name: 'dismiss-toasts' })
   dismissToasts.connect('activate', () => ctx.dismissToasts())
   addAction(group, dismissToasts)
+
+  const retryPictures = new Gio.SimpleAction({ name: 'retry-pictures' })
+  retryPictures.connect('activate', () => ctx.retryPictures())
+  addAction(group, retryPictures)
 
   const undoMapMusic = new Gio.SimpleAction({ name: 'undo-map-music' })
   undoMapMusic.connect('activate', () => ctx.undoMapMusic())

@@ -73,7 +73,13 @@ function makeScene(): MapScene {
     // One terrain, so `paintTerrain` has a brush to resolve. A table
     // with only the filled-centre entry is enough: nearest match
     // answers every other mask with it.
-    data: { terrains: [{ id: 'grass', name: 'Grass', tiles: { '255': 0 } }] },
+    data: {
+      sprites: [
+        { id: 0, col: 0, row: 0 },
+        { id: 1, col: 1, row: 0 },
+      ],
+      terrains: [{ id: 'grass', name: 'Grass', tiles: { '255': 0 } }],
+    },
   }
   const mapResource = {
     mapData: {

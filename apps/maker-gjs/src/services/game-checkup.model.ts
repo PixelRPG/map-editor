@@ -46,6 +46,8 @@ export type CheckupFact =
   | { readonly kind: 'more-doors'; readonly count: number }
   /** A map no door leads into — reachable only by being the start map. */
   | { readonly kind: 'map-unreachable'; readonly mapId: string; readonly mapName: string }
+  /** A sprite set whose picture did not load; `file` is `''` when it is not a file. */
+  | { readonly kind: 'picture-missing'; readonly name: string; readonly file: string }
   /** A text colour the project chose cannot be read on its windows. */
   | { readonly kind: 'hard-to-read' }
   /** More unreachable maps than the group lists one by one. */
@@ -106,6 +108,8 @@ export interface GameCheckupInput {
    * resolves to none of them reads as "no hero" — which is what it is.
    */
   readonly characterIds?: Iterable<string>
+  /** The sprite sets whose picture did not load (`GameProjectResource.missingPictures`). */
+  readonly missingPictures?: Iterable<{ readonly spriteSetId: string; readonly name: string; readonly file: string }>
   /** `true` when the project's own text colours are hard to read on its windows (`SkinCheck`). */
   readonly hardToRead?: boolean
 }
@@ -122,8 +126,8 @@ export const CHECKUP_MAX_ROWS_PER_KIND = 5
  * Build the Checkup rows for a project: problems first, then hints, and
  * a single `ready` row when there is neither.
  *
- * Order within the problems is fixed — hero, start map, doors, text colours — so the
- * group does not reshuffle while someone works through it.
+ * Order within the problems is fixed — hero, start map, doors, pictures, text
+ * colours — so the group does not reshuffle while someone works through it.
  */
 export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   const maps = [...(input.maps ?? [])]
@@ -178,6 +182,15 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       fact: { kind: 'more-doors', count: dangling.length - CHECKUP_MAX_ROWS_PER_KIND },
       severity: 'problem',
       link: { action: 'win.back-to-atlas', target: null },
+    })
+  }
+
+  for (const { spriteSetId, name, file } of input.missingPictures ?? []) {
+    problems.push({
+      id: `picture-missing:${spriteSetId}`,
+      fact: { kind: 'picture-missing', name, file },
+      severity: 'problem',
+      link: null,
     })
   }
 

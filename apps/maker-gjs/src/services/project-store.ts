@@ -76,6 +76,7 @@ import {
   MAP_RENAME_KIND,
   type MapCreatePayload,
   type MapData,
+  type MissingPicture,
   type MapEditorDataOp,
   type MapRenameOp,
   PROJECT_META_UPDATE_KIND,
@@ -1720,6 +1721,19 @@ export class ProjectStore {
     } catch (err) {
       console.warn(`[ProjectStore] ${origin} sprite-set written but failed to load live:`, err)
     }
+  }
+
+  /** See `GameProjectResource.missingPictures`; empty with no project open. */
+  missingPictures(): MissingPicture[] {
+    return this.resource?.missingPictures() ?? []
+  }
+
+  /** Load the missing pictures again. Reads files only: nothing to save or to send. */
+  async retryMissingPictures(): Promise<boolean> {
+    const resource = this.resource
+    if (!resource || !(await resource.retryMissingPictures())) return false
+    if (resource === this.resource) this._events.emit('sprite-sets-changed', {})
+    return true
   }
 
   /**

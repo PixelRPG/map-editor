@@ -222,6 +222,12 @@ Saving follows the commands and nobody has to ask for it:
 
 Only maps somebody edited are written. Opening, looking and test-running leave the file untouched, and a run changes neither `MapData` nor the tiles, so its state cannot reach the file. A failed write shows a toast and the map stays pending for the next try. The file is replaced as a whole (`Gio.File.replace_contents`), so a crash never leaves half a map.
 
+### A sheet whose picture did not load
+
+A sprite set is two files, and the picture can be missing or broken while the JSON is fine. The sprite *definitions* (`SpriteSetResource.data.sprites`) then still say which tiles exist, so every question about a tile's identity is answered from them, never from the decoded graphics: painting, saving, undo and sync work as usual and only the drawing is empty. Asking the graphics instead is how a painted tile was once dropped while the save looked good.
+
+The maker's `MissingPictures` says which picture it is: a toast when the project opens and when a map with that sheet is opened, and a row in the Checkup. "Try again" (`win.retry-pictures`) reads the files again into the same resources, in the store's copy and in the engine's, and redraws the open map. It changes no project data, so nothing is broadcast.
+
 ### Performance + error-handling open questions
 
 (Tracked here so the helper API doesn't paint us into a corner.)

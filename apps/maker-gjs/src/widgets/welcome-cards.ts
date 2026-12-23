@@ -42,8 +42,7 @@ function buildPreview(projectPath: string, height: number, accentColor?: string)
  * Longest line a card title requests before wrapping. A card holds a
  * project name the user chose, so it can be arbitrarily long; wrapping
  * at a character count keeps the card's minimum width independent of
- * it. (`ellipsize` would need `Pango.EllipsizeMode`, and
- * `@girs/pango-1.0` is not a dependency of this app.)
+ * it.
  */
 const TITLE_MAX_CHARS = 22
 

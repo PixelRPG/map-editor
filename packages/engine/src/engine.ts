@@ -35,12 +35,13 @@ import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
 import { ViewModeController } from './engine/view-mode.controller.ts'
-import type { GameProjectResource } from './resource/GameProjectResource.ts'
+import type { GameProjectResource, MissingPicture } from './resource/GameProjectResource.ts'
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assistant-presence.ts'
 import type { AudioSettings } from './services/audio-settings.ts'
+import { applyEditorViewMode } from './services/editor-view.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { setPictureSize } from './services/game-picture.ts'
@@ -52,6 +53,7 @@ import { writeBagItem, writeEquipped, writeGold } from './services/inventory-wri
 import { clearColour } from './services/clear-colour.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
 import { actorFootOffset, actorTile } from './services/actor-tile.ts'
+import { refreshAllTileGraphics } from './services/tile-graphics.manager.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import {
   EMPTY_VIEWPORT_INSET,
@@ -934,6 +936,25 @@ export class Engine {
     if (scene && !this.isRuntimeMode()) this.loader.updateScene(scene)
     this.announcedSkin = announceSkinChange(data, this.events, this.announcedSkin)
     setPictureSize(this.excalibur, resolveUiScreen(data.ui?.screen))
+  }
+
+  /** See {@link GameProjectResource.missingPictures}. The engine loads its own copy of every picture. */
+  missingPictures(): MissingPicture[] {
+    return this.gameProjectResource?.missingPictures() ?? []
+  }
+
+  /** Load the missing pictures again and draw what they were missing from. Answers whether one is back. */
+  async retryMissingPictures(): Promise<boolean> {
+    const resource = this.gameProjectResource
+    if (!resource || !(await resource.retryMissingPictures())) return false
+    // Every map, not only the open one: a map builds its tiles once and keeps them.
+    for (const map of resource.maps.values()) {
+      for (const tileMap of map.tileMaps()) refreshAllTileGraphics(tileMap, map)
+    }
+    const scene = this.activeMapScene()
+    scene?.refreshPlacementGraphicsForMode(this.isRuntimeMode())
+    if (scene && !this.isRuntimeMode()) applyEditorViewMode(scene)
+    return true
   }
 
   /** The language test runs show text in; session state, `undefined` = the project default. */

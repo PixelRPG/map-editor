@@ -173,6 +173,12 @@ msgid "%d people in this session"
 msgstr ""
 
 #, javascript-format
+msgid "%d picture did not load"
+msgid_plural "%d pictures did not load"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d placed"
 msgid_plural "%d placed"
 msgstr[0] ""
@@ -1544,6 +1550,10 @@ msgid "Items"
 msgstr ""
 
 msgid "Its colours are too much like the window behind it."
+msgstr ""
+
+#, javascript-format
+msgid "Its file is “%s”. What you build with it is kept."
 msgstr ""
 
 msgid "Its own speed"
@@ -3079,6 +3089,15 @@ msgstr ""
 msgid "The parts of the picture"
 msgstr ""
 
+msgid "The picture is back"
+msgid_plural "The pictures are back"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "The picture “%s” did not load"
+msgstr ""
+
 msgid "The player"
 msgstr ""
 
@@ -3294,6 +3313,9 @@ msgid "Top-right corner blocks"
 msgstr ""
 
 msgid "Trigger"
+msgstr ""
+
+msgid "Try again"
 msgstr ""
 
 msgid "Turn"
@@ -3525,6 +3547,9 @@ msgid "What the player sees at the edge of the screen."
 msgstr ""
 
 msgid "What the tile grid is set to when you open a map"
+msgstr ""
+
+msgid "What you build with it is kept."
 msgstr ""
 
 msgid "When"

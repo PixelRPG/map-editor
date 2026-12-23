@@ -76,6 +76,13 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         ),
         subtitle: seeInWorld(),
       }
+    case 'picture-missing':
+      return {
+        title: _('The picture “%s” did not load').replace('%s', () => fact.name),
+        subtitle: fact.file
+          ? _('Its file is “%s”. What you build with it is kept.').replace('%s', () => fact.file)
+          : _('What you build with it is kept.'),
+      }
     case 'hard-to-read':
       return {
         title: _('The text is hard to read'),

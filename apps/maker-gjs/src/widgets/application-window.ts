@@ -2,7 +2,8 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import {
   type AgentMapData,
   type AudioSettings,
@@ -69,6 +70,7 @@ import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import { nextLayerDraft } from '../services/layer-draft.ts'
+import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, type PlaceMarkers } from '../services/peer-places.ts'
@@ -430,6 +432,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     },
     onEngineReady: () => {
       this._syncEngineUiState()
+      const sceneId = this._scenes.currentSceneId
+      const map = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
+      this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
       this._session.attachEngineIfAwaiting()
       // A `win.focus-placement` that had to open the map first parked
       // its placement here, because the engine it needs comes up only
@@ -512,6 +517,49 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     setAssistantPaused: (paused) => this._actions?.assistantPaused.change_state(GLib.Variant.new_boolean(paused)),
     getIdentity: () => this._collabIdentity,
   })
+  private readonly _missingPictures = new MissingPictures({
+    project: () => this._projectStore,
+    canvas: () => this._engineCtl.engine,
+    report: (missing) => {
+      const label =
+        missing.length === 1
+          ? _('The picture “%s” did not load').replace('%s', () => missing[0].name)
+          : ngettext('%d picture did not load', '%d pictures did not load', missing.length).replace(
+              '%d',
+              String(missing.length),
+            )
+      this._pictureToast = new Adw.Toast({
+        // A plain title is cut off on a phone, and the name is the point of it.
+        customTitle: new Gtk.Label({
+          label,
+          wrap: true,
+          wrapMode: Pango.WrapMode.WORD_CHAR,
+          // The toast takes the natural width: this is what leaves room for the button at 360 px.
+          maxWidthChars: 16,
+          xalign: 0,
+          cssClasses: ['heading'],
+        }),
+        buttonLabel: _('Try again'),
+        actionName: 'win.retry-pictures',
+        timeout: 10,
+      })
+      this._addToast(this._pictureToast)
+    },
+    withdraw: () => {
+      this._pictureToast?.dismiss()
+      this._pictureToast = null
+    },
+    picturesBack: (count) => {
+      this._showToast(ngettext('The picture is back', 'The pictures are back', count))
+      this._gameCtl?.refresh()
+      this._rebuildAtlasWorld()
+      const [project, sceneId] = [this._loadedProject, this._scenes.currentSceneId]
+      if (project && sceneId && this._router.currentView === 'map') {
+        void this._scene_editor_view.populateFromProject(project, sceneId)
+      }
+    },
+  })
+  private _pictureToast: Adw.Toast | null = null
   private readonly _projects = new ProjectLifecycle({
     saveEdits: () => this.saveEdits(),
     getWindow: () => this,
@@ -784,6 +832,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     const refreshHiddenContent = () =>
       this._library_view.setHiddenContent(this._projectStore.hasSimpleViewHiddenContent())
     this._projectStore.on('project-changed', refreshHiddenContent)
+    this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
     // Tile-property edits (Solid / Surface), local or inbound from a peer,
     // may change live collision; with a scene open, refresh the engine so
@@ -1219,6 +1268,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         this._refreshMapActions()
       },
       dismissToasts: () => this._dismissToasts(),
+      retryPictures: () => void this._missingPictures.retry(),
       undoMapMusic: () => this._undoMapMusic(),
       dismissCoachMark: () => this._scene_editor_view.dismissCoachMark(),
       leaveMap: () => this._leaveMap(),

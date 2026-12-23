@@ -8,6 +8,15 @@ import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { MapResource } from './MapResource'
 import { SpriteSetResource } from './SpriteSetResource'
 
+/** A sprite set whose picture did not load. */
+export interface MissingPicture {
+  readonly spriteSetId: string
+  /** The set's own name, or its id. */
+  readonly name: string
+  /** The picture's file name, `''` when the picture is not a file. */
+  readonly file: string
+}
+
 /**
  * Resource class for loading a complete game project into Excalibur
  */
@@ -271,6 +280,22 @@ export class GameProjectResource {
    */
   async getSpriteSet(id: string): Promise<SpriteSetResource | null> {
     return this.spriteSetResources.get(id) || null
+  }
+
+  /** The sprite sets nothing can be drawn from, because their picture did not load. */
+  missingPictures(): MissingPicture[] {
+    return [...this.spriteSetResources].flatMap(([spriteSetId, { pictureMissing, data }]) => {
+      if (!pictureMissing) return []
+      const path = data.image?.path ?? ''
+      return [{ spriteSetId, name: data.name || spriteSetId, file: path.startsWith('data:') ? '' : getFilename(path) }]
+    })
+  }
+
+  /** Load every missing picture again. Answers whether at least one is back. */
+  async retryMissingPictures(): Promise<boolean> {
+    const missing = [...this.spriteSetResources.values()].filter((set) => set.pictureMissing)
+    const back = await Promise.all(missing.map((set) => set.retryPicture()))
+    return back.includes(true)
   }
 
   /**
