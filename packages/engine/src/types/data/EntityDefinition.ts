@@ -30,7 +30,7 @@ export type FlagValue = boolean | number | string
 
 /**
  * A conditional overlay of components — the no-code behaviour tier
- * (RPG-Maker event pages, modernised). When `when` matches, the state's
+ * (classic event pages, modernised). When `when` matches, the state's
  * `components` replace the base components of the same `type` (wholesale,
  * per type).
  *

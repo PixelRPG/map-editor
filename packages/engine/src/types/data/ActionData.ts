@@ -4,7 +4,7 @@ import { type MoveStep, moveStepsError } from './move-route.ts'
 import { isSlotId, type SlotId } from './slots.ts'
 
 /**
- * One entry in an event's ordered action list — the reduced RPG-Maker
+ * One entry in an event's ordered action list — the reduced
  * "event page" body. Discriminated on `type`; each entry carries a stable
  * `id` so the editor can reorder / address entries and peers converge on
  * the same list (transport rule: stable ids as keys).

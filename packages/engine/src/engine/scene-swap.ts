@@ -74,7 +74,7 @@ function hasWorld(value: unknown): value is SceneWithWorld {
 /**
  * Drop a map scene for good: remove its systems, then unregister it.
  *
- * `ProjectLoader.loadMap` rebuilds every room from data (RPG-Maker-style
+ * `ProjectLoader.loadMap` rebuilds every room from data (a full
  * reset), so a `MapScene` instance is used exactly once and nothing ever
  * returns to it. Excalibur does not know that: `Director.remove` only
  * deletes the lookup entry, and leaving a scene via `goToScene` touches

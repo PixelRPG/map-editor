@@ -144,7 +144,7 @@ Why this and not the alternatives:
   from crosses.
 - **Full blob-47 as a requirement** would reject every group in this pack: the largest has
   29.
-- **RPG Maker quarter-tile composition** needs art drawn for it. This art is not.
+- **Quarter-tile composition** needs art drawn for it. This art is not.
 - **Tiled-style rule maps** are a programming language; out by the owner's constraint.
 
 One mask model with a sparse table covers all of them: a 16-entry table is an edge set, a

@@ -21,7 +21,7 @@ The engine we shipped was an exploratory prototype (by design). What carries ove
 
 ## The model
 
-Prior art, deliberately: **flecs prefabs / Minecraft-Bedrock component bags** (explicit component lists on data-driven definitions), **RPG-Maker database** (templates as the approachable authoring surface), **RPG-Maker event pages, modernised** (declarative states), on the existing **Excalibur ECS** runtime (Overwatch-style data/logic split).
+Prior art, deliberately: **flecs prefabs / Minecraft-Bedrock component bags** (explicit component lists on data-driven definitions), **the classic RPG editor database** (templates as the approachable authoring surface), **classic event pages, modernised** (declarative states), on the existing **Excalibur ECS** runtime (Overwatch-style data/logic split).
 
 ```
 Layer 0   Sprite Sheet        raw image + grid (conceptual — stays embedded in the asset file)
@@ -119,13 +119,13 @@ component (`movement`, read from the definition by `PlayerSystem`).
 - **The future code editor registers new specs** through the same registry. User components are first-class, not bolted on.
 - Registry mirrors the existing `BUILT_IN_COMMANDS` registry discipline: a component type that isn't registered fails validation loudly (no silent-skip). A type that IS registered but whose game system the project switched off is *dormant* instead — preserved, inert, reported apart from errors. Merging the two would make a typo silent or a switch destructive.
 
-### Templates (the "RPG-Maker database" surface)
+### Templates (the "database" surface)
 
 A **template** is an editor-side preset: a named starter `components[]` + which fields are "basic". `NPC` = visual+movement+npc-route+trigger; `Item` = visual+item+trigger; `Teleport` = trigger+teleport; `Spawn point` = spawn-point. Beginners pick a template, fill 3 friendly fields, never see a component. Power users open the full component list on the same definition. **Zero engine semantics** — `editorData.template` is a label for the editor; deleting it changes nothing at runtime. New templates are content, not code.
 
 ### States (conditional overlays — the no-code behaviour tier)
 
-RPG Maker's most-loved feature is event *pages*: same object, different appearance/behaviour per condition. Modernised, declarative, collab-deterministic:
+The most-loved feature of classic RPG editors is event *pages*: same object, different appearance/behaviour per condition. Modernised, declarative, collab-deterministic:
 
 ```ts
 interface EntityState {

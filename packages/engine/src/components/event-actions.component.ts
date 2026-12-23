@@ -3,7 +3,7 @@ import type { ActionData } from '../types/data/ActionData.ts'
 
 /**
  * The ordered action list an event runs when its paired
- * {@link TriggerComponent} fires — the RPG-Maker "event page" body.
+ * {@link TriggerComponent} fires — the "event page" body.
  *
  * Pure data (like {@link DialogueComponent} / {@link ScriptRefComponent}):
  * it carries the {@link ActionData} sequence but performs nothing itself.
