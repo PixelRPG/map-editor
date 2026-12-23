@@ -1,3 +1,4 @@
+import { GameOverSystem } from '../../systems/game-over.system.ts'
 import { MenuSystem } from '../../systems/menu.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
@@ -35,6 +36,7 @@ export const gameUiGameSystem: GameSystemSpec = {
       sounds: ctx.sounds,
       pages: ctx.pausePages,
     }),
+    new GameOverSystem(ctx.events, ctx.saves),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
   ],
 }

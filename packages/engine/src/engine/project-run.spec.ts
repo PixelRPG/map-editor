@@ -338,7 +338,7 @@ export default async () => {
       const plain = hero('h1', 2)
       const components = [...plain.components, { type: 'stats', maxHp: 5, expToNext: 10 }]
       applyEntityUpsert(game.data, { ...plain, components } as EntityDefinition)
-      applyGameSystemsSet(game.data, { 'combat-action': { enabled: true } })
+      applyGameSystemsSet(game.data, { 'combat-action': { enabled: true, config: { heroGetsUp: true } } })
       game.engine.setRuntimeMode(true)
       game.observe()
       hurt(3)
@@ -362,7 +362,7 @@ export default async () => {
       game.observe()
       expect(hearts()).toStrictEqual({ filled: 5, total: 6 })
 
-      // A defeat stands the hero up with full hearts, and those are carried.
+      // A hero who gets up again after a defeat does so with full hearts, and those are carried.
       hurt(9)
       expect(hearts()).toStrictEqual({ filled: 6, total: 6 })
       await door('room')

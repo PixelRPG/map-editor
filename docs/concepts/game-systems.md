@@ -254,8 +254,14 @@ on `CombatSessionComponent` and the first system in the list advances it.
 
 **Where the boundary between `stats` and `combat-action` runs.** `StatsSystem` says *hp reached
 zero* and emits `ENTITY_DEFEATED`. `DefeatSystem` decides what that means — drop, experience,
-respawn, or (for the hero) a placeholder full heal. Keeping the second out of the first is what
+respawn, or (for the hero this device plays) `GAME_OVER`, whose
+[page](runtime-modes.md#the-end-of-a-game) belongs to `game-ui`. Keeping the second out of the first is what
 lets `combat-turn` later reuse the same hit points without inheriting Zelda's rules.
+
+**A hero who gets up again.** `gameSystems["combat-action"].config.heroGetsUp: true` keeps a game
+without an end: the hero stands up on the spot with full hit points and cannot be hurt for two
+seconds. For small children, or a game that is not about losing. The default is the end of the game.
+Set by hand; there is no control for it yet.
 
 **Nothing in the fight is a `Command` or a project op.** A drop, a respawn and the HUD are
 *playtest* state: scene-lifetime, rebuilt from the map on the next load, and deliberately absent
@@ -312,7 +318,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `has-item` reading the bag (union view, `qty`) | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
-| A real game over — `combat-action` currently full-heals a defeated hero | planned, with playthrough save-state |
+| The end of a game: `GAME_OVER`, `GameOverSystem` in `game-ui`, `heroGetsUp` | **landed** |
 | `combat-turn` — a second Excalibur scene, encounter tables, party, skills (`GameSystemSpec.scenes`); declares `provides: 'combat'`, so it and `combat-action` are mutually exclusive | planned |
 | `economy` — `shop` (stock, price falls back to the item's own, no price = skipped with a load warning) and `inn` components, `EconomySystem` (event-driven: the action button at a thing carrying either generates the list through `services/shop-menu.ts` on `paged-ask.ts`, the paging the bag shares), templates `shop` and `inn`; buying and resting are `give-item` / `change-gold` / `heal` actions, so `InventorySystem` stays the only writer of bag and purse; selling takes non-key items at half price, rounded down (`canSell`, keys never). The purse is the HUD slot `gold` | **landed** (inspector: `shop-stock-editor.ts` — one item-picker row and one price spin per line, a ⋯ menu to move or remove, "Add something to sell"; an inn is a price spin and a localized greeting row) |
 | `time` — crop, tool, stamina, the clock, `schedule`, `GameClockComponent` | planned |

@@ -18,7 +18,7 @@ Open <http://127.0.0.1:8080/apps/game-browser/dist/index.html> to load the zelda
 
 ## How a game begins
 
-`src/main.ts` calls `engine.openGame()`: the title page with Continue, New game and the project's picture, or the game at once with `startup.title.skip` (see [The title page](../../docs/concepts/runtime-modes.md#the-title-page)). Saves are kept in IndexedDB. The page never says it can quit, because it has nowhere to go to.
+`src/main.ts` calls `engine.openGame()`: the title page with Continue, New game and the project's picture, or the game at once with `startup.title.skip` (see [The title page](../../docs/concepts/runtime-modes.md#the-title-page)). Saves are kept in IndexedDB. The host never says it can quit, because it has nowhere to go to; "Quit" in the pause leads back to the title page.
 
 ## Scope
 

@@ -1,7 +1,6 @@
 import { type EventEmitter, type Scene, ScreenElement, System, SystemType, vec, type World } from 'excalibur'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type DialogueFrame, DialogueGraphic } from '../services/dialogue-graphic.ts'
 import {
   DIALOGUE_PADDING_X,
@@ -29,6 +28,7 @@ import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '..
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { whenRunIsOver } from '../services/run-over.ts'
 
 /**
  * What a scene's open box owns that is not data: the screen element and
@@ -87,11 +87,7 @@ export class DialogueSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     // The box belongs to the run: Stop and Restart take it with them, unanswered.
-    this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) this.teardown(scene)
-      }),
-    )
+    this.subscriptions.add(whenRunIsOver(scene, () => this.teardown(scene)))
     this.subscriptions.add(
       this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => this.open(p.text, p.speaker ?? null, p.hold ?? false)),
     )

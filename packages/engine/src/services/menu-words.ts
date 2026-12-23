@@ -40,6 +40,10 @@ export const MENU_WORDS = {
   continueGame: { en: 'Continue', de: 'Weiterspielen' },
   newGame: { en: 'New game', de: 'Neues Spiel' },
   lookAgain: { en: 'Look for saves again', de: 'Noch einmal nach Spielständen suchen' },
+  gameOver: { en: 'Out of hearts', de: 'Keine Herzen mehr' },
+  gameOverTold: { en: "That was a tough one. Don't give up!", de: 'Das war ganz schön schwer. Nicht aufgeben!' },
+  tryAgain: { en: 'Try again', de: 'Noch einmal versuchen' },
+  toTitle: { en: 'To the title screen', de: 'Zum Startbildschirm' },
   saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
 } as const satisfies Record<string, LocalizedText>
 

@@ -80,6 +80,13 @@ export const combatActionGameSystem: GameSystemSpec = {
     new MeleeAttackSystem(ctx.mapResource, ctx.events),
     new HostileAiSystem(ctx.mapResource, ctx.events),
     new KnockbackSystem(ctx.mapResource, ctx.events),
-    new DefeatSystem(ctx.mapResource, ctx.events, ctx.entityLibrary, ctx.componentRegistry),
+    new DefeatSystem(
+      ctx.mapResource,
+      ctx.events,
+      ctx.entityLibrary,
+      ctx.componentRegistry,
+      ctx.localPlayerId,
+      ctx.config.heroGetsUp === true,
+    ),
   ],
 }

@@ -178,9 +178,9 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 | Team | the same for `stats`, and the hero has hit points | opens `teamPage` |
 | Save | the host has a store (`Engine.saveStore`). Disabled with the reason of its `SaveRefusal`, for a guest too | opens `savePage` |
 | Options | something can be set here: another language, a sound of the project, or the side of the buttons | opens [`optionsPage`](#options) |
-| Quit | the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
+| Quit | the game was opened on its title page, or the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 
-**Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. "Quit" emits `QUIT_REQUESTED`; the host ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can.
+**Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. What "Quit" does follows from how the run was begun (`leaveRun`, `services/run-home.ts`): a game that was opened on its title page goes back there with `TITLE_REQUESTED`, any other emits `QUIT_REQUESTED`. The host then ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can, so there only the title page is a way out.
 
 **The bag** has a row for everything the player carries, with how many. It is the same list as the question of an author's `open-bag` (`services/bag-menu.ts`: one source, `bagRows` for the page and `bagMenu` for the question), and only shows more: things with nothing to do are text between the buttons. `open-bag` stays a question in the text box, because an author asks it in the middle of a scene. Picking a row emits `BAG_ROW_PICKED`, and `EventActionSystem` runs on the hero what the answer of the question would run.
 
@@ -217,7 +217,7 @@ Specs: `scenes/paused-run.spec.ts`, `services/touch-layout.spec.ts`, `engine/pro
 
 ## Menus
 
-The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands: the pause, the title, and the notice after a load that could not put the hero where they were.
+The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands: the pause, the title, the end of a game, and the notice after a load that could not put the hero where they were.
 
 **A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `value` is what a row is set to: a level in steps, or a word; the arrow on a side is drawn only where that side leads somewhere. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
@@ -283,7 +283,7 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 
 ## The title page
 
-`Engine.openGame()` is how a real run of a game begins: the run is set up like a new game and held still behind a menu page. It is no scene of its own. `TitleStateComponent` on the session singleton says that it is there, `TitleSystem` draws the backdrop and does what the rows say, `services/title-menu.ts` has the page.
+`Engine.openGame()` is how a real run of a game begins: the run is set up like a new game and held still behind a menu page. It is no scene of its own. `TitleStateComponent` on the session singleton says that it is there, `TitleSystem` draws the backdrop and says what begins, `services/title-menu.ts` has the page. Reading the saves and going on from one is `SaveOfferPage` (`services/save-offer.ts`), which the [end of a game](#the-end-of-a-game) shares.
 
 **Who calls it.** Today only `apps/game-browser`, the seed of the export. The window for a full run and the export itself do not exist yet; both have to call `openGame()`, and `Engine.setCanQuit` if they can end. A test run in the maker calls `newGame` or `setRuntimeMode` and never sees the page.
 
@@ -313,6 +313,26 @@ A value that is not usable is reported and counts as absent (`services/title-con
 **After a load** whose `place` is not `saved`, a notice says in one sentence why the hero stands elsewhere (`arrivedPage`, opened by `SaveMenuSystem`). It comes for every load, also one from the pause menu.
 
 Specs: `services/title-config.spec.ts`, `services/title-menu.spec.ts`, `systems/title.system.spec.ts`.
+
+## The end of a game
+
+When the hero this device plays has no hit points left, the run is over. `GAME_OVER` says so. Who decides it is another matter: in a fight that is `DefeatSystem` (see [`game-systems.md`](game-systems.md)). `GameOverSystem` hears it, puts `GameOverStateComponent` on the session singleton, and after 0.7 seconds opens a page (`services/game-over-menu.ts`). In that moment the player sees what happened, and a press that was meant for the fight goes nowhere.
+
+| Row | There when | Does |
+|---|---|---|
+| Continue | a save can be loaded; the same row as on the title | goes on from it |
+| To the title screen | the game was opened on its title page | `TITLE_REQUESTED`, then `Engine.openGame` |
+| New game | it was opened with `startup.title.skip` | a new game on the start map |
+| Try again | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew on the map that is open |
+
+- **Never a dead end.** One of the last three is always there, save or not. Waiting for the store, looking again and damaged saves are as on the title.
+- **The world stands still at once**, through the one gate of the pause. The page has no way back into the run: `Escape`, the start button and `Engine.resumeRun` do nothing. In the maker, Stop ends the run as ever.
+- **What is open closes** (`whenRunIsOver`): the text box, a question without an answer, the Skip control and every action list, none of which goes on. The music fades out, a short sound rings out. A push or a grace period is gone with the hero, who is built anew.
+- **Through a door:** a last hit while the next map loads ends the game there.
+- **Nothing is saved** of a hero who is defeated; the refusal is `defeated`.
+- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Try again" alone: their own run begins anew on this map, with an empty bag, and the host's is untouched.
+
+Specs: `systems/game-over.system.spec.ts`.
 
 ## Who writes the camera
 

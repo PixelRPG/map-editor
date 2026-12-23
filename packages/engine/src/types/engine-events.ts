@@ -69,6 +69,8 @@ export enum EngineEvent {
   MENU_LEAVE_REQUESTED = 'menu-leave-requested',
   QUIT_REQUESTED = 'quit-requested',
   PLAYER_OPTIONS_CHANGED = 'player-options-changed',
+  GAME_OVER = 'game-over',
+  TITLE_REQUESTED = 'title-requested',
   NEW_GAME_REQUESTED = 'new-game-requested',
   LOAD_REQUESTED = 'load-requested',
   SAVE_REQUESTED = 'save-requested',
@@ -454,8 +456,15 @@ export interface EngineEventMap {
   [EngineEvent.COUNTER_CHANGED]: { flag: string; amount: number; thing?: string }
   /** The person changed one of their options (`PlayerOptions`), in the game or in the host. The new ones are in force. */
   [EngineEvent.PLAYER_OPTIONS_CHANGED]: Record<string, never>
-  /** The player wants to begin anew: the engine calls `newGame`. */
-  [EngineEvent.NEW_GAME_REQUESTED]: Record<string, never>
+  /**
+   * The run of the hero this device plays cannot go on. Emitted by whoever
+   * decides that, heard by `GameOverSystem`. Local: nobody else's run ends.
+   */
+  [EngineEvent.GAME_OVER]: Record<string, never>
+  /** The player wants back to the title page: the engine calls `openGame`. */
+  [EngineEvent.TITLE_REQUESTED]: Record<string, never>
+  /** The player wants to begin anew: the engine calls `newGame`, with `here` on the map that is open. */
+  [EngineEvent.NEW_GAME_REQUESTED]: { here?: boolean }
   /** The player wants to go on from this slot. Answered by `SAVE_LOADED` or `SAVE_LOAD_FAILED`. */
   [EngineEvent.LOAD_REQUESTED]: { slotId: SaveSlotId }
   /**

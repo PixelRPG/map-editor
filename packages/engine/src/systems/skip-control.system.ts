@@ -11,7 +11,6 @@ import {
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SkipOfferComponent } from '../components/skip-offer.component.ts'
 import { AskGraphic } from '../services/ask-graphic.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
@@ -25,6 +24,7 @@ import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { whenRunIsOver } from '../services/run-over.ts'
 
 /** The control on screen, and what it was laid out and drawn for. */
 interface ControlResource {
@@ -76,9 +76,7 @@ export class SkipControlSystem extends System {
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     void loadPixelFont()
     this.subscriptions.add(
-      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
-        if (!mode) this.close(scene)
-      }),
+      whenRunIsOver(scene, () => this.close(scene)),
       // Whoever asked, there is nothing to ask for any more: gone with the tap, not a frame later.
       this.events.on(EngineEvent.SKIP_REQUESTED, () => this.close(scene)),
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {

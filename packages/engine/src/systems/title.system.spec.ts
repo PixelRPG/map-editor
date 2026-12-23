@@ -7,12 +7,12 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { MenuStateComponent, TitleStateComponent } from '../components/index.ts'
 import { counter, DOM_AVAILABLE, hero, open, place } from '../engine/played-project.ts'
+import { putSave, Saves, settled, withTimers } from '../engine/played-saves.ts'
 import type { SaveFile } from '../format/save-file.ts'
-import { emptyPlayerRecord, emptySaveRecord, type PlayerRecord } from '../format/save-record.ts'
-import { MemorySaveStore } from '../services/memory-save-store.ts'
+import type { PlayerRecord } from '../format/save-record.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { isRunPaused } from '../services/run-pause.ts'
-import type { SaveSlotId, SaveSlotInfo } from '../services/save-store.ts'
+import type { SaveSlotId } from '../services/save-store.ts'
 import { applyEntityUpsert } from '../sync/project-operations.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
@@ -21,34 +21,7 @@ import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { PlayerSystem } from './player.system.ts'
 
-const realTimeout = globalThis.setTimeout
-const settled = () => new Promise<void>((resolve) => realTimeout(resolve, 0))
 const spawnPoint = { id: 'spawn', name: 'spawn', components: [{ type: 'spawn-point', spawnId: 'player' }] }
-
-/** Real saves whose list can be held back, fail, or be damaged. */
-class Saves extends MemorySaveStore {
-  public hold = false
-  public broken = false
-  public readonly damaged = new Set<SaveSlotId>()
-  public lists = 0
-  private readonly held: (() => void)[] = []
-
-  override async list(): Promise<SaveSlotInfo[]> {
-    this.lists++
-    if (this.broken) throw new Error('a store must not do this')
-    if (this.hold) await new Promise<void>((resolve) => this.held.push(resolve))
-    return (await super.list()).map((slot) =>
-      this.damaged.has(slot.slotId)
-        ? ({ slotId: slot.slotId, kind: 'damaged', damage: 'unreadable', older: null } as SaveSlotInfo)
-        : slot,
-    )
-  }
-
-  async release(): Promise<void> {
-    for (const answer of this.held.splice(0)) answer()
-    await settled()
-  }
-}
 
 interface Options {
   /** Slots with a save, oldest first. */
@@ -80,19 +53,7 @@ async function title(options: Options = {}) {
   const store = new Saves('p')
   let day = 0
   for (const slotId of options.saved ?? []) {
-    const file: SaveFile = {
-      projectId: 'p',
-      projectName: 'P',
-      savedAt: new Date(Date.UTC(2026, 0, ++day)).toISOString(),
-      mapName: 'Cave',
-      playTimeMs: 60_000,
-      playerId: 'local',
-      record: emptySaveRecord(),
-    }
-    const stands = { mapId: 'cave', tileX: 4, tileY: 3, facing: 'left', gold: day } as const
-    file.record.players.local = { ...emptyPlayerRecord(), ...stands }
-    options.edit?.(file)
-    if ((await store.write(slotId, file)) !== 'written') throw new Error('the save of the spec is not one')
+    await putSave(store, slotId, ++day, options.edit)
   }
   options.prepare?.(store)
   if (options.store !== false) engine.setSaveStore(() => store)
@@ -128,25 +89,6 @@ async function title(options: Options = {}) {
       const { mapId, tileX, tileY } = engine.getRuntimeSnapshot()?.players.local ?? {}
       return [mapId, tileX, tileY]
     },
-  }
-}
-
-/** Timers go off when the spec says so. */
-async function withTimers(run: (pass: (ms: number) => Promise<void>) => Promise<void>): Promise<void> {
-  const timers: { at: number; go: () => void }[] = []
-  let now = 0
-  globalThis.setTimeout = ((go: () => void, ms = 0) => timers.push({ at: now + ms, go })) as never
-  try {
-    await run(async (ms) => {
-      now += ms
-      for (const timer of timers.filter(({ at }) => at <= now)) {
-        timers.splice(timers.indexOf(timer), 1)
-        timer.go()
-      }
-      await settled()
-    })
-  } finally {
-    globalThis.setTimeout = realTimeout
   }
 }
 

@@ -71,7 +71,7 @@ export class KnockbackSystem extends System {
         const grace = target.get(InvulnerableComponent)
         if (grace) {
           const existing = target.get(InvulnerableUntilComponent)
-          if (existing) existing.untilMs = nowMs + grace.afterHitMs
+          if (existing) existing.untilMs = Math.max(existing.untilMs, nowMs + grace.afterHitMs)
           else target.addComponent(new InvulnerableUntilComponent(nowMs + grace.afterHitMs))
         }
 

@@ -1,5 +1,6 @@
 import { type EventEmitter, Logger, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
+import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
@@ -96,7 +97,11 @@ export class AudioSystem extends System {
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.subscriptions.add(
-      SessionState.subscribe(scene, PausedComponent, (paused) => this.audio?.holdMusic?.(paused !== null)),
+      SessionState.subscribe(scene, PausedComponent, (paused) => {
+        // The music of a game that is over does not come back, so it fades out.
+        if (paused && SessionState.get(scene, GameOverStateComponent)) this.audio?.stopMusic?.(this.fadeMs())
+        else this.audio?.holdMusic?.(paused !== null)
+      }),
       this.events.on(EngineEvent.PLAY_SFX_REQUESTED, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),
@@ -186,12 +191,16 @@ export class AudioSystem extends System {
       if (next && current && next.volume !== current.volume) this.startNext(next, 0)
       return
     }
-    const fade = this.options.reducedMotion?.() ? 0 : MUSIC_CROSSFADE_MS
+    const fade = this.fadeMs()
     if (step === 'stop' || !next) {
       audio.stopMusic?.(fade)
       return
     }
     this.startNext(next, step === 'start' ? 0 : fade)
+  }
+
+  private fadeMs(): number {
+    return this.options.reducedMotion?.() ? 0 : MUSIC_CROSSFADE_MS
   }
 
   private startNext(next: MapMusic, fadeMs: number): void {
