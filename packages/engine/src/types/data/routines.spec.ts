@@ -11,6 +11,7 @@ import {
   routineError,
   routineIdFromName,
   routineMayAsk,
+  routinesRunBy,
   sanitizeRoutines,
 } from './routines.ts'
 
@@ -108,6 +109,31 @@ export default async () => {
         false,
         false,
       ])
+    })
+
+    await it('routinesRunBy lists what a call reaches, so a routine inside itself is seen before a run', async () => {
+      const nested: RoutineDefinition = {
+        id: 'nested',
+        name: 'Nested',
+        actions: [
+          { id: 'r', type: 'repeat', times: 2, actions: [{ id: 'c', type: 'call-routine', routineId: 'via' }] },
+        ],
+      }
+      const list = [
+        calls('self', 'self'),
+        calls('via', 'leaf', '', 'gone'),
+        calls('leaf'),
+        nested,
+        calls('a', 'b'),
+        calls('b', 'a'),
+      ]
+      expect(routinesRunBy(list, 'self')).toStrictEqual(['self'])
+      expect(routinesRunBy(list, 'nested')).toStrictEqual(['nested', 'via', 'leaf', 'gone'])
+      expect(routinesRunBy(list, 'a')).toStrictEqual(['a', 'b'])
+      expect(routinesRunBy(list, '')).toStrictEqual([])
+      // Calling `nested` from `leaf` would come back to `leaf`; from `a` it would not.
+      expect(routinesRunBy(list, 'nested').includes('leaf')).toBe(true)
+      expect(routinesRunBy(list, 'nested').includes('a')).toBe(false)
     })
   })
 

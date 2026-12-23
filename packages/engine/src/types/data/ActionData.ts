@@ -200,9 +200,7 @@ export function rawBlockCondition(value: unknown): unknown {
 /**
  * All action `type` discriminants the editor's "Add action" menu offers,
  * in the order it lists them (the editor groups them into sections but
- * keeps this order inside each one). `call-routine` is not here yet: the
- * editor cannot make or pick a routine, so offering it would be a row
- * that can never be filled in.
+ * keeps this order inside each one).
  */
 export const ACTION_TYPES: readonly ActionData['type'][] = [
   'show-text',
@@ -222,6 +220,7 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'if',
   'repeat',
   'stop',
+  'call-routine',
 ]
 
 /** Type guard for a single {@link ActionData} entry (used by the spec validator). */
