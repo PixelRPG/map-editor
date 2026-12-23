@@ -9,6 +9,7 @@ import { paintBaseSkin, resolveUiSkin, type UiSkin } from '@pixelrpg/engine'
 
 import { lookChoices } from '../../services/look-page.model.ts'
 import { lettersOn } from '../../services/skin-check.ts'
+import { lookScreenModel } from '../../services/look-screen.model.ts'
 import { LookSection } from './look-section.ts'
 
 export { hasDisplay } from '../display.probe.ts'
@@ -53,7 +54,13 @@ export function openLook() {
     show: (skin: UiSkin | undefined) => {
       const resolved = resolveUiSkin(skin)
       const drawn = { skin: resolved, picture: paintBaseSkin(resolved) }
-      section.setLook({ skin, choices: lookChoices(skin), drawn, letters: lettersOn(drawn) })
+      section.setLook({
+        skin,
+        choices: lookChoices(skin),
+        drawn,
+        letters: lettersOn(drawn),
+        screen: lookScreenModel({}, 16),
+      })
       settle()
     },
     openMore: () => {

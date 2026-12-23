@@ -25,6 +25,7 @@ export declare const GTypeName: "PixelRpgLookSection";
 export declare const InternalChildren: [
   "preview",
   "frame_toggle",
+  "scene_toggle",
   "skins_group",
   "skins",
   "letters_group",
@@ -42,12 +43,14 @@ export declare const InternalChildren: [
   "corner_row",
   "edges_row",
   "edges_toggle",
+  "screen_rows",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _preview: GObject.Object;
   _frame_toggle: Adw.ToggleGroup;
+  _scene_toggle: Adw.ToggleGroup;
   _skins_group: Adw.PreferencesGroup;
   _skins: Gtk.FlowBox;
   _letters_group: Adw.PreferencesGroup;
@@ -65,4 +68,5 @@ export interface Children {
   _corner_row: Adw.SpinRow;
   _edges_row: Adw.ActionRow;
   _edges_toggle: Adw.ToggleGroup;
+  _screen_rows: GObject.Object;
 }

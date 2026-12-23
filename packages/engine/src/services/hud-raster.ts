@@ -1,9 +1,8 @@
-import type { Scene } from 'excalibur'
 import type { HudSlotValue } from '../components/hud-state.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
-import { type DrawnSkin, sceneSkin, skinWindow, windowSurface } from './scene-skin.ts'
+import { type DrawnSkin, skinWindow, windowSurface } from './scene-skin.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
 
 /** Sizes in UI pixels. */
@@ -31,17 +30,6 @@ export function pipColumns(total: number, room: number): number {
  * pixels. `null` while there is nothing to show: no pips, no text, no font yet.
  */
 export function rasterHudSlot(
-  scene: Scene,
-  slot: HudSlotSpec,
-  value: HudSlotValue,
-  k: number,
-  room: number,
-): HudPicture | null {
-  return rasterSkinHudSlot(sceneSkin(scene), slot, value, k, room)
-}
-
-/** {@link rasterHudSlot} in a given skin. */
-export function rasterSkinHudSlot(
   drawn: DrawnSkin,
   slot: HudSlotSpec,
   value: HudSlotValue,

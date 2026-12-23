@@ -223,6 +223,12 @@ msgid "%s px"
 msgstr "%s px"
 
 #, javascript-format
+msgid "%s tile visible"
+msgid_plural "%s tiles visible"
+msgstr[0] "%s Kachel sichtbar"
+msgstr[1] "%s Kacheln sichtbar"
+
+#, javascript-format
 msgid "%s → nowhere"
 msgstr "%s → ins Leere"
 
@@ -251,6 +257,9 @@ msgstr "Ein 4×4-Block aus schmalen Teilen: Enden, Kurven, Kreuzungen."
 
 msgid "A big block with paths, corners and ends."
 msgstr "Ein großer Block mit Wegen, Ecken und Enden."
+
+msgid "A big screen shows more of the map"
+msgstr "Ein großer Bildschirm zeigt mehr von der Karte"
 
 msgid "A container the player opens to receive an item."
 msgstr "Ein Behälter, den die Spielerin oder der Spieler öffnet, um einen Gegenstand zu erhalten."
@@ -354,6 +363,12 @@ msgstr "KI-Mitarbeiter"
 msgid "About"
 msgstr "Info"
 
+#, javascript-format
+msgid "About %s tile visible"
+msgid_plural "About %s tiles visible"
+msgstr[0] "Etwa %s Kachel sichtbar"
+msgstr[1] "Etwa %s Kacheln sichtbar"
+
 msgid "About PixelRPG Maker"
 msgstr "Über PixelRPG Maker"
 
@@ -365,6 +380,9 @@ msgstr "Über der Heldin oder dem Helden"
 
 msgid "Action button"
 msgstr "Aktionstaste"
+
+msgid "Action hint"
+msgstr "Aktionshinweis"
 
 msgid "Actions"
 msgstr "Aktionen"
@@ -499,6 +517,9 @@ msgstr "Animationsoptionen"
 msgid "Animations"
 msgstr "Animationen"
 
+msgid "Another display"
+msgstr "Eine andere Anzeige"
+
 msgid "Another thing"
 msgstr "Ein anderes Ding"
 
@@ -597,6 +618,15 @@ msgstr "Körper"
 
 msgid "Bottom half blocks"
 msgstr "Untere Halbblöcke"
+
+msgid "Bottom left"
+msgstr "Unten links"
+
+msgid "Bottom middle"
+msgstr "Unten in der Mitte"
+
+msgid "Bottom right"
+msgstr "Unten rechts"
 
 msgid "Bottom-left corner blocks"
 msgstr "Eckblöcke unten links"
@@ -772,6 +802,9 @@ msgstr "Code oder Link"
 
 msgid "Coin"
 msgstr "Münze"
+
+msgid "Coins"
+msgstr "Münzen"
 
 msgid "Collision"
 msgstr "Kollision"
@@ -950,6 +983,12 @@ msgstr "Richtung"
 msgid "Dirt"
 msgstr "Erde"
 
+msgid "Displays"
+msgstr "Anzeigen"
+
+msgid "Displays as they were at first"
+msgstr "Anzeigen wie am Anfang"
+
 msgid "Do something"
 msgstr "Etwas tun"
 
@@ -1111,6 +1150,9 @@ msgstr "Füllen"
 
 msgid "Fill all hearts"
 msgstr "Alle Herzen auffüllen"
+
+msgid "Fills the screen"
+msgstr "Füllt den Bildschirm"
 
 msgid "Find brushes"
 msgstr "Pinsel finden"
@@ -1356,6 +1398,9 @@ msgstr "Heldenfigur · erscheint am Spieler-Startpunkt der Karte"
 msgid "Heroes"
 msgstr "Heldenfiguren"
 
+msgid "Hidden"
+msgstr "Ausgeblendet"
+
 msgid "History"
 msgstr "Verlauf"
 
@@ -1371,6 +1416,9 @@ msgstr "Wie schlägt es zu?"
 msgid "How fast it moves"
 msgstr "Tempo der Kamera"
 
+msgid "How it looks in the game"
+msgstr "So sieht es im Spiel aus"
+
 msgid "How long"
 msgstr "Wie lange"
 
@@ -1382,9 +1430,6 @@ msgstr "Wie viele"
 
 msgid "How much of each corner stays as you painted it"
 msgstr "So viel von jeder Ecke bleibt, wie du sie gemalt hast"
-
-msgid "How the text looks in the game"
-msgstr "So sieht der Text im Spiel aus"
 
 msgid "How you appear to the people you build a game with"
 msgstr "Wie du für die Leute erscheinst, mit denen du ein Spiel baust"
@@ -2312,6 +2357,9 @@ msgstr "Pixel rund um das ganze Sheet"
 msgid "Pixels between tiles"
 msgstr "Pixel zwischen den Kacheln"
 
+msgid "Place"
+msgstr "Platz"
+
 msgid "Place a door on the other map that leads back here."
 msgstr "Platziere auf der anderen Karte eine Tür, die hierher zurückführt."
 
@@ -2914,6 +2962,9 @@ msgstr "Nimmt ihn weg, auf %s"
 msgid "Talk"
 msgstr "Reden"
 
+msgid "Tall"
+msgstr "Hoch"
+
 msgid "Tap a cell below to inspect it"
 msgstr "Tippe unten auf eine Zelle, um sie zu untersuchen"
 
@@ -3227,6 +3278,15 @@ msgstr "Werkzeuge"
 msgid "Top half blocks"
 msgstr "Obere Halbblöcke"
 
+msgid "Top left"
+msgstr "Oben links"
+
+msgid "Top middle"
+msgstr "Oben in der Mitte"
+
+msgid "Top right"
+msgstr "Oben rechts"
+
 msgid "Top-left corner blocks"
 msgstr "Eckblöcke oben links"
 
@@ -3461,6 +3521,9 @@ msgstr "Was gesagt wird"
 msgid "What kind"
 msgstr "Art"
 
+msgid "What the player sees at the edge of the screen."
+msgstr "Was am Rand des Bildschirms zu sehen ist."
+
 msgid "What the tile grid is set to when you open a map"
 msgstr "Wie das Kachelraster beim Öffnen einer Karte eingestellt ist"
 
@@ -3544,6 +3607,9 @@ msgstr "Breite"
 msgid "Windows"
 msgstr "Fenster"
 
+msgid "With a fixed size every player sees the same part of the map, with a border around it."
+msgstr "Bei einer festen Größe sehen alle gleich viel von der Karte, mit einem Rand darum."
+
 msgid "Wood"
 msgstr "Holz"
 
@@ -3594,6 +3660,10 @@ msgstr "Deine Farbe"
 #, javascript-format
 msgid "Your game has a look that this app does not know. It shows “%s” until you pick one."
 msgstr "Dein Spiel hat ein Aussehen, das diese App nicht kennt. Sie zeigt „%s“, bis du eins aussuchst."
+
+#, javascript-format
+msgid "Your game has a picture size that this app does not know. It shows “%s” until you pick one."
+msgstr "Dein Spiel hat eine Bildgröße, die diese App nicht kennt. Sie zeigt „%s“, bis du eine aussuchst."
 
 msgid "Your game has its own colour."
 msgstr "Dein Spiel hat eine eigene Farbe."
@@ -3740,9 +3810,6 @@ msgstr "✓ %d/%d Rollen belegt"
 #~ msgctxt "virtual gamepad button"
 #~ msgid "A"
 #~ msgstr "A"
-
-#~ msgid "Action"
-#~ msgstr "Aktion"
 
 #~ msgid "Auto (on load)"
 #~ msgstr "Automatisch (beim Laden)"

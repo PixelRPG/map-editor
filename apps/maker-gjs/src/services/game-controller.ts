@@ -16,6 +16,8 @@ import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
 import { editSkin } from './look-edit.ts'
+import { editScreen } from './look-screen-edit.ts'
+import { lookScreenModel } from './look-screen.model.ts'
 import { lookChoices, withDefaultColours, withLetters, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
@@ -109,6 +111,7 @@ export class GameController {
       setSkinCut: (cut) => this._changeLook(host, (skin) => ({ ...skin, ...cut })),
       saveSkinTemplate: () => this._saveSkinTemplate(host),
       chooseSkinPicture: () => host.chooseSkinFile((bytes) => this._useSkinPicture(host, bytes)),
+      editScreen: (edit) => editScreen(this.store, edit, (undo) => host.reportLookChanged(undo)),
       setCredits: (credits) => this.store.setCredits(credits),
       reportCreditRemoved: (name, undo) => host.reportCreditRemoved(name, undo),
       setLanguages: (languages) => {
@@ -288,12 +291,17 @@ export class GameController {
     const heroId = data.playerActorId ?? null
 
     const drawn = this.skinCheck.drawnSkin(resource)
+    const tileSize =
+      typeof props.defaultTileSize === 'number' && props.defaultTileSize > 0
+        ? props.defaultTileSize
+        : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
       version: typeof props.version === 'string' ? props.version : '',
       description: typeof props.description === 'string' ? props.description : '',
-      tileSize: typeof props.defaultTileSize === 'number' ? props.defaultTileSize : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+      tileSize,
       path: resource.path,
       gameRules: buildGameRulesModel({ project: data, maps }),
       checkup: buildGameCheckup({
@@ -311,7 +319,13 @@ export class GameController {
       projectResource: resource,
       credits: this.store.credits(),
       languages: languageRows(data, maps),
-      look: { skin: data.ui?.skin, choices: lookChoices(data.ui?.skin), drawn, letters: lettersOn(drawn) },
+      look: {
+        skin: data.ui?.skin,
+        choices: lookChoices(data.ui?.skin),
+        drawn,
+        letters: lettersOn(drawn),
+        screen: lookScreenModel(data, tileSize),
+      },
       flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       routines: buildRoutineRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),

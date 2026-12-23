@@ -40,7 +40,7 @@ export default async () => {
       const { seen, edit } = setup()
       edit({ section: 'skin', value: { base: 'plain', insets: 8, edges: 'tile' } })
       edit({ section: 'skin', value: { base: 'plain', tint: 'red' } })
-      edit({ section: 'screen', value: {} } as unknown as UiSetPayload)
+      edit({ section: 'of-tomorrow', value: {} } as unknown as UiSetPayload)
       expect(seen).toHaveLength(0)
     })
   })

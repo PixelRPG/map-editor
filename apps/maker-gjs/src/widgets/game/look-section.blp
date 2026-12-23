@@ -22,17 +22,33 @@ template $PixelRpgLookSection : Adw.Bin {
         ]
       }
 
-      Adw.ToggleGroup frame_toggle {
-        halign: center;
+      Adw.WrapBox {
+        align: 0.5;
+        child-spacing: 6;
+        line-spacing: 6;
 
-        Adw.Toggle {
-          name: "phone";
-          label: _("Phone");
+        Adw.ToggleGroup frame_toggle {
+          Adw.Toggle {
+            name: "phone";
+            label: _("Phone");
+          }
+
+          Adw.Toggle {
+            name: "computer";
+            label: _("Computer");
+          }
         }
 
-        Adw.Toggle {
-          name: "computer";
-          label: _("Computer");
+        Adw.ToggleGroup scene_toggle {
+          Adw.Toggle {
+            name: "talk";
+            label: _("Talk");
+          }
+
+          Adw.Toggle {
+            name: "walk";
+            label: _("Walk");
+          }
         }
       }
     }
@@ -179,6 +195,8 @@ template $PixelRpgLookSection : Adw.Bin {
               }
             }
           }
+
+          $PixelRpgLookScreen screen_rows {}
         }
       }
     }

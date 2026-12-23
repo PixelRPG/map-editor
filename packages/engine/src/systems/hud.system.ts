@@ -11,35 +11,23 @@ import {
 } from 'excalibur'
 import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
-import type { HudAnchor, HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
+import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { chosenHudSlots } from '../services/hud-choices.ts'
+import { hudSlotRoom, placeHudSlots } from '../services/hud-layout.ts'
 import { type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
-import {
-  overlaps,
-  placeUi,
-  toUiRect,
-  type UiOffset,
-  type UiRect,
-  type UiSafeArea,
-  uiSafeArea,
-} from '../services/ui-anchor.ts'
+import { toUiRect, type UiRect, type UiSafeArea, uiSafeArea } from '../services/ui-anchor.ts'
 import { getUiInset, type UiInset } from '../services/ui-inset.ts'
 import type { UiHud } from '../types/data/ProjectUi.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
-import type { Extent } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 
-/** Distance to the edge of the safe area and between two slots, in UI pixels. */
-const MARGIN = 8
+/** Around an on-screen button, in UI pixels. */
 const GAP = 2
-/** One row of pips with its plate, and the narrowest row worth squeezing in beside something. */
-const PIP_ROW = 24
-const PIP_ROOM = 88
 /** Drawn values kept, because a prompt shows the same few words again and again. */
 const MAX_PICTURES = 16
 
@@ -165,37 +153,30 @@ export class HudSystem extends System {
     const area = uiSafeArea(viewport, k, inset)
     const hud = settled && before ? before : this.arrange(scene, before)
 
-    const fixed = [...coveredUi(scene), ...claimedUi(scene).values()]
-    const taken = [...fixed, ...hud.screen.buttons.map((button) => buttonColumn(button, area, k, ratio))]
+    const ground = {
+      safe: area.safe,
+      fixed: [...coveredUi(scene), ...claimedUi(scene).values()],
+      buttons: hud.screen.buttons.map((button) => buttonColumn(button, area, k, ratio)),
+    }
 
     for (const slot of hud.shown) {
       if (settled && !state.dirty.has(slot.id)) continue
       const value = state.values.get(slot.id)
-      const room = slot.kind === 'pips' ? pipRoom(slot.anchor, area.safe, taken) : area.safe.width - 2 * MARGIN
       if (value === undefined) {
         show(scene, hud, slot.id, null)
         continue
       }
-      const draw = () => rasterHudSlot(scene, slot, value, k, room)
+      const draw = () => rasterHudSlot(hud.screen.skin, slot, value, k, hudSlotRoom(slot, ground))
       show(scene, hud, slot.id, drawnOnce(hud, pictureKey(slot.id, value), draw, ratio))
     }
     state.dirty.clear()
 
-    const depth = new Map<HudAnchor, number>()
-    // A stack counts as one block, so nothing squeezes in beside its shorter slots.
-    const blocks = new Map<HudAnchor, UiRect>()
-    for (const { id, anchor } of hud.shown) {
-      const drawn = hud.slots.get(id)
-      if (!drawn) continue
-      const x = anchor === 'top' || anchor === 'bottom' ? 0 : MARGIN
-      const y = clearOf(fixed, anchor, drawn.picture, { x, y: depth.get(anchor) ?? MARGIN }, area.safe)
-      const at = placeUi(anchor, drawn.picture, { x, y }, area.safe, taken)
-      drawn.element.pos = vec((area.originX + at.x * k) / ratio, (area.originY + at.y * k) / ratio)
-      taken.push(at)
-      blocks.set(anchor, around(blocks.get(anchor) ?? at, at))
-      depth.set(anchor, y + drawn.picture.height + GAP)
+    const { places, blocks } = placeHudSlots(hud.shown, (id) => hud.slots.get(id)?.picture, ground)
+    for (const [id, at] of places) {
+      const element = hud.slots.get(id)?.element
+      if (element) element.pos = vec((area.originX + at.x * k) / ratio, (area.originY + at.y * k) / ratio)
     }
-    setOccupiedUi(scene, [...blocks.values()])
+    setOccupiedUi(scene, blocks)
   }
 
   /** Take the screen and the project's say as they are now; slots that went away go off the screen. */
@@ -247,17 +228,6 @@ function show(scene: Scene, hud: HudResource, id: string, value: DrawnValue | nu
   hud.slots.set(id, { element, picture: value.picture })
 }
 
-function around(a: UiRect, b: UiRect): UiRect {
-  const x = Math.min(a.x, b.x)
-  const y = Math.min(a.y, b.y)
-  return {
-    x,
-    y,
-    width: Math.max(a.x + a.width, b.x + b.width) - x,
-    height: Math.max(a.y + a.height, b.y + b.height) - y,
-  }
-}
-
 function clear(scene: Scene): void {
   const hud = resources.get(scene)
   if (!hud) return
@@ -280,39 +250,6 @@ function buttonColumn(button: UiRect, area: UiSafeArea, k: number, ratio: number
   const { x, y, width } = toUiRect(button, area, k, ratio)
   const { safe } = area
   return { x: x - GAP, y: y - GAP, width: width + 2 * GAP, height: safe.y + safe.height - y + GAP }
-}
-
-/**
- * How far from its edge a slot starts, past everything `fixed` in its way. It moves along
- * its stack first: a slot at the top right hangs under a toolbar there, not beside it.
- */
-function clearOf(fixed: readonly UiRect[], anchor: HudAnchor, size: Extent, offset: UiOffset, safe: UiRect): number {
-  let y = offset.y
-  for (const _ of fixed) {
-    const at = placeUi(anchor, size, { x: offset.x, y }, safe)
-    const hit = fixed.find((rect) => overlaps(rect, at))
-    if (!hit) break
-    y = anchor.startsWith('top') ? hit.y + hit.height - safe.y : safe.y + safe.height - hit.y
-  }
-  return y
-}
-
-/**
- * How wide a row of pips may be. It keeps to its half of the screen, because the other
- * corner has slots too, and wraps earlier beside something in its way. Where that leaves
- * no row worth having, `placeUi` moves the slot instead.
- */
-function pipRoom(anchor: HudAnchor, safe: UiRect, taken: readonly UiRect[]): number {
-  const half = Math.floor(safe.width / 2) - MARGIN
-  if (anchor === 'top' || anchor === 'bottom') return half
-  const y = anchor.startsWith('top') ? safe.y + MARGIN : safe.y + safe.height - MARGIN - PIP_ROW
-  const beside = taken
-    .filter((rect) => rect.y < y + PIP_ROW && rect.y + rect.height > y)
-    .map((rect) =>
-      anchor.endsWith('left') ? rect.x - safe.x - MARGIN : safe.x + safe.width - MARGIN - rect.x - rect.width,
-    )
-    .filter((room) => room >= PIP_ROOM)
-  return Math.min(half, ...beside)
 }
 
 function screenOf(scene: Scene, before?: HudScreen): HudScreen {

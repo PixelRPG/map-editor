@@ -27,6 +27,7 @@ import sceneNavigatorSuite from './services/scene-navigator.spec.js'
 import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
+import lookScreenSuite from './services/look-screen.spec.js'
 import skinCheckSuite from './services/skin-check.spec.js'
 import skinImportSuite from './services/skin-import.spec.js'
 import gameFlagsModelSuite from './services/game-flags.model.spec.js'
@@ -146,6 +147,7 @@ run({
   entityVisualsSuite,
   gameCheckupModelSuite,
   lookPageModelSuite,
+  lookScreenSuite,
   skinCheckSuite,
   skinImportSuite,
   gameFlagsModelSuite,
