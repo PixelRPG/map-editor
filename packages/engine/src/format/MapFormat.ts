@@ -1,9 +1,11 @@
 import { validateEntityDefinition } from '../entity/validate'
 import { migrateMapDialogue } from './migrate-dialogue'
+import { addCells, sharedCells } from '../services/zone-cells'
 import type { MapData } from '../types'
 import { mapMusicError } from '../types/data/MapData'
 import { isLayerPlane, LAYER_PLANES } from '../types/data/LayerData'
 import { isObjectPlacement } from '../types/data/ObjectPlacement'
+import { zoneError, type ZoneRun } from '../types/data/ZoneData'
 
 /**
  * Error thrown when map data validation fails.
@@ -29,6 +31,26 @@ export class MapValidationError extends Error {
     this.field = field
     this.value = value
   }
+}
+
+/** Every zone is well formed, no id appears twice and no cell has two zones. */
+function validateZones(data: MapData): void {
+  const { zones } = data
+  if (!Array.isArray(zones)) throw new MapValidationError('zones must be an array', 'zones', zones)
+  const ids = new Set<string>()
+  let taken: ZoneRun[] = []
+  zones.forEach((zone, index) => {
+    const refuse = (field: string, message: string): never => {
+      throw new MapValidationError(`Zone at index ${index}: ${message}`, `zones[${index}].${field}`, zone)
+    }
+    const error = zoneError(zone, data)
+    if (error) refuse(error.field, error.message)
+    if (ids.has(zone.id)) refuse('id', `the id "${zone.id}" is taken`)
+    const [shared] = sharedCells(taken, zone.cells)
+    if (shared) refuse('cells', `the cell at column ${shared[1]}, row ${shared[0]} belongs to another zone too`)
+    ids.add(zone.id)
+    taken = addCells(taken, zone.cells)
+  })
 }
 
 /**
@@ -183,6 +205,8 @@ export class MapFormat {
       const musicError = mapMusicError(data.music)
       if (musicError) throw new MapValidationError(musicError, 'music', data.music)
     }
+
+    if (data.zones !== undefined) validateZones(data)
 
     // Validate object placements. Optional — missing / empty array
     // means the map has no objects yet (NPCs, items, teleports, …).

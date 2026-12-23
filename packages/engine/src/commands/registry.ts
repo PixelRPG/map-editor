@@ -28,6 +28,7 @@ import {
   type PaintTilePayload,
 } from './paint-tile.command.ts'
 import type { CommandRegistry } from './types.ts'
+import { EditZoneCommand, type EditZonePayload, PaintZoneCommand, type PaintZonePayload } from './zone.command.ts'
 
 /**
  * Default command registry — keyed by `Command.kind`. The
@@ -66,4 +67,6 @@ export const BUILT_IN_COMMANDS: CommandRegistry = {
   [RenameLayerCommand.KIND]: (payload) => new RenameLayerCommand(payload as RenameLayerPayload),
   [DuplicateLayerCommand.KIND]: (payload) => new DuplicateLayerCommand(payload as LayerContentPayload),
   [RemoveLayerCommand.KIND]: (payload) => new RemoveLayerCommand(payload as LayerContentPayload),
+  [PaintZoneCommand.KIND]: (payload) => new PaintZoneCommand(payload as PaintZonePayload),
+  [EditZoneCommand.KIND]: (payload) => new EditZoneCommand(payload as EditZonePayload),
 }

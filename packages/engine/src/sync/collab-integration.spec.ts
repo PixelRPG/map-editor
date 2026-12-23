@@ -32,10 +32,15 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { EventEmitter } from 'excalibur'
+import { type Entity, EventEmitter } from 'excalibur'
 
 import type { Command } from '../commands/index.ts'
+import { EditZoneCommand, PaintZoneCommand } from '../commands/zone.command.ts'
 import type { Engine } from '../engine.ts'
+import { CommandHistory } from '../engine/command-history.ts'
+import { MapScene } from '../scenes/map.scene.ts'
+import { zoneCellsWithin } from '../services/zone-cells.ts'
+import type { MapData, ZoneRun } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
 import { AwarenessManager, type AwarenessMessage } from './awareness.ts'
@@ -93,7 +98,102 @@ const SAMPLE_PAINT_B: Command = {
   revert: () => {},
 } as unknown as Command
 
+/** An engine whose commands change a real map: the real op-log over a scene that only has map data. */
+function makeMapEngine() {
+  const map = { id: 'field', columns: 8, rows: 8, layers: [] } as unknown as MapData
+  const scene = Object.create(MapScene.prototype) as MapScene
+  const entities: Entity[] = []
+  Object.assign(scene, {
+    mapResource: { mapData: map },
+    world: { entityManager: { entities } },
+    add: (entity: Entity) => void entities.push(entity),
+  })
+  const events = new EventEmitter<EngineEventMap>()
+  const history = new CommandHistory(() => scene, events)
+  const engine = {
+    events,
+    currentMapId: map.id,
+    applyRemoteCommand: (command: Command, origin?: string) => history.applyRemote(command, origin),
+    applyRemoteRevert: (command: Command, origin?: string) => history.revertRemote(command, origin),
+  } as unknown as Engine
+  const paint = (zoneId: string | null, cells: ZoneRun[]) =>
+    history.execute(new PaintZoneCommand({ zoneId, cells, previous: zoneCellsWithin(map, cells) }))
+  const create = (zoneId: string) =>
+    history.execute(new EditZoneCommand({ zoneId, before: null, after: { name: zoneId } }))
+  return { map, engine, history, paint, create }
+}
+
+/** Two people on one map with the zones `a` and `b`; `a` holds the first row. */
+async function withZonePair(
+  play: (host: ReturnType<typeof makeMapEngine>, joiner: ReturnType<typeof makeMapEngine>) => Promise<void> | void,
+): Promise<{ host: string; joiner: string }> {
+  const sessions = await createConnectedSessionPair()
+  const host = makeMapEngine()
+  const joiner = makeMapEngine()
+  const controllers = [
+    new SessionController({ engine: host.engine, session: sessions.host, peerId: 'host-z' }),
+    new SessionController({ engine: joiner.engine, session: sessions.joiner, peerId: 'joiner-z' }),
+  ]
+  try {
+    host.create('a')
+    host.create('b')
+    host.paint('a', [[0, 0, 7]])
+    await flushMicrotasks()
+    await play(host, joiner)
+    await flushMicrotasks()
+    return { host: JSON.stringify(host.map.zones), joiner: JSON.stringify(joiner.map.zones) }
+  } finally {
+    for (const controller of controllers) controller.close()
+    sessions.close()
+  }
+}
+
 export default async () => {
+  await describe('Collab integration — zones', async () => {
+    await it('a stroke, a rename, a delete and their undos leave both maps equal', async () => {
+      const { host, joiner } = await withZonePair(async (host, joiner) => {
+        joiner.paint('b', [[0, 2, 4]])
+        await flushMicrotasks()
+        host.history.execute(new EditZoneCommand({ zoneId: 'a', before: { name: 'a' }, after: { name: 'Pond' } }))
+        host.history.execute(
+          new EditZoneCommand({
+            zoneId: 'b',
+            before: { name: 'b' },
+            after: null,
+            removed: { index: 1, cells: [[0, 2, 4]] },
+          }),
+        )
+        await flushMicrotasks()
+        expect(joiner.map.zones?.length).toBe(1)
+        host.history.undo()
+      })
+      expect(joiner).toBe(host)
+      const a = '{"id":"a","name":"Pond","cells":[[0,0,1],[0,5,7]]}'
+      expect(host).toBe(`[${a},{"id":"b","name":"b","cells":[[0,2,4]]}]`)
+    })
+
+    await it("an undo that crosses a peer's stroke on the wire leaves both maps equal", async () => {
+      const { host, joiner } = await withZonePair((host, joiner) => {
+        host.history.undo()
+        joiner.paint('b', [[0, 2, 4]])
+      })
+      expect(joiner).toBe(host)
+      expect(host).toBe('[{"id":"a","name":"a","cells":[]},{"id":"b","name":"b","cells":[[0,2,4]]}]')
+    })
+
+    await it("an undo that crosses a peer's delete on the wire leaves both maps equal", async () => {
+      const { host, joiner } = await withZonePair(async (host, joiner) => {
+        host.paint('b', [[0, 2, 4]])
+        await flushMicrotasks()
+        host.history.undo()
+        const removed = { index: 1, cells: [[0, 2, 4]] as ZoneRun[] }
+        joiner.history.execute(new EditZoneCommand({ zoneId: 'b', before: { name: 'b' }, after: null, removed }))
+      })
+      expect(joiner).toBe(host)
+      expect(host).toBe('[{"id":"a","name":"a","cells":[[0,0,7]]}]')
+    })
+  })
+
   await describe('Collab integration — op bidirectional sync', async () => {
     await it('host-side COMMAND_EXECUTED reaches joiner via applyRemoteCommand', async () => {
       const sessions = await createConnectedSessionPair()

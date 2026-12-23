@@ -216,7 +216,15 @@ type EditorOp =
   | { kind: 'layer.add';            payload: { layer /* full LayerData */, index? } }
   | { kind: 'layer.reorder';        payload: { layerId, index, previousIndex } }
   | { kind: 'layer.set-plane';      payload: { layerId, plane, previousPlane, index, previousIndex } }
+  | { kind: 'zone.paint';           payload: { zoneId /* null = erase */, cells /* runs */, previous: { zoneId, cells }[] } }
+  | { kind: 'zone.edit';            payload: { zoneId, before, after /* { name, music? }; null = is not there */, removed?: { index, cells } } }
 ```
+
+**Zones.** `MapData.zones` holds the named areas of a map: an id, a name, optional music, and the cells as runs `[row, first column, last column]`. Runs are sorted and as long as they can be, so equal zones are equal JSON on every peer (`services/zone-cells.ts`). A cell belongs to one zone, so `zone.paint` takes it from the zone that had it. Three rules go beyond the tile commands:
+
+- **An undo takes back only what is still there.** A cell that a peer painted since stays the peer's, and so does a name or music a peer changed since. The rule reads the map and not the order of arrival, so an undo that crosses a peer's stroke ends the same on both sides. (Two *strokes* over the same cell that cross still differ, as they do for tiles, and so do a stroke and the deletion of its zone.)
+- **`zone.edit` writes only the fields that differ** and never carries cells for a change. A rename cannot undo what a peer painted.
+- **Both commands check their payload before they write**, on `apply` and on `revert`. `MapFormat` refuses a zone with cells off the map or shared with another zone, so one bad op would otherwise keep the whole map from being saved. A payload that does not fit is reported on the console and skipped.
 
 (Project-level mutations — `__project/entity.upsert` etc. — ride the project-op channel above, not the command registry.) The inventory grows as more editor mutations land: placement move, layer rename / duplicate / delete are future commands.
 
@@ -400,7 +408,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 
 ## Where this is implemented
 
-- **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
+- **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
 - **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `pre-attach-op-buffer.ts` (joiner pre-attach buffering + watermark dedupe), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + `sendSpriteSetUpdate` / `onSpriteSetUpdateReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` / `applyRemoteSpriteSetUpdate` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
 - **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (per-session wiring: cursor + selection broadcast) with `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.

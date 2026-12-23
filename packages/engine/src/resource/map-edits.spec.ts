@@ -15,6 +15,7 @@ import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { CommandHistory } from '../engine/command-history.ts'
 import { MapFormat } from '../format/MapFormat.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { zoneAt } from '../services/zone-cells.ts'
 import type { LayerData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { MapResource } from './MapResource.ts'
@@ -45,6 +46,10 @@ function makeMapData(): MapData {
         sprites: [{ ...tile(0, 0, 1), solid: true, properties: { sound: 'grass' } }, tile(1, 0, 2)],
       },
       { id: 'empty', name: 'Empty', visible: true, plane: 'ground' },
+    ],
+    zones: [
+      { id: 'pond', name: 'Pond', cells: [[0, 0, 1]] },
+      { id: 'wood', name: 'Wood', cells: [[1, 0, 3]] },
     ],
   } as MapData
 }
@@ -158,6 +163,19 @@ const EDITS: Record<string, { payload: unknown; holds: (map: MapData) => boolean
   'layer.remove': {
     payload: { layer: makeMapData().layers[0], index: 0, placements: [SIGN] },
     holds: (map) => layer(map, 'ground') === undefined && map.objectPlacements?.length === 0,
+  },
+  'zone.paint': {
+    payload: { zoneId: 'pond', cells: [[1, 0, 0]], previous: [{ zoneId: 'wood', cells: [[1, 0, 0]] }] },
+    holds: (map) => zoneAt(map, 0, 1)?.id === 'pond',
+  },
+  'zone.edit': {
+    payload: {
+      zoneId: 'pond',
+      before: { name: 'Pond' },
+      after: null,
+      removed: { index: 0, cells: [[0, 0, 1]] },
+    },
+    holds: (map) => map.zones?.length === 1,
   },
 }
 

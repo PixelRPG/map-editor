@@ -9,6 +9,7 @@ Conventions:
 
 ## Editor / tooling
 
+- **Zones have no way in yet** — `MapData.zones` is saved, undone and sent to peers (`zone.paint`, `zone.edit`), but no tool paints a zone, no page lists them and the game does not read a zone's music. *owner: engine + maker, why: the data comes first*
 - **A peer on another map misses edits** — an op for a map that is not open is skipped (`SessionController.applyInbound`), because commands need a live scene. The peer's copy of that map stays behind until the next join. Needs commands that apply to `MapData` alone, or a re-sync of the map on opening it. *owner: engine*
 - **Two writers for a map file** — rename, music and tileset changes go through `ProjectStore._persistMap`, which writes `maps/<id>.json` at once; edits go through `MapPersistenceController`, which writes the file the project names. Both write the same object, so nothing is lost, but a project whose map file is not called after its id gets a second file. Fold the first into the second. *owner: maker*
 - **A sheet added while a map is open reaches the canvas only when the map is reopened** — a starter pack's first paints do nothing, and a hero or thing a peer gives the new sheet shows the placeholder. The project data is shared now, so the engine knows the reference; it still has to load the set into its own `GameProjectResource.spriteSets` (skip the loaded ones in `loadSpriteSets`, call it on the store's `sprite-sets-changed`, then `projectChanged()`). *owner: engine + maker*

@@ -1,5 +1,5 @@
 import type { SpriteSetReference } from '../reference/index'
-import type { LayerData, ObjectPlacement, Properties } from './index'
+import type { LayerData, ObjectPlacement, Properties, ZoneData } from './index'
 
 /**
  * Represents the core data structure for a tile-based map
@@ -105,6 +105,9 @@ export interface MapData {
    * Map data, not editor data: the game reads it.
    */
   music?: MapMusic
+
+  /** Named areas of the map. No two share a cell. Absent = none. */
+  zones?: ZoneData[]
 
   /**
    * Optional editor-specific data
