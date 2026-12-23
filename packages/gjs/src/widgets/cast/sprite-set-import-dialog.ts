@@ -12,6 +12,9 @@ import { reparentWidget } from '../../utils/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { TilePalette } from '../editor/tile-palette.ts'
 import { CollisionPreview } from './collision-preview.ts'
+import { guessFigure } from './figure-guess.ts'
+import { guessTiles } from './sheet-guess.ts'
+import type { SheetPicture } from './sheet-profile.ts'
 import {
   cellOrigin,
   colliderBound,
@@ -28,6 +31,9 @@ import Template from './sprite-set-import-dialog.blp'
 // the template — ensure both gtypes exist before the template parses.
 GObject.type_ensure(TilePalette.$gtype)
 GObject.type_ensure(CollisionPreview.$gtype)
+
+/** Where the size fields start when the picture does not show its own grid. */
+const DEFAULT_SLICING: Required<SheetSlicing> = { spriteWidth: 16, spriteHeight: 16, spacing: 0, margin: 0 }
 
 /** What {@link SpriteSetImportDialog} hands back on "Import". */
 export interface SpriteSetImportResult {
@@ -100,6 +106,8 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   private _selectedCell = 0
   private _imageName = _('No file chosen')
   private _gridSummary = '—'
+  /** The user typed a size: a guess must not replace it. */
+  private _handSized = false
   /** Guard so programmatic spin updates don't re-trigger their own handlers. */
   private _syncing = false
   // What's being imported. Drives the title, wording, and whether the
@@ -283,6 +291,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     this._signals.connect(this._name_row, 'changed', () => this._refreshValidity())
     const onSizeChanged = () => {
       if (this._syncing) return
+      this._handSized = true
       this._refreshGrid()
       this._refitCollider()
       this._refreshPreview()
@@ -353,11 +362,36 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       this._name_row.set_text(base)
     }
     this._selectedCell = 0
+    if (!this._handSized) this._startFromGuess(texture)
     // Reset the collider to the full cell on a fresh image.
     this._resetColliderToCell()
     this._refreshGrid()
     this._refreshPreview()
     this._refreshValidity()
+  }
+
+  /**
+   * Start the fields on the grid the picture shows. Only on a sure guess,
+   * because nothing here tells the user that it is one.
+   */
+  private _startFromGuess(texture: Gdk.Texture): void {
+    const downloader = Gdk.TextureDownloader.new(texture)
+    downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
+    const [bytes, stride] = downloader.download_bytes()
+    const picture: SheetPicture = {
+      data: bytes.toArray(),
+      width: texture.get_width(),
+      height: texture.get_height(),
+      stride,
+    }
+    const [best] = this._kind === 'character' ? guessFigure(picture) : guessTiles(picture, DEFAULT_SLICING.spriteWidth)
+    const slicing = best.sure ? best.slicing : DEFAULT_SLICING
+    this._syncing = true
+    this._width_row.set_value(slicing.spriteWidth)
+    this._height_row.set_value(slicing.spriteHeight)
+    this._spacing_row.set_value(slicing.spacing)
+    this._margin_row.set_value(slicing.margin)
+    this._syncing = false
   }
 
   private get _spriteWidth(): number {
