@@ -656,9 +656,9 @@ T0–T3 touch no UI and can run beside Phase 7's remaining steps. T4 touches
 2. **Excalibur's `originOffset` with spacing.** T0 assumes `SpriteSheet.fromImageSource`
    applies `originOffset` and `margin` independently. The pack needs only spacing, which
    works today; the outer-margin half is unverified.
-3. **Texture bleeding.** The map draws 16 px sprites cut from a spaced sheet with nearest
-   filtering; at fractional camera zoom a neighbour's column can bleed in. The 1 px gutter
-   of this sheet is transparent, which helps; check at the atlas's fractional zooms.
+3. ✅ **Texture bleeding.** Settled in the engine: `engine/sprite-edge.plugin.ts` holds every
+   picture inside its own frame, so neither a gutter nor `uvPadding` is needed. Measured from
+   0.1× to 8× with a spaced and an unspaced sheet.
 4. **Concurrent strokes.** Two peers painting adjacent cells at the same instant each
    resolve against a state that lacks the other's stroke; the seam between them can keep a
    stale edge. It heals on the next edit beside it. A "re-tile this layer" action would
