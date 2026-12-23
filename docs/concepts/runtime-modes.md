@@ -71,7 +71,7 @@ if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 
 **What's actually gated today:** `PlayerSystem` and `TileEditorSystem` carry direct marker checks. `PlayerSystem`'s gate carries the runtime semantics indirectly — walk-onto/action triggers, item pickups and teleport requests can only fire in runtime mode because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`. `TileEditorSystem.isEditingLive()` gates tap, long-press and hover on `EditorModeComponent`, so a Test run cannot paint while a Live Run still can (both markers present → gate open).
 
-One known gap against the design intent remains: `TriggerSystem.fireAuto` runs at scene init regardless of mode — latent, since no shipped template uses `on: 'auto'`. Either implement the guard or promote the behaviour to design — tracked as drift until then.
+`TriggerSystem` is the exception that reads the marker itself: an `auto` trigger has no source event from the hero, so the system subscribes to `RuntimeModeComponent` and starts them only during a run ([`action-sequencer.md`](action-sequencer.md#lists-that-start-by-themselves)).
 
 ### Ghost spawn replaces the real spawn
 
@@ -94,6 +94,8 @@ Transitions are user-driven and atomic. The maker UI owns them; the engine expos
 Crucially: re-entering edit after live-run **doesn't undo gameplay state changes**. If the user opened a chest in live mode (`ItemPickupSystem` removed the entity), the chest stays gone for that session. To get a "fresh" runtime, the user removes + re-adds the `RuntimeMode` marker, which triggers a scene reload from the map data — that's the equivalent of Mario Maker's "reset" button.
 
 ### What ends with a run
+
+Stop and Restart leave no `once` trigger spent for the next run, and drop the `auto` lists still waiting; the next run starts them again.
 
 Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, and the Skip control. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
 
@@ -215,7 +217,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 ## Related concepts
 
 - [`editor-architecture.md`](editor-architecture.md) — defines the session-singleton entity that hosts the mode markers, the `SessionState` subscription API the maker UI uses to react to mode changes, and the per-scene singleton lifetime that this doc references. Read first if you want to understand *how* mode changes propagate to the GTK widgets.
-- [`object-system.md`](object-system.md) — trigger / teleport / item-pickup / walk-on-tile effects only execute in runtime mode, but **indirectly**: those systems carry no marker check themselves — their source events come from the `RuntimeModeComponent`-gated `PlayerSystem`. In pure editor mode the placements render and the events never fire. (Exception: `auto` triggers — see the gating note above.)
+- [`object-system.md`](object-system.md) — trigger / teleport / item-pickup / walk-on-tile effects only execute in runtime mode, but **indirectly**: those systems carry no marker check themselves — their source events come from the `RuntimeModeComponent`-gated `PlayerSystem`. In pure editor mode the placements render and the events never fire. `auto` triggers need no source event, so `TriggerSystem` checks the marker for them itself.
 - [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — Full Run with multiplayer is where the game op-log machinery activates. Player 1 hosts and the engine's per-tick state changes (player movement, trigger effects, item pickups) become broadcast ops. Live Run and Test Run share a single peer's simulation — they're not multiplayer-aware. Mode markers (`EditorMode` / `RuntimeMode` / `SpawnOverride`) are local-only and never replicate.
 
 ## Open questions

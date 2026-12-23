@@ -26,7 +26,7 @@ export const triggerSpec: ComponentSpec = {
         { value: 'walk-onto', label: 'Walk onto' },
         { value: 'walk-off', label: 'Walk off' },
         { value: 'action-button', label: 'Action button' },
-        { value: 'auto', label: 'Auto (on load)' },
+        { value: 'auto', label: 'On entering the map' },
         { value: 'none', label: 'None (passive)' },
       ],
     },

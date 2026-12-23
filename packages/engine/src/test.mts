@@ -144,6 +144,7 @@ import itemUseSuite from './systems/item-use.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
+import triggerSystemSuite from './systems/trigger.system.spec.js'
 import economySuite from './systems/economy.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
 import hoverOverlaysSuite from './systems/hover-overlays.spec.js'
@@ -314,6 +315,7 @@ run({
   skipSceneSuite,
   skipControlSuite,
   runEndSuite,
+  triggerSystemSuite,
   hoverOverlaysSuite,
   hoverOverlaysMapSuite,
   actorTileSuite,

@@ -145,7 +145,7 @@ Component rule: data only. No methods that mutate state, no references to system
 | System | Responsibility |
 |---|---|
 | `ObjectSpawnSystem` | On scene activate: walk `map.objectPlacements`, resolve each via library lookup + override merge, construct entities with the right component composition. Runs once per scene visit. |
-| `TriggerSystem` | Each tick: detect player walk-onto / action-button-while-facing against entities with `TriggerComponent`. Emits `engine.events.emit('trigger-fired', { entity, by: 'walk-onto' \| 'action-button' \| 'auto' })`. |
+| `TriggerSystem` | Match the hero's tile changes and action presses against entities with `TriggerComponent`, and start `auto` ones when a run shows the map. Emits `engine.events.emit('trigger-fired', { entityId, by: 'walk-onto' \| 'walk-off' \| 'action-button' \| 'auto' })`. |
 | `TeleportSystem` | Listens for `trigger-fired`. If the firing entity has a `TeleportComponent`, emits `teleport-requested` with the target — the host engine is responsible for switching maps + repositioning the player (not yet wired; see the event table below). |
 | `ItemPickupSystem` | Listens for `trigger-fired`. If the entity has an `ItemComponent`: emit `item-picked-up`, play pickup sound, remove the entity. `TriggerComponent.once` already guarantees re-pickup is impossible in the same scene visit (the trigger never re-fires) so there is no separate "once per scene" check here. |
 | `SolidThingSystem` | While a run is on, marks the ground-plane tile of every entity carrying `CollisionComponent` solid, so the hero stops in front of it, and restores the tile when the run stops. Nothing in edit mode. A one-tile wall can be skipped on a very long frame, as a one-tile tile wall can. |
@@ -280,7 +280,7 @@ Decisions captured here so future PRs don't re-litigate them:
 ## Related concepts
 
 - [`editor-architecture.md`](editor-architecture.md) — the editor UI for the object system (Library › Things, object tool, inspector pages) lives in the broader GTK-View / ECS-Model+Controller split. Library entries themselves stay on `GameProjectData.entityLibrary` (project data), not on the session-singleton.
-- [`runtime-modes.md`](runtime-modes.md) — trigger *effects* only fire while runtime is active because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`, the system that gates on `RuntimeModeComponent`. In pure editor mode the placements render but walk-onto/action triggers can't fire. (`auto` triggers fire on scene init regardless — no shipped template uses them yet.)
+- [`runtime-modes.md`](runtime-modes.md) — trigger *effects* only fire while runtime is active because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`, the system that gates on `RuntimeModeComponent`. In pure editor mode the placements render but walk-onto/action triggers can't fire. (`auto` triggers need no such event; `TriggerSystem` reads the marker for them and starts them only during a run.)
 - [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md) — stable identifiers (`ObjectPlacement.id`, `EntityDefinition.id`, `LayerData.id`) are what op-log payloads are keyed on. The transport-compatibility constraint applies to all future schema changes: stable keys in array-shaped collections, no circular refs, JSON-serialisable everywhere.
 
 ## Open questions

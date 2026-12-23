@@ -111,7 +111,7 @@ export const SPEC_MSGIDS = [
   N_('Walk onto'),
   N_('Walk off'),
   N_('Action button'),
-  N_('Auto (on load)'),
+  N_('On entering the map'),
   N_('None (passive)'),
   N_('Fire once per visit'),
   N_('Script'),
