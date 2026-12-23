@@ -7,7 +7,10 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
 import { ActionListSession, STEPS_BODY } from './action-list-path.model.ts'
+import { ComponentInspector } from './component-inspector.ts'
+import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { MoveStepList } from './move-step-list.ts'
 
@@ -142,4 +145,55 @@ export function focusAcrossStepInsert(): { wasOpen: number; open: number; focusI
   const result = { wasOpen, open: expanded(), focusInList: window.get_focus()?.is_ancestor(list) ?? false }
   window.destroy()
   return result
+}
+
+/** The project changes (a new flag, say) while somebody works in a thing's action card. */
+export function cardAcrossProjectChange(change: 'flag' | 'system-off'): { kept: boolean; open: boolean } {
+  Adw.init()
+  const thing = {
+    id: 'sign',
+    name: 'Sign',
+    components: [{ type: 'actions', actions: [{ id: 'text', type: 'show-text', text: 'Hello there' }] }],
+  }
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setEntity(thing)
+  const window = new Gtk.Window({ child: editor, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const list = () => find(editor, (w) => w instanceof EventActionListEditor)
+  const first = list()
+  const card = first && (find(first, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow | null)
+  card?.set_expanded(true)
+
+  const { collision: _off, ...without } = BUILT_IN_COMPONENT_SPECS
+  editor.setRegistry(change === 'flag' ? { ...BUILT_IN_COMPONENT_SPECS } : without)
+  editor.setEntity(thing)
+  settle()
+  const result = { kept: first !== null && list() === first, open: card?.get_expanded() ?? false }
+  window.destroy()
+  return result
+}
+
+/** Type into one row of a component whose other fields were never set; what the inspector reports. */
+export function dataAfterEditingOneField(): unknown {
+  Adw.init()
+  const inspector = new ComponentInspector()
+  inspector.setSpec({
+    type: 'demo',
+    editor: { label: 'Demo' },
+    system: 'demo',
+    fields: [
+      { key: 'speed', label: 'Speed', input: 'int', default: 4 },
+      { key: 'loud', label: 'Loud', input: 'bool', default: false },
+    ],
+  } as never)
+  inspector.setData({ type: 'demo' })
+  let reported: unknown = null
+  inspector.connect('data-changed', (_w: ComponentInspector, json: string) => {
+    reported = JSON.parse(json)
+  })
+  const row = find(inspector, (w) => w instanceof Adw.SpinRow) as Adw.SpinRow | null
+  row?.set_value(7)
+  return reported
 }

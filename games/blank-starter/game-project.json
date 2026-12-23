@@ -147,6 +147,65 @@
         "template": "character",
         "category": "hero"
       }
+    },
+    {
+      "id": "sign",
+      "name": "Sign",
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "roguelike",
+          "spriteId": 19
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-1",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "knows-me-4eb20233",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "show-text-1",
+                  "type": "show-text",
+                  "text": {
+                    "en": "You are back! Did you bring me new words?",
+                    "de": "Da bist du ja wieder! Hast du mir neue Wörter mitgebracht?"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "call-routine-1",
+                  "type": "call-routine",
+                  "routineId": "say-hello-24a27418"
+                },
+                {
+                  "id": "set-flag-1",
+                  "type": "set-flag",
+                  "flag": "knows-me-4eb20233",
+                  "value": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign",
+        "icon": "view-list-symbolic"
+      }
     }
   ],
   "playerActorId": "scientist",
@@ -185,6 +244,46 @@
       "name": "Forest Ambience by TinyWorlds (Ludum Dare 29 entry)",
       "license": "CC0",
       "url": "https://opengameart.org/content/forest-ambience"
+    }
+  ],
+  "languages": {
+    "default": "en",
+    "others": [
+      "de"
+    ]
+  },
+  "flags": [
+    {
+      "id": "knows-me-4eb20233",
+      "name": "Knows me",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "thing"
+    }
+  ],
+  "routines": [
+    {
+      "id": "say-hello-24a27418",
+      "name": "Say hello",
+      "note": "Change these words to your own.",
+      "actions": [
+        {
+          "id": "show-text-1",
+          "type": "show-text",
+          "text": {
+            "en": "Hello! I am a sign. Today is my first day.",
+            "de": "Hallo! Ich bin ein Schild. Heute ist mein erster Tag."
+          }
+        },
+        {
+          "id": "show-text-2",
+          "type": "show-text",
+          "text": {
+            "en": "I only know a few words. Will you teach me more?",
+            "de": "Ich kann erst wenige Wörter. Bringst du mir mehr bei?"
+          }
+        }
+      ]
     }
   ]
 }

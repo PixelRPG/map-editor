@@ -40,6 +40,7 @@ import { pickFacing, roleFromState } from '../utils/player-input.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { isOnMap } from '../services/tile-entry.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import {
@@ -66,7 +67,7 @@ const FOOT_COLLIDER_MAX_WIDTH = 12
  * Lifecycle:
  *
  * - **`onInitialize` (one-shot)** — locate the spawn tile (override →
- *   spawn-point → camera centre → (0,0)), build the Actor at that
+ *   spawn-point → camera centre → middle of the map), build the Actor at that
  *   position with a foot-sized collider + `CollisionType.Active`,
  *   attach `PlayerComponent` + `PlayerActorComponent`. The actor
  *   starts hidden (editor mode).
@@ -286,7 +287,7 @@ export class PlayerSystem extends System {
     }
   }
 
-  /** Spawn-tile resolution: override → spawn-point → camera centre → (0,0). */
+  /** Spawn-tile resolution: override → spawn-point → camera centre → middle of the map. */
   private resolveSpawnTile(scene: Scene): { tileX: number; tileY: number; facing?: Facing } {
     const override = SessionState.get(scene, SpawnOverrideComponent)
     if (override) {
@@ -299,17 +300,18 @@ export class PlayerSystem extends System {
       const s = playerSpawn.get(SpawnPointComponent)
       return { tileX: t?.tileX ?? 0, tileY: t?.tileY ?? 0, facing: s?.facing }
     }
-    const camera = scene.camera
-    const tw = this.mapResource.mapData?.tileWidth
-    const th = this.mapResource.mapData?.tileHeight
-    if (camera && tw && th) {
-      return {
-        tileX: Math.floor(camera.pos.x / tw),
-        tileY: Math.floor(camera.pos.y / th),
-      }
+    const map = this.mapResource.mapData
+    if (!map) {
+      this.logger.warn('[PlayerSystem] no spawn point and no map — defaulting to (0, 0)')
+      return { tileX: 0, tileY: 0 }
     }
-    this.logger.warn('[PlayerSystem] no spawn point and no camera — defaulting to (0, 0)')
-    return { tileX: 0, tileY: 0 }
+    const seen = {
+      tileX: Math.floor(scene.camera.pos.x / map.tileWidth),
+      tileY: Math.floor(scene.camera.pos.y / map.tileHeight),
+    }
+    // A map smaller than the view opens with the camera beside it.
+    if (isOnMap(this.mapResource, seen.tileX, seen.tileY)) return seen
+    return { tileX: Math.floor(map.columns / 2), tileY: Math.floor(map.rows / 2) }
   }
 
   /**

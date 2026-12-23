@@ -102,6 +102,11 @@ export function spinValueFor(field: FieldDescriptor, value: unknown): number {
   return field.input === 'int' ? Math.round(clamped) : clamped
 }
 
+/** What a switch should show for `value`; like {@link spinValueFor}, an absent one is the field's `default`. */
+export function switchValueFor(field: FieldDescriptor, value: unknown): boolean {
+  return typeof value === 'boolean' ? value : field.default === true
+}
+
 /**
  * The data a freshly added component would carry: its `type` plus every
  * field that names a `default`. What the header menu's "Reset" restores.
@@ -120,37 +125,34 @@ export function defaultComponentData(spec: Pick<ComponentSpec, 'type' | 'fields'
   return data
 }
 
-/** One rendered row's current value, keyed by its field. */
-export interface RenderedFieldValue {
+/** The edited row's current value, keyed by its field. */
+export interface EditedFieldValue {
   key: string
   value: unknown
 }
 
 /**
  * Re-assemble a component's data from the last payload the host set
- * (`base`) and the rows that are on screen. GTK-free so the
+ * (`base`) and the one row that was edited. GTK-free so the
  * {@link ComponentInspector}'s one piece of data logic is unit-testable.
  *
- * The rows are an OVERLAY, never the whole truth: a row that is not
- * rendered — because a view tier filtered it out — keeps the value the
- * host set, and a key the spec does not describe at all rides through
- * untouched. Rebuilding the data from the rows alone was how a filtered
- * inspector would have dropped every hidden field on the first edit of
- * any other one.
+ * Only the edited field is written. A field no row shows — because a view
+ * tier filtered it out, or the spec does not describe it — keeps the value
+ * the host set; a row nobody touched may be showing a default the data
+ * does not hold, and writing that would change the file behind the
+ * author's back.
  *
- * A rendered row reporting `undefined` (an emptied text entry, an unset
- * "(None)" reference) removes its key, so clearing a field still clears it.
+ * A row reporting `undefined` (an emptied text entry, an unset "(None)"
+ * reference) removes its key, so clearing a field still clears it.
  */
-export function overlayRenderedFields(
+export function overlayEditedField(
   type: string,
   base: ComponentData | null,
-  rendered: readonly RenderedFieldValue[],
+  { key, value }: EditedFieldValue,
 ): ComponentData {
   const data: ComponentData = { ...(base ?? {}), type }
-  for (const { key, value } of rendered) {
-    if (value === undefined) delete data[key]
-    else data[key] = value
-  }
+  if (value === undefined) delete data[key]
+  else data[key] = value
   return data
 }
 

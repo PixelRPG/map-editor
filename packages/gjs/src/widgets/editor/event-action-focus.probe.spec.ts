@@ -38,5 +38,26 @@ export default async () => {
       expect(result.open).toBe(0)
       expect(result.focusInList).toBe(true)
     })
+
+    await it('keeps the open card when the project changes but its components do not', async () => {
+      expect(probe.cardAcrossProjectChange('flag')).toStrictEqual({ kept: true, open: true })
+    })
+
+    await it('rebuilds when a component is switched off', async () => {
+      expect(probe.cardAcrossProjectChange('system-off').kept).toBe(false)
+    })
+  })
+
+  await describe('ComponentInspector — what one edit writes', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./event-action-focus.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: the untouched fields stay unset')
+      return
+    }
+
+    await it('writes the edited field and leaves the untouched ones unset', async () => {
+      expect(probe.dataAfterEditingOneField()).toStrictEqual({ type: 'demo', speed: 7 })
+    })
   })
 }
