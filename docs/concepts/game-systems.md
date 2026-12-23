@@ -177,8 +177,8 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 What the player sees at the edge of the screen is a **slot** a game system declares as data in
 `GameSystemSpec.hud` (`HudSlotSpec`, `game-systems/hud-slot-spec.ts`): an `id`, an `anchor`, an
 `order` among the slots at that anchor, a skin `icon` and a `kind`. `pips` shows so many of a total,
-`counter` an icon and a number, `prompt` an icon and one short line. `stats` declares `health`; it is
-the only slot so far.
+`counter` an icon and a number, `prompt` an icon and one short line. `stats` declares `health`,
+`economy` declares `gold` and `core` declares `prompt`.
 
 - **The owner writes, one system draws.** The owner calls `setHudSlot(scene, id, value)`
   (`services/hud-slot.ts`) where its number changes. The value sits in `HudStateComponent` on the
@@ -190,10 +190,32 @@ the only slot so far.
   so `HudSystem` has a lower priority than the rest and shows a hit in the frame it lands.
 - **`MapScene` collects the slots of the enabled systems** into `GameSystemRuntimeContext.hudSlots`.
   A system that is off declares nothing, so its slot is not there, whatever value is left behind.
+- **The project has the last word on a slot.** `GameProjectData.ui.hud` maps a slot id to
+  `{ hidden?, anchor? }` and rides `__project/ui.set` as a section of its own, beside `skin`.
+  `chosenHudSlots` (`services/hud-choices.ts`) lays it over the declared slots and is the only place
+  that does; a hidden slot is neither drawn nor given a place, and its owner goes on writing it.
+  `uiHudErrors` refuses a malformed value. A slot id no enabled system declares stays in the file and
+  does nothing, so switching a system off and on keeps the choice. A run reads the project's present
+  value (`GameSystemRuntimeContext.hud`), so an edit shows in the next frame.
 - **`stats` writes `health` for the hero** after a spawn, a hit, a heal, a level-up, a change of gear
   and the start of a run, and clears it when the hero leaves. A hero without a stat block has no
   hearts. A new map builds its hero anew, so today the hearts are full again behind a door; that ends
   when live hit points join the save record ([`save-record.md`](save-record.md)).
+- **`economy` writes `gold`**, the local player's purse, whenever the save record changes. That covers
+  a new game and a door as well as a purchase. Without `economy` there is no counter, even if actions
+  give gold.
+- **`core` writes `prompt`** (`ActionPromptSystem`): the word for what the action button would do now.
+  It asks `triggerAt` (`services/trigger-at.ts`), the question `TriggerSystem` fires by, so the word and
+  the press never disagree. It looks again when the hero steps or turns (`PLAYER_FACING_CHANGED`), a
+  thing comes, goes, moves, is used up or swaps its list, the controls are taken or given back, a run
+  begins or the language changes; several of these in a frame are one look. The slot is empty while a
+  text, a question or a scene holds the controls and where a press would do nothing.
+- **The word comes from what a thing is made of** (`actionWord`, `services/action-word.ts`), first match
+  wins: `shop` Shop, `inn` Rest, `item` Take, `teleport` Enter, a thing that speaks with a speaker or
+  walks Talk, any other `dialogue` Read, then its action list: Open for a list that gives or leads
+  somewhere on a thing with states it has not entered yet, Enter for one that teleports, Take for one
+  that gives, Look for the rest. `ACTION_WORDS` carries them in every language the engine ships. No
+  component has a field for an author's own word yet.
 - **It is playtest state**: scene-lifetime, never in a save, on the wire or on the undo stack.
 
 ## The first switchable system: `combat-action`
@@ -289,7 +311,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | A real game over — `combat-action` currently full-heals a defeated hero | planned, with playthrough save-state |
 | `combat-turn` — a second Excalibur scene, encounter tables, party, skills (`GameSystemSpec.scenes`); declares `provides: 'combat'`, so it and `combat-action` are mutually exclusive | planned |
-| `economy` — `shop` (stock, price falls back to the item's own, no price = skipped with a load warning) and `inn` components, `EconomySystem` (event-driven: the action button at a thing carrying either generates the list through `services/shop-menu.ts` on `paged-ask.ts`, the paging the bag shares), templates `shop` and `inn`; buying and resting are `give-item` / `change-gold` / `heal` actions, so `InventorySystem` stays the only writer of bag and purse; selling takes non-key items at half price, rounded down (`canSell`, keys never). Gold has no HUD slot yet | **landed** (inspector: `shop-stock-editor.ts` — one item-picker row and one price spin per line, a ⋯ menu to move or remove, "Add something to sell"; an inn is a price spin and a localized greeting row) |
+| `economy` — `shop` (stock, price falls back to the item's own, no price = skipped with a load warning) and `inn` components, `EconomySystem` (event-driven: the action button at a thing carrying either generates the list through `services/shop-menu.ts` on `paged-ask.ts`, the paging the bag shares), templates `shop` and `inn`; buying and resting are `give-item` / `change-gold` / `heal` actions, so `InventorySystem` stays the only writer of bag and purse; selling takes non-key items at half price, rounded down (`canSell`, keys never). The purse is the HUD slot `gold` | **landed** (inspector: `shop-stock-editor.ts` — one item-picker row and one price spin per line, a ⋯ menu to move or remove, "Add something to sell"; an inn is a price spin and a localized greeting row) |
 | `time` — crop, tool, stamina, the clock, `schedule`, `GameClockComponent` | planned |
 | Regions as a map primitive (`regionKinds`) | planned, with the two systems that want them |
 | `GameSystemSpec.config` field lists, per-map `mapFields`, `starter` packs | planned, each once a renderer exists for it |

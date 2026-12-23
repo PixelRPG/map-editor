@@ -3,12 +3,16 @@ import { ActionRunComponent } from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { InnComponent } from '../components/inn.component.ts'
 import { ShopComponent } from '../components/shop.component.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
 import { innMenu, resolveStock, sellOffers, shopMenu } from '../services/shop-menu.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** The HUD slot this system writes the local player's purse to. */
+export const GOLD_SLOT = 'gold'
 
 /**
  * Shops and inns. Event-driven, nothing per frame: when the action button
@@ -18,6 +22,9 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * `change-gold` and `InventorySystem` stays the only writer of bag and
  * purse. The buyer is the player whose trigger it was; with several peers
  * the host validates exactly as it does for any other `InventorySystem` write.
+ *
+ * It also shows the local player's purse in the `gold` HUD slot. The save
+ * record is where every change of it arrives, a new game and a door included.
  */
 export class EconomySystem extends System {
   public readonly systemType = SystemType.Update
@@ -25,6 +32,7 @@ export class EconomySystem extends System {
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
   private readonly warned = new Set<string>()
+  private scene: Scene | null = null
   private runs: Query<typeof ActionRunComponent> | null = null
   private shops: Query<typeof ShopComponent> | null = null
 
@@ -38,12 +46,16 @@ export class EconomySystem extends System {
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.shops = world.queryManager.createQuery([ShopComponent])
     this.shops.entityAdded$.subscribe(this.onShopAdded)
     for (const entity of this.shops.entities) this.warnSkipped(entity.get(ShopComponent))
 
     this.subscriptions.add(
+      SessionState.subscribe(scene, GameSaveStateComponent, (save) =>
+        setHudSlot(scene, GOLD_SLOT, save?.record.players[this.localPlayerId]?.gold ?? 0),
+      ),
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
         if (by !== 'action-button') return
         const entity = world.entityManager.getById(entityId)
@@ -70,6 +82,8 @@ export class EconomySystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    if (this.scene) setHudSlot(this.scene, GOLD_SLOT, null)
+    this.scene = null
     this.shops?.entityAdded$.unsubscribe(this.onShopAdded)
     this.shops = null
     this.runs = null

@@ -3,6 +3,7 @@ import type { Extent } from '../utils/play-camera.ts'
 import { deviceViewport, type UiViewport } from '../utils/pixel-scale.ts'
 import { type DialogueGeometry, dialogueGeometry } from './dialogue-layout.ts'
 import { enginePicture, enginePixelRatio, type GamePicture } from './game-picture.ts'
+import type { UiRect } from './ui-anchor.ts'
 import { EMPTY_UI_INSET, getHostInset, type UiInset } from './ui-inset.ts'
 
 /** Device pixels per logical pixel of the surface `scene` is drawn on; 1 where nobody says. */
@@ -62,4 +63,37 @@ export function sameDialogueGeometry(a: DialogueGeometry, b: DialogueGeometry | 
     a.originY === b.originY &&
     a.safeTop === b.safeTop
   )
+}
+
+const NOTHING: readonly UiRect[] = []
+const occupied = new WeakMap<Scene, readonly UiRect[]>()
+
+/** What stands on the screen of a run all the time, in UI pixels. Whatever comes and goes keeps off it. */
+export function occupiedUi(scene: Scene): readonly UiRect[] {
+  return occupied.get(scene) ?? NOTHING
+}
+
+/** Say what {@link occupiedUi} is from now on. */
+export function setOccupiedUi(scene: Scene, rects: readonly UiRect[]): void {
+  occupied.set(scene, rects)
+}
+
+const NONE_KEPT: ReadonlyMap<string, UiRect> = new Map()
+const kept = new WeakMap<Scene, ReadonlyMap<string, UiRect>>()
+
+/**
+ * Keep the HUD slots off `rect`, in CSS pixels like a touch control's, until the same
+ * `owner` gives another one or `null`. For something that is on the screen of a run
+ * and is no slot itself. The next frame moves the slots.
+ */
+export function keepUiFree(scene: Scene, owner: string, rect: UiRect | null): void {
+  const next = new Map(kept.get(scene))
+  if (rect) next.set(owner, rect)
+  else if (!next.delete(owner)) return
+  kept.set(scene, next)
+}
+
+/** The rectangles of {@link keepUiFree}, the same object until one changes. */
+export function keptFreeUi(scene: Scene): ReadonlyMap<string, UiRect> {
+  return kept.get(scene) ?? NONE_KEPT
 }

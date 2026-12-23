@@ -5,6 +5,7 @@ import { GameSaveStateComponent, initialSaveRecord } from '../components/game-sa
 import { InnComponent } from '../components/inn.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { HudStateComponent } from '../components/hud-state.component.ts'
 import { ShopComponent, type ShopStockEntry } from '../components/shop.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { buildStatsComponent } from '../entity/specs/stats.ts'
@@ -12,7 +13,7 @@ import { canSell, resolveStock, sellOffers, sellPrice } from '../services/shop-m
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { EconomySystem } from './economy.system.ts'
+import { EconomySystem, GOLD_SLOT } from './economy.system.ts'
 import { EventActionSystem } from './event-action.system.ts'
 import { InventorySystem } from './inventory.system.ts'
 import { StatsSystem } from './stats.system.ts'
@@ -52,7 +53,8 @@ function rig(o: RigOptions) {
   new StatsSystem(events).onInitialize(scene.world, scene)
   const runner = new EventActionSystem(events, undefined, undefined, 'ana', o.items)
   runner.onInitialize(scene.world, scene)
-  new EconomySystem(events, o.items, 'ana').onInitialize(scene.world, scene)
+  const economy = new EconomySystem(events, o.items, 'ana')
+  economy.onInitialize(scene.world, scene)
 
   const texts: string[] = []
   const asks: { prompt: string; options: { id: string; label: string }[]; cancelId?: string }[] = []
@@ -70,6 +72,9 @@ function rig(o: RigOptions) {
 
   const store = SessionState.get(scene, GameSaveStateComponent)!
   return {
+    scene,
+    economy,
+    shownGold: () => SessionState.get(scene, HudStateComponent)?.values.get(GOLD_SLOT),
     events,
     texts,
     asks,
@@ -185,6 +190,29 @@ export default async () => {
       expect(r.hp()).toBeLessThan(5)
       expect(r.mine().gold).toBe(2)
       expect(r.texts).toStrictEqual(["You don't have enough gold."])
+    })
+  })
+
+  await describe('economy — the gold slot', async () => {
+    await it('follows the local purse, from nothing on', async () => {
+      const r = rig({ items: [herb(1, 3)], stock: [{ itemId: 'herb-1' }] })
+      expect(r.shownGold()).toBe(0)
+      r.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 12, playerId: 'ana' })
+      expect(r.shownGold()).toBe(12)
+      r.press()
+      r.answer('shop-buy-herb-1')
+      expect(r.shownGold()).toBe(9)
+      r.events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount: 5, playerId: 'bo' })
+      expect(r.shownGold()).toBe(9)
+    })
+
+    await it('starts over with a new game and goes with its system', async () => {
+      const r = rig({ items: [], gold: 7 })
+      expect(r.shownGold()).toBe(7)
+      SessionState.set(r.scene, new GameSaveStateComponent(initialSaveRecord([])))
+      expect(r.shownGold()).toBe(0)
+      r.economy.dispose()
+      expect(r.shownGold()).toBeUndefined()
     })
   })
 

@@ -33,7 +33,7 @@ export default async () => {
 
     await it('round-trips a full skin and the sections of a newer editor', async () => {
       const skin = { base: 'plain', tint: '#336699', image, insets: 6, edges: 'stretch', palette: { text: '#ffffff' } }
-      const file = fileWith({ ui: { hud: { hearts: 'top-right' }, skin, screen: { mode: 'fixed' } } })
+      const file = fileWith({ ui: { hud: { health: { hidden: true } }, skin, screen: { mode: 'fixed' } } })
       expect(reopen(file)).toBe(file)
     })
 

@@ -38,6 +38,7 @@ import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
+import { uiHudErrors } from '../services/hud-choices.ts'
 import { uiSkinErrors } from '../services/ui-skin.ts'
 import type {
   EntityDefinition,
@@ -50,6 +51,7 @@ import type {
   SpriteSetData,
   SpriteSetReference,
   UiScreen,
+  UiHud,
   UiSkin,
 } from '../types/index.ts'
 import { assertSafeRelativePath } from './snapshot-paths.ts'
@@ -409,7 +411,10 @@ export interface LanguagesSetOp {
 }
 
 /** One section of the project's `ui`, whole. `null` clears it back to the defaults. */
-export type UiSetPayload = { section: 'skin'; value: UiSkin | null } | { section: 'screen'; value: UiScreen | null }
+export type UiSetPayload =
+  | { section: 'skin'; value: UiSkin | null }
+  | { section: 'screen'; value: UiScreen | null }
+  | { section: 'hud'; value: UiHud | null }
 
 /**
  * Peer → peers: one section of the project's `ui` changed. Wholesale and
@@ -785,6 +790,7 @@ export function createUiSetOp(args: { peerId: string; seq: number } & UiSetPaylo
 const UI_SECTION_ERRORS: Record<UiSetPayload['section'], (value: unknown) => string[]> = {
   skin: uiSkinErrors,
   screen: uiScreenErrors,
+  hud: uiHudErrors,
 }
 
 function isUiSection(section: unknown): section is UiSetPayload['section'] {

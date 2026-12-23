@@ -1,0 +1,54 @@
+import type { Entity } from 'excalibur'
+import { DialogueComponent } from '../components/dialogue.component.ts'
+import { EntityStatesComponent } from '../components/entity-states.component.ts'
+import { EventActionsComponent } from '../components/event-actions.component.ts'
+import { InnComponent } from '../components/inn.component.ts'
+import { ItemComponent } from '../components/item.component.ts'
+import { MovementComponent } from '../components/movement.component.ts'
+import { NpcRouteComponent } from '../components/npc-route.component.ts'
+import { ShopComponent } from '../components/shop.component.ts'
+import { TeleportComponent } from '../components/teleport.component.ts'
+import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { dialogueSteps } from './dialogue-steps.ts'
+
+/** What the action button does, in the languages the game's own words exist in (like `paged-ask.ts`). */
+export const ACTION_WORDS = {
+  shop: { en: 'Shop', de: 'Einkaufen' },
+  rest: { en: 'Rest', de: 'Ausruhen' },
+  talk: { en: 'Talk', de: 'Reden' },
+  read: { en: 'Read', de: 'Lesen' },
+  open: { en: 'Open', de: 'Öffnen' },
+  enter: { en: 'Enter', de: 'Betreten' },
+  take: { en: 'Take', de: 'Nehmen' },
+  look: { en: 'Look', de: 'Ansehen' },
+} as const satisfies Record<string, LocalizedText>
+
+/**
+ * The word for the action button at `thing`, read off what it is made of
+ * right now, so an author writes nothing and a state that swaps the list
+ * swaps the word. `null` when a press would do nothing. A list whose purpose
+ * cannot be told from its steps is `look`.
+ */
+export function actionWord(thing: Entity, languages?: ProjectLanguages, locale?: string): LocalizedText | null {
+  if (thing.has(ShopComponent)) return ACTION_WORDS.shop
+  if (thing.has(InnComponent)) return ACTION_WORDS.rest
+  if (thing.has(ItemComponent)) return ACTION_WORDS.take
+  if (thing.has(TeleportComponent)) return ACTION_WORDS.enter
+
+  const dialogue = thing.get(DialogueComponent)
+  const speaks = dialogueSteps(dialogue, languages, locale).length > 0
+  const actions = thing.get(EventActionsComponent)?.actions ?? []
+  if (!speaks && actions.length === 0) return null
+
+  const walks = thing.has(MovementComponent) || thing.has(NpcRouteComponent)
+  if (walks || (speaks && dialogue?.speaker)) return ACTION_WORDS.talk
+  if (speaks) return ACTION_WORDS.read
+
+  const leads = actions.some(({ type }) => type === 'teleport')
+  const gives = actions.some(({ type }) => type === 'give-item')
+  // Something that looks different once it was used, and was not used yet.
+  const closed = thing.get(EntityStatesComponent)?.activeStateId === null
+  if (closed && (leads || gives)) return ACTION_WORDS.open
+  if (leads) return ACTION_WORDS.enter
+  return gives ? ACTION_WORDS.take : ACTION_WORDS.look
+}

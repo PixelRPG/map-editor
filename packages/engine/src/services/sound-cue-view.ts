@@ -3,7 +3,7 @@ import { uiScale } from '../utils/pixel-scale.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { type DrawnSkin, sceneSkin, windowSurface } from './scene-skin.ts'
-import { sceneSurface } from './scene-ui.ts'
+import { occupiedUi, sceneSurface } from './scene-ui.ts'
 import { placeUi, uiSafeArea } from './ui-anchor.ts'
 import { CUE_MAX, type CueItem, cueAlpha } from './sound-cue.ts'
 
@@ -64,8 +64,8 @@ class CueGraphic extends Graphic {
 }
 
 /**
- * The sound captions in the game canvas, top-left (the run toolbar owns the top-right). Text is rasterised once
- * per distinct caption, surface size and skin; a frame only re-points at cached
+ * The sound captions in the game canvas, top-left (the run toolbar owns the top-right) and
+ * off whatever is on the screen all the time. Text is rasterised once per distinct caption, surface size and skin; a frame only re-points at cached
  * canvases and sets their opacity.
  */
 export class SoundCueView {
@@ -93,9 +93,10 @@ export class SoundCueView {
     if (drawn !== this.drawn) this.cache.clear()
     this.drawn = drawn
     const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
-    const stack = { width: MAX_WIDTH, height: CUE_MAX * ROW_HEIGHT + (CUE_MAX - 1) * GAP }
-    const at = placeUi('top-left', stack, { x: MARGIN, y: MARGIN }, safe)
-    ;(this.element as ScreenElement).pos = vec((originX + at.x * k) / ratio, (originY + at.y * k) / ratio)
+    // Place for every row, so the first one does not jump, and a gap above them.
+    const stack = { width: MAX_WIDTH, height: CUE_MAX * (ROW_HEIGHT + GAP) }
+    const at = placeUi('top-left', stack, { x: MARGIN, y: MARGIN - GAP }, safe, occupiedUi(this.scene))
+    ;(this.element as ScreenElement).pos = vec((originX + at.x * k) / ratio, (originY + (at.y + GAP) * k) / ratio)
     const frame = this.frame as CueFrame
     const rows: Row[] = []
     for (const item of items) {

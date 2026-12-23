@@ -1,3 +1,4 @@
+import type { HudAnchor } from '../../game-systems/hud-slot-spec.ts'
 import type { ImageReference } from '../reference/index'
 
 /**
@@ -29,6 +30,15 @@ export interface UiSkin {
   palette?: Partial<UiPalette>
 }
 
+/** What the project says about one HUD slot; whatever is absent stays as the slot's game system declares it. */
+export interface UiHudSlot {
+  hidden?: boolean
+  anchor?: HudAnchor
+}
+
+/** By slot id. An id no enabled game system declares does nothing and is kept in the file. */
+export type UiHud = Record<string, UiHudSlot>
+
 /**
  * How much of the map a run shows. `dynamic` fills the screen; `fixed` shows
  * the same number of game pixels everywhere, with a border around them.
@@ -47,4 +57,5 @@ export interface UiScreen {
 export interface ProjectUi {
   skin?: UiSkin
   screen?: UiScreen
+  hud?: UiHud
 }

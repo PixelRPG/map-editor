@@ -185,6 +185,7 @@ export class PlayerSystem extends System {
     if (route) this.showRole(player, pc, route.walking)
     else this.handleInput(player, pc, input)
     this.emitTileChange(player, pc, session)
+    this.emitFacingChange(pc, session)
     this.emitAction(pc, session, input)
   }
 
@@ -490,6 +491,13 @@ export class PlayerSystem extends System {
       this.rememberPosition(tileX, tileY, pc.facing)
       this.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX, tileY, previous, facing: pc.facing })
     }
+  }
+
+  /** Emit `PLAYER_FACING_CHANGED` when the hero turned, which it also does where it cannot walk. */
+  private emitFacingChange(pc: PlayerActorComponent, session: PlayerSessionComponent): void {
+    if (pc.facing === session.lastFacing) return
+    session.lastFacing = pc.facing
+    this.events.emit(EngineEvent.PLAYER_FACING_CHANGED, { facing: pc.facing })
   }
 
   /** Emit `PLAYER_ACTION_PRESSED` once per press of Space/Enter; `TriggerSystem` fires what the hero faces. */

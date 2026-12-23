@@ -31,6 +31,7 @@ export enum EngineEvent {
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
   PLAYER_TILE_CHANGED = 'player-tile-changed',
+  PLAYER_FACING_CHANGED = 'player-facing-changed',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
   NPC_TILE_CHANGED = 'npc-tile-changed',
   MOVE_ROUTE_FINISHED = 'move-route-finished',
@@ -207,6 +208,8 @@ export interface EngineEventMap {
     previous: { tileX: number; tileY: number } | null
     facing?: Facing
   }
+  /** Emitted by {@link PlayerSystem} when the hero looks another way, with or without a step. */
+  [EngineEvent.PLAYER_FACING_CHANGED]: { facing: Facing }
   /**
    * Emitted by whoever moves a placed thing (`NpcMovementSystem`,
    * `MoveRouteSystem`) when it claims its next tile, with

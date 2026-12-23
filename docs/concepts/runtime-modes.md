@@ -301,15 +301,19 @@ On an upright phone the text box stays at the bottom of the picture instead of m
 
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 
-What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box.
+What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`, off the HUD slots; the question rows and the Skip control stack on the box.
 
 ### The HUD slots
 
 `HudSystem` draws the slots the enabled game systems declare ([`game-systems.md`](game-systems.md) § "HUD slots"), on the skin's `plate`, with the skin's icons and the pixel font (`services/hud-raster.ts`).
 
-- **A frame compares, it does not draw.** A slot is drawn into one picture when its value changed. All of them are drawn when the surface, its pixel ratio, the safe area, the skin object, the enabled systems or a new run changed what they depend on. The pictures belong to the scene and go with the run.
+- **A frame compares, it does not draw.** A slot is drawn into one picture when its value changed, and a value seen lately keeps its picture: walking past things brings the same few words back several times a second. All of them are drawn when the surface, its pixel ratio, the safe area, the skin object, the project's `ui.hud`, the enabled systems or a new run changed what they depend on. The pictures belong to the scene and go with the run.
 - **Slots at one anchor stack in `order` away from the edge**, and `placeUi` keeps a slot off every other one, those of other anchors included.
 - **Pips stay in their half of the screen**, at most ten in a row, so twenty are two even rows on a phone and on a desktop.
+- **Whatever comes and goes keeps off the slots.** `HudSystem` publishes the ground they stand on (`setOccupiedUi`, `services/scene-ui.ts`), one block per anchor. The sound captions pass it to `placeUi` as reserved, so they hang in the free top-left corner, or under what is there, and know no slot.
+- **Slots keep off the on-screen buttons** and off the ground below them, wherever the author hung the slot. They stay put while the buttons are away for a text or a scene. The ground where a thumb summons the stick is not kept free: it is a quarter of the screen, and a slot is not there to be pressed.
+- **Anything else with a place of its own** on the screen of a run calls `keepUiFree(scene, owner, rect)` (`services/scene-ui.ts`, CSS pixels), and the slots move off it in the next frame; `null` gives the ground back.
+- **The prompt hangs at the bottom centre of the safe area**, beside the buttons. It needs no room beside the text box: it is gone while a text, a question or a scene runs.
 - **Full and empty differ in shape.** A pip icon has an `-empty` twin on the sheet (`PipIcon`), so no count depends on colour.
 
 ### On-screen controls

@@ -649,7 +649,7 @@ export default async () => {
       store.on('ui-changed', (payload) => seen.push(payload))
       const op = createUiSetOp({ peerId: 'peer-b', seq: 0, ...edit })
       store.applyRemoteProjectOp(op)
-      store.applyRemoteProjectOp({ ...op, seq: 1, payload: { section: 'hud', value: {} } } as unknown as UiSetOp)
+      store.applyRemoteProjectOp({ ...op, seq: 1, payload: { section: 'screen', value: {} } } as unknown as UiSetOp)
       expect(data.ui).toStrictEqual({ skin: edit.value } as never)
       expect(io.writes).toHaveLength(1)
       expect(seen).toStrictEqual([edit])
