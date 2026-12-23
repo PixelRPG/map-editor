@@ -48,6 +48,12 @@ export const MENU_WORDS = {
   saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
   /** Before the name of the game's font, where a host credits it. */
   font: { en: 'Font', de: 'Schrift' },
+  /** Where nothing can be drawn any more, so a host says it outside the picture. */
+  pictureGone: {
+    en: 'The game can no longer show its picture.',
+    de: 'Das Spiel kann sein Bild nicht mehr zeigen.',
+  },
+  reload: { en: 'Reload', de: 'Neu laden' },
 } as const satisfies Record<string, LocalizedText>
 
 /** Why the game cannot be saved now, under the row that would. */

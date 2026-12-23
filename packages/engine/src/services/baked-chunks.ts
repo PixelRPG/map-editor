@@ -1,3 +1,4 @@
+import { context2d } from './canvas-2d.ts'
 import { Color, type ExcaliburGraphicsContext, Sprite, vec, type Tile, type TileMap } from 'excalibur'
 import type { BakedChunksComponent, ChunkSlot } from '../components/baked-chunks.component.ts'
 import {
@@ -213,7 +214,7 @@ export function pixelsOf(image: CanvasImageSource & { width: number; height: num
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = image.width
   canvas.height = image.height
-  const ctx = canvas.getContext('2d')
+  const ctx = context2d(canvas)
   if (ctx) {
     ctx.drawImage(image, 0, 0)
     const img = ctx.getImageData(0, 0, canvas.width, canvas.height)
@@ -314,7 +315,7 @@ export function bakeChunk(
   const canvas = slot.canvas ?? (document.createElement('canvas') as HTMLCanvasElement)
   canvas.width = width
   canvas.height = height
-  const ctx2d = canvas.getContext('2d')
+  const ctx2d = context2d(canvas)
   let buffer: ImageData | null = null
   let dst32: Uint32Array | null = null
   for (let ty = range.y0; ty < range.y1; ty++) {

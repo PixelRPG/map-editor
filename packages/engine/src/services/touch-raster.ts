@@ -1,3 +1,4 @@
+import { context2d } from './canvas-2d.ts'
 import type { Scene } from 'excalibur'
 import { type AskFrame, AskGraphic } from './ask-graphic.ts'
 import { sceneSkin } from './scene-skin.ts'
@@ -16,7 +17,7 @@ function rasterSquare(scene: Scene, layout: TouchLayout, piece: SkinPiece, css: 
 }
 
 function withIcon(scene: Scene, layout: TouchLayout, square: HTMLCanvasElement | null, icon: SkinPiece, drop: number) {
-  const ctx = square?.getContext('2d')
+  const ctx = square && context2d(square)
   if (!square || !ctx) return null
   const { picture, skin } = sceneSkin(scene)
   const image = rasterWindow(picture, skin, icon, { width: SKIN_ICON_SIZE, height: SKIN_ICON_SIZE }, layout.scale)

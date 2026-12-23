@@ -5,7 +5,8 @@ import { run } from '@gjsify/unit'
 // HAND-MAINTAINED: `gjsify test` runs only what is imported and passed to `run()` (`check:specs` guards it).
 // `page-assets` reads `dist/`, so build first.
 import fontCreditSuite from './font-credit.spec.js'
+import lostGraphicsSuite from './lost-graphics.spec.js'
 import pageAssetsSuite from './page-assets.spec.js'
 import unlockAudioSuite from './unlock-audio.spec.js'
 
-run({ fontCreditSuite, pageAssetsSuite, unlockAudioSuite })
+run({ fontCreditSuite, lostGraphicsSuite, pageAssetsSuite, unlockAudioSuite })

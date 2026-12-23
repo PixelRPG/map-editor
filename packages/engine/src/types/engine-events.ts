@@ -70,6 +70,8 @@ export enum EngineEvent {
   MENU_LEAVE_REQUESTED = 'menu-leave-requested',
   QUIT_REQUESTED = 'quit-requested',
   PLAYER_OPTIONS_CHANGED = 'player-options-changed',
+  GRAPHICS_LOST = 'graphics-lost',
+  GRAPHICS_RESTORED = 'graphics-restored',
   GAME_OVER = 'game-over',
   TITLE_REQUESTED = 'title-requested',
   NEW_GAME_REQUESTED = 'new-game-requested',
@@ -465,6 +467,10 @@ export interface EngineEventMap {
   [EngineEvent.COUNTER_CHANGED]: { flag: string; amount: number; thing?: string }
   /** The person changed one of their options (`PlayerOptions`), in the game or in the host. The new ones are in force. */
   [EngineEvent.PLAYER_OPTIONS_CHANGED]: Record<string, never>
+  /** The browser took the graphics context away: nothing can be drawn, everything else goes on. */
+  [EngineEvent.GRAPHICS_LOST]: Record<string, never>
+  /** The graphics context is back, and the next frame is a whole picture again. */
+  [EngineEvent.GRAPHICS_RESTORED]: Record<string, never>
   /**
    * The run of the hero this device plays cannot go on. Emitted by whoever
    * decides that, heard by `GameOverSystem`. Local: nobody else's run ends.

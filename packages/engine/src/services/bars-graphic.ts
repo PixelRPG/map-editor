@@ -1,3 +1,4 @@
+import { context2d } from './canvas-2d.ts'
 import { type Color, type ExcaliburGraphicsContext, Graphic, type Vector } from 'excalibur'
 import type { Extent } from '../utils/play-camera.ts'
 
@@ -40,7 +41,7 @@ function onePixel(colour: Color): HTMLCanvasElement | null {
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = 1
   canvas.height = 1
-  const ctx = canvas.getContext('2d')
+  const ctx = context2d(canvas)
   if (!ctx) return null
   ctx.fillStyle = colour.toString()
   ctx.fillRect(0, 0, 1, 1)

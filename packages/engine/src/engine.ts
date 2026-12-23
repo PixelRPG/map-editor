@@ -36,6 +36,7 @@ import {
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
+import { GraphicsRecoveryPlugin } from './engine/graphics-recovery.plugin.ts'
 import { SpriteEdgePlugin } from './engine/sprite-edge.plugin.ts'
 import { ViewModeController } from './engine/view-mode.controller.ts'
 import type { GameProjectResource, MissingPicture } from './resource/GameProjectResource.ts'
@@ -249,7 +250,20 @@ export class Engine {
       pixelArt: true,
       // 0 keeps tiles seamless; `SpriteEdgePlugin` keeps the frames of a sheet apart.
       uvPadding: 0,
-      plugins: [new SpriteEdgePlugin()],
+      plugins: [
+        new SpriteEdgePlugin(),
+        new GraphicsRecoveryPlugin(
+          () => this.excalibur.screen.resolution,
+          () => this.events.emit(EngineEvent.GRAPHICS_RESTORED, {}),
+        ),
+      ],
+      // Excalibur's own answer stops the clock and asks for a reload.
+      handleContextLost: (event) => {
+        // Without this the browser never gives the context back.
+        event.preventDefault()
+        this.events.emit(EngineEvent.GRAPHICS_LOST, {})
+      },
+      handleContextRestored: () => {},
       // Fully transparent background so the editor's diagonal-stripe
       // scratchpad backdrop (and any future themed fill) shows through
       // wherever the map doesn't cover the canvas.

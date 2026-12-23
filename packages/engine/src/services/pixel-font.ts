@@ -1,3 +1,4 @@
+import { context2d } from './canvas-2d.ts'
 import { createAdvanceFn } from './font-metrics.ts'
 import { FUSION_PIXEL_12_METRICS } from './fusion-pixel-12-metrics.ts'
 import { PIXEL_FONT_BASE64 } from './pixel-font-data.ts'
@@ -51,7 +52,7 @@ export function chooseAdvance(measure: Measure): AdvanceChoice {
 
 function canvasMeasure(): Measure | null {
   if (typeof document === 'undefined') return null
-  const ctx = (document.createElement('canvas') as HTMLCanvasElement).getContext('2d')
+  const ctx = context2d(document.createElement('canvas') as HTMLCanvasElement)
   if (!ctx) return null
   ctx.font = `${PROBE_SIZE}px "${PIXEL_FONT_FAMILY}", sans-serif`
   return (text) => ctx.measureText(text).width
