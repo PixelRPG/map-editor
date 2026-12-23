@@ -368,7 +368,7 @@ What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-ins
 
 ### The HUD slots
 
-`HudSystem` draws the slots the enabled game systems declare ([`game-systems.md`](game-systems.md) § "HUD slots"), on the skin's `plate`, with the skin's icons and the pixel font (`services/hud-raster.ts`).
+`HudSystem` draws the slots the enabled game systems declare ([`game-systems.md`](game-systems.md) § "HUD slots"), with the skin's icons and the pixel font (`services/hud-raster.ts`). A slot with letters stands on the skin's `plate`; pips have none and show the map around them, because each icon brings its own outline.
 
 - **A frame compares, it does not draw.** A slot is drawn into one picture when its value changed, and a value seen lately keeps its picture: walking past things brings the same few words back several times a second. All of them are drawn when the surface, its pixel ratio, the safe area, the skin object, the project's `ui.hud`, the enabled systems or a new run changed what they depend on. The pictures belong to the scene and go with the run.
 - **Slots at one anchor stack in `order` away from the edge** (`placeHudSlots` in `services/hud-layout.ts`, pure, so the maker's preview places them by the same rule), and `placeUi` keeps a slot off every other one, those of other anchors included.
@@ -376,7 +376,7 @@ What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-ins
 - **Three kinds of ground are taken**, all in `services/scene-ui.ts` in UI pixels: what the host covers (`coveredUi`), what the engine draws beside the slots and has claimed (`claimUi(scene, owner, rect)`, `null` gives it back) and the slots themselves, one block per anchor (`setOccupiedUi`). The order decides who yields: something with a claim is placed off `coveredUi`, the slots off both, and what comes and goes, like a sound caption, off `reservedUi`, which is all three. A slot at the top right so hangs under the maker's toolbar, and under a claimed button below that.
 - **Slots keep off the on-screen buttons** and off the ground below them, wherever the author hung the slot. They stay put while the buttons are away for a text or a scene. The ground where a thumb summons the stick is not kept free: it is a quarter of the screen, and a slot is not there to be pressed.
 - **The prompt hangs at the bottom centre of the safe area**, beside the buttons. It needs no room beside the text box: it is gone while a text, a question or a scene runs.
-- **Full and empty differ in shape.** A pip icon has an `-empty` twin on the sheet (`PipIcon`), so no count depends on colour.
+- **Full and empty differ without colour.** A pip icon has an `-empty` twin on the sheet (`PipIcon`). The built-in one is dark inside a light rim, at least 3 to 1 against the full one, and lets no map through.
 
 ### On-screen controls
 
@@ -405,7 +405,7 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.
 | the selected row | `cursor`, with a square mark at the left | `shadow` |
 | Skip | `window` | `text` |
 | sound captions | `plate` | `text` |
-| HUD slots | `plate`, the slot's icon | `text` |
+| HUD slots | `plate`, the slot's icon; pips only their icons | `text` |
 | touch buttons | `button`, held `button-down`, icons `attack`, `action` and `pause` | |
 | menu | `window` | `text` |
 | a row of it | `button`, under the cursor `cursor` with the square mark, held `button-down` | `text`, under the cursor `shadow` |

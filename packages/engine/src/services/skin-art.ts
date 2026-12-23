@@ -13,20 +13,24 @@ export interface SkinArt {
   readonly iconColours: Readonly<Record<string, string>>
 }
 
-/** heart, heart-empty, coin, key, attack, action, pause, more. One set of shapes, so a player learns them once. */
+/**
+ * heart, heart-empty, coin, key, attack, action, pause, more. One set of
+ * shapes, so a player learns them once. The empty heart is dark inside: it
+ * stands on the map itself, which would show through a mere outline.
+ */
 const ICONS = [
   '................ ................ ................ ................ ............oooo .....oo......... ................ ................',
   '..oooo....oooo.. ..oooo....oooo.. .....oooooo..... ................ ...........olwwo ....ollo........ ................ ................',
   '.orrrro..orrrro. .owwwwo..owwwwo. ...oollllyyoo... ................ ..........olwwgo ....olwo........ ..ooooo..ooooo.. ................',
   'orllrrroorrrrrro owoooowoowoooowo ..ollyyyyyyyYo.. ..ooooo......... .........olwwgo. ....olwo........ ..olwgo..olwgo.. oooooooooooooooo',
-  'orlrrrrrrrrrrrRo owo...owwo...owo ..olyyyYYyyyYo.. .olyyyyo........ ........olwwgo.. ....olwooo...... ..olwgo..olwgo.. ollllllllllllllo',
-  'orlrrrrrrrrrrrRo owo....oo....owo .olyyyYllYyyyYo. olyoooyyoooooooo .......olwwgo... ....olwowwoo.... ..olwgo..olwgo.. .owwwwwwwwwwwwo.',
-  'orrrrrrrrrrrrrRo owo..........owo .olyyYllyyYyyYo. oyyo.oyyllllllyo .oo...olwwgo.... ....olwowwowwo.. ..olwgo..olwgo.. ..owwwwwwwwwwo..',
-  'orrrrrrrrrrrrRRo owo..........owo .olyYllyyyyYyYo. oyyo.oyyyyyyyyYo oyyo.olwwgo..... .oo.olwowwowwoo. ..olwgo..olwgo.. ...owwwwwwwwo...',
-  '.orrrrrrrrrrRRo. .owo........owo. .olyYlyyyyyYyYo. oyyo.oyyoooyoyYo .oyyoowwgo...... owwoolwwwwwwowwo ..olwgo..olwgo.. ....owwwwwwo....',
-  '..orrrrrrrrRRo.. ..owo......owo.. .olyyYyyyyYyyYo. oyyoooyYo.oyoyYo ..oyyowgo....... owwwolwwwwwwwwwo ..olwgo..olwgo.. .....owwwwo.....',
-  '...orrrrrrRRo... ...owo....owo... .oyyyyYyyYyyyYo. .oyyyyYo..oYooYo ...oyyoo........ .owwwwwwwwwwwwgo ..olwgo..olwgo.. ......owwo......',
-  '....orrrrRRo.... ....owo..owo.... ..oyyyyYYyyyYo.. ..ooooo....o..o. ..orooyyo....... ..owwwwwwwwwwwgo ..olwgo..olwgo.. .......oo.......',
+  'orlrrrrrrrrrrrRo owooooowwooooowo ..olyyyYYyyyYo.. .olyyyyo........ ........olwwgo.. ....olwooo...... ..olwgo..olwgo.. ollllllllllllllo',
+  'orlrrrrrrrrrrrRo owoooooooooooowo .olyyyYllYyyyYo. olyoooyyoooooooo .......olwwgo... ....olwowwoo.... ..olwgo..olwgo.. .owwwwwwwwwwwwo.',
+  'orrrrrrrrrrrrrRo owoooooooooooowo .olyyYllyyYyyYo. oyyo.oyyllllllyo .oo...olwwgo.... ....olwowwowwo.. ..olwgo..olwgo.. ..owwwwwwwwwwo..',
+  'orrrrrrrrrrrrRRo owoooooooooooowo .olyYllyyyyYyYo. oyyo.oyyyyyyyyYo oyyo.olwwgo..... .oo.olwowwowwoo. ..olwgo..olwgo.. ...owwwwwwwwo...',
+  '.orrrrrrrrrrRRo. .owoooooooooowo. .olyYlyyyyyYyYo. oyyo.oyyoooyoyYo .oyyoowwgo...... owwoolwwwwwwowwo ..olwgo..olwgo.. ....owwwwwwo....',
+  '..orrrrrrrrRRo.. ..owoooooooowo.. .olyyYyyyyYyyYo. oyyoooyYo.oyoyYo ..oyyowgo....... owwwolwwwwwwwwwo ..olwgo..olwgo.. .....owwwwo.....',
+  '...orrrrrrRRo... ...owoooooowo... .oyyyyYyyYyyyYo. .oyyyyYo..oYooYo ...oyyoo........ .owwwwwwwwwwwwgo ..olwgo..olwgo.. ......owwo......',
+  '....orrrrRRo.... ....owoooowo.... ..oyyyyYYyyyYo.. ..ooooo....o..o. ..orooyyo....... ..owwwwwwwwwwwgo ..olwgo..olwgo.. .......oo.......',
   '.....orrRRo..... .....owoowo..... ..oyyyyyyyyyYo.. ................ .oRo..oyyo...... ...owwwwwwwwwgo. ..olwgo..olwgo.. ................',
   '......oRRo...... ......owwo...... ...ooYYYYYYoo... ................ oRo....oyo...... ...owwwwwwwwwgo. ..ooooo..ooooo.. ................',
   '.......oo....... .......oo....... .....oooooo..... ................ ooo.....oo...... ....oggggggggo.. ................ ................',

@@ -68,7 +68,7 @@ const SKIN_NAMES: Readonly<Record<string, () => string>> = {
 const PIECE_NAMES: Readonly<Record<SkinPiece, () => string>> = {
   window: () => _('Text box'),
   tab: () => _('Name'),
-  plate: () => _('Plate behind the hearts'),
+  plate: () => _('Plate behind the coins'),
   button: () => _('Button'),
   'button-down': () => _('Pressed button'),
   cursor: () => _('Chosen answer'),

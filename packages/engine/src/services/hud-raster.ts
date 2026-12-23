@@ -5,7 +5,7 @@ import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { type DrawnSkin, skinWindow, windowSurface } from './scene-skin.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
 
-/** Sizes in UI pixels. */
+/** Sizes in UI pixels; the padding is the plate's. */
 const PADDING = 4
 const TEXT_GAP = 3
 /** Ten are counted at a glance, and twenty are two even rows. */
@@ -18,9 +18,9 @@ export interface HudPicture {
   readonly height: number
 }
 
-/** How many of `total` pips go in one row of a plate no wider than `room` UI pixels; rows are as even as they can be. */
+/** How many of `total` pips go in one row no wider than `room` UI pixels; rows are as even as they can be. */
 export function pipColumns(total: number, room: number): number {
-  const fit = Math.max(1, Math.floor((room - 2 * PADDING) / SKIN_ICON_SIZE))
+  const fit = Math.max(1, Math.floor(room / SKIN_ICON_SIZE))
   const rows = Math.ceil(total / Math.min(PIPS_PER_ROW, fit))
   return Math.ceil(total / rows)
 }
@@ -42,6 +42,7 @@ export function rasterHudSlot(
   return typeof value === 'object' ? null : rasterLine(drawn, slot.icon, String(value), k, room)
 }
 
+/** Pips stand on the map itself: each icon has its own outline, unlike letters. */
 function rasterPips(
   drawn: DrawnSkin,
   icon: Extract<HudSlotSpec, { kind: 'pips' }>['icon'],
@@ -52,14 +53,15 @@ function rasterPips(
 ): HudPicture | null {
   if (total < 1) return null
   const columns = pipColumns(total, room)
-  const plate = rasterPlate(drawn, columns * SKIN_ICON_SIZE, Math.ceil(total / columns) * SKIN_ICON_SIZE, k)
-  if (!plate) return null
+  const size = { width: columns * SKIN_ICON_SIZE, height: Math.ceil(total / columns) * SKIN_ICON_SIZE }
+  const surface = rasterGround(drawn, null, size, k)
+  if (!surface) return null
   for (let i = 0; i < total; i++) {
-    const x = PADDING + (i % columns) * SKIN_ICON_SIZE
-    const y = PADDING + Math.floor(i / columns) * SKIN_ICON_SIZE
-    drawIcon(drawn, plate.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
+    const x = (i % columns) * SKIN_ICON_SIZE
+    const y = Math.floor(i / columns) * SKIN_ICON_SIZE
+    drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
   }
-  return plate
+  return surface
 }
 
 function rasterLine(drawn: DrawnSkin, icon: SkinIcon, text: string, k: number, room: number): HudPicture | null {
@@ -67,7 +69,8 @@ function rasterLine(drawn: DrawnSkin, icon: SkinIcon, text: string, k: number, r
   const left = SKIN_ICON_SIZE + TEXT_GAP
   const wanted = Math.ceil([...text].reduce((sum, char) => sum + pixelAdvance(char), 0))
   const width = Math.max(1, Math.min(wanted, room - 2 * PADDING - left))
-  const plate = rasterPlate(drawn, left + width, SKIN_ICON_SIZE, k)
+  const size = { width: left + width + 2 * PADDING, height: SKIN_ICON_SIZE + 2 * PADDING }
+  const plate = rasterGround(drawn, 'plate', size, k)
   if (!plate) return null
   drawIcon(drawn, plate.ctx, icon, PADDING, PADDING, k)
   plate.ctx.fillStyle = drawn.skin.palette.text
@@ -76,15 +79,14 @@ function rasterLine(drawn: DrawnSkin, icon: SkinIcon, text: string, k: number, r
   return plate
 }
 
-/** The skin's plate around content of `width × height` UI pixels, ready to be drawn on. */
-function rasterPlate(
+/** A picture of `size` UI pixels, on the skin's plate or see-through, ready to be drawn on. */
+function rasterGround(
   drawn: DrawnSkin,
-  width: number,
-  height: number,
+  piece: 'plate' | null,
+  size: { width: number; height: number },
   k: number,
 ): (HudPicture & { ctx: CanvasRenderingContext2D }) | null {
-  const size = { width: width + 2 * PADDING, height: height + 2 * PADDING }
-  const surface = windowSurface(drawn, 'plate', { width: size.width * k, height: size.height * k }, k)
+  const surface = windowSurface(drawn, piece, { width: size.width * k, height: size.height * k }, k)
   return surface && { ...surface, ...size }
 }
 

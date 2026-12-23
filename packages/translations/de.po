@@ -2385,8 +2385,8 @@ msgstr "Auf Karte platzieren"
 msgid "Plain"
 msgstr "Schlicht"
 
-msgid "Plate behind the hearts"
-msgstr "Schild hinter den Herzen"
+msgid "Plate behind the coins"
+msgstr "Schild hinter den Münzen"
 
 msgid "Play"
 msgstr "Spielen"
