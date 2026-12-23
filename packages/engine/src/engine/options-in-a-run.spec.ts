@@ -176,6 +176,44 @@ export default async () => {
     })
   })
 
+  await describe('the options on the title page', async () => {
+    await it('open above it, and another language draws the title and its save anew', async () => {
+      const g = await phone()
+      g.engine.setSaveStore(memorySaves())
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      await g.engine.openGame()
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      g.frame(2)
+      expect(g.ids()).toStrictEqual(['continue-game', 'new-game', 'options'])
+      const drawn = () => {
+        const row = g.entities().find((e) => e.name === 'title-continue-game' && e.isActive) as ScreenElement
+        return row.graphics.localBounds.width
+      }
+      const english = drawn()
+
+      g.pick('options')
+      expect(g.ids()[1]).toBe('language')
+      g.pick('language')
+      g.pick('language-de')
+      g.tap(Keys.Escape)
+      g.tap(Keys.Escape)
+      expect([g.ids()[g.page().cursor], drawn() !== english]).toStrictEqual(['options', true])
+      g.options.set({ gameLanguage: 'en' })
+      g.frame()
+      expect(drawn()).toBe(english)
+    })
+
+    await it('are not offered where there is nothing to choose', async () => {
+      const g = await open()
+      await g.engine.openGame()
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      expect(topMenuPage(SessionState.get(g.scene(), MenuStateComponent)!).rows.map(({ id }) => id)).toStrictEqual([
+        'new-game',
+      ])
+    })
+  })
+
   await describe('the options of a player', async () => {
     await it('outlive a map and a run, and move the buttons to the other hand', async () => {
       const g = await phone()

@@ -69,9 +69,10 @@ import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
 import type { SaveHost } from '../services/save-store.ts'
-import { touchInUse } from '../services/scene-touch.ts'
+import { sceneOptions } from '../services/scene-options.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
+import { TITLE_PAGE } from '../services/title-menu.ts'
 import { onRect } from '../services/touch-layout.ts'
 import { getUiInset } from '../services/ui-inset.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
@@ -115,6 +116,9 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [LANGUAGE_PAGE]: ({ scene }, row) => playerOptions(scene.engine).set(languageOfRow(row) ?? {}),
   [`${QUIT_PAGE}/${QUIT_ROW}`]: ({ events }) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
   [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: ({ scene }) => resumeRun(scene),
+  [`${TITLE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
+  // Nobody plays yet, so there is nothing to ask about.
+  [`${TITLE_PAGE}/${QUIT_ROW}`]: ({ events }) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
 }
 
 /** What a press to the left (-1) or right (1) does on a row with a `value`, by page. */
@@ -152,7 +156,7 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * rows. It hears the pointers itself: a tap of `PointerGestureSystem` would
  * reach the game, and there is none during a pause.
  *
- * It shows the page of a pause while `PausedComponent` is there, whoever set it.
+ * It shows the page of a pause as long as the player pauses, whoever asked for that.
  */
 export class MenuSystem extends System {
   public readonly systemType = SystemType.Update
@@ -182,8 +186,8 @@ export class MenuSystem extends System {
     this.subscriptions.add(
       SessionState.subscribe(scene, MenuStateComponent, (state) => this.follow(scene, state)),
       SessionState.subscribe(scene, PausedComponent, (paused) => {
-        if (paused) openMenu(scene, this.pausePage(scene))
-        else closeMenu(scene, PAUSE_PAGE)
+        if (paused?.byPlayer) openMenu(scene, this.pausePage(scene))
+        else if (!paused) closeMenu(scene, PAUSE_PAGE)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) closeMenu(scene)
@@ -373,13 +377,8 @@ function pickFromBag(context: MenuContext, row: string): void {
   if (!plays) replaceMenuPage(scene, bagOf(context))
 }
 
-function optionsOf({ scene, game: { languages, sounds = [], pages } }: MenuContext): OptionsInput {
-  return {
-    options: playerOptions(scene.engine),
-    languages,
-    sounds: new Set(pages?.includes('sound') ? sounds.map(({ kind }) => kind) : []),
-    touch: touchInUse(scene.engine),
-  }
+function optionsOf({ scene, game }: MenuContext): OptionsInput {
+  return sceneOptions(scene, game)
 }
 
 function languagesOf({ scene, game: { languages } }: MenuContext): MenuPage {

@@ -1,6 +1,7 @@
 import { MenuSystem } from '../../systems/menu.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
+import { TitleSystem } from '../../systems/title.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 
 /**
@@ -29,6 +30,11 @@ export const gameUiGameSystem: GameSystemSpec = {
       saves: ctx.saves,
     }),
     new SaveMenuSystem(ctx.events, ctx.languages, ctx.locale, ctx.saves),
+    new TitleSystem(ctx.events, ctx.saves, {
+      languages: ctx.languages,
+      sounds: ctx.sounds,
+      pages: ctx.pausePages,
+    }),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
   ],
 }

@@ -2,9 +2,19 @@ import { type EventEmitter, Logger, type Scene, System, SystemType, type World }
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { SaveCardsComponent } from '../components/save-cards.component.ts'
 import { BACK_ROW, PAUSE_PAGE, SAVE_ROW } from '../services/menu-build.ts'
-import { popMenuPage, pushMenuPage, rebuildMenuPages, replaceMenuPage } from '../services/menu-state.ts'
-import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import {
+  closeMenu,
+  openMenu,
+  popMenuPage,
+  pushMenuPage,
+  rebuildMenuPages,
+  replaceMenuPage,
+} from '../services/menu-state.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { SavePlace } from '../services/save-load.ts'
+import {
+  ARRIVED_PAGE,
+  arrivedPage,
   cardPage,
   SAVE_DAMAGED_PAGE,
   SAVE_OVER_PAGE,
@@ -22,8 +32,11 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
- * What the rows of the save pages do, and what the cards show: the slots are
- * read as the pause menu opens and after every change, never per frame.
+ * What the rows of the save pages do, what the cards show, and the word to the
+ * player after a load that could not put the hero back.
+ *
+ * The slots are read as the pause menu opens and after every change, never per
+ * frame.
  *
  * The store answers when it likes. Every answer goes into
  * {@link SaveCardsComponent} first and reaches a page only if that is still
@@ -72,6 +85,9 @@ export class SaveMenuSystem extends System {
         for (const slotId of cards?.failures.keys() ?? []) if (slotId !== 'auto') cards?.failures.delete(slotId)
       }),
       this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => this.pick(page, row)),
+      this.events.on(EngineEvent.SAVE_LOADED, ({ place }) => {
+        if (place !== SavePlace.Saved && scene.engine.currentScene === scene) openMenu(scene, arrivedPage(place))
+      }),
       this.events.on(EngineEvent.SAVE_WRITTEN, ({ slotId }) => this.settle(slotId, null)),
       this.events.on(EngineEvent.SAVE_FAILED, ({ slotId, reason }) => this.settle(slotId, reason)),
     )
@@ -108,6 +124,7 @@ export class SaveMenuSystem extends System {
     const cards = this.cards()
     // While a door swaps the maps, both of them hear this.
     if (!scene || !cards || !SessionState.get(scene, MenuStateComponent)) return
+    if (page === ARRIVED_PAGE) closeMenu(scene)
     if (page === PAUSE_PAGE && row === SAVE_ROW) pushMenuPage(scene, savePage(cards, this.spoken()))
     if (page !== SAVE_PAGE && page !== SAVE_OVER_PAGE && page !== SAVE_DAMAGED_PAGE) return
     const choice = saveChoiceOf(row)

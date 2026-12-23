@@ -1,8 +1,9 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import { SaveDamage } from '../format/save-file.ts'
-import { BACK_ROW, withWayBack } from './menu-build.ts'
-import { MENU_WORDS, playTime, SAVE_FAILED_WORDS, SAVE_SLOT_NAMES, savedTime } from './menu-words.ts'
+import { BACK_ROW, CONTINUE_ROW, withWayBack } from './menu-build.ts'
+import { ARRIVED_ELSEWHERE, MENU_WORDS, playTime, SAVE_FAILED_WORDS, SAVE_SLOT_NAMES, savedTime } from './menu-words.ts'
+import type { SavePlace } from './save-load.ts'
 import type { SaveFailure } from './save-refusal.ts'
 import {
   SAVE_SLOT_IDS,
@@ -24,6 +25,8 @@ export const SAVE_PAGE = 'save'
 export const SAVE_OVER_PAGE = 'save-over'
 /** What can be done about a save that does not load. */
 export const SAVE_DAMAGED_PAGE = 'save-damaged'
+/** After a load, when the hero stands somewhere else. */
+export const ARRIVED_PAGE = 'arrived'
 
 /** `older` = the older copy could not be put back. */
 export type SaveCardFailure = SaveFailure | 'older'
@@ -82,7 +85,8 @@ function headerLines({ mapName, savedAt, playTimeMs }: SaveHeader, locale: strin
   return [...(mapName ? [{ text: mapName }] : []), { text: playTime(playTimeMs) }, ...(time ? [{ text: time }] : [])]
 }
 
-function damageOf(damage: SaveDamage): LocalizedText {
+/** What a slot says that holds no save of this game. */
+export function damageOf(damage: SaveDamage): LocalizedText {
   return damage === SaveDamage.OtherGame ? MENU_WORDS.saveOfOtherGame : MENU_WORDS.saveDamaged
 }
 
@@ -111,6 +115,15 @@ export function cardPage(slot: SaveSlotInfo, locale: string): MenuPage | null {
   const over = { id: `${newer ? WRITE_NEWER : WRITE}${slotId}`, label: MENU_WORDS.saveOver }
   const title = newer ? MENU_WORDS.saveOverNewerQuestion : MENU_WORDS.saveOverQuestion
   return question(SAVE_OVER_PAGE, title, [content, over], MENU_WORDS.keepSave)
+}
+
+/** Tells the player that the hero does not stand where they were. */
+export function arrivedPage(place: Exclude<SavePlace, SavePlace.Saved>): MenuPage {
+  const rows: MenuRow[] = [
+    { id: 'told', label: ARRIVED_ELSEWHERE[place], kind: 'text' },
+    { id: CONTINUE_ROW, label: MENU_WORDS.continue },
+  ]
+  return { id: ARRIVED_PAGE, rows, cancel: CONTINUE_ROW, cursor: 1 }
 }
 
 function question(id: string, title: LocalizedText, choices: readonly MenuRow[], back: LocalizedText): MenuPage {

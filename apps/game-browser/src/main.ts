@@ -36,6 +36,7 @@ async function main(): Promise<void> {
   // how deep the HTML file is served from.
   const projectPath = new URL('/games/zelda-like/game-project.json', window.location.origin).toString()
   await engine.loadProject(projectPath)
+  await engine.openGame()
 }
 
 /** `undefined` where the browser keeps nothing for this page, so the options last as long as it does. */

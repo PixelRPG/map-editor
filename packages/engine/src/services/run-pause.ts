@@ -15,9 +15,9 @@ export function pauseRun(scene: Scene): boolean {
   return true
 }
 
-/** Let the run go on where it stood. `false` when it was not paused. */
+/** Let the run go on where it stood. `false` when the player had not paused it. */
 export function resumeRun(scene: Scene): boolean {
-  if (!isRunPaused(scene)) return false
+  if (!SessionState.get(scene, PausedComponent)?.byPlayer) return false
   SessionState.unset(scene, PausedComponent)
   return true
 }

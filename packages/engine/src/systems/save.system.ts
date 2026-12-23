@@ -1,6 +1,7 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
+import { TitleStateComponent } from '../components/title-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -123,7 +124,9 @@ export class SaveSystem extends System {
     replace: SaveReplace | undefined,
   ): Promise<void> {
     const fail = (reason: SaveFailure) => void this.events.emit(EngineEvent.SAVE_FAILED, { slotId, reason })
-    if (!isRuntimeModeActive(scene)) return fail(SaveImpossible.NoRun)
+    // Behind the title page nobody plays, and that run would take the place of a real one.
+    const isPlayed = isRuntimeModeActive(scene) && !SessionState.get(scene, TitleStateComponent)
+    if (!isPlayed) return fail(SaveImpossible.NoRun)
     const host = this.host
     const refusal = saveRefusal(scene, { isGuest: host?.isGuest() ?? false, localPlayerId: this.localPlayerId })
     if (refusal) return fail(refusal)

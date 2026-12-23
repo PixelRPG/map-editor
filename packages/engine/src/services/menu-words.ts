@@ -1,4 +1,5 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import { SavePlace } from './save-load.ts'
 import type { SaveCardFailure } from './save-menu.ts'
 import { type HeroRefusal, SaveImpossible, SaveRefusal } from './save-refusal.ts'
 import { type SaveSlotId, SaveWrite } from './save-store.ts'
@@ -36,6 +37,10 @@ export const MENU_WORDS = {
     de: 'Spielstand aus einer neueren Version überschreiben?',
   },
   keepSave: { en: 'Keep it', de: 'Behalten' },
+  continueGame: { en: 'Continue', de: 'Weiterspielen' },
+  newGame: { en: 'New game', de: 'Neues Spiel' },
+  lookAgain: { en: 'Look for saves again', de: 'Noch einmal nach Spielständen suchen' },
+  saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
 } as const satisfies Record<string, LocalizedText>
 
 /** Why the game cannot be saved now, under the row that would. */
@@ -89,6 +94,18 @@ export const SAVE_FAILED_WORDS: Readonly<Record<SaveCardFailure, LocalizedText>>
     de: 'Nicht gespeichert: Der hier ist beschädigt',
   },
   older: { en: 'The older copy could not be put back', de: 'Die ältere Kopie ließ sich nicht zurückholen' },
+}
+
+/** Where the hero stands after a load, when it is not where they were. */
+export const ARRIVED_ELSEWHERE: Readonly<Record<Exclude<SavePlace, SavePlace.Saved>, LocalizedText>> = {
+  [SavePlace.SpawnPoint]: {
+    en: 'The spot where you saved has changed, so you start at the beginning of this map.',
+    de: 'Dort, wo du gespeichert hast, ist jetzt etwas anders, darum beginnst du am Anfang dieser Karte.',
+  },
+  [SavePlace.StartMap]: {
+    en: 'The map where you saved is gone, so you start on the first one.',
+    de: 'Die Karte, auf der du gespeichert hast, gibt es nicht mehr, darum beginnst du auf der ersten.',
+  },
 }
 
 const MINUTE_MS = 60_000

@@ -11,6 +11,7 @@ import { setCoveredAreas } from '../services/covered-areas.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { closeMenu, openMenu, popMenuPage, pushMenuPage, replaceMenuPage, topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
+import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { setUiSkin } from '../services/scene-skin.ts'
 import { setUiInset } from '../services/ui-inset.ts'
@@ -140,6 +141,16 @@ export default async () => {
   })
 
   await describe('the cursor of a menu', async () => {
+    await it('stays on its row when others come and go around it', async () => {
+      const g = await game()
+      const { rows } = page('a', 5)
+      openMenu(g.scene, page('a', 5, { rows: [rows[1], rows[3]], cursor: 1 }))
+      replaceMenuPage(g.scene, page('a', 5, { rows: [rows[0], rows[1], rows[3], rows[4]] }))
+      expect(g.cursor()).toBe(2)
+      replaceMenuPage(g.scene, page('a', 5, { rows: [rows[0]] }))
+      expect(g.cursor()).toBe(0)
+    })
+
     await it('goes around both ends, one row per press', async () => {
       const g = await game()
       openMenu(g.scene, page('a', 4))
@@ -196,6 +207,29 @@ export default async () => {
       g.frame()
       g.tap(Keys.Enter)
       expect(g.heard[1]).toBe('picked a/r0')
+    })
+  })
+
+  await describe('the run behind a menu', async () => {
+    await it('stands still for as long as one is open', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4))
+      expect(isRunPaused(g.scene)).toBe(true)
+      // It is not the player's pause: only the menu ends it.
+      expect([pauseRun(g.scene), resumeRun(g.scene), isRunPaused(g.scene)]).toStrictEqual([false, false, true])
+      openMenu(g.scene, page('b', 4))
+      closeMenu(g.scene, 'a')
+      expect(isRunPaused(g.scene)).toBe(true)
+      closeMenu(g.scene)
+      expect(isRunPaused(g.scene)).toBe(false)
+    })
+
+    await it('stays paused when the player had paused it', async () => {
+      const g = await game()
+      pauseRun(g.scene)
+      openMenu(g.scene, page('a', 4))
+      closeMenu(g.scene)
+      expect([isRunPaused(g.scene), resumeRun(g.scene), isRunPaused(g.scene)]).toStrictEqual([true, true, false])
     })
   })
 

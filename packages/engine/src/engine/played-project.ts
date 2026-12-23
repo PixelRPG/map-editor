@@ -171,6 +171,7 @@ export async function open() {
     _localPlayerId: 'local',
   })
   engine.setPlayerOptions(undefined)
+  ;(engine as unknown as { hearBeginRequests(): void }).hearBeginRequests()
   await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id] })
 
   const texts: string[] = []
