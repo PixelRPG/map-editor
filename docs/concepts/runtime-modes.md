@@ -113,7 +113,7 @@ A pause is the other way round: no system checks for it, see [Pause](#pause).
 
 Stop and Restart leave no `once` trigger spent for the next run, and drop the `auto` lists still waiting; the next run starts them again.
 
-Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, the Skip control and a pause. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
+Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, the Skip control, a pause and an open menu. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
 
 The action button fires on a fresh press only. A button already down as a run begins, or as a locked run ends, has to be released first: `PlayerSystem` counts it as held while `confirmHeld` (published through the lock) is true.
 
@@ -144,13 +144,13 @@ This decision is part of the broader editor architecture in [`editor-architectur
 
 ## Pause
 
-`PausedComponent` on the session singleton (`services/run-pause.ts`: `pauseRun`, `resumeRun`, `isRunPaused`). It exists only during a run, is never saved and never sent: in a shared session it stops this participant's run and nobody else's, and what others edit still arrives. The state, the input that begins it (`RunPauseSystem`) and the window (`PauseWindowSystem`) know nothing of each other but the component.
+`PausedComponent` on the session singleton (`services/run-pause.ts`: `pauseRun`, `resumeRun`, `isRunPaused`). It exists only during a run, is never saved and never sent: in a shared session it stops this participant's run and nobody else's, and what others edit still arrives. The state, the input that begins it (`RunPauseSystem`) and what is on screen meanwhile (`MenuSystem`) know nothing of each other but the component.
 
 **One gate, in `MapScene.update`.** While the component is there, the scene does not step its world: hero, people, hostiles, routes, timers, texts, camera eases, respawns and invulnerability stand still together, to the frame, and go on where they stood. `draw` goes on with 0 ms, so pictures stay up and do not animate.
 
 **A new system stands still by default.** What runs in a pause is one table, `scenes/paused-step.ts`. A system belongs there only if it
 
-- reads the input that ends the pause: `InputSystem`, `RunPauseSystem`, `PauseWindowSystem`, or
+- reads the input that ends the pause: `InputSystem`, `RunPauseSystem`, `MenuSystem`, or
 - keeps a picture in its place when the surface, the language or the skin changes: `HudSystem`, `TouchControlSystem`, `PictureBorderSystem`, `CameraControlSystem` for the picture's zoom, and `DialogueSystem`, `AskSystem` and `SkipControlSystem` with their `refit()` alone, which draws but does not type, choose or count.
 
 No step gets any time. `paused-run.spec.ts` names the table's systems and fails when another one steps. A map that is entered during a pause is stepped once with 0 ms, so the hero is on it.
@@ -166,7 +166,7 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 
 In the maker `Escape` is "back", which has to lead out of the run, so a pause begins there with the button on screen or a controller. The controller's start button begins and ends a pause whatever is on screen; its B never begins one.
 
-**The window** ends the pause with confirm (Enter, Space, the controller's A), cancel (`Escape`, B) or a press and release on "Continue" by finger or mouse. A tap beside it does nothing.
+**What is on screen** is a [menu](#menus) with one row, "Continue" (`pauseMenu`). It ends the pause with confirm (Enter, Space, the controller's A), cancel (`Escape`, B) or a press and release on the row by finger or mouse. A tap beside it does nothing.
 
 **A press belongs to one side.** Everything held is let go of as a pause begins and as it ends. A key or controller button that is down at that moment is not heard again until it has come up (`MutedInputComponent`), a finger until it comes down again. Taps, the wheel, `Engine.skipScene` and `Engine.leaveQuestion` do nothing meanwhile.
 
@@ -176,7 +176,32 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 
 **Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.
 
-Specs: `scenes/paused-run.spec.ts`, `services/pause-layout.spec.ts`, `services/touch-layout.spec.ts`, `engine/project-run.spec.ts`.
+Specs: `scenes/paused-run.spec.ts`, `services/touch-layout.spec.ts`, `engine/project-run.spec.ts`.
+
+## Menus
+
+The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands; the pause is the first page.
+
+**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `services/menu-build.ts` has one pure function per page.
+
+**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`). Never saved, never sent. The cursor lives in its page, so going back finds it where it was. A menu ends with the run at the latest.
+
+**A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row. The table holds what needs nothing but the scene (`resumeRun`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
+
+| | |
+|---|---|
+| up, down | one row per press, around both ends |
+| confirm, or a press and release on a row by finger or mouse | picks the row; a disabled one takes the cursor and nothing else |
+| cancel | picks the row the page names in `cancel`; a page that names none leads back to the one below, and the lowest stays |
+| finger or wheel on a page longer than the screen | moves whole rows. A finger that has moved them picks nothing, and the cursor stays in sight |
+
+What is down as a menu opens has to come up first. How a press is told from a held key is shared with the answers of a question (`services/menu-press.ts`), and nothing else is: a question is an author's, inside a scene and above its text box, and `AskSystem` keeps it.
+
+**Layout** (`services/menu-layout.ts`, pure): rows of one width under the title, in the middle of the safe area, each at least 48 CSS pixels high and a target as a whole. The window has as many rows as fit off what the host covers, at least one; an arrow above or below says that there are more. The reason stands under the label all the time, so nobody has to move the cursor to read it.
+
+**A frame compares, it does not draw.** The page is laid out and its window drawn when the page, the surface, what covers it, the skin or the language is another one. A row's look (at rest, under the cursor, held down) is drawn the first time it is seen. With no menu open the system returns at once.
+
+Specs: `services/menu-layout.spec.ts`, `systems/menu.system.spec.ts`.
 
 ## Who writes the camera
 
@@ -329,7 +354,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 ## In-game UI: scale and placement
 
-Text, the question rows, the Skip control, the sound captions, the HUD slots and the on-screen controls are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
+Text, the question rows, the menus, the Skip control, the sound captions, the HUD slots and the on-screen controls are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
 
 **In a fixed picture the UI belongs to the picture.** `sceneSurface` (`services/scene-ui.ts`) hands every drawer the picture as its surface, with its place and its own `k`; no drawer knows about the mode. `deviceSurface` is the whole screen, for what belongs to the device: on-screen controls ask there. `k` is the picture's scale, so text is as coarse as the tiles and a line breaks at the same word on every screen. The exception is a picture drawn so small that a UI pixel would be under two thirds of a CSS pixel (384 × 216 upright on a phone with two device pixels per CSS pixel): there `k` is the next readable step, as far as 160 × 90 UI pixels remain.
 
@@ -382,7 +407,9 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.
 | sound captions | `plate` | `text` |
 | HUD slots | `plate`, the slot's icon | `text` |
 | touch buttons | `button`, held `button-down`, icons `attack`, `action` and `pause` | |
-| pause window | `window`; its button `cursor` with the square mark, held `button-down` | `text`, on the button `shadow` |
+| menu | `window` | `text` |
+| a row of it | `button`, under the cursor `cursor` with the square mark, held `button-down` | `text`, under the cursor `shadow` |
+| a disabled row | none, under the cursor `cursor` with a hollow mark | `dim`, under the cursor `shadow` |
 | the stick | `plate`, its knob `button` | |
 
 - **Letters and borders sit on the same grid** of whole UI pixels, so a surface's size is a whole number of them too. Spec: `services/pixel-text.spec.ts`, in every built-in skin.

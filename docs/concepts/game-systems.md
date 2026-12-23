@@ -40,7 +40,7 @@ Every `ComponentSpec` carries `system: string`, the id of the game system that o
 2. **every component spec in the repo is owned by exactly one game system**, and by the one its own `system` field names;
 3. `requires` closes over registered ids and has no cycle;
 4. a `templates[].components[].type` is always reachable from its system (own components ∪ `requires`' ∪ `core`'s) — a template may not seed a component its system cannot render;
-5. the base layer is exactly `core`, `stats` and `inventory` — pinned, because a base system is always on and therefore costs every project its components and its runtime; and **every base system contributes at least one ECS system**, because an always-on bundle that runs nothing is the "declared but nobody reads it" shape with a UI row in front of it. `stats` joined this layer only in the commit that gave it a reader; `time` is still out of it for the same reason `stats` used to be.
+5. the base layer is exactly `core`, `stats`, `inventory` and `game-ui` (the game's own menus, [`runtime-modes.md`](runtime-modes.md#menus)) — pinned, because a base system is always on and therefore costs every project its components and its runtime; and **every base system contributes at least one ECS system**, because an always-on bundle that runs nothing is the "declared but nobody reads it" shape with a UI row in front of it. `stats` joined this layer only in the commit that gave it a reader; `time` is still out of it for the same reason `stats` used to be.
 
 Discovery is the same barrel trick `entity/registry.spec.ts` uses: every `game-systems/specs/*.ts` export passing `isGameSystemSpec`, with `check:barrels` guaranteeing the barrel is complete and `gjsify run check:specs` guaranteeing the spec file actually runs.
 
@@ -296,7 +296,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 |---|---|
 | `GameSystemSpec` + registry + ownership guard | **landed** |
 | Derived `BUILT_IN_COMPONENT_SPECS`, `effectiveComponentRegistry` threaded to every consumer | **landed** |
-| Base layer `core` / `stats` / `inventory` | **landed** |
+| Base layer `core` / `stats` / `inventory` / `game-ui` | **landed** |
 | Flag store, `EntityState.when` runtime, actions-only overlays | **landed** |
 | `__project/systems.set` + the Game-rules page | **landed** |
 | `stats` — the spec (`maxHp`, `hp`, `attack`, `defense` basic; `level`, `exp`, `expToNext` Full view), live values as a runtime component, `DAMAGE_DEALT` / `ENTITY_DEFEATED` / `EXPERIENCE_GAINED` / `LEVEL_UP` and `StatsSystem` | **landed**, in the same commit as its reader |

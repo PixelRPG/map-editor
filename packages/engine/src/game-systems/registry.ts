@@ -5,6 +5,7 @@ import { audioGameSystem } from './specs/audio.ts'
 import { combatActionGameSystem } from './specs/combat-action.ts'
 import { coreGameSystem } from './specs/core.ts'
 import { economyGameSystem } from './specs/economy.ts'
+import { gameUiGameSystem } from './specs/game-ui.ts'
 import { inventoryGameSystem } from './specs/inventory.ts'
 import { statsGameSystem } from './specs/stats.ts'
 
@@ -28,6 +29,7 @@ export const BUILT_IN_GAME_SYSTEMS: Record<string, GameSystemSpec> = {
   [coreGameSystem.id]: coreGameSystem,
   [statsGameSystem.id]: statsGameSystem,
   [inventoryGameSystem.id]: inventoryGameSystem,
+  [gameUiGameSystem.id]: gameUiGameSystem,
   [combatActionGameSystem.id]: combatActionGameSystem,
   [economyGameSystem.id]: economyGameSystem,
   [audioGameSystem.id]: audioGameSystem,

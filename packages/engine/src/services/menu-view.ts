@@ -1,0 +1,184 @@
+import { type PointerEvent, type Scene, ScreenElement, vec } from 'excalibur'
+import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
+import type { MenuPage } from '../types/MenuPage.ts'
+import { type AskFrame, AskGraphic } from './ask-graphic.ts'
+import { type MenuLayout, menuLayout, menuRowRect, menuRowsShown } from './menu-layout.ts'
+import {
+  MENU_ARROW_HEIGHT,
+  MENU_ARROW_WIDTH,
+  type MenuRowLook,
+  rasterMenuArrow,
+  rasterMenuRow,
+  rasterMenuWindow,
+} from './menu-raster.ts'
+import { pixelAdvance as advance } from './pixel-font.ts'
+import type { DrawnSkin } from './scene-skin.ts'
+import { coveredUi, type SceneSurface } from './scene-ui.ts'
+import { onRect } from './touch-layout.ts'
+import type { UiRect } from './ui-anchor.ts'
+import type { UiInset } from './ui-inset.ts'
+
+/** Over everything else a run draws. */
+const Z = 1100
+
+/** Everything the picture of a page depends on. */
+export interface MenuDrawnFor {
+  readonly page: MenuPage
+  readonly surface: SceneSurface
+  readonly inset: UiInset
+  readonly covered: readonly UiRect[]
+  readonly skin: DrawnSkin
+  readonly locale: string
+  /** The language of a text that is not there in `locale`. */
+  readonly fallback: string
+}
+
+/** A picture on the screen; `frame.rows[0].idle` is what it shows. */
+interface Piece {
+  readonly element: ScreenElement
+  readonly frame: AskFrame
+}
+
+interface RowPiece extends Piece {
+  /** Drawn when first needed. */
+  readonly looks: Partial<Record<MenuRowLook, HTMLCanvasElement | null>>
+}
+
+export interface DrawnMenu {
+  readonly drawnFor: MenuDrawnFor
+  readonly layout: MenuLayout
+  readonly window: Piece
+  readonly up: Piece
+  readonly down: Piece
+  readonly rows: readonly RowPiece[]
+  /** The first row on screen. */
+  first: number
+  /** What the rows show now: first row, cursor and the row held down. */
+  shown: readonly [number, number, number | null] | null
+}
+
+/** Lay the page out and draw its window. The rows get their looks from {@link showMenuRows}. */
+export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
+  const { page, surface, skin, locale, fallback } = drawnFor
+  const { ratio } = surface
+  const word = (text: LocalizedText | undefined) => text && resolveText(text, locale, fallback)
+  const words = {
+    title: word(page.title),
+    rows: page.rows.map(({ label, disabled }) => ({ label: word(label) ?? '', reason: word(disabled) })),
+  }
+  const layout = menuLayout({ ...surface, reserved: coveredUi(scene) }, words, advance)
+  const { k, list, window } = layout
+  const arrow = { x: list.x + ((list.width / k - MENU_ARROW_WIDTH) >> 1) * k, width: MENU_ARROW_WIDTH * k }
+  const height = MENU_ARROW_HEIGHT * k
+  const at = (y: number): UiRect => ({ ...arrow, y, height })
+  return {
+    drawnFor,
+    layout,
+    window: add(scene, `${page.id}-window`, window, ratio, Z, rasterMenuWindow(skin, layout, advance)),
+    up: add(scene, `${page.id}-up`, at(list.y - height - 2 * k), ratio, Z + 1, rasterMenuArrow(skin, k, 'up')),
+    down: add(
+      scene,
+      `${page.id}-down`,
+      at(list.y + list.height + 2 * k),
+      ratio,
+      Z + 1,
+      rasterMenuArrow(skin, k, 'down'),
+    ),
+    rows: page.rows.map(({ id }, i) => ({
+      ...add(scene, `${page.id}-${id}`, menuRowRect(layout, i, 0), ratio, Z + 1, null),
+      looks: {},
+    })),
+    first: 0,
+    shown: null,
+  }
+}
+
+/** Put the rows in their places in the looks they have now, drawing only a look nobody has seen yet. */
+export function showMenuRows(drawn: DrawnMenu, held: number | null): void {
+  const { layout, first, shown } = drawn
+  const { skin, surface, page } = drawn.drawnFor
+  const { rows, cursor } = page
+  if (shown && shown[0] === first && shown[1] === cursor && shown[2] === held) return
+  drawn.shown = [first, cursor, held]
+  const end = first + menuRowsShown(layout, first)
+  drawn.up.element.graphics.isVisible = first > 0
+  drawn.down.element.graphics.isVisible = end < rows.length
+  drawn.rows.forEach(({ element, frame, looks }, i) => {
+    const visible = i >= first && i < end
+    element.graphics.isVisible = visible
+    if (!visible) return
+    const { x, y, width } = menuRowRect(layout, i, first)
+    element.pos = vec(x / surface.ratio, y / surface.ratio)
+    const enabled = rows[i].disabled === undefined
+    const look = i === held && enabled ? 'held' : i === cursor ? 'selected' : 'idle'
+    if (looks[look] === undefined) {
+      looks[look] = rasterMenuRow(skin, layout.rows[i], width, layout.k, look, enabled, advance)
+    }
+    frame.rows[0].idle = looks[look] ?? null
+  })
+}
+
+/** Move the rows until `first` is the first one shown, as far as the page goes. */
+export function scrollMenu(drawn: DrawnMenu, first: number): void {
+  drawn.first = Math.max(0, Math.min(first, drawn.layout.lastFirst))
+}
+
+/** Where a pointer is, in device pixels. */
+export function menuPoint({ drawnFor }: DrawnMenu, { screenPos }: PointerEvent): { x: number; y: number } {
+  const { ratio } = drawnFor.surface
+  return { x: screenPos.x * ratio, y: screenPos.y * ratio }
+}
+
+/** The row a pointer is on; what is drawn is what can be hit. */
+export function menuRowAt(drawn: DrawnMenu, event: PointerEvent): number | null {
+  const { layout, first } = drawn
+  const { x, y } = menuPoint(drawn, event)
+  const end = first + menuRowsShown(layout, first)
+  for (let i = first; i < end; i++) if (onRect(menuRowRect(layout, i, first), x, y)) return i
+  return null
+}
+
+/** Whether a page drawn for `a` is right for `b`. */
+export function sameMenuDrawing(a: MenuDrawnFor, b: MenuDrawnFor): boolean {
+  const [from, to] = [a.surface.viewport, b.surface.viewport]
+  return (
+    a.page === b.page &&
+    a.skin === b.skin &&
+    a.locale === b.locale &&
+    a.fallback === b.fallback &&
+    a.inset === b.inset &&
+    a.covered === b.covered &&
+    a.surface.ratio === b.surface.ratio &&
+    from.width === to.width &&
+    from.height === to.height &&
+    from.x === to.x &&
+    from.y === to.y &&
+    from.k === to.k
+  )
+}
+
+function add(
+  scene: Scene,
+  name: string,
+  { x, y, width, height }: UiRect,
+  ratio: number,
+  z: number,
+  image: HTMLCanvasElement | null,
+): Piece {
+  const frame: AskFrame = {
+    rows: [{ idle: image, highlighted: null, y: 0, width, height }],
+    highlight: -1,
+    width,
+    height,
+    ratio,
+  }
+  const element = new ScreenElement({ name, pos: vec(x / ratio, y / ratio), z, anchor: vec(0, 0) })
+  element.graphics.use(new AskGraphic(frame))
+  scene.add(element)
+  return { element, frame }
+}
+
+/** Take the page off the screen. */
+export function eraseMenu({ window, up, down, rows }: DrawnMenu): void {
+  for (const { element } of [window, up, down, ...rows]) element.kill()
+}

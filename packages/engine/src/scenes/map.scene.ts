@@ -37,8 +37,8 @@ import {
   AudioSystem,
   CameraControlSystem,
   EventActionSystem,
+  MenuSystem,
   ObjectSpawnSystem,
-  PauseWindowSystem,
   PictureBorderSystem,
   PointerGestureSystem,
   RouteOverlaySystem,
@@ -341,7 +341,7 @@ export class MapScene extends Scene {
         system instanceof AudioSystem ||
         system instanceof SkipControlSystem ||
         system instanceof ActionPromptSystem ||
-        system instanceof PauseWindowSystem
+        system instanceof MenuSystem
       ) {
         system.setLocale(locale)
       }

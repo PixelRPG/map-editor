@@ -1,0 +1,21 @@
+import { MenuSystem } from '../../systems/menu.system.ts'
+import type { GameSystemSpec } from '../game-system-spec.ts'
+
+/**
+ * `game-ui` — the game's own screens: pages of rows a player picks from. The
+ * pause is the first of them.
+ *
+ * Base (no switch): there is no game without a way to stop and go on. After
+ * `core`, so a menu hears the input of the same frame.
+ */
+export const gameUiGameSystem: GameSystemSpec = {
+  id: 'game-ui',
+  editor: {
+    label: 'Game menus',
+    kidLabel: 'Pausing the game and going on',
+    icon: 'open-menu-symbolic',
+    base: true,
+  },
+  components: [],
+  runtime: (ctx) => [new MenuSystem(ctx.events, ctx.languages, ctx.locale)],
+}

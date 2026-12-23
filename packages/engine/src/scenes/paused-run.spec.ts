@@ -260,7 +260,7 @@ const STEPPED = [
   'DialogueSystem',
   'HudSystem',
   'InputSystem',
-  'PauseWindowSystem',
+  'MenuSystem',
   'PictureBorderSystem',
   'RunPauseSystem',
   'SkipControlSystem',

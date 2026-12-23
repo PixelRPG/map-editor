@@ -60,6 +60,9 @@ export enum EngineEvent {
   ASK_REQUESTED = 'ask-requested',
   ASK_ANSWERED = 'ask-answered',
   ASK_LEAVE_REQUESTED = 'ask-leave-requested',
+  MENU_OPENED = 'menu-opened',
+  MENU_ROW_PICKED = 'menu-row-picked',
+  MENU_CLOSED = 'menu-closed',
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
@@ -393,6 +396,15 @@ export interface EngineEventMap {
   [EngineEvent.ASK_ANSWERED]: { optionId: string }
   /** A host asks to back out of the open question; `AskSystem` picks its cancel option, if any. */
   [EngineEvent.ASK_LEAVE_REQUESTED]: Record<string, never>
+  /** A menu is on screen from now. `page` is the id of its lowest page; a page put on it later is no new menu. */
+  [EngineEvent.MENU_OPENED]: { page: string }
+  /**
+   * The player picked a row that can be picked. Emitted by `MenuSystem` before
+   * it does what that row does; a row it does not know is for the listeners alone.
+   */
+  [EngineEvent.MENU_ROW_PICKED]: { page: string; row: string }
+  /** The menu that began with `page` is gone, with every page on it. */
+  [EngineEvent.MENU_CLOSED]: { page: string }
   /**
    * Emitted by `EventActionSystem` for a `set-flag` action — the write
    * side of the game-flags store that gates entity states.

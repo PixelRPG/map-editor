@@ -1,0 +1,347 @@
+/**
+ * A menu under real input: what is picked, what is drawn and when. The pages
+ * are the spec's own; what a pause does with its page is in
+ * `scenes/paused-run.spec.ts`.
+ */
+import { describe, expect, it } from '@gjsify/unit'
+import { type Engine, EventEmitter, Keys, PointerType, Scene, type ScreenElement } from 'excalibur'
+
+import { MenuInputComponent, MenuStateComponent } from '../components/index.ts'
+import { setCoveredAreas } from '../services/covered-areas.ts'
+import { setPictureSize } from '../services/game-picture.ts'
+import { closeMenu, openMenu, popMenuPage, pushMenuPage, topMenuPage } from '../services/menu-state.ts'
+import { loadPixelFont } from '../services/pixel-font.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { setUiSkin } from '../services/scene-skin.ts'
+import { setUiInset } from '../services/ui-inset.ts'
+import { resolveUiSkin } from '../services/ui-skin.ts'
+import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { InputSystem } from './input.system.ts'
+import { MenuSystem } from './menu.system.ts'
+
+/** The pages need a canvas; the Node leg has none, so it skips. */
+const DOM_AVAILABLE = typeof document !== 'undefined'
+
+const page = (id: string, count: number, over: Partial<MenuPage> = {}): MenuPage => ({
+  id,
+  title: { en: 'Things', de: 'Sachen' },
+  rows: Array.from({ length: count }, (_, i) => ({
+    id: `r${i}`,
+    label: { en: `Thing ${i}`, de: `Sache ${i}` },
+    ...(i === 2 ? { disabled: { en: 'Not while it rains', de: 'Nicht bei Regen' } } : {}),
+  })),
+  cursor: 0,
+  ...over,
+})
+
+async function game() {
+  await loadPixelFont()
+  const keys = new Set<Keys>()
+  const pointers = new EventEmitter()
+  const reads = { screen: 0 }
+  const screen = { resolution: { width: 360, height: 640 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } }
+  const engine = {
+    get screen() {
+      reads.screen++
+      return screen
+    },
+    input: { pointers, keyboard: { isHeld: (key: Keys) => keys.has(key) } },
+  } as unknown as Engine
+  const scene = new Scene()
+  scene.engine = engine
+  const events = new EventEmitter<EngineEventMap>()
+  const menu = new MenuSystem(events, { default: 'en', others: ['de'] })
+  const systems = [new InputSystem(), menu]
+  for (const system of systems) {
+    scene.world.add(system)
+    system.onInitialize(scene.world, scene)
+  }
+  applyRuntimeMode(scene, true)
+
+  const heard: string[] = []
+  events.on(EngineEvent.MENU_OPENED, (e) => void heard.push(`opened ${e.page}`))
+  events.on(EngineEvent.MENU_ROW_PICKED, (e) => void heard.push(`picked ${e.page}/${e.row}`))
+  events.on(EngineEvent.MENU_CLOSED, (e) => void heard.push(`closed ${e.page}`))
+
+  const frame = (times = 1) => {
+    for (let i = 0; i < times; i++) for (const system of systems) system.onUpdate(16)
+  }
+  const elements = () =>
+    scene.world.entityManager.entities.filter((e) => e.isActive && 'graphics' in e) as unknown as ScreenElement[]
+  const row = (name: string) => elements().find((e) => e.name === name)
+  const middleOf = (name: string) => {
+    const { pos, graphics } = row(name)!
+    return { x: pos.x + graphics.localBounds.width / 2, y: pos.y + graphics.localBounds.height / 2 }
+  }
+  const send = (type: string, { x, y }: { x: number; y: number }, pointerId = 1) =>
+    void pointers.emit(type, { pointerId, pointerType: PointerType.Touch, screenPos: { x, y } } as never)
+  return {
+    scene,
+    engine,
+    screen,
+    menu,
+    reads,
+    heard,
+    frame,
+    elements,
+    row,
+    middleOf,
+    send,
+    pointers,
+    cursor: () => topMenuPage(SessionState.get(scene, MenuStateComponent)!).cursor,
+    /** The rows on screen. */
+    visible: () =>
+      elements()
+        .filter((e) => /-r\d+$/.test(e.name) && e.graphics.isVisible)
+        .map((e) => e.name.split('-')[1]),
+    tap(key: Keys) {
+      keys.add(key)
+      frame(2)
+      keys.clear()
+      frame(2)
+    },
+    /** How many canvases `what` draws. */
+    canvases(what: () => void): number {
+      const create = document.createElement
+      let made = 0
+      document.createElement = ((...args: Parameters<typeof create>) => {
+        made++
+        return create.apply(document, args)
+      }) as typeof create
+      try {
+        what()
+      } finally {
+        document.createElement = create
+      }
+      return made
+    },
+  }
+}
+
+export default async () => {
+  if (!DOM_AVAILABLE) return
+
+  await describe('a menu that is not open', async () => {
+    await it('looks at nothing, draws nothing and holds nothing', async () => {
+      const g = await game()
+      g.reads.screen = 0
+      expect(g.canvases(() => g.menu.onUpdate())).toBe(0)
+      expect([g.reads.screen, g.elements().length]).toStrictEqual([0, 0])
+      openMenu(g.scene, page('a', 3))
+      g.frame()
+      closeMenu(g.scene)
+      g.reads.screen = 0
+      g.menu.onUpdate()
+      expect([g.reads.screen, g.elements().length]).toStrictEqual([0, 0])
+      expect(SessionState.get(g.scene, MenuInputComponent)).toBe(null)
+    })
+  })
+
+  await describe('the cursor of a menu', async () => {
+    await it('goes around both ends, one row per press', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4))
+      g.tap(Keys.Up)
+      expect(g.cursor()).toBe(3)
+      g.tap(Keys.Down)
+      g.tap(Keys.Down)
+      expect(g.cursor()).toBe(1)
+      g.tap(Keys.Enter)
+      expect(g.heard).toStrictEqual(['opened a', 'picked a/r1'])
+    })
+
+    await it('stands on a disabled row, which cannot be picked by key or finger', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4))
+      g.tap(Keys.Down)
+      g.tap(Keys.Down)
+      expect(g.cursor()).toBe(2)
+      g.tap(Keys.Enter)
+      g.tap(Keys.Up)
+      const at = g.middleOf('a-r2')
+      g.send('down', at)
+      g.send('up', at)
+      expect(g.cursor()).toBe(2)
+      expect(g.heard).toStrictEqual(['opened a'])
+    })
+
+    await it('takes no key that was down as the menu opened', async () => {
+      const g = await game()
+      g.frame()
+      const input = g.scene.engine.input.keyboard as unknown as { isHeld: (key: Keys) => boolean }
+      const isHeld = input.isHeld
+      input.isHeld = (key) => key === Keys.Enter || key === Keys.Down
+      g.frame()
+      openMenu(g.scene, page('a', 4))
+      g.frame(3)
+      expect([g.cursor(), g.heard.length]).toStrictEqual([0, 1])
+      input.isHeld = isHeld
+      g.frame()
+      g.tap(Keys.Enter)
+      expect(g.heard[1]).toBe('picked a/r0')
+    })
+  })
+
+  await describe('the pages of a menu', async () => {
+    await it('go back to the row the page below was left on', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4))
+      g.tap(Keys.Down)
+      pushMenuPage(g.scene, page('b', 3))
+      g.frame()
+      expect(g.row('a-window')).toBe(undefined)
+      g.tap(Keys.Up)
+      expect(g.cursor()).toBe(2)
+      g.tap(Keys.Escape)
+      expect([topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).id, g.cursor()]).toStrictEqual(['a', 1])
+      expect(g.row('a-window') !== undefined).toBe(true)
+      // The lowest page has nowhere to go back to.
+      g.tap(Keys.Escape)
+      expect(popMenuPage(g.scene)).toBe(false)
+      expect(g.heard).toStrictEqual(['opened a'])
+    })
+
+    await it('pick the row a cancel stands for, when the page names one', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4, { cancel: 'r3' }))
+      g.frame()
+      g.tap(Keys.Escape)
+      expect(g.heard).toStrictEqual(['opened a', 'picked a/r3'])
+    })
+
+    await it('are gone with the run, and with another menu', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 2))
+      openMenu(g.scene, page('b', 2))
+      applyRuntimeMode(g.scene, false)
+      expect(g.heard).toStrictEqual(['opened a', 'closed a', 'opened b', 'closed b'])
+      expect(g.elements().length).toBe(0)
+      expect(pushMenuPage(g.scene, page('c', 2))).toBe(false)
+      openMenu(g.scene, page('d', 2))
+      g.menu.dispose()
+      expect(g.elements().length).toBe(0)
+      expect(g.heard.slice(4)).toStrictEqual(['opened d', 'closed d'])
+    })
+  })
+
+  await describe('a finger on a menu', async () => {
+    await it('picks the row it lands on and leaves from', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4))
+      g.frame()
+      const [one, three] = [g.middleOf('a-r1'), g.middleOf('a-r3')]
+      g.send('down', one)
+      g.send('move', three)
+      g.send('up', three)
+      g.send('down', one)
+      g.send('cancel', one)
+      g.send('up', one)
+      expect(g.heard.length).toBe(1)
+      g.send('down', one)
+      g.send('down', three, 2)
+      g.send('up', three, 2)
+      g.send('up', one)
+      expect(g.heard.slice(1)).toStrictEqual(['picked a/r1'])
+      expect(g.cursor()).toBe(1)
+    })
+
+    await it('reaches the whole width of a row', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4))
+      g.frame()
+      const { pos, graphics } = g.row('a-r1')!
+      const { width, height } = graphics.localBounds
+      expect(height >= 48).toBe(true)
+      for (const at of [
+        { x: pos.x + 1, y: pos.y + 1 },
+        { x: pos.x + width - 1, y: pos.y + height - 1 },
+      ]) {
+        g.send('down', at)
+        g.send('up', at)
+      }
+      expect(g.heard.length).toBe(3)
+    })
+
+    await it('moves the rows of a long page and picks none, with the cursor in sight', async () => {
+      const g = await game()
+      g.screen.resolution = { width: 360, height: 480 }
+      openMenu(g.scene, page('a', 12))
+      g.frame()
+      const before = g.visible()
+      expect(before.length < 12 && before[0] === 'r0').toBe(true)
+      const from = g.middleOf('a-r3')
+      g.send('down', from)
+      g.send('move', { x: from.x, y: from.y - 110 })
+      g.send('up', { x: from.x, y: from.y - 110 })
+      g.frame()
+      expect(g.visible()[0]).toBe('r2')
+      expect(g.cursor()).toBe(2)
+      expect(g.heard.length).toBe(1)
+      g.pointers.emit('wheel', { deltaY: 1 } as never)
+      g.frame()
+      expect(g.visible()[0]).toBe('r3')
+      g.tap(Keys.Up)
+      expect(g.visible()[0]).toBe('r2')
+    })
+
+    await it('and the cursor show every row, saying where more of them are', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 12))
+      g.frame()
+      const arrows = () => ['a-up', 'a-down'].map((name) => g.row(name)!.graphics.isVisible)
+      expect(arrows()).toStrictEqual([false, true])
+      const seen = new Set<string>()
+      for (let i = 0; i < 12; i++) {
+        for (const name of g.visible()) seen.add(name)
+        expect(g.visible()).toContain(`r${g.cursor()}`)
+        if (g.cursor() === 6) expect(arrows()).toStrictEqual([false, true])
+        if (g.cursor() === 11) expect(arrows()).toStrictEqual([true, false])
+        g.tap(Keys.Down)
+      }
+      expect(seen.size).toBe(12)
+      expect([g.cursor(), g.visible()[0]]).toStrictEqual([0, 'r0'])
+    })
+  })
+
+  await describe('the picture of a menu', async () => {
+    await it('is drawn once and stays', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 6))
+      g.frame()
+      const elements = g.elements()
+      expect(g.canvases(() => g.frame(20))).toBe(0)
+      expect(g.elements()).toStrictEqual(elements)
+      // The cursor draws a look nobody has seen yet, and none a second time.
+      expect(g.canvases(() => g.tap(Keys.Down)) > 0).toBe(true)
+      g.tap(Keys.Up)
+      expect(g.canvases(() => g.tap(Keys.Down))).toBe(0)
+    })
+
+    await it('is drawn again when the surface, what covers it, the skin or the language is another one', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 6))
+      g.frame()
+      const changes: Record<string, () => void | Promise<void>> = {
+        surface: () => {
+          g.screen.resolution = { width: 640, height: 360 }
+        },
+        density: () => {
+          g.screen.pixelRatio = 2
+        },
+        inset: () => setUiInset(g.engine, { bottom: 60 }),
+        covered: () => setCoveredAreas(g.engine, [{ x: 0, y: 0, width: 640, height: 60 }]),
+        picture: () => setPictureSize(g.engine, { width: 320, height: 180 }),
+        skin: () => setUiSkin(g.engine, resolveUiSkin({ base: 'night' }), (path) => path),
+        language: () => g.menu.setLocale('de'),
+      }
+      for (const [name, change] of Object.entries(changes)) {
+        const window = g.row('a-window')
+        await change()
+        g.frame()
+        expect(`${name}: ${g.row('a-window') === window}`).toBe(`${name}: false`)
+        expect(g.canvases(() => g.frame(3))).toBe(0)
+      }
+    })
+  })
+}
