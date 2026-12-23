@@ -275,7 +275,7 @@ export class TileEditorSystem extends System {
    * exactly what a person does to give the keyboard-driven hero focus.
    *
    * A Live Run — `EditorMode` AND `RuntimeMode` together — passes, which
-   * is the Mario-Maker promise this keeps intact for the entry point
+   * is the edit-while-playing promise this keeps intact for the entry point
    * that will offer it.
    */
   private isEditingLive(): boolean {

@@ -1,7 +1,5 @@
+import { N_ } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-
-/** Identity marker: the brush names below are translated at the use site. */
-const N_ = (msgid: string): string => msgid
 
 /**
  * The ground brushes the bundled starter tileset ships. Their names live

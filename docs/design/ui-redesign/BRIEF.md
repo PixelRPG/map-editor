@@ -31,7 +31,7 @@ Excalibur.js runs in-process (no WebView); the map canvas is a live game engine.
    (phone ≈360–400 px, tablet ≈768, desktop ≥1280). Sidebars collapse to drawers; on phone
    the scene editor docks a bottom bar + `Adw.BottomSheet` (Brush page) under the canvas.
    Full rules: `docs/concepts/responsive-chrome.md`.
-4. **Edit while playing (Mario-Maker style).** Editor / Live Run / Full Run modes
+4. **Edit while playing.** Editor / Live Run / Full Run modes
    (`docs/concepts/runtime-modes.md`). Play FAB; during a run the chrome steps back and the
    context pill becomes Stop · Restart.
 5. **Together by default.** Live pair-editing over WebRTC (LAN discovery, cursors, presence

@@ -1,8 +1,6 @@
 import { SwimSystem } from '../../systems/swim.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
-
-/** Marks a string for the catalogue; the maker translates it where it shows it. */
-const N_ = (text: string): string => text
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * `swimming` — on a tile with `surface: 'water'` the hero swims, at half

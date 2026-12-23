@@ -1,6 +1,7 @@
 import { statsSpec } from '../../entity/specs/stats.ts'
 import { HEALTH_SLOT, StatsSystem } from '../../systems/stats.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * `stats` — hit points, and the numbers that move them.
@@ -26,8 +27,8 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
 export const statsGameSystem: GameSystemSpec = {
   id: 'stats',
   editor: {
-    label: 'Stats',
-    kidLabel: 'Hearts, strength and growing stronger',
+    label: N_('Stats'),
+    kidLabel: N_('Hearts, strength and growing stronger'),
     icon: 'emote-love-symbolic',
     base: true,
   },

@@ -3,6 +3,7 @@ import type { ActionData } from '../../types/data/ActionData.ts'
 import { actionListErrors } from '../../types/data/action-list.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /** The `actions` component data — an ordered {@link ActionData} list. */
 interface ActionsData extends ComponentData {
@@ -22,11 +23,11 @@ interface ActionsData extends ComponentData {
 export const actionsSpec: ComponentSpec = {
   type: 'actions',
   system: 'core',
-  editor: { label: 'Actions', icon: 'view-list-ordered-symbolic', markerColor: '#66ffcc', basic: true },
+  editor: { label: N_('Actions'), icon: 'view-list-ordered-symbolic', markerColor: '#66ffcc', basic: true },
   // `basic` on a `json` field means "render through the bespoke list
   // editor" — Simple view never shows raw JSON; the widget package
   // asserts every basic json field has such an editor.
-  fields: [{ key: 'actions', label: 'Actions', input: 'json', basic: true, default: [] }],
+  fields: [{ key: 'actions', label: N_('Actions'), input: 'json', basic: true, default: [] }],
   // Messages are prefixed with the component type by `validateComponentData`.
   validate: (data) => {
     const list = (data as ActionsData).actions

@@ -6,7 +6,7 @@ import type { CharacterAnimationRole } from '../types/data/index.ts'
  * walk animations. Used by {@link PlayerSystem} when the project has
  * no character configured as `isPlayer`.
  *
- * Pure code, zero assets. Mario-Maker "drop into play right now"
+ * Pure code, zero assets. A "drop into play right now"
  * pattern: the playtest workflow shouldn't block on Cast setup.
  *
  * Size matches the standard tile (16×16). When the configured hero

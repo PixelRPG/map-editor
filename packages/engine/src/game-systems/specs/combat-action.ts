@@ -7,9 +7,10 @@ import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
- * `combat-action` — realtime fighting, the Zelda / Secret of Mana shape:
+ * `combat-action` — realtime fighting on the map itself:
  * swing a sword at what is in front of you, get pushed back when
  * something hits you, and lose hearts while it happens (`stats` shows them).
  *
@@ -36,8 +37,8 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
 export const combatActionGameSystem: GameSystemSpec = {
   id: 'combat-action',
   editor: {
-    label: 'Action combat',
-    kidLabel: 'Fighting like Zelda',
+    label: N_('Action combat'),
+    kidLabel: N_('Fighting enemies while you walk around'),
     icon: 'edit-cut-symbolic',
   },
   // `stats` and `inventory` are base systems, so this is not what turns
@@ -50,9 +51,9 @@ export const combatActionGameSystem: GameSystemSpec = {
   templates: [
     {
       id: 'enemy',
-      label: 'Enemy',
+      label: N_('Enemy'),
       icon: 'face-angry-symbolic',
-      description: 'A creature that chases the player and hurts on contact.',
+      description: N_('A creature that chases the player and hurts on contact.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'movement', tilesPerSec: 2 },
@@ -64,9 +65,9 @@ export const combatActionGameSystem: GameSystemSpec = {
     },
     {
       id: 'weapon',
-      label: 'Weapon',
+      label: N_('Weapon'),
       icon: 'edit-cut-symbolic',
-      description: 'A sword or tool to pick up. Make it Gear for the hand, and holding it adds to attack.',
+      description: N_('A sword or tool to pick up. Make it Gear for the hand, and holding it adds to attack.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'item', itemId: '', qty: 1 },

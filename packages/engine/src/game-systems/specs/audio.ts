@@ -1,5 +1,6 @@
 import { AudioSystem } from '../../systems/audio.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * `audio` — sound effects: the sounds an action, a pickup and a swing ask for.
@@ -20,8 +21,8 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
 export const audioGameSystem: GameSystemSpec = {
   id: 'audio',
   editor: {
-    label: 'Sound',
-    kidLabel: 'Noises when things happen',
+    label: N_('Sound'),
+    kidLabel: N_('Noises when things happen'),
     icon: 'audio-volume-high-symbolic',
   },
   components: [],

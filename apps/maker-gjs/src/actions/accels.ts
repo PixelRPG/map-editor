@@ -1,3 +1,4 @@
+import { N_ } from '@pixelrpg/engine'
 import type Gtk from '@girs/gtk-4.0'
 
 /**
@@ -74,9 +75,6 @@ export function takenFromGame(action: string, running: boolean): boolean {
  * exists for — the "Keyboard Shortcuts" menu item shipped greyed out in
  * every build ever made because nothing held it to a real action.
  */
-/** Marks a msgid for extraction; the dialog translates it when it builds the rows. */
-const N_ = (msgid: string): string => msgid
-
 export interface ShortcutSection {
   title: string
   items: ReadonlyArray<{ action: string; title: string }>

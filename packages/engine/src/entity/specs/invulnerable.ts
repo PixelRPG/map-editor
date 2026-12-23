@@ -1,6 +1,7 @@
 import { InvulnerableComponent } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /** Invulnerable — the grace period after taking a hit. */
 export interface InvulnerableData extends ComponentData {
@@ -18,11 +19,11 @@ export function buildInvulnerableComponent(data: InvulnerableData): Invulnerable
 export const invulnerableSpec: ComponentSpec = {
   type: 'invulnerable',
   system: 'combat-action',
-  editor: { label: 'Grace period', icon: 'security-medium-symbolic', basic: true },
+  editor: { label: N_('Grace period'), icon: 'security-medium-symbolic', basic: true },
   fields: [
     {
       key: 'afterHitMs',
-      label: 'Untouchable after a hit (ms)',
+      label: N_('Untouchable after a hit (ms)'),
       input: 'int',
       basic: true,
       default: DEFAULT_AFTER_HIT_MS,

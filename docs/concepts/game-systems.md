@@ -33,6 +33,8 @@ interface GameSystemSpec {
 
 `kidLabel` is not decoration. It is the sentence a nine-year-old reads instead of the label, and every system has to be able to produce one — a system whose purpose cannot be said in one sentence is the wrong size.
 
+**Texts and translation.** Every string a game system or component spec shows a person (labels, `kidLabel`, template names and descriptions, field and option labels) is an English msgid wrapped in `N_()` (`utils/i18n.ts`). The specs and every model derived from them carry the msgid; the widget that shows it calls `_()`, once. `game-systems/catalogue.spec.ts` fails on a text that is not in the catalogue.
+
 ## Ownership: a component cannot exist without a system
 
 Every `ComponentSpec` carries `system: string`, the id of the game system that owns it. `game-systems/registry.spec.ts` fails the build unless:
@@ -235,7 +237,7 @@ What the player sees at the edge of the screen is a **slot** a game system decla
 
 ## The first switchable system: `combat-action`
 
-Realtime fighting, the Zelda / Secret of Mana shape. It exists as much to *prove the frame* as to
+Realtime fighting, the shape of an action adventure. It exists as much to *prove the frame* as to
 provide fighting: everything it needed was a registration, and the diff touched no framework
 mechanism except to add one field to the runtime context.
 
@@ -268,7 +270,7 @@ on `CombatSessionComponent` and the first system in the list advances it.
 zero* and emits `ENTITY_DEFEATED`. `DefeatSystem` decides what that means — drop, experience,
 respawn, or (for the hero this device plays) `GAME_OVER`, whose
 [page](runtime-modes.md#the-end-of-a-game) belongs to `game-ui`. Keeping the second out of the first is what
-lets `combat-turn` later reuse the same hit points without inheriting Zelda's rules.
+lets `combat-turn` later reuse the same hit points without inheriting the realtime rules.
 
 **A hero who gets up again.** `gameSystems["combat-action"].config.heroGetsUp: true` keeps a game
 without an end: the hero stands up on the spot with full hit points and cannot be hurt for two
@@ -299,7 +301,7 @@ same tile — action *talks to* what is in front of you, attack *hits* it.
 [HUD slot](#hud-slots). A game without fighting whose hero has a stat block shows them as well.
 
 **The combat boundary.** Nothing outside `combat-action` imports combat. `stats` and `inventory` are
-reused by later systems, so a base file that reaches into the realtime set would drag Zelda's rules
+reused by later systems, so a base file that reaches into the realtime set would drag the realtime rules
 into them. The spec says so with `provides: 'combat'` (the only capability shipped; the list is pinned
 in `GAME_SYSTEM_CAPABILITIES`), and `effectiveGameSystems` never yields two providers of one
 capability: a project enabling a second one opens with the later one off and a `conflictingProviders`

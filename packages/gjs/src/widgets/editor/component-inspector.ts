@@ -4,6 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
+  N_,
   type ComponentData,
   type ComponentSpec,
   type FieldDescriptor,
@@ -92,47 +93,11 @@ export function sameFieldOptions(a: ComponentRefOptions, b: ComponentRefOptions)
 
 /** The four directions a `facing` field can hold; labels are msgids. */
 const FACING_OPTIONS: readonly FieldOption[] = [
-  { value: 'up', label: 'Up' },
-  { value: 'down', label: 'Down' },
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
+  { value: 'up', label: N_('Up') },
+  { value: 'down', label: N_('Down') },
+  { value: 'left', label: N_('Left') },
+  { value: 'right', label: N_('Right') },
 ]
-
-const N_ = (msgid: string): string => msgid
-
-/**
- * Spec labels live in the engine, outside the extractor's sources, so the
- * strings the catalogue must carry are marked here. `_()` at the use site
- * translates them.
- */
-export const SPEC_MSGIDS = [
-  N_('Where it is drawn'),
-  N_('By position'),
-  N_('Behind'),
-  N_('In front'),
-  N_('Who speaks'),
-  N_('What it says'),
-  N_('Blocks movement'),
-  N_('Activation'),
-  N_('Walk onto'),
-  N_('Walk off'),
-  N_('Action button'),
-  N_('On entering the map'),
-  N_('None (passive)'),
-  N_('Fire once per visit'),
-  N_('Script'),
-  N_('Dialogue'),
-  N_('Item'),
-  N_('Drops item'),
-  N_('Item pickup'),
-  N_('Pickup sound'),
-  N_('Swing sound'),
-  N_('Shop'),
-  N_('Inn'),
-  N_('Greeting'),
-  N_('Sells things for gold when the player presses the action button.'),
-  N_('Heals the player for gold when the player presses the action button.'),
-] as const
 
 /** One option with its msgid label translated. */
 const translated = (option: FieldOption): FieldOption => ({ ...option, label: _(option.label) })

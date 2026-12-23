@@ -23,7 +23,7 @@ observation in §1 is re-derived from the recaptured screenshots.
   the removed filter entry follow from that (§4.1).
 - **Starter tiles became a prerequisite.** With `minimalist-starter` gone the bundle has no
   tileset a new project may use: `blank-starter` has none and the `zelda-like` art is
-  Nintendo-derived under a non-commercial licence. §6.5 and the plan (task H1, steps 0.8, 3.6)
+  derived from a commercial game, under a non-commercial licence. §6.5 and the plan (task H1, steps 0.8, 3.6)
   pull the first pack forward. Risks 8–11 in §10 are new.
 - **Atlas sizing:** the sample pairs a 176×148 map with an 11×11 room, so cards get a minimum
   size, titles sit outside the card, and the maps get a list-and-details sidebar (§4.2).
@@ -926,7 +926,7 @@ solid shape in `--error-color` at 40 % over the sheet, the palette and the map. 
 
 **State of the bundle.** There is no tileset a new project may use. `blank-starter` ships one
 character sheet and no tiles: New Project opens a 20×14 map with nothing to paint with.
-`zelda-like`'s art is derived from Nintendo's and sits under a non-commercial fan licence
+`zelda-like`'s art is derived from a commercial game and sits under a non-commercial fan licence
 (`games/zelda-like/LICENSE.md`); the app must not offer it as a pack or copy it into a user's
 project. The first pack is therefore a prerequisite of the child path, not polish.
 
@@ -1189,7 +1189,7 @@ overlays.
 7. **Widths.** Every new phone surface must measure ≤ 360 px; extend
    `phone-chrome.probe.spec.ts` to the three sheet pages, the contextual bar and the undo pill
    next to the Play FAB.
-8. **The only bundled example is Nintendo-derived fan art.** It cannot supply starter tiles,
+8. **The only bundled example is fan art derived from a commercial game.** It cannot supply starter tiles,
    Flathub screenshots or store art, and a Flathub reviewer may object to shipping it at all.
    Decide before Phase 7 whether the example stays in the bundle; H1's pack should be enough
    to build a small original example that can replace it.

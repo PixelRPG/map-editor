@@ -1,6 +1,7 @@
 import { NPC_BEHAVIORS, type NpcBehavior, NpcRouteComponent, type NpcWaypoint } from '../../components/index.ts'
 import type { ComponentData, Facing } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /** NPC route — patrol waypoints + initial facing (split out of the old NPC kind). */
 interface NpcRouteData extends ComponentData {
@@ -13,25 +14,25 @@ interface NpcRouteData extends ComponentData {
 export const npcRouteSpec: ComponentSpec = {
   type: 'npc-route',
   system: 'core',
-  editor: { label: 'NPC route', icon: 'route-symbolic', markerColor: '#66cc66', basic: true },
+  editor: { label: N_('NPC route'), icon: 'route-symbolic', markerColor: '#66cc66', basic: true },
   fields: [
     // A bespoke waypoint-on-map editor is a follow-up; a JSON field is the
     // escape hatch until then.
     {
       key: 'behavior',
-      label: 'Behavior',
+      label: N_('Behavior'),
       input: 'select',
       basic: true,
       default: 'still',
       options: [
-        { value: 'still', label: 'Stands still' },
-        { value: 'wander', label: 'Wanders around' },
-        { value: 'route', label: 'Walks its route' },
-        { value: 'follow', label: 'Follows the player' },
+        { value: 'still', label: N_('Stands still') },
+        { value: 'wander', label: N_('Wanders around') },
+        { value: 'route', label: N_('Walks its route') },
+        { value: 'follow', label: N_('Follows the player') },
       ],
     },
-    { key: 'waypoints', label: 'Waypoints', input: 'json' },
-    { key: 'facing', label: 'Initial facing', input: 'facing' },
+    { key: 'waypoints', label: N_('Waypoints'), input: 'json' },
+    { key: 'facing', label: N_('Initial facing'), input: 'facing' },
   ],
   build: (data) => {
     const d = data as NpcRouteData

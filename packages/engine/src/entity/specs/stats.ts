@@ -2,6 +2,7 @@ import { StatsComponent, StatsRuntimeComponent } from '../../components/index.ts
 import { restoredStats } from '../../services/stats-block.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * Stats — hit points and the numbers that modify them.
@@ -62,17 +63,17 @@ export function buildStatsComponent(data: StatsData): StatsComponent {
 export const statsSpec: ComponentSpec = {
   type: 'stats',
   system: 'stats',
-  editor: { label: 'Stats', icon: 'emote-love-symbolic', markerColor: '#ff6688', basic: true },
+  editor: { label: N_('Stats'), icon: 'emote-love-symbolic', markerColor: '#ff6688', basic: true },
   fields: [
-    { key: 'maxHp', label: 'Max HP', input: 'int', required: true, basic: true, default: 3, min: 1, max: 99 },
-    { key: 'hp', label: 'HP', input: 'int', basic: true, default: 3, min: 0, max: 99 },
+    { key: 'maxHp', label: N_('Max HP'), input: 'int', required: true, basic: true, default: 3, min: 1, max: 99 },
+    { key: 'hp', label: N_('HP'), input: 'int', basic: true, default: 3, min: 0, max: 99 },
     // The four numbers a child knows from any RPG are Simple view; the
     // progression internals below stay Full view.
-    { key: 'attack', label: 'Attack', input: 'int', basic: true, default: 1, min: 0 },
-    { key: 'defense', label: 'Defense', input: 'int', basic: true, default: 0, min: 0 },
-    { key: 'level', label: 'Level', input: 'int', default: 1, min: 1 },
-    { key: 'exp', label: 'Experience', input: 'int', default: 0, min: 0 },
-    { key: 'expToNext', label: 'Experience to next level', input: 'int', default: DEFAULT_EXP_TO_NEXT, min: 1 },
+    { key: 'attack', label: N_('Attack'), input: 'int', basic: true, default: 1, min: 0 },
+    { key: 'defense', label: N_('Defense'), input: 'int', basic: true, default: 0, min: 0 },
+    { key: 'level', label: N_('Level'), input: 'int', default: 1, min: 1 },
+    { key: 'exp', label: N_('Experience'), input: 'int', default: 0, min: 0 },
+    { key: 'expToNext', label: N_('Experience to next level'), input: 'int', default: DEFAULT_EXP_TO_NEXT, min: 1 },
   ],
   build: (data) => buildStatsComponent(data as StatsData),
   saved: 'player',

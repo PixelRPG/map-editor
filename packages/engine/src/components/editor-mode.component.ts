@@ -9,6 +9,6 @@ import { Component } from 'excalibur'
  * See `docs/concepts/runtime-modes.md` and
  * `docs/concepts/editor-architecture.md`. Combined with
  * `RuntimeModeComponent`, both can be present at once for the
- * Mario-Maker-style "Live Run" (edit while playing).
+ * "Live Run" (edit while playing).
  */
 export class EditorModeComponent extends Component {}

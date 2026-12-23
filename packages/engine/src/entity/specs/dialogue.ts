@@ -2,6 +2,7 @@ import { DialogueComponent } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import { isLocalizedText, type LocalizedText } from '../../types/data/LocalizedText.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /** Dialogue — what the entity says when read: an optional speaker and one box per line. */
 export interface DialogueData extends ComponentData {
@@ -20,10 +21,10 @@ export interface DialogueData extends ComponentData {
 export const dialogueSpec: ComponentSpec = {
   type: 'dialogue',
   system: 'core',
-  editor: { label: 'Dialogue', icon: 'chat-symbolic', markerColor: '#66cc66', basic: true },
+  editor: { label: N_('Dialogue'), icon: 'chat-symbolic', markerColor: '#66cc66', basic: true },
   fields: [
-    { key: 'speaker', label: 'Who speaks', input: 'localized-text', basic: true },
-    { key: 'lines', label: 'What it says', input: 'localized-text-list', basic: true, default: [] },
+    { key: 'speaker', label: N_('Who speaks'), input: 'localized-text', basic: true },
+    { key: 'lines', label: N_('What it says'), input: 'localized-text-list', basic: true, default: [] },
   ],
   validate: (data) => {
     const d = data as Partial<DialogueData> & { dialogueId?: unknown }
