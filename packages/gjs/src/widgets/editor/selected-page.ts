@@ -85,6 +85,7 @@ export interface SelectedPageSignals extends Adw.Bin.SignalSignatures {
   'object-duplicate-requested': (placementId: string) => void
   'overrides-changed': (placementId: string, entityJson: string) => void
   'door-target-requested': (placementId: string) => void
+  'walk-preview-changed': (placementId: string, walksJson: string) => void
 }
 
 /**
@@ -126,6 +127,8 @@ export class SelectedPage extends Adw.Bin {
    */
   private _edited: EntityDefinition | null = null
   private _editor = new EntityComponentsEditor()
+  /** The components editor's last `walk-preview-changed`. */
+  private _walks = ''
   private _fullView = true
   private _signals = new SignalScope()
 
@@ -169,6 +172,8 @@ export class SelectedPage extends Adw.Bin {
           // Placement id + the whole edited definition as JSON. The id
           // guards a late emit from a placement that is no longer shown.
           'overrides-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          // Placement id + the walks to show the way of, as JSON; `''` for none.
+          'walk-preview-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
         },
       },
       SelectedPage,
@@ -183,6 +188,16 @@ export class SelectedPage extends Adw.Bin {
     super()
     this._editor.fullView = this._fullView
     this._components_slot.set_child(this._editor)
+    // Not in the map/unmap scope: the page is unmapped before its children,
+    // and their "nothing is shown any more" has to get out.
+    this._editor.connect('walk-preview-changed', (_e: EntityComponentsEditor, walks: string) => {
+      this._walks = walks
+      this._emitWalks()
+    })
+  }
+
+  private _emitWalks(): void {
+    this.emit('walk-preview-changed', this._placement?.placementId ?? '', this._walks)
   }
 
   get fullView(): boolean {
@@ -234,7 +249,10 @@ export class SelectedPage extends Adw.Bin {
     // resolve, and this page mutates its own as the user edits.
     this._edited = desc ? (JSON.parse(JSON.stringify(desc.definition)) as EntityDefinition) : null
     this._stack.set_visible_child_name(desc ? 'placement' : 'empty')
-    if (!desc) return
+    if (!desc) {
+      this._emitWalks()
+      return
+    }
     this._sprite_image.set_from_paintable(desc.paintable)
     this._sprite_image.set_visible(!!desc.paintable)
     this._name_row.set_text(desc.definition.name)
@@ -248,6 +266,8 @@ export class SelectedPage extends Adw.Bin {
     this._editor.setNonRemovableTypes(desc.baseComponentTypes)
     this._editor.setEntity(desc.definition)
     this._applyRuntimeState()
+    // Two placements of one thing list the same walks: the owner still changed.
+    this._emitWalks()
   }
 
   vfunc_map(): void {

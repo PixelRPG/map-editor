@@ -29,6 +29,7 @@ import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { startMoveRoute } from '../services/move-route.ts'
+import { isRouteTileOpen, traceWalk } from '../services/move-route-path.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { CharacterDefinition, Facing } from '../types/data/index.ts'
 import { MOVE_ROUTE_MAX_MS, type MoveStep } from '../types/data/move-route.ts'
@@ -294,6 +295,36 @@ export default async () => {
       play(rig, cart)
       expect(tileOf(cart)).toBe('30,28')
     })
+  })
+
+  await describe('the way the editor draws', async () => {
+    const cases: { name: string; from: Tile; steps: MoveStep[]; throughWalls?: boolean }[] = [
+      { name: 'a wall cuts one step', from: [28, 30], steps: [walk('right', 5), walk('down', 2), walk('right', 3)] },
+      { name: 'through walls', from: [28, 30], steps: [walk('right', 5), walk('up', 1)], throughWalls: true },
+      { name: 'the edge of the map', from: [1, 1], steps: [walk('left', 4), walk('up', 4), walk('right', 1)] },
+      {
+        name: 'the edge through walls',
+        from: [58, 58],
+        steps: [walk('down', 4), walk('right', 4)],
+        throughWalls: true,
+      },
+      { name: 'the time limit', from: [5, 5], steps: [walk('right', 20), walk('down', 20), walk('left', 20)] },
+      { name: 'a pause that eats the time', from: [5, 5], steps: [pause(MOVE_ROUTE_MAX_MS), walk('right', 2)] },
+    ]
+    for (const { name, from, steps, throughWalls = false } of cases) {
+      await it(`is the way the run takes: ${name}`, async () => {
+        const rig = makeRig({ walls: [[31, 30]] })
+        const p = person(rig, from)
+        const drawn = traceWalk(
+          { tileX: from[0], tileY: from[1] },
+          steps,
+          (x, y) => isRouteTileOpen(rig.mapResource, x, y, throughWalls),
+          1000 / SPEED,
+        )
+        startMoveRoute(rig.scene, p, steps, { throughWalls })
+        expect(play(rig, p)).toStrictEqual(drawn.tiles.map((t) => `${t.tileX},${t.tileY}`))
+      })
+    }
   })
 
   await describe('MoveRouteSystem and what is in the way', async () => {

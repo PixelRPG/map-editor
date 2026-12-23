@@ -53,6 +53,7 @@ const BESPOKE_EDITORS: Record<BespokeEditorKey, () => EventActionListEditor | Sh
 export interface EntityComponentsEditorSignals extends Adw.Bin.SignalSignatures {
   'entity-changed': (entityJson: string) => void
   'show-more-requested': () => void
+  'walk-preview-changed': (walksJson: string) => void
 }
 
 /**
@@ -156,6 +157,8 @@ export class EntityComponentsEditor extends Adw.Bin {
           'entity-changed': { param_types: [GObject.TYPE_STRING] },
           // The "Show N more settings" row was activated (Simple view only).
           'show-more-requested': {},
+          // An action list's `walk-preview-changed`, passed on.
+          'walk-preview-changed': { param_types: [GObject.TYPE_STRING] },
         },
       },
       EntityComponentsEditor,
@@ -347,14 +350,19 @@ export class EntityComponentsEditor extends Adw.Bin {
     const bespokeKey = bespokeEditorKeyFor(spec)
     const editor = bespokeKey ? BESPOKE_EDITORS[bespokeKey]() : this._buildInspector(spec)
     if (editor instanceof EventActionListEditor) {
+      editor.connect('walk-preview-changed', (_w: EventActionListEditor, walks: string) =>
+        this.emit('walk-preview-changed', walks),
+      )
       editor.setOwnerName(this._name)
       editor.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
     }
     editor.setRefOptions(this._refOptions)
     editor.setRemovable(!this._nonRemovableTypes.includes(comp.type))
     editor.setData(comp)
-    editor.connect('data-changed', (_w: ComponentEditor, json: string) => onDataChanged(json))
-    editor.connect('remove-requested', () => this._removeComponent(index))
+    // All three have these two signals, but their union has no callable `connect`.
+    const common = editor as ShopStockEditor
+    common.connect('data-changed', (_w: ShopStockEditor, json: string) => onDataChanged(json))
+    common.connect('remove-requested', () => this._removeComponent(index))
     this._editors.set(index, editor)
     return editor
   }

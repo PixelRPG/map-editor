@@ -1695,6 +1695,8 @@ export class SceneEditorView extends ResponsiveEditorView {
         this._applyPlacementEdit(placementId, entityJson, true)
       },
       requestDoorTarget: (placementId) => this.emit('door-target-requested', placementId),
+      previewWalk: (ownerId, walksJson) =>
+        this._engine?.excalibur?.previewWalk(ownerId && walksJson ? { ownerId, walks: JSON.parse(walksJson) } : null),
     })
   }
 

@@ -57,6 +57,7 @@ import {
   type ViewportInset,
 } from './services/viewport-inset.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
+import type { WalkPreview } from './components/walk-preview.component.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { playZoom, wholeMapZoom } from './utils/play-camera.ts'
 import { SessionState } from './utils/session-state.ts'
@@ -445,6 +446,14 @@ export class Engine {
   /** The door this map is collecting an arrival tile for, or `null`. */
   getPendingArrivalPick(): ArrivalPickRequest | null {
     return this.session.pendingArrivalPick
+  }
+
+  /**
+   * Draw the way of the walk whose card is open, from where its walker is
+   * placed; `null` draws none. Only while `preview.ownerId` is the selection.
+   */
+  previewWalk(preview: WalkPreview | null): void {
+    this.session.walkPreview = preview
   }
 
   /**

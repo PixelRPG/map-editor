@@ -1,3 +1,5 @@
+import type { Facing } from '../types/data/Facing.ts'
+
 /**
  * Pure helpers for `NpcMovementSystem`: a four-way direction table and the
  * seeded hash that makes a wandering person reproducible.
@@ -9,6 +11,9 @@
 
 export const DIR_DX = [0, 1, 0, -1] as const
 export const DIR_DY = [-1, 0, 1, 0] as const
+
+/** The index of a facing into {@link DIR_DX} / {@link DIR_DY}. */
+export const DIR_OF: Readonly<Record<Facing, number>> = { up: 0, right: 1, down: 2, left: 3 }
 
 /** FNV-1a over the string's UTF-16 units — a stable seed from a placement id. */
 export function hashString(text: string): number {

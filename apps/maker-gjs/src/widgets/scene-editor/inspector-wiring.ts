@@ -137,6 +137,8 @@ export interface SelectedPageWiring {
    * being one for granted.
    */
   requestDoorTarget(placementId: string): void
+  /** Draw the way of an open walk on the map; `''` draws none. */
+  previewWalk(placementId: string, walksJson: string): void
 }
 
 export function wireSelectedPage(page: SelectedPage, ctx: SelectedPageWiring): void {
@@ -149,4 +151,7 @@ export function wireSelectedPage(page: SelectedPage, ctx: SelectedPageWiring): v
     ctx.applyPlacementEdit(placementId, entityJson),
   )
   page.connect('door-target-requested', (_p: SelectedPage, placementId: string) => ctx.requestDoorTarget(placementId))
+  page.connect('walk-preview-changed', (_p: SelectedPage, placementId: string, walksJson: string) =>
+    ctx.previewWalk(placementId, walksJson),
+  )
 }

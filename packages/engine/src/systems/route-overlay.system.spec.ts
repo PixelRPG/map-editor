@@ -1,21 +1,28 @@
 /**
- * The route overlay: drawn only while a walking person is selected in
- * edit mode, gone in a run, rebuilt when the route changes.
+ * The route overlay: a selected person's patrol, or the way of the walk whose
+ * card is open. Gone in a run, rebuilt when what it shows changes.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, Scene } from 'excalibur'
+import { Actor, EventEmitter, Scene } from 'excalibur'
 
 import {
+  CollisionComponent,
   EditorModeComponent,
+  MovementComponent,
   NpcRouteComponent,
   type NpcBehavior,
   type NpcWaypoint,
   PlacementIdComponent,
   SelectedPlacementsComponent,
+  type WalkPreview,
+  WalkPreviewComponent,
 } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import type { Facing } from '../types/data/Facing.ts'
+import type { MoveRouteTarget } from '../types/data/ActionData.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { RouteOverlaySystem } from './route-overlay.system.ts'
 
@@ -27,12 +34,55 @@ const LOOP: NpcWaypoint[] = [
 
 function rig() {
   const scene = new Scene()
-  const mapResource = { mapData: { tileWidth: 16, tileHeight: 16 } } as unknown as MapResource
-  const system = new RouteOverlaySystem(mapResource)
+  const walls = new Set<string>()
+  const placements: { id: string; tileX: number; tileY: number }[] = []
+  const mapResource = {
+    mapData: { columns: 20, rows: 20, tileWidth: 16, tileHeight: 16, objectPlacements: placements },
+    getTileMapForPlane: () => ({
+      getTile: (x: number, y: number) => ({ isSolid: walls.has(`${x},${y}`), getColliders: () => [] }),
+    }),
+  } as unknown as MapResource
+  const events = new EventEmitter<EngineEventMap>()
+  const system = new RouteOverlaySystem(mapResource, events)
   scene.world.add(system)
   system.onInitialize(scene.world, scene)
   SessionState.set(scene, new EditorModeComponent())
-  return { scene, system }
+  return { scene, system, events, walls, placements }
+}
+
+/** A thing placed on `tile`, on the map's list and in the scene; it walks when `speed` is set. */
+function placed(r: ReturnType<typeof rig>, id: string, tile: [number, number], speed = 4): Actor {
+  r.placements.push({ id, tileX: tile[0], tileY: tile[1] })
+  const actor = new Actor({ x: tile[0] * 16 + 8, y: tile[1] * 16 + 8, width: 16, height: 16 })
+  actor.addComponent(new PlacementIdComponent(id))
+  if (speed > 0) actor.addComponent(new MovementComponent(speed))
+  r.scene.add(actor)
+  return actor
+}
+
+const walk = (dir: Facing, tiles: number, target: MoveRouteTarget = 'this', targetPlacementId?: string) => ({
+  id: `walk-${dir}`,
+  type: 'move-route' as const,
+  target,
+  targetPlacementId,
+  steps: [{ kind: 'walk' as const, dir, tiles }],
+})
+
+function preview(scene: Scene, ownerId: string, ...walks: WalkPreview['walks']): void {
+  SessionState.set(scene, new WalkPreviewComponent({ ownerId, walks }))
+}
+
+/** The names of the pieces drawn, without their walker and index. */
+function kinds(scene: Scene): string[] {
+  return pieces(scene)
+    .map((p) => p.name.split(':')[0])
+    .sort()
+}
+
+/** Where the arrow head stands, as a tile. */
+function end(scene: Scene): string | undefined {
+  const head = pieces(scene).find((p) => p.name.startsWith('route-end'))
+  return head && `${Math.floor(head.pos.x / 16)},${Math.floor(head.pos.y / 16)}`
 }
 
 function person(scene: Scene, id: string, behavior: NpcBehavior, waypoints: NpcWaypoint[]): Actor {
@@ -126,6 +176,125 @@ export default async () => {
       const after = pieces(scene)
       expect(after.length).toBe(before.length)
       expect(after.every((p, i) => p === before[i])).toBe(true)
+    })
+  })
+
+  await describe('route overlay: the way of an open walk', async () => {
+    if (typeof document === 'undefined') return
+
+    await it('draws the start, the line and the end from where the thing is placed', async () => {
+      const r = rig()
+      placed(r, 'anna', [2, 2])
+      select(r.scene, 'anna')
+      preview(r.scene, 'anna', walk('right', 3))
+      expect(kinds(r.scene)).toStrictEqual(['route-dot', 'route-end', 'route-leg'])
+      expect(end(r.scene)).toBe('5,2')
+      expect(pieces(r.scene).find((p) => p.name.startsWith('route-leg'))?.width).toBe(48)
+    })
+
+    await it('takes the overlay from the patrol and gives it back', async () => {
+      const r = rig()
+      const anna = placed(r, 'anna', [2, 2])
+      anna.addComponent(new NpcRouteComponent(LOOP, undefined, 'route'))
+      select(r.scene, 'anna')
+      const patrol = kinds(r.scene)
+      preview(r.scene, 'anna', walk('right', 3))
+      expect(kinds(r.scene)).toStrictEqual(['route-dot', 'route-end', 'route-leg'])
+      SessionState.unset(r.scene, WalkPreviewComponent)
+      expect(kinds(r.scene)).toStrictEqual(patrol)
+    })
+
+    await it('goes with the card, another selection and a run, and returns after the run', async () => {
+      const r = rig()
+      placed(r, 'anna', [2, 2])
+      placed(r, 'ben', [9, 9])
+      select(r.scene, 'anna')
+      preview(r.scene, 'anna', walk('right', 3))
+      select(r.scene, 'ben')
+      expect(pieces(r.scene).length).toBe(0)
+      select(r.scene, 'anna')
+      applyRuntimeMode(r.scene, true)
+      expect(pieces(r.scene).length).toBe(0)
+      applyRuntimeMode(r.scene, false)
+      expect(pieces(r.scene).length).toBe(3)
+      SessionState.unset(r.scene, WalkPreviewComponent)
+      expect(pieces(r.scene).length).toBe(0)
+    })
+
+    await it('lets go of the engine events when its map is left', async () => {
+      const r = rig()
+      placed(r, 'anna', [2, 2])
+      select(r.scene, 'anna')
+      preview(r.scene, 'anna', walk('right', 3))
+      r.system.dispose()
+      r.walls.add('3,2')
+      r.events.emit(EngineEvent.COMMAND_EXECUTED, {} as EngineEventMap[EngineEvent.COMMAND_EXECUTED])
+      expect(end(r.scene)).toBe('5,2')
+    })
+
+    await it('draws nothing for the player, a thing elsewhere, one that cannot walk, or an empty way', async () => {
+      const r = rig()
+      const anna = placed(r, 'anna', [2, 2])
+      anna.addComponent(new NpcRouteComponent(LOOP, undefined, 'route'))
+      placed(r, 'sign', [4, 4], 0)
+      select(r.scene, 'anna')
+      for (const open of [
+        walk('right', 3, 'player'),
+        walk('right', 3, 'placement', 'on-another-map'),
+        walk('right', 3, 'placement', 'sign'),
+        { ...walk('right', 3), steps: [] },
+      ]) {
+        preview(r.scene, 'anna', open)
+        expect(pieces(r.scene).length).toBe(0)
+      }
+    })
+
+    await it('starts a later walk where the same walker’s earlier ones ended', async () => {
+      const r = rig()
+      placed(r, 'anna', [2, 2])
+      placed(r, 'ben', [9, 9])
+      select(r.scene, 'anna')
+      preview(r.scene, 'anna', walk('right', 3), walk('left', 2, 'placement', 'ben'), walk('down', 1))
+      expect(end(r.scene)).toBe('5,3')
+    })
+
+    await it('shows where a wall or a standing thing cuts a step, unless it walks through', async () => {
+      const r = rig()
+      placed(r, 'anna', [2, 2])
+      placed(r, 'chest', [5, 2], 0).addComponent(new CollisionComponent())
+      select(r.scene, 'anna')
+      preview(r.scene, 'anna', walk('right', 6))
+      expect(end(r.scene)).toBe('4,2')
+      expect(kinds(r.scene)).toContain('route-cut')
+      preview(r.scene, 'anna', { ...walk('right', 6), throughWalls: true })
+      expect(end(r.scene)).toBe('8,2')
+      expect(kinds(r.scene).includes('route-cut')).toBe(false)
+    })
+
+    await it('shows a walk that is blocked at once as a ring and a bar', async () => {
+      const r = rig()
+      placed(r, 'anna', [0, 0])
+      select(r.scene, 'anna')
+      preview(r.scene, 'anna', walk('left', 2))
+      expect(kinds(r.scene)).toStrictEqual(['route-cut', 'route-dot'])
+      const [ring, bar] = ['route-dot', 'route-cut'].map((kind) => pieces(r.scene).find((p) => p.name.startsWith(kind)))
+      expect((ring?.pos.x ?? 0) - (bar?.pos.x ?? 0) > (ring?.width ?? 0) / 2).toBe(true)
+    })
+
+    await it('keeps its pieces until what it shows changes', async () => {
+      const r = rig()
+      placed(r, 'anna', [2, 2])
+      select(r.scene, 'anna')
+      preview(r.scene, 'anna', walk('right', 3))
+      const before = pieces(r.scene)
+      const commandRan = () =>
+        r.events.emit(EngineEvent.COMMAND_EXECUTED, {} as EngineEventMap[EngineEvent.COMMAND_EXECUTED])
+      r.system.onUpdate(16)
+      commandRan()
+      expect(pieces(r.scene).every((p, i) => p === before[i])).toBe(true)
+      r.walls.add('4,2')
+      commandRan()
+      expect(end(r.scene)).toBe('3,2')
     })
   })
 }
