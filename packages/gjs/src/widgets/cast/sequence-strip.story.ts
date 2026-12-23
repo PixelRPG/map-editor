@@ -37,8 +37,24 @@ export class SequenceStripStory extends StoryWidget {
         'The pictures of an animation: longer ones are wider, one is selected, one is on screen. The button opens the whole editor.',
       component: SequenceStrip.$gtype,
       controls: [
-        { name: 'selected', label: 'Selected picture', type: ControlType.RANGE, min: 0, max: 3, step: 1 },
-        { name: 'playing', label: 'Playing picture', type: ControlType.RANGE, min: 0, max: 3, step: 1 },
+        {
+          name: 'selected',
+          label: 'Selected picture',
+          type: ControlType.RANGE,
+          min: 0,
+          max: 3,
+          step: 1,
+          defaultValue: 1,
+        },
+        {
+          name: 'playing',
+          label: 'Playing picture',
+          type: ControlType.RANGE,
+          min: 0,
+          max: 3,
+          step: 1,
+          defaultValue: 2,
+        },
         { name: 'full', label: 'Open in Full view', type: ControlType.BOOLEAN },
       ],
     }
@@ -47,11 +63,20 @@ export class SequenceStripStory extends StoryWidget {
   initialize(): void {
     const strip = new SequenceStrip()
     strip.set_spacing(4)
+    strip.set_halign(Gtk.Align.CENTER)
     strip.connect('picture-selected', (_s: SequenceStrip, index: number) => strip.select(index))
     this._strip = strip
     const open = new Gtk.Button({ label: 'Open the editor', halign: Gtk.Align.CENTER, cssClasses: ['pill'] })
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 24 })
-    box.append(strip)
+    // Scrolls sideways as in the editor, which also keeps the pictures at their own height.
+    box.append(
+      new Gtk.ScrolledWindow({
+        child: strip,
+        hscrollbarPolicy: Gtk.PolicyType.AUTOMATIC,
+        vscrollbarPolicy: Gtk.PolicyType.NEVER,
+        propagateNaturalWidth: true,
+      }),
+    )
     box.append(open)
     this.addContent(box)
     void GdkSpriteSetResource.fromPath(SHEET).then((sheet) => {
