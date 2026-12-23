@@ -26,6 +26,21 @@ export enum SaveImpossible {
 /** Why a save that was asked for is not there; the last kind is the store's own answer. */
 export type SaveFailure = SaveImpossible | SaveRefusal | Exclude<SaveWrite, SaveWrite.Written>
 
+/** The reasons that lie with the hero and not with whose game it is. */
+export type HeroRefusal = Exclude<SaveRefusal, SaveRefusal.Guest>
+
+/**
+ * Why the hero of `localPlayerId` can begin nothing now, or `null`. With both
+ * reasons it is the one that lasts longer. Walks the entities, so ask on a
+ * request and not per frame.
+ */
+export function heroRefusal(scene: Scene, localPlayerId: string): HeroRefusal | null {
+  const hero = scene.world.entities.find((entity) => isHeroOf(entity, localPlayerId))
+  const hp = hero?.get(StatsRuntimeComponent)?.hp
+  if (hp !== undefined && hp <= 0) return SaveRefusal.Defeated
+  return hasBlockingRun(scene.world.entities) ? SaveRefusal.Busy : null
+}
+
 /**
  * Whether a save may be taken of `scene` now: `null`, or the reason why not.
  * With more than one reason it is the one that lasts longest. Walks the
@@ -33,8 +48,5 @@ export type SaveFailure = SaveImpossible | SaveRefusal | Exclude<SaveWrite, Save
  */
 export function saveRefusal(scene: Scene, who: { isGuest: boolean; localPlayerId?: string }): SaveRefusal | null {
   if (who.isGuest) return SaveRefusal.Guest
-  const hero = scene.world.entities.find((entity) => isHeroOf(entity, who.localPlayerId ?? LOCAL_PLAYER_ID))
-  const hp = hero?.get(StatsRuntimeComponent)?.hp
-  if (hp !== undefined && hp <= 0) return SaveRefusal.Defeated
-  return hasBlockingRun(scene.world.entities) ? SaveRefusal.Busy : null
+  return heroRefusal(scene, who.localPlayerId ?? LOCAL_PLAYER_ID)
 }

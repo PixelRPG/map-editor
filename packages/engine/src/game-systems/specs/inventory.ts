@@ -28,6 +28,7 @@ export const inventoryGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [itemSpec],
+  pausePages: ['bag'],
   runtime: (ctx) => [
     new ItemPickupSystem(ctx.events),
     new InventorySystem(ctx.events, ctx.items, ctx.localPlayerId),

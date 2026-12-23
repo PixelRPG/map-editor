@@ -1,10 +1,21 @@
+import type { SkinIcon } from '../services/skin-sheet.ts'
 import type { LocalizedText } from './data/LocalizedText.ts'
+
+/** A line under the label of a row. */
+export interface MenuDetail {
+  readonly icon?: SkinIcon
+  readonly text: LocalizedText
+}
 
 /** One line a player can pick. What it does follows from the ids of page and row, never from the row itself. */
 export interface MenuRow {
   /** Unique on its page. */
   readonly id: string
   readonly label: LocalizedText
+  /** `text` is there to be read: no button, and nothing to pick. Absent = a button. */
+  readonly kind?: 'text'
+  /** What else there is to know about it, a line each. */
+  readonly details?: readonly MenuDetail[]
   /** Why it cannot be picked now, shown under the label. Absent = it can. */
   readonly disabled?: LocalizedText
 }

@@ -7,12 +7,16 @@ import {
   type MenuLayoutRequest,
   menuFirstDragged,
   menuFirstFor,
+  MENU_ICON_GAP,
   menuLayout,
+  menuLineWidth,
+  menuRowLines,
   menuRowRect,
   menuRowsShown,
   type MenuWords,
 } from './menu-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
+import { SKIN_ICON_SIZE } from './skin-sheet.ts'
 import { TOUCH_MIN_TARGET } from './touch-layout.ts'
 import { overlaps, type UiRect } from './ui-anchor.ts'
 
@@ -118,6 +122,40 @@ export default async () => {
       const low = lay({ viewport: { width: 160, height: 90, k: 1 }, ratio: 1 }, long())
       for (let first = 0; first <= low.lastFirst; first++) expect(menuRowsShown(low, first)).toBe(1)
       expect(low.lastFirst).toBe(11)
+    })
+
+    await it('has a line for what else there is about a row, its icon in the width, before a long label', async () => {
+      const hero = (label: string) => ({
+        rows: [{ label, details: [{ icon: 'heart' as const, text: '12/20, Level 3' }, { text: 'Spear' }] }],
+      })
+      const phone = { viewport: { width: 360, height: 640 }, ratio: 1 }
+      const [row] = lay(phone, hero('Ana')).rows
+      expect(menuRowLines(row)).toStrictEqual([
+        { text: 'Ana' },
+        { icon: 'heart', text: '12/20, Level 3' },
+        { text: 'Spear' },
+      ])
+      expect(
+        menuLineWidth(row.details[0], pixelAdvance) - menuLineWidth({ text: '12/20, Level 3' }, pixelAdvance),
+      ).toBe(SKIN_ICON_SIZE + MENU_ICON_GAP)
+      const low = lay({ viewport: { width: 200, height: 110, k: 1 }, ratio: 1 }, hero(REASON)).rows[0]
+      expect(low.details.length > 0 && low.label.length > 0).toBe(true)
+      expect(low.height <= 110).toBe(true)
+    })
+
+    await it('has four heroes in a phone without a finger to move them', async () => {
+      const worn = 'Holzstock, Grüner Umhang, Glücksklee'
+      const heroes = ['Ana', 'Ben', 'Cleo', 'Dilan'].map((label) => ({
+        label,
+        details: [{ icon: 'heart' as const, text: '12/20, Stufe 12' }, { text: worn }],
+      }))
+      const words = { title: 'Team', rows: [{ label: 'Zurück' }, ...heroes] }
+      const layout = lay({ viewport: { width: 360, height: 640 }, ratio: 1 }, words)
+      expect(layout.lastFirst).toBe(0)
+      for (const row of layout.rows.slice(1)) {
+        const [, ...lines] = row.details
+        expect(lines.map(({ text }) => text).join(' ')).toBe(worn)
+      }
     })
 
     await it('moves the rows no further than the cursor needs', async () => {

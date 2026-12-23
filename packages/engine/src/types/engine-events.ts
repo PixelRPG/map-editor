@@ -65,11 +65,13 @@ export enum EngineEvent {
   MENU_OPENED = 'menu-opened',
   MENU_ROW_PICKED = 'menu-row-picked',
   MENU_CLOSED = 'menu-closed',
+  MENU_LEAVE_REQUESTED = 'menu-leave-requested',
   QUIT_REQUESTED = 'quit-requested',
   SAVE_REQUESTED = 'save-requested',
   SAVE_POINT_REACHED = 'save-point-reached',
   SAVE_WRITTEN = 'save-written',
   SAVE_FAILED = 'save-failed',
+  BAG_ROW_PICKED = 'bag-row-picked',
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
@@ -412,12 +414,20 @@ export interface EngineEventMap {
   [EngineEvent.MENU_ROW_PICKED]: { page: string; row: string }
   /** The menu that began with `page` is gone, with every page on it. */
   [EngineEvent.MENU_CLOSED]: { page: string }
+  /** A host's back gesture: `MenuSystem` does what a cancel does on the page that is open. */
+  [EngineEvent.MENU_LEAVE_REQUESTED]: Record<string, never>
   /**
    * The player wants to stop playing and has confirmed it. The run is still
    * there, paused: the host ends it, the way it ends every run. Only sent
    * where the host said it can (`Engine.setCanQuit`).
    */
   [EngineEvent.QUIT_REQUESTED]: Record<string, never>
+  /**
+   * `playerId` picked something on the bag page of the pause menu: `row` is an
+   * id of `bagRows`. `EventActionSystem` runs what the answer of an `open-bag`
+   * would, on that player's hero.
+   */
+  [EngineEvent.BAG_ROW_PICKED]: { row: string; playerId: string }
   /**
    * Emitted by `EventActionSystem` for a `set-flag` action — the write
    * side of the game-flags store that gates entity states.

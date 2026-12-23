@@ -14,7 +14,7 @@ import type { ItemDefinition } from '../types/data/items.ts'
 import { resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { bagMenu, equippedRows } from './bag-menu.ts'
+import { bagMenu, bagRowActions, bagRows, equippedRows, wornNames } from './bag-menu.ts'
 
 const STICK: ItemDefinition = { id: 'stick', name: 'Stick', kind: 'gear', slot: 'hand' }
 const SPEAR: ItemDefinition = {
@@ -182,6 +182,53 @@ export default async () => {
       if (more.type !== 'ask') throw new Error('not a question')
       expect(more.options.map((o) => en(o.label))).toStrictEqual(['Put on Clover', 'Potion', 'Close'])
       expect(en(more.prompt)).toBe('You are holding the Stick')
+    })
+  })
+
+  await describe('the rows of the bag', async () => {
+    const SHELL: ItemDefinition = { id: 'shell', name: { en: 'Shell', de: 'Muschel' }, kind: 'thing' }
+    const ROCK: ItemDefinition = { id: 'rock', name: 'Rock', kind: 'thing', use: { actions: [] } }
+    const project = { items: [SHELL, ...ALL, ROCK] }
+    const rec = record({ shell: 12, stick: 2, spear: 1, potion: 3, rock: 1, ghost: 4 }, { hand: 'stick' })
+
+    await it('are everything the player carries, with how many, in project order', async () => {
+      const rows = bagRows(project, rec, 'ana')
+      expect(rows.map(({ id, label, kind }) => [id, en(label), de(label), kind])).toStrictEqual([
+        ['bag-keep-shell', 'Shell ×12', 'Muschel ×12', 'keep'],
+        ['bag-off-stick', 'Take off Stick ×2', 'Stick ×2 ablegen', 'gear'],
+        ['bag-hold-spear', 'Hold Spear', 'Speer in die Hand nehmen', 'gear'],
+        ['bag-potion', 'Potion ×3', 'Potion ×3', 'use'],
+        ['bag-rock', 'Rock', 'Rock', 'keep'],
+      ])
+      expect(bagRows(project, record({}), 'ana')).toStrictEqual([])
+      expect(bagRows(project, rec, 'nobody')).toStrictEqual([])
+    })
+
+    await it('run what the answers of the question run', async () => {
+      const { options } = question(bagMenu(project, rec, 'ana'))
+      expect(options.length > 2).toBe(true)
+      for (const { id, label, actions } of options) {
+        expect(bagRowActions(project, rec, 'ana', id)).toStrictEqual(actions)
+        expect(bagRows(project, rec, 'ana').find((row) => row.id === id)?.label).toStrictEqual(label)
+      }
+      expect(options.some(({ id }) => id === 'bag-keep-shell')).toBe(false)
+      for (const id of ['bag-keep-shell', 'bag-hold-cloak', 'bag-ghost'])
+        expect(bagRowActions(project, rec, 'ana', id)).toStrictEqual([])
+    })
+
+    await it('name a thing in the language of the project where the player has none', async () => {
+      const sword: ItemDefinition = { ...STICK, name: { es: 'Espada', fr: 'Épée' } }
+      const french = { items: [sword], languages: { default: 'fr', others: ['de'] } }
+      const held = record({ stick: 1 }, { hand: 'stick' })
+      expect(resolveText(bagRows(french, held, 'ana')[0].label, 'de', 'fr')).toBe('Épée ablegen')
+      expect(resolveText(wornNames(french, held, 'ana')!, 'de', 'fr')).toBe('Épée')
+      expect(resolveText(question(bagMenu(french, held, 'ana')).prompt, 'de', 'fr')).toBe('In der Hand: Épée')
+    })
+
+    await it('and what is worn is one line, or nothing', async () => {
+      const worn = wornNames(project, record({ spear: 1, cloak: 1 }, { hand: 'spear', body: 'cloak' }), 'ana')!
+      expect([en(worn), de(worn)]).toStrictEqual(['Spear, Cloak', 'Speer, Umhang'])
+      expect(wornNames(project, record({}, { hand: 'spear' }), 'ana')).toBe(null)
     })
   })
 

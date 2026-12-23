@@ -25,7 +25,7 @@ export default async () => {
 
     await it('follows the order REDESIGN.md § 3.4 fixes', async () => {
       expect([...BACK_STEPS]).toStrictEqual([
-        'resume-run',
+        'leave-menu',
         'skip-scene',
         'leave-question',
         'stop-run',
@@ -49,9 +49,9 @@ export default async () => {
       expect(resolveBackStep(state({ running: true, inMap: true }))).toBe('stop-run')
     })
 
-    await it('lets a paused run go on before anything else, and stops it with a back after that', async () => {
+    await it('goes back in the menu of a paused run before anything else, and stops the run with a back after that', async () => {
       const paused = state({ running: true, paused: true, skipOffered: true, questionLeavable: true, inMap: true })
-      expect(resolveBackStep(paused)).toBe('resume-run')
+      expect(resolveBackStep(paused)).toBe('leave-menu')
       expect(resolveBackStep(state({ running: true, inMap: true }))).toBe('stop-run')
     })
 

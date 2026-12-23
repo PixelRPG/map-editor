@@ -1,11 +1,12 @@
 import { type PointerEvent, type Scene, ScreenElement, vec } from 'excalibur'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
-import type { MenuPage } from '../types/MenuPage.ts'
+import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
 import { type AskFrame, AskGraphic } from './ask-graphic.ts'
 import { type MenuLayout, menuLayout, menuRowRect, menuRowsShown } from './menu-layout.ts'
 import {
   MENU_ARROW_HEIGHT,
   MENU_ARROW_WIDTH,
+  type MenuRowKind,
   type MenuRowLook,
   rasterMenuArrow,
   rasterMenuRow,
@@ -64,7 +65,11 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
   const word = (text: LocalizedText | undefined) => text && resolveText(text, locale, fallback)
   const words = {
     title: word(page.title),
-    rows: page.rows.map(({ label, disabled }) => ({ label: word(label) ?? '', reason: word(disabled) })),
+    rows: page.rows.map(({ label, details, disabled }) => ({
+      label: word(label) ?? '',
+      details: details?.map(({ icon, text }) => ({ icon, text: word(text) ?? '' })),
+      reason: word(disabled),
+    })),
   }
   const layout = menuLayout({ ...surface, reserved: coveredUi(scene) }, words, advance)
   const { k, list, window } = layout
@@ -109,13 +114,21 @@ export function showMenuRows(drawn: DrawnMenu, held: number | null): void {
     if (!visible) return
     const { x, y, width } = menuRowRect(layout, i, first)
     element.pos = vec(x / surface.ratio, y / surface.ratio)
-    const enabled = rows[i].disabled === undefined
-    const look = i === held && enabled ? 'held' : i === cursor ? 'selected' : 'idle'
+    const look = i === held && canPickRow(rows[i]) ? 'held' : i === cursor ? 'selected' : 'idle'
     if (looks[look] === undefined) {
-      looks[look] = rasterMenuRow(skin, layout.rows[i], width, layout.k, look, enabled, advance)
+      looks[look] = rasterMenuRow(skin, layout.rows[i], width, layout.k, look, kindOf(rows[i]), advance)
     }
     frame.rows[0].idle = looks[look] ?? null
   })
+}
+
+/** Whether a press on `row` does anything. */
+export function canPickRow(row: MenuRow): boolean {
+  return kindOf(row) === 'button'
+}
+
+function kindOf({ kind, disabled }: MenuRow): MenuRowKind {
+  return kind ?? (disabled === undefined ? 'button' : 'disabled')
 }
 
 /** Move the rows until `first` is the first one shown, as far as the page goes. */

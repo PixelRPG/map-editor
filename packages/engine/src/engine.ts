@@ -915,6 +915,11 @@ export class Engine {
     return scene !== null && resumeRun(scene)
   }
 
+  /** One step back in the open menu, as its cancel key does: to the page below, or on with the run. */
+  leaveMenu(): void {
+    this.events.emit(EngineEvent.MENU_LEAVE_REQUESTED, {})
+  }
+
   private isPaused(): boolean {
     const scene = this.activeMapScene()
     return scene !== null && isRunPaused(scene)

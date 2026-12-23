@@ -407,9 +407,9 @@ export class Engine extends Adw.Bin {
     this._excalibur?.projectChanged()
   }
 
-  /** Forward to `Engine.resumeRun`. */
-  public resumeRun(): void {
-    this._excalibur?.resumeRun()
+  /** Forward to `Engine.leaveMenu`. */
+  public leaveMenu(): void {
+    this._excalibur?.leaveMenu()
   }
 
   /** Forward to `Engine.missingPictures`. */

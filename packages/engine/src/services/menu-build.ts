@@ -1,6 +1,8 @@
-import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
-import { MENU_WORDS, SAVE_REFUSED } from './menu-words.ts'
-import type { SaveRefusal } from './save-refusal.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
+import type { BagRow } from './bag-menu.ts'
+import { healthAndLevel, MENU_WORDS, SAVE_REFUSED, USE_REFUSED } from './menu-words.ts'
+import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
 
 /*
  * One function per page of the game's own menus, from plain values to plain
@@ -9,14 +11,24 @@ import type { SaveRefusal } from './save-refusal.ts'
 
 export const PAUSE_PAGE = 'pause'
 export const CONTINUE_ROW = 'continue'
+export const BAG_ROW = 'bag'
+export const TEAM_ROW = 'team'
 export const SAVE_ROW = 'save'
 export const QUIT_ROW = 'quit'
 
 export const QUIT_PAGE = 'quit'
 export const KEEP_PLAYING_ROW = 'keep-playing'
 
+export const BAG_PAGE = 'bag'
+export const TEAM_PAGE = 'team'
+export const BACK_ROW = 'back'
+
 /** What the player can do from a pause. A row is there only where it does something. */
 export interface PauseMenuInput {
+  /** The project has things to carry. */
+  readonly bag?: boolean
+  /** There is a hero with something to tell. */
+  readonly team?: boolean
   /** Saving works here; `refusal` says why not at this moment. */
   readonly save?: { readonly refusal: SaveRefusal | null }
   /** The host has somewhere to go to when the run ends. */
@@ -27,8 +39,10 @@ export interface PauseMenuInput {
  * What a paused run shows. Built once per pause: what it depends on stands
  * still with the game.
  */
-export function pauseMenu({ save, quit }: PauseMenuInput = {}): MenuPage {
+export function pauseMenu({ bag, team, save, quit }: PauseMenuInput = {}): MenuPage {
   const rows: MenuRow[] = [{ id: CONTINUE_ROW, label: MENU_WORDS.continue }]
+  if (bag) rows.push({ id: BAG_ROW, label: MENU_WORDS.bag })
+  if (team) rows.push({ id: TEAM_ROW, label: MENU_WORDS.team })
   if (save) {
     const disabled = save.refusal ? SAVE_REFUSED[save.refusal] : undefined
     rows.push({ id: SAVE_ROW, label: MENU_WORDS.save, ...(disabled && { disabled }) })
@@ -47,4 +61,46 @@ export function quitMenu(): MenuPage {
     { id: KEEP_PLAYING_ROW, label: MENU_WORDS.keepPlaying },
   ]
   return { id: QUIT_PAGE, title: MENU_WORDS.quitQuestion, rows, cancel: KEEP_PLAYING_ROW, cursor: rows.length - 1 }
+}
+
+/**
+ * What the player carries. `refusal` is why nothing can be used now: looking
+ * is always possible. A row for each thing, so an empty bag says so in one.
+ */
+export function bagPage(things: readonly BagRow[], refusal: HeroRefusal | null): MenuPage {
+  const rows = things.map(({ id, label, kind }): MenuRow => {
+    if (kind === 'keep') return { id, label, kind: 'text' }
+    return refusal ? { id, label, disabled: USE_REFUSED[refusal] } : { id, label }
+  })
+  if (rows.length === 0) rows.push({ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' })
+  return withWayBack(BAG_PAGE, MENU_WORDS.yourBag, rows)
+}
+
+/** A hero as the team page tells of them. */
+export interface TeamHero {
+  readonly name?: LocalizedText
+  /** Absent for a hero without hit points. */
+  readonly stats?: { readonly hp: number; readonly maxHp: number; readonly level: number }
+  /** What they wear and hold, as one line; `null` for nothing. */
+  readonly worn: LocalizedText | null
+}
+
+/** Each hero this device plays, to be read. */
+export function teamPage(heroes: readonly TeamHero[]): MenuPage {
+  const rows = heroes.map(({ name, stats, worn }, i): MenuRow => {
+    const details: MenuDetail[] = []
+    if (stats) details.push({ icon: 'heart', text: healthAndLevel(stats.hp, stats.maxHp, stats.level) })
+    if (worn) details.push({ text: worn })
+    return { id: `hero-${i}`, label: name || MENU_WORDS.you, kind: 'text', details }
+  })
+  return withWayBack(TEAM_PAGE, MENU_WORDS.team, rows)
+}
+
+/**
+ * A page above another one. The way back is its first row and has the cursor:
+ * it is in sight however long the page is, and a second press of the key that
+ * opened the page uses nothing.
+ */
+function withWayBack(id: string, title: LocalizedText, rows: readonly MenuRow[]): MenuPage {
+  return { id, title, rows: [{ id: BACK_ROW, label: MENU_WORDS.back }, ...rows], cursor: 0 }
 }
