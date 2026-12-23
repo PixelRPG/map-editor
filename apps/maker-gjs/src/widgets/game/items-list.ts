@@ -6,6 +6,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { ItemRow, ItemUsageRow } from '../../services/game-items.model.ts'
+import { usageTitle } from './usage-title.ts'
 
 /** Side of the picture in an item's row, in px. */
 const ICON_SIZE = 32
@@ -37,7 +38,7 @@ function usageRow(usage: ItemUsageRow, onOpen: (link: CheckupLink) => void): Adw
   }
   const [plain, onMap] = sentences[usage.via]
   const row = new Adw.ActionRow({
-    title: usage.thingName,
+    title: usageTitle(usage),
     subtitle: where ? onMap.replace('%s', where) : plain,
     useMarkup: false,
     titleLines: 1,

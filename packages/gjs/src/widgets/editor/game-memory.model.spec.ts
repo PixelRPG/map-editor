@@ -14,7 +14,7 @@ const usage = (flagId: string, placementId: string | null, entityId: string): Fl
   via: 'set-flag',
   mapId: placementId ? 'm' : null,
   placementId,
-  entityId,
+  owner: { kind: 'thing', id: entityId },
   stateIndex: null,
   actionIndex: 0,
 })
@@ -55,6 +55,13 @@ export default async () => {
     await it('leaves out a placement whose data names no thing-scoped flag', async () => {
       const { things } = memorySections(DEFS, PLACEMENTS, USAGES, { flags: {}, thingFlags: {} })
       expect(things.some((t) => t.placementId === 'p-sign')).toBe(false)
+    })
+
+    await it('does not take a routine or item for a thing of the same id', async () => {
+      for (const kind of ['routine', 'item'] as const) {
+        const other = new Map([['opened', [{ ...usage('opened', null, 'chest'), owner: { kind, id: 'chest' } }]]])
+        expect(memorySections(DEFS, PLACEMENTS, other, { flags: {}, thingFlags: {} }).things).toStrictEqual([])
+      }
     })
 
     await it('counts a usage on the placement itself, not only on its library entry', async () => {

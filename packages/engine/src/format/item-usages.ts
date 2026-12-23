@@ -2,6 +2,7 @@ import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/dat
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import { placementOwner, type UsageOwner } from './usage-owner.ts'
 
 /**
  * "Where is this item used?" — one pure pass over a project that lists
@@ -22,8 +23,8 @@ export interface ItemUsage {
   mapId: string | null
   /** The placement; `null` for a library definition. */
   placementId: string | null
-  /** The library entry, a placement's `defId` or inline definition, or the item or routine whose list names it. */
-  entityId: string
+  /** The thing, item or routine whose data names it. */
+  owner: UsageOwner
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
   /**
@@ -43,7 +44,7 @@ export interface ItemRef extends Omit<ItemUsage, 'itemId'> {
 }
 
 type Visit = (ref: ItemRef) => void
-type Where = Pick<ItemUsage, 'mapId' | 'placementId' | 'entityId'>
+type Where = Pick<ItemUsage, 'mapId' | 'placementId' | 'owner'>
 
 function emit(
   visit: Visit,
@@ -139,22 +140,20 @@ export function visitItemRefs(
   visit: Visit,
 ): void {
   for (const def of data.entityLibrary ?? []) {
-    walkDefinition(def, visit, { mapId: null, placementId: null, entityId: def.id })
+    walkDefinition(def, visit, { mapId: null, placementId: null, owner: { kind: 'thing', id: def.id } })
   }
   // What an item does when used may give or take items too.
   for (const item of data.items ?? []) {
-    walkActions(item?.use?.actions, visit, { mapId: null, placementId: null, entityId: item.id }, null, null)
+    const where: Where = { mapId: null, placementId: null, owner: { kind: 'item', id: item.id } }
+    walkActions(item?.use?.actions, visit, where, null, null)
   }
   for (const routine of data.routines ?? []) {
-    walkActions(routine?.actions, visit, { mapId: null, placementId: null, entityId: routine.id }, null, null)
+    const where: Where = { mapId: null, placementId: null, owner: { kind: 'routine', id: routine.id } }
+    walkActions(routine?.actions, visit, where, null, null)
   }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
-      const where: Where = {
-        mapId: map.id,
-        placementId: placement.id,
-        entityId: placement.defId ?? placement.inline?.id ?? placement.id,
-      }
+      const where: Where = { mapId: map.id, placementId: placement.id, owner: placementOwner(placement) }
       walkDefinition(placement.inline, visit, where)
       walkComponents(placement.overrides?.components, visit, where, null)
     }
@@ -177,7 +176,7 @@ export function findItemUsages(
       via: ref.via,
       mapId: ref.mapId,
       placementId: ref.placementId,
-      entityId: ref.entityId,
+      owner: ref.owner,
       stateIndex: ref.stateIndex,
       actionIndex: ref.actionIndex,
     })

@@ -116,7 +116,7 @@ export default async () => {
       expect(usages.get('key')![0]).toMatchObject({
         mapId: null,
         placementId: null,
-        entityId: 'door',
+        owner: { kind: 'thing', id: 'door' },
       })
     })
 
@@ -129,7 +129,7 @@ export default async () => {
           via: 'set-flag',
           mapId: 'm',
           placementId: 'sign',
-          entityId: 'door',
+          owner: { kind: 'thing', id: 'door' },
           stateIndex: null,
           actionIndex: 1,
         },
@@ -142,10 +142,32 @@ export default async () => {
           via: 'condition',
           mapId: 'm',
           placementId: 'chest',
-          entityId: 'chest-def',
+          owner: { kind: 'thing', id: 'chest-def' },
           stateIndex: 0,
           actionIndex: null,
         },
+      ])
+    })
+
+    await it('reads what an item does when used, and routines, each under its own owner', async () => {
+      const use = [
+        { id: 'x', type: 'show-text', text: 'hi' },
+        { id: 'r', type: 'repeat', times: 2, actions: [{ id: 'a', type: 'set-flag', flag: 'lit', value: true }] },
+      ]
+      const data = {
+        items: [
+          { id: 'lamp', name: 'Lamp', kind: 'thing', use: { actions: use } },
+          { id: 'rock', name: 'Rock', kind: 'thing' },
+        ],
+        routines: [{ id: 'lamp', name: 'Lights', actions: use }],
+      } as unknown as GameProjectData
+      expect(
+        findFlagUsages(data, [])
+          .get('lit')!
+          .map((u) => [u.owner.kind, u.owner.id, u.mapId, u.actionIndex]),
+      ).toStrictEqual([
+        ['item', 'lamp', null, 1],
+        ['routine', 'lamp', null, 1],
       ])
     })
 
