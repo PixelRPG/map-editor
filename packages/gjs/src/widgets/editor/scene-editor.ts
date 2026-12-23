@@ -360,8 +360,13 @@ export class SceneEditor extends Adw.Bin {
     this._placementMenu.popup()
   }
 
-  /** Inject the host engine widget into the centred scratchpad slot. */
+  /**
+   * Inject the host engine widget into the centred scratchpad slot. The widget
+   * already there stays put: removing it, even to add it back, destroys its
+   * GL context and the canvas never draws again.
+   */
   setEngine(widget: Gtk.Widget | null): void {
+    if (widget === this._engineWidget) return
     if (this._engineWidget) {
       this._engine_holder.remove(this._engineWidget)
       this._engineWidget = null

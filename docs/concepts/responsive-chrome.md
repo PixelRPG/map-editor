@@ -965,6 +965,14 @@ Rules:
    the engine running across transient hides. GTK's frame clock will
    pause render signals on the unmapped widget anyway — Excalibur's
    loop ticks on idle, no wasted GPU work.
+4. **Never take a live engine widget out of its parent, not even to add
+   it straight back.** Removal unrealizes the `Gtk.GLArea`: its GL
+   context goes with every texture and shader in it, and the bridge
+   drops its render handler for good. The scene still updates and the
+   engine reports ready, but the canvas stays blank.
+   `EngineController` slots a widget once, when it creates it, and
+   `SceneEditor.setEngine` ignores the widget it already holds; opening
+   another map only calls `loadMap`.
 
 If the underlying engine pause-on-hide really IS desired (e.g. for
 battery), use `notify::mapped` to call a custom `pause()` / `resume()`

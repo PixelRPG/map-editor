@@ -22,6 +22,9 @@ type MapLoadedPayload = EngineEventMap[EngineEvent.MAP_LOADED]
  * In the maker that's the `SceneEditorView.setEngineWidget` call —
  * keeping the integration point as a callback lets this controller
  * stay UI-agnostic and unit-testable later.
+ *
+ * Called once per widget: a canvas that leaves its parent loses its GL
+ * context and never draws again.
  */
 export type EngineSlot = (engine: Engine | null) => void
 
@@ -304,9 +307,6 @@ export class EngineController {
         this._engine = engine
         this.slot(engine)
         await engine.initialize()
-      } else {
-        // Re-attach in case the host cleared the slot during a view switch.
-        this.slot(engine)
       }
 
       if (this._projectPath !== projectPath) {
