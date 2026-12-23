@@ -378,21 +378,37 @@ export function brushSurface(spriteIds: readonly number[], surfaceOf: SurfaceRea
   return value === undefined ? { mixed: true } : { mixed: false, value }
 }
 
+/** What a tile does to the hero: `shape` blocks with a part of it; `undefined` for a tile the set does not describe. */
+export type TileWalk = 'free' | 'wall' | 'shape'
+
+export type WalkReader = (spriteId: number) => TileWalk | undefined
+
+/** Where the walk switch stands for a brush, and whether it can say so for every tile. */
+export interface BrushWalk {
+  /** No tile blocks. */
+  readonly walkable: boolean
+  /** Some tiles block and some do not. */
+  readonly mixed: boolean
+}
+
+export function brushWalk(spriteIds: readonly number[], walkOf: WalkReader): BrushWalk {
+  const found = new Set(spriteIds.map(walkOf).filter((walk) => walk !== undefined))
+  const free = found.has('free')
+  const blocking = found.has('wall') || found.has('shape')
+  return { walkable: !blocking, mixed: free && blocking }
+}
+
 /**
- * The brushes among `others` with a tile that setting `spriteIds` to
- * `surface` would change — a surface belongs to the tile, so a shared
- * tile changes for every brush that draws it.
+ * The brushes among `others` with one of the tiles an answer would change.
+ * What a tile is and whether it blocks belong to the tile, so a shared one
+ * changes for every brush that draws it.
  */
 export function brushesChangedBy(
   spriteIds: readonly number[],
-  surface: SurfaceKey,
   others: readonly TerrainData[],
-  surfaceOf: SurfaceReader,
+  changes: (spriteId: number) => boolean,
 ): TerrainData[] {
-  const changing = spriteIds.filter((id) => {
-    const now = surfaceOf(id)
-    return now !== undefined && now !== surface
-  })
+  const changing = spriteIds.filter(changes)
   return others.filter((other) => {
     const own = terrainSpriteIds(other)
     return changing.some((id) => own.has(id))

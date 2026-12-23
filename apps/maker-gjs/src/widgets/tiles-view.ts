@@ -10,6 +10,7 @@ import {
   type GameProjectResource,
   type SpriteDataSet,
   spriteSetCollisionRefs,
+  isSpriteRefSolid,
 } from '@pixelrpg/engine'
 import {
   CardGallery,
@@ -883,8 +884,13 @@ export class TilesView extends Adw.Bin {
           }
           return paintables.get(spriteId) ?? null
         },
-        isSolid: (spriteId) => data.sprites.find((sprite) => sprite.id === spriteId)?.solid === true,
         // Read live: a save replaces the descriptor object `data` points at.
+        walkOf: (spriteId) => {
+          const sprite = active.resource.data?.sprites.find((candidate) => candidate.id === spriteId)
+          if (!sprite) return undefined
+          if (!isSpriteRefSolid(sprite)) return 'free'
+          return sprite.colliders?.length ? 'shape' : 'wall'
+        },
         surfaceOf: (spriteId) => {
           const sprite = active.resource.data?.sprites.find((candidate) => candidate.id === spriteId)
           return sprite && (sprite.tileProperties?.surface ?? null)

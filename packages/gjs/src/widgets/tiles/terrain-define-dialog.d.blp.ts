@@ -26,6 +26,7 @@ export declare const InternalChildren: [
     'nav',
     'brush_list',
     'new_row',
+    'find_row',
     'preset_list',
     'place_box',
     'form_column',
@@ -39,6 +40,9 @@ export declare const InternalChildren: [
     'sheet_scroller',
     'sheet',
     'create_button',
+    'found_label',
+    'found_list',
+    'found_add_button',
     'fixup_page',
     'fixup_box',
     'fixup_column',
@@ -47,6 +51,7 @@ export declare const InternalChildren: [
     'fixup_mode',
     'fixup_name_list',
     'fixup_name_row',
+    'fixup_walk_row',
     'fixup_surface_row',
     'fixup_scroller',
     'fixup_sheet',
@@ -58,6 +63,7 @@ export interface Children {
     _nav: Adw.NavigationView;
     _brush_list: Gtk.ListBox;
     _new_row: Adw.ButtonRow;
+    _find_row: Adw.ButtonRow;
     _preset_list: Gtk.ListBox;
     _place_box: Gtk.Box;
     _form_column: Gtk.Box;
@@ -71,6 +77,9 @@ export interface Children {
     _sheet_scroller: Gtk.ScrolledWindow;
     _sheet: GObject.Object;
     _create_button: Gtk.Button;
+    _found_label: Gtk.Label;
+    _found_list: Gtk.ListBox;
+    _found_add_button: Gtk.Button;
     _fixup_page: Adw.NavigationPage;
     _fixup_box: Gtk.Box;
     _fixup_column: Gtk.Box;
@@ -79,6 +88,7 @@ export interface Children {
     _fixup_mode: Adw.ToggleGroup;
     _fixup_name_list: Gtk.ListBox;
     _fixup_name_row: Adw.EntryRow;
+    _fixup_walk_row: Adw.SwitchRow;
     _fixup_surface_row: Adw.ComboRow;
     _fixup_scroller: Gtk.ScrolledWindow;
     _fixup_sheet: GObject.Object;

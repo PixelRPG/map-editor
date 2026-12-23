@@ -521,6 +521,9 @@ msgstr ""
 msgid "All sounds"
 msgstr ""
 
+msgid "All tiles become walls"
+msgstr ""
+
 #, javascript-format
 msgid "Also changes tiles of the brush %s"
 msgid_plural "Also changes tiles of the brushes %s"
@@ -3045,6 +3048,9 @@ msgid "Smaller frames"
 msgstr ""
 
 msgid "Snow"
+msgstr ""
+
+msgid "Some tiles are walls"
 msgstr ""
 
 msgid "Something else"

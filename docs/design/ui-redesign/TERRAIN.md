@@ -336,11 +336,11 @@ like the `collision-*-symbolic` icons) over a kid name and one line:
    part" visible instead of hidden in a grab target. Revisit when a desktop-only nicety is
    worth the mode flag.
 3. An `Adw.EntryRow` **Name**, prefilled "Brush", "Brush 2"… and an `Adw.SwitchRow` **"The
-   hero can walk on it"** (on by default; §7.2).
+   hero can walk on it"** (shows what the tiles do; §7.2).
 4. An `Adw.ComboRow` **"What is it?"** with the tile inspector's eight surfaces (§7.2).
    While the brush's tiles disagree it shows "Different", and only a picked answer is
-   written. "Tile by tile" never passes this page, so §5.3's page mirrors the row for it,
-   like the Name row.
+   written. "Tile by tile" never passes this page, so §5.3's page mirrors the row and the
+   walk switch for it, like the Name row.
 
 "Create" in the header is the suggested action. It is insensitive while any part hangs off
 the sheet or covers a tile that already belongs to another terrain; the frame turns
@@ -532,9 +532,16 @@ travel, because `Map` iteration order is insertion order.
 
 There is no terrain-level collision. Solidity is per tile (§1), the map unions it per
 cell, and a second source would be the parallel state step 7.1 removed. The dialog's
-**"The hero can walk on it"** switch is a *batch write*: every tile the block covers and
-every tile in `tiles` gets `free` or `wall`. It does not reach `members`. The switch is off
-when any tile of `tiles` is a wall.
+**"The hero can walk on it"** switch is a *batch write* of `free` or `wall` to the brush's
+tiles: every tile the block covers, every tile in `tiles`, and every tile in `members`, which
+count as this ground (the starter's plain water is one). It is off when any of them blocks,
+and says "Some tiles are walls" where the others do not.
+
+It writes **only when the author moved it in this visit**, so saving a brush never rewrites
+walls set tile by tile and part-tile shapes survive. A moved switch settles every tile,
+also a member that was walled for its own reason. A new brush whose tiles disagree shows
+the switch off with "All tiles become walls", and Create writes that. "Find brushes" shows
+no switch and writes no walls.
 
 So **water = wall** means all 13 water tiles plus plain water are Wall. A shore tile blocks
 as a whole tile even though half of it is grass; the half-tile presets could refine that
@@ -546,10 +553,9 @@ walkable because both are; path painted over a rock tile stays blocked because t
 is still in the cell.
 
 Surface is per tile in the same way. **"What is it?"** writes `tileProperties.surface` to
-the same tiles **and** to `members`, which count as this ground. Unlike the switch it writes
-only what the author picked in this visit, so saving a brush never flattens mixed surfaces.
-A tile two brushes draw has one surface: the row names the other brushes its answer would
-change.
+the same tiles, and likewise only what the author picked in this visit. A tile two brushes
+draw has one surface and one wall flag: the row whose answer would change it names the other
+brushes.
 
 `ProjectStore.setTerrain` puts the brush, the walk switch and the surface into one
 descriptor write: one persist, one `spriteset.update.chunk` to peers. A guest in a session
