@@ -4,7 +4,6 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { type DialogueFrame, DialogueGraphic } from '../services/dialogue-graphic.ts'
 import {
-  DIALOGUE_LINE_HEIGHT,
   DIALOGUE_PADDING_X,
   DIALOGUE_PADDING_Y,
   DIALOGUE_TAB_HEIGHT,
@@ -12,6 +11,7 @@ import {
   revealWidths,
 } from '../services/dialogue-layout.ts'
 import { rasterFrame, rasterPage } from '../services/dialogue-raster.ts'
+import { PIXEL_LINE_HEIGHT } from '../services/pixel-text.ts'
 import {
   advanceReveal,
   confirmDialogue,
@@ -161,7 +161,7 @@ export class DialogueSystem extends System {
       width: geometry.boxWidth * geometry.k,
       height: (geometry.boxHeight + DIALOGUE_TAB_HEIGHT) * geometry.k,
       textTop: (DIALOGUE_TAB_HEIGHT + DIALOGUE_PADDING_Y) * geometry.k,
-      lineHeight: DIALOGUE_LINE_HEIGHT * geometry.k,
+      lineHeight: PIXEL_LINE_HEIGHT * geometry.k,
       textLeft: DIALOGUE_PADDING_X * geometry.k,
       clip: [],
       ratio,
@@ -184,7 +184,7 @@ export class DialogueSystem extends System {
     box.frame.width = geometry.boxWidth * geometry.k
     box.frame.height = (geometry.boxHeight + DIALOGUE_TAB_HEIGHT) * geometry.k
     box.frame.textTop = (DIALOGUE_TAB_HEIGHT + DIALOGUE_PADDING_Y) * geometry.k
-    box.frame.lineHeight = DIALOGUE_LINE_HEIGHT * geometry.k
+    box.frame.lineHeight = PIXEL_LINE_HEIGHT * geometry.k
     box.frame.textLeft = DIALOGUE_PADDING_X * geometry.k
     box.frame.frame = rasterFrame(geometry, box.speaker, advance)
     box.element.graphics.use(new DialogueGraphic(box.frame))

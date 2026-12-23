@@ -1,5 +1,6 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
-import { DIALOGUE_LINE_HEIGHT, type DialogueGeometry } from './dialogue-layout.ts'
+import type { DialogueGeometry } from './dialogue-layout.ts'
+import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 
 /** The word on the control, in the languages the game's own words exist in (like `paged-ask.ts`). */
 export const SKIP_LABEL = { en: 'Skip', de: 'Überspringen' } as const satisfies LocalizedText
@@ -43,7 +44,7 @@ export function skipLayout(
   for (const char of label) text += advance(char)
   const content = Math.ceil(text) + SKIP_ICON_GAP + SKIP_ICON_WIDTH + 2 * SKIP_PADDING_X
   const width = Math.max(target, content * k)
-  const height = Math.max(target, (DIALOGUE_LINE_HEIGHT + 2 * SKIP_GAP) * k)
+  const height = Math.max(target, (PIXEL_LINE_HEIGHT + 2 * SKIP_GAP) * k)
   return {
     label,
     k,

@@ -4,6 +4,8 @@ import type { FontMetricsData } from './font-metrics'
 export const FUSION_PIXEL_12_METRICS: FontMetricsData = {
   id: 'fusion-pixel-12',
   size: 12,
+  ascent: 13,
+  descent: 3,
   fallbackAdvance: 12,
   advances: {
     '4': "!',.:;Iijl|¡¦·ÌÍÎÏìíîïĨĩĪīĬĭĮįİıĵĺļł",

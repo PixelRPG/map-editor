@@ -1,6 +1,4 @@
 import {
-  DIALOGUE_FONT_SIZE,
-  DIALOGUE_LINE_HEIGHT,
   DIALOGUE_LINES,
   DIALOGUE_PADDING_X,
   DIALOGUE_PADDING_Y,
@@ -8,10 +6,7 @@ import {
   DIALOGUE_TAB_PADDING_X,
   type DialogueGeometry,
 } from './dialogue-layout.ts'
-import { PIXEL_FONT_FAMILY } from './pixel-font.ts'
-
-/** The font family the shipped pixel font registers under (registered with `FontFace` by `loadPixelFont`, in the maker and in a browser alike). */
-export const DIALOGUE_FONT_FAMILY = `"${PIXEL_FONT_FAMILY}", sans-serif`
+import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 
 /** Dark blue-black panel with cream text: contrast ≈ 15:1, readable on any map and in either app theme. */
 const PANEL = '#15192b'
@@ -38,13 +33,6 @@ function makeCanvas(size: RasterSize): { canvas: HTMLCanvasElement; ctx: CanvasR
   return ctx ? { canvas, ctx } : null
 }
 
-/** Draw `text` with its top-left at UI pixel (x, y), one UI pixel = `k` device pixels. */
-function drawLine(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, k: number): void {
-  ctx.font = `${DIALOGUE_FONT_SIZE * k}px ${DIALOGUE_FONT_FAMILY}`
-  ctx.textBaseline = 'top'
-  ctx.fillText(text, Math.round(x * k), Math.round(y * k))
-}
-
 /** The panel, border, and the speaker's tab. Drawn once when the box opens. */
 export function rasterFrame(
   geometry: DialogueGeometry,
@@ -65,9 +53,11 @@ export function rasterFrame(
     for (const ch of speaker) width += advance(ch)
     const tabWidth = Math.min(geometry.boxWidth, Math.ceil(width) + 2 * DIALOGUE_TAB_PADDING_X)
     ctx.fillStyle = TAB
-    ctx.fillRect(0, 0, tabWidth * k, (top + 2) * k)
+    // The tab covers the box's border, so its name has the font's whole line.
+    const tabHeight = top + 2
+    ctx.fillRect(0, 0, tabWidth * k, tabHeight * k)
     ctx.fillStyle = TAB_TEXT
-    drawLine(ctx, speaker, DIALOGUE_TAB_PADDING_X, (top - DIALOGUE_FONT_SIZE) / 2 + 1, k)
+    drawPixelText(ctx, speaker, DIALOGUE_TAB_PADDING_X, (tabHeight - PIXEL_LINE_HEIGHT) / 2, k)
   }
   return canvas
 }
@@ -80,13 +70,7 @@ export function rasterPage(geometry: DialogueGeometry, lines: readonly string[])
   ctx.fillStyle = TEXT
   const y0 = DIALOGUE_TAB_HEIGHT + DIALOGUE_PADDING_Y
   for (let i = 0; i < Math.min(lines.length, DIALOGUE_LINES); i++) {
-    drawLine(
-      ctx,
-      lines[i],
-      DIALOGUE_PADDING_X,
-      y0 + i * DIALOGUE_LINE_HEIGHT + (DIALOGUE_LINE_HEIGHT - DIALOGUE_FONT_SIZE) / 2,
-      geometry.k,
-    )
+    drawPixelText(ctx, lines[i], DIALOGUE_PADDING_X, y0 + i * PIXEL_LINE_HEIGHT, geometry.k)
   }
   return canvas
 }

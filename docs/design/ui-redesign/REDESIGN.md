@@ -1214,7 +1214,8 @@ overlays.
     editor camera sits at the map origin and the run camera is clamped by `lockCamera`. The
     strip is five empty tile columns (80 / 16) of `kokiri-forest.json`'s ground layer, which
     is not rectangular (9806 of 26048 cells empty), and the 72×88 block behind Stop is
-    tile-aligned empty cells too. A camera clamp removes neither. The fix is map data or a
-    map `backgroundColor`, a product decision; step 0.4 is not done.
+    tile-aligned empty cells too. A camera clamp removes neither. A run
+    now shows black there unless the map declares a `backgroundColor`; the editor keeps
+    its backdrop.
 11. **A new project today.** No screenshot shows `blank-starter`. Step 0.8 starts by capturing
     one; the empty-state design assumes the palette is simply empty.

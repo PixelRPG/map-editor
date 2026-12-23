@@ -10,6 +10,9 @@ export interface FontMetricsData {
   readonly id: string
   /** The size in px the advances are for. */
   readonly size: number
+  /** How far the font reaches above and below its baseline, in px. */
+  readonly ascent: number
+  readonly descent: number
   /** Advance of a character the font has no glyph for (its `.notdef`). */
   readonly fallbackAdvance: number
   /** Advance in px (as a string key) → every character that has it. */

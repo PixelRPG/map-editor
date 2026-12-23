@@ -149,6 +149,8 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the run (Stop) | `PlayerSystem`, which also puts the camera back on the hero: without the strategy nothing else would. `EventActionSystem` leaves the focus for it |
 | the run (Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`, on entering |
 
+**Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
+
 ## Windowing (Full Run only)
 
 Live Run + Test Run reuse the **same** `Gtk.GLArea` widget the maker already hosts — no extra window, that's the whole point: you never leave the editor.
@@ -223,6 +225,8 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 ## In-game UI: scale and placement
 
 Text, the question rows, the Skip control and the sound captions are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
+
+Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 
 What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box. The heart row is still sized in CSS pixels and only shifts by the top and left inset.
 
