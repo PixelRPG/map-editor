@@ -20,7 +20,9 @@ import { HudSystem } from '../../systems/hud.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
 import { NpcMovementSystem } from '../../systems/npc-movement.system.ts'
+import { PauseWindowSystem } from '../../systems/pause-window.system.ts'
 import { PlayerSystem } from '../../systems/player.system.ts'
+import { RunPauseSystem } from '../../systems/run-pause.system.ts'
 import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
@@ -81,6 +83,9 @@ export const coreGameSystem: GameSystemSpec = {
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(),
+    // Right after it, before Skip and the question use up the same Escape.
+    new RunPauseSystem(),
+    new PauseWindowSystem(ctx.languages, ctx.locale),
     // Before everyone who moves actors by themselves: they yield to a route,
     // and take over in the frame it ends.
     new MoveRouteSystem(ctx.mapResource, ctx.events),

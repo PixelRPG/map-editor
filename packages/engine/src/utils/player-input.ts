@@ -6,6 +6,8 @@ export interface KeyboardLike {
   isHeld: (key: Keys) => boolean
   /** Pressed since the last frame — catches a tap that was released before the next poll. */
   wasPressed?: (key: Keys) => boolean
+  /** Every key that is down. */
+  getKeys?: () => readonly Keys[]
 }
 
 /**
@@ -46,25 +48,53 @@ export function isCancelPressed(kb: KeyboardLike): boolean {
   return kb.isHeld(Keys.Escape) || !!kb.wasPressed?.(Keys.Escape)
 }
 
+/** `kb` without the keys in `muted`; the same object when there are none. */
+export function withoutKeys(kb: KeyboardLike, muted: ReadonlySet<Keys> | undefined): KeyboardLike {
+  if (!muted?.size) return kb
+  return {
+    isHeld: (key) => !muted.has(key) && kb.isHeld(key),
+    wasPressed: (key) => !muted.has(key) && !!kb.wasPressed?.(key),
+  }
+}
+
 /** Excalibur's gamepad narrowed to what the menus read. */
 export interface GamepadLike {
   connected?: boolean
   isButtonHeld: (button: number) => boolean
 }
 
-/** What a controller says to a menu: d-pad up/down, A confirms, B cancels. */
+const GAMEPAD_BUTTONS = Object.values(Buttons).filter((button): button is Buttons => typeof button === 'number')
+
+/** Every button that is down. */
+export function heldButtons(pad: GamepadLike | null | undefined): number[] {
+  if (!pad || pad.connected === false) return []
+  return GAMEPAD_BUTTONS.filter((button) => pad.isButtonHeld(button))
+}
+
+/** `pad` without the buttons in `muted`; the same object when there are none. */
+export function withoutButtons(
+  pad: GamepadLike | null | undefined,
+  muted: ReadonlySet<number> | undefined,
+): GamepadLike | null | undefined {
+  if (!pad || !muted?.size) return pad
+  return { connected: pad.connected, isButtonHeld: (button) => !muted.has(button) && pad.isButtonHeld(button) }
+}
+
+/** What a controller says to a menu: d-pad up/down, A confirms, B cancels, start pauses. */
 export function readGamepadMenu(pad: GamepadLike | null | undefined): {
   menuY: number
   confirm: boolean
   cancel: boolean
+  pause: boolean
 } {
-  if (!pad || pad.connected === false) return { menuY: 0, confirm: false, cancel: false }
+  if (!pad || pad.connected === false) return { menuY: 0, confirm: false, cancel: false, pause: false }
   const up = pad.isButtonHeld(Buttons.DpadUp)
   const down = pad.isButtonHeld(Buttons.DpadDown)
   return {
     menuY: up === down ? 0 : up ? -1 : 1,
     confirm: pad.isButtonHeld(Buttons.Face1),
     cancel: pad.isButtonHeld(Buttons.Face2),
+    pause: pad.isButtonHeld(Buttons.Start),
   }
 }
 

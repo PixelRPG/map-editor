@@ -1,4 +1,13 @@
-import { Actor, type Entity, type EventEmitter, Logger, Scene, type System } from 'excalibur'
+import {
+  Actor,
+  type Engine as ExcaliburEngine,
+  type Entity,
+  type EventEmitter,
+  type ExcaliburGraphicsContext,
+  Logger,
+  Scene,
+  type System,
+} from 'excalibur'
 import {
   EditorModeComponent,
   GameSaveStateComponent,
@@ -19,6 +28,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
+import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
@@ -28,6 +38,7 @@ import {
   CameraControlSystem,
   EventActionSystem,
   ObjectSpawnSystem,
+  PauseWindowSystem,
   PictureBorderSystem,
   PointerGestureSystem,
   RouteOverlaySystem,
@@ -47,6 +58,7 @@ import type {
   UiHud,
 } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { stepPausedScene } from './paused-step.ts'
 
 /**
  * Everything a scene needs beyond its map + event bus. An options bag
@@ -150,6 +162,9 @@ export class MapScene extends Scene {
   /** The game systems' ECS systems on this scene, in the order they were added. */
   private gameSystems: System[] = []
 
+  /** Whether the systems have set the map up; a pause waits for that. */
+  private stood = false
+
   constructor(
     public readonly mapResource: MapResource,
     private readonly engineEvents: EventEmitter<EngineEventMap>,
@@ -189,6 +204,26 @@ export class MapScene extends Scene {
     // Editor mode is the default, and the editor never simulates.
     setCollisionActive(this, false)
     this.logger.debug('MapScene initialized')
+  }
+
+  /**
+   * The one gate a pause has: the systems of a paused run are not stepped at
+   * all, but for those `paused-step.ts` lists. A map entered during a pause
+   * gets one step without time first, which puts the hero on it.
+   */
+  public override update(engine: ExcaliburEngine, elapsedMs: number): void {
+    const paused = isRunPaused(this)
+    if (paused && this.stood) {
+      stepPausedScene(this, engine)
+      return
+    }
+    super.update(engine, paused ? 0 : elapsedMs)
+    this.stood = this.isInitialized
+  }
+
+  /** Everything is drawn in a pause, and no picture moves on. */
+  public override draw(ctx: ExcaliburGraphicsContext, elapsedMs: number): void {
+    super.draw(ctx, isRunPaused(this) ? 0 : elapsedMs)
   }
 
   private addGameSystems(): void {
@@ -248,6 +283,7 @@ export class MapScene extends Scene {
   renewGameSystems(): void {
     for (const system of this.gameSystems) this.world.remove(system)
     this.gameSystems = []
+    this.stood = false
     // `PlayerSystem` spawns the hero and hands it the camera. A restart is
     // too quick for it to take the camera back itself.
     for (const entity of [...this.world.entities]) if (entity.has(PlayerComponent)) this.removeEntity(entity)
@@ -304,7 +340,8 @@ export class MapScene extends Scene {
         system instanceof EventActionSystem ||
         system instanceof AudioSystem ||
         system instanceof SkipControlSystem ||
-        system instanceof ActionPromptSystem
+        system instanceof ActionPromptSystem ||
+        system instanceof PauseWindowSystem
       ) {
         system.setLocale(locale)
       }

@@ -43,8 +43,14 @@ export class InputSourceComponent extends Component {
     public menuY = 0,
     /** The cancel button (Escape / controller B), published through the lock too. */
     public cancelHeld = false,
-    /** The key that asks to skip a scene (Escape), published through the lock too. */
+    /**
+     * Escape alone, without the controller's B, published through the lock
+     * too: it skips a scene that offers it, and pauses where nothing nearer
+     * wants it (`RunPauseSystem`).
+     */
     public skipHeld = false,
+    /** What only ever means pause: the button on screen and a controller's start button. */
+    public pauseHeld = false,
   ) {
     super()
   }

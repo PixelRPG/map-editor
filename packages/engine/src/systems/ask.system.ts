@@ -76,11 +76,7 @@ export class AskSystem extends System {
     const box = scene && SessionState.get(scene, DialogueStateComponent)
     if (!scene || !state || !res || !box) return
 
-    const geometry = sceneDialogueGeometry(scene)
-    if (geometry && !(sameDialogueGeometry(geometry, res.geometry) && res.drawn === sceneSkin(scene))) {
-      this.rebuild(scene, state, res, geometry)
-    }
-
+    this.refit()
     const open = optionsOpen(box)
     res.element.graphics.isVisible = open
     const tap = res.tap
@@ -107,6 +103,17 @@ export class AskSystem extends System {
     if (picked === null) picked = stepped
     res.frame.highlight = picked ?? state.highlight
     if (picked !== null) this.answer(scene, state.ids[picked])
+  }
+
+  /** Put the rows in their place again when the surface or the skin changed. Reads no input, takes no time. */
+  public refit(): void {
+    const scene = this.scene
+    const state = scene && SessionState.get(scene, AskStateComponent)
+    const res = scene && resources.get(scene)
+    const geometry = scene && sceneDialogueGeometry(scene)
+    if (!scene || !state || !res || !geometry) return
+    if (sameDialogueGeometry(geometry, res.geometry) && res.drawn === sceneSkin(scene)) return
+    this.rebuild(scene, state, res, geometry)
   }
 
   /**

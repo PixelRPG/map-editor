@@ -11,6 +11,7 @@
 
 /** The steps a back can take, in the precedence § 3.4 fixes. */
 export const BACK_STEPS = [
+  'resume-run',
   'skip-scene',
   'leave-question',
   'stop-run',
@@ -32,6 +33,8 @@ export interface BackState {
    * owns the whole window while it lasts, so back stops it from anywhere.
    */
   running: boolean
+  /** The run is paused. Back closes the pause window, and the next one is what it was before. */
+  paused: boolean
   /**
    * The run shows its Skip control. Back presses that first: it is the
    * nearest thing to leave, and the next back stops the run as ever.
@@ -65,6 +68,7 @@ export interface BackState {
  */
 export function resolveBackStep(state: BackState): BackStep {
   if (state.running) {
+    if (state.paused) return 'resume-run'
     if (state.skipOffered) return 'skip-scene'
     return state.questionLeavable ? 'leave-question' : 'stop-run'
   }

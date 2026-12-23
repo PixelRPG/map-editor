@@ -1,7 +1,10 @@
 /** The on-screen controls keep apart from each other and from everything else on screen. */
 import { describe, expect, it } from '@gjsify/unit'
 
+import { askLayout } from './ask-layout.ts'
 import { dialogueGeometry } from './dialogue-layout.ts'
+import { pixelAdvance } from './pixel-font.ts'
+import { SKIP_LABEL, skipLayout } from './skip-layout.ts'
 import {
   TOUCH_BOTTOM_MARGIN,
   TOUCH_BUTTON_GAP,
@@ -34,7 +37,7 @@ interface Case {
   readonly size: { width: number; height: number }
   readonly ratio: number
   readonly inset: UiInset
-  readonly layout: (locked?: boolean) => TouchLayout
+  readonly layout: (locked?: boolean, covered?: readonly UiRect[]) => TouchLayout
   readonly handed: TouchHand
 }
 
@@ -48,7 +51,8 @@ async function everywhere(title: string, check: (at: Case) => void): Promise<voi
             for (const verbs of Object.values(VERBS)) {
               const viewport = { width: size.width * ratio, height: size.height * ratio }
               const scaled = Object.fromEntries(Object.entries(inset).map(([edge, css]) => [edge, css * ratio]))
-              const layout = (locked = false) => touchLayout({ viewport, inset: scaled, ratio, verbs, handed, locked })
+              const layout = (locked = false, covered?: readonly UiRect[]) =>
+                touchLayout({ viewport, inset: scaled, ratio, verbs, handed, locked, covered })
               check({ size, ratio, inset, layout, handed })
             }
     })
@@ -68,12 +72,15 @@ export default async () => {
       expect(lifted.stick).toStrictEqual(plain.stick)
     })
 
-    await it('takes no notice of a toolbar at the top or of the other corner', async () => {
+    await it('keeps the thumb buttons where they are for a toolbar at the top or something in the other corner', async () => {
       const elsewhere = [
         { x: 164, y: 12, width: 184, height: 58 },
         { x: 0, y: 600, width: 60, height: 40 },
       ]
-      expect(touchLayout({ ...phone, covered: elsewhere })).toStrictEqual(plain)
+      const { pause, ...thumbs } = touchLayout({ ...phone, covered: elsewhere })
+      expect({ ...thumbs, pause: plain.pause }).toStrictEqual(plain)
+      // The toolbar is in the corner of the pause button alone.
+      expect(pause).toStrictEqual({ ...plain.pause, y: 12 + 58 + 8 })
     })
 
     await it('minds the corner of the hand that is on the buttons', async () => {
@@ -127,6 +134,64 @@ export default async () => {
       expect(free !== null && free.y + free.height > top).toBe(true)
     })
 
+    // The maker's toolbar and Stop button, at their widest.
+    const chromeOf = ({ width, height }: { width: number; height: number }): UiRect[] => [
+      { x: width - 200, y: 12, width: 188, height: 58 },
+      { x: width - 100, y: height - 50, width: 88, height: 38 },
+    ]
+
+    await everywhere('has room for the pause button, a text or not', ({ size, ratio, inset, layout }) => {
+      const safe = {
+        x: inset.left,
+        y: inset.top,
+        width: size.width - inset.left - inset.right,
+        height: size.height - inset.top - inset.bottom,
+      }
+      const viewport = { width: size.width * ratio, height: size.height * ratio }
+      const box = dialogueGeometry(viewport, {
+        top: inset.top * ratio,
+        right: inset.right * ratio,
+        bottom: inset.bottom * ratio,
+        left: inset.left * ratio,
+      })
+      const css = ({ x, y, width, height }: UiRect) => ({
+        x: x / ratio,
+        y: y / ratio,
+        width: width / ratio,
+        height: height / ratio,
+      })
+      const text = css({ x: box.originX, y: box.originY, width: box.boxWidth * box.k, height: viewport.height })
+      const hearts = { x: inset.left, y: inset.top, width: size.width / 2 - 8, height: 110 }
+      const skips = Object.values(SKIP_LABEL).map((label) => css(skipLayout(box, label, ratio, pixelAdvance)))
+      const rows = css(askLayout(box, ['Yes', 'No', 'Maybe', 'Later'], pixelAdvance))
+      for (const covered of [undefined, chromeOf(size)]) {
+        const { pause, buttons, stick } = layout(false, covered)
+        expect(inside(pause, safe)).toBe(true)
+        expect(pause.width >= TOUCH_MIN_TARGET && pause.height >= TOUCH_MIN_TARGET).toBe(true)
+        for (const value of Object.values(pause))
+          expect(Math.abs(value * ratio - Math.round(value * ratio)) < 1e-6).toBe(true)
+        const others = [text, hearts, rows, ...skips, ...buttons, ...(stick ? [stick] : [])]
+        expect(others.filter((other) => overlaps(pause, other))).toStrictEqual([])
+        if (covered) expect(overlaps(pause, { x: size.width - 200, y: 0, width: 200, height: 70 })).toBe(false)
+        // It is where it was, a text on screen or not, whichever hand steers.
+        expect(layout(true, covered).pause).toStrictEqual(pause)
+        expect(pause.x > size.width / 2).toBe(true)
+      }
+    })
+
+    await it('puts the pause button below a low picture when the toolbar pushes it onto the text', async () => {
+      for (const ratio of [1, 2, 3]) {
+        const viewport = { width: 360 * ratio, height: 640 * ratio }
+        const picture = { x: 20 * ratio, y: 0, width: 320 * ratio, height: 180 * ratio }
+        const at = { viewport, ratio, picture, verbs: ['attack', 'action'] as TouchVerb[] }
+        const { pause, buttons } = touchLayout({ ...at, covered: chromeOf({ width: 360, height: 640 }) })
+        expect(pause.y >= 180).toBe(true)
+        expect(buttons.some((button) => overlaps(button, pause))).toBe(false)
+        // Nothing in the corner, nothing to give way to.
+        expect(touchLayout(at).pause.y < 40).toBe(true)
+      }
+    })
+
     await it('rests the most used verb in the corner, the other up and inwards', async () => {
       const at = (handed: TouchHand) =>
         touchLayout({ viewport: SIZES[0], ratio: 1, verbs: ['attack', 'action'], handed }).buttons
@@ -156,6 +221,7 @@ export default async () => {
       expect(touchControlAt(layout, x + width, y + height)).toBe(null)
       expect(touchControlAt(layout, 40, 600)).toBe('stick')
       expect(touchControlAt(layout, 180, 100)).toBe(null)
+      expect(touchControlAt(layout, 360 - 8 - 1, 8)).toBe('pause')
     })
   })
 }

@@ -60,6 +60,7 @@ import {
 } from './services/viewport-inset.ts'
 import { followUiSkin } from './services/scene-skin.ts'
 import { holdsTouchControl, isOnTouchControl, noteTouch, watchTouch } from './services/scene-touch.ts'
+import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import type { UiRect } from './services/ui-anchor.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
@@ -119,6 +120,8 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   dialogueOpen: boolean
   /** The Skip control is on screen: a host's back gesture belongs to the scene then. */
   skipOffered: boolean
+  /** The run stands still; a host's back gesture lets it go on. */
+  paused: boolean
   /** What the open box says: its speaker and the text of the page on screen (null when closed). */
   dialogue: { speaker: string | null; text: string; page: number; pageCount: number } | null
   /** The open question: option count, highlighted row, rows visible and live, whether the player may back out. */
@@ -882,13 +885,35 @@ export class Engine {
     scene.refreshPlacementGraphicsForMode(active)
   }
 
-  /** Ask to skip the running scene, as a tap on the Skip control does. */
+  /**
+   * Let the run stand still, with its pause window. A host calls it when the
+   * player is no longer there. `false` where there is no run, or it does already.
+   */
+  pauseRun(): boolean {
+    const scene = this.activeMapScene()
+    return scene !== null && pauseRun(scene)
+  }
+
+  /** Let a paused run go on where it stood; `false` when none is paused. */
+  resumeRun(): boolean {
+    const scene = this.activeMapScene()
+    return scene !== null && resumeRun(scene)
+  }
+
+  private isPaused(): boolean {
+    const scene = this.activeMapScene()
+    return scene !== null && isRunPaused(scene)
+  }
+
+  /** Ask to skip the running scene, as a tap on the Skip control does. Nothing in a pause. */
   skipScene(): void {
+    if (this.isPaused()) return
     this.events.emit(EngineEvent.SKIP_REQUESTED, {})
   }
 
-  /** Back out of the open question, when it has a way out; nothing otherwise. */
+  /** Back out of the open question, when it has a way out; nothing otherwise, and nothing in a pause. */
   leaveQuestion(): void {
+    if (this.isPaused()) return
     this.events.emit(EngineEvent.ASK_LEAVE_REQUESTED, {})
   }
 
@@ -984,11 +1009,12 @@ export class Engine {
    * The player's zoom in a run: one whole step in (`direction` above 0), out
    * (below 0) or back to where the run rests (0).
    *
-   * @returns `false` outside a run, where the host sets the zoom itself.
+   * @returns `false` outside a run, where the host sets the zoom itself. A
+   * paused run keeps its zoom.
    */
   stepPlayZoom(direction: number): boolean {
     const scene = this.activeMapScene()
-    return scene !== null && stepPlayCamera(scene, direction)
+    return scene !== null && (isRunPaused(scene) || stepPlayCamera(scene, direction))
   }
 
   /**
@@ -1021,12 +1047,13 @@ export class Engine {
   /**
    * Whether one of these fingers, in CSS pixels of the canvas, is on an
    * on-screen control. For a host with gestures of its own: such a finger is
-   * not one half of a pinch, wherever a held stick has taken it since.
+   * not one half of a pinch, wherever a held stick has taken it since. In a
+   * paused run every finger is the pause window's.
    */
   ownsFingers(points: ReadonlyArray<{ x: number; y: number }>): boolean {
     const scene = this.activeMapScene()
     if (!scene) return false
-    return holdsTouchControl(scene) || points.some(({ x, y }) => isOnTouchControl(scene, x, y))
+    return isRunPaused(scene) || holdsTouchControl(scene) || points.some(({ x, y }) => isOnTouchControl(scene, x, y))
   }
 
   /**
@@ -1073,6 +1100,7 @@ export class Engine {
       })(),
       dialogueOpen: box != null,
       skipOffered: SessionState.get(scene, SkipOfferComponent) != null,
+      paused: isRunPaused(scene),
       dialogue: box
         ? {
             speaker: box.speaker,

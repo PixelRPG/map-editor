@@ -4,7 +4,8 @@ import { TouchControlsComponent } from '../components/touch-controls.component.t
 import { SessionState } from '../utils/session-state.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 import { getCoveredAreas } from './covered-areas.ts'
-import { deviceSurface, scenePixelRatio } from './scene-ui.ts'
+import { isRunPaused } from './run-pause.ts'
+import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
 import { type TouchLayout, touchControlAt, touchLayout } from './touch-layout.ts'
 import type { UiRect } from './ui-anchor.ts'
 import { getHostInset, type UiInset } from './ui-inset.ts'
@@ -30,7 +31,9 @@ interface LaidOut {
   readonly ratio: number
   readonly inset: UiInset
   readonly covered: readonly UiRect[]
+  readonly picture: UiRect | null
   readonly free: TouchLayout
+  /** The same pause button, as an object too. */
   readonly locked: TouchLayout
 }
 
@@ -38,9 +41,24 @@ const layouts = new WeakMap<Scene, LaidOut>()
 
 /**
  * The controls as they are now, the same object until something moves them;
- * `null` while nobody has touched the screen or no run is on.
+ * `null` while nobody has touched the screen, no run is on or it is paused.
  */
 export function sceneTouchLayout(scene: Scene): TouchLayout | null {
+  const laidOut = isRunPaused(scene) ? null : layOut(scene)
+  if (!laidOut) return null
+  return SessionState.get(scene, ControlLockComponent) ? laidOut.locked : laidOut.free
+}
+
+/**
+ * Where the pause button of a run is, in CSS pixels, the same object until it
+ * moves. Also while the pause window has taken it off the screen, so nothing
+ * that keeps off it moves with that.
+ */
+export function pauseButtonRect(scene: Scene): UiRect | null {
+  return layOut(scene)?.free.pause ?? null
+}
+
+function layOut(scene: Scene): LaidOut | null {
   const engine = scene.engine
   const controls = SessionState.get(scene, TouchControlsComponent)
   if (!controls || !touched.has(engine) || !isRuntimeModeActive(scene)) return null
@@ -48,30 +66,26 @@ export function sceneTouchLayout(scene: Scene): TouchLayout | null {
   const ratio = scenePixelRatio(scene)
   const inset = getHostInset(engine)
   const covered = getCoveredAreas(engine)
+  const picture = scenePicture(scene)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
     last.height === height &&
     last.ratio === ratio &&
     last.inset === inset &&
-    last.covered === covered
+    last.covered === covered &&
+    last.picture === picture
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
     if (!surface) return null
-    const request = { ...surface, covered, verbs: controls.verbs }
-    last = {
-      width,
-      height,
-      ratio,
-      inset,
-      covered,
-      free: touchLayout(request),
-      locked: touchLayout({ ...request, locked: true }),
-    }
+    const request = { ...surface, covered, picture, verbs: controls.verbs }
+    const free = touchLayout(request)
+    const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
+    last = { width, height, ratio, inset, covered, picture, free, locked }
     layouts.set(scene, last)
   }
-  return SessionState.get(scene, ControlLockComponent) ? last.locked : last.free
+  return last
 }
 
 /** Whether a press at (x, y), in CSS pixels of the canvas, belongs to the controls. */

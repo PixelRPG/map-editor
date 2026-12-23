@@ -106,7 +106,7 @@ export class SkipControlSystem extends System {
       this.open(scene)
       return
     }
-    this.fit(scene)
+    this.refit()
     const held = SessionState.get(scene, InputSourceComponent)?.skipHeld ?? false
     const pressed = held && !offer.skipWasHeld
     offer.skipWasHeld = held
@@ -149,7 +149,9 @@ export class SkipControlSystem extends System {
   }
 
   /** Lay the control out again when the box it sits on has moved, the display scale or the skin changed. */
-  private fit(scene: Scene): void {
+  public refit(): void {
+    const scene = this.scene
+    if (!scene) return
     const control = resources.get(scene)
     const geometry = sceneDialogueGeometry(scene)
     if (!control || !geometry) return
