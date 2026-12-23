@@ -18,6 +18,8 @@ import animationCellModelSuite from './widgets/cast/animation-cell.model.spec.js
 import animationSequenceSuite from './widgets/cast/animation-sequence.spec.js'
 import animationTimelineGeometrySuite from './widgets/cast/animation-timeline.geometry.spec.js'
 import characterAnimationSuite from './widgets/cast/character-animation.spec.js'
+import figureGuessSuite from './widgets/cast/figure-guess.spec.js'
+import sheetGuessSuite from './widgets/cast/sheet-guess.spec.js'
 import spriteSetImportModelSuite from './widgets/cast/sprite-set-import.model.spec.js'
 import atlasCameraSuite from './widgets/editor/atlas-camera.spec.js'
 import atlasCanvasGeometrySuite from './widgets/editor/atlas-canvas.geometry.spec.js'
@@ -88,6 +90,7 @@ run({
   eventActionModelSuite,
   actionCrumbsModelSuite,
   actionListPathModelSuite,
+  figureGuessSuite,
   flagPickerModelSuite,
   itemPickerModelSuite,
   soundPickerModelSuite,
@@ -107,6 +110,7 @@ run({
   recentTilesGeometrySuite,
   sceneCardDragSuite,
   sheetDetentsSuite,
+  sheetGuessSuite,
   sheetSlicersSuite,
   sheetThumbnailGeometrySuite,
   spriteSetImportModelSuite,
