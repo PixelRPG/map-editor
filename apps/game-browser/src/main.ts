@@ -1,4 +1,4 @@
-import { Engine, EngineEvent, indexedDbSaveStore, StorageAudioSettings } from '@pixelrpg/engine'
+import { Engine, EngineEvent, indexedDbSaveStore, type OptionStorage, StoragePlayerOptions } from '@pixelrpg/engine'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
@@ -19,10 +19,10 @@ async function main(): Promise<void> {
     console.error('[game-browser] engine error:', message, cause)
   })
 
-  // Volume, mute and captions are device config: localStorage here, GSettings in the maker.
-  const audio = new StorageAudioSettings(window.localStorage)
-  window.addEventListener('storage', () => audio.refresh())
-  engine.setAudioSettings(audio)
+  // How the player plays is device config: localStorage here, GSettings in the maker.
+  const options = new StoragePlayerOptions(deviceStorage())
+  window.addEventListener('storage', () => options.refresh())
+  engine.setPlayerOptions(options)
   engine.setSaveStore((projectId) => indexedDbSaveStore(projectId))
   reportSafeArea(engine)
   reportReducedMotion(engine)
@@ -36,6 +36,15 @@ async function main(): Promise<void> {
   // how deep the HTML file is served from.
   const projectPath = new URL('/games/zelda-like/game-project.json', window.location.origin).toString()
   await engine.loadProject(projectPath)
+}
+
+/** `undefined` where the browser keeps nothing for this page, so the options last as long as it does. */
+function deviceStorage(): OptionStorage | undefined {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
 }
 
 main().catch((err) => {

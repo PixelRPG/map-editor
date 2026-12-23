@@ -195,8 +195,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
   flagWriter: ((flag: string, value: FlagValue, thing: string | null) => void) | null = null
-  /** The language the run is tested in (`undefined` = the project default); item names follow it. */
-  testLocale: string | undefined
+  /** The language runs speak (`undefined` = the project default); item names follow it. The window points it at the player's options. */
+  playLocale: (() => string | undefined) | null = null
   /** Writes a bag quantity, a purse or a slot into the running game; the window points them at the engine. */
   bagWriter: ((playerId: string, itemId: string, qty: number) => void) | null = null
   goldWriter: ((playerId: string, amount: number) => void) | null = null
@@ -443,7 +443,7 @@ export class SceneEditorView extends ResponsiveEditorView {
           gold: live.gold ?? {},
           localPlayerId: live.localPlayerId ?? LOCAL_PLAYER_ID,
         },
-        this.testLocale ?? language,
+        this.playLocale?.() ?? language,
         language,
       ),
     )

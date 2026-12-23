@@ -21,5 +21,7 @@ export class MenuInputComponent extends Component implements MenuPressMemory {
   public confirmWasHeld = true
   public cancelWasHeld = true
   public menuWas = 0
+  /** The direction to the side (-1, 0, 1). */
+  public sideWas = 0
   public press: MenuPointerPress | null = null
 }

@@ -120,8 +120,8 @@ export class InputSystem extends System {
     const pad = readGamepadMenu(withoutButtons(devices.pad, muted?.buttons))
     input.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false) || pad.confirm
     // Menus read the pre-lock movement: the lock silences steering, not choosing.
-    const keyY = Math.abs(merged.moveY) > 0.5 ? Math.sign(merged.moveY) : 0
-    input.menuY = keyY !== 0 ? keyY : pad.menuY
+    input.menuX = direction(merged.moveX) || pad.menuX
+    input.menuY = direction(merged.moveY) || pad.menuY
     const escapeHeld = kb ? isCancelPressed(kb) : false
     input.cancelHeld = escapeHeld || pad.cancel
     // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
@@ -133,6 +133,7 @@ export class InputSystem extends System {
   private release(input: InputSourceComponent): void {
     this.publish(input, NEUTRAL)
     input.confirmHeld = false
+    input.menuX = 0
     input.menuY = 0
     input.cancelHeld = false
     input.skipHeld = false
@@ -174,6 +175,9 @@ export class InputSystem extends System {
     input.attackHeld = intent.attackHeld
   }
 }
+
+/** A stick has to lean well over to one side to count. */
+const direction = (move: number): number => (Math.abs(move) > 0.5 ? Math.sign(move) : 0)
 
 interface Devices {
   readonly kb?: KeyboardLike

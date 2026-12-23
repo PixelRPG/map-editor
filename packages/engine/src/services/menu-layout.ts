@@ -16,6 +16,12 @@ export const MENU_ROW_PADDING_Y = 8
 export const MENU_ROW_MIN_WIDTH = 112
 /** Between an icon and the words after it. */
 export const MENU_ICON_GAP = 3
+/** The arrows at a value, half as wide as high, and between them and it. */
+export const MENU_STEP_ARROW = { width: 4, height: 7 } as const
+export const MENU_STEP_GAP = 8
+/** A block of a value in steps. */
+export const MENU_BLOCK_SIZE = 8
+export const MENU_BLOCK_GAP = 2
 /** A longer row would be hard to read across. */
 export const MENU_ROW_MAX_WIDTH = 320
 
@@ -24,6 +30,7 @@ export interface MenuWords {
   readonly title?: string
   readonly rows: readonly {
     readonly label: string
+    readonly value?: MenuLine['value']
     readonly details?: readonly { readonly icon?: SkinIcon; readonly text: string }[]
     readonly reason?: string
   }[]
@@ -43,6 +50,8 @@ export interface MenuLayoutRequest {
 export interface MenuLine {
   readonly icon?: SkinIcon
   readonly text: string
+  /** Drawn between two arrows, in place of `text`. */
+  readonly value?: { readonly level: number; readonly of: number } | { readonly text: string }
 }
 
 export interface MenuRowLayout {
@@ -176,11 +185,13 @@ function layRows(
 ): readonly MenuRowLayout[] {
   const maxLines = Math.max(2, Math.floor((room - 2 * MENU_ROW_PADDING_Y) / PIXEL_LINE_HEIGHT))
   let top = 0
-  return rows.map(({ label, details = [], reason }) => {
+  return rows.map(({ label, value, details = [], reason }) => {
     // Everything below the label has a line kept for it, as long as there are any.
-    let below = Math.min(details.length + (reason ? 1 : 0), maxLines - 1)
+    let below = Math.min((value ? 1 : 0) + details.length + (reason ? 1 : 0), maxLines - 1)
     const labelLines = wrap(label, maxWidth, maxLines - below, advance)
-    let left = maxLines - labelLines.length
+    const valueLines: MenuLine[] = value ? [{ text: '', value }] : []
+    if (value) below--
+    let left = maxLines - labelLines.length - valueLines.length
     const room = () => Math.max(0, left - --below)
     const detailLines = details.flatMap(({ icon, text }) => {
       const before = icon ? SKIN_ICON_SIZE + MENU_ICON_GAP : 0
@@ -189,9 +200,9 @@ function layRows(
       return lines.map((line, i): MenuLine => (icon && i === 0 ? { icon, text: line } : { text: line }))
     })
     const reasonLines = wrap(reason, maxWidth, left, advance)
-    const text = (labelLines.length + detailLines.length + reasonLines.length) * PIXEL_LINE_HEIGHT
+    const text = (labelLines.length + valueLines.length + detailLines.length + reasonLines.length) * PIXEL_LINE_HEIGHT
     const height = Math.max(target, text + 2 * MENU_ROW_PADDING_Y)
-    const row = { label: labelLines, details: detailLines, reason: reasonLines, top, height }
+    const row = { label: labelLines, details: [...valueLines, ...detailLines], reason: reasonLines, top, height }
     top += row.height + MENU_ROW_GAP
     return row
   })
@@ -210,6 +221,13 @@ export function menuRowLines({ label, details, reason }: MenuRowLayout): readonl
 }
 
 /** UI pixels, with the icon. */
-export function menuLineWidth({ icon, text }: MenuLine, advance: AdvanceFn): number {
+export function menuLineWidth({ icon, text, value }: MenuLine, advance: AdvanceFn): number {
+  if (value) {
+    const inner =
+      'text' in value
+        ? Math.ceil(measureText(value.text, advance))
+        : value.of * (MENU_BLOCK_SIZE + MENU_BLOCK_GAP) - MENU_BLOCK_GAP
+    return inner + 2 * (MENU_STEP_ARROW.width + MENU_STEP_GAP)
+  }
   return (icon ? SKIN_ICON_SIZE + MENU_ICON_GAP : 0) + Math.ceil(measureText(text, advance))
 }

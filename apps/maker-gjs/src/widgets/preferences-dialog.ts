@@ -5,7 +5,7 @@ import { ColourDot } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { COLLAB_COLOURS } from '../services/collab-identity.ts'
-import type { AudioSettingsService } from '../services/audio-settings.service.ts'
+import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
@@ -28,7 +28,7 @@ const SWATCH_PX = 24
  * - **Editing** — defaults a session starts from, bound to the
  *   {@link EditorDefaultsService}.
  * - **Sound** — three volumes, Mute and the sound captions, bound to the
- *   {@link AudioSettingsService} (the same keys the engine reads).
+ *   {@link PlayerOptionsService} (the same keys the engine reads).
  * - **Together** — who this user is to everyone else, bound to the
  *   {@link CollabIdentityService}. These are *settings*, not session
  *   controls: who is here right now and how to invite them live in the
@@ -132,12 +132,12 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
   }
 
   /**
-   * Bind the Sound group to the audio settings service, both ways; call
+   * Bind the Sound group to the player options service, both ways; call
    * before presenting. Muting leaves the sliders editable (so a volume can
    * be set up before unmuting) and only dims them, so the person sees why
    * nothing is audible without losing the controls.
    */
-  setAudioSettings(service: AudioSettingsService): void {
+  setAudioSettings(service: PlayerOptionsService): void {
     const both = GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.BIDIRECTIONAL
     service.bind_property('volume-master', this._volume_master_adjustment, 'value', both)
     service.bind_property('volume-music', this._volume_music_adjustment, 'value', both)

@@ -24,6 +24,7 @@ export const audioGameSystem: GameSystemSpec = {
     icon: 'audio-volume-high-symbolic',
   },
   components: [],
+  pausePages: ['sound'],
   runtime: (ctx) => [
     new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {
       mapId: ctx.mapResource.mapData.id,

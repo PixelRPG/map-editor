@@ -157,7 +157,7 @@ export async function open() {
     backdropColor: Color.Transparent,
     setStatus: () => {},
     isRuntimeMode: () => engine.isRuntimeMode(),
-    playLocale: () => undefined,
+    playLocale: () => engine.playLocale,
     localPlayerId: () => 'local',
     saveStore: () => engine.saveStore,
     isGuest: () => (engine as unknown as { _isGuest?: boolean })._isGuest ?? false,
@@ -170,6 +170,7 @@ export async function open() {
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
   })
+  engine.setPlayerOptions(undefined)
   await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id] })
 
   const texts: string[] = []

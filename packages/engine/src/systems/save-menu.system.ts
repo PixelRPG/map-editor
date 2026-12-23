@@ -2,7 +2,7 @@ import { type EventEmitter, Logger, type Scene, System, SystemType, type World }
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { SaveCardsComponent } from '../components/save-cards.component.ts'
 import { BACK_ROW, PAUSE_PAGE, SAVE_ROW } from '../services/menu-build.ts'
-import { popMenuPage, pushMenuPage, replaceMenuPage } from '../services/menu-state.ts'
+import { popMenuPage, pushMenuPage, rebuildMenuPages, replaceMenuPage } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import {
   cardPage,
@@ -14,6 +14,7 @@ import {
   saveChoiceOf,
   savePage,
 } from '../services/save-menu.ts'
+import type { MenuPage } from '../types/MenuPage.ts'
 import type { SaveHost, SaveSlotId } from '../services/save-store.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -46,10 +47,15 @@ export class SaveMenuSystem extends System {
     super()
   }
 
-  /** Switch the language the times on the cards are written in; `undefined` = the project default. */
+  /**
+   * Switch the language the times are written in, at once on every page that
+   * is open; `undefined` = the project default.
+   */
   public setLocale(locale: string | undefined): void {
+    if (locale === this.locale) return
     this.locale = locale
-    this.show()
+    const cards = this.cards()
+    if (this.scene && cards) rebuildMenuPages(this.scene, (page) => this.respoken(cards, page))
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -84,6 +90,17 @@ export class SaveMenuSystem extends System {
 
   private spoken(): string {
     return this.locale ?? effectiveLanguages(this.languages).default
+  }
+
+  /** `page` with its times in the language of now; `null` where it has none. */
+  private respoken(cards: SaveCardsComponent, page: MenuPage): MenuPage | null {
+    if (page.id === SAVE_PAGE) return savePage(cards, this.spoken())
+    if (page.id !== SAVE_OVER_PAGE && page.id !== SAVE_DAMAGED_PAGE) return null
+    const asked = page.rows.map(({ id }) => saveChoiceOf(id)?.slotId).find((slotId) => slotId !== undefined)
+    const slot = cards.slots?.find(({ slotId }) => slotId === asked)
+    const next = slot ? cardPage(slot, this.spoken()) : null
+    // The slot may hold something else by now; the question stays the one that was asked.
+    return next?.id === page.id ? next : null
   }
 
   private pick(page: string, row: string): void {

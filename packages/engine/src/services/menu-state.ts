@@ -35,6 +35,23 @@ export function replaceMenuPage(scene: Scene, page: MenuPage): boolean {
   return true
 }
 
+/**
+ * Build the open pages again, wherever they are on the stack, each with the
+ * cursor on the row it was on. `build` answers `null` for a page that stays.
+ */
+export function rebuildMenuPages(scene: Scene, build: (open: MenuPage) => MenuPage | null): void {
+  const menu = SessionState.get(scene, MenuStateComponent)
+  if (!menu) return
+  const stack = menu.stack.map((old) => {
+    const page = build(old)
+    if (!page) return old
+    const same = page.rows.findIndex(({ id }) => id === old.rows[old.cursor]?.id)
+    page.cursor = same >= 0 ? same : Math.min(old.cursor, page.rows.length - 1)
+    return page
+  })
+  if (stack.some((page, i) => page !== menu.stack[i])) restack(scene, menu, stack)
+}
+
 /** Back to the page below, on the row it was left on. `false` on the lowest page. */
 export function popMenuPage(scene: Scene): boolean {
   const menu = SessionState.get(scene, MenuStateComponent)

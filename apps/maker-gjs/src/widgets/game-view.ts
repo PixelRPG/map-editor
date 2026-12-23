@@ -169,7 +169,8 @@ export interface GameViewCallbacks {
   reportCreditRemoved: (name: string, undo: () => void) => void
   /** Replace the whole languages block (`__project/languages.set` via the ProjectStore). */
   setLanguages: (languages: ProjectLanguages) => void
-  /** The language a test run speaks; session state, `undefined` = the project default. */
+  /** The language a run speaks, here and on the options page of the game; `undefined` = the project default. */
+  testLocale: () => string | undefined
   setTestLocale: (locale: string | undefined) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
@@ -914,8 +915,6 @@ export class GameView extends ResponsiveEditorView {
   // ────────────────────────────────────────────────────────────
 
   private _languageRows: Adw.ActionRow[] = []
-  /** What "Test in" speaks right now; session state, never saved into the game. */
-  private _testLocale: string | undefined
 
   /** Rebuild the language rows (the add row stays last) and the "Test in" picker. */
   private _setLanguages(languages: readonly LanguageRow[]): void {
@@ -929,16 +928,10 @@ export class GameView extends ResponsiveEditorView {
     }
     this._languages_group.add(this._add_language_row)
 
-    // A language that went away (here or on a peer) can no longer be tested in.
-    if (this._testLocale !== undefined && !languages.some((l) => l.code === this._testLocale)) {
-      this._testLocale = undefined
-      this._callbacks?.setTestLocale(undefined)
-    }
     this._test_group.set_visible(languages.length >= 2)
     this._test_language_row.set_model(Gtk.StringList.new(languages.map((l) => l.label)))
-    const selected = languages.findIndex(
-      (l) => (this._testLocale ?? languages.find((d) => d.isDefault)?.code) === l.code,
-    )
+    const locale = this._callbacks?.testLocale()
+    const selected = languages.findIndex((l) => (locale === undefined ? l.isDefault : l.code === locale))
     this._test_language_row.set_selected(Math.max(0, selected))
   }
 
@@ -996,8 +989,7 @@ export class GameView extends ResponsiveEditorView {
     if (!picked) return
     // The default is "no choice": it follows the game if its default changes.
     const locale = picked.isDefault ? undefined : picked.code
-    if (locale === this._testLocale) return
-    this._testLocale = locale
+    if (locale === this._callbacks?.testLocale()) return
     this._callbacks?.setTestLocale(locale)
   }
 

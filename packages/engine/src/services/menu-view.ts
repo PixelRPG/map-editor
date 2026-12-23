@@ -1,6 +1,6 @@
 import { type PointerEvent, type Scene, ScreenElement, vec } from 'excalibur'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
-import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
+import type { MenuPage, MenuRow, MenuValue } from '../types/MenuPage.ts'
 import { type AskFrame, AskGraphic } from './ask-graphic.ts'
 import { type MenuLayout, menuLayout, menuRowRect, menuRowsShown } from './menu-layout.ts'
 import {
@@ -65,8 +65,9 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
   const word = (text: LocalizedText | undefined) => text && resolveText(text, locale, fallback)
   const words = {
     title: word(page.title),
-    rows: page.rows.map(({ label, details, disabled }) => ({
+    rows: page.rows.map(({ label, value, details, disabled }) => ({
       label: word(label) ?? '',
+      value: value && ('text' in value ? { text: word(value.text) ?? '' } : value),
       details: details?.map(({ icon, text }) => ({ icon, text: word(text) ?? '' })),
       reason: word(disabled),
     })),
@@ -120,6 +121,11 @@ export function showMenuRows(drawn: DrawnMenu, held: number | null): void {
     }
     frame.rows[0].idle = looks[look] ?? null
   })
+}
+
+/** Which way a press on a row with a `value` goes: the side it lands on, or on to the next word. */
+export function menuStepAt({ layout }: DrawnMenu, value: MenuValue, x: number): -1 | 1 {
+  return 'level' in value && x < layout.list.x + layout.list.width / 2 ? -1 : 1
 }
 
 /** Whether a press on `row` does anything. */

@@ -7,6 +7,9 @@ export interface MenuDetail {
   readonly text: LocalizedText
 }
 
+/** A step out of some, drawn as that many blocks, or a word that stands for a choice. */
+export type MenuValue = { readonly level: number; readonly of: number } | { readonly text: LocalizedText }
+
 /** One line a player can pick. What it does follows from the ids of page and row, never from the row itself. */
 export interface MenuRow {
   /** Unique on its page. */
@@ -14,6 +17,11 @@ export interface MenuRow {
   readonly label: LocalizedText
   /** `text` is there to be read: no button, and nothing to pick. Absent = a button. */
   readonly kind?: 'text'
+  /**
+   * What left and right change, shown between two arrows. Such a row is not
+   * picked: a press on its left or right half is one to that side.
+   */
+  readonly value?: MenuValue
   /** What else there is to know about it, a line each. */
   readonly details?: readonly MenuDetail[]
   /** Why it cannot be picked now, shown under the label. Absent = it can. */
