@@ -54,7 +54,16 @@ function rig(actions: ActionData[], routines: RoutineDefinition[], items: ItemDe
   const store = new GameSaveStateComponent()
   store.commit((record) => {
     const bag = Object.fromEntries(items.map((i) => [i.id, 1]))
-    record.players.ana = { mapId: null, tileX: null, tileY: null, facing: null, bag, gold: 0, equipped: {} }
+    record.players.ana = {
+      mapId: null,
+      tileX: null,
+      tileY: null,
+      facing: null,
+      bag,
+      gold: 0,
+      equipped: {},
+      components: {},
+    }
   })
   SessionState.set(scene, store)
   const sys = new EventActionSystem(events, undefined, undefined, 'ana', items, () => project.routines ?? [])

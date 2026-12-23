@@ -1,4 +1,4 @@
-import type { Component } from 'excalibur'
+import type { Component, Entity } from 'excalibur'
 import type { ComponentData } from '../types/data/EntityDefinition.ts'
 
 /**
@@ -107,6 +107,22 @@ export interface SpawnContext {
 }
 
 /**
+ * How the live data of one component gets into the save record and back.
+ * Called by `services/save-snapshot.ts` and by nothing else.
+ */
+export interface ComponentSave {
+  /** The data to remember as plain JSON, or `undefined` when this entity has none. */
+  read: (entity: Entity) => unknown
+  /**
+   * Put remembered data back on a freshly built entity. `data` may come from
+   * a file, so nothing about it is known: check it, leave out what makes no
+   * sense with one warning, and never throw. An entity without the
+   * component is left alone.
+   */
+  apply: (entity: Entity, data: unknown) => void
+}
+
+/**
  * The registered description of one component type. `build` narrows the
  * loose {@link ComponentData} internally (same pattern as the command
  * registry's `(payload) => new X(payload as XPayload)`), so the whole
@@ -136,6 +152,15 @@ export interface ComponentSpec {
    * validation; returns human-readable error strings (empty = ok).
    */
   validate?: (data: ComponentData) => string[]
+  /**
+   * Which half of the save record the live data belongs in: `'player'` for
+   * what a hero is, `'world'` for what a placed thing is. Absent = `false`:
+   * nothing is remembered, the component is built from the project again.
+   * Declared together with {@link save}, or not at all
+   * (`entity/registry.spec.ts`).
+   */
+  saved?: 'world' | 'player' | false
+  save?: ComponentSave
 }
 
 /** A component type → its spec. Open: spread to add user specs. */

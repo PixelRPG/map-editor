@@ -43,8 +43,7 @@ const PLAYER_DEFEAT_GRACE_MS = 2000
  *
  * The hero's own defeat is a **placeholder**: full heal plus a grace
  * period, so a playtest cannot dead-end. A real game-over / retry flow
- * needs save-state that survives a scene load, which does not exist yet
- * (TODO.md).
+ * needs a save to go back to, and none is written yet (TODO.md).
  *
  * Stateless — the respawn queue lives on {@link CombatSessionComponent}.
  */

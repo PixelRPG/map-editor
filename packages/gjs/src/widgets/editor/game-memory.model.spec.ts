@@ -101,6 +101,7 @@ const player = (bag: Record<string, number>, equipped: PlayerRecord['equipped'] 
   bag,
   gold,
   equipped,
+  components: {},
 })
 const held = (p: PlayerRecord) => ({
   players: { ana: p },

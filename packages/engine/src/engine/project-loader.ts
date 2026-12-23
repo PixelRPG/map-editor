@@ -9,6 +9,7 @@ import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { isRunPaused, pauseRun } from '../services/run-pause.ts'
+import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
@@ -228,8 +229,8 @@ export class ProjectLoader {
    * and with it the player's zoom step and the zoom the editor gets back.
    *
    * Re-entering a previously visited map rebuilds the scene from data
-   * (no scene instance is reused) — RPG-Maker-style room reset; save
-   * state is a future concern.
+   * (no scene instance is reused) — every room starts over. What the
+   * run remembers comes along in the save record.
    */
   async loadMap(mapId: string, options?: MapLoadOptions): Promise<void> {
     const resource = this.resource
@@ -244,9 +245,18 @@ export class ProjectLoader {
     // The playthrough is one memory across rooms: the new scene inherits
     // the old one's record (flags, thing state, players) instead of a fresh one.
     const current = this.host.excalibur.currentScene
-    const carried = current ? SessionState.get(current, GameSaveStateComponent)?.record : undefined
+    // Mid-run that includes the hero's hit points; a map opened in the editor starts its own run.
+    const playerId = this.host.localPlayerId()
+    const registry = effectiveComponentRegistry(this.taken)
+    const carried = carryRuntime
+      ? captureSnapshot(current, registry, playerId)
+      : current && SessionState.get(current, GameSaveStateComponent)?.record
     if (!carryRuntime) this.taken = structuredClone(resource.data)
-    const scene = new MapScene(mapResource, this.host.events, this.sceneOptions(carried))
+    const scene = new MapScene(mapResource, this.host.events, this.sceneOptions(carried ?? undefined))
+    // `initialize` comes when the hero stands on the new map and before its first frame.
+    if (carryRuntime && carried) {
+      scene.once('initialize', () => restoreSnapshot(scene, carried, registry, playerId))
+    }
 
     // Session-singleton state must be in place BEFORE goToScene so the
     // scene's systems read it during their initialize pass.

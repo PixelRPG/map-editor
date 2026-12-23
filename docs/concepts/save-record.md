@@ -37,6 +37,8 @@ interface WorldRecord {
   things: Record<string, Record<string, FlagValue>>
   /** Placement ids the world no longer shows (a chest taken, a rock smashed). */
   removedThings: string[]
+  /** Placement id → component type → data, for components declared `saved: 'world'`. */
+  components: Record<string, Record<string, unknown>>
 }
 
 interface PlayerRecord {
@@ -49,6 +51,10 @@ interface PlayerRecord {
   bag: Record<string, number>
   /** Never negative. */
   gold: number
+  /** Slot → item id, see "Equipped". */
+  equipped: Record<string, string>
+  /** Component type → data of this player's hero, for components declared `saved: 'player'`. */
+  components: Record<string, unknown>
 }
 ```
 
@@ -71,10 +77,58 @@ Three deliberate properties:
 ### `schemaVersion`
 
 `schemaVersion` is on the record because the record is what a save file will contain (M8), and a
-save written by one build is read by another. It is `1` today. A reader that finds a higher number
+save written by one build is read by another. It is `2` today: `1` was the split into `world` and
+`players`, `2` added the two `components` containers. A reader that finds a higher number
 reads what it understands and leaves the rest untouched, the same discipline `GameProjectData`
 already follows for a component type from a newer build: reduced behaviour, never an error, never a
 rewrite that loses the part it did not understand.
+
+## Component data
+
+Most of a running thing is built again from the project and the flags, so nothing of it is saved. What
+is neither, a component says itself, in its `ComponentSpec`:
+
+```ts
+saved?: 'world' | 'player' | false                 // absent = false
+save?: { read(entity): unknown; apply(entity, data: unknown): void }
+```
+
+`saved` names the half of the record. `save` gets the data out as plain JSON (`undefined` = this entity
+has none) and back. The two are declared together or not at all; `entity/registry.spec.ts` checks it.
+`stats` is the only component that declares it: `'player'`, with `{ hp, level, exp }`. The maximum and the
+next threshold are not saved. They follow from the hero the project describes today, the level and the
+equipped gear, so a file cannot name a maximum of its own. A placed thing with a stat block starts anew
+with its map, as before.
+
+Two functions in `services/save-snapshot.ts` use it, for a map change and later for a file:
+
+- **`captureSnapshot(scene, registry, playerId)`** returns a copy of the scene's record with the live
+  component data written over it. It walks the entities once and changes nothing. While the game runs the
+  live component is the truth; the record's copy is what it was at the last capture, so nothing reads it
+  in between. `Engine.getRuntimeSnapshot()` captures too and therefore shows the current values.
+- **`restoreSnapshot(scene, record, registry, playerId)`** gives the data back to the entities of a map
+  that was just built. It applies component data only. The rest of the record goes into the scene when it
+  is constructed (`MapSceneOptions.saveRecord`), because things already spawn in the state it describes.
+
+**A type this build does not know** (a newer build's, or one whose game system is off) is kept in the
+record and not applied.
+
+**Data from a file is not trusted.** `apply` gets `unknown` and checks it. Hit points outside 1 to the
+hero's maximum, a level below the hero's own or 100 and more above it, experience past the next threshold,
+a fraction, `NaN` or a text: each keeps the hero's starting value, and one warning names all that were left
+out. It never throws.
+
+### A door, a restart, a defeat
+
+| Moment | The hero's hit points, level and experience |
+|---|---|
+| A map change during a run | go along: `ProjectLoader.loadMap` captures the old scene and restores into the new one after its hero stands there and before its first frame |
+| Restart, and every start of a run | begin anew from the project; Restart also empties the record |
+| A map opened in the editor | begin anew: that is no door, the next run starts there |
+| A defeat | the hero stands up on the spot with full hit points, level and experience stay; a door after that carries the full hit points |
+
+`StatsSystem` starts the live blocks over when a run starts, and a scene built in the middle of a run is not
+a start.
 
 ## Who writes what
 
@@ -87,13 +141,18 @@ rewrite that loses the part it did not understand.
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
+| `players[id].components` | `captureSnapshot`, for the local player only | read from the hero by the spec's `save.read` |
+| `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
-`world.flags`, `world.things` and `world.removedThings`; other peers receive the result. That is the host-authoritative
+`world.flags`, `world.things`, `world.removedThings` and `world.components`; other peers receive the result. That is the host-authoritative
 rule the game op vocabulary already states for `object.removed` and `item.granted`, and the split
 is what makes it expressible: before it, a peer writing its own position and a peer writing a world
 flag were the same write to the same bag. A player's own record is written by the peer that plays
-that player and broadcast as `player.moved`; the host validates it.
+that player and broadcast as `player.moved`; the host validates it. That holds for
+`players[id].components` as well: a capture reads and a restore writes the hero of the local player and
+no other. Another player's entry goes through both unchanged, and a restore leaves their hero as their
+own peer last reported it.
 
 None of that replication is wired yet — phase 6 of the collab plan. What lands here is the shape it
 needs, and the single writer per field that makes "who is allowed to write this" a question with an
@@ -151,9 +210,9 @@ it makes a pure total function depend on something that can throw.
 
 The old shape is `{ flags: Record<string, FlagValue> }` — no `world`, no `players`, no
 `schemaVersion`. `migrateSaveRecord` reads it into `world.flags` verbatim and adds the empty
-`things`, `removedThings` and `players`. Nothing is dropped and nothing is renamed, so the
-migration is lossless and idempotent (a record that already has `schemaVersion` is returned
-unchanged), the same contract `format/migrate-flags.ts` holds for the flag-name → flag-id bridge.
+`things`, `removedThings` and `players`. Version 1 becomes version 2 by gaining the empty
+`world.components` and `players[id].components`. Nothing is dropped and nothing is renamed, so the
+migration is lossless and idempotent (a record of the current version is returned unchanged), the same contract `format/migrate-flags.ts` holds for the flag-name → flag-id bridge.
 
 There is no save file yet, so today the migration has exactly one real caller: a `runtime` snapshot
 or an in-memory record built by an older build in the same process. It ships with the shape rather
@@ -212,8 +271,7 @@ events and every panel that shows live state reads that one snapshot.
 
 - **M5 — the rest of the bag.** The `has-item` condition now reads the bag: `StateSystem` hands a
   state the union of every player's bag (highest quantity per id), rebuilt only when `revision`
-  moves. Live hit points join it there (`StatsRuntimeComponent` is the per-actor live block today and states the
-  same not-persisted rule).
+  moves.
 - **M8 — saving at rest.** The record is what gets written. "At rest" is already defined by the
   action sequencer: no blocking run is active, so `frames` and `pending` never reach the file and
   the step vocabulary stays out of the save format. `schemaVersion` is what makes a file a file
@@ -234,7 +292,7 @@ system ships: a field nothing writes is a field that drifts.
 | 5 | `world.removedThings` written — a taken pickup stays taken; `ObjectSpawnSystem` skips the id on map load | **landed** (M5; a chest follows with its opening action) |
 | 6a | `PlayerRecord.bag` / `gold`, `InventorySystem` as their writer, `take-item` / `change-gold` | **landed** (M5) |
 | 6b | `has-item` reading the bag (union view) | **landed** (M5) |
-| 6c | live hit points in the record | planned (M5) |
+| 6c | component data in the record (`ComponentSpec.saved`), live hit points, level and experience first; they survive a map change | **landed** |
 | 7 | Saving the record at rest, and reading a file a newer build wrote | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
@@ -266,6 +324,9 @@ they have two lifetimes.
 - **The record** — `packages/engine/src/components/game-save-state.component.ts`:
   `GameSaveRecord`, `WorldRecord`, `PlayerRecord`, `SAVE_RECORD_VERSION`, `LOCAL_PLAYER_ID`,
   `emptySaveRecord`, `initialFlagValues`, `migrateSaveRecord`, `resolvedFlagView`.
+- **Component data** — `entity/component-spec.ts` (`saved`, `save`), `services/save-snapshot.ts`
+  (`captureSnapshot`, `restoreSnapshot`), `entity/specs/stats.ts` + `services/stats-block.ts` (the check);
+  carried over a map change by `engine/project-loader.ts`.
 - **The writers** — `systems/flag.system.ts` (world + thing flag values, routed by the flag's
   scope), `systems/player.system.ts` (the local player's map, tile and facing).
 - **The bag** — `systems/inventory.system.ts` (the writer), `components/inventory.component.ts`, `ActionRunComponent.playerId`, specs in `systems/inventory.system.spec.ts`.
@@ -283,7 +344,7 @@ they have two lifetimes.
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
   the rows are `memoryPlayers` in `game-memory.model.ts`.
-- **Specs** — `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
+- **Specs** — `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 
 ## Related concepts

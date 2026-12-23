@@ -6,9 +6,10 @@ import type { SlotId } from '../types/data/slots.ts'
 
 /**
  * The record's shape version. Bumped when a reader would need to know
- * which build wrote it; `1` is the world/player split itself.
+ * which build wrote it; `1` is the world/player split itself, `2` adds
+ * the component data of `ComponentSpec.saved` to both halves.
  */
-export const SAVE_RECORD_VERSION = 1
+export const SAVE_RECORD_VERSION = 2
 
 /**
  * The player id a host that supplies none gets. One local player is
@@ -22,6 +23,14 @@ let revisionClock = 0
 
 /** Game-scoped flag values, by flag id: one memory for everyone. */
 export type FlagValues = Record<string, FlagValue>
+
+/**
+ * What components asked to have remembered: component type → whatever that
+ * type's `save.read` gave. `unknown` on purpose — only `save.apply` of the
+ * same spec knows the shape, and a type this build does not know is kept as
+ * it is.
+ */
+export type SavedComponents = Record<string, unknown>
 
 /**
  * What belongs to the game rather than to a person — and therefore what
@@ -40,12 +49,13 @@ export interface WorldRecord {
   things: Record<string, FlagValues>
   /** Placement ids the world no longer shows (a chest taken, a rock smashed). */
   removedThings: string[]
+  /** Placement id → component data, for specs with `saved: 'world'`. Written only by `captureSnapshot`. */
+  components: Record<string, SavedComponents>
 }
 
 /**
- * What belongs to one person: where they stand, what they carry and what
- * they hold. Live hit points join it when `stats` reads them — a field
- * nothing writes is a field that drifts, so they are absent until then.
+ * What belongs to one person: where they stand, what they carry, what
+ * they hold and how they are.
  */
 export interface PlayerRecord {
   /** The map this player is on; `null` before the first spawn. */
@@ -69,6 +79,13 @@ export interface PlayerRecord {
    * untouched through load and save. Written only by `EquipmentSystem`.
    */
   equipped: Partial<Record<SlotId, string>>
+  /**
+   * Component data of this player's hero, for specs with `saved: 'player'`
+   * (hit points, level, experience). Written only by `captureSnapshot`:
+   * while the game runs the live component is the truth, and this is what
+   * it was at the last capture.
+   */
+  components: SavedComponents
 }
 
 /**
@@ -83,16 +100,20 @@ export interface GameSaveRecord {
 }
 
 /** What a scene with no save record resolves against: every flag at its `initial`. */
-export const EMPTY_WORLD: Readonly<WorldRecord> = { flags: {}, things: {}, removedThings: [] }
+export const EMPTY_WORLD: Readonly<WorldRecord> = { flags: {}, things: {}, removedThings: [], components: {} }
 
 /** A player record before that player has ever spawned. */
 export function emptyPlayerRecord(): PlayerRecord {
-  return { mapId: null, tileX: null, tileY: null, facing: null, bag: {}, gold: 0, equipped: {} }
+  return { mapId: null, tileX: null, tileY: null, facing: null, bag: {}, gold: 0, equipped: {}, components: {} }
 }
 
 /** A record with nothing remembered yet. */
 export function emptySaveRecord(): GameSaveRecord {
-  return { schemaVersion: SAVE_RECORD_VERSION, world: { flags: {}, things: {}, removedThings: [] }, players: {} }
+  return {
+    schemaVersion: SAVE_RECORD_VERSION,
+    world: { flags: {}, things: {}, removedThings: [], components: {} },
+    players: {},
+  }
 }
 
 /**
@@ -128,8 +149,8 @@ interface LegacySaveRecord {
  *
  * Lossless and idempotent, the contract `format/migrate-flags.ts` holds
  * for the flag-name → flag-id bridge: a flat bag becomes `world.flags`
- * verbatim, a record that already has `schemaVersion` is returned with
- * only its missing containers filled in. Nothing is dropped and nothing
+ * verbatim, and version 1 becomes version 2 by gaining the two empty
+ * `components` containers. Nothing is dropped and nothing
  * is renamed, so a reader never has to decide whether a value it does
  * not recognise was a flag.
  */
@@ -139,7 +160,7 @@ export function migrateSaveRecord(value: unknown): GameSaveRecord {
   const out = emptySaveRecord()
   // A newer build's record keeps its version: a reader reads what it
   // understands and leaves the rest alone rather than rewriting it down.
-  if (typeof raw.schemaVersion === 'number') out.schemaVersion = raw.schemaVersion
+  if (Number.isInteger(raw.schemaVersion)) out.schemaVersion = Math.max(SAVE_RECORD_VERSION, Number(raw.schemaVersion))
   // The flat bag and the new `world.flags` are the same values under two
   // names; a record carrying both prefers `world`, which is the one this
   // build writes.
@@ -153,6 +174,9 @@ export function migrateSaveRecord(value: unknown): GameSaveRecord {
   if (Array.isArray(raw.world?.removedThings)) {
     out.world.removedThings = raw.world.removedThings.filter((id): id is string => typeof id === 'string')
   }
+  out.world.components = Object.fromEntries(
+    Object.entries(savedComponentsOf(raw.world?.components)).map(([id, data]) => [id, savedComponentsOf(data)]),
+  )
   const players = raw.players
   if (players != null && typeof players === 'object' && !Array.isArray(players)) {
     for (const [playerId, record] of Object.entries(players as Record<string, unknown>)) {
@@ -182,8 +206,15 @@ function playerRecordOf(value: unknown): PlayerRecord {
   if (typeof raw.facing === 'string') out.facing = raw.facing
   out.bag = bagOf(raw.bag)
   out.equipped = equippedOf(raw.equipped)
+  out.components = savedComponentsOf(raw.components)
   if (typeof raw.gold === 'number' && Number.isFinite(raw.gold)) out.gold = Math.max(0, Math.trunc(raw.gold))
   return out
+}
+
+/** Every entry as it is, whatever its type is called: the check belongs to the spec that applies it. */
+function savedComponentsOf(value: unknown): SavedComponents {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
+  return Object.fromEntries(Object.entries(value))
 }
 
 /**
@@ -305,7 +336,12 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
     players: Object.fromEntries(
       Object.entries(source.players).map(([id, player]) => [
         id,
-        { ...player, bag: { ...player.bag }, equipped: { ...player.equipped } },
+        {
+          ...player,
+          bag: { ...player.bag },
+          equipped: { ...player.equipped },
+          components: structuredClone(player.components),
+        },
       ]),
     ),
     localPlayerId,
@@ -328,8 +364,8 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
  * round — see `docs/concepts/save-record.md`.
  *
  * `players[id].bag` and `.gold` are written by `InventorySystem` and by
- * nothing else, `players[id].equipped` by `EquipmentSystem` alone; live hit points join `players[id]` when `stats` reads
- * them. See `docs/concepts/game-systems.md`.
+ * nothing else, `players[id].equipped` by `EquipmentSystem` alone, and both `components` containers by
+ * `captureSnapshot`. See `docs/concepts/game-systems.md`.
  */
 export class GameSaveStateComponent extends Component {
   public readonly record: GameSaveRecord

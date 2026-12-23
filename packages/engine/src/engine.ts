@@ -47,6 +47,7 @@ import { setPictureSize } from './services/game-picture.ts'
 import { stepPlayCamera } from './services/play-camera.ts'
 import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
+import { captureSnapshot } from './services/save-snapshot.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { clearColour } from './services/clear-colour.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
@@ -1018,9 +1019,9 @@ export class Engine {
   }
 
   /**
-   * Drop the playthrough's accumulated state — today the flag store,
-   * tomorrow live hit points and the bag — so the next run starts from
-   * the same place as the first one.
+   * Drop the playthrough's accumulated state (flags, bags, gear, remembered
+   * component data) so the next run starts from the same place as the first
+   * one.
    *
    * Decision 14 of the design: a playtest that starts identically every
    * time is what makes it a test, and the key-and-door loop stays
@@ -1068,8 +1069,8 @@ export class Engine {
   getRuntimeSnapshot(): RuntimeSnapshot | null {
     const scene = this.activeMapScene()
     if (!scene) return null
-    const save = SessionState.get(scene, GameSaveStateComponent)
-    const snap = saveSnapshot(save?.record, this._localPlayerId)
+    const record = captureSnapshot(scene, scene.componentRegistry, this._localPlayerId)
+    const snap = saveSnapshot(record, this._localPlayerId)
     const player = scene.world.entities.find((e): e is Actor => e.has(PlayerComponent))
     const map = scene.mapResource?.mapData
     const tw = map?.tileWidth ?? 16
