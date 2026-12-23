@@ -17,6 +17,7 @@ import { SoundCueView } from '../services/sound-cue-view.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { placeUi } from '../services/ui-anchor.ts'
+import { pauseRun, resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimUi, coveredUi, occupiedUi, reservedUi, scenePicture } from '../services/scene-ui.ts'
@@ -389,6 +390,23 @@ export default async () => {
       expect(graphic('coins')).toBe(coins)
       expect(occupiedUi(scene)).toBe(placed)
       expect(SessionState.get(scene, HudStateComponent)?.dirty.size).toBe(0)
+    })
+
+    await drawn('takes the prompt off the screen for a pause, and nothing else', async () => {
+      const { scene, tick, set, element, rect } = await game()
+      set('hearts', { filled: 3, total: 3 })
+      set('prompt', 'Talk')
+      tick()
+      const hearts = rect('hearts')
+      pauseRun(scene)
+      tick()
+      expect(element('prompt')).toBeUndefined()
+      expect(rect('hearts')).toStrictEqual(hearts)
+      tick()
+      expect(element('prompt')).toBeUndefined()
+      resumeRun(scene)
+      tick()
+      expect(element('prompt')).toBeDefined()
     })
 
     await drawn('stacks a moved slot in order where it goes to', async () => {

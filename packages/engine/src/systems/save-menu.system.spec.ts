@@ -4,14 +4,15 @@
  * store is a double whose answers the spec gives when it likes.
  */
 import { describe, expect, it } from '@gjsify/unit'
-import { Keys } from 'excalibur'
-import { MenuStateComponent, SaveCardsComponent } from '../components/index.ts'
+import { Entity, Keys } from 'excalibur'
+import { ActionRunComponent, MenuStateComponent, SaveCardsComponent } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { SaveDamage } from '../format/save-file.ts'
 import { emptyPlayerRecord, emptySaveRecord } from '../format/save-record.ts'
 import { setCanQuit } from '../services/host-quit.ts'
 import { MENU_WORDS, SAVE_FAILED_WORDS, savedTime } from '../services/menu-words.ts'
+import { SaveRefusal } from '../services/save-refusal.ts'
 import { popMenuPage, topMenuPage } from '../services/menu-state.ts'
 import { playerOptions } from '../services/player-options.ts'
 import type { SaveCardFailure } from '../services/save-menu.ts'
@@ -355,6 +356,34 @@ export default async () => {
       g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
       await settled()
       expect(saves(g)?.failed).toStrictEqual({})
+    })
+
+    await it('forgets a refusal as soon as its reason is over, and says so once', async () => {
+      const g = await paused()
+      g.engine.resumeRun()
+      const scene = g.scene()
+      const wait = { actions: [{ id: 'w', type: 'wait' as const, ms: 60_000 }], cursor: 0 }
+      const list = new Entity([new ActionRunComponent([wait], true, 'auto', 'local')])
+      scene.add(list)
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await settled()
+      let told = 0
+      g.engine.events.on(EngineEvent.SAVE_SLOTS_READ, () => void told++)
+      g.frame(3)
+      expect([told, saves(g)?.failed]).toStrictEqual([0, { '1': SaveRefusal.Busy }])
+      scene.remove(list)
+      g.frame(3)
+      expect([told, saves(g)?.failed]).toStrictEqual([1, {}])
+    })
+
+    await it('keeps a failure of the store, which no passing of time puts right', async () => {
+      const g = await paused()
+      g.engine.resumeRun()
+      g.store.fail = SaveWrite.Failed
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
+      await settled()
+      g.frame(5)
+      expect(saves(g)?.failed).toStrictEqual({ '2': SaveWrite.Failed })
     })
 
     await it('is nothing for a guest', async () => {

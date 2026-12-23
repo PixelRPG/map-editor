@@ -488,7 +488,7 @@ export interface EngineEventMap {
   [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string }
   /** The slot is as it was. Also for a save the game wanted by itself. */
   [EngineEvent.SAVE_FAILED]: { slotId: SaveSlotId; reason: SaveFailure }
-  /** What is known of the slots is new: `RuntimeSnapshot.saves`. Follows every save, load and restored copy. */
+  /** What is known of the slots is new: `RuntimeSnapshot.saves`. Follows every save, load and restored copy, and a refusal whose reason is over. */
   [EngineEvent.SAVE_SLOTS_READ]: Record<string, never>
   /** A run goes on from a save. `place` other than `saved` means the hero is not where they were. */
   [EngineEvent.SAVE_LOADED]: { mapId: string; place: SavePlace; slotId?: SaveSlotId }

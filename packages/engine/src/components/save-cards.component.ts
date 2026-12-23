@@ -13,7 +13,7 @@ export class SaveCardsComponent extends Component {
   public unreadable = false
   /** Slots something is being done to, until that has an answer. */
   public readonly busy = new Set<SaveSlotId>()
-  /** What went wrong last with a slot, until something goes right there. */
+  /** What went wrong last with a slot, until something goes right there or the reason is over. */
   public readonly failures = new Map<SaveSlotId, SaveCardFailure>()
   /** Goes up with each reading, so an answer that was overtaken is told from the last one. */
   public reading = 0

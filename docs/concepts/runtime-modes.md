@@ -201,8 +201,8 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 | from a newer build | the same, and the question says so. Only its answer passes `replace` |
 | damaged, or of another game | opens `save-damaged`: "Use the older copy" with its day where the store has one, "Start again here", "Back" |
 
-- **The card is the answer.** There is no toast: its new day says that it worked, and a failure stands on it, above what the slot still holds, until the next try or the end of the pause.
-- **`SaveMenuSystem` does what these rows do.** It hears `MENU_ROW_PICKED` and asks `SaveSystem` with `SAVE_REQUESTED`. It has nothing to do per frame.
+- **The card is the answer.** There is no toast: its new day says that it worked, and a failure stands on it, above what the slot still holds, until the next try or the end of the pause. In a run that goes on, "busy" and "defeated" go as soon as they are no longer true, so the slots of the maker's Game memory never name a reason that is over.
+- **`SaveMenuSystem` does what these rows do.** It hears `MENU_ROW_PICKED` and asks `SaveSystem` with `SAVE_REQUESTED`. Per frame it does nothing, unless such a refusal stands on a card and may be over.
 - **The store answers when it likes.** The slots are read as a run begins on a map, as the pause begins and after each answer; `SAVE_SLOTS_READ` tells the host each time. What is known is in `SaveCardsComponent`, and the page is drawn from it anew where it is open, also below a question. A card that is waited for is text with "One moment…" and as many lines as a save has. A reading that a later one overtook, or that comes after the run, is dropped.
 
 The bag, the team, the cards and the options begin with "Back" as their first row and the cursor on it: it is in sight however long the page is, and a second press of the key that opened the page uses nothing. They are built when they are opened, and the options again whenever one of them changes.
@@ -526,7 +526,7 @@ What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-ins
 - **Pips stay in their half of the screen**, at most ten in a row, so twenty are two even rows on a phone and on a desktop. Beside something in their way they wrap earlier, in even rows again.
 - **Three kinds of ground are taken**, all in `services/scene-ui.ts` in UI pixels: what the host covers (`coveredUi`), what the engine draws beside the slots and has claimed (`claimUi(scene, owner, rect)`, `null` gives it back) and the slots themselves, one block per anchor (`setOccupiedUi`). The order decides who yields: something with a claim is placed off `coveredUi`, the slots off both, and what comes and goes, like a sound caption, off `reservedUi`, which is all three. A slot at the top right so hangs under the maker's toolbar, and under a claimed button below that.
 - **Slots keep off the on-screen buttons** and off the ground below them, wherever the author hung the slot. They stay put while the buttons are away for a text or a scene. The ground where a thumb summons the stick is not kept free: it is a quarter of the screen, and a slot is not there to be pressed.
-- **The prompt hangs at the bottom centre of the safe area**, beside the buttons. It needs no room beside the text box: it is gone while a text, a question or a scene runs.
+- **The prompt hangs at the bottom centre of the safe area**, beside the buttons. It needs no room beside the text box: it is gone while a text, a question or a scene runs, and while the run is paused, where the action key picks a row. `HudSystem` sees to the pause, because `ActionPromptSystem` stands still then; every other slot stays.
 - **Full and empty differ without colour.** A pip icon has an `-empty` twin on the sheet (`PipIcon`). The built-in one is dark inside a light rim, at least 3 to 1 against the full one, and lets no map through.
 
 ### On-screen controls

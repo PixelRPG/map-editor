@@ -31,7 +31,7 @@ export const gameUiGameSystem: GameSystemSpec = {
       heroName: ctx.playerCharacter?.name,
       saves: ctx.saves,
     }),
-    new SaveMenuSystem(ctx.events, ctx.languages, ctx.locale, ctx.saves),
+    new SaveMenuSystem(ctx.events, ctx.languages, ctx.locale, ctx.saves, ctx.localPlayerId),
     new TitleSystem(ctx.events, ctx.saves, {
       languages: ctx.languages,
       sounds: ctx.sounds,
