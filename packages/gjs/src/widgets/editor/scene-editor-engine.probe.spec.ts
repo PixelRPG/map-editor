@@ -7,6 +7,8 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
+import type { SheetDetent } from './sheet-detents.ts'
+
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
 export default async () => {
@@ -53,6 +55,30 @@ export default async () => {
 
     await it('names nothing while another view is shown', async () => {
       expect(report.hidden).toStrictEqual([])
+    })
+  })
+
+  await describe('PixelRpgSceneEditor phone sheet in a window that changes its height', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./scene-editor-engine.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: GTK has to allocate the sheet')
+      return
+    }
+    const report = probe.probeSheetResize()
+    const expected = (detent: SheetDetent) =>
+      probe.SHEET_WINDOW_HEIGHTS.map((windowHeight) => probe.sheetHeightAt(detent, windowHeight))
+
+    await it('keeps Half at its share of the window', async () => {
+      expect(report.half).toStrictEqual(expected('half'))
+    })
+
+    await it('keeps Full just below the top edge', async () => {
+      expect(report.full).toStrictEqual(expected('full'))
+    })
+
+    await it('leaves the sheet to a finger that is dragging it', async () => {
+      expect(report.dragged).toBe(expected('half')[0] + 100)
     })
   })
 }

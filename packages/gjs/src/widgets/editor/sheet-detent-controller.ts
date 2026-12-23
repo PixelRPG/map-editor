@@ -54,6 +54,7 @@ export class SheetDetentController {
 
   private _detent: SheetDetent = 'peek'
   private _height = -1
+  private _canvasHeight = 0
   private _animation: Adw.SpringAnimation | null = null
   private _dragFrom = 0
   private _samples: SheetDragSample[] = []
@@ -110,12 +111,17 @@ export class SheetDetentController {
   }
 
   /**
-   * Re-measure after a resize. Called from `vfunc_size_allocate`, hence
-   * the equality guard inside {@link _applyHeight}: a `set_size_request`
-   * that changes nothing would queue a relayout forever.
+   * Half and Full are shares of the canvas's height, so follow it when that
+   * changed. Call it after every layout: a drag and the spring between two
+   * detents cause layouts of their own, and those leave the sheet alone.
    */
-  reapply(): void {
-    if (this._animation) return
+  followCanvas(): void {
+    const { windowHeight } = this.metrics
+    if (windowHeight === this._canvasHeight) return
+    this._canvasHeight = windowHeight
+    // A closed sheet gets its height when it opens.
+    if (this._detent === 'peek') return
+    this._stopAnimation()
     if (this._applyHeight(detentHeight(this._detent, this.metrics))) this._onChanged(this._detent)
   }
 
