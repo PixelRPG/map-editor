@@ -86,7 +86,6 @@ export interface LayersPageWiring {
    * The engine decides whether that is a reorder or a change of plane.
    */
   moveLayer(layerId: string, plane: LayerPlane, index: number): void
-  persistMapData(): void
   /** Undoable rename — the new name is already non-empty and changed. */
   renameLayer(layerId: string, name: string): void
   /** Copy the layer with its tiles and placements, right above it. */
@@ -105,19 +104,13 @@ export function wireLayersPage(page: LayersPage, ctx: LayersPageWiring): void {
   page.connect('layer-selected', (_l: LayersPage, id: string) => ctx.setActiveLayer(id))
   page.connect('layer-visibility-toggled', (_l: LayersPage, layerId: string, visible: boolean) => {
     ctx.setLayerVisible(layerId, visible)
-    ctx.persistMapData()
   })
   page.connect('layer-lock-toggled', (_l: LayersPage, layerId: string, locked: boolean) => {
     ctx.setLayerLocked(layerId, locked)
-    ctx.persistMapData()
   })
   page.connect('layer-move-requested', (_l: LayersPage, layerId: string, plane: string, index: number) => {
     ctx.moveLayer(layerId, plane as LayerPlane, index)
-    ctx.persistMapData()
   })
-  // The three row commands are engine commands: they persist through
-  // the op-log, so nothing here writes the view's layer cache and
-  // nothing calls persistMapData twice.
   page.connect('layer-rename-requested', (_l: LayersPage, layerId: string, name: string) =>
     ctx.renameLayer(layerId, name),
   )

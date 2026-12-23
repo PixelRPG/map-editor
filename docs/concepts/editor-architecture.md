@@ -204,6 +204,20 @@ export interface Command<P = unknown> {
 
 Stability rule: command payloads reference **stable identifiers** (`layerId`, tile coords, `ObjectPlacement.id`) — **never** Excalibur runtime entity IDs. Entity IDs reset per scene load; placement / layer IDs are stable across save/load. This keeps the undo stack serialisable for "session restore" or collaborative-edit replay.
 
+### One map while the app runs, and how it is saved
+
+A map exists once in memory: the `MapData` the maker's project holds (`LoadedProject.resource.maps`). The engine loads its own `GameProjectResource`, but `ProjectLoadOptions.mapData` hands it the project's `MapData` objects, so a command run on the canvas changes the very object that is saved, searched ("used in", the checkup, the doors on the World page) and shown in the inspector. Nothing copies map changes from one to the other, and nothing may: a second copy is how every canvas edit was once lost on restart.
+
+The one exception is painted tiles. They live per cell in `MapEditorComponent` while a map is open and `MapResource.syncShadowToMapData()` folds them into `layers[].sprites`. The fold carries every field a tile has in the file; a field added to `SpriteDataBase` must be added to `copyTileSprite` too, or saving deletes it.
+
+Saving follows the commands and nobody has to ask for it:
+
+1. Every path a command can take ends in `COMMAND_EXECUTED` (done, redone, the assistant), `COMMAND_REVERTED` (undone) or `REMOTE_COMMAND_APPLIED` (a peer). `EngineController` turns the three into `map-edited`.
+2. `MapPersistenceController.markEdited` starts a one-second timer that later edits do not restart, so a stroke or a burst is one write and a crash costs about a second of work. While a stroke is still being drawn the write waits, because a second finger can take the stroke back.
+3. `flush` writes at once: on opening another map, leaving the map editor, starting a run, the window losing focus or closing, quitting, and loading another project. It always runs before the engine is disposed.
+
+Only maps somebody edited are written. Opening, looking and test-running leave the file untouched, and a run changes neither `MapData` nor the tiles, so its state cannot reach the file. A failed write shows a toast and the map stays pending for the next try. The file is replaced as a whole (`Gio.File.replace_contents`), so a crash never leaves half a map.
+
 ### Performance + error-handling open questions
 
 (Tracked here so the helper API doesn't paint us into a corner.)
@@ -279,6 +293,8 @@ Phase tracker — fill in as PRs land.
 | 3 | `ActiveTileComponent` + `ActiveLayerComponent` migration | **landed** |
 | 4 | `SelectedPlacementsComponent` (foundation; marquee `SelectionSystem` is Phase 4b, pending) | **landed** |
 | 5 | `UndoStackComponent` + `Command` interface + paint/erase/object commands + Engine `executeCommand` / `undo` / `redo` | **landed** |
+
+**Saving maps** — `apps/maker-gjs/src/services/map-persistence-controller.ts`, `engine-controller.ts` (`map-edited`); every command is followed into the file text by `packages/engine/src/resource/map-edits.spec.ts`.
 
 **Subscription bridge implementation** — the `SessionState.subscribe` helper shipped with Phase 1 (`packages/engine/src/utils/session-state.ts`).
 

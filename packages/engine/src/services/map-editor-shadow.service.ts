@@ -11,6 +11,24 @@ import type { MapEditorComponent, TileSpriteRef } from '../components/map-editor
  * Excalibur's runtime entity graph and round-trips as JSON.
  */
 
+/** A tile's sprite without the layer it is on — what a command payload carries per cell. */
+export type TileSprite = Omit<TileSpriteRef, 'layerId'>
+
+/**
+ * Copy the sprite fields of a shadow ref, map-file entry or payload slot.
+ * The one list of those fields, so none can be lost between the file, the
+ * shadow, an undo step and the wire. Absent keys stay absent rather than
+ * becoming `undefined`: the result is compared and serialised.
+ */
+export function copyTileSprite(sprite: TileSprite): TileSprite {
+  const copy: TileSprite = { spriteSetId: sprite.spriteSetId, spriteId: sprite.spriteId }
+  if (sprite.animationId !== undefined) copy.animationId = sprite.animationId
+  if (sprite.solid !== undefined) copy.solid = sprite.solid
+  if (sprite.properties !== undefined) copy.properties = sprite.properties
+  if (sprite.colliders !== undefined) copy.colliders = sprite.colliders
+  return copy
+}
+
 function coordKey(tileX: number, tileY: number): string {
   return `${tileX},${tileY}`
 }
@@ -31,7 +49,7 @@ export function parseShadowCoordKey(key: string): { tileX: number; tileY: number
 
 /**
  * Seed the shadow state from a coord-keyed map of refs. Used by
- * `MapResource.addToScene` once per scene; clears any pre-existing
+ * `MapResource.ensureTileMaps` once per map; clears any pre-existing
  * state on the component.
  */
 export function setInitialSprites(

@@ -1,7 +1,7 @@
 import type { LayerContentPayload } from '../commands/layer-content.command.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { LayerData, ObjectPlacement, SpriteDataMap } from '../types/data/index.ts'
-import { getSpritesAt, iterateOccupiedCoords } from './map-editor-shadow.service.ts'
+import { copyTileSprite, getSpritesAt, iterateOccupiedCoords } from './map-editor-shadow.service.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /**
@@ -61,13 +61,7 @@ function snapshotSprites(scene: MapScene, layerId: string): SpriteDataMap[] {
   const sprites: SpriteDataMap[] = []
   for (const { tileX, tileY } of iterateOccupiedCoords(target.editor)) {
     for (const ref of getSpritesAt(target.editor, tileX, tileY, layerId)) {
-      sprites.push({
-        x: tileX,
-        y: tileY,
-        spriteSetId: ref.spriteSetId,
-        spriteId: ref.spriteId,
-        ...(ref.animationId ? { animationId: ref.animationId } : {}),
-      })
+      sprites.push({ x: tileX, y: tileY, ...copyTileSprite(ref) })
     }
   }
   return sprites

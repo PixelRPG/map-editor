@@ -783,9 +783,6 @@ msgstr ""
 msgid "Could not remove this connection"
 msgstr ""
 
-msgid "Could not save layer changes"
-msgstr ""
-
 msgid "Could not save map position"
 msgstr ""
 

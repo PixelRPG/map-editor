@@ -36,6 +36,7 @@ import lanSignallingSuite from './services/lan-signalling.spec.js'
 import lanSignallingIntegrationSuite from './services/lan-signalling-integration.spec.js'
 import lanSignallingTimeoutSuite from './services/lan-signalling-timeout.spec.js'
 import mapEditorDataSuite from './services/map-editor-data.spec.js'
+import mapPersistenceControllerSuite from './services/map-persistence-controller.spec.js'
 import orphanPublisherCleanupSuite from './services/orphan-publisher-cleanup.spec.js'
 import participantRosterSuite from './services/participant-roster.spec.js'
 import peerPlacesSuite from './services/peer-places.spec.js'
@@ -157,6 +158,7 @@ run({
   mapSidebarModelSuite,
   libraryChipSuite,
   mapEditorDataSuite,
+  mapPersistenceControllerSuite,
   newThingDraftSuite,
   orphanPublisherCleanupSuite,
   participantRosterSuite,

@@ -141,7 +141,11 @@ export class Application extends Adw.Application {
     this.set_resource_base_path('/org/pixelrpg/maker')
     this.onStartup = this.onStartup.bind(this)
     this.connect('startup', this.onStartup)
-    this.connect('shutdown', () => this.control?.unexport())
+    this.connect('shutdown', () => {
+      // Quitting ends the main loop without closing the windows first.
+      for (const window of this.get_windows()) if (window instanceof ApplicationWindow) window.saveEdits()
+      this.control?.unexport()
+    })
     this.initActions()
   }
 

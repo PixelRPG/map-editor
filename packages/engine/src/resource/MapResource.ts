@@ -11,24 +11,24 @@ import {
   setInitialSprites,
 } from '../services/map-editor-shadow.service.ts'
 import type { LayerPlane, MapData, MapResourceOptions } from '../types'
-import { DEFAULT_LAYER_PLANE, LAYER_PLANES } from '../types/data/LayerData.ts'
+import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { foldShadowToLayerSprites } from './shadow-fold.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
 import { type TileCollisionData, type TileCollisionRef, spriteCollisionRef, tileCollisionOf } from './tile-collision.ts'
 import { applyTileColliders } from './tile-collider.ts'
-import { buildPlaneTileMaps, collectInitialSprites } from './tilemap-builder.ts'
+import { buildPlaneTileMaps, collectInitialSprites, type InitialSprites } from './tilemap-builder.ts'
 
 /**
  * Resource class for loading custom Map format into Excalibur.
  *
  * Loads the map JSON and its referenced sprite sets, builds an Excalibur
  * {@link TileMap} from the data, applies initial sprites to tiles, and hands
- * the per-tile sprite refs over to {@link MapEditorComponent} on
- * `addToScene` — the component owns the live editor state from that point on.
- * Editor reads/writes that mutate per-tile sprites go through the component,
- * not the resource.
+ * the per-tile sprite refs over to {@link MapEditorComponent} — the
+ * component owns the live editor state from that point on. Editor
+ * reads/writes that mutate per-tile sprites go through the component, not
+ * the resource.
  */
 export class MapResource implements Loadable<TileMap> {
   data!: TileMap
@@ -38,6 +38,7 @@ export class MapResource implements Loadable<TileMap> {
   private spriteSetResources: Map<string, SpriteSetResource> = new Map()
   private readonly _preloadedSpriteSets: Map<string, SpriteSetResource>
   private _mapData!: MapData
+  private readonly _hostMapData: MapData | undefined
 
   /**
    * One `TileMap` per {@link LayerPlane} — built up-front in
@@ -49,8 +50,6 @@ export class MapResource implements Loadable<TileMap> {
    */
   private tileMapsByPlane: Map<LayerPlane, TileMap> = new Map()
   private _collisionRevision = 0
-  /** Initial per-plane sprite refs, keyed by `"tileX,tileY"` per the shadow-state schema. */
-  private initialSpritesByPlane: Map<LayerPlane, Map<string, TileSpriteRef[]>> = new Map()
 
   private logger = Logger.getInstance()
 
@@ -69,6 +68,7 @@ export class MapResource implements Loadable<TileMap> {
     this.basePath = extractDirectoryPath(path)
     this.filename = getFilename(path)
     this._preloadedSpriteSets = options?.preloadedSpriteSets ?? new Map()
+    this._hostMapData = options?.mapData
     this.logger.debug(`MapResource created with path: ${path}`)
   }
 
@@ -120,9 +120,7 @@ export class MapResource implements Loadable<TileMap> {
    */
   async load(): Promise<TileMap> {
     try {
-      const mapDataPath = joinPaths(this.basePath, this.filename)
-      const mapDataText = await loadTextFile(mapDataPath)
-      this._mapData = MapFormat.deserialize(mapDataText)
+      this._mapData = this._hostMapData ?? MapFormat.deserialize(await loadTextFile(this.sourcePath))
       MapFormat.validate(this._mapData)
 
       await this.loadSpriteSets()
@@ -138,6 +136,8 @@ export class MapResource implements Loadable<TileMap> {
    * Build the per-plane `TileMap`s + the editor shadow state from the
    * loaded map data. Idempotent — the first scene to use this map
    * pays the (large) tile-allocation cost, later calls are no-ops.
+   * The shadow is seeded here and not per scene: entering the map a
+   * second time must keep its edits, not start from the loaded state.
    */
   ensureTileMaps(): void {
     if (this.tileMapsByPlane.size > 0) return
@@ -151,28 +151,23 @@ export class MapResource implements Loadable<TileMap> {
     if (!groundTileMap) throw new Error('Failed to build ground tilemap')
     this.data = groundTileMap
 
-    this.initialSpritesByPlane = collectInitialSprites(this._mapData, this.tileMapsByPlane, (setId, spriteId, solid) =>
+    const initialSprites = collectInitialSprites(this._mapData, this.tileMapsByPlane, (setId, spriteId, solid) =>
       this.collisionRef(setId, spriteId, solid),
     )
+    for (const [plane, tileMap] of this.tileMapsByPlane) {
+      const editorComponent = new MapEditorComponent()
+      setInitialSprites(editorComponent, initialSprites.get(plane) ?? new Map())
+      tileMap.addComponent(editorComponent)
+    }
+    this.applyInitialGraphics(initialSprites)
   }
 
   addToScene(scene: Scene): void {
     this.ensureTileMaps()
-
-    for (const plane of LAYER_PLANES) {
-      const tileMap = this.tileMapsByPlane.get(plane)
-      const initial = this.initialSpritesByPlane.get(plane)
-      if (!tileMap || !initial) continue
-      const editorComponent = new MapEditorComponent()
-      setInitialSprites(editorComponent, initial)
-      tileMap.addComponent(editorComponent)
-      scene.add(tileMap)
-    }
-
-    this.applyInitialGraphics()
+    for (const tileMap of this.tileMapsByPlane.values()) scene.add(tileMap)
   }
 
-  private applyInitialGraphics(): void {
+  private applyInitialGraphics(initialSprites: ReadonlyMap<LayerPlane, InitialSprites>): void {
     // Hot loop on first render — collect once, branch in the inner
     // loop. Shared with `rebuildAllTileGraphics` so the two paths
     // can't disagree on what "hidden" means.
@@ -181,7 +176,7 @@ export class MapResource implements Loadable<TileMap> {
     // later paint, so the first frame and the thousandth agree.
     const layerOrder = layerOrderIndex(this._mapData.layers)
 
-    for (const [plane, initial] of this.initialSpritesByPlane) {
+    for (const [plane, initial] of initialSprites) {
       const tileMap = this.tileMapsByPlane.get(plane)
       if (!tileMap) continue
       initial.forEach((refs, key) => {
@@ -261,14 +256,6 @@ export class MapResource implements Loadable<TileMap> {
    * across runs of the host and friendly to diff tools when the
    * file lands on disk.
    *
-   * Per-placement `properties` + `solid` overrides on
-   * `SpriteDataMap` entries are lost during this fold — the shadow
-   * tracks only the gameplay-loaded fields (spriteSetId, spriteId,
-   * animationId, layerId). This matches the pre-existing
-   * limitation called out by `collisionRef`: live edits already
-   * dropped the per-placement `solid` override. Same caveat applies
-   * now to the persisted shape.
-   *
    * Returns true when at least one layer was updated, false when
    * `mapData` is unloaded (no-op safe to call mid-load).
    */
@@ -285,7 +272,10 @@ export class MapResource implements Loadable<TileMap> {
       .filter((sprites) => sprites !== undefined)
     const spritesPerLayer = foldShadowToLayerSprites(shadows)
     for (const layer of this._mapData.layers) {
-      layer.sprites = spritesPerLayer.get(layer.id) ?? []
+      // A layer that never had tiles keeps having no `sprites` key, so
+      // saving does not touch layers nobody painted on.
+      const sprites = spritesPerLayer.get(layer.id) ?? []
+      if (sprites.length > 0 || layer.sprites) layer.sprites = sprites
     }
     return true
   }
@@ -387,11 +377,11 @@ export class MapResource implements Loadable<TileMap> {
     const refs = getSpritesAt(editor, tileX, tileY)
     return tileCollisionOf(
       refs.map((r) => {
-        if (!memo) return this.collisionRef(r.spriteSetId, r.spriteId)
-        const key = `${r.spriteSetId}:${r.spriteId}`
+        if (!memo) return this.collisionRef(r.spriteSetId, r.spriteId, r.solid)
+        const key = `${r.spriteSetId}:${r.spriteId}:${r.solid}`
         let ref = memo.get(key)
         if (!ref) {
-          ref = this.collisionRef(r.spriteSetId, r.spriteId)
+          ref = this.collisionRef(r.spriteSetId, r.spriteId, r.solid)
           memo.set(key, ref)
         }
         return ref

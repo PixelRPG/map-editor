@@ -1,6 +1,6 @@
 import type { TileSpriteRef } from '../components/map-editor.component.ts'
 import type { SpriteDataMap } from '../types/index.ts'
-import { parseShadowCoordKey } from '../services/map-editor-shadow.service.ts'
+import { copyTileSprite, parseShadowCoordKey } from '../services/map-editor-shadow.service.ts'
 
 /**
  * Fold the live editor shadow back into the persisted per-layer sprite
@@ -16,11 +16,6 @@ import { parseShadowCoordKey } from '../services/map-editor-shadow.service.ts'
  * stable across runs of the host, and a file that lands on disk diffs
  * cleanly. No depth is written per sprite: the order of two layers'
  * sprites on one cell is the layers' order in `MapData.layers`.
- *
- * Lossy in one documented way: per-placement `properties` and `solid`
- * overrides on the original `SpriteDataMap` entries do not survive,
- * because the shadow only tracks the gameplay-loaded fields
- * (`spriteSetId`, `spriteId`, `animationId`, `layerId`).
  */
 
 /** The `"x,y" → refs` record a single plane's `MapEditorComponent` holds. */
@@ -38,7 +33,7 @@ export function foldShadowToLayerSprites(shadows: Iterable<ShadowSprites>): Map<
       const { tileX, tileY } = parseShadowCoordKey(key)
       for (const ref of refs) {
         const list = spritesPerLayer.get(ref.layerId) ?? []
-        list.push(toSpriteData(ref, tileX, tileY))
+        list.push({ x: tileX, y: tileY, ...copyTileSprite(ref) })
         spritesPerLayer.set(ref.layerId, list)
       }
     }
@@ -47,16 +42,4 @@ export function foldShadowToLayerSprites(shadows: Iterable<ShadowSprites>): Map<
     sprites.sort((a, b) => a.y - b.y || a.x - b.x)
   }
   return spritesPerLayer
-}
-
-/** Optional fields stay absent rather than becoming `undefined` — the JSON must not grow null keys. */
-function toSpriteData(ref: TileSpriteRef, tileX: number, tileY: number): SpriteDataMap {
-  const entry: SpriteDataMap = {
-    x: tileX,
-    y: tileY,
-    spriteSetId: ref.spriteSetId,
-    spriteId: ref.spriteId,
-  }
-  if (ref.animationId !== undefined) entry.animationId = ref.animationId
-  return entry
 }

@@ -55,6 +55,8 @@ export interface EngineEventBridgeContext {
   setLayerFlag(layerId: string, flag: 'visible' | 'locked', value: boolean): void
   /** Re-read the active map's layer list into the Layers page (add / reorder / change of plane, any path). */
   refreshLayers(): void
+  /** The map was edited, on any path: it has to reach its file. */
+  mapEdited(mapId: string): void
   /** Things were placed, changed or removed: read their names again. */
   placementsChanged(): void
   /**
@@ -105,6 +107,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('arrival-picked', (request) => ctx.arrivalPicked(request))
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())
+  engine.on('map-edited', ({ mapId }) => ctx.mapEdited(mapId))
   engine.on('placements-changed', () => ctx.placementsChanged())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))

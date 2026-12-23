@@ -1,8 +1,16 @@
-import { type MapEditorData, type MapResource, MapFormat } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import type { MapEditorData, MapResource } from '@pixelrpg/engine'
 
-import { writeTextFile } from './file-io.ts'
 import { withAtlasPosition } from './map-editor-data.ts'
+import { DEFAULT_PROJECT_STORE_IO, type ProjectStoreIo, writeMapData } from './project-store-persistence.ts'
+
+/**
+ * How long an edit waits for the ones after it. A stroke or a burst of
+ * peer edits becomes one write, and a crash costs at most this much work.
+ */
+const SAVE_DELAY_MS = 1000
+
+/** What a failed write kept from the disk. The host words it: the Node test build has no `gettext`. */
+export type UnsavedPart = 'edits' | 'atlas-position'
 
 /**
  * What the controller needs from its host (the {@link ApplicationWindow}),
@@ -12,10 +20,16 @@ import { withAtlasPosition } from './map-editor-data.ts'
 export interface MapPersistenceHost {
   /** Resolve a loaded map's resource by id, or `null` when not loaded. */
   getMapResource(mapId: string): MapResource | null
-  /** Id of the map currently open in the scene editor, or `null`. */
-  getCurrentSceneId(): string | null
-  /** Surface a best-effort-failure message to the user (a toast). */
-  showError(message: string): void
+  /**
+   * Bring the tiles painted on the canvas into the map's data. Everything
+   * else a command changes is written there directly; tiles live in the
+   * canvas' own per-cell record until somebody asks for them.
+   */
+  collectPaintedTiles(mapId: string): void
+  /** Whether a stroke is being drawn that could still be taken back. */
+  isStroking(): boolean
+  /** Tell the person that a write failed (a toast). */
+  showSaveFailed(part: UnsavedPart): void
   /**
    * Broadcast a map's editor-data change to peers in a live session — the
    * `__project/map.editor-data` project-op. No-op when editing solo. The
@@ -26,25 +40,50 @@ export interface MapPersistenceHost {
 }
 
 /**
- * Owns the maker's map-file persistence — serialising a `MapData` back to
- * its source JSON and the editor-data (atlas position) writes that ride
- * alongside. Extracted out of the `ApplicationWindow`
- * god-object so the window stays a thin coordinator (ApplicationWindow
- * split, step 2). All writes are best-effort: a failure toasts but the
- * in-memory mutation stays, so the user keeps seeing their change.
+ * Owns the maker's map-file persistence: every edit made on a map reaches
+ * its source JSON through here without the person doing anything, plus the
+ * editor-data (atlas position) writes that ride alongside.
+ *
+ * An edit is announced with {@link markEdited} and written after
+ * {@link SAVE_DELAY_MS}; {@link flush} writes at once and is what every
+ * way out of a map calls. Only announced maps are ever written, so looking
+ * at a map or test-running it leaves its file alone.
+ *
+ * A failed write toasts, and the map stays pending: the next edit or
+ * flush tries again.
  */
 export class MapPersistenceController {
-  constructor(private readonly host: MapPersistenceHost) {}
+  private readonly _pending = new Set<string>()
+  private _timer: ReturnType<typeof setTimeout> | null = null
+  /** The last write failed and the person knows — do not repeat the toast every second. */
+  private _failureShown = false
+
+  constructor(
+    private readonly host: MapPersistenceHost,
+    private readonly io: Pick<ProjectStoreIo, 'writeText'> = DEFAULT_PROJECT_STORE_IO,
+    private readonly delayMs = SAVE_DELAY_MS,
+  ) {}
 
   /**
-   * Persist the currently-open map. Called after an in-place mutation the
-   * scene editor made (layer visibility/lock, object removal, …) and
-   * before entering play. No-op when no scene is open.
+   * A map was edited, by whomever and whichever way. The delay runs from
+   * the FIRST unsaved edit and is not restarted by later ones, so somebody
+   * painting without a pause is still saved while they do.
    */
-  persistCurrentMap(): void {
-    const mapId = this.host.getCurrentSceneId()
-    if (!mapId) return
-    this.persistMap(mapId, _('Could not save layer changes'))
+  markEdited(mapId: string): void {
+    this._pending.add(mapId)
+    this._timer ??= setTimeout(() => {
+      this._timer = null
+      // Mid-stroke the canvas shows tiles no command stands for yet.
+      if (this.host.isStroking()) this.markEdited(mapId)
+      else this.flush()
+    }, this.delayMs)
+  }
+
+  /** Write every map with unsaved edits now. No-op when there is none. */
+  flush(): void {
+    if (this._timer !== null) clearTimeout(this._timer)
+    this._timer = null
+    for (const mapId of [...this._pending]) this.persistMap(mapId, 'edits')
   }
 
   /**
@@ -59,20 +98,30 @@ export class MapPersistenceController {
     const mapResource = this.host.getMapResource(mapId)
     if (!mapResource?.mapData) return
     mapResource.mapData.editorData = withAtlasPosition(mapResource.mapData.editorData, atlasX, atlasY)
-    this.persistMap(mapId, _('Could not save map position'))
+    this.persistMap(mapId, 'atlas-position')
     this.host.sendMapEditorDataChange(mapId, { atlasX, atlasY })
   }
 
   /**
-   * Write a map's `MapData` back to its source JSON. Best-effort — a
-   * failure toasts `errorMessage` but the in-memory mutation stays so the
-   * user still sees their change in the editor. No-op for an unknown /
-   * unloaded map id.
+   * Write a map's `MapData` back to its source JSON now. Best-effort — a
+   * failure toasts what is unsaved, but the in-memory mutation stays so the
+   * user still sees their change in the editor. A map that is no longer
+   * part of the project (deleted meanwhile) is dropped, not recreated.
    */
-  persistMap(mapId: string, errorMessage: string): void {
+  persistMap(mapId: string, part: UnsavedPart): void {
     const mapResource = this.host.getMapResource(mapId)
-    if (!mapResource?.mapData) return
-    const ok = writeTextFile(mapResource.sourcePath, MapFormat.serialize(mapResource.mapData))
-    if (!ok) this.host.showError(errorMessage)
+    if (!mapResource?.mapData) {
+      this._pending.delete(mapId)
+      return
+    }
+    this.host.collectPaintedTiles(mapId)
+    if (writeMapData(this.io, mapResource.sourcePath, mapResource.mapData)) {
+      this._pending.delete(mapId)
+      this._failureShown = false
+      return
+    }
+    this._pending.add(mapId)
+    if (!this._failureShown) this.host.showSaveFailed(part)
+    this._failureShown = true
   }
 }

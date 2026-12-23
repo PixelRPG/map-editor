@@ -142,6 +142,7 @@ export class SessionController {
    * initiated the command, matching what pre-origin peers send.
    */
   private toOperation(command: Command, direction: 'apply' | 'revert', origin?: string): Operation {
+    const mapId = this.engine.currentMapId
     return {
       kind: command.kind,
       payload: command.payload,
@@ -149,6 +150,7 @@ export class SessionController {
       seq: this.localSeq++,
       direction,
       ...(origin !== undefined ? { origin } : {}),
+      ...(mapId ? { mapId } : {}),
     }
   }
 
@@ -182,6 +184,11 @@ export class SessionController {
     const factory = this.registry[op.kind]
     if (!factory) {
       console.warn(`SessionController: unknown command kind: ${op.kind}`)
+      return
+    }
+    if (op.mapId !== undefined && op.mapId !== this.engine.currentMapId) {
+      // Only the open map has a scene to apply to — see `Operation.mapId`.
+      console.warn(`SessionController: skipped ${op.kind} for map "${op.mapId}", which is not open here`)
       return
     }
     const command = factory(op.payload)

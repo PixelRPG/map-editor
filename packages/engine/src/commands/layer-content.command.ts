@@ -1,6 +1,11 @@
 import type { Scene, TileMap } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
-import { getSpritesAt, parseShadowCoordKey, setSpritesAt } from '../services/map-editor-shadow.service.ts'
+import {
+  copyTileSprite,
+  getSpritesAt,
+  parseShadowCoordKey,
+  setSpritesAt,
+} from '../services/map-editor-shadow.service.ts'
 import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
@@ -103,17 +108,16 @@ function attachLayer(scene: Scene, payload: LayerContentPayload): void {
   const layers = scene.mapResource?.mapData?.layers
   if (!layers) return
   if (layers.some((l) => l.id === payload.layer.id)) return
-  layers.splice(Math.max(0, Math.min(payload.index, layers.length)), 0, payload.layer)
+  // A copy: the map's own layer is renamed and saved into later, and this
+  // payload is the undo step that has to stay what it was.
+  layers.splice(Math.max(0, Math.min(payload.index, layers.length)), 0, { ...payload.layer })
 
   // After the splice, so the plane lookup resolves through the layer.
   const target = findTileMapForLayer(scene, payload.layer.id)
   if (target) {
     for (const sprite of payload.layer.sprites ?? []) {
       const kept = getSpritesAt(target.editor, sprite.x, sprite.y, payload.layer.id)
-      setSpritesAt(target.editor, sprite.x, sprite.y, payload.layer.id, [
-        ...kept,
-        { spriteSetId: sprite.spriteSetId, spriteId: sprite.spriteId, animationId: sprite.animationId },
-      ])
+      setSpritesAt(target.editor, sprite.x, sprite.y, payload.layer.id, [...kept, copyTileSprite(sprite)])
       refreshCell(scene, target.tileMap, sprite.x, sprite.y)
     }
   }

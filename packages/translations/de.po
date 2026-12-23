@@ -782,9 +782,6 @@ msgstr "Bild konnte nicht geladen werden"
 msgid "Could not remove this connection"
 msgstr "Diese Verbindung konnte nicht entfernt werden"
 
-msgid "Could not save layer changes"
-msgstr "Ebenenänderungen konnten nicht gespeichert werden"
-
 msgid "Could not save map position"
 msgstr "Kartenposition konnte nicht gespeichert werden"
 
@@ -3364,6 +3361,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Could not save layer changes"
+#~ msgstr "Ebenenänderungen konnten nicht gespeichert werden"
 
 #~ msgid "Missing routine"
 #~ msgstr "Routine fehlt"

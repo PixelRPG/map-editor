@@ -333,6 +333,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       engine.setSoundAssetRoot(`${PREFIX}/../../packages/engine`)
       return engine
     },
+    (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
   )
   /** "Test in" choice; session state, re-applied to each new engine. */
   private _testLocale: string | undefined
@@ -342,8 +343,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   // window's concern).
   private _mapPersistCtl = new MapPersistenceController({
     getMapResource: (mapId) => this._loadedProject?.resource.maps.get(mapId) ?? null,
-    getCurrentSceneId: () => this._scenes.currentSceneId,
-    showError: (message) => this._showToast(message),
+    collectPaintedTiles: (mapId) =>
+      this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData(),
+    isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,
+    showSaveFailed: (part) =>
+      this._showToast(part === 'edits' ? _('Could not save the map') : _('Could not save map position')),
     sendMapEditorDataChange: (mapId, editorData) =>
       this._session
         .activeCollab()
@@ -391,7 +395,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     // re-enter: the view is already being set explicitly.
     setModeState: (mode) => this._actions?.mode.set_state(GLib.Variant.new_string(mode)),
     onLeaveSceneEditor: () => {
-      this._engineCtl.dispose()
+      this._disposeEngine()
+      if (this._atlasStale) this._rebuildAtlasWorld()
       // The engine is gone; a re-entry starts a fresh MapScene in editor
       // mode, so leaving "playing" set would cost an extra click.
       this._actions?.play.change_state(GLib.Variant.new_boolean(false))
@@ -413,7 +418,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       this._scene_editor_view.followScene(scene)
       this._broadcastPlace()
     },
-    ensureEngineForMap: (projectPath, sceneId) => this._engineCtl.ensureForMap(projectPath, sceneId),
+    ensureEngineForMap: (projectPath, sceneId) => {
+      this.saveEdits()
+      return this._engineCtl.ensureForMap(projectPath, sceneId)
+    },
     onEngineReady: () => {
       this._syncEngineUiState()
       this._session.attachEngineIfAwaiting()
@@ -499,6 +507,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     getIdentity: () => this._collabIdentity,
   })
   private readonly _projects = new ProjectLifecycle({
+    saveEdits: () => this.saveEdits(),
     getWindow: () => this,
     showToast: (message) => this._showToast(message),
     setProject: (project) => this._projectStore.setProject(project),
@@ -526,7 +535,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       }),
     showWelcome: () => this._router.setView('welcome'),
     invalidateEngine: () => this._engineCtl.invalidateCache(),
-    disposeEngine: () => this._engineCtl.dispose(),
+    disposeEngine: () => this._disposeEngine(),
     leaveSession: () => this._session.leave('project-closed'),
     detachCollab: () => this._projectStore.setCollabSession(null),
   })
@@ -659,6 +668,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
         if (mapData) this._scene_editor_view.refreshLayers(mapData)
       },
+      mapEdited: (mapId) => {
+        this._mapPersistCtl.markEdited(mapId)
+        this._atlasStale = true
+      },
       placementsChanged: () => this._scene_editor_view.refreshThingOptions(),
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
@@ -782,7 +795,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     // applied it in memory) — persist that map file here (this window
     // owns map IO) and reposition its atlas card.
     this._projectStore.on('map-editor-data-changed', ({ mapId }) => {
-      this._mapPersistCtl.persistMap(mapId, _('Could not save map position'))
+      this._mapPersistCtl.persistMap(mapId, 'atlas-position')
       this._scenes.refreshAtlasPosition(mapId)
     })
     // The map LIST changed — locally or from a peer. The store owns the
@@ -816,18 +829,43 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     if (change.removed && this._scenes.selectedAtlasSceneId === change.removed) {
       this._scenes.selectedAtlasSceneId = null
     }
-    const world = buildAtlasWorld(project.resource)
-    project.scenes = world.scenes
-    project.teleports = world.teleports
-    this._scenes.setScenes(world.scenes)
-    this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
+    this._rebuildAtlasWorld()
     // A picker says which map each thing is on.
     this._scene_editor_view.refreshThingOptions()
     this._refreshMapActions()
   }
 
+  /** A map was edited since the atlas last read the maps: its cards and doors are out of date. */
+  private _atlasStale = false
+  private _rebuildAtlasWorld(): void {
+    this._atlasStale = false
+    const project = this._loadedProject
+    if (!project) return
+    const world = buildAtlasWorld(project.resource)
+    project.scenes = world.scenes
+    project.teleports = world.teleports
+    this._scenes.setScenes(world.scenes)
+    this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
+  }
+
+  /** Write unsaved map edits now. Every way out of a map, or of the app, goes through here. */
+  saveEdits(): void {
+    this._mapPersistCtl.flush()
+  }
+
+  /** Painted tiles live in the engine until they are saved, so it never goes before that. */
+  private _disposeEngine(): void {
+    this.saveEdits()
+    this._engineCtl.dispose()
+  }
+
   vfunc_map(): void {
     super.vfunc_map()
+
+    // On a phone an app in the background can be stopped without a word.
+    this.signals.connect(this, 'notify::is-active', () => {
+      if (!this.is_active) this.saveEdits()
+    })
 
     this.signals.connect(this._welcome_view, 'create-project', () => this._projects.create())
     this.signals.connect(this._welcome_view, 'open-project', () => this._projects.openFromDialog())
@@ -911,24 +949,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     // item is open, so a peer's dot follows them onto the row.
     this.signals.connect(this._library_view, 'notify::active-item-id', () => this._broadcastPlace())
 
-    // Scene editor → host bridge. The inspector mutates `MapResource
-    // .mapData` in place via `engine.setLayerVisible` / `setLayerLocked`,
-    // then asks the host to persist.
-    this.signals.connect(this._scene_editor_view, 'persist-requested', () => {
-      this._mapPersistCtl.persistCurrentMap()
-    })
-
-    // A placement was removed via the Selected page — refresh the inspector's
-    // placement list (the command already mutated the live MapData) and
-    // persist, mirroring the layer-flag flow.
-    this.signals.connect(this._scene_editor_view, 'object-removed', () => {
-      const sceneId = this._scenes.currentSceneId
-      if (this._loadedProject && sceneId) {
-        void this._scene_editor_view.populateFromProject(this._loadedProject, sceneId)
-      }
-      this._mapPersistCtl.persistCurrentMap()
-    })
-
     // A layer was deleted from its row menu. Scene state, so Undo is the
     // regular undo stack (the library's deletes restore a snapshot).
     this.signals.connect(this._scene_editor_view, 'layer-deleted', (_v: unknown, name: string) => {
@@ -975,6 +995,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   }
 
   vfunc_unmap(): void {
+    this.saveEdits()
     this.signals.disconnectAll()
     this._session.stop()
     this._session.release()
@@ -1235,10 +1256,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       // selected.
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       undo: () => {
-        if (this._engineCtl.engine?.undo()) this._scene_editor_view.resyncSelectedPlacement()
+        if (this._engineCtl.engine?.undo()) this._scene_editor_view.refreshSelectedPlacement()
       },
       redo: () => {
-        if (this._engineCtl.engine?.redo()) this._scene_editor_view.resyncSelectedPlacement()
+        if (this._engineCtl.engine?.redo()) this._scene_editor_view.refreshSelectedPlacement()
       },
       createLayer: (plane) => this._createLayer(plane),
     })
@@ -1283,7 +1304,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     })
 
     const { play } = installPlaytestActions(group, {
-      persistCurrentMap: () => this._mapPersistCtl.persistCurrentMap(),
+      saveEdits: () => this.saveEdits(),
       setRuntimeMode: (playing) => this._engineCtl.engine?.setRuntimeMode(playing),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
@@ -1906,9 +1927,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
    * `win.new-layer(plane)` — append a fresh empty layer to the active
    * scene's map through the engine's undoable + collab-synced
    * `AddLayerCommand`. The command's `LAYER_LIST_CHANGED` re-reads the
-   * Layers page; this only selects the new layer and persists. The
-   * engine mutates the shared project `MapResource`, so both see the
-   * new layer.
+   * Layers page; this only selects the new layer.
    *
    * A named plane comes from a section's own "Add a layer" row; the
    * empty string is Simple view's single row, which has no section to
@@ -1925,7 +1944,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     const layer = nextLayerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
     if (!this._engineCtl.engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
-    this._mapPersistCtl.persistCurrentMap()
     this._showToast(_(`Added “${layer.name}”`))
   }
 
@@ -2292,7 +2310,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     const engine = this._engineCtl.engine?.excalibur
     if (!engine) return false
     const done = which === 'undo' ? engine.undo(origin) : engine.redo(origin)
-    if (done) this._scene_editor_view.resyncSelectedPlacement()
+    if (done) this._scene_editor_view.refreshSelectedPlacement()
     return done
   }
 
@@ -2378,6 +2396,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     const resource = this._projectStore.resource
     const mapResource = resource?.maps.get(mapId)
     if (!resource || !mapResource?.mapData) return null
+    // What was painted a moment ago belongs in the answer.
+    this.saveEdits()
     const sets = new Map<string, SpriteSetData>()
     for (const [id, setResource] of resource.spriteSets) {
       if (setResource.data) sets.set(id, setResource.data)

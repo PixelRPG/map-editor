@@ -100,11 +100,11 @@ export function mapPaths(projectPath: string, id: string): MapPaths {
  * can write-then-commit: a map that cannot be saved is never
  * registered in `game-project.json` and never broadcast.
  */
-export function writeMapData(io: ProjectStoreIo, filePath: string, data: MapData): boolean {
+export function writeMapData(io: Pick<ProjectStoreIo, 'writeText'>, filePath: string, data: MapData): boolean {
   try {
     return io.writeText(filePath, MapFormat.serialize(data))
   } catch (err) {
-    console.warn('[ProjectStore] Failed to persist map:', err)
+    console.warn('[project-store-persistence] Failed to persist map:', err)
     return false
   }
 }

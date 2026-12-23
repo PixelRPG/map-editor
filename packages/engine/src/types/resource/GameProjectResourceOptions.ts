@@ -1,3 +1,4 @@
+import type { ProjectLoadOptions } from '../project-options.ts'
 import type { ResourceOptions } from '../ResourceOptions'
 
 /**
@@ -25,4 +26,7 @@ export interface GameProjectResourceOptions extends ResourceOptions {
    * If provided, overrides the initialMapId from the project data
    */
   initialMapId?: string
+
+  /** Map data the host already holds — see `ProjectLoadOptions.mapData`. */
+  mapData?: ProjectLoadOptions['mapData']
 }

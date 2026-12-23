@@ -9,7 +9,7 @@ import { EraseTileCommand, PaintTileCommand, type PaintTilePayload } from '../co
 import { MapEditorComponent, TileMapPlaneComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
-import { getSpritesAt } from './map-editor-shadow.service.ts'
+import { copyTileSprite, getSpritesAt } from './map-editor-shadow.service.ts'
 
 /**
  * Shared tile-paint primitives — the single place that snapshots the
@@ -26,11 +26,7 @@ export function snapshotPreviousSprites(
   tileX: number,
   tileY: number,
 ): PaintTilePayload['previousSprites'] {
-  return getSpritesAt(editor, tileX, tileY, layerId).map((ref) => ({
-    spriteSetId: ref.spriteSetId,
-    spriteId: ref.spriteId,
-    animationId: ref.animationId,
-  }))
+  return getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite)
 }
 
 /** Build a Paint (spriteId > 0) or Erase (spriteId null/0) command from precomputed previous sprites. */
