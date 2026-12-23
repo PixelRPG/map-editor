@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { acceleratorFor, SHORTCUT_SECTIONS, WINDOW_ACCELS, WINDOW_SHORTCUTS } from './accels.ts'
+import { acceleratorFor, SHORTCUT_SECTIONS, takenFromGame, WINDOW_ACCELS, WINDOW_SHORTCUTS } from './accels.ts'
 import { WINDOW_ACTION_NAMES } from './action-registry.ts'
 
 /** `win.set-tool::pencil` names the action `set-tool`. */
@@ -69,12 +69,34 @@ export default async () => {
       }
     })
 
-    await it('keeps Escape off the application accel table', async () => {
-      // A global `Escape` fires before the focused widget is asked, so
-      // it would take the key away from every popover, dialog and
-      // entry in the app. It belongs on the window controller only.
-      for (const [, keys] of WINDOW_ACCELS) expect(keys.includes('Escape')).toBe(false)
+    await it('keeps every key a text field uses off the application accel table', async () => {
+      // A global accel fires before the focused widget is asked: a bare
+      // letter there loses that letter from every entry in the app, and
+      // `Escape` is taken from every popover and dialog.
+      const textChords = ['<Primary>z', '<Primary><Shift>z', '<Primary>y', '<Primary>a', '<Primary>c']
+      for (const [, keys] of WINDOW_ACCELS) {
+        for (const key of keys) {
+          expect(key.startsWith('<Primary>') || /^F\d+$/.test(key)).toBe(true)
+          expect(textChords.includes(key)).toBe(false)
+        }
+      }
+    })
+
+    await it('names the plain key where an action has one and a chord', async () => {
       expect(acceleratorFor('win.back')).toBe('Escape')
+      expect(acceleratorFor('win.zoom-in')).toBe('plus')
+      expect(acceleratorFor('win.set-tool::pencil')).toBe('b')
+      expect(acceleratorFor('win.zoom-reset')).toBe('<Primary>0')
+    })
+  })
+
+  await describe('a focused game canvas', async () => {
+    await it('gives up every window key while editing', async () => {
+      for (const [action] of WINDOW_SHORTCUTS) expect(takenFromGame(action, false)).toBe(true)
+    })
+
+    await it('keeps every key but back in a test run', async () => {
+      for (const [action] of WINDOW_SHORTCUTS) expect(takenFromGame(action, true)).toBe(action === 'win.back')
     })
   })
 

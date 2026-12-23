@@ -10,11 +10,7 @@ import { EventActionListEditor } from '@pixelrpg/gjs'
 
 import { presentRoutineDialog } from './routine-dialog.ts'
 
-export function hasDisplay(): boolean {
-  if (!Gtk.init_check()) return false
-  Adw.init()
-  return true
-}
+export { hasDisplay } from '../display.probe.ts'
 
 function settle(): void {
   const context = GLib.MainContext.default()

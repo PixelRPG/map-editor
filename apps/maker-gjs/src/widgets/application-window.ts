@@ -1,5 +1,4 @@
 import Adw from '@girs/adw-1'
-import Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
@@ -29,7 +28,7 @@ import {
   type Tile,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
-import { installWindowAccels, WINDOW_SHORTCUTS } from '../actions/accels.ts'
+import { installWindowAccels } from '../actions/accels.ts'
 import { installBackActions } from '../actions/back-actions.ts'
 import { installCastActions } from '../actions/cast-actions.ts'
 import { installConnectionActions } from '../actions/connection-actions.ts'
@@ -93,11 +92,11 @@ import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
 import { GameView } from './game-view.ts'
 import { LibraryView } from './library-view.ts'
-import { onePerPress } from './one-per-press.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
+import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { confirmMapDelete, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
 
@@ -1282,6 +1281,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       backState: () => ({
         running: this._actions?.play.get_state()?.get_boolean() ?? false,
         skipOffered: this._engineCtl.engine?.getRuntimeSnapshot()?.skipOffered ?? false,
+        questionLeavable: this._engineCtl.engine?.getRuntimeSnapshot()?.ask?.leavable ?? false,
         sidebarOpen: this._router.currentView === 'world' && this._atlas_view.sidebarOverlayOpen,
         inMap: this._router.currentView === 'map',
         sheetOpen: this._scene_editor_view.sheetOpen,
@@ -1292,6 +1292,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         }),
       }),
       skipScene: () => this._engineCtl.engine?.skipScene(),
+      leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
       stopRun: () => this._actions?.play.change_state(GLib.Variant.new_boolean(false)),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
@@ -1419,7 +1420,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     })
 
     installWindowAccels(this.get_application())
-    this._installBackGestures(performBack)
+    installWindowShortcuts(this, {
+      performBack: () => performBack() !== 'none',
+      game: () => this._engineCtl.engine,
+      running: () => this._actions?.play.get_state()?.get_boolean() ?? false,
+    })
 
     this.insert_action_group('win', group)
     this._winActions = group
@@ -1783,52 +1788,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   private _focusPlacement(mapId: string, placementId: string): void {
     this._pendingPlacementFocus = placementId
     this._scenes.open(mapId)
-  }
-
-  /**
-   * The back gestures that are not buttons: `Esc`, `Alt+←` and the mouse
-   * back button (button 8).
-   *
-   * Both controllers sit in the BUBBLE phase, so the focused widget is
-   * asked first. That is the whole reason these keys are not in
-   * `WINDOW_ACCELS`: a `Gtk.Application` accel fires in the capture
-   * phase, and a global `Esc` would stop every popover from closing and
-   * every entry from being abandoned. The shortcut handler returns
-   * whether a back actually happened, so an `Esc` with nothing to undo
-   * travels on to the shell instead of being swallowed here.
-   */
-  private _installBackGestures(performBack: () => BackStep): void {
-    const handlers: Record<string, () => boolean> = {
-      'win.back': onePerPress(this, [Gdk.KEY_Escape, Gdk.KEY_Left], () => performBack() !== 'none'),
-    }
-
-    const shortcuts = new Gtk.ShortcutController()
-    shortcuts.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
-    for (const [action, keys] of WINDOW_SHORTCUTS) {
-      const handler = handlers[action]
-      if (!handler) {
-        console.warn(`[ApplicationWindow] no handler for the window shortcut "${action}"; its keys are dead`)
-        continue
-      }
-      for (const key of keys) {
-        const trigger = Gtk.ShortcutTrigger.parse_string(key)
-        if (!trigger) {
-          console.warn(`[ApplicationWindow] "${key}" is not a parseable accelerator`)
-          continue
-        }
-        shortcuts.add_shortcut(new Gtk.Shortcut({ trigger, action: Gtk.CallbackAction.new(() => handler()) }))
-      }
-    }
-    this.add_controller(shortcuts)
-
-    // The mouse back button is a button press, not an accelerator, so it
-    // needs its own gesture. `button: 8` is X11/Wayland's "back"; GTK has
-    // no named constant for it.
-    const mouseBack = new Gtk.GestureClick()
-    mouseBack.set_button(8)
-    mouseBack.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
-    mouseBack.connect('pressed', () => void performBack())
-    this.add_controller(mouseBack)
   }
 
   /** `win.open-recent-projects` — the primary menu's "Open Recent". */

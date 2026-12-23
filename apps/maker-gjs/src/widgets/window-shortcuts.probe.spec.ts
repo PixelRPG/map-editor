@@ -1,0 +1,35 @@
+/**
+ * The window's keys against a real window: each one reaches its action,
+ * and the capture half stays quiet unless the game has the focus.
+ * Needs GTK and a display.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('window shortcuts', async () => {
+    const probe = isGjs ? await import('./window-shortcuts.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: bound keys reach their actions')
+      return
+    }
+
+    await it('reaches the window action from a focused widget', async () => {
+      expect(probe.press('b', { phase: 'bubble', focus: 'beside' })).toStrictEqual(['set-tool pencil'])
+      expect(probe.press('Escape', { phase: 'bubble', focus: 'beside' })).toStrictEqual(['back'])
+    })
+
+    await it('takes the key before the game only while the game has the focus', async () => {
+      expect(probe.press('b', { phase: 'capture', focus: 'game' })).toStrictEqual(['set-tool pencil'])
+      expect(probe.press('b', { phase: 'capture', focus: 'beside' })).toStrictEqual([])
+    })
+
+    await it('leaves the game every key but back in a test run', async () => {
+      expect(probe.press('b', { phase: 'capture', focus: 'game', running: true })).toStrictEqual([])
+      expect(probe.press('Escape', { phase: 'capture', focus: 'game', running: true })).toStrictEqual(['back'])
+    })
+  })
+}

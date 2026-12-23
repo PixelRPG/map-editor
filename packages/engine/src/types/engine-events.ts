@@ -57,6 +57,7 @@ export enum EngineEvent {
   FRAME_SKIPPED = 'frame-skipped',
   ASK_REQUESTED = 'ask-requested',
   ASK_ANSWERED = 'ask-answered',
+  ASK_LEAVE_REQUESTED = 'ask-leave-requested',
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
@@ -385,6 +386,8 @@ export interface EngineEventMap {
   [EngineEvent.ASK_REQUESTED]: { prompt: string; options: { id: string; label: string }[]; cancelId?: string }
   /** Emitted by `AskSystem` once an answer was picked; the sequencer enters that option's list. */
   [EngineEvent.ASK_ANSWERED]: { optionId: string }
+  /** A host asks to back out of the open question; `AskSystem` picks its cancel option, if any. */
+  [EngineEvent.ASK_LEAVE_REQUESTED]: Record<string, never>
   /**
    * Emitted by `EventActionSystem` for a `set-flag` action — the write
    * side of the game-flags store that gates entity states.

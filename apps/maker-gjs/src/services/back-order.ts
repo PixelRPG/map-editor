@@ -12,6 +12,7 @@
 /** The steps a back can take, in the precedence § 3.4 fixes. */
 export const BACK_STEPS = [
   'skip-scene',
+  'leave-question',
   'stop-run',
   'close-sidebar',
   'collapse-sheet',
@@ -36,6 +37,8 @@ export interface BackState {
    * nearest thing to leave, and the next back stops the run as ever.
    */
   skipOffered: boolean
+  /** The run asks a question the player may back out of. */
+  questionLeavable: boolean
   /**
    * World's map sidebar is open as an overlay (phone). It covers the
    * canvas, so back dismisses it before anything underneath.
@@ -61,7 +64,10 @@ export interface BackState {
  * event travel on (to the shell's own back, or to nothing at all).
  */
 export function resolveBackStep(state: BackState): BackStep {
-  if (state.running) return state.skipOffered ? 'skip-scene' : 'stop-run'
+  if (state.running) {
+    if (state.skipOffered) return 'skip-scene'
+    return state.questionLeavable ? 'leave-question' : 'stop-run'
+  }
   if (state.sidebarOpen) return 'close-sidebar'
   if (state.inMap) {
     if (state.sheetOpen) return 'collapse-sheet'

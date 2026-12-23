@@ -450,6 +450,11 @@ export class Engine extends Adw.Bin {
     this._excalibur?.skipScene()
   }
 
+  /** Forward to `Engine.leaveQuestion`. */
+  public leaveQuestion(): void {
+    this._excalibur?.leaveQuestion()
+  }
+
   /**
    * Forward to `Engine.applyPlayZoom` — frame the map for a fresh run.
    *

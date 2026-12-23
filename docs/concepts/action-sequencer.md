@@ -236,7 +236,7 @@ A button in the game, drawn like the text box and right above its place: the wor
 
 **When it is not there:** no run or one that does not block, an open question, after a door was entered, and once a skip is on. It leaves with the request, so one press is one request. Each run has its own delay.
 
-**Who can ask,** and only while the control is there: a tap or click on it, `Escape` in the game, and a back gesture in the maker. A tap on the control does nothing else, in particular it does not turn the page. `Escape` has to be pressed anew: a key held since before the control came up does not count. The gamepad's B does not skip, since it is the button people hurry a text along with. There is no long press: nothing would show it, and holding is already the joystick.
+**Who can ask,** and only while the control is there: a tap or click on it, `Escape` in an exported game, and a back gesture (`Escape` included) in the maker. A tap on the control does nothing else, in particular it does not turn the page. `Escape` has to be pressed anew: a key held since before the control came up does not count. The gamepad's B does not skip, since it is the button people hurry a text along with. There is no long press: nothing would show it, and holding is already the joystick.
 
 ## The lock is a component on the session singleton
 
