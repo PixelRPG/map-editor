@@ -1,7 +1,14 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { contrastRatio, paintSkinArt, type SkinPicture, textContrast, tintSkin } from './skin-picture.ts'
-import { SKIN_PIECE_SIZE, SKIN_PIECES, SKIN_SHEET_SIZE, type SkinPiece, skinPieceRect } from './skin-sheet.ts'
+import {
+  SKIN_ICON_SIZE,
+  SKIN_PIECE_SIZE,
+  SKIN_PIECES,
+  SKIN_SHEET_SIZE,
+  type SkinPiece,
+  skinPieceRect,
+} from './skin-sheet.ts'
 import { BUILT_IN_SKIN_IDS, builtInSkinArt, resolveUiSkin } from './ui-skin.ts'
 
 const TINTS = ['#d9572b', '#3f8fd0', '#2c2a4a', '#ffff00', '#000000', '#ffffff']
@@ -43,15 +50,22 @@ export default async () => {
       await it('is drawn in full: every row, every piece, no letter without a colour', async () => {
         const size = (rows: readonly string[]) => rows.map((row) => row.replaceAll(' ', '').length)
         expect(size(art.pieces)).toStrictEqual(new Array(SKIN_PIECE_SIZE).fill(SKIN_SHEET_SIZE.width))
-        expect(size(art.icons)).toStrictEqual(new Array(16).fill(8 * 16))
+        expect(size(art.icons)).toStrictEqual(new Array(SKIN_ICON_SIZE).fill(8 * SKIN_ICON_SIZE))
         const letters = (rows: readonly string[]) => [...new Set(rows.join('').replace(/[ .]/g, ''))].sort()
         expect(letters(art.pieces)).toStrictEqual(Object.keys(art.pieceColours).sort())
         expect(letters(art.icons)).toStrictEqual(Object.keys(art.iconColours).sort())
         expect(SKIN_PIECES.filter((piece) => !shape(picture, piece).includes('#'))).toStrictEqual([])
       })
 
-      await it('tells a full heart from an empty one, and a pressed button, by shape', async () => {
-        expect(shape(picture, 'heart') === shape(picture, 'heart-empty')).toBe(false)
+      await it('tells a full heart from an empty one without its colour', async () => {
+        const middle = (piece: SkinPiece) => pixelsIn(picture, piece)[7 * SKIN_ICON_SIZE + 7]
+        const [[r, g, b, full], [er, eg, eb, empty]] = [middle('heart'), middle('heart-empty')]
+        // No map shows through either.
+        expect([full, empty]).toStrictEqual([255, 255])
+        expect(contrastRatio([r, g, b], [er, eg, eb])).toBeGreaterThan(3)
+      })
+
+      await it('tells a pressed button by shape', async () => {
         expect(shape(picture, 'button') === shape(picture, 'button-down')).toBe(false)
       })
 

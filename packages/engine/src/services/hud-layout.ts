@@ -5,9 +5,9 @@ import { overlaps, placeUi, type UiOffset, type UiRect } from './ui-anchor.ts'
 /** Distance to the edge of the safe area and between two slots, in UI pixels. */
 const MARGIN = 8
 const GAP = 2
-/** One row of pips with its plate, and the narrowest row worth squeezing in beside something. */
-const PIP_ROW = 24
-const PIP_ROOM = 88
+/** One row of pips, and the narrowest row worth squeezing in beside something. */
+const PIP_ROW = 16
+const PIP_ROOM = 80
 
 /** Where HUD slots may go, in UI pixels. */
 export interface HudGround {

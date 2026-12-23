@@ -2385,7 +2385,7 @@ msgstr ""
 msgid "Plain"
 msgstr ""
 
-msgid "Plate behind the hearts"
+msgid "Plate behind the coins"
 msgstr ""
 
 msgid "Play"
