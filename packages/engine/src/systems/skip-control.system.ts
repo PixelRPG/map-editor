@@ -176,7 +176,7 @@ export class SkipControlSystem extends System {
     const { element, layout } = control
     const { width, height } = layout
     const ratio = scenePixelRatio(scene)
-    const image = rasterSkip(scene, layout)
+    const image = rasterSkip(sceneSkin(scene), layout)
     const row = { idle: image, highlighted: image, y: 0, width, height }
     element.graphics.use(new AskGraphic({ rows: [row], highlight: 0, width, height, ratio }))
     element.pos = vec(layout.x / ratio, layout.y / ratio)

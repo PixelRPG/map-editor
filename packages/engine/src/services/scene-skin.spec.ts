@@ -3,7 +3,7 @@ import { EventEmitter, type Engine as ExcaliburEngine, type Scene } from 'excali
 
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { EngineEvent, type EngineEventMap, type UiSkin } from '../types/index.ts'
-import { followUiSkin, sceneSkin, sceneWindow, setUiSkin } from './scene-skin.ts'
+import { followUiSkin, sceneSkin, setUiSkin, skinWindow } from './scene-skin.ts'
 import { resolveUiSkin } from './ui-skin.ts'
 
 /** One flat colour, #336699, at 144 × 40 and at 100 × 40. */
@@ -77,29 +77,29 @@ export default async () => {
     })
   })
 
-  await describe('sceneWindow', async () => {
+  await describe('skinWindow', async () => {
     await it('hands out one canvas per piece and size', async () => {
       const { scene } = setup()
-      const window = sceneWindow(scene, 'window', box, 2)
+      const window = skinWindow(sceneSkin(scene), 'window', box, 2)
       expect(window?.width).toBe(120)
-      expect(sceneWindow(scene, 'window', { ...box }, 2)).toBe(window)
-      expect(sceneWindow(scene, 'plate', box, 2) === window).toBe(false)
-      expect(sceneWindow(scene, 'window', { ...box, height: 31 }, 2) === window).toBe(false)
+      expect(skinWindow(sceneSkin(scene), 'window', { ...box }, 2)).toBe(window)
+      expect(skinWindow(sceneSkin(scene), 'plate', box, 2) === window).toBe(false)
+      expect(skinWindow(sceneSkin(scene), 'window', { ...box, height: 31 }, 2) === window).toBe(false)
     })
 
     await it('draws anew at another scale and after the skin changed', async () => {
       const { engine, scene } = setup()
-      const window = sceneWindow(scene, 'window', box, 2)
-      expect(sceneWindow(scene, 'window', box, 3)?.width).toBe(180)
-      const again = sceneWindow(scene, 'window', box, 2)
+      const window = skinWindow(sceneSkin(scene), 'window', box, 2)
+      expect(skinWindow(sceneSkin(scene), 'window', box, 3)?.width).toBe(180)
+      const again = skinWindow(sceneSkin(scene), 'window', box, 2)
       expect(again === window).toBe(false)
       await setUiSkin(engine, resolveUiSkin({ base: 'paper' }), (path) => path)
-      expect(sceneWindow(scene, 'window', box, 2) === again).toBe(false)
+      expect(skinWindow(sceneSkin(scene), 'window', box, 2) === again).toBe(false)
     })
 
     await it('forgets the oldest window past the 24th', async () => {
       const { scene } = setup()
-      const at = (width: number) => sceneWindow(scene, 'window', { width, height: 20 }, 1)
+      const at = (width: number) => skinWindow(sceneSkin(scene), 'window', { width, height: 20 }, 1)
       const first = at(20)
       const second = at(21)
       for (let width = 22; width < 44; width++) at(width)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { Engine as ExcaliburEngine, Scene } from 'excalibur'
+import type { Scene } from 'excalibur'
 
 import { askLayout } from './ask-layout.ts'
 import { rasterAskRow } from './ask-raster.ts'
@@ -7,7 +7,8 @@ import { DIALOGUE_LINES, DIALOGUE_PADDING_Y, DIALOGUE_TAB_HEIGHT, dialogueGeomet
 import { rasterFrame, rasterPage } from './dialogue-raster.ts'
 import { loadPixelFont, pixelAdvance } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
-import { setUiSkin } from './scene-skin.ts'
+import { sceneSkin } from './scene-skin.ts'
+import { paintBaseSkin } from './skin-picture.ts'
 import { skipLayout } from './skip-layout.ts'
 import { rasterSkip } from './skip-raster.ts'
 import { rasterCue } from './sound-cue-view.ts'
@@ -70,7 +71,7 @@ export default async () => {
       })
 
       await it('shows whole letters on every line of the text box', async () => {
-        const page = rasterPage(scene, geometry, new Array(DIALOGUE_LINES).fill(TALL)) as HTMLCanvasElement
+        const page = rasterPage(sceneSkin(scene), geometry, new Array(DIALOGUE_LINES).fill(TALL)) as HTMLCanvasElement
         const rows = inkRows(page, k, opaque, 0, geometry.boxWidth)
         for (let i = 0; i < DIALOGUE_LINES; i++) {
           const top = DIALOGUE_TAB_HEIGHT + DIALOGUE_PADDING_Y + i * PIXEL_LINE_HEIGHT
@@ -79,15 +80,21 @@ export default async () => {
       })
 
       await it('shows whole letters on the speaker tab', async () => {
-        const frame = rasterFrame(scene, geometry, TALL, pixelAdvance) as HTMLCanvasElement
+        const frame = rasterFrame(sceneSkin(scene), geometry, TALL, pixelAdvance) as HTMLCanvasElement
         expect(inkRows(frame, k, dark, 0, right - 4).slice(0, PIXEL_LINE_HEIGHT)).toStrictEqual(line)
       })
 
       await it('shows whole letters in a question row, highlighted or not', async () => {
         const [row] = askLayout(geometry, [`${TALL}\n${TALL}\n${TALL}`], pixelAdvance).rows
         const top = (row.height / k - 3 * PIXEL_LINE_HEIGHT) / 2
-        const idle = inkRows(rasterAskRow(scene, row, k, false) as HTMLCanvasElement, k, light, 12, right + 6)
-        const lit = inkRows(rasterAskRow(scene, row, k, true) as HTMLCanvasElement, k, dark, 12, right + 6)
+        const idle = inkRows(
+          rasterAskRow(sceneSkin(scene), row, k, false) as HTMLCanvasElement,
+          k,
+          light,
+          12,
+          right + 6,
+        )
+        const lit = inkRows(rasterAskRow(sceneSkin(scene), row, k, true) as HTMLCanvasElement, k, dark, 12, right + 6)
         const three = [...line, ...line, ...line]
         expect(idle.slice(top, top + three.length)).toStrictEqual(three)
         expect(lit.slice(top, top + three.length)).toStrictEqual(three)
@@ -96,12 +103,12 @@ export default async () => {
       await it('shows whole letters on the Skip control', async () => {
         const layout = skipLayout(geometry, TALL, 1, pixelAdvance)
         const top = (layout.height / k - PIXEL_LINE_HEIGHT) / 2
-        const rows = inkRows(rasterSkip(scene, layout) as HTMLCanvasElement, k, light, 4, right + 2)
+        const rows = inkRows(rasterSkip(sceneSkin(scene), layout) as HTMLCanvasElement, k, light, 4, right + 2)
         expect(rows.slice(top, top + PIXEL_LINE_HEIGHT)).toStrictEqual(line)
       })
 
       await it('shows whole letters in a sound caption', async () => {
-        const rows = inkRows(rasterCue(scene, TALL, k) as HTMLCanvasElement, k, light, 2, right - 4)
+        const rows = inkRows(rasterCue(sceneSkin(scene), TALL, k) as HTMLCanvasElement, k, light, 2, right - 4)
         expect(rows.slice(1, 1 + PIXEL_LINE_HEIGHT)).toStrictEqual(line)
       })
     })
@@ -129,9 +136,8 @@ export default async () => {
   }
 
   for (const base of BUILT_IN_SKIN_IDS) {
-    const skinned = { engine: {} as ExcaliburEngine } as Scene
     const skin = resolveUiSkin({ base })
-    await setUiSkin(skinned.engine, skin, (path) => path)
+    const skinned = { skin, picture: paintBaseSkin(skin) }
 
     await describe(`the text surfaces in the skin "${base}"`, async () => {
       const k = 3
