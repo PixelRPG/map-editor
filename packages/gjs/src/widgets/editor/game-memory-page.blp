@@ -25,6 +25,21 @@ template $PixelRpgGameMemoryPage : Adw.Bin {
       description: _("Change a value to try the game with it.");
     }
 
+    Adw.PreferencesGroup saves_group {
+      visible: false;
+      title: _("Saves");
+      description: _("Only for trying things out. They are gone when the test run ends.");
+
+      Adw.ActionRow save_now_row {
+        title: _("Save now");
+        activatable: true;
+
+        Gtk.Image {
+          icon-name: "document-save-symbolic";
+        }
+      }
+    }
+
     // One group per placement, built in TS: how many there are depends on the map.
     Gtk.Box things_box {
       orientation: vertical;

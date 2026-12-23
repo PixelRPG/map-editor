@@ -8,6 +8,11 @@ export interface RunSaves {
   readonly header: Partial<Omit<SaveFile, 'record'>>
   /** The slots the run came from or has saved into. */
   readonly slots: Set<SaveSlotId>
+  /**
+   * When this playthrough was last saved, in ms since the epoch, also by itself.
+   * A run that goes on from a save begins with the time of that. Absent = not yet.
+   */
+  lastSavedAt?: number
 }
 
 /**

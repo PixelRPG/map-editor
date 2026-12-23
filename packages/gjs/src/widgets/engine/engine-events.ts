@@ -79,6 +79,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.PLAY_SFX_REQUESTED),
     // The player confirmed "Quit" in the pause menu; the host ends the run.
     fwd(EngineEvent.QUIT_REQUESTED),
+    // The slots were read again: after a save, a load and a copy put back. The Game memory panel shows them.
+    fwd(EngineEvent.SAVE_SLOTS_READ),
     // The two "the human touched the canvas" events, relayed so the host
     // can drop camera-follow the moment its owner takes the wheel back.
     // It has to be these and not `COMMAND_EXECUTED`: the in-process AI

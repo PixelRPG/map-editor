@@ -33,11 +33,11 @@ const WIDGET_OWNED_HOOKS = 'pointer-tile,undo,zoom'
 /**
  * TILE_PICKED, PLACEMENT_SELECTED, PLACEMENT_CONTEXT_REQUESTED,
  * PLACEMENT_MOVE_REQUESTED, ARRIVAL_PICK_REQUESTED, LAYER_FLAG,
- * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + the two runtime effects + EQUIPMENT_CHANGED + INVENTORY_CHANGED + GOLD_CHANGED + DIALOGUE_CLOSED + QUIT_REQUESTED + the two pointer
+ * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + the two runtime effects + EQUIPMENT_CHANGED + INVENTORY_CHANGED + GOLD_CHANGED + DIALOGUE_CLOSED + QUIT_REQUESTED + SAVE_SLOTS_READ + the two pointer
  * events the single `pointer-input` hook subscribes to (POINTER_TAP and
  * POINTER_DRAG_START — one hook, two subscriptions).
  */
-const EMITTER_HOOK_COUNT = 21
+const EMITTER_HOOK_COUNT = 22
 
 /**
  * Everything `ensureForMap` and the hook attachments touch on the gjs

@@ -1,4 +1,4 @@
-import type { FlagValue, PlayerRecord, SlotId } from '@pixelrpg/engine'
+import type { FlagValue, PlayerRecord, RuntimeSnapshot, SlotId } from '@pixelrpg/engine'
 
 /**
  * What a test run currently remembers, as far as the window's panels care.
@@ -17,6 +17,8 @@ export interface LiveState {
   readonly gold?: Readonly<Record<string, number>>
   readonly equipped?: Readonly<Record<string, Readonly<Partial<Record<SlotId, string>>>>>
   readonly localPlayerId?: string
+  /** The slots of the run (the Saves section reads them); `null` where this player cannot save. */
+  readonly saves?: RuntimeSnapshot['saves']
 }
 
 /**

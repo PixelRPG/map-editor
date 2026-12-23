@@ -152,7 +152,8 @@ export default async () => {
       const test = await title({ saved: ['1'] })
       test.engine.setRuntimeMode(true)
       test.frame(8)
-      expect([test.isOpen(), test.menu(), test.counted(), test.store.lists]).toStrictEqual([false, null, 1, 0])
+      // The one reading is the run's own (`SaveMenuSystem`).
+      expect([test.isOpen(), test.menu(), test.counted(), test.store.lists]).toStrictEqual([false, null, 1, 1])
 
       const skipped = await title({ title: { skip: true } })
       await skipped.show()

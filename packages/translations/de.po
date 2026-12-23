@@ -122,12 +122,24 @@ msgstr[0] "%d Gold"
 msgstr[1] "%d Gold"
 
 #, javascript-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d Stunde"
+msgstr[1] "%d Stunden"
+
+#, javascript-format
 msgid "%d left"
 msgstr "%d nach links"
 
 #, javascript-format
 msgid "%d maps"
 msgstr "%d Karten"
+
+#, javascript-format
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] "%d Minute"
+msgstr[1] "%d Minuten"
 
 #, javascript-format
 msgid "%d more door goes nowhere"
@@ -570,6 +582,9 @@ msgstr "Autor"
 
 msgid "Auto"
 msgstr "Automatisch"
+
+msgid "Automatic save"
+msgstr "Automatisch gespeichert"
 
 msgid "Autumn leaves"
 msgstr "Herbstlaub"
@@ -1237,6 +1252,9 @@ msgstr "Frames"
 msgid "Free — the hero walks straight through"
 msgstr "Frei — die Heldenfigur läuft einfach hindurch"
 
+msgid "From a newer version"
+msgstr "Aus einer neueren Version"
+
 msgid "Full view"
 msgstr "Vollansicht"
 
@@ -1515,6 +1533,10 @@ msgstr "Eingebettetes Objekt"
 msgid "Inn"
 msgstr "Gasthaus"
 
+#, javascript-format
+msgid "Into slot %s"
+msgstr "Auf Platz %s"
+
 msgid "Invite"
 msgstr "Einladen"
 
@@ -1641,6 +1663,9 @@ msgstr "Linke Halbblöcke"
 msgid "Left the door as it was"
 msgstr "Tür unverändert gelassen"
 
+msgid "Less than a minute"
+msgstr "Unter einer Minute"
+
 msgid "Let people on the same network find your shared project without a code"
 msgstr "Leute im selben Netzwerk finden dein geteiltes Projekt ohne Code"
 
@@ -1672,6 +1697,9 @@ msgstr "Zeilenoptionen"
 
 msgid "Live editing — your changes sync with the host."
 msgstr "Live-Bearbeitung — deine Änderungen werden mit dem Host synchronisiert."
+
+msgid "Load"
+msgstr "Laden"
 
 msgid "Loading project…"
 msgstr "Projekt wird geladen …"
@@ -1984,6 +2012,9 @@ msgstr "Noch keine Routinen"
 msgid "No shapes yet"
 msgstr "Noch keine Formen"
 
+msgid "No slot is free"
+msgstr "Kein Platz ist frei"
+
 msgid "No start map"
 msgstr "Keine Startkarte"
 
@@ -2042,8 +2073,17 @@ msgstr "Nicht konfiguriert"
 msgid "Not ready to join yet — try again in a moment."
 msgstr "Beitritt noch nicht möglich — versuch es gleich nochmal."
 
+msgid "Not saved"
+msgstr "Nicht gespeichert"
+
 msgid "Not saved in your game."
 msgstr "Wird nicht in deinem Spiel gespeichert."
+
+msgid "Not saved: something is still going on in the game"
+msgstr "Nicht gespeichert: Im Spiel passiert gerade noch etwas"
+
+msgid "Not saved: the hero has no hearts left"
+msgstr "Nicht gespeichert: Der Held hat keine Herzen mehr"
 
 msgid "Not today"
 msgstr "Heute nicht"
@@ -2176,6 +2216,9 @@ msgstr "Danach ist eines aus deinem Beutel weg."
 msgid "Onion skin"
 msgstr "Zwiebelhaut"
 
+msgid "Only for trying things out. They are gone when the test run ends."
+msgstr "Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet."
+
 msgid "Only if …"
 msgstr "Nur wenn …"
 
@@ -2244,6 +2287,10 @@ msgstr "Sonst"
 
 msgid "Otherwise…"
 msgstr "Sonst …"
+
+#, javascript-format
+msgid "Over slot %s, the oldest"
+msgstr "Über Platz %s, den ältesten"
 
 msgid "Own colour"
 msgstr "Eigene Farbe"
@@ -2666,6 +2713,9 @@ msgstr "Sand"
 msgid "Save"
 msgstr "Speichern"
 
+msgid "Save now"
+msgstr "Jetzt speichern"
+
 msgid "Save the game"
 msgstr "Spiel speichern"
 
@@ -2677,6 +2727,9 @@ msgstr "Speicher die Vorlage und mal darauf. Dann such hier dein Bild aus. Jedes
 
 msgid "Saved the template"
 msgstr "Vorlage gespeichert"
+
+msgid "Saves"
+msgstr "Spielstände"
 
 msgid "Saves when this list is over"
 msgstr "Speichert, wenn diese Liste fertig ist"
@@ -2828,6 +2881,10 @@ msgstr "Wird im Spiel übersprungen"
 
 msgid "Sliced cells"
 msgstr "Zerschnittene Zellen"
+
+#, javascript-format
+msgid "Slot %s"
+msgstr "Platz %s"
 
 msgid "Slow but reaches further"
 msgstr "Langsam, aber weiter"
@@ -3231,6 +3288,12 @@ msgstr "Diese Routine wurde entfernt"
 
 msgid "This routine would run itself. The game skips it."
 msgstr "Diese Routine würde sich selbst ausführen. Das Spiel überspringt sie."
+
+msgid "This save could not be opened"
+msgstr "Dieser Spielstand ließ sich nicht öffnen"
+
+msgid "This save is damaged"
+msgstr "Dieser Spielstand ist beschädigt"
 
 msgid "This set has no pictures"
 msgstr "Dieses Set hat keine Bilder"

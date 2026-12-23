@@ -332,6 +332,7 @@ nothing to do per frame.
 | `SAVE_POINT_REACHED` | a `save-game` action ran |
 | `SAVE_WRITTEN { slotId, savedAt }` | it is stored; `savedAt` is the time in the header |
 | `SAVE_FAILED { slotId, reason }` | the slot is as it was; `reason` is `no-run` (nobody plays), a refusal, `no-store` (this host has none), or what the store answered |
+| `SAVE_SLOTS_READ` | the slots were read anew; `RuntimeSnapshot.saves` has them |
 
 **Taken when the tick is over.** Every system is done with it then, and two requests for one slot in a tick
 write once. The snapshot is taken at once, the bytes go out behind it.
@@ -366,6 +367,11 @@ are there from Play to Stop, Restart included, and nothing reaches the disk, whe
 same project may be. `TestRun` (`apps/maker-gjs/src/services/test-run.ts`) hands the store over; its spec also
 pins that nothing in the maker uses the `FileSaveStore`.
 
+**The Game memory panel shows them** under "Saves": the four slots, "Save now" and "Load". "Save now" says where it
+will go before it is pressed: into the first free slot, or over the oldest save when none is free. It never picks
+`auto`, a damaged save or one of a newer build (`memorySaveSlots` in `game-memory.model.ts`). A guest has no such
+section.
+
 **Play time** is on the session (`SaveSessionComponent.playTimeMs`). `MapScene.update` counts it, where a pause
 is decided, so a pause does not count. A door hands it on, a new run begins at 0, a
 loaded save goes on from its header.
@@ -374,7 +380,8 @@ loaded save goes on from its header.
 
 `Engine.loadSave(file, slotId?)` begins a run from a save: in the place of one that is on, paused or not, or from
 the editor. It never rejects. It answers `null` or a `SaveLoadFailure`, and announces the same as
-`SAVE_LOADED { mapId, place, slotId? }` or `SAVE_LOAD_FAILED { reason, slotId? }`.
+`SAVE_LOADED { mapId, place, slotId? }` or `SAVE_LOAD_FAILED { reason, slotId? }`. `Engine.loadSlot(slotId)` reads the
+slot first and goes on from what is in it.
 
 It is built like a door: a new scene gets the record before its things spawn, and the hearts and the level after
 the hero stands there and before the first frame (`restoreSnapshot`). A start of a run in place would begin the
@@ -432,6 +439,7 @@ interface RuntimeSnapshot {
   removedThings: string[]
   players: Record<string, PlayerRecord>
   playerTile: { x: number; y: number } | null   // the local player, as before
+  saves: { slots: SaveSlotInfo[]; failed: … } | null  // as last read; null where this player cannot save
   // … dialogue, ask, input, facing as before
 }
 ```
@@ -459,7 +467,7 @@ snapshot carries `bags`, `gold` and `equipped` per player id; the panel shows th
 It is deliberately not a `Command`: a run's flag values are local, un-persisted runtime state, not
 part of the shared document, so they are neither undoable nor sent to collaborators.
 
-The panel updates on `FLAG_SET`, `INVENTORY_CHANGED`, `GOLD_CHANGED` and `EQUIPMENT_CHANGED`, never per frame: `LiveStateService`
+The panel updates on `FLAG_SET`, `INVENTORY_CHANGED`, `GOLD_CHANGED`, `EQUIPMENT_CHANGED` and `SAVE_SLOTS_READ`, never per frame: `LiveStateService`
 (`apps/maker-gjs/src/services/live-state.service.ts`) re-reads the snapshot once per burst of flag
 events and every panel that shows live state reads that one snapshot.
 
@@ -554,9 +562,10 @@ they have two lifetimes.
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
   the rows are `memoryPlayers` in `game-memory.model.ts`.
+- **The saves in the panel** — `memorySaveSlots` in `game-memory.model.ts`, words in `packages/gjs/src/widgets/editor/save-slot-words.ts`.
 - **The cards** — `services/save-menu.ts`, `systems/save-menu.system.ts`, `components/save-cards.component.ts`, words in `services/menu-words.ts`.
 - **Saving** — `systems/save.system.ts`, `components/save-session.component.ts`, `engine/project-loader.ts` (what a door hands on).
-- **Loading and a new game** — `services/save-load.ts`, `engine/project-loader.ts` (`loadSave`, `newGame`), `scenes/map.scene.ts` (`forgetRun`), `services/memory-save-store.ts`.
+- **Loading and a new game** — `services/save-load.ts`, `engine/project-loader.ts` (`loadSave`, `newGame`), `engine.ts` (`loadSlot`), `scenes/map.scene.ts` (`forgetRun`), `services/memory-save-store.ts`.
 - **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `engine/loading-a-run.spec.ts` (the same with saves in memory), `services/memory-save-store.spec.ts`, `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 

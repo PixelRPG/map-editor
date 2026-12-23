@@ -10,6 +10,9 @@ import {
   type ItemDefinition,
   type PlayerRecord,
   resolveText,
+  type SaveCardFailure,
+  type SaveSlotId,
+  type SaveSlotInfo,
   type SlotId,
 } from '@pixelrpg/engine'
 
@@ -148,6 +151,67 @@ export interface MemoryBagRow {
   qty: number
   /** The most one bag holds. */
   stack: number
+}
+
+/** The slots of the run, as `RuntimeSnapshot.saves` carries them. */
+export interface MemorySlots {
+  slots: readonly SaveSlotInfo[]
+  failed: Readonly<Partial<Record<SaveSlotId, SaveCardFailure>>>
+}
+
+/** One slot of the run. */
+export interface MemorySave {
+  slotId: SaveSlotId
+  /** `damaged` = something is there that does not load. */
+  kind: SaveSlotInfo['kind']
+  mapName: string
+  playTimeMs: number
+  savedAt: string | null
+  /** Written by a newer version. It loads. */
+  newer: boolean
+  /** Why the last save into it did not work. */
+  failure: SaveCardFailure | null
+}
+
+/** The slots, and where "Save now" goes. */
+export interface MemorySaves {
+  slots: MemorySave[]
+  /** `null` = every slot holds something that must not be written over unasked. */
+  target: { slotId: SaveSlotId; isFree: boolean } | null
+}
+
+/**
+ * The panel's Saves rows. "Save now" goes into the first free slot, and when
+ * all are full over the one saved longest ago: the row names it beforehand,
+ * so there is one button and nothing to ask. It never goes into the slot the
+ * game saves into by itself, nor over a damaged or a newer save.
+ */
+export function memorySaveSlots({ slots, failed }: MemorySlots): MemorySaves {
+  const own = slots.filter(({ slotId }) => slotId !== 'auto')
+  const free = own.find(({ kind }) => kind === 'empty')
+  const oldest = own
+    .flatMap((slot) => (slot.kind === 'ok' && !slot.header.newer ? [slot] : []))
+    .sort((a, b) => timeOf(a.header.savedAt) - timeOf(b.header.savedAt))[0]
+  const target = free ?? oldest
+  return {
+    slots: slots.map((slot) => {
+      const header = slot.kind === 'ok' ? slot.header : null
+      return {
+        slotId: slot.slotId,
+        kind: slot.kind,
+        mapName: header?.mapName ?? '',
+        playTimeMs: header?.playTimeMs ?? 0,
+        savedAt: header?.savedAt ?? null,
+        newer: header?.newer ?? false,
+        failure: failed[slot.slotId] ?? null,
+      }
+    }),
+    target: target ? { slotId: target.slotId, isFree: target === free } : null,
+  }
+}
+
+function timeOf(savedAt: string | null): number {
+  return (savedAt && Date.parse(savedAt)) || 0
 }
 
 /** One slot of a player: what it holds, and what it could hold (gear that fits and sits in the bag). */

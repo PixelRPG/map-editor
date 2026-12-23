@@ -146,6 +146,7 @@ export class SaveSystem extends System {
     }
     if (result !== SaveWrite.Written) return fail(result)
     session.saves.slots.add(slotId)
+    session.saves.lastSavedAt = Date.parse(savedAt)
     this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt })
   }
 

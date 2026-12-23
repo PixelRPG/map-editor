@@ -17,6 +17,7 @@ export const MENU_WORDS = {
   quit: { en: 'Quit', de: 'Aufhören' },
   quitQuestion: { en: 'Stop playing?', de: 'Möchtest du aufhören?' },
   keepPlaying: { en: 'Keep playing', de: 'Weiterspielen' },
+  saveFirst: { en: 'Save first', de: 'Erst speichern' },
   back: { en: 'Back', de: 'Zurück' },
   yourBag: { en: 'Your bag', de: 'Dein Beutel' },
   bagEmpty: { en: 'Your bag is empty.', de: 'Dein Beutel ist leer.' },
@@ -123,6 +124,23 @@ export function playTime(ms: number): { en: string; de: string } {
   const en = [counted(hours, 'hour', 'hours'), counted(rest, 'minute', 'minutes')]
   const de = [counted(hours, 'Stunde', 'Stunden'), counted(rest, 'Minute', 'Minuten')]
   return { en: en.filter(Boolean).join(' '), de: de.filter(Boolean).join(' ') }
+}
+
+/** How long ago the game was saved, `null` = not yet. */
+export function lastSaved(sinceMs: number | null): LocalizedText {
+  if (sinceMs === null) return { en: 'Not saved yet', de: 'Noch nicht gespeichert' }
+  const minutes = Math.floor(sinceMs / MINUTE_MS)
+  // A clock that was set back too.
+  if (minutes < 1) return { en: 'Saved just now', de: 'Gerade eben gespeichert' }
+  const hours = Math.floor(minutes / 60)
+  const days = Math.floor(hours / 24)
+  if (days > 0) return savedAgo(counted(days, 'day', 'days'), counted(days, 'Tag', 'Tagen'))
+  if (hours > 0) return savedAgo(counted(hours, 'hour', 'hours'), counted(hours, 'Stunde', 'Stunden'))
+  return savedAgo(counted(minutes, 'minute', 'minutes'), counted(minutes, 'Minute', 'Minuten'))
+}
+
+function savedAgo(en: string, de: string): LocalizedText {
+  return { en: `Saved ${en} ago`, de: `Vor ${de} gespeichert` }
 }
 
 function counted(count: number, one: string, more: string): string {

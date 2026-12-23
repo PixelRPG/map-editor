@@ -18,6 +18,7 @@ import {
   SkipOfferComponent,
   PausedComponent,
   TitleStateComponent,
+  SaveCardsComponent,
 } from './components/index.ts'
 import { StatsComponent } from './components/stats.component.ts'
 import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
@@ -45,7 +46,8 @@ import { applyEditorViewMode } from './services/editor-view.ts'
 import { resolveTitle } from './services/title-config.ts'
 import type { SaveFile } from './format/save-file.ts'
 import { SaveLoadFailure } from './services/save-load.ts'
-import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
+import type { SaveCardFailure } from './services/save-menu.ts'
+import type { OpenSaveStore, SaveSlotId, SaveSlotInfo, SaveStore } from './services/save-store.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { setPictureSize } from './services/game-picture.ts'
@@ -144,6 +146,11 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   ask: { count: number; highlight: number; rowsOpen: boolean; leavable: boolean } | null
   /** What the input source publishes this frame. */
   input: { actionHeld: boolean; confirmHeld: boolean; cancelHeld: boolean; menuY: number } | null
+  /**
+   * The slots as they were last read (`SAVE_SLOTS_READ`), and what went wrong
+   * last with one. `null` outside a run, and where this player cannot save.
+   */
+  saves: { slots: readonly SaveSlotInfo[]; failed: Partial<Record<SaveSlotId, SaveCardFailure>> } | null
 }
 
 /**
@@ -1224,6 +1231,7 @@ export class Engine {
     const ask = SessionState.get(scene, AskStateComponent)
     const box = SessionState.get(scene, DialogueStateComponent)
     const src = SessionState.get(scene, InputSourceComponent)
+    const saves = SessionState.get(scene, SaveCardsComponent)
     const placementStates: Record<string, string | null> = {}
     for (const e of scene.world.entities) {
       const states = e.get(EntityStatesComponent)
@@ -1248,6 +1256,7 @@ export class Engine {
       dialogueOpen: box != null,
       skipOffered: SessionState.get(scene, SkipOfferComponent) != null,
       paused: isRunPaused(scene),
+      saves: saves?.slots ? { slots: saves.slots, failed: Object.fromEntries(saves.failures) } : null,
       dialogue: box
         ? {
             speaker: box.speaker,

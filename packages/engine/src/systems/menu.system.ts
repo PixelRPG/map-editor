@@ -5,6 +5,7 @@ import { MenuInputComponent } from '../components/menu-input.component.ts'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import type { PausePage } from '../game-systems/game-system-spec.ts'
 import { type BagProject, bagRows, wornNames } from '../services/bag-menu.ts'
@@ -107,7 +108,7 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
   [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) => pushMenuPage(context.scene, teamPage(heroesOf(context))),
   [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
-  [`${PAUSE_PAGE}/${QUIT_ROW}`]: ({ scene }) => pushMenuPage(scene, quitMenu()),
+  [`${PAUSE_PAGE}/${QUIT_ROW}`]: (context) => pushMenuPage(context.scene, quitOf(context)),
   [`${BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [BAG_PAGE]: pickFromBag,
   [`${TEAM_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
@@ -193,6 +194,7 @@ export class MenuSystem extends System {
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) closeMenu(scene)
       }),
+      this.events.on(EngineEvent.SAVE_WRITTEN, () => replaceMenuPage(scene, quitOf(this.context(scene)))),
       this.events.on(EngineEvent.MENU_LEAVE_REQUESTED, () => {
         const menu = menus.get(scene)
         if (menu) this.cancel(scene, topMenuPage(menu.state))
@@ -363,6 +365,12 @@ function recordOf(scene: Scene) {
 
 function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
   return bagPage(bagRows(game, recordOf(scene), playerId), heroRefusal(scene, playerId))
+}
+
+function quitOf({ scene, game: { saves }, playerId }: MenuContext): MenuPage {
+  if (!saves?.store() || saves.isGuest()) return quitMenu()
+  const last = SessionState.get(scene, SaveSessionComponent)?.saves.lastSavedAt
+  return quitMenu({ refusal: heroRefusal(scene, playerId), sinceSaveMs: last === undefined ? null : Date.now() - last })
 }
 
 /**

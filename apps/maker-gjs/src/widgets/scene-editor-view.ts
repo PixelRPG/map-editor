@@ -15,6 +15,7 @@ import {
   type LayerPlane,
   LOCAL_PLAYER_ID,
   makeTileStamp,
+  type SaveSlotId,
   type SlotId,
   type MapData,
   placementOverridesFrom,
@@ -32,6 +33,7 @@ import {
   type CollaboratorEntry,
   EditorPages,
   memoryPlayers,
+  memorySaveSlots,
   memorySections,
   type Engine,
   GdkSpriteSetResource,
@@ -201,6 +203,9 @@ export class SceneEditorView extends ResponsiveEditorView {
   bagWriter: ((playerId: string, itemId: string, qty: number) => void) | null = null
   goldWriter: ((playerId: string, amount: number) => void) | null = null
   equipWriter: ((playerId: string, slot: SlotId, itemId: string | null) => void) | null = null
+  /** Saves the running game into a slot, or goes on from one; the window points them at the engine. */
+  saveWriter: ((slotId: SaveSlotId) => void) | null = null
+  saveLoader: ((slotId: SaveSlotId) => void) | null = null
   /** Turns the frame-time measurement on or off; returns the file it writes to. */
   probeSwitch: ((on: boolean) => string | null) | null = null
   private _liveState: LiveStateService | null = null
@@ -410,6 +415,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._pages.memory.onBag = (p, item, qty) => this.bagWriter?.(p, item, qty)
     this._pages.memory.onGold = (p, amount) => this.goldWriter?.(p, amount)
     this._pages.memory.onEquip = (p, slot, item) => this.equipWriter?.(p, slot, item)
+    this._pages.memory.onSave = (slotId) => this.saveWriter?.(slotId)
+    this._pages.memory.onLoad = (slotId) => this.saveLoader?.(slotId)
     this._pages.memory.onProbe = (on) => {
       this._pages.memory.setProbe(on, this.probeSwitch?.(on) ?? null)
     }
@@ -433,6 +440,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     }))
     const usages = project && mapData ? findFlagUsages(project, [mapData]) : new Map()
     this._pages.memory.setSections(memorySections(project?.flags ?? [], placements, usages, live))
+    this._pages.memory.setSaves(live.saves ? memorySaveSlots(live.saves) : null)
     const language = project?.languages?.default ?? 'en'
     this._pages.memory.setPlayers(
       memoryPlayers(

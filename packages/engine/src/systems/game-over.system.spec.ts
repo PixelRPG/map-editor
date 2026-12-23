@@ -107,9 +107,9 @@ async function played(options: Options = {}) {
       await settled()
       await settled()
     },
-    /** From the pause: the lowest row, and once more in the question. */
+    /** From the pause: the lowest row, and in the question the row above "Save first". */
     async quit() {
-      for (const key of [Keys.Up, Keys.Enter, Keys.Up, Keys.Enter]) tap(key)
+      for (const key of [Keys.Up, Keys.Enter, Keys.Up, Keys.Up, Keys.Enter]) tap(key)
       await settled()
       await settled()
     },

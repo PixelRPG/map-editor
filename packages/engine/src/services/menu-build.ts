@@ -1,7 +1,7 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { BagRow } from './bag-menu.ts'
-import { healthAndLevel, MENU_WORDS, SAVE_REFUSED, USE_REFUSED } from './menu-words.ts'
+import { healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, USE_REFUSED } from './menu-words.ts'
 import { OPTION_WORDS } from './options-words.ts'
 import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
 
@@ -20,6 +20,7 @@ export const QUIT_ROW = 'quit'
 
 export const QUIT_PAGE = 'quit'
 export const KEEP_PLAYING_ROW = 'keep-playing'
+export const SAVE_FIRST_ROW = 'save-first'
 
 export const BAG_PAGE = 'bag'
 export const TEAM_PAGE = 'team'
@@ -56,15 +57,29 @@ export function pauseMenu({ bag, team, save, options, quit }: PauseMenuInput = {
   return { id: PAUSE_PAGE, title: MENU_WORDS.paused, rows, cancel: CONTINUE_ROW, cursor: 0 }
 }
 
+/** What the question before quitting tells about saving. */
+export interface QuitSaving {
+  /** Why it cannot be saved now. */
+  readonly refusal: HeroRefusal | null
+  /** Since the last save of this run; `null` = there is none. */
+  readonly sinceSaveMs: number | null
+}
+
 /**
  * Asks before the run ends. The way back is the lowest row, where "Quit" was
- * on the page below, so a second tap in the same place ends nothing.
+ * on the page below, and "Quit" is above "Save first", so a second tap in the
+ * same place ends nothing. Without `saving` the player cannot save here.
  */
-export function quitMenu(): MenuPage {
+export function quitMenu(saving?: QuitSaving): MenuPage {
   const rows: MenuRow[] = [
     { id: QUIT_ROW, label: MENU_WORDS.quit },
     { id: KEEP_PLAYING_ROW, label: MENU_WORDS.keepPlaying },
   ]
+  if (saving?.refusal) rows.unshift({ id: 'saving', label: SAVE_REFUSED[saving.refusal], kind: 'text' })
+  else if (saving) {
+    rows.unshift({ id: 'saving', label: lastSaved(saving.sinceSaveMs), kind: 'text' })
+    rows.splice(2, 0, { id: SAVE_FIRST_ROW, label: MENU_WORDS.saveFirst })
+  }
   return { id: QUIT_PAGE, title: MENU_WORDS.quitQuestion, rows, cancel: KEEP_PLAYING_ROW, cursor: rows.length - 1 }
 }
 
