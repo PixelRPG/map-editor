@@ -329,6 +329,16 @@ tiles. The window's toasts need the same clearance, which is why
 `Adw.ToastOverlay` is this widget's ancestor, so a selector rooted
 here could never reach a toast.
 
+### Crossing the phone breakpoint
+
+The window can be narrowed and widened again with the map open. Leaving
+the phone layout closes the sheet (`SceneEditor.setLayout`): `can-open:
+false` only refuses gestures, so an open sheet would stay over the map
+without its pages. The phone layout has no drawer, so `SceneEditorView`
+keeps whether it was out, and the focus in it, and puts both back on the
+way to wide. A test run that ends on phone hands its own remembered
+drawer state to the same place.
+
 ### The sheet's three detents
 
 `Adw.BottomSheet` has two states — bar and open — and no detent API.

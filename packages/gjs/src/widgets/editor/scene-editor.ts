@@ -687,6 +687,8 @@ export class SceneEditor extends Adw.Bin {
     // 3. Four tools instead of six.
     this._toolGroup.phone = phone
     // 4. The sheet stops being inert.
+    // `can-open` only refuses gestures: an open sheet would stay up, emptied of its pages.
+    if (!phone) this.collapseSheet()
     this._bottom_sheet.set_can_open(phone)
     // 5. Which buttons the pills carry, from `chrome-stages.ts`.
     this._applyVisibility()
