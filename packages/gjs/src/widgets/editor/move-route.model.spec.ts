@@ -5,6 +5,7 @@ import {
   duplicateMoveStep,
   type MoveAction,
   moveProblems,
+  openAfterOutsideEdit,
   pauseChoices,
   setMoveTarget,
   WAY_SHOWN,
@@ -52,6 +53,15 @@ export default async () => {
 
     await it('copies a step next to itself', async () => {
       expect(duplicateMoveStep([walk('up'), walk('left')], 0)).toStrictEqual([walk('up'), walk('up'), walk('left')])
+    })
+
+    await it('keeps rows open only where an outside edit surely left them on their step', async () => {
+      const before = [walk('up'), walk('left'), walk('up')]
+      const open = [false, true, false]
+      expect(openAfterOutsideEdit(before, [walk('up'), walk('left', 3), walk('up')], open)).toStrictEqual(open)
+      expect(openAfterOutsideEdit(before, [walk('down'), ...before], open)).toStrictEqual([])
+      expect(openAfterOutsideEdit(before, before.slice(1), open)).toStrictEqual([])
+      expect(openAfterOutsideEdit(before, [walk('left'), walk('up'), walk('up')], open)).toStrictEqual([])
     })
 
     await it('says the way with arrow and word, and counts what it leaves out', async () => {

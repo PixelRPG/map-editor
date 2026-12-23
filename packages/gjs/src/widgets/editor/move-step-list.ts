@@ -16,6 +16,7 @@ import {
   duplicateMoveStep,
   MOVE_DIRECTIONS,
   MOVE_PAUSES,
+  openAfterOutsideEdit,
   pauseChoices,
 } from './move-route.model.ts'
 import { directionLabel, directionWord, pauseLabels, stepSentence } from './move-route-words.ts'
@@ -34,6 +35,10 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
   private _rows: Adw.PreferencesRow[] = []
   /** Which rows are expanded, moved along with their steps. */
   private _open: boolean[] = []
+  /** The steps the rows were drawn from, to tell what an outside edit did. */
+  private _drawn: MoveStep[] = []
+  /** Gives the arrows and the clock one width, so every sentence starts at the same place. */
+  private readonly _prefixes = new Gtk.SizeGroup({ mode: Gtk.SizeGroupMode.HORIZONTAL })
   private readonly _drag: DragState = { drag: null }
 
   static {
@@ -52,8 +57,17 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
   /** The value changed elsewhere: draw again and keep the focus. */
   refresh(): void {
     const restore = rememberFocus(this, () => this._rows)
+    const focused = this._rows.findIndex((row) => this._holdsFocus(row))
+    this._open = openAfterOutsideEdit(this._drawn, this._steps, this._open)
     this._rebuild()
     restore()
+    // The field that had the focus may be in a row that is now closed.
+    if (focused >= 0 && !this._holdsFocus(this)) this._rows[Math.min(focused, this._rows.length - 1)]?.grab_focus()
+  }
+
+  private _holdsFocus(widget: Gtk.Widget): boolean {
+    const focus = this.get_root()?.get_focus()
+    return !!focus && (focus === widget || focus.is_ancestor(widget))
   }
 
   private get _steps(): MoveStep[] {
@@ -65,12 +79,14 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
     const steps = this._session.resolveSteps(this._path)
     if (!steps) return
     steps.splice(0, steps.length, ...next)
+    this._drawn = [...next]
     this._session.changed(this, true)
   }
 
   private _rebuild(): void {
     for (const row of this._rows) this.remove(row)
     const steps = this._steps
+    this._drawn = [...steps]
     this._rows = steps.length
       ? steps.map((step, i) => this._buildRow(step, i))
       : [
@@ -94,7 +110,9 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
       if (held.kind !== 'pause') arrow.set_label(ARROWS[held.dir])
     }
     show(step)
-    row.add_prefix(step.kind === 'pause' ? icon : arrow)
+    const prefix = step.kind === 'pause' ? icon : arrow
+    this._prefixes.add_widget(prefix)
+    row.add_prefix(prefix)
     attachReorder(row, this._drag, this, index, (from, to) => this._move(from, to))
     row.add_suffix(
       rowMenu({

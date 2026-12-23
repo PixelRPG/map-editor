@@ -1,6 +1,6 @@
 import { gettext as _, ngettext } from 'gettext'
 import type { Facing, MoveStep } from '@pixelrpg/engine'
-import { ARROWS, type WayWords, wayText } from './move-route.model.ts'
+import { ARROWS, MOVE_PAUSES, type WayWords, wayText } from './move-route.model.ts'
 
 /** The translated words of a way: every msgid a literal, so `xgettext` finds it. */
 
@@ -54,9 +54,9 @@ export function pauseLabels(): Record<'moment' | 'while' | 'long' | 'other', str
 }
 
 function pauseSentence(ms: number): string {
-  if (ms === 600) return _('Wait a moment')
-  if (ms === 2000) return _('Wait a while')
-  if (ms === 4000) return _('Wait a long time')
+  if (ms === MOVE_PAUSES.moment) return _('Wait a moment')
+  if (ms === MOVE_PAUSES.while) return _('Wait a while')
+  if (ms === MOVE_PAUSES.long) return _('Wait a long time')
   return _('Wait its own time')
 }
 

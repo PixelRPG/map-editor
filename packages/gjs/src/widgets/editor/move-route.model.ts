@@ -56,6 +56,20 @@ export function pauseChoices(ms: number): { choices: TimingChoice<keyof typeof M
   return timingChoices(MOVE_PAUSES, ms, MOVE_PAUSES.moment)
 }
 
+/**
+ * Which step rows stay open after the steps changed elsewhere. Steps have no
+ * ids and the rows are found by place, so only an edit in place (as many
+ * steps, at most one of them different) surely leaves each row on its step.
+ */
+export function openAfterOutsideEdit(
+  before: readonly MoveStep[],
+  after: readonly MoveStep[],
+  open: readonly boolean[],
+): boolean[] {
+  const differing = after.filter((step, i) => JSON.stringify(step) !== JSON.stringify(before[i])).length
+  return before.length === after.length && differing <= 1 ? [...open] : []
+}
+
 /** The words a way is made of; the widget side translates them. */
 export interface WayWords {
   /** A walk in short: "2 up". */
