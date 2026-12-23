@@ -37,7 +37,7 @@ type StatesQuery = Query<typeof EntityStatesComponent>
 /**
  * Resolves each entity's active {@link EntityState} against the flag
  * store and rebuilds the entity from it — the runtime half of the no-code
- * behaviour tier (RPG-Maker event pages, modernised).
+ * behaviour tier (classic event pages, modernised).
  *
  * First matching state wins; no match restores the base composition. A
  * state without a `when` is never auto-activated.

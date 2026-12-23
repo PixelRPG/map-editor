@@ -1,6 +1,6 @@
 # PixelRPG Map Editor
 
-A modern, GTK4-native RPG map editor for the GNOME platform. Combines [Excalibur.js](https://excaliburjs.com/) as the in-process game engine with [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/)'s UI patterns. Inspired by RPG Maker, designed to be more modern.
+A modern, GTK4-native RPG map editor for the GNOME platform. Combines [Excalibur.js](https://excaliburjs.com/) as the in-process game engine with [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/)'s UI patterns. Inspired by classic RPG editors, designed to be more modern.
 
 ## Status
 

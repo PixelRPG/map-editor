@@ -2,7 +2,7 @@ import { effectiveGameSystems, type EntityTemplate, type FlagData, type GameProj
 
 /**
  * Editor templates — the friendly "what kind of thing is this" front
- * door to the component model (RPG-Maker-style database UX).
+ * door to the component model (database-style UX).
  *
  * {@link EntityTemplate} itself now lives in `@pixelrpg/engine` because a
  * game system ships templates of its own, and the ownership guard checks

@@ -11,7 +11,7 @@ baseline screenshots were recaptured on it.
 ## What the product is
 
 PixelRPG Maker (`apps/maker-gjs`, app id `org.pixelrpg.maker`) is a GTK4 / libadwaita
-tile-based RPG maker for GNOME — "inspired by RPG Maker, designed to be more modern".
+tile-based RPG maker for GNOME — "inspired by classic RPG editors, designed to be more modern".
 A user builds a top-down 2D adventure: paints maps from tilesets, places characters and
 things on them, wires teleports between maps, and plays the result inside the editor.
 Excalibur.js runs in-process (no WebView); the map canvas is a live game engine.

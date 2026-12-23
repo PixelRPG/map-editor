@@ -119,7 +119,7 @@ export interface GameSystemRuntimeContext {
  * An editor **template** — a named starting point for a new entity
  * definition: a label, an icon, and the component set it seeds.
  * Templates are the friendly "what kind of thing is this" front door to
- * the component model (RPG-Maker-style database UX). They are an EDITOR
+ * the component model (database-style UX). They are an EDITOR
  * concern only — the persisted entity is just `components[]` +
  * `editorData.template` (the stamp recording which template seeded it).
  *
