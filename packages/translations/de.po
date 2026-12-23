@@ -1108,8 +1108,8 @@ msgstr "Ziehen, um Kacheln als begehbar zu markieren"
 msgid "Drag to mark tiles as walls"
 msgstr "Ziehen, um Kacheln als Wände zu markieren"
 
-msgid "Drag to reorder · click to remove"
-msgstr "Ziehen zum Umsortieren · Klicken zum Entfernen"
+msgid "Drag to reorder · click to select"
+msgstr "Ziehen zum Umsortieren · Klicken zum Auswählen"
 
 msgid "Drag to resize, tap to cycle"
 msgstr "Ziehen zum Ändern der Größe, Tippen zum Durchschalten"
@@ -2758,6 +2758,9 @@ msgstr "Routine entfernen"
 
 msgid "Remove step"
 msgstr "Schritt entfernen"
+
+msgid "Remove the selected picture"
+msgstr "Ausgewähltes Bild entfernen"
 
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"

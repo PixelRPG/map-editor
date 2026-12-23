@@ -31,6 +31,8 @@ export declare const InternalChildren: [
     'preview_frame',
     'onion_preview',
     'onion_toggle',
+    'undo_button',
+    'remove_button',
     'sequence_section',
     'apply_all_button',
     'add_frame_button',
@@ -60,6 +62,8 @@ export interface Children {
     _preview_frame: Gtk.Frame;
     _onion_preview: GObject.Object;
     _onion_toggle: Gtk.ToggleButton;
+    _undo_button: Gtk.Button;
+    _remove_button: Gtk.Button;
     _sequence_section: Gtk.Box;
     _apply_all_button: Gtk.Button;
     _add_frame_button: Gtk.MenuButton;
