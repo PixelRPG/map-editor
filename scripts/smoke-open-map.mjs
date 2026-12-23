@@ -23,6 +23,10 @@
  * an editor you cannot paint in, which is precisely the gap that let the
  * defect sit.
  *
+ * It also reads the canvas back and counts its colours, once after opening
+ * the map and once after opening the SAME map again. Every status field is
+ * right on a canvas that lost its GL context and draws nothing.
+ *
  * Usage:
  *   node scripts/smoke-open-map.mjs [--runs N] [--project ID] [--map ID]
  *                                   [--second-map ID] [--timeout MS]
@@ -38,6 +42,7 @@ import { createWriteStream } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { inflateSync } from 'node:zlib'
 import { privateEnv } from './private-home.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -45,7 +50,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const opt = (name, fallback) => {
   const at = args.indexOf(`--${name}`)
-  return at >= 0 && args[at + 1] ? args[at + 1] : fallback
+  return at >= 0 ? (args[at + 1] ?? fallback) : fallback
 }
 
 const RUNS = Number(opt('runs', '3'))
@@ -56,6 +61,9 @@ const TIMEOUT_MS = Number(opt('timeout', '60000'))
 
 const BIN = join(ROOT, 'apps/maker-gjs/org.pixelrpg.maker')
 const PROJECT = join(ROOT, 'games', PROJECT_ID, 'game-project.json')
+
+/** A blank canvas has one colour; any shipped map has dozens. */
+const MIN_CANVAS_COLOURS = 10
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -143,6 +151,57 @@ async function waitFor(label, predicate, timeoutMs) {
   return last
 }
 
+/** Number of different colours in an 8-bit RGB(A) PNG without interlacing. */
+function countColours(png) {
+  const width = png.readUInt32BE(16)
+  const height = png.readUInt32BE(20)
+  const bpp = png[25] === 6 ? 4 : 3
+  const idat = []
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) {
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') {
+      idat.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)))
+    }
+  }
+  const raw = inflateSync(Buffer.concat(idat))
+  const stride = width * bpp
+  const colours = new Set()
+  let above = Buffer.alloc(stride)
+  for (let y = 0; y < height; y++) {
+    const start = y * (stride + 1)
+    const filter = raw[start]
+    const row = raw.subarray(start + 1, start + 1 + stride)
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? row[i - bpp] : 0
+      const b = above[i]
+      const c = i >= bpp ? above[i - bpp] : 0
+      if (filter === 1) row[i] += a
+      else if (filter === 2) row[i] += b
+      else if (filter === 3) row[i] += (a + b) >> 1
+      else if (filter === 4) {
+        const [pa, pb, pc] = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)]
+        row[i] += pa <= pb && pa <= pc ? a : pb <= pc ? b : c
+      }
+    }
+    for (let i = 0; i < stride; i += bpp) colours.add(row.readUIntBE(i, 3))
+    above = row
+  }
+  return colours.size
+}
+
+/** Why the canvas shows no map, or `null` when it does. Polls: the first frame follows the status. */
+async function canvasVerdict(label) {
+  const deadline = Date.now() + 10_000
+  let colours = 0
+  while (Date.now() < deadline) {
+    const { stdout } = await control(label, 'Screenshot', 'canvas')
+    const png = Buffer.from((stdout.match(/0x[0-9a-f]{2}/g) ?? []).map(Number))
+    colours = png.length > 0 ? countColours(png) : 0
+    if (colours >= MIN_CANVAS_COLOURS) return null
+    await sleep(250)
+  }
+  return `the canvas shows ${colours} colours, so no map is drawn on it`
+}
+
 function verdict(st, wantMap) {
   if (!st) return 'no status from the Control interface'
   if (st.view !== 'map') return `view is "${st.view}", not the map editor`
@@ -192,7 +251,14 @@ async function once(index, logDir) {
     }
 
     const settled = await waitFor(label, (s) => verdict(s, wantMap) === null, TIMEOUT_MS)
-    const why = verdict(settled, wantMap)
+    let why = verdict(settled, wantMap) ?? (await canvasVerdict(label))
+    if (why === null) {
+      await openScene(label, wantMap)
+      // The action answers before the map is back up; a canvas lost on the way shows after that.
+      await sleep(1000)
+      const again = await canvasVerdict(label)
+      why = again && `after opening the same map again, ${again}`
+    }
     return { ok: why === null, why, logPath }
   } finally {
     try {

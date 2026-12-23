@@ -21,7 +21,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Engine as GjsEngine } from '@pixelrpg/gjs'
 
-import { ENGINE_HOOKS, EngineController } from './engine-controller.ts'
+import { ENGINE_HOOKS, EngineController, type EngineSlot } from './engine-controller.ts'
 
 type UndoListener = (state: { canUndo: boolean; canRedo: boolean }) => void
 
@@ -142,9 +142,14 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
 
 /** A controller whose factory hands out `fakes` in order, one per engine. */
 function makeController(...fakes: Array<ReturnType<typeof makeFakeEngine>>) {
+  return makeSlottedController(() => {}, ...fakes)
+}
+
+/** {@link makeController} with a slot the test can watch. */
+function makeSlottedController(slot: EngineSlot, ...fakes: Array<ReturnType<typeof makeFakeEngine>>) {
   let next = 0
   return new EngineController(
-    () => {},
+    slot,
     () => fakes[next++]?.widget as GjsEngine,
     () => undefined,
   )
@@ -299,6 +304,20 @@ export default async function () {
       await controller.ensureForMap('/project.json', 'tree-house')
 
       expect(fake.totalHooks).toBe(afterFirst)
+    })
+
+    // Slotting a widget anew takes it out of its parent, and its GL context with it.
+    await it('leaves a live engine in its slot when a map is opened again or switched', async () => {
+      const fake = makeFakeEngine()
+      const slotted: Array<GjsEngine | null> = []
+      const controller = makeSlottedController((engine) => slotted.push(engine), fake)
+
+      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      await controller.ensureForMap('/project.json', 'tree-house')
+
+      expect(slotted.length).toBe(1)
+      expect(slotted[0]).toBe(fake.widget)
     })
   })
 
