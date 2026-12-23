@@ -1,0 +1,132 @@
+import {
+  type Entity,
+  type EventEmitter,
+  type Query,
+  type Scene,
+  System,
+  SystemPriority,
+  SystemType,
+  type World,
+} from 'excalibur'
+import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { EventActionsComponent } from '../components/event-actions.component.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
+import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerSessionComponent } from '../components/player-session.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import { TriggerComponent } from '../components/trigger.component.ts'
+import { actionWord } from '../services/action-word.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
+import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
+import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** The HUD slot this system writes the action in reach to. */
+export const ACTION_PROMPT_SLOT = 'prompt'
+
+/**
+ * Names what the action button would do now, in the `prompt` HUD slot: the
+ * word of the thing on the tile the hero faces, the one `TriggerSystem` would
+ * fire (`triggerAt`). Nothing in reach, a run that holds the controls or a
+ * hero walked by a route leaves the slot empty.
+ *
+ * It looks when something it depends on has happened, not every frame: the
+ * hero stepped or turned, a thing came, went, moved, was used or changed its
+ * list, the controls were taken or given back, a run began, the language
+ * changed. Several of these in one frame are one look, at the end of it.
+ */
+export class ActionPromptSystem extends System {
+  /** After whatever moves the hero and the things, and before `HudSystem`, which is registered after it. */
+  public static priority = SystemPriority.Lower
+  public readonly systemType = SystemType.Update
+
+  private readonly subscriptions = new SubscriptionScope()
+  private scene: Scene | null = null
+  private things: Query<typeof TriggerComponent | typeof TileTransformComponent> | null = null
+  private hero: Query<typeof PlayerComponent | typeof PlayerActorComponent> | null = null
+  private walkedHero: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
+  private stale = true
+
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly languages?: ProjectLanguages,
+    private locale?: string,
+  ) {
+    super()
+  }
+
+  /** Switch the language of the word; `undefined` = the project default. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
+    this.stale = true
+  }
+
+  public onInitialize(world: World, scene: Scene): void {
+    if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
+    const { queryManager } = world
+    this.things = queryManager.createQuery([TriggerComponent, TileTransformComponent])
+    this.hero = queryManager.createQuery([PlayerComponent, PlayerActorComponent])
+    this.walkedHero = queryManager.createQuery([PlayerComponent, MoveRouteComponent])
+    // A state that swaps a thing's list takes the old one off and puts the new one on.
+    const lists = queryManager.createQuery([TriggerComponent, EventActionsComponent])
+
+    const look = () => {
+      this.stale = true
+    }
+    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHero, lists]) {
+      entityAdded$.subscribe(look)
+      entityRemoved$.subscribe(look)
+      this.subscriptions.add(
+        () => entityAdded$.unsubscribe(look),
+        () => entityRemoved$.unsubscribe(look),
+      )
+    }
+    this.subscriptions.add(
+      SessionState.subscribe(scene, RuntimeModeComponent, look),
+      SessionState.subscribe(scene, ControlLockComponent, look),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, look),
+      this.events.on(EngineEvent.PLAYER_FACING_CHANGED, look),
+      this.events.on(EngineEvent.NPC_TILE_CHANGED, look),
+      this.events.on(EngineEvent.TRIGGER_FIRED, look),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    if (this.scene) setHudSlot(this.scene, ACTION_PROMPT_SLOT, null)
+    this.scene = null
+    this.things = null
+    this.hero = null
+    this.walkedHero = null
+  }
+
+  public onUpdate(_elapsedMs: number): void {
+    if (!this.stale || !this.scene) return
+    this.stale = false
+    setHudSlot(this.scene, ACTION_PROMPT_SLOT, this.wordInReach(this.scene))
+  }
+
+  private wordInReach(scene: Scene): string | null {
+    if (!SessionState.get(scene, RuntimeModeComponent) || SessionState.get(scene, ControlLockComponent)) return null
+    if (this.walkedHero?.entities.length) return null
+    const facing = this.hero?.entities[0]?.get(PlayerActorComponent)?.facing
+    const session = SessionState.get(scene, PlayerSessionComponent)
+    if (!facing || !session || session.lastTileX === null || session.lastTileY === null) return null
+    const { tileX, tileY } = adjacentTile(session.lastTileX, session.lastTileY, facing)
+    for (const thing of this.things?.entities ?? []) {
+      const word = triggerAt(thing, tileX, tileY, 'action-button') && this.wordOf(thing)
+      if (word) return word
+    }
+    return null
+  }
+
+  private wordOf(thing: Entity): string | null {
+    const word = actionWord(thing, this.languages, this.locale)
+    const fallback = effectiveLanguages(this.languages).default
+    return word && resolveText(word, this.locale ?? fallback, fallback)
+  }
+}

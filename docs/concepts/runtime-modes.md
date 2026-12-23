@@ -301,15 +301,18 @@ On an upright phone the text box stays at the bottom of the picture instead of m
 
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 
-What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box.
+What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). What a host draws over without covering a whole edge is the other host fact, a list of rectangles (`services/covered-areas.ts`, CSS pixels of the canvas, `Engine.setCoveredAreas`): the maker reports the real place of its toolbar and its Stop button whenever GTK lays them out (`SceneEditor.coveredAreas`), and nothing while they are not shown. Both are about the whole canvas; `coveredUi` moves the rectangles into the picture where there is a fixed one. `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`, off the HUD slots; the question rows and the Skip control stack on the box.
 
 ### The HUD slots
 
 `HudSystem` draws the slots the enabled game systems declare ([`game-systems.md`](game-systems.md) § "HUD slots"), on the skin's `plate`, with the skin's icons and the pixel font (`services/hud-raster.ts`).
 
-- **A frame compares, it does not draw.** A slot is drawn into one picture when its value changed. All of them are drawn when the surface, its pixel ratio, the safe area, the skin object, the enabled systems or a new run changed what they depend on. The pictures belong to the scene and go with the run.
+- **A frame compares, it does not draw.** A slot is drawn into one picture when its value changed, and a value seen lately keeps its picture: walking past things brings the same few words back several times a second. All of them are drawn when the surface, its pixel ratio, the safe area, the skin object, the project's `ui.hud`, the enabled systems or a new run changed what they depend on. The pictures belong to the scene and go with the run.
 - **Slots at one anchor stack in `order` away from the edge**, and `placeUi` keeps a slot off every other one, those of other anchors included.
-- **Pips stay in their half of the screen**, at most ten in a row, so twenty are two even rows on a phone and on a desktop.
+- **Pips stay in their half of the screen**, at most ten in a row, so twenty are two even rows on a phone and on a desktop. Beside something in their way they wrap earlier, in even rows again.
+- **Three kinds of ground are taken**, all in `services/scene-ui.ts` in UI pixels: what the host covers (`coveredUi`), what the engine draws beside the slots and has claimed (`claimUi(scene, owner, rect)`, `null` gives it back) and the slots themselves, one block per anchor (`setOccupiedUi`). The order decides who yields: something with a claim is placed off `coveredUi`, the slots off both, and what comes and goes, like a sound caption, off `reservedUi`, which is all three. A slot at the top right so hangs under the maker's toolbar, and under a claimed button below that.
+- **Slots keep off the on-screen buttons** and off the ground below them, wherever the author hung the slot. They stay put while the buttons are away for a text or a scene. The ground where a thumb summons the stick is not kept free: it is a quarter of the screen, and a slot is not there to be pressed.
+- **The prompt hangs at the bottom centre of the safe area**, beside the buttons. It needs no room beside the text box: it is gone while a text, a question or a scene runs.
 - **Full and empty differ in shape.** A pip icon has an `-empty` twin on the sheet (`PipIcon`), so no count depends on colour.
 
 ### On-screen controls
@@ -323,7 +326,7 @@ A joystick under one thumb and up to two buttons under the other. The engine dra
 - **They show from the first real touch on**, anywhere in the window: whoever taps Play with a finger has them at once. The width of the window does not matter, a mouse never brings them, and they stay for the session. While the map is edited there are none.
 - **While `ControlLockComponent` is there they are gone** and every finger is let go of; it has to come down again to count. So they are no part of `UiInset`: the text box uses the bottom edge, and does not jump when they return. The end of a run lets go the same way. A tap goes on in a text wherever it lands.
 - **A button is held while its finger is on it**: sliding off releases it, sliding back presses it again. A tap shorter than a frame counts for one tick. Held, the button has lost its raised edge and its icon sits lower: a shape, not only a colour.
-- **A host with a button of its own in that corner** raises them with `Engine.raiseTouchControls` (the maker's Stop on a wide window), and asks `Engine.ownsFingers` before it takes a finger for a gesture.
+- **What the host covers in their corner lifts them** (`Engine.setCoveredAreas`, the maker's Stop on a wide window); the stick's ground stays. A host with gestures of its own asks `Engine.ownsFingers` before it takes a finger for one.
 
 Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.
 

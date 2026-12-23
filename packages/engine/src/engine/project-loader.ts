@@ -322,6 +322,7 @@ export class ProjectLoader {
       sounds: projectData?.sounds,
       audio: this.audioForwarder,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
+      hud: () => this.resource?.data.ui?.hud,
     }
   }
 

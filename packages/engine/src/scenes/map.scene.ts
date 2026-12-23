@@ -23,6 +23,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
+  ActionPromptSystem,
   AudioSystem,
   CameraControlSystem,
   EventActionSystem,
@@ -43,6 +44,7 @@ import type {
   ProjectLanguages,
   RoutineDefinition,
   SoundEntry,
+  UiHud,
 } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -97,6 +99,8 @@ export interface MapSceneOptions {
   audio?: AudioPlayer
   /** True when the person wants no animation. */
   reducedMotion?: () => boolean
+  /** The project's `ui.hud` as it is now; the one setting a run does not keep from its start. */
+  hud?: () => UiHud | undefined
   /** Per-system settings (`GameProjectData.gameSystems[id].config`). */
   gameSystemConfig?: Readonly<Record<string, Record<string, unknown>>>
   /**
@@ -212,6 +216,7 @@ export class MapScene extends Scene {
         playerSpriteSet: options.playerSpriteSet,
         hudSlots,
         touchButtons,
+        hud: options.hud,
       }
       this.gameSystems.push(...spec.runtime(ctx))
     }
@@ -295,7 +300,12 @@ export class MapScene extends Scene {
    */
   setLocale(locale: string | undefined): void {
     for (const system of this.world.systemManager.systems) {
-      if (system instanceof EventActionSystem || system instanceof AudioSystem || system instanceof SkipControlSystem) {
+      if (
+        system instanceof EventActionSystem ||
+        system instanceof AudioSystem ||
+        system instanceof SkipControlSystem ||
+        system instanceof ActionPromptSystem
+      ) {
         system.setLocale(locale)
       }
     }

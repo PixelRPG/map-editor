@@ -9,6 +9,7 @@ import { spawnPointSpec } from '../../entity/specs/spawn-point.ts'
 import { teleportSpec } from '../../entity/specs/teleport.ts'
 import { triggerSpec } from '../../entity/specs/trigger.ts'
 import { visualSpec } from '../../entity/specs/visual.ts'
+import { ACTION_PROMPT_SLOT, ActionPromptSystem } from '../../systems/action-prompt.system.ts'
 import { CollisionRegionSystem } from '../../systems/collision-region.system.ts'
 import { DepthSortSystem } from '../../systems/depth-sort.system.ts'
 import { AskSystem } from '../../systems/ask.system.ts'
@@ -66,6 +67,7 @@ export const coreGameSystem: GameSystemSpec = {
     actionsSpec,
   ],
   touchButtons: [{ verb: 'action', order: 10 }],
+  hud: [{ id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 }],
   runtime: (ctx) => [
     // Resolves states and rebuilds what they overlay BEFORE the collision
     // systems of the same frame read it (equal priority: insertion order).
@@ -117,8 +119,10 @@ export const coreGameSystem: GameSystemSpec = {
     // rather than an event, so no ordering agreement is needed between them.
     new FlagSystem(ctx.events, ctx.flags),
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
+    // Lower priority like the drawer after it, so it names what this frame left in reach.
+    new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale),
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
-    new HudSystem(ctx.hudSlots),
+    new HudSystem(ctx.hudSlots, ctx.hud),
   ],
 }

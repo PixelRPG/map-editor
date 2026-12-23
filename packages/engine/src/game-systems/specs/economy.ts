@@ -1,6 +1,6 @@
 import { innSpec } from '../../entity/specs/inn.ts'
 import { shopSpec } from '../../entity/specs/shop.ts'
-import { EconomySystem } from '../../systems/economy.system.ts'
+import { EconomySystem, GOLD_SLOT } from '../../systems/economy.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 
 /**
@@ -11,7 +11,6 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
  * Both are opened with the action button, so the thing also needs a
  * `trigger` set to it. Reads `inventory`'s bag and purse and writes to them
  * only through `InventorySystem`'s events, so the single-writer rule holds.
- * Gold has no HUD slot yet; the purse is named in the shop's prompt.
  */
 export const economyGameSystem: GameSystemSpec = {
   id: 'economy',
@@ -48,5 +47,6 @@ export const economyGameSystem: GameSystemSpec = {
       ],
     },
   ],
+  hud: [{ id: GOLD_SLOT, kind: 'counter', icon: 'coin', anchor: 'top-right', order: 0 }],
   runtime: (ctx) => [new EconomySystem(ctx.events, ctx.items ?? [], ctx.localPlayerId)],
 }

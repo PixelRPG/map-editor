@@ -12,6 +12,7 @@ import type {
   ProjectLanguages,
   RoutineDefinition,
   SoundEntry,
+  UiHud,
 } from '../types/data/index.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
@@ -102,6 +103,8 @@ export interface GameSystemRuntimeContext {
   readonly hudSlots?: readonly HudSlotSpec[]
   /** What every enabled system declares in {@link GameSystemSpec.touchButtons}. */
   readonly touchButtons?: readonly TouchButtonSpec[]
+  /** The project's `ui.hud` as it is now. Asked for, because an edit during a run counts at once. */
+  readonly hud?: () => UiHud | undefined
 }
 
 /**

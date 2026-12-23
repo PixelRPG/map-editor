@@ -342,20 +342,24 @@ export default async () => {
 
     await it('keeps the sections and skins of a newer editor', async () => {
       const data = projectData([])
-      const hud = { hearts: 'top-right' }
-      data.ui = { hud } as never
+      const screen = { mode: 'fixed' }
+      data.ui = { screen } as never
       const newer = { base: 'from-the-future', glow: 2 }
       expect(applyUiSet(data, { section: 'skin', value: newer })).toBe(true)
-      expect(data.ui).toStrictEqual({ hud, skin: newer } as never)
+      expect(data.ui).toStrictEqual({ screen, skin: newer } as never)
       expect(applyUiSet(data, { section: 'skin', value: null })).toBe(true)
-      expect(data.ui).toStrictEqual({ hud } as never)
+      expect(data.ui).toStrictEqual({ screen } as never)
     })
 
     await it('ignores an unknown section and a malformed payload', async () => {
       const data = projectData([])
       data.ui = { skin }
       for (const bad of [
-        { section: 'hud', value: { hearts: 'top-right' } },
+        { section: 'screen', value: { mode: 'fixed' } },
+        { section: 'hud', value: { health: 'top-right' } },
+        { section: 'hud', value: { health: { hidden: 'yes' } } },
+        { section: 'hud', value: { health: { anchor: 'center' } } },
+        { section: 'hud', value: ['health'] },
         { section: '__proto__', value: { polluted: true } },
         { section: 'skin' },
         { section: 'skin', value: 'wood' },
@@ -366,6 +370,19 @@ export default async () => {
       ]) {
         expect(applyUiSet(data, bad)).toBe(false)
       }
+      expect(data.ui).toStrictEqual({ skin })
+    })
+
+    await it('replaces the HUD section whole, with the slots and keys of a newer editor', async () => {
+      const data = projectData([])
+      data.ui = { skin }
+      const hud = { health: { hidden: true }, gold: { anchor: 'bottom-left', size: 2 }, stamina: { hidden: false } }
+      const op = createUiSetOp({ peerId: 'p1', seq: 3, section: 'hud', value: hud as never })
+      expect(applyUiSet(data, JSON.parse(JSON.stringify(op)).payload)).toBe(true)
+      expect(data.ui).toStrictEqual({ skin, hud } as never)
+      expect(applyUiSet(data, { section: 'hud', value: { gold: {} } })).toBe(true)
+      expect(data.ui).toStrictEqual({ skin, hud: { gold: {} } })
+      expect(applyUiSet(data, { section: 'hud', value: null })).toBe(true)
       expect(data.ui).toStrictEqual({ skin })
     })
 

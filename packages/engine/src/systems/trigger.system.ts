@@ -7,7 +7,7 @@ import {
   TriggerComponent,
   TriggerFiredComponent,
 } from '../components/index.ts'
-import type { Facing } from '../types/data/index.ts'
+import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -151,16 +151,9 @@ export class TriggerSystem extends System {
   private fireMatching(tileX: number, tileY: number, reason: FireReason): void {
     if (!this.triggerQuery) return
     for (const entity of this.triggerQuery.entities) {
-      const t = entity.get(TileTransformComponent)
-      if (!t || t.tileX !== tileX || t.tileY !== tileY) continue
-      const trigger = entity.get(TriggerComponent)
-      if (!trigger || trigger.on !== reason || this.isSpent(entity, trigger)) continue
-      this.fire(entity, trigger, reason)
+      const trigger = triggerAt(entity, tileX, tileY, reason)
+      if (trigger) this.fire(entity, trigger, reason)
     }
-  }
-
-  private isSpent(entity: Entity, trigger: TriggerComponent): boolean {
-    return trigger.once && entity.has(TriggerFiredComponent)
   }
 
   private fire(entity: Entity, trigger: TriggerComponent, by: FireReason): void {
@@ -168,19 +161,5 @@ export class TriggerSystem extends System {
       entity.addComponent(new TriggerFiredComponent())
     }
     this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by })
-  }
-}
-
-/** Helper: tile adjacent to (tileX, tileY) in the given facing direction. */
-function adjacentTile(tileX: number, tileY: number, facing: Facing): { tileX: number; tileY: number } {
-  switch (facing) {
-    case 'up':
-      return { tileX, tileY: tileY - 1 }
-    case 'down':
-      return { tileX, tileY: tileY + 1 }
-    case 'left':
-      return { tileX: tileX - 1, tileY }
-    case 'right':
-      return { tileX: tileX + 1, tileY }
   }
 }

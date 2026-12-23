@@ -2,7 +2,15 @@ import type { SkinIcon } from '../services/skin-sheet.ts'
 import type { UiAnchor } from '../services/ui-anchor.ts'
 
 /** Where a slot can hang. Slots stack away from the edge, so the middle of the screen is none. */
-export type HudAnchor = Exclude<UiAnchor, 'left' | 'center' | 'right'>
+export const HUD_ANCHORS = [
+  'top-left',
+  'top',
+  'top-right',
+  'bottom-left',
+  'bottom',
+  'bottom-right',
+] as const satisfies readonly UiAnchor[]
+export type HudAnchor = (typeof HUD_ANCHORS)[number]
 
 /** Icons that come with an empty twin, so full and empty differ in shape and not in colour alone. */
 export type PipIcon = { [I in SkinIcon]: `${I}-empty` extends SkinIcon ? I : never }[SkinIcon]

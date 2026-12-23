@@ -1,0 +1,165 @@
+/**
+ * When the word for the action in reach comes, changes and goes. The hero is
+ * put where a case needs it, and told about it the way `PlayerSystem` does.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+import { type Component, Entity, EventEmitter, Scene } from 'excalibur'
+
+import {
+  ControlLockComponent,
+  DialogueComponent,
+  EventActionsComponent,
+  HudStateComponent,
+  MoveRouteComponent,
+  PlayerActorComponent,
+  PlayerComponent,
+  PlayerSessionComponent,
+  TileTransformComponent,
+  TriggerComponent,
+} from '../components/index.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import type { Facing } from '../types/data/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { ACTION_PROMPT_SLOT, ActionPromptSystem } from './action-prompt.system.ts'
+import { TriggerSystem } from './trigger.system.ts'
+
+const LANGUAGES = { default: 'en', others: ['de', 'fr'] }
+
+function thing(tileX: number, tileY: number, ...components: Component[]): Entity {
+  return new Entity([
+    new TileTransformComponent(tileX, tileY, 'ground'),
+    components.find((c) => c instanceof TriggerComponent) ?? new TriggerComponent('action-button'),
+    ...components.filter((c) => !(c instanceof TriggerComponent)),
+  ])
+}
+const sign = (x: number, y: number, ...more: Component[]) => thing(x, y, new DialogueComponent(['Hello']), ...more)
+const person = (x: number, y: number) => thing(x, y, new DialogueComponent(['Hello'], 'Mia'))
+
+/** The hero on (5, 5), looking right. */
+function game(...things: Entity[]) {
+  const scene = new Scene()
+  const events = new EventEmitter<EngineEventMap>()
+  const pc = new PlayerActorComponent({}, 'right', 32, 'idle-right')
+  const hero = new Entity([new PlayerComponent(), pc])
+  for (const entity of [hero, ...things]) scene.world.add(entity)
+  const session = Object.assign(new PlayerSessionComponent(), { lastTileX: 5, lastTileY: 5 })
+  SessionState.set(scene, session)
+  const trigger = new TriggerSystem(events)
+  const system = new ActionPromptSystem(events, LANGUAGES)
+  for (const s of [trigger, system]) s.onInitialize(scene.world, scene)
+  applyRuntimeMode(scene, true)
+
+  const shown = () => {
+    system.onUpdate(16)
+    return SessionState.get(scene, HudStateComponent)?.values.get(ACTION_PROMPT_SLOT) ?? null
+  }
+  return {
+    scene,
+    events,
+    hero,
+    system,
+    shown,
+    turn(facing: Facing) {
+      pc.facing = facing
+      events.emit(EngineEvent.PLAYER_FACING_CHANGED, { facing })
+    },
+    step(tileX: number, tileY: number) {
+      Object.assign(session, { lastTileX: tileX, lastTileY: tileY })
+      events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX, tileY, previous: null })
+    },
+    press: () => events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 5, facing: pc.facing }),
+  }
+}
+
+export default async () => {
+  await describe('ActionPromptSystem', async () => {
+    await it('names the thing the hero faces, and only that one', async () => {
+      const g = game(sign(6, 5), person(5, 4))
+      expect(g.shown()).toBe('Read')
+      g.turn('up')
+      expect(g.shown()).toBe('Talk')
+      g.turn('left')
+      expect(g.shown()).toBe(null)
+      g.step(6, 4)
+      expect(g.shown()).toBe('Talk')
+    })
+
+    await it('does not look again while nothing happened', async () => {
+      const board = sign(6, 5)
+      const g = game(board)
+      expect(g.shown()).toBe('Read')
+      // Changed behind everybody's back: only polling would notice.
+      Object.assign(board.get(TileTransformComponent) as TileTransformComponent, { tileX: 9 })
+      expect(g.shown()).toBe('Read')
+      g.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: board.id })
+      expect(g.shown()).toBe(null)
+    })
+
+    await it('passes over what the button does not reach or what does nothing', async () => {
+      const g = game(sign(6, 5, new TriggerComponent('walk-onto')), thing(6, 5), person(6, 5))
+      expect(g.shown()).toBe('Talk')
+    })
+
+    await it('goes when the thing is taken away while shown', async () => {
+      const board = sign(6, 5)
+      const g = game(board)
+      expect(g.shown()).toBe('Read')
+      g.scene.world.remove(board, false)
+      expect(g.shown()).toBe(null)
+      g.scene.world.add(sign(6, 5))
+      expect(g.shown()).toBe('Read')
+    })
+
+    await it('goes with the one use a thing had', async () => {
+      const g = game(sign(6, 5, new TriggerComponent('action-button', true)))
+      expect(g.shown()).toBe('Read')
+      g.press()
+      expect(g.shown()).toBe(null)
+    })
+
+    await it('follows a list a state swaps', async () => {
+      const give = new EventActionsComponent([{ id: 'g', type: 'give-item', itemId: 'apple' }])
+      const tree = thing(6, 5, give)
+      const g = game(tree)
+      expect(g.shown()).toBe('Take')
+      tree.removeComponent(EventActionsComponent, true)
+      tree.addComponent(new EventActionsComponent([{ id: 's', type: 'show-text', text: 'Bare.' }]))
+      expect(g.shown()).toBe('Look')
+    })
+
+    await it('hides while the controls are taken, a route walks the hero or no run is on', async () => {
+      const g = game(sign(6, 5))
+      expect(g.shown()).toBe('Read')
+      SessionState.set(g.scene, new ControlLockComponent())
+      expect(g.shown()).toBe(null)
+      SessionState.unset(g.scene, ControlLockComponent)
+      expect(g.shown()).toBe('Read')
+      g.hero.addComponent(new MoveRouteComponent([], false, 5, 5))
+      expect(g.shown()).toBe(null)
+      g.hero.removeComponent(MoveRouteComponent, true)
+      expect(g.shown()).toBe('Read')
+      applyRuntimeMode(g.scene, false)
+      expect(g.shown()).toBe(null)
+    })
+
+    await it('speaks the language of the run, and the default where it has no word', async () => {
+      const g = game(sign(6, 5))
+      g.system.setLocale('de')
+      expect(g.shown()).toBe('Lesen')
+      g.system.setLocale('fr')
+      expect(g.shown()).toBe('Read')
+      g.system.setLocale(undefined)
+      expect(g.shown()).toBe('Read')
+    })
+
+    await it('leaves nothing behind', async () => {
+      const g = game(sign(6, 5))
+      expect(g.shown()).toBe('Read')
+      g.system.dispose()
+      g.turn('right')
+      expect(g.shown()).toBe(null)
+    })
+  })
+}

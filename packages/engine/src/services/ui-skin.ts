@@ -1,6 +1,7 @@
 import type { ProjectUi, UiPalette, UiSkin, UiSkinEdges } from '../types/data/ProjectUi.ts'
 import { isProjectRelativePath } from '../types/data/SoundEntry.ts'
 import type { ImageReference } from '../types/reference/index.ts'
+import { uiHudErrors } from './hud-choices.ts'
 import { NIGHT_ART, PAPER_ART, PLAIN_ART, type SkinArt, WOOD_ART } from './skin-art.ts'
 import { SKIN_PIECE_SIZE } from './skin-sheet.ts'
 import { uiScreenWarnings } from './ui-screen.ts'
@@ -118,6 +119,7 @@ export function projectUiWarnings(ui: ProjectUi | undefined): string[] {
   if (ui === undefined) return []
   if (!isRecord(ui)) return ['not an object']
   const warnings = ui.screen === undefined ? [] : uiScreenWarnings(ui.screen)
+  if (ui.hud !== undefined) warnings.push(...uiHudErrors(ui.hud))
   if (ui.skin === undefined) return warnings
   warnings.push(...uiSkinErrors(ui.skin))
   const base = isRecord(ui.skin) ? ui.skin.base : undefined

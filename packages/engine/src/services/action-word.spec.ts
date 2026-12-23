@@ -1,0 +1,69 @@
+import { describe, expect, it } from '@gjsify/unit'
+import { type Component, Entity } from 'excalibur'
+
+import {
+  DialogueComponent,
+  EntityStatesComponent,
+  EventActionsComponent,
+  InnComponent,
+  ItemComponent,
+  MovementComponent,
+  ShopComponent,
+  TeleportComponent,
+} from '../components/index.ts'
+import type { ActionData } from '../types/data/ActionData.ts'
+import { ACTION_WORDS, actionWord } from './action-word.ts'
+
+const wordFor = (...components: Component[]) => actionWord(new Entity(components))
+const list = (...actions: Record<string, unknown>[]) =>
+  new EventActionsComponent(actions.map((action, i) => ({ id: `a${i}`, ...action })) as ActionData[])
+const GIVE = { type: 'give-item', itemId: 'apple' }
+const LEAVE = { type: 'teleport', targetMapId: 'm', targetTileX: 0, targetTileY: 0 }
+const SAY = { type: 'show-text', text: 'It is empty.' }
+
+export default async () => {
+  await describe('actionWord', async () => {
+    await it('says every word in every language', async () => {
+      const languages = Object.keys(ACTION_WORDS.look)
+      for (const word of Object.values(ACTION_WORDS)) {
+        expect(Object.keys(word)).toStrictEqual(languages)
+        expect(Object.values(word).every((text) => text.trim() !== '')).toBe(true)
+      }
+    })
+
+    await it('reads a sign and talks to somebody', async () => {
+      expect(wordFor(new DialogueComponent(['Hello']))).toBe(ACTION_WORDS.read)
+      expect(wordFor(new DialogueComponent(['Hello'], 'Mia'))).toBe(ACTION_WORDS.talk)
+      expect(wordFor(new DialogueComponent(['Hello']), new MovementComponent(3))).toBe(ACTION_WORDS.talk)
+      expect(wordFor(list({ type: 'call-routine', routineId: 'r' }), new MovementComponent(3))).toBe(ACTION_WORDS.talk)
+    })
+
+    await it('names what a thing is for before what it says', async () => {
+      const hello = () => new DialogueComponent(['Hello'], 'Mia')
+      expect(wordFor(hello(), new ShopComponent([]))).toBe(ACTION_WORDS.shop)
+      expect(wordFor(hello(), new InnComponent(5))).toBe(ACTION_WORDS.rest)
+      expect(wordFor(new ItemComponent('apple'))).toBe(ACTION_WORDS.take)
+      expect(wordFor(new TeleportComponent('m', 0, 0))).toBe(ACTION_WORDS.enter)
+    })
+
+    await it('opens a chest or a door until it is open', async () => {
+      const states = (active: string | null) =>
+        Object.assign(new EntityStatesComponent([], []), { activeStateId: active })
+      expect(wordFor(list(GIVE), states(null))).toBe(ACTION_WORDS.open)
+      expect(wordFor(list(SAY), states('open'))).toBe(ACTION_WORDS.look)
+      expect(wordFor(list(LEAVE), states(null))).toBe(ACTION_WORDS.open)
+      expect(wordFor(list(LEAVE), states('open'))).toBe(ACTION_WORDS.enter)
+      expect(wordFor(list(GIVE))).toBe(ACTION_WORDS.take)
+    })
+
+    await it('has no word where a press does nothing', async () => {
+      expect(wordFor()).toBe(null)
+      expect(wordFor(list())).toBe(null)
+      expect(wordFor(new DialogueComponent([]), new MovementComponent(3))).toBe(null)
+      // A line that is still blank in the language being played.
+      const blank = new Entity([new DialogueComponent([{ en: 'Hello', de: ' ' }])])
+      expect(actionWord(blank, { default: 'en', others: ['de'] }, 'de')).toBe(null)
+      expect(actionWord(blank, { default: 'en', others: ['de'] }, 'en')).toBe(ACTION_WORDS.read)
+    })
+  })
+}

@@ -13,6 +13,7 @@ import { PlaceObjectCommand } from '../commands/index.ts'
 import {
   ActionRunComponent,
   HudStateComponent,
+  InputSourceComponent,
   PlacementIdComponent,
   PlayerActorComponent,
   PlayerComponent,
@@ -32,7 +33,10 @@ import {
   applyItemUpsert,
   applyPlayerSet,
   applyRoutineUpsert,
+  applyUiSet,
 } from '../sync/project-operations.ts'
+import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
+import { GOLD_SLOT } from '../systems/economy.system.ts'
 import { HEALTH_SLOT } from '../systems/stats.system.ts'
 import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -379,6 +383,75 @@ export default async () => {
       restart()
       expect(hearts()).toBeUndefined()
       expect(drawn()).toBe(0)
+    })
+
+    await it('takes an edit of `ui.hud` during a run, and keeps it through a door', async () => {
+      const game = await open()
+      await loadPixelFont()
+      applyGameSystemsSet(game.data, { inventory: { enabled: true }, economy: { enabled: true } })
+      const gold = () => game.entities().find((e) => e.name === `hud-${GOLD_SLOT}` && e.isActive) as Actor | undefined
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      const { x } = (gold() as Actor).pos
+      applyUiSet(game.data, { section: 'hud', value: { [GOLD_SLOT]: { anchor: 'top-left' } } })
+      game.engine.projectChanged()
+      game.tick()
+      expect((gold() as Actor).pos.x < x).toBe(true)
+      applyUiSet(game.data, { section: 'hud', value: { [GOLD_SLOT]: { hidden: true } } })
+      game.engine.projectChanged()
+      game.tick()
+      expect(gold()).toBeUndefined()
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      game.observe()
+      expect(gold()).toBeUndefined()
+
+      applyUiSet(game.data, { section: 'hud', value: null })
+      applyGameSystemsSet(game.data, { economy: { enabled: false } })
+      game.engine.setRuntimeMode(false)
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      expect(gold()).toBeUndefined()
+    })
+
+    await it('names a sign when the hero turns to it on the spot, in the language of the run', async () => {
+      const game = await open()
+      const sign = {
+        id: 'sign',
+        name: 'sign',
+        components: [
+          { type: 'trigger', on: 'action-button' },
+          { type: 'dialogue', lines: ['Hello'] },
+        ],
+      } as unknown as EntityDefinition
+      const spawn = { id: 'spawn', name: 'spawn', components: [{ type: 'spawn-point', spawnId: 'player' }] }
+      applyEntityUpsert(game.data, sign)
+      applyEntityUpsert(game.data, spawn as unknown as EntityDefinition)
+      game.engine.projectChanged()
+      for (const [id, tileX] of [
+        ['spawn', 3],
+        ['sign', 4],
+      ] as const) {
+        game.engine.executeCommand(new PlaceObjectCommand({ placement: place(id, tileX) }))
+      }
+      const prompt = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(ACTION_PROMPT_SLOT)
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      expect(prompt()).toBeUndefined()
+
+      const at = (game.heroes()[0] as Actor).pos.x
+      const input = SessionState.get(game.scene(), InputSourceComponent) as InputSourceComponent
+      const keys = game.scene().engine.input as unknown as Record<string, unknown>
+      keys.keyboard = { isHeld: (key: string) => key === 'ArrowRight', wasPressed: () => false }
+      game.tick()
+      expect(input.moveX).toBe(1)
+      expect((game.heroes()[0] as Actor).pos.x).toBe(at)
+      expect(prompt()).toBe('Read')
+      game.engine.setPlayLocale('de')
+      game.tick()
+      expect(prompt()).toBe('Lesen')
+      game.engine.setRuntimeMode(false)
+      game.tick()
+      expect(prompt()).toBeUndefined()
     })
 
     await it('has no slot of a game system that is off', async () => {

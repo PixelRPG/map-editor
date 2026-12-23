@@ -59,13 +59,9 @@ import {
   type ViewportInset,
 } from './services/viewport-inset.ts'
 import { followUiSkin } from './services/scene-skin.ts'
-import {
-  holdsTouchControl,
-  isOnTouchControl,
-  noteTouch,
-  raiseTouchControls,
-  watchTouch,
-} from './services/scene-touch.ts'
+import { holdsTouchControl, isOnTouchControl, noteTouch, watchTouch } from './services/scene-touch.ts'
+import { setCoveredAreas } from './services/covered-areas.ts'
+import type { UiRect } from './services/ui-anchor.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import { resolveUiScreen } from './services/ui-screen.ts'
 import type { WalkPreview } from './components/walk-preview.component.ts'
@@ -549,6 +545,16 @@ export class Engine {
     setUiInset(this.excalibur, inset)
   }
 
+  /**
+   * Declare the parts of the canvas the host draws over without covering a
+   * whole edge, such as a toolbar in a corner, in CSS pixels of the canvas.
+   * HUD slots, captions and the on-screen buttons keep off them. Each call
+   * replaces the last one. Host state like {@link setUiInset}.
+   */
+  setCoveredAreas(rects: readonly UiRect[]): void {
+    setCoveredAreas(this.excalibur, rects)
+  }
+
   getViewportInset(): ViewportInset {
     return this._viewportInset
   }
@@ -1010,15 +1016,6 @@ export class Engine {
    */
   noteTouch(): void {
     noteTouch(this.excalibur)
-  }
-
-  /**
-   * Keep the on-screen controls this many CSS pixels above the bottom edge:
-   * the host has a button of its own in their corner. Nothing else moves;
-   * what covers the whole edge is {@link setUiInset}.
-   */
-  raiseTouchControls(bottom: number): void {
-    raiseTouchControls(this.excalibur, bottom)
   }
 
   /**

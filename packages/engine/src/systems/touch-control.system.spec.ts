@@ -8,7 +8,8 @@ import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { scenePicture } from '../services/scene-ui.ts'
-import { noteTouch, raiseTouchControls, sceneTouchLayout } from '../services/scene-touch.ts'
+import { setCoveredAreas } from '../services/covered-areas.ts'
+import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -173,7 +174,7 @@ export default async () => {
     await it('stays above a button the host has in its corner', async () => {
       const { scene, middle } = run()
       const before = middle('attack')
-      raiseTouchControls(scene.engine, 50)
+      setCoveredAreas(scene.engine, [{ x: 260, y: 640 - 50, width: 88, height: 38 }])
       expect(before.y - middle('attack').y).toBe(50)
       expect(middle('attack').x).toBe(before.x)
     })

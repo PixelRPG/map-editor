@@ -23,6 +23,7 @@ import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { bagMenu } from '../services/bag-menu.ts'
+import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
 import { hasTimeAhead } from '../services/skip-offer.ts'
@@ -88,31 +89,6 @@ const END: StepOutcome = { kind: 'end' }
 
 /** The branch an `if` with no `otherwise` takes: shared, so a skipped block allocates nothing. */
 const NO_ACTIONS: readonly ActionData[] = []
-
-/**
- * A dialogue is a list of `show-text` steps, one box per line, so it blocks
- * and locks like one. A line with nothing to say in the language being
- * played is left out: the editor keeps a freshly added blank line in the
- * data so it can be typed into, and an empty box would be a page the
- * player has to dismiss for nothing.
- */
-function dialogueSteps(
-  dialogue: DialogueComponent | undefined,
-  languages: ProjectLanguages | undefined,
-  locale: string | undefined,
-): ActionData[] {
-  if (!dialogue) return []
-  const fallback = effectiveLanguages(languages).default
-  const spoken = dialogue.lines
-    .map((text, i) => ({ text, i }))
-    .filter(({ text }) => resolveText(text, locale ?? fallback, fallback).trim() !== '')
-  return spoken.map(({ text, i }) => ({
-    id: `dialogue-${i}`,
-    type: 'show-text',
-    text,
-    speaker: dialogue.speaker,
-  }))
-}
 
 /**
  * Steps one run may execute per tick. Past it the run yields and resumes

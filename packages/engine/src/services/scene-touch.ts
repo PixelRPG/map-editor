@@ -3,20 +3,14 @@ import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
+import { getCoveredAreas } from './covered-areas.ts'
 import { deviceSurface, scenePixelRatio } from './scene-ui.ts'
 import { type TouchLayout, touchControlAt, touchLayout } from './touch-layout.ts'
+import type { UiRect } from './ui-anchor.ts'
 import { getHostInset, type UiInset } from './ui-inset.ts'
 
 /** Engines a finger has touched. Never taken back: controls that vanish in a run are worse than idle ones. */
 const touched = new WeakSet<ExcaliburEngine>()
-
-/** CSS pixels the host needs at the bottom of the controls' corners, and only there. */
-const raised = new WeakMap<ExcaliburEngine, number>()
-
-/** Keep the controls `bottom` CSS pixels up: the host has a button of its own in their corner. */
-export function raiseTouchControls(engine: ExcaliburEngine, bottom: number): void {
-  raised.set(engine, Number.isFinite(bottom) ? Math.max(0, bottom) : 0)
-}
 
 /** A finger was used: from now on a run shows its controls. */
 export function noteTouch(engine: ExcaliburEngine): void {
@@ -35,7 +29,7 @@ interface LaidOut {
   readonly height: number
   readonly ratio: number
   readonly inset: UiInset
-  readonly raise: number
+  readonly covered: readonly UiRect[]
   readonly free: TouchLayout
   readonly locked: TouchLayout
 }
@@ -53,26 +47,25 @@ export function sceneTouchLayout(scene: Scene): TouchLayout | null {
   const { width, height } = engine.screen.resolution
   const ratio = scenePixelRatio(scene)
   const inset = getHostInset(engine)
-  const raise = raised.get(engine) ?? 0
+  const covered = getCoveredAreas(engine)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
     last.height === height &&
     last.ratio === ratio &&
     last.inset === inset &&
-    last.raise === raise
+    last.covered === covered
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
     if (!surface) return null
-    const bottom = Math.max(surface.inset.bottom, raise * ratio)
-    const request = { ...surface, inset: { ...surface.inset, bottom }, verbs: controls.verbs }
+    const request = { ...surface, covered, verbs: controls.verbs }
     last = {
       width,
       height,
       ratio,
       inset,
-      raise,
+      covered,
       free: touchLayout(request),
       locked: touchLayout({ ...request, locked: true }),
     }

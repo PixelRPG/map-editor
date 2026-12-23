@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { Facing } from '../types/data/index.ts'
 
 /**
  * Per-scene player runtime session state for {@link PlayerSystem}.
@@ -19,6 +20,8 @@ import { Component } from 'excalibur'
 export class PlayerSessionComponent extends Component {
   public lastTileX: number | null = null
   public lastTileY: number | null = null
+  /** The direction last announced with `PLAYER_FACING_CHANGED`. */
+  public lastFacing: Facing | null = null
   /** Previous-tick runtime-mode flag — drives editor↔runtime transition detection. */
   public wasInRuntime = false
   /** Edge-trigger for the action button — true while it or confirm is held down, locked or not. */

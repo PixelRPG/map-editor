@@ -19,10 +19,11 @@ export interface HudPicture {
   readonly height: number
 }
 
-/** How many of `total` pips go in one row of a plate no wider than `room` UI pixels. */
+/** How many of `total` pips go in one row of a plate no wider than `room` UI pixels; rows are as even as they can be. */
 export function pipColumns(total: number, room: number): number {
   const fit = Math.max(1, Math.floor((room - 2 * PADDING) / SKIN_ICON_SIZE))
-  return Math.min(total, PIPS_PER_ROW, fit)
+  const rows = Math.ceil(total / Math.min(PIPS_PER_ROW, fit))
+  return Math.ceil(total / rows)
 }
 
 /**

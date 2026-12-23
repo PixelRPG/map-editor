@@ -56,6 +56,36 @@ async function everywhere(title: string, check: (at: Case) => void): Promise<voi
 }
 
 export default async () => {
+  await describe('touch layout beside what the host covers', async () => {
+    const phone = { viewport: { width: 360, height: 640 }, ratio: 1, verbs: ['attack', 'action'] as TouchVerb[] }
+    const plain = touchLayout(phone)
+
+    await it('lifts both buttons over a host button in their corner, and leaves the stick', async () => {
+      const stop = { x: 250, y: 584, width: 98, height: 44 }
+      const lifted = touchLayout({ ...phone, covered: [stop] })
+      expect(lifted.buttons.map(({ x }) => x)).toStrictEqual(plain.buttons.map(({ x }) => x))
+      expect(lifted.buttons.map(({ y }) => y)).toStrictEqual(plain.buttons.map(({ y }) => y - 56))
+      expect(lifted.stick).toStrictEqual(plain.stick)
+    })
+
+    await it('takes no notice of a toolbar at the top or of the other corner', async () => {
+      const elsewhere = [
+        { x: 164, y: 12, width: 184, height: 58 },
+        { x: 0, y: 600, width: 60, height: 40 },
+      ]
+      expect(touchLayout({ ...phone, covered: elsewhere })).toStrictEqual(plain)
+    })
+
+    await it('minds the corner of the hand that is on the buttons', async () => {
+      const left = touchLayout({ ...phone, handed: 'left' })
+      const inTheRight = [{ x: 250, y: 584, width: 98, height: 44 }]
+      expect(touchLayout({ ...phone, handed: 'left', covered: inTheRight })).toStrictEqual(left)
+      const inTheLeft = [{ x: 12, y: 584, width: 98, height: 44 }]
+      const lifted = touchLayout({ ...phone, handed: 'left', covered: inTheLeft })
+      expect(left.buttons[0].y - lifted.buttons[0].y).toBe(56)
+    })
+  })
+
   await describe('touch layout', async () => {
     await everywhere('keeps the controls apart, off the hearts and in the safe area', ({ size, inset, layout }) => {
       const { buttons, stick } = layout()
