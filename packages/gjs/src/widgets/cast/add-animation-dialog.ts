@@ -91,6 +91,8 @@ export class AddAnimationDialog extends Adw.Dialog {
   declare _palette: TilePalette
   declare _add_frame_button: Gtk.MenuButton
   declare _apply_all_button: Gtk.Button
+  declare _remove_button: Gtk.Button
+  declare _undo_button: Gtk.Button
   declare _frame_picker: TilePalette
 
   private _character: CharacterDefinition | null = null
@@ -136,6 +138,8 @@ export class AddAnimationDialog extends Adw.Dialog {
           'palette',
           'add_frame_button',
           'apply_all_button',
+          'remove_button',
+          'undo_button',
           'frame_picker',
         ],
         Properties: {
@@ -232,14 +236,14 @@ export class AddAnimationDialog extends Adw.Dialog {
     if (existingAnimation) {
       // Per-frame durations round-trip verbatim; seed the default row
       // from the first frame so "Apply default to all" is a sane no-op.
-      this._sequence_strip.setFrames(existingAnimation.frames)
+      this._sequence_strip.open(existingAnimation)
       this._name_row.set_text(existingAnimation.id)
       this._duration_row.set_value(existingAnimation.frames[0]?.duration ?? DEFAULT_DURATION_MS)
       const isRequiredRole = (REQUIRED_ROLES as readonly string[]).includes(existingAnimation.id)
       this._name_row.set_sensitive(!isRequiredRole)
       this.set_title(_('Edit animation'))
     } else {
-      this._sequence_strip.setFrames([])
+      this._sequence_strip.open(null)
       this._name_row.set_text('')
       this._duration_row.set_value(DEFAULT_DURATION_MS)
       this._name_row.set_sensitive(true)
@@ -387,7 +391,12 @@ export class AddAnimationDialog extends Adw.Dialog {
       this._refreshPreview()
       this._refreshValidity()
     })
-    this._signals.connect(this._sequence_strip, 'duration-changed', () => this._refreshPreview())
+    this._signals.connect(this._sequence_strip, 'duration-changed', () => {
+      this._refreshSequenceState()
+      this._refreshPreview()
+    })
+    this._signals.connect(this._remove_button, 'clicked', () => this._sequence_strip.removeSelected())
+    this._signals.connect(this._undo_button, 'clicked', () => this._sequence_strip.undo())
     this._signals.connect(this._play_toggle, 'toggled', () => this._setPlaying(this._play_toggle.get_active()))
     this._signals.connect(this._timeline, 'scrubbed', (_t: AnimationTimeline, timeMs: number) => this._onScrub(timeMs))
   }
@@ -403,6 +412,8 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   private _refreshSequenceState(): void {
     this.sequenceState = this._sequence_strip.frameCount === 0 ? 'empty' : 'populated'
+    this._remove_button.set_sensitive(this._sequence_strip.selectedIndex >= 0)
+    this._undo_button.set_sensitive(this._sequence_strip.canUndo)
   }
 
   /** Start / stop the preview loop + reflect it in the transport icon. */
@@ -527,9 +538,8 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   private _buildAnimation(): CharacterAnimation | null {
     const name = this._name_row.get_text().trim()
-    const frames = this._sequence_strip.frames
-    if (!name || frames.length === 0) return null
-    return { id: name, frames }
+    if (!name || this._sequence_strip.frameCount === 0) return null
+    return this._sequence_strip.buildAnimation(name)
   }
 }
 

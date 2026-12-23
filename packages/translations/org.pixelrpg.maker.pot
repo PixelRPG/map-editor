@@ -1109,7 +1109,7 @@ msgstr ""
 msgid "Drag to mark tiles as walls"
 msgstr ""
 
-msgid "Drag to reorder · click to remove"
+msgid "Drag to reorder · click to select"
 msgstr ""
 
 msgid "Drag to resize, tap to cycle"
@@ -2757,6 +2757,9 @@ msgid "Remove routine"
 msgstr ""
 
 msgid "Remove step"
+msgstr ""
+
+msgid "Remove the selected picture"
 msgstr ""
 
 msgid "Remove this shape"

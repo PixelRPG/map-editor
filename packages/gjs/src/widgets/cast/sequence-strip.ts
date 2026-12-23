@@ -1,18 +1,12 @@
 import Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { AnimationFrame } from '@pixelrpg/engine'
+import type { AnimationFrame, CharacterAnimation } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
-import {
-  chipWidthForDuration,
-  clampFrameDuration,
-  DEFAULT_DURATION_MS,
-  DURATION_STEP_MS,
-  SEQUENCE_THUMB_SIZE,
-} from './add-animation-dialog.model.ts'
-import { insertAt, moveTo, removeAt } from './animation-sequence.ts'
+import { chipWidthForDuration, DEFAULT_DURATION_MS, SEQUENCE_THUMB_SIZE } from './add-animation-dialog.model.ts'
+import { AnimationDraft } from './animation-draft.ts'
 
 /**
  * The in-progress drag's payload, armed by the source (a sequence chip or
@@ -37,10 +31,10 @@ export interface SequenceStripSignals extends Gtk.Box.SignalSignatures {
 }
 
 /**
- * Horizontal strip of the animation's frame sequence — the sole owner of
- * the frame list while the dialog is open.
+ * Horizontal strip of the animation's frame sequence, a view on the
+ * {@link AnimationDraft} it holds while the dialog is open.
  *
- * Each frame renders as a chip: the sprite thumbnail (click removes; drag
+ * Each frame renders as a chip: the sprite thumbnail (click selects; drag
  * onto a caret gap reorders) over a −/ms/+ duration stepper. Chip width
  * scales with the frame's duration so the strip reads as a timeline. A
  * caret gap is interleaved around every chip (gap `i` sits before frame
@@ -48,15 +42,16 @@ export interface SequenceStripSignals extends Gtk.Box.SignalSignatures {
  * moves a dragged chip to that index.
  *
  * Emits `frames-changed` on a structural edit (append / remove / insert /
- * reorder) and `duration-changed` when a stepper retimes one frame in
+ * reorder / undo) and `duration-changed` when a stepper retimes one frame in
  * place — the host distinguishes them because a retime must not reset
- * playback position.
+ * playback position. Selecting a frame changes nothing and emits nothing.
  */
 export class SequenceStrip extends Gtk.Box {
-  private _frames: AnimationFrame[] = []
+  private _draft = new AnimationDraft()
   private _spriteSet: GdkSpriteSetResource | null = null
   private _defaultDuration = DEFAULT_DURATION_MS
   private _dragPayload: DragPayload | null = null
+  private _chips: Gtk.Button[] = []
 
   static {
     GObject.registerClass(
@@ -112,23 +107,36 @@ export class SequenceStrip extends Gtk.Box {
     this.notify('default-duration')
   }
 
-  /** The current sequence. Copied — callers can't mutate the strip's state. */
-  get frames(): AnimationFrame[] {
-    return this._frames.map((frame) => ({ ...frame }))
+  get frames(): readonly AnimationFrame[] {
+    return this._draft.frames
+  }
+
+  /** The animation as it stands, under the id it is to be saved as. */
+  buildAnimation(id: string): CharacterAnimation {
+    return this._draft.build(id)
+  }
+
+  /** Index of the selected frame, `-1` when there is none. */
+  get selectedIndex(): number {
+    return this._draft.selected
+  }
+
+  get canUndo(): boolean {
+    return this._draft.canUndo
   }
 
   /** Per-frame durations (ms) in sequence order — the timeline's model. */
   get durations(): number[] {
-    return this._frames.map((frame) => frame.duration)
+    return this._draft.durations
   }
 
   get frameCount(): number {
-    return this._frames.length
+    return this._draft.frameCount
   }
 
-  /** Replace the sequence programmatically. Silent — no signal is emitted. */
-  setFrames(frames: readonly AnimationFrame[]): void {
-    this._frames = frames.map((frame) => ({ ...frame }))
+  /** Start over on `animation` (`null` = an empty one). Silent — no signal is emitted. */
+  open(animation: CharacterAnimation | null): void {
+    this._draft = new AnimationDraft(animation)
     this._rebuild()
   }
 
@@ -140,12 +148,22 @@ export class SequenceStrip extends Gtk.Box {
 
   /** Append a sprite at the default duration (the picker's click path). */
   appendFrame(spriteId: number): void {
-    this._commit([...this._frames, { spriteId, duration: this._defaultDuration }])
+    this._announce(this._draft.append(spriteId, this._defaultDuration))
+  }
+
+  /** Take the selected frame out of the sequence. */
+  removeSelected(): void {
+    this._announce(this._draft.remove())
+  }
+
+  /** Take the last change back. */
+  undo(): void {
+    this._announce(this._draft.undo())
   }
 
   /** Set every frame's duration to `duration` ("Apply default to all"). */
   applyDurationToAll(duration: number): void {
-    this._frames = this._frames.map((frame) => ({ ...frame, duration }))
+    if (!this._draft.setAllDurations(duration)) return
     this._rebuild()
     this.emit('duration-changed')
   }
@@ -164,9 +182,9 @@ export class SequenceStrip extends Gtk.Box {
     this._dragPayload = null
   }
 
-  /** Adopt a new sequence, rebuild the chips and announce the change. */
-  private _commit(frames: AnimationFrame[]): void {
-    this._frames = frames
+  /** Rebuild the chips and announce the change, if there was one. */
+  private _announce(changed: boolean): void {
+    if (!changed) return
     this._rebuild()
     this.emit('frames-changed')
   }
@@ -184,11 +202,20 @@ export class SequenceStrip extends Gtk.Box {
     // Interleave a caret gap around every chip: gap 0, chip 0, gap 1, …,
     // chip n-1, gap n. Each gap is a drop-zone that inserts/moves a frame
     // AT that position (see `_buildGap`).
+    this._chips = []
     this.append(this._buildGap(0))
-    for (let i = 0; i < this._frames.length; i++) {
-      this.append(this._buildChip(this._frames[i], i))
+    this._draft.frames.forEach((frame, i) => {
+      this.append(this._buildChip(frame, i))
       this.append(this._buildGap(i + 1))
-    }
+    })
+  }
+
+  private _select(index: number): void {
+    if (!this._draft.select(index)) return
+    this._chips.forEach((chip, i) => {
+      if (i === index) chip.add_css_class('selected')
+      else chip.remove_css_class('selected')
+    })
   }
 
   /**
@@ -226,16 +253,16 @@ export class SequenceStrip extends Gtk.Box {
     const payload = this._dragPayload
     this._dragPayload = null
     if (!payload) return false
-    this._commit(
+    this._announce(
       payload.kind === 'insert'
-        ? insertAt(this._frames, gapIndex, { spriteId: payload.spriteId, duration: this._defaultDuration })
-        : moveTo(this._frames, payload.from, gapIndex),
+        ? this._draft.insert(gapIndex, payload.spriteId, this._defaultDuration)
+        : this._draft.move(payload.from, gapIndex),
     )
     return true
   }
 
   /**
-   * Build one chip: the frame's sprite thumbnail (click removes; drag it
+   * Build one chip: the frame's sprite thumbnail (click selects; drag it
    * onto a caret gap to reorder — the chip is a `Gtk.DragSource`, the gaps
    * are the drop-zones) stacked over a per-frame duration stepper. Click
    * and drag coexist — GTK suppresses the click once a press turns into a
@@ -254,11 +281,12 @@ export class SequenceStrip extends Gtk.Box {
     picture.set_paintable(paintable)
 
     const button = new Gtk.Button({
-      tooltipText: _('Drag to reorder · click to remove'),
-      cssClasses: ['flat'],
+      tooltipText: _('Drag to reorder · click to select'),
+      cssClasses: index === this._draft.selected ? ['flat', 'sequence-chip', 'selected'] : ['flat', 'sequence-chip'],
     })
     button.set_child(picture)
-    button.connect('clicked', () => this._commit(removeAt(this._frames, index)))
+    button.connect('clicked', () => this._select(index))
+    this._chips.push(button)
     button.add_controller(this._buildDragSource(index, paintable))
 
     chip.append(button)
@@ -268,7 +296,7 @@ export class SequenceStrip extends Gtk.Box {
     chip.append(
       this._buildDurationStepper(index, () => {
         picture.set_size_request(
-          chipWidthForDuration(this._frames[index]?.duration ?? this._defaultDuration),
+          chipWidthForDuration(this._draft.frames[index]?.duration ?? this._defaultDuration),
           SEQUENCE_THUMB_SIZE,
         )
       }),
@@ -301,8 +329,8 @@ export class SequenceStrip extends Gtk.Box {
 
   /**
    * Compact −/ms/+ stepper for one frame's duration. Adjusts the frame in
-   * ±{@link DURATION_STEP_MS} steps (clamped) and announces a retime so
-   * the host can re-time a mixed-duration loop without seeking.
+   * fixed steps (clamped) and announces a retime so the host can re-time
+   * a mixed-duration loop without seeking.
    */
   private _buildDurationStepper(index: number, onChange: () => void): Gtk.Box {
     const row = new Gtk.Box({
@@ -312,18 +340,16 @@ export class SequenceStrip extends Gtk.Box {
       cssClasses: ['linked'],
     })
     const label = new Gtk.Label({ cssClasses: ['caption', 'numeric'], widthChars: 6 })
-    const setLabel = () => label.set_label(`${this._frames[index]?.duration ?? 0} ms`)
-    const nudge = (delta: number) => {
-      const frame = this._frames[index]
-      if (!frame) return
-      frame.duration = clampFrameDuration(frame.duration + delta)
+    const setLabel = () => label.set_label(`${this._draft.frames[index]?.duration ?? 0} ms`)
+    const nudge = (steps: number) => {
+      if (!this._draft.nudge(index, steps)) return
       setLabel()
       onChange()
       this.emit('duration-changed')
     }
-    row.append(this._stepperButton('list-remove-symbolic', _('Shorter'), () => nudge(-DURATION_STEP_MS)))
+    row.append(this._stepperButton('list-remove-symbolic', _('Shorter'), () => nudge(-1)))
     row.append(label)
-    row.append(this._stepperButton('list-add-symbolic', _('Longer'), () => nudge(DURATION_STEP_MS)))
+    row.append(this._stepperButton('list-add-symbolic', _('Longer'), () => nudge(1)))
     setLabel()
     return row
   }

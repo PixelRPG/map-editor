@@ -189,11 +189,28 @@ template $PixelRpgAddAnimationDialog : Adw.Dialog {
                 valign: center;
                 styles ["flat", "caption"]
               }
+
+              // In this row because the sequence header is already wider than a phone.
+              Gtk.Button undo_button {
+                icon-name: "edit-undo-symbolic";
+                tooltip-text: _("Undo");
+                sensitive: false;
+                valign: center;
+                styles ["flat", "circular"]
+              }
+
+              Gtk.Button remove_button {
+                icon-name: "user-trash-symbolic";
+                tooltip-text: _("Remove the selected picture");
+                sensitive: false;
+                valign: center;
+                styles ["flat", "circular"]
+              }
             }
           }
 
           // The picked-frames strip — a small timeline. Each thumbnail
-          // is a flat button: click removes the frame, drag reorders it
+          // is a flat button: click selects the frame, drag reorders it
           // within the strip. The "+" in the header opens a frame-picker
           // popover (the sheet's sprites) so a frame can be added without
           // leaving the strip — handy on the narrow/bottom-sheet layout
