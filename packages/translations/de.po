@@ -1766,6 +1766,24 @@ msgstr "Danach passiert nichts mehr"
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
 
+msgid "Nothing happens yet. Add what should happen after this answer."
+msgstr "Noch passiert nichts. Füge hinzu, was nach dieser Antwort passieren soll."
+
+msgid "Nothing happens yet. Add what should happen each time."
+msgstr "Noch passiert nichts. Füge hinzu, was jedes Mal passieren soll."
+
+msgid "Nothing happens yet. Add what should happen here."
+msgstr "Noch passiert nichts. Füge hinzu, was hier passieren soll."
+
+msgid "Nothing happens yet. Add what should happen when someone uses this."
+msgstr "Noch passiert nichts. Füge hinzu, was beim Benutzen passieren soll."
+
+msgid "Nothing happens yet. Add what should happen when this is not true."
+msgstr "Noch passiert nichts. Füge hinzu, was passieren soll, wenn das nicht zutrifft."
+
+msgid "Nothing happens yet. Add what should happen when this is true."
+msgstr "Noch passiert nichts. Füge hinzu, was passieren soll, wenn das zutrifft."
+
 msgid "Nothing here yet"
 msgstr "Hier ist noch nichts"
 
@@ -2790,9 +2808,6 @@ msgstr "Verwendung"
 msgid "Use this colour"
 msgstr "Diese Farbe verwenden"
 
-msgid "Use “Add action” to script what this event does."
-msgstr "Mit „Aktion hinzufügen“ legst du fest, was dieses Ereignis tut."
-
 msgid "Used by"
 msgstr "Verwendet von"
 
@@ -3119,6 +3134,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Use “Add action” to script what this event does."
+#~ msgstr "Mit „Aktion hinzufügen“ legst du fest, was dieses Ereignis tut."
 
 #~ msgid "A question can’t be asked inside an answer."
 #~ msgstr "Innerhalb einer Antwort kann keine Frage gestellt werden."

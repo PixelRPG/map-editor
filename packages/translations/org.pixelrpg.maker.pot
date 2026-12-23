@@ -1767,6 +1767,24 @@ msgstr ""
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr ""
 
+msgid "Nothing happens yet. Add what should happen after this answer."
+msgstr ""
+
+msgid "Nothing happens yet. Add what should happen each time."
+msgstr ""
+
+msgid "Nothing happens yet. Add what should happen here."
+msgstr ""
+
+msgid "Nothing happens yet. Add what should happen when someone uses this."
+msgstr ""
+
+msgid "Nothing happens yet. Add what should happen when this is not true."
+msgstr ""
+
+msgid "Nothing happens yet. Add what should happen when this is true."
+msgstr ""
+
 msgid "Nothing here yet"
 msgstr ""
 
@@ -2788,9 +2806,6 @@ msgid "Usage"
 msgstr ""
 
 msgid "Use this colour"
-msgstr ""
-
-msgid "Use “Add action” to script what this event does."
 msgstr ""
 
 msgid "Used by"
