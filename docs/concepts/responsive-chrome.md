@@ -324,7 +324,9 @@ the bar over it, so the bar would sit on top of the bottom of the map.
 Binding the overlay's `margin-bottom` to `bottom-bar-height` docks it
 instead: the canvas ends where the bar starts, and the shell's
 bottom-edge gesture band lands on the bar rather than on paintable
-tiles. The window's toasts need the same clearance, which is why
+tiles. Where the bar goes (a run, a pick), `SceneEditor` hides it as
+well as taking the reveal back: the property follows the slide, and
+would resize the canvas on every frame of it. The window's toasts need the same clearance, which is why
 `SceneEditor` puts a `sheet-peeking` class on the *window* — the
 `Adw.ToastOverlay` is this widget's ancestor, so a selector rooted
 here could never reach a toast.

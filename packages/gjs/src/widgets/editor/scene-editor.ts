@@ -813,6 +813,10 @@ export class SceneEditor extends Adw.Bin {
 
     this._pick_banner.set_visible(f.pickBanner)
 
+    // Hidden, not only slid away: the canvas ends where the bar starts, so a
+    // sliding bar would resize the canvas on every frame, and a run that
+    // begins meanwhile could change its scale in full view.
+    this._phone_bar.set_visible(f.bottomBar)
     this._bottom_sheet.set_reveal_bottom_bar(f.bottomBar)
     this._floating_play.set_visible(f.playFab)
     // Its own overlay child above the canvas, because GTK draws a

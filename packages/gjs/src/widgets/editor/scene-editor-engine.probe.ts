@@ -110,6 +110,53 @@ export function probeSheetResize(): SheetResizeReport {
   return report
 }
 
+/** The canvas and the docked bar on phone while a run starts and ends, in px. */
+export interface RunCanvasReport {
+  /** What the docked bar takes from the canvas while editing. */
+  bar: number
+  editing: number
+  /** Every height the canvas had from Play on, repeats left out; the first is the one while editing. */
+  starting: number[]
+  /** After Stop, once the bar has come up again. */
+  stopped: number
+  stoppedBar: number
+}
+
+/** The 360×640 phone, the smallest the chrome is made for. */
+export const RUN_WINDOW = { width: 360, height: 640 } as const
+
+export function probeRunCanvas(): RunCanvasReport {
+  Adw.init()
+  const editor = new SceneEditor()
+  editor.setLayout('phone')
+  const canvas = new Gtk.Box({ hexpand: true, vexpand: true })
+  editor.setEngine(canvas)
+  const { width, height } = RUN_WINDOW
+  const window = new Gtk.Window({ default_width: width, default_height: height, decorated: false, child: editor })
+  window.present()
+  const barHeight = () => editor._bottom_sheet.get_bottom_bar_height()
+  const barIsUp = () => barHeight() > 0 && barHeight() === editor._phone_bar.get_parent()?.get_height()
+  const settle = () => {
+    pumpFor(2000, () => barIsUp() && canvas.get_height() === height - barHeight())
+    return { canvas: canvas.get_height(), bar: barHeight() }
+  }
+
+  const editing = settle()
+  const starting = [editing.canvas]
+  const watch = canvas.add_tick_callback(() => {
+    if (canvas.get_height() !== starting.at(-1)) starting.push(canvas.get_height())
+    return GLib.SOURCE_CONTINUE
+  })
+  editor.setPlaying(true)
+  // Longer than the bar takes to slide away.
+  pumpFor(800, () => false)
+  canvas.remove_tick_callback(watch)
+  editor.setPlaying(false)
+  const stopped = settle()
+  window.destroy()
+  return { bar: editing.bar, editing: editing.canvas, starting, stopped: stopped.canvas, stoppedBar: stopped.bar }
+}
+
 /** How high the sheet should rest in a window of `windowHeight`. */
 export function sheetHeightAt(detent: SheetDetent, windowHeight: number): number {
   return Math.round(detentHeight(detent, { windowHeight, barHeight: 0 }))
