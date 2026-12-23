@@ -52,6 +52,9 @@ export enum EngineEvent {
   LEVEL_UP = 'level-up',
   SHOW_TEXT_REQUESTED = 'show-text-requested',
   DIALOGUE_CLOSED = 'dialogue-closed',
+  DIALOGUE_DISMISS_REQUESTED = 'dialogue-dismiss-requested',
+  SKIP_REQUESTED = 'skip-requested',
+  FRAME_SKIPPED = 'frame-skipped',
   ASK_REQUESTED = 'ask-requested',
   ASK_ANSWERED = 'ask-answered',
   FLAG_SET = 'flag-set',
@@ -355,6 +358,23 @@ export interface EngineEventMap {
   [EngineEvent.SHOW_TEXT_REQUESTED]: { text: string; speaker?: string; hold?: boolean }
   /** Emitted by `DialogueSystem` once the last page of a text box was dismissed (or the text had none). */
   [EngineEvent.DIALOGUE_CLOSED]: Record<string, never>
+  /** Emitted by `EventActionSystem` when a skip passes over the open text box: `DialogueSystem` closes it unread. */
+  [EngineEvent.DIALOGUE_DISMISS_REQUESTED]: Record<string, never>
+  /**
+   * Somebody wants to skip the running scene. `EventActionSystem` answers it
+   * for the blocking run, whoever started it; with no such run, or while a
+   * question is open, nothing happens. In-process only. The rules are in
+   * `docs/concepts/action-sequencer.md` § Skip.
+   */
+  [EngineEvent.SKIP_REQUESTED]: Record<string, never>
+  /**
+   * A skip passes over one frame of the scene while somebody is on a move
+   * route. Emitted by `EventActionSystem` many times within one real frame.
+   * A system whose per-frame look decides how a walk ends takes that look
+   * now (`StateSystem`, `MoveRouteSystem`, `PlayerSystem`); the rest of the
+   * world does not get this time.
+   */
+  [EngineEvent.FRAME_SKIPPED]: { elapsedMs: number }
   /**
    * Emitted by `EventActionSystem` for an `ask` action: the prompt and the
    * 2-4 answers, already resolved to the player's language. `DialogueSystem`

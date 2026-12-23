@@ -91,6 +91,7 @@ import soundCueSuite from './services/sound-cue.spec.js'
 import footstepSoundSuite from './services/footstep-sound.spec.js'
 import musicPlanSuite from './services/music-plan.spec.js'
 import builtinSoundsSuite from './services/builtin-sounds.spec.js'
+import skipPolicySuite from './services/skip-policy.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
 import spriteInfoResolverSuite from './services/sprite-info.resolver.spec.js'
@@ -137,6 +138,7 @@ import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
 import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
+import skipSceneSuite from './systems/skip-scene.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import economySuite from './systems/economy.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
@@ -261,6 +263,7 @@ run({
   footstepSoundSuite,
   musicPlanSuite,
   builtinSoundsSuite,
+  skipPolicySuite,
   soundBankSuite,
   floodFillSuite,
   layerFlagEventSuite,
@@ -301,6 +304,7 @@ run({
   economySuite,
   itemPickupSystemSuite,
   dialogueSpeakSuite,
+  skipSceneSuite,
   runEndSuite,
   hoverOverlaysSuite,
   hoverOverlaysMapSuite,

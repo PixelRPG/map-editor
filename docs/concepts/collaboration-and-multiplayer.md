@@ -246,6 +246,8 @@ The host **runs the simulation** locally. Non-host peers send `input.frame` ops;
 
 **A hero on a move route** must keep one writer when `player.moved` lands (phase 6). Today nothing of a run is sent, so there is no conflict. With a host that simulates, the host walks the hero and its `player.moved` is the only position a peer takes; a peer that also derived the walk, or whose prediction ran on from its own input, would be the second writer. So the prediction has to stop for a hero that carries a `MoveRouteComponent` on the host, which means the host must say that a route runs.
 
+**Skipping a scene** sends nothing today: `SKIP_REQUESTED` stays in the process and skips the run of that peer. Once the host simulates, a peer's request has to go to the host, naming the run by the placement id of the thing whose list runs. The host checks that this run still blocks and has no question open, skips its own run and broadcasts the results as the ops above, plus one ordered op for the peers, so they close the box and jump the camera at the same place in the stream. A request for a run that has ended meanwhile is dropped, otherwise it would skip the next scene. The rules are in [`action-sequencer.md`](action-sequencer.md#skip).
+
 For non-host peers, "playing the game" is essentially watching a stream of ops + sending input ops back. Their local engine applies the broadcasts to mirror the host's state.
 
 ### Client-side prediction for game ops

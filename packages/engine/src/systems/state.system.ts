@@ -1,4 +1,13 @@
-import { type Entity, type Query, type Scene, System, SystemPriority, SystemType, type World } from 'excalibur'
+import {
+  type Entity,
+  type EventEmitter,
+  type Query,
+  type Scene,
+  System,
+  SystemPriority,
+  SystemType,
+  type World,
+} from 'excalibur'
 import { EntityStatesComponent } from '../components/entity-states.component.ts'
 import {
   conditionStateFor,
@@ -18,8 +27,10 @@ import { applyOverlay, effectiveComponents, matchState, type OverlayContext } fr
 import type { MapResource } from '../resource/MapResource.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type StatesQuery = Query<typeof EntityStatesComponent>
 
@@ -63,15 +74,18 @@ export class StateSystem extends System {
   /** The session's union bag, rebuilt only when the record's revision moves. */
   private held: HeldView = EMPTY_HELD
   private heldRevision = -1
+  private readonly subscriptions = new SubscriptionScope()
 
   /**
    * @param mapResource the map the scene shows; without it components are
    *   rebuilt but a changed picture is not (a headless rig).
    * @param registry the components this project may build.
+   * @param events the engine bus; a skipped walk has to find a gate as open as a played one does.
    */
   constructor(
     private readonly mapResource: MapResource | null = null,
     private readonly registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
+    private readonly events?: EventEmitter<EngineEventMap>,
   ) {
     super()
   }
@@ -80,6 +94,13 @@ export class StateSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.statesQuery = world.queryManager.createQuery([EntityStatesComponent])
+    if (this.events) {
+      this.subscriptions.add(this.events.on(EngineEvent.FRAME_SKIPPED, ({ elapsedMs }) => this.onUpdate(elapsedMs)))
+    }
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
   }
 
   public onUpdate(_elapsed: number): void {

@@ -47,6 +47,20 @@ export class ActionRunComponent extends Component {
    */
   public steps = 0
 
+  /**
+   * Somebody asked to skip this run: what is only to see, hear or wait for
+   * is passed over until the run ends, a question comes up or a door is
+   * entered. Set by `SKIP_REQUESTED`, on a blocking run only.
+   */
+  public skipping = false
+
+  /**
+   * A door was entered while this run was going on. The next map is on its
+   * way and takes the run with it, so what is left of the list must not be
+   * hurried through before: this run cannot be skipped any more.
+   */
+  public leaving = false
+
   /** What this run already logged about steps it skipped, so a loop around one says it once. */
   public readonly skipped = new Set<string>()
 

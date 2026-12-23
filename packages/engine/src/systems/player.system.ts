@@ -135,6 +135,13 @@ export class PlayerSystem extends System {
       this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
         if (entityId === this.player?.id) SessionState.unset(scene, CameraFocusComponent)
       }),
+      // A hero whose walk is skipped still enters every tile of it.
+      this.events.on(EngineEvent.FRAME_SKIPPED, () => {
+        const session = SessionState.get(scene, PlayerSessionComponent)
+        if (this.player && this.playerComponent && session) {
+          this.emitTileChange(this.player, this.playerComponent, session)
+        }
+      }),
     )
   }
 
@@ -174,7 +181,8 @@ export class PlayerSystem extends System {
     const route = player.get(MoveRouteComponent)
     if (route) this.showRole(player, pc, route.walking)
     else this.handleInput(player, pc, input)
-    this.emitTileChangeAndAction(player, pc, session, input)
+    this.emitTileChange(player, pc, session)
+    this.emitAction(pc, session, input)
   }
 
   // ─────────────────────────────────────────────────────────── spawn
@@ -458,17 +466,11 @@ export class PlayerSystem extends System {
   }
 
   /**
-   * Emit `PLAYER_TILE_CHANGED` on tile-boundary crossings + edge-
-   * triggered `PLAYER_ACTION_PRESSED` on Space/Enter. Both are
-   * consumed by `TriggerSystem` + `WalkOnTileSystem` to fire
-   * walk-onto / action-button game events.
+   * Emit `PLAYER_TILE_CHANGED` when the feet have crossed into another
+   * tile. `TriggerSystem` and `WalkOnTileSystem` turn it into walk-onto /
+   * walk-off game events.
    */
-  private emitTileChangeAndAction(
-    player: Actor,
-    pc: PlayerActorComponent,
-    session: PlayerSessionComponent,
-    input: InputSourceComponent,
-  ): void {
+  private emitTileChange(player: Actor, pc: PlayerActorComponent, session: PlayerSessionComponent): void {
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const { tileX, tileY } = actorTile(player.pos.x, player.pos.y, pc.footOffsetY, tw, th, this.feet)
@@ -482,8 +484,12 @@ export class PlayerSystem extends System {
       this.rememberPosition(tileX, tileY, pc.facing)
       this.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX, tileY, previous, facing: pc.facing })
     }
+  }
 
-    if (input.actionHeld && !session.actionWasHeld) {
+  /** Emit `PLAYER_ACTION_PRESSED` once per press of Space/Enter; `TriggerSystem` fires what the hero faces. */
+  private emitAction(pc: PlayerActorComponent, session: PlayerSessionComponent, input: InputSourceComponent): void {
+    const { lastTileX: tileX, lastTileY: tileY } = session
+    if (tileX !== null && tileY !== null && input.actionHeld && !session.actionWasHeld) {
       this.events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX, tileY, facing: pc.facing })
     }
     // A locked run masks `actionHeld`, but the button is still down:

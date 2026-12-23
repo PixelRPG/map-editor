@@ -86,6 +86,10 @@ export class MoveRouteSystem extends System {
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) this.endAll('stopped')
       }),
+      this.events.on(EngineEvent.FRAME_SKIPPED, ({ elapsedMs }) => {
+        this.carry(elapsedMs)
+        this.onUpdate(elapsedMs)
+      }),
     )
   }
 
@@ -105,6 +109,17 @@ export class MoveRouteSystem extends System {
     for (let i = 0; i < entities.length; i++) {
       const route = entities[i].get(MoveRouteComponent)
       if (route && !route.over) this.advance(entities[i] as Actor, route, elapsedMs)
+    }
+  }
+
+  /** What `MotionSystem` does with the velocity in a frame that is drawn. */
+  private carry(elapsedMs: number): void {
+    for (const entity of this.routes?.entities ?? []) {
+      const route = entity.get(MoveRouteComponent)
+      if (!route) continue
+      const actor = entity as Actor
+      actor.pos.x += (route.velX * elapsedMs) / 1000
+      actor.pos.y += (route.velY * elapsedMs) / 1000
     }
   }
 

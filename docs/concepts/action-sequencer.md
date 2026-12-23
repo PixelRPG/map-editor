@@ -29,6 +29,8 @@ class ActionRunComponent extends Component {
   by: TriggerCause               // the `by` from TRIGGER_FIRED, for debugging
   routines: RoutineDefinition[]  // the project's routines as they were when the run began
   skipped: Set<string>           // what was logged about skipped steps, so each reason is said once
+  skipping: boolean              // somebody skips this run, see Skip
+  leaving: boolean               // a door was entered: the run cannot be skipped any more
 }
 
 type Pending =
@@ -163,6 +165,46 @@ The step hands the actor to `startMoveRoute`; how a route walks, what stops it a
 - **Several players:** see [What each peer runs](#what-each-peer-runs).
 
 In the editor a move route already in a file shows as a row ("Chest guard walks: 4 steps") that can be moved and removed. It is not in `ACTION_TYPES`, so the chooser does not offer it yet.
+
+## Skip
+
+**A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. There is no button yet.
+
+What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-policy.ts`). It covers every member of the `ActionData` union, also those the chooser does not offer, and a missing entry does not compile. A new `perceptual` action also has to say in `EventActionSystem.passOver` what is left out.
+
+| Action | Policy | While a skip is on |
+|---|---|---|
+| `show-text` | `perceptual` | no box opens; it lasts until nobody is on a move route |
+| `wait` | `perceptual` | passed over |
+| `camera-look-at` | `perceptual` | the camera jumps there; travel and standing time are passed over |
+| `move-route` | `perceptual` | walked tile by tile without being drawn |
+| `play-sfx` | `perceptual` | not played |
+| `ask`, `open-bag` | `stops-skip` | shown as always; the skip is over and the rest of the list is played |
+| `if`, `repeat`, `stop`, `call-routine` | `state` | run as always |
+| `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip` | `state` | run as always |
+
+**What is going on ends too.** The open text box closes and a running camera move jumps when the request comes. What the run waits for is passed over in the next update.
+
+**A skipped walk is the played walk without the picture.** While somebody is on a route, the sequencer emits `FRAME_SKIPPED` for each frame (1/60 s) it passes over, many within one real frame. `MoveRouteSystem` takes its ordinary step, `StateSystem` opens the gate a flag just opened, `PlayerSystem` reports each tile the hero enters. There is no second walker, so walls, people in the way, `throughWalls`, the time limit and the one `MOVE_ROUTE_FINISHED` per route are the same. It follows that:
+
+- **Pickups, doors and walk-on triggers on the way** go off. A walk-on trigger with an action list is dropped while the scene blocks, exactly as in a played scene.
+- **After a trigger the rest waits for the next real frame,** because a picked-up thing only leaves the world at the end of one. A walk over three pickups takes four frames.
+- **A walk nobody waits for** gets the same time as everybody else and then goes on at its normal pace to the same tile. The skip does not land it.
+- **Two walks of one person:** the second takes over at the tile it would have in the played scene, because the time between them has passed.
+
+**A text counts as read by a patient reader:** its time is over when nobody is on a route any more. With nobody walking that is at once. It matters only where a walk without `wait` goes on during a text and something after the text depends on it. There the played scene itself depends on how fast the player reads, and a skip gives the result of the player who lets the walk finish.
+
+**A door ends the skip.** The engine loads the next map over several real frames and the list goes on meanwhile; how far it gets is part of the result. So from `TELEPORT_REQUESTED` on the run is played again, a text that was being passed over opens again, and no further request is taken (`ActionRunComponent.leaving`). A `teleport` *step* ends the run anyway.
+
+**What a skip does not do:** the rest of the world gets none of the skipped time. People on patrol, hostiles and timers stand where the skip found them and are in the way there. In a played scene they would have moved, and a hostile could have hurt the hero.
+
+**The limits stay.** `MAX_STEPS_PER_TICK` and `MAX_STEPS_PER_RUN` count the same steps as in a played run, and a tick passes over at most `MAX_SKIPPED_FRAMES_PER_TICK` frames, enough for the longest route. A skip with more to do goes on in the next tick. With no skip and nobody walking no `FRAME_SKIPPED` is ever emitted.
+
+**Sound:** the hero's footsteps are silent during a skip, all tiles at once would be one bang. The sound of a thing picked up on the way is heard, once.
+
+**Several players:** anybody may skip and it counts for everybody, like closing a text box. Today no part of a run is on the wire, so a request reaches only the run of the peer it was made on. What a host has to do later is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#game-operation-vocabulary).
+
+`systems/skip-scene.spec.ts` holds the contract: it plays a list and skips the same list at several points and compares the save record, health, gear, positions, facing, solidity, teleports and route ends. It runs over every list in `games/`, over written scenes and over generated ones, and fails when an action type is in none of them.
 
 ## The lock is a component on the session singleton
 
@@ -303,3 +345,10 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/systems/event-action.system.ts` — `walk`, `walker`, `moveRouteAck`, `acknowledge`; `onRunGone` for a run whose thing left the world
 - `packages/engine/src/services/move-route.ts`, `systems/move-route.system.ts` — the walk itself
 - Specs: `systems/move-route-action.spec.ts`, `entity/specs/actions.spec.ts`
+
+**Phase 11 — Skip, engine half (landed)**: see [Skip](#skip). **Planned:** the button and the keys that ask for it.
+- `packages/engine/src/services/skip-policy.ts` — `SKIP_POLICIES`, `skipPolicyOf`, `isPerceptualAction`
+- `packages/engine/src/systems/event-action.system.ts` — `skipScene`, `leaveMap`, `passTime`, `passOver`; `action-run.component.ts` — `skipping`, `leaving`
+- `packages/engine/src/types/engine-events.ts` — `SKIP_REQUESTED`, `FRAME_SKIPPED`, `DIALOGUE_DISMISS_REQUESTED`
+- `packages/engine/src/systems/{move-route,state,player}.system.ts` — what they do in a skipped frame; `dialogue.system.ts` closes the box, `audio.system.ts` keeps the footsteps silent
+- Specs: `systems/skip-scene.spec.ts`, `services/skip-policy.spec.ts`
