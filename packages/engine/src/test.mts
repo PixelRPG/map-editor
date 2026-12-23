@@ -110,6 +110,8 @@ import optionsMenuSuite from './services/options-menu.spec.js'
 import playedOptionsSuite from './engine/options-in-a-run.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
 import saveMenuSuite from './services/save-menu.spec.js'
+import titleConfigSuite from './services/title-config.spec.js'
+import titleMenuSuite from './services/title-menu.spec.js'
 import pausedRunSuite from './scenes/paused-run.spec.js'
 import virtualStickSuite from './services/virtual-stick.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
@@ -174,6 +176,7 @@ import skipControlSuite from './systems/skip-control.system.spec.js'
 import touchControlSuite from './systems/touch-control.system.spec.js'
 import menuSystemSuite from './systems/menu.system.spec.js'
 import saveMenuSystemSuite from './systems/save-menu.system.spec.js'
+import titleSystemSuite from './systems/title.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
 import economySuite from './systems/economy.spec.js'
@@ -331,6 +334,8 @@ run({
   saveMenuSuite,
   optionsMenuSuite,
   playedOptionsSuite,
+  titleConfigSuite,
+  titleMenuSuite,
   pausedRunSuite,
   virtualStickSuite,
   soundBankSuite,
@@ -389,6 +394,7 @@ run({
   touchControlSuite,
   menuSystemSuite,
   saveMenuSystemSuite,
+  titleSystemSuite,
   runEndSuite,
   triggerSystemSuite,
   hoverOverlaysSuite,

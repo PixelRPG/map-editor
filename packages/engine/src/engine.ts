@@ -16,6 +16,8 @@ import {
   EntityStatesComponent,
   PlacementIdComponent,
   SkipOfferComponent,
+  PausedComponent,
+  TitleStateComponent,
 } from './components/index.ts'
 import { StatsComponent } from './components/stats.component.ts'
 import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
@@ -40,8 +42,9 @@ import type { TileStamp } from './resource/tile-stamp.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assistant-presence.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
+import { resolveTitle } from './services/title-config.ts'
 import type { SaveFile } from './format/save-file.ts'
-import type { SaveLoadFailure } from './services/save-load.ts'
+import { SaveLoadFailure } from './services/save-load.ts'
 import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
@@ -310,6 +313,7 @@ export class Engine {
     this.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY, facing }) =>
       this.loader.teleport(targetMapId, targetTileX, targetTileY, facing),
     )
+    this.hearBeginRequests()
     followUiSkin(this.excalibur, this.events, () => this.gameProjectResource)
     this.setPlayerOptions(undefined)
   }
@@ -896,7 +900,7 @@ export class Engine {
     this.switchRuntimeMode(active)
   }
 
-  private switchRuntimeMode(active: boolean): void {
+  private switchRuntimeMode(active: boolean, withSound = true): void {
     const scene = this.activeMapScene()
     if (!scene) return
     if (active && !this.isRuntimeMode()) {
@@ -904,8 +908,8 @@ export class Engine {
       scene.renewGameSystems()
     }
     // Sound lives only as long as a run: a run builds it, ending the run closes it.
-    if (active) void this.loader.loadAudio()
-    else this.loader.disposeAudio()
+    if (!active) this.loader.disposeAudio()
+    else if (withSound) void this.loader.loadAudio()
     applyRuntimeMode(scene, active)
     // What was edited while the run was on waited until here.
     if (!active) this.loader.updateScene(scene)
@@ -1113,11 +1117,52 @@ export class Engine {
    * stopped it before it did. Rejects when the map cannot be loaded.
    */
   newGame(mapId?: string): Promise<boolean> {
-    return this.loader.newGame(mapId, () => {
-      if (this.isRuntimeMode()) this.switchRuntimeMode(false)
-      this.activeMapScene()?.forgetRun()
-      this.switchRuntimeMode(true)
+    return this.loader.newGame(mapId, () => this.beginAnew())
+  }
+
+  private beginAnew(withSound = true): void {
+    if (this.isRuntimeMode()) this.switchRuntimeMode(false)
+    this.activeMapScene()?.forgetRun()
+    this.switchRuntimeMode(true, withSound)
+  }
+
+  /**
+   * What somebody who plays this project sees first: its title page, or the
+   * game itself where `startup.title.skip` says so. For a host that runs a
+   * finished game; an editor begins its test runs with {@link setRuntimeMode}.
+   * Answers like {@link newGame}.
+   */
+  openGame(): Promise<boolean> {
+    const resource = this.gameProjectResource
+    const { skip, image } = resolveTitle(resource?.data.startup.title)
+    if (!resource || skip) return this.newGame()
+    return this.loader.newGame(undefined, () => {
+      this.beginAnew(false)
+      const scene = this.activeMapScene()
+      if (!scene) return
+      SessionState.set(scene, new TitleStateComponent(image && resource.resolvePath(image.path)))
+      // From here to the first page too.
+      if (!isRunPaused(scene)) SessionState.set(scene, new PausedComponent(false))
     })
+  }
+
+  /** Go on from what is in a slot: {@link loadSave} with the reading before it. Never rejects. */
+  async loadSlot(slotId: SaveSlotId): Promise<SaveLoadFailure | null> {
+    const content = await this.saveStore?.read(slotId).catch(() => null)
+    if (content && 'file' in content) return this.loadSave(content.file, slotId)
+    this.events.emit(EngineEvent.SAVE_LOAD_FAILED, { reason: SaveLoadFailure.NoSave, slotId })
+    return SaveLoadFailure.NoSave
+  }
+
+  /** Begin a run the way the player asked for in a menu; the systems have no engine to ask. */
+  private hearBeginRequests(): void {
+    this.events.on(EngineEvent.NEW_GAME_REQUESTED, () => {
+      this.newGame().catch((error: unknown) => {
+        const cause = error instanceof Error ? error : new Error(String(error))
+        this.events.emit(EngineEvent.ERROR, { message: 'The game could not begin', cause })
+      })
+    })
+    this.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => void this.loadSlot(slotId))
   }
 
   /**

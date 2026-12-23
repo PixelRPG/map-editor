@@ -9,6 +9,7 @@ import { MenuSystem } from '../systems/menu.system.ts'
 import { PictureBorderSystem } from '../systems/picture-border.system.ts'
 import { RunPauseSystem } from '../systems/run-pause.system.ts'
 import { SkipControlSystem } from '../systems/skip-control.system.ts'
+import { TitleSystem } from '../systems/title.system.ts'
 import { TouchControlSystem } from '../systems/touch-control.system.ts'
 
 type AnySystem = abstract new (...args: never[]) => System
@@ -33,6 +34,7 @@ during(TouchControlSystem, (system) => system.onUpdate(0))
 during(HudSystem, (system) => system.onUpdate(0))
 during(CameraControlSystem, (system) => system.onUpdate(0))
 during(PictureBorderSystem, (system) => system.onUpdate(0))
+during(TitleSystem, (system) => system.onUpdate())
 during(DialogueSystem, (system) => system.refit())
 during(AskSystem, (system) => system.refit())
 during(SkipControlSystem, (system) => system.refit())

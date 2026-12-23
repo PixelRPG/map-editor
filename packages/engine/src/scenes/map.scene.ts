@@ -19,6 +19,7 @@ import {
   PlayerComponent,
   SaveSessionComponent,
   SpawnOverrideComponent,
+  TitleStateComponent,
 } from '../components/index.ts'
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -215,11 +216,12 @@ export class MapScene extends Scene {
   /**
    * The one gate a pause has: the systems of a paused run are not stepped at
    * all, but for those `paused-step.ts` lists. A map entered during a pause
-   * gets one step without time first, which puts the hero on it.
+   * gets one step without time first, which puts the hero on it; one behind the
+   * title page does not, because nobody begins that run.
    */
   public override update(engine: ExcaliburEngine, elapsedMs: number): void {
     const paused = isRunPaused(this)
-    if (paused && this.stood) {
+    if (paused && (this.stood || SessionState.get(this, TitleStateComponent))) {
       stepPausedScene(this, engine)
       return
     }

@@ -16,6 +16,10 @@ gjsify workspace @pixelrpg/game-browser start
 
 Open <http://127.0.0.1:8080/apps/game-browser/dist/index.html> to load the zelda-like demo project against a full-viewport WebGL canvas.
 
+## How a game begins
+
+`src/main.ts` calls `engine.openGame()`: the title page with Continue, New game and the project's picture, or the game at once with `startup.title.skip` (see [The title page](../../docs/concepts/runtime-modes.md#the-title-page)). Saves are kept in IndexedDB. The page never says it can quit, because it has nowhere to go to.
+
 ## Scope
 
 This app stays small. Editor-specific code (panels, tools, asset browser) lives in [`@pixelrpg/maker-gjs`](../maker-gjs). What ships here is just the runtime template that an exported game will be built on top of.

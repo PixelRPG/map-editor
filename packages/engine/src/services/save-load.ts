@@ -12,6 +12,8 @@ export enum SaveLoadFailure {
   Guest = 'guest',
   /** The run was stopped before it could begin. */
   Stopped = 'stopped',
+  /** There is no save in the slot, or a damaged one. */
+  NoSave = 'no-save',
   /** The map could not be loaded. */
   Failed = 'failed',
 }

@@ -388,6 +388,7 @@ hero anew.
 | `guest` | somebody else's game is played here, and its world is the host's |
 | `failed` | the map cannot be loaded |
 | `stopped` | the host stopped the run before it could begin |
+| `no-save` | `Engine.loadSlot(slotId)` found no save that can be read in the slot |
 
 **What the project has lost** is no failure. `place` says where the hero stands:
 
@@ -475,7 +476,7 @@ events and every panel that shows live state reads that one snapshot.
 
 The file format and the store are landed (see [The save file](#the-save-file) and
 [The save store](#the-save-store)), a run can save itself ([Saving](#saving)) and go on from a save
-([Loading](#loading)). The pause menu has the cards.
+([Loading](#loading)). The pause menu has the cards, and the title page goes on from the newest save.
 
 ## Phase tracker
 
@@ -492,9 +493,9 @@ The file format and the store are landed (see [The save file](#the-save-file) an
 | 7a | The save file format: header, migration chain, reading a damaged file and one a newer build wrote | **landed** |
 | 7b | The save store on both hosts, and the check whether a save may be taken now | **landed** |
 | 7c | Saving in a run: on request, at a rest point, after a door; play time | **landed** |
-| 7d | Going on from a save, a new game, saves in memory for a test run | **landed** (no screen asks for it yet) |
+| 7d | Going on from a save, a new game, saves in memory for a test run | **landed** |
 | 7e | The cards in the pause menu, the older copy of a damaged save on its card | **landed** |
-| 7f | The title screen | planned (M8) |
+| 7f | The title page: Continue, New game ([runtime-modes.md](runtime-modes.md#the-title-page)) | **landed** |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
 ## The player id
@@ -530,6 +531,8 @@ they have two lifetimes.
   `serializeSaveFile`.
 - **The store** — `services/save-store.ts` (the interface and what both hosts decide alike), `services/indexed-db-save-store.ts`,
   `apps/maker-gjs/src/services/file-save-store.ts` + `save-file-ops.ts`; `services/save-refusal.ts`.
+- **On screen** — `services/save-menu.ts`, `systems/save-menu.system.ts` (the cards); `services/title-menu.ts`,
+  `systems/title.system.ts` (the title page).
 - **Component data** — `entity/component-spec.ts` (`saved`, `save`), `services/save-snapshot.ts`
   (`captureSnapshot`, `restoreSnapshot`), `entity/specs/stats.ts` + `services/stats-block.ts` (the check);
   carried over a map change by `engine/project-loader.ts`.

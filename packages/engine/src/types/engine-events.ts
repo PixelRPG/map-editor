@@ -69,6 +69,8 @@ export enum EngineEvent {
   MENU_LEAVE_REQUESTED = 'menu-leave-requested',
   QUIT_REQUESTED = 'quit-requested',
   PLAYER_OPTIONS_CHANGED = 'player-options-changed',
+  NEW_GAME_REQUESTED = 'new-game-requested',
+  LOAD_REQUESTED = 'load-requested',
   SAVE_REQUESTED = 'save-requested',
   SAVE_POINT_REACHED = 'save-point-reached',
   SAVE_WRITTEN = 'save-written',
@@ -452,6 +454,10 @@ export interface EngineEventMap {
   [EngineEvent.COUNTER_CHANGED]: { flag: string; amount: number; thing?: string }
   /** The person changed one of their options (`PlayerOptions`), in the game or in the host. The new ones are in force. */
   [EngineEvent.PLAYER_OPTIONS_CHANGED]: Record<string, never>
+  /** The player wants to begin anew: the engine calls `newGame`. */
+  [EngineEvent.NEW_GAME_REQUESTED]: Record<string, never>
+  /** The player wants to go on from this slot. Answered by `SAVE_LOADED` or `SAVE_LOAD_FAILED`. */
+  [EngineEvent.LOAD_REQUESTED]: { slotId: SaveSlotId }
   /**
    * Somebody wants the game saved in this slot. `SaveSystem` answers with
    * `SAVE_WRITTEN` or `SAVE_FAILED`. `replace` is the answer of an earlier try

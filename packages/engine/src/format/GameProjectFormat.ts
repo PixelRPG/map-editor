@@ -4,6 +4,7 @@ import { migrateProjectFlags } from './migrate-flags'
 import { migrateProjectItems } from './migrate-items'
 import { validateEntityDefinition } from '../entity/validate'
 import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
+import { titleWarnings } from '../services/title-config'
 import { projectUiWarnings } from '../services/ui-skin'
 import type { GameProjectData } from '../types'
 import {
@@ -171,6 +172,7 @@ export class GameProjectFormat {
     GameProjectFormat.reportUnknownGameSystems(data)
     GameProjectFormat.reportConflictingProviders(data)
     GameProjectFormat.reportUiWarnings(data)
+    GameProjectFormat.reportTitleWarnings(data)
 
     return true
   }
@@ -197,6 +199,13 @@ export class GameProjectFormat {
   private static reportUiWarnings(data: GameProjectData): void {
     for (const warning of projectUiWarnings(data.ui)) {
       Logger.getInstance().warn(`[GameProjectFormat] ui: ${warning}`)
+    }
+  }
+
+  /** Reported, never rejected: `resolveTitle` takes whatever is not usable for absent. */
+  private static reportTitleWarnings(data: GameProjectData): void {
+    for (const warning of titleWarnings(data.startup.title)) {
+      Logger.getInstance().warn(`[GameProjectFormat] startup: ${warning}`)
     }
   }
 

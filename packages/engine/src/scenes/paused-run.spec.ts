@@ -380,6 +380,7 @@ const STEPPED = [
   'PictureBorderSystem',
   'RunPauseSystem',
   'SkipControlSystem',
+  'TitleSystem',
   'TouchControlSystem',
 ]
 

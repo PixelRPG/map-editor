@@ -31,7 +31,7 @@ Combinations are first-class. Each user-facing button picks a marker set:
 | Default (open editor) | `EditorMode` | Pure editor — tools work, nothing moves, triggers are visualised but don't execute |
 | **Play here** ("Live Run") | `EditorMode` + `RuntimeMode` + `SpawnOverride{tileX, tileY = camera focus}` | The current scene starts playing from where the user is editing. The user can keep painting tiles while the player walks around them. Mario-Maker move. **No shipped button produces this marker set yet** — `win.play` spawns at the map's spawn point, at the camera focus only where there is none, and swaps the markers rather than adding to them, so it is a Test run. The gates are written for it (`TileEditorSystem.isEditingLive()` passes when both markers are present); what is missing is a second entry point. |
 | **Test run** (no edit) | `RuntimeMode` + `SpawnOverride` | Same in-editor window, but the editing affordances are hidden and the inspector is put away — clean run-through. Opening it during the run offers Selected and Game memory (Brush and Layers are gone); the state cards on Selected mark the state the engine resolved with an "active now" badge, read from `LiveStateService` like the memory page. **This is what `win.play` does in both layouts:** phone hides the bottom bar and the Play FAB and turns the context pill into Stop · Restart; wide drops the editing pill, the tool group, undo/redo and the inspector, keeps ↺ Restart in the context pill, turns the FAB into Stop and frames the canvas in accent. Stop, or a back such as Esc → drops the runtime marker, back to editor. While the game offers to skip a scene, a back skips the scene and the run goes on; Stop always stops. |
-| **Launch full game** | (new window) `RuntimeMode` only | Game launches in a dedicated window with the project's real `startup.initialMapId` + spawn-point placement. No editor chrome. This is what shipping looks like. |
+| **Launch full game** | (new window) `RuntimeMode` only | Game launches in a dedicated window with the project's real `startup.initialMapId` + spawn-point placement. No editor chrome. This is what shipping looks like. **The window does not exist yet**; the only real run today is `apps/game-browser`, see [The title page](#the-title-page). |
 
 **Collision follows the run.** Tile collision is built only while `RuntimeModeComponent` is present: `applyRuntimeMode` calls `setCollisionActive(scene, active)` (`services/collision-mode.ts`), which flips the physics world and every `PlaneTileMap` (`resource/plane-tile-map.ts`). The editor idles without colliders (5432 → 0 on `kokiri-forest`; update 58 ms → ~3 ms). That call is the one line an "edit while the game runs" mode changes. Wall hatching reads tile data, not colliders, so it is unaffected.
 
@@ -146,14 +146,16 @@ This decision is part of the broader editor architecture in [`editor-architectur
 
 `PausedComponent` on the session singleton (`services/run-pause.ts`: `pauseRun`, `resumeRun`, `isRunPaused`). It exists only during a run, is never saved and never sent: in a shared session it stops this participant's run and nobody else's, and what others edit still arrives. The state, the input that begins it (`RunPauseSystem`) and what is on screen meanwhile (`MenuSystem`) know nothing of each other but the component.
 
+`byPlayer` tells who holds the run: the player who paused, or a menu that is open. `resumeRun` ends only the player's pause, and only that one shows the pause page.
+
 **One gate, in `MapScene.update`.** While the component is there, the scene does not step its world: hero, people, hostiles, routes, timers, texts, camera eases, respawns and invulnerability stand still together, to the frame, and go on where they stood. `draw` goes on with 0 ms, so pictures stay up and do not animate.
 
 **A new system stands still by default.** What runs in a pause is one table, `scenes/paused-step.ts`. A system belongs there only if it
 
 - reads the input that ends the pause: `InputSystem`, `RunPauseSystem`, `MenuSystem`, or
-- keeps a picture in its place when the surface, the language or the skin changes: `HudSystem`, `TouchControlSystem`, `PictureBorderSystem`, `CameraControlSystem` for the picture's zoom, and `DialogueSystem`, `AskSystem` and `SkipControlSystem` with their `refit()` alone, which draws but does not type, choose or count.
+- keeps a picture in its place when the surface, the language or the skin changes: `HudSystem`, `TouchControlSystem`, `PictureBorderSystem`, `TitleSystem` for its backdrop, `CameraControlSystem` for the picture's zoom, and `DialogueSystem`, `AskSystem` and `SkipControlSystem` with their `refit()` alone, which draws but does not type, choose or count.
 
-No step gets any time. `paused-run.spec.ts` names the table's systems and fails when another one steps. A map that is entered during a pause is stepped once with 0 ms, so the hero is on it.
+No step gets any time. `paused-run.spec.ts` names the table's systems and fails when another one steps. A map that is entered during a pause is stepped once with 0 ms, so the hero is on it; behind the title page not even that.
 
 **Where `Escape` goes.** One press does one thing, the first row that applies:
 
@@ -215,11 +217,13 @@ Specs: `scenes/paused-run.spec.ts`, `services/touch-layout.spec.ts`, `engine/pro
 
 ## Menus
 
-The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands; the pause is the first page.
+The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands: the pause, the title, and the notice after a load that could not put the hero where they were.
 
 **A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `value` is what a row is set to: a level in steps, or a word; the arrow on a side is drawn only where that side leads somewhere. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
-**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`); `rebuildMenuPages` builds pages anew wherever they lie in the stack and keeps the cursor on its row. Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one, and keeps its cursor. A menu ends with the run at the latest.
+**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`); `rebuildMenuPages` builds pages anew wherever they lie in the stack. Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one. Both keep the cursor on the row it was on, by the row's id. A menu ends with the run at the latest.
+
+**An open menu holds the run.** `openMenu` puts a `PausedComponent` with `byPlayer: false` there if the player has not paused already, and `closeMenu` takes that one away again. So there is one gate for both, and a new menu needs nothing of its own.
 
 **A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row, or for the page where the rows are not known beforehand, as in the bag. The table holds what the engine does itself (`resumeRun`, the question before quitting, `QUIT_REQUESTED`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
 
@@ -274,6 +278,39 @@ Picking a language stays on the list and draws every open page in it at once. Th
 There is no row for a smooth zoom, since a run rests on [whole zoom steps](#the-zoom-of-a-run) and moves smoothly between them already, and none for reduced motion, which follows the system.
 
 Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engine/options-in-a-run.spec.ts`.
+
+## The title page
+
+`Engine.openGame()` is how a real run of a game begins: the run is set up like a new game and held still behind a menu page. It is no scene of its own. `TitleStateComponent` on the session singleton says that it is there, `TitleSystem` draws the backdrop and does what the rows say, `services/title-menu.ts` has the page.
+
+**Who calls it.** Today only `apps/game-browser`, the seed of the export. The window for a full run and the export itself do not exist yet; both have to call `openGame()`, and `Engine.setCanQuit` if they can end. A test run in the maker calls `newGame` or `setRuntimeMode` and never sees the page.
+
+| Row | There when | Does |
+|---|---|---|
+| Continue | a save can be loaded. Names the newest of the four: slot, map, time played | `LOAD_REQUESTED { slotId }`, then `Engine.loadSlot` |
+| Look for saves again | the store failed, or gave no answer for 5 seconds | reads the slots once more |
+| New game | always | `NEW_GAME_REQUESTED`, then `Engine.newGame`. Deletes no save |
+| Options | as in the [pause](#pause) | opens [`optionsPage`](#options) above the title |
+| Quit | the host said it can end a run | `QUIT_REQUESTED`, without a question: nothing is lost |
+
+- **Nothing moves under a finger.** Until the store has answered there is no row to pick, only "One moment…", and that not before 250 ms. An answer that comes after the 5 seconds is dropped.
+- **A damaged save is not hidden.** Continue takes the newest one that loads, and a text below the buttons names each slot that does not, with the reason. A save that looked well and then failed to load joins them, and Continue offers the next one.
+- **Nothing begins twice.** After a pick the rows do nothing until the run begins or the load has failed.
+- **No run behind it.** The world is not stepped once, so no `auto` list begins, no time counts, and a save is refused as `no-run`.
+- **A guest** is offered no save.
+
+`startup.title` in the project file, both parts optional:
+
+| | |
+|---|---|
+| `skip: true` | no page, the game begins at once |
+| `image: { id, type: 'image', path }` | a picture behind the page, inside the project directory. It fills the screen and is cut off at two sides. Without one, or where it cannot be read, the backdrop has the `shadow` colour of the skin |
+
+A value that is not usable is reported and counts as absent (`services/title-config.ts`); it never keeps a project from opening.
+
+**After a load** whose `place` is not `saved`, a notice says in one sentence why the hero stands elsewhere (`arrivedPage`, opened by `SaveMenuSystem`). It comes for every load, also one from the pause menu.
+
+Specs: `services/title-config.spec.ts`, `services/title-menu.spec.ts`, `systems/title.system.spec.ts`.
 
 ## Who writes the camera
 
