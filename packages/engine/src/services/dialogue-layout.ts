@@ -1,5 +1,6 @@
 import type { Extent } from '../utils/play-camera.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
+import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { placeUi, uiSafeArea } from './ui-anchor.ts'
 import type { UiInset } from './ui-inset.ts'
 
@@ -9,8 +10,6 @@ import type { UiInset } from './ui-inset.ts'
  * display scale). Pure: the viewport goes in, rectangles come out.
  */
 
-export const DIALOGUE_FONT_SIZE = 12
-export const DIALOGUE_LINE_HEIGHT = 16
 export const DIALOGUE_LINES = 3
 export const DIALOGUE_PADDING_X = 8
 export const DIALOGUE_PADDING_Y = 6
@@ -45,7 +44,7 @@ export function dialogueGeometry(viewport: Extent, inset: Partial<UiInset> = {})
   const k = uiScale(viewport)
   const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
   const boxWidth = Math.max(MIN_WIDTH, Math.min(DIALOGUE_MAX_WIDTH, safe.width - 2 * DIALOGUE_MARGIN))
-  const boxHeight = DIALOGUE_LINES * DIALOGUE_LINE_HEIGHT + 2 * DIALOGUE_PADDING_Y
+  const boxHeight = DIALOGUE_LINES * PIXEL_LINE_HEIGHT + 2 * DIALOGUE_PADDING_Y
   const picture = { width: boxWidth, height: boxHeight + DIALOGUE_TAB_HEIGHT }
   const at = placeUi('bottom', picture, { x: 0, y: DIALOGUE_BOTTOM_MARGIN }, safe)
   return {

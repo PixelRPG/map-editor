@@ -1,8 +1,7 @@
 import { type ExcaliburGraphicsContext, Graphic, type Scene, ScreenElement, vec } from 'excalibur'
 import { uiScale } from '../utils/pixel-scale.ts'
-import { DIALOGUE_FONT_SIZE } from './dialogue-layout.ts'
-import { DIALOGUE_FONT_FAMILY } from './dialogue-raster.ts'
 import { pixelAdvance } from './pixel-font.ts'
+import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { sceneSurface } from './scene-ui.ts'
 import { placeUi, uiSafeArea } from './ui-anchor.ts'
 import { CUE_MAX, type CueItem, cueAlpha } from './sound-cue.ts'
@@ -137,13 +136,14 @@ export class SoundCueView {
   private raster(text: string, k: number): HTMLCanvasElement | null {
     const cached = this.cache.get(text)
     if (cached !== undefined) return cached
-    const canvas = rasterRow(text, k)
+    const canvas = rasterCue(text, k)
     this.cache.set(text, canvas)
     return canvas
   }
 }
 
-function rasterRow(text: string, k: number): HTMLCanvasElement | null {
+/** One caption drawn once. Exported for its spec. */
+export function rasterCue(text: string, k: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null
   let advance = 0
   for (const ch of text) advance += pixelAdvance(ch)
@@ -158,8 +158,6 @@ function rasterRow(text: string, k: number): HTMLCanvasElement | null {
   ctx.fillStyle = PANEL
   ctx.fillRect(k, k, canvas.width - 2 * k, canvas.height - 2 * k)
   ctx.fillStyle = TEXT
-  ctx.font = `${DIALOGUE_FONT_SIZE * k}px ${DIALOGUE_FONT_FAMILY}`
-  ctx.textBaseline = 'top'
-  ctx.fillText(text, PAD_X * k, Math.round(((ROW_HEIGHT - DIALOGUE_FONT_SIZE) / 2) * k), (width - 2 * PAD_X) * k)
+  drawPixelText(ctx, text, PAD_X, (ROW_HEIGHT - PIXEL_LINE_HEIGHT) / 2, k, width - 2 * PAD_X)
   return canvas
 }

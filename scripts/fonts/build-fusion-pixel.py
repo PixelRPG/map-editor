@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the shipped Fusion Pixel subset + its glyph-advance table.
+"""Build the shipped Fusion Pixel subset + its metrics table.
 
 Usage (needs `pip install fonttools`; run with `python3 -I`):
 
@@ -13,7 +13,7 @@ executed; the script only reads the TTF and the licence texts.
 Writes:
   packages/engine/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-latin-subset.ttf
   packages/engine/assets/fonts/fusion-pixel/OFL.txt, OFL-ark-pixel.txt
-  packages/engine/src/services/fusion-pixel-12-metrics.ts   (advances, in UI pixels)
+  packages/engine/src/services/fusion-pixel-12-metrics.ts   (line extent and advances, in UI pixels)
 
 Fails when a character of the German catalogue or of a game's text has no
 glyph in the font, apart from the editor-chrome symbols in CHROME_ONLY (the
@@ -121,6 +121,8 @@ import type {{ FontMetricsData }} from './font-metrics'
 export const FUSION_PIXEL_12_METRICS: FontMetricsData = {{
   id: 'fusion-pixel-12',
   size: {SIZE_PX},
+  ascent: {round(font["hhea"].ascent * scale)},
+  descent: {round(-font["hhea"].descent * scale)},
   fallbackAdvance: {int(notdef) if notdef == int(notdef) else notdef},
   advances: {{
 {rows}

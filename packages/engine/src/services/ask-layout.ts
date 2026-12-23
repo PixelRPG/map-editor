@@ -1,4 +1,5 @@
-import { DIALOGUE_FONT_SIZE, DIALOGUE_LINE_HEIGHT, type DialogueGeometry } from './dialogue-layout.ts'
+import type { DialogueGeometry } from './dialogue-layout.ts'
+import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { layoutText } from './text-layout.ts'
 
 /**
@@ -51,7 +52,7 @@ export function askLayout(
     return page?.lines ?? ['']
   })
   const heights = wrapped.map((lines) =>
-    Math.max(ASK_ROW_MIN_HEIGHT, lines.length * DIALOGUE_LINE_HEIGHT + 2 * ASK_ROW_PADDING_Y),
+    Math.max(ASK_ROW_MIN_HEIGHT, lines.length * PIXEL_LINE_HEIGHT + 2 * ASK_ROW_PADDING_Y),
   )
   const total = heights.reduce((sum, h) => sum + h, 0) + Math.max(0, labels.length - 1) * ASK_ROW_GAP
   const stackTop = geometry.originY - (ASK_STACK_GAP + total) * k
@@ -82,5 +83,5 @@ export function hitRow(layout: AskLayout, x: number, y: number): number {
 
 /** Y offset in UI pixels of the first text line inside a row of `lines` lines. */
 export function rowTextTop(height: number, lines: number): number {
-  return (height - lines * DIALOGUE_LINE_HEIGHT) / 2 + (DIALOGUE_LINE_HEIGHT - DIALOGUE_FONT_SIZE) / 2
+  return (height - lines * PIXEL_LINE_HEIGHT) / 2
 }

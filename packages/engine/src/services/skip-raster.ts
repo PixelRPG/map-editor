@@ -1,13 +1,10 @@
-import { DIALOGUE_FONT_SIZE } from './dialogue-layout.ts'
-import { DIALOGUE_FONT_FAMILY } from './dialogue-raster.ts'
+import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { SKIP_ICON_WIDTH, SKIP_PADDING_X, type SkipLayout } from './skip-layout.ts'
 
 /** The text box's own colours: a light border around a dark panel stands out on any map. */
 const PANEL = '#15192b'
 const BORDER = '#f2e8cf'
 const TEXT = '#fff8e6'
-/** UI pixels the font leaves free above its capitals; without them the word hangs below the icon. */
-const CAP_OFFSET = 2
 
 /** Two arrow heads and a bar, as columns of UI pixels: [x, height]. */
 const ICON: readonly (readonly [number, number])[] = [
@@ -36,9 +33,7 @@ export function rasterSkip(layout: SkipLayout): HTMLCanvasElement | null {
   ctx.fillStyle = PANEL
   ctx.fillRect(2 * k, 2 * k, width - 4 * k, height - 4 * k)
   ctx.fillStyle = TEXT
-  ctx.font = `${DIALOGUE_FONT_SIZE * k}px ${DIALOGUE_FONT_FAMILY}`
-  ctx.textBaseline = 'top'
-  ctx.fillText(layout.label, SKIP_PADDING_X * k, Math.round((height - DIALOGUE_FONT_SIZE * k) / 2) - CAP_OFFSET * k)
+  drawPixelText(ctx, layout.label, SKIP_PADDING_X, (height / k - PIXEL_LINE_HEIGHT) / 2, k)
   const left = width - (SKIP_PADDING_X + SKIP_ICON_WIDTH) * k
   const middle = Math.round(height / 2)
   for (const [x, tall] of ICON) ctx.fillRect(left + x * k, middle - Math.floor((tall * k) / 2), k, tall * k)
