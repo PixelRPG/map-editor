@@ -337,6 +337,10 @@ like the `collision-*-symbolic` icons) over a kid name and one line:
    worth the mode flag.
 3. An `Adw.EntryRow` **Name**, prefilled "Brush", "Brush 2"… and an `Adw.SwitchRow` **"The
    hero can walk on it"** (on by default; §7.2).
+4. An `Adw.ComboRow` **"What is it?"** with the tile inspector's eight surfaces (§7.2).
+   While the brush's tiles disagree it shows "Different", and only a picked answer is
+   written. "Tile by tile" never passes this page, so §5.3's page mirrors the row for it,
+   like the Name row.
 
 "Create" in the header is the suggested action. It is insensitive while any part hangs off
 the sheet or covers a tile that already belongs to another terrain; the frame turns
@@ -528,11 +532,9 @@ travel, because `Map` iteration order is insertion order.
 
 There is no terrain-level collision. Solidity is per tile (§1), the map unions it per
 cell, and a second source would be the parallel state step 7.1 removed. The dialog's
-**"The hero can walk on it"** switch is a *batch write*: it calls
-`ProjectStore.setTileCollisions` with `free` or `wall` for every tile in `tiles` and
-`members`. Reopening the dialog derives the switch from those tiles; if they disagree
-(someone fixed one tile in the inspector) the row shows "Mixed — some pieces differ" and
-flipping it overwrites.
+**"The hero can walk on it"** switch is a *batch write*: every tile the block covers and
+every tile in `tiles` gets `free` or `wall`. It does not reach `members`. The switch is off
+when any tile of `tiles` is a wall.
 
 So **water = wall** means all 13 water tiles plus plain water are Wall. A shore tile blocks
 as a whole tile even though half of it is grass; the half-tile presets could refine that
@@ -543,8 +545,15 @@ For `overlay` terrains the union does the right thing unasked: path over grass i
 walkable because both are; path painted over a rock tile stays blocked because the rock
 is still in the cell.
 
-Surface works the same way where a terrain names one (water → `surface: 'water'`), written
-to the tiles by the pack import; the dialog does not ask.
+Surface is per tile in the same way. **"What is it?"** writes `tileProperties.surface` to
+the same tiles **and** to `members`, which count as this ground. Unlike the switch it writes
+only what the author picked in this visit, so saving a brush never flattens mixed surfaces.
+A tile two brushes draw has one surface: the row names the other brushes its answer would
+change.
+
+`ProjectStore.setTerrain` puts the brush, the walk switch and the surface into one
+descriptor write: one persist, one `spriteset.update.chunk` to peers. A guest in a session
+may do this like any other tile edit.
 
 ### 7.3 Layers and planes
 

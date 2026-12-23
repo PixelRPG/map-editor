@@ -6,11 +6,9 @@ import { CollisionPreset, collisionPresetOf, type SpriteDataSet } from '@pixelrp
 import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
+// The .blp's string list mirrors these positions.
+import { SURFACE_KEYS, type SurfaceKey } from './surface-choices.ts'
 import Template from './tile-inspector.blp'
-
-/** Surface key matching the ComboRow's string-list positions. Mirror in the .blp. */
-const SURFACE_KEYS = [null, 'grass', 'dirt', 'stone', 'wood', 'water', 'sand', 'snow'] as const
-type SurfaceKey = (typeof SURFACE_KEYS)[number]
 
 /**
  * Typed view of the signals {@link TileInspector} registers, layered on the

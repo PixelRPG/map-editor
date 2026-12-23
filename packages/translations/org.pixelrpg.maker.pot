@@ -509,6 +509,12 @@ msgstr ""
 msgid "All sounds"
 msgstr ""
 
+#, javascript-format
+msgid "Also changes tiles of the brush %s"
+msgid_plural "Also changes tiles of the brushes %s"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Also counts as this"
 msgstr ""
 
@@ -996,6 +1002,9 @@ msgstr ""
 msgid "Dialogue"
 msgstr ""
 
+msgid "Different"
+msgstr ""
+
 msgid "Dim other layers"
 msgstr ""
 
@@ -1227,6 +1236,9 @@ msgid "Follows a route"
 msgstr ""
 
 msgid "Follows the player"
+msgstr ""
+
+msgid "For every tile of this brush"
 msgstr ""
 
 msgid "For experts"
@@ -1520,9 +1532,6 @@ msgid "In a hand"
 msgstr ""
 
 msgid "In front"
-msgstr ""
-
-msgid "Influences footstep sounds + encounter tables."
 msgstr ""
 
 #. What kind of thing this is: the library entry it instantiates,
@@ -2377,6 +2386,9 @@ msgstr ""
 msgid "Pick how the boxes with text look."
 msgstr ""
 
+msgid "Pick one for all tiles"
+msgstr ""
+
 msgid "Pick your brush here"
 msgstr ""
 
@@ -3151,6 +3163,9 @@ msgstr ""
 msgid "The hero can walk on it"
 msgstr ""
 
+msgid "The hero cannot go in"
+msgstr ""
+
 msgid "The hero swims in water"
 msgstr ""
 
@@ -3182,6 +3197,9 @@ msgid "The player"
 msgstr ""
 
 msgid "The player picks one and it happens."
+msgstr ""
+
+msgid "The sound of steps, and which tiles are water."
 msgstr ""
 
 msgid "The text has its default colours again"
@@ -3622,6 +3640,9 @@ msgid "What does it look like?"
 msgstr ""
 
 msgid "What happens when you use it"
+msgstr ""
+
+msgid "What is it?"
 msgstr ""
 
 msgid "What it does"

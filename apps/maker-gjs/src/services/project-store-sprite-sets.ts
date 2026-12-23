@@ -5,6 +5,7 @@ import {
   type SpriteSetData,
   type SpriteSetReference,
   tileCollisionForPreset,
+  writableCollisionPreset,
 } from '@pixelrpg/engine'
 
 /**
@@ -119,6 +120,27 @@ export function writeTileSurface(def: SpriteSetData['sprites'][number], surface:
   const next = { ...def.tileProperties }
   delete next.surface
   def.tileProperties = Object.keys(next).length === 0 ? undefined : next
+}
+
+/** What saving a ground brush writes onto its tiles. */
+export interface TerrainTileWrite {
+  /** The tiles `collision` is for. */
+  readonly spriteIds: readonly number[]
+  /** A collision pictogram's name. */
+  readonly collision: string
+  /** Absent = every tile keeps its surface. */
+  readonly surface?: { readonly spriteIds: readonly number[]; readonly value: string | null }
+}
+
+/** Apply a {@link TerrainTileWrite} to a descriptor in place; unknown ids are skipped. */
+export function writeTerrainTiles(data: SpriteSetData, tiles: TerrainTileWrite): void {
+  const preset = writableCollisionPreset(tiles.collision)
+  const collision = new Set(tiles.spriteIds)
+  const surface = new Set(tiles.surface?.spriteIds)
+  for (const def of data.sprites) {
+    if (preset && collision.has(def.id)) writeTileCollision(def, preset, data.spriteWidth, data.spriteHeight)
+    if (tiles.surface && surface.has(def.id)) writeTileSurface(def, tiles.surface.value)
+  }
 }
 
 /**

@@ -105,15 +105,17 @@ export class TilesController {
     // walkable switch is a collision write over the block's tiles, not
     // a field on the terrain: "the hero can walk on it" is a property
     // of the tiles, and the Wall brush and the tile inspector must
-    // agree with it afterwards. Both writes are batched, so one Create
-    // costs one persist and one peer op each.
+    // agree with it afterwards. "What is it?" is the same kind of write.
+    // Brush and tiles go in one, so one Create costs one persist and one
+    // peer op.
     setTerrain: (spriteSetId: string, draft: TerrainDraft) => {
-      if (!this.store.setTerrain(spriteSetId, draft.terrain)) return
-      this.store.setTileCollisions(
-        spriteSetId,
-        draft.spriteIds,
-        draft.walkable ? CollisionPreset.Free : CollisionPreset.Wall,
-      )
+      const written = this.store.setTerrain(spriteSetId, draft.terrain, {
+        spriteIds: draft.spriteIds,
+        collision: draft.walkable ? CollisionPreset.Free : CollisionPreset.Wall,
+        surface: draft.surface,
+      })
+      if (!written) return
+      this.view.refreshInspectorForSelection()
       this.view.refreshTileCollision()
     },
     removeTerrain: (spriteSetId: string, terrainId: string) => {

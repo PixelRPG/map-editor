@@ -34,6 +34,7 @@ export declare const InternalChildren: [
     'part_group',
     'name_row',
     'walk_row',
+    'surface_row',
     'fixup_row',
     'sheet_scroller',
     'sheet',
@@ -46,6 +47,7 @@ export declare const InternalChildren: [
     'fixup_mode',
     'fixup_name_list',
     'fixup_name_row',
+    'fixup_surface_row',
     'fixup_scroller',
     'fixup_sheet',
     'fixup_create_button',
@@ -64,6 +66,7 @@ export interface Children {
     _part_group: Adw.ToggleGroup;
     _name_row: Adw.EntryRow;
     _walk_row: Adw.SwitchRow;
+    _surface_row: Adw.ComboRow;
     _fixup_row: Adw.ActionRow;
     _sheet_scroller: Gtk.ScrolledWindow;
     _sheet: GObject.Object;
@@ -76,6 +79,7 @@ export interface Children {
     _fixup_mode: Adw.ToggleGroup;
     _fixup_name_list: Gtk.ListBox;
     _fixup_name_row: Adw.EntryRow;
+    _fixup_surface_row: Adw.ComboRow;
     _fixup_scroller: Gtk.ScrolledWindow;
     _fixup_sheet: GObject.Object;
     _fixup_create_button: Gtk.Button;

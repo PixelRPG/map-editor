@@ -180,9 +180,11 @@ import {
   draftSpriteSetData,
   nextFirstGid,
   orderSpriteSetReferences,
+  type TerrainTileWrite,
   uniqueIdFrom,
   withImagePath,
   writeTileCollision,
+  writeTerrainTiles,
   writeTileShapes,
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
@@ -1498,8 +1500,12 @@ export class ProjectStore {
    * table is empty. An empty table is the case worth naming: it would
    * put a chip on the Ground row that paints nothing at all, and the
    * only way to find out would be to try it.
+   *
+   * `tiles` is what saving the brush says about its tiles (walkable, and
+   * "What is it?"). It goes into the same write, so one Save costs one
+   * persist and peers get one update with the brush and its tiles.
    */
-  setTerrain(spriteSetId: string, terrain: TerrainData): boolean {
+  setTerrain(spriteSetId: string, terrain: TerrainData, tiles?: TerrainTileWrite): boolean {
     const id = terrain.id?.trim()
     if (!id || Object.keys(terrain.tiles ?? {}).length === 0) return false
     const written: TerrainData = { ...terrain, id }
@@ -1507,9 +1513,11 @@ export class ProjectStore {
       const terrains = data.terrains ?? []
       const at = terrains.findIndex((existing) => existing.id === id)
       data.terrains = at < 0 ? [...terrains, written] : terrains.map((existing, i) => (i === at ? written : existing))
+      if (tiles) writeTerrainTiles(data, tiles)
     })
     if (!changed) return false
     this._events.emit('terrains-changed', { spriteSetId })
+    if (tiles) this._events.emit('tile-properties-changed', { spriteSetId })
     return true
   }
 

@@ -1022,6 +1022,49 @@ export default async () => {
       expect(events).toStrictEqual(['tile-properties-changed'])
     })
 
+    await it('setTerrain writes the brush and every one of its tiles in ONE persist and ONE broadcast', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
+
+      store.setTerrain(
+        'tiles',
+        { id: 'water', name: 'Water', tiles: { '255': 1 }, members: [0] },
+        { spriteIds: [1], collision: 'free', surface: { spriteIds: [0, 1], value: 'water' } },
+      )
+
+      expect(engineSet.data.sprites[0].tileProperties?.surface).toBe('water')
+      expect(engineSet.data.sprites[1].tileProperties?.surface).toBe('water')
+      expect(engineSet.data.terrains).toHaveLength(1)
+      expect(io.writes).toHaveLength(1)
+      expect(session.sentSpriteSets).toHaveLength(1)
+      expect(events).toStrictEqual(['terrains-changed', 'tile-properties-changed'])
+    })
+
+    await it('setTerrain without a surface answer keeps what each tile says', async () => {
+      if (!hasGLibPaths) return
+      const { store, engineSet } = makeStoreWithSpriteSet()
+      store.setTileSurface('tiles', 0, 'grass')
+
+      store.setTerrain('tiles', { id: 'p', name: 'P', tiles: { '255': 1 } }, { spriteIds: [0, 1], collision: 'wall' })
+
+      expect(engineSet.data.sprites[0].tileProperties?.surface).toBe('grass')
+      expect(engineSet.data.sprites[1].tileProperties).toBeUndefined()
+    })
+
+    await it('setTerrain answering "None" clears the surface', async () => {
+      if (!hasGLibPaths) return
+      const { store, engineSet } = makeStoreWithSpriteSet()
+      store.setTileSurface('tiles', 0, 'grass')
+
+      store.setTerrain(
+        'tiles',
+        { id: 'p', name: 'P', tiles: { '255': 0 } },
+        { spriteIds: [0], collision: 'free', surface: { spriteIds: [0], value: null } },
+      )
+
+      expect(engineSet.data.sprites[0].tileProperties).toBeUndefined()
+    })
+
     await it('setTileCollisions skips unknown ids but still writes the known ones', async () => {
       if (!hasGLibPaths) return
       // A stroke reports what the pointer crossed; a palette showing

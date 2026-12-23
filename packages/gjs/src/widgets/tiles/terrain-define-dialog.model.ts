@@ -6,11 +6,14 @@ import {
   type TerrainLayoutPart,
   type TerrainPreset,
   terrainPresetSpec,
+  type TerrainData,
   terrainSampleMasks,
+  terrainSpriteIds,
   terrainTilesForPreset,
 } from '@pixelrpg/engine'
 
 import type { SheetFrame, SheetSpan } from '../editor/tile-sheet.geometry.ts'
+import { SURFACE_KEYS, type SurfaceKey } from './surface-choices.ts'
 
 // The GTK-free half of the terrain definition dialog's placement page
 // (TERRAIN.md § 5.2): where a preset's parts sit on the sheet, which of
@@ -355,6 +358,45 @@ export function toggleTerrainMember(members: readonly number[], spriteId: number
   const next = members.filter((member) => member !== spriteId)
   if (next.length === members.length) next.push(spriteId)
   return next.sort((a, b) => a - b)
+}
+
+/** A tile's surface: `null` for none, `undefined` for a tile the set does not describe. */
+export type SurfaceReader = (spriteId: number) => string | null | undefined
+
+/** What the tiles of a brush say they are; `mixed` when no single answer is true for all. */
+export type BrushSurface = { readonly mixed: true } | { readonly mixed: false; readonly value: SurfaceKey }
+
+/**
+ * The one surface all of `spriteIds` carry. A value no picker lists counts
+ * as mixed, so the dialog never shows it as "None".
+ */
+export function brushSurface(spriteIds: readonly number[], surfaceOf: SurfaceReader): BrushSurface {
+  const found = new Set(spriteIds.map(surfaceOf).filter((surface) => surface !== undefined))
+  if (found.size > 1) return { mixed: true }
+  const [only = null] = found
+  const value = SURFACE_KEYS.find((key) => key === only)
+  return value === undefined ? { mixed: true } : { mixed: false, value }
+}
+
+/**
+ * The brushes among `others` with a tile that setting `spriteIds` to
+ * `surface` would change — a surface belongs to the tile, so a shared
+ * tile changes for every brush that draws it.
+ */
+export function brushesChangedBy(
+  spriteIds: readonly number[],
+  surface: SurfaceKey,
+  others: readonly TerrainData[],
+  surfaceOf: SurfaceReader,
+): TerrainData[] {
+  const changing = spriteIds.filter((id) => {
+    const now = surfaceOf(id)
+    return now !== undefined && now !== surface
+  })
+  return others.filter((other) => {
+    const own = terrainSpriteIds(other)
+    return changing.some((id) => own.has(id))
+  })
 }
 
 function spansOverlap(a: SheetSpan, b: SheetSpan): boolean {
