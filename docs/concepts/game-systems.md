@@ -79,6 +79,8 @@ Two layers, in this order:
 
 `GameSystemRuntimeContext` carries the project's **effective** `componentRegistry` alongside the map resource and the entity library. A system that spawns entities of its own at runtime — a dropped item, a respawned enemy, the hero itself — must build them through that and never through `BUILT_IN_COMPONENT_SPECS`, or a switched-off system's components would come back to life on a respawn while staying dormant everywhere else.
 
+A system that gives the player something to press declares its on-screen button: `touchButtons: [{ verb: 'attack', order: 0 }]`. `MapScene` collects them from the effective systems and hands them on in the context; `core` draws and reads them and imports no other system. `order` is the rank, the lowest rests under the thumb; `registry.spec.ts` allows two in all, each its own verb and rank. A new verb needs an icon of that name on the skin sheet and a line in `TouchControlSystem`.
+
 ## Off means dormant, never destructive
 
 The most important line here: **disabled data is preserved and inert; unknown data is rejected.** Merging the two either makes a typo silent or makes a switch destructive.

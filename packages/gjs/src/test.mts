@@ -63,7 +63,6 @@ import terrainDefineDialogModelSuite from './widgets/tiles/terrain-define-dialog
 import tileSheetGeometrySuite from './widgets/editor/tile-sheet.geometry.spec.js'
 import sheetThumbnailGeometrySuite from './widgets/tiles/sheet-thumbnail.geometry.spec.js'
 import touchGestureSuite from './widgets/engine/touch-gesture.spec.js'
-import virtualStickSuite from './widgets/engine/virtual-stick.spec.js'
 
 run({
   picturePickerModelSuite,
@@ -117,5 +116,4 @@ run({
   tilePaletteGeometrySuite,
   tileSheetGeometrySuite,
   touchGestureSuite,
-  virtualStickSuite,
 })

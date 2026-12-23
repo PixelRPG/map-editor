@@ -348,11 +348,12 @@ export class SceneEditorView extends ResponsiveEditorView {
   setEngineWidget(widget: Gtk.Widget | null, engine?: Engine | null): void {
     this._editor.setEngine(widget)
     this._engine = engine ?? null
-    // A fresh engine widget has no idea how wide the window is, and
-    // `_onInspectorCollapsedChanged` already fired for this width — seed
-    // it here or a phone that opened a map would show a run with no
-    // controls until the next resize.
-    this._engine?.setCompactLayout(this.inspectorCollapsed)
+    this._clearPlayButton()
+  }
+
+  /** On wide the Stop button sits in the corner of the run's touch controls. */
+  private _clearPlayButton(): void {
+    this._engine?.raiseTouchControls(this._editor.playButtonReach)
   }
 
   /**
@@ -373,6 +374,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   setPlaying(playing: boolean): void {
     this._editor.setPlaying(playing)
+    this._clearPlayButton()
     // A restart re-enters with `playing` already true: keep what the
     // person had open before the FIRST run, not what the run left.
     if (playing === this._playing) return
@@ -490,10 +492,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._inspectorBeforePhone = this.showInspector
     }
     this._editor.setLayout(collapsed ? 'phone' : 'wide')
-    // The engine widget owns the Live Run's on-screen controls, and the
-    // phone breakpoint is half of its "are they needed" test — it cannot
-    // see the window itself.
-    this._engine?.setCompactLayout(collapsed)
+    this._clearPlayButton()
     // Re-parent, don't rebuild: `EditorPages` is the single set of page
     // widgets, so the layer list, the palette and the selection survive
     // the crossing with their state intact.

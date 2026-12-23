@@ -242,10 +242,6 @@ msgstr ""
 msgid "1 map"
 msgstr ""
 
-msgctxt "virtual gamepad button"
-msgid "A"
-msgstr ""
-
 msgid "A 4×4 block of thin pieces: ends, bends, crossings."
 msgstr ""
 
@@ -361,9 +357,6 @@ msgid "Above"
 msgstr ""
 
 msgid "Above the hero"
-msgstr ""
-
-msgid "Action"
 msgstr ""
 
 msgid "Action button"

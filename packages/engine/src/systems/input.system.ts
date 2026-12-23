@@ -30,7 +30,7 @@ const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld
  *
  * Two local producers exist: the host keyboard, polled here, and the
  * on-screen touch controls, which publish {@link TouchInputComponent}
- * from the GTK side (`Engine.setTouchInput`). This system is the one
+ * (`TouchControlSystem`). This system is the one
  * place they are combined, via the pure `mergeInputIntents` — so a
  * phone and a keyboard cannot each half-write the contract.
  *
@@ -54,8 +54,7 @@ export class InputSystem extends System {
     this.scene = scene
     this.walkedHero = world.queryManager.createQuery([PlayerComponent, MoveRouteComponent])
     SessionState.set(scene, new InputSourceComponent())
-    // Seed the touch producer too, so the GTK host can mutate it in
-    // place from its first event instead of racing scene setup.
+    // Seed the touch producer too: `TouchControlSystem` writes it in place.
     SessionState.set(scene, new TouchInputComponent())
   }
 
@@ -82,7 +81,7 @@ export class InputSystem extends System {
     const kb = (scene.engine as { input?: { keyboard?: KeyboardLike } })?.input?.keyboard
     const keyboard = kb ? this.readKeyboard(kb) : NEUTRAL
     const touch = SessionState.get(scene, TouchInputComponent)
-    const merged = mergeInputIntents(keyboard, touch?.active ? touch : null)
+    const merged = mergeInputIntents(keyboard, touch)
     // A sequenced action list holds the controls (`ControlLockComponent`):
     // steering stops, everything else keeps ticking. Confirm still gets
     // through so the text box a locked list opened can be closed.

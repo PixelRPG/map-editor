@@ -1,0 +1,189 @@
+/** Fingers on the on-screen controls become the player's input, and leave none behind. */
+import { describe, expect, it } from '@gjsify/unit'
+import { type Engine, EventEmitter, PointerType, Scene } from 'excalibur'
+
+import { ControlLockComponent, InputSourceComponent } from '../components/index.ts'
+import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
+import { coreGameSystem } from '../game-systems/specs/core.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { noteTouch, raiseTouchControls, sceneTouchLayout } from '../services/scene-touch.ts'
+import type { TouchVerb } from '../services/touch-layout.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { InputSystem } from './input.system.ts'
+import { PointerGestureSystem } from './pointer-gesture.system.ts'
+import { TouchControlSystem } from './touch-control.system.ts'
+
+const STICK = { x: 70, y: 560 }
+const FREE = { x: 180, y: 120 }
+
+/** A run on a 360×640 phone somebody has touched before. */
+function run({ touchedBefore = true } = {}) {
+  const scene = new Scene()
+  const pointers = Object.assign(new EventEmitter(), { isDown: (id: number) => fingers.has(id) })
+  const fingers = new Set<number>()
+  scene.engine = {
+    screen: { resolution: { width: 360, height: 640 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
+    input: { pointers, keyboard: { isHeld: () => false }, gamepads: { at: () => ({ isButtonHeld: () => false }) } },
+  } as unknown as Engine
+  const events = new EventEmitter<EngineEventMap>()
+  const systems = [
+    new PointerGestureSystem(events),
+    new TouchControlSystem([...(coreGameSystem.touchButtons ?? []), ...(combatActionGameSystem.touchButtons ?? [])]),
+    new InputSystem(),
+  ]
+  for (const system of systems) {
+    scene.world.add(system)
+    system.onInitialize(scene.world, scene)
+  }
+  applyRuntimeMode(scene, true)
+  if (touchedBefore) noteTouch(scene.engine)
+
+  const taps: { x: number; y: number }[] = []
+  events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => taps.push(screenPos))
+  const send = (type: string, pointerId: number, at = FREE, pointerType = PointerType.Touch) => {
+    if (type === 'down') fingers.add(pointerId)
+    if (type === 'up' || type === 'cancel') fingers.delete(pointerId)
+    pointers.emit(type, { pointerId, pointerType, screenPos: at } as never)
+  }
+  const middle = (verb: TouchVerb) => {
+    const { x, y, width, height } = sceneTouchLayout(scene)!.buttons.find((button) => button.verb === verb)!
+    return { x: x + width / 2, y: y + height / 2 }
+  }
+  const tick = () => {
+    for (const system of systems) system.onUpdate(16)
+    const { moveX, moveY, actionHeld, attackHeld } = SessionState.get(scene, InputSourceComponent)!
+    return { moveX, moveY, actionHeld, attackHeld }
+  }
+  const visible = () =>
+    scene.world.entityManager.entities
+      .filter((e) => e.name.startsWith('touch-') && e.isActive)
+      .filter((e) => (e as unknown as { graphics: { isVisible: boolean } }).graphics.isVisible)
+      .map((e) => e.name)
+      .sort()
+  return { scene, send, middle, tick, taps, visible, systems }
+}
+
+const NEUTRAL = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
+
+export default async () => {
+  await describe('PointerGestureSystem beside the controls', async () => {
+    await it('takes no tap from a control, and one from a second finger beside a thumb on the stick', async () => {
+      const { send, middle, taps } = run()
+      send('down', 0, STICK)
+      send('down', 1, middle('action'))
+      send('up', 1, middle('action'))
+      expect(taps).toStrictEqual([])
+      send('down', 1, FREE)
+      send('up', 1, FREE)
+      expect(taps).toStrictEqual([FREE])
+    })
+
+    await it('takes a tap anywhere while the controls are taken', async () => {
+      const { scene, send, middle, taps } = run()
+      const button = middle('attack')
+      SessionState.set(scene, new ControlLockComponent())
+      send('down', 3, button)
+      send('up', 3, button)
+      expect(taps).toStrictEqual([button])
+    })
+
+    await it('hears a finger after a mouse has taken the first pointer', async () => {
+      const { send, taps } = run()
+      send('move', 0, FREE, PointerType.Mouse)
+      send('down', 1, FREE)
+      send('up', 1, FREE)
+      expect(taps).toStrictEqual([FREE])
+    })
+  })
+
+  // Node has no canvas to draw the controls on: they are checked in the GJS run.
+  if (typeof document === 'undefined' || !document.createElement('canvas').getContext('2d')) return
+
+  await describe('TouchControlSystem', async () => {
+    await it('steers with one finger while another attacks', async () => {
+      const { send, middle, tick } = run()
+      send('down', 0, STICK)
+      send('move', 0, { x: STICK.x + 40, y: STICK.y })
+      send('down', 1, middle('attack'))
+      expect(tick()).toStrictEqual({ moveX: 1, moveY: 0, actionHeld: false, attackHeld: true })
+      send('up', 1, middle('attack'))
+      expect(tick()).toStrictEqual({ moveX: 1, moveY: 0, actionHeld: false, attackHeld: false })
+      send('down', 2, middle('action'))
+      send('up', 0, STICK)
+      expect(tick()).toStrictEqual({ ...NEUTRAL, actionHeld: true })
+    })
+
+    await it('lets go of a button its finger slides off, and takes it back', async () => {
+      const { send, middle, tick } = run()
+      send('down', 0, middle('attack'))
+      expect(tick().attackHeld).toBe(true)
+      send('move', 0, FREE)
+      expect(tick().attackHeld).toBe(false)
+      send('move', 0, middle('attack'))
+      expect(tick().attackHeld).toBe(true)
+      send('cancel', 0)
+      expect(tick()).toStrictEqual(NEUTRAL)
+    })
+
+    await it('counts a tap that began and ended between two frames, once', async () => {
+      const { send, middle, tick } = run()
+      send('down', 0, middle('action'))
+      send('up', 0, middle('action'))
+      expect(tick().actionHeld).toBe(true)
+      expect(tick().actionHeld).toBe(false)
+    })
+
+    await it('lets go when the controls are taken, until a finger comes down again', async () => {
+      const { scene, send, middle, tick, visible } = run()
+      send('down', 0, STICK)
+      send('move', 0, { x: STICK.x, y: STICK.y - 40 })
+      send('down', 1, middle('attack'))
+      tick()
+      const held = middle('attack')
+      SessionState.set(scene, new ControlLockComponent())
+      expect(tick()).toStrictEqual(NEUTRAL)
+      expect(visible()).toStrictEqual([])
+      SessionState.unset(scene, ControlLockComponent)
+      send('move', 0, { x: STICK.x, y: STICK.y - 41 })
+      send('move', 1, held)
+      expect(tick()).toStrictEqual(NEUTRAL)
+      send('up', 1, held)
+      send('down', 1, held)
+      expect(tick().attackHeld).toBe(true)
+    })
+
+    await it('lets go at the end of the run, and is off the screen in the editor', async () => {
+      const { scene, send, middle, tick, visible } = run()
+      send('down', 0, STICK)
+      send('move', 0, { x: STICK.x + 40, y: STICK.y })
+      send('down', 1, middle('action'))
+      tick()
+      expect(visible().length).toBe(4)
+      applyRuntimeMode(scene, false)
+      expect(visible()).toStrictEqual([])
+      expect(sceneTouchLayout(scene)).toBe(null)
+      applyRuntimeMode(scene, true)
+      expect(tick()).toStrictEqual(NEUTRAL)
+    })
+
+    await it('stays above a button the host has in its corner', async () => {
+      const { scene, middle } = run()
+      const before = middle('attack')
+      raiseTouchControls(scene.engine, 50)
+      expect(before.y - middle('attack').y).toBe(50)
+      expect(middle('attack').x).toBe(before.x)
+    })
+
+    await it('is not there for a mouse', async () => {
+      const { scene, send, tick, visible } = run({ touchedBefore: false })
+      send('down', 0, STICK, PointerType.Mouse)
+      send('move', 0, { x: STICK.x + 40, y: STICK.y }, PointerType.Mouse)
+      expect(tick()).toStrictEqual(NEUTRAL)
+      expect(visible()).toStrictEqual([])
+      noteTouch(scene.engine)
+      tick()
+      expect(visible()).toStrictEqual(['touch-action', 'touch-attack'])
+    })
+  })
+}

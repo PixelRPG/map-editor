@@ -1,0 +1,131 @@
+/** The on-screen controls keep apart from each other and from everything else on screen. */
+import { describe, expect, it } from '@gjsify/unit'
+
+import { dialogueGeometry } from './dialogue-layout.ts'
+import {
+  TOUCH_BOTTOM_MARGIN,
+  TOUCH_BUTTON_GAP,
+  TOUCH_MIN_TARGET,
+  TOUCH_SIDE_MARGIN,
+  type TouchHand,
+  type TouchLayout,
+  type TouchVerb,
+  touchControlAt,
+  touchLayout,
+} from './touch-layout.ts'
+import type { UiRect } from './ui-anchor.ts'
+import type { UiInset } from './ui-inset.ts'
+
+const SIZES = [
+  { width: 360, height: 640 },
+  { width: 640, height: 360 },
+  { width: 1280, height: 720 },
+]
+const HANDS: TouchHand[] = ['right', 'left']
+const VERBS: Record<string, TouchVerb[]> = { 'combat on': ['attack', 'action'], 'combat off': ['action'] }
+const NOTCH: UiInset = { top: 24, right: 30, bottom: 20, left: 30 }
+
+const overlaps = (a: UiRect, b: UiRect) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+const inside = (a: UiRect, b: UiRect) =>
+  a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height
+
+interface Case {
+  readonly size: { width: number; height: number }
+  readonly ratio: number
+  readonly inset: UiInset
+  readonly layout: (locked?: boolean) => TouchLayout
+  readonly handed: TouchHand
+}
+
+/** Every size, density, hand and set of verbs. */
+async function everywhere(title: string, check: (at: Case) => void): Promise<void> {
+  for (const size of SIZES) {
+    await it(`${title} at ${size.width}×${size.height}`, async () => {
+      for (const ratio of [1, 1.5, 2, 3])
+        for (const inset of [{ top: 0, right: 0, bottom: 0, left: 0 }, NOTCH])
+          for (const handed of HANDS)
+            for (const verbs of Object.values(VERBS)) {
+              const viewport = { width: size.width * ratio, height: size.height * ratio }
+              const scaled = Object.fromEntries(Object.entries(inset).map(([edge, css]) => [edge, css * ratio]))
+              const layout = (locked = false) => touchLayout({ viewport, inset: scaled, ratio, verbs, handed, locked })
+              check({ size, ratio, inset, layout, handed })
+            }
+    })
+  }
+}
+
+export default async () => {
+  await describe('touch layout', async () => {
+    await everywhere('keeps the controls apart, off the hearts and in the safe area', ({ size, inset, layout }) => {
+      const { buttons, stick } = layout()
+      const safe = {
+        x: inset.left,
+        y: inset.top,
+        width: size.width - inset.left - inset.right,
+        height: size.height - inset.top - inset.bottom,
+      }
+      // Room for two rows of hearts.
+      const hearts = { x: inset.left, y: inset.top, width: size.width / 2, height: 110 }
+      const all = [...buttons, ...(stick ? [stick] : [])]
+      expect(all.length).toBe(buttons.length + 1)
+      for (const [i, rect] of all.entries()) {
+        expect(inside(rect, safe)).toBe(true)
+        expect(overlaps(rect, hearts)).toBe(false)
+        for (const other of all.slice(i + 1)) expect(overlaps(rect, other)).toBe(false)
+      }
+    })
+
+    await everywhere('gives a thumb room, on whole device pixels', ({ ratio, layout }) => {
+      const { buttons, stick } = layout()
+      for (const { width, height, x, y } of [...buttons, ...(stick ? [stick] : [])]) {
+        expect(width >= TOUCH_MIN_TARGET && height >= TOUCH_MIN_TARGET).toBe(true)
+        for (const css of [x, y, width, height])
+          expect(Math.abs(css * ratio - Math.round(css * ratio)) < 1e-6).toBe(true)
+      }
+    })
+
+    await everywhere('has nothing on screen while a text box is open', ({ size, ratio, inset, layout }) => {
+      const { buttons, stick } = layout(true)
+      expect([buttons.length, stick]).toStrictEqual([0, null])
+      // And the box goes down to the edge: the controls are no inset.
+      const viewport = { width: size.width * ratio, height: size.height * ratio }
+      const box = dialogueGeometry(viewport, { bottom: inset.bottom * ratio })
+      const { stick: free, buttons: shown } = layout()
+      const top = box.originY / ratio
+      expect(shown.some((button) => button.y + button.height > top)).toBe(true)
+      expect(free !== null && free.y + free.height > top).toBe(true)
+    })
+
+    await it('rests the most used verb in the corner, the other up and inwards', async () => {
+      const at = (handed: TouchHand) =>
+        touchLayout({ viewport: SIZES[0], ratio: 1, verbs: ['attack', 'action'], handed }).buttons
+      const [attack, action] = at('right')
+      expect([attack.verb, action.verb]).toStrictEqual(['attack', 'action'])
+      expect([attack.width, action.width]).toStrictEqual([64, 56])
+      expect(360 - attack.x - attack.width).toBe(TOUCH_SIDE_MARGIN)
+      expect(640 - attack.y - attack.height).toBe(TOUCH_BOTTOM_MARGIN)
+      const gap = Math.hypot(attack.x - action.x - action.width, attack.y - action.y - action.height)
+      expect(Math.abs(gap - TOUCH_BUTTON_GAP) <= 2).toBe(true)
+
+      const [left] = at('left')
+      expect(left.x).toBe(TOUCH_SIDE_MARGIN)
+      expect(left.y).toBe(attack.y)
+    })
+
+    await it('gives a lone verb the corner', async () => {
+      const both = touchLayout({ viewport: SIZES[1], ratio: 1, verbs: ['attack', 'action'] })
+      const one = touchLayout({ viewport: SIZES[1], ratio: 1, verbs: ['action'] })
+      expect(one.buttons).toStrictEqual([{ ...both.buttons[0], verb: 'action' }])
+    })
+
+    await it('tells what is under a point', async () => {
+      const layout = touchLayout({ viewport: SIZES[0], ratio: 1, verbs: ['action'] })
+      const [{ x, y, width, height }] = layout.buttons
+      expect(touchControlAt(layout, x, y)).toBe('action')
+      expect(touchControlAt(layout, x + width, y + height)).toBe(null)
+      expect(touchControlAt(layout, 40, 600)).toBe('stick')
+      expect(touchControlAt(layout, 180, 100)).toBe(null)
+    })
+  })
+}

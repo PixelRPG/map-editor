@@ -95,6 +95,8 @@ import builtinSoundsSuite from './services/builtin-sounds.spec.js'
 import skipPolicySuite from './services/skip-policy.spec.js'
 import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
+import touchLayoutSuite from './services/touch-layout.spec.js'
+import virtualStickSuite from './services/virtual-stick.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
 import spriteInfoResolverSuite from './services/sprite-info.resolver.spec.js'
@@ -149,6 +151,7 @@ import skipSceneSuite from './systems/skip-scene.spec.js'
 import skinnedTextSuite from './systems/skinned-text.spec.js'
 import hudSuite from './systems/hud.system.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
+import touchControlSuite from './systems/touch-control.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
 import economySuite from './systems/economy.spec.js'
@@ -287,6 +290,8 @@ run({
   skipPolicySuite,
   skipOfferSuite,
   skipLayoutSuite,
+  touchLayoutSuite,
+  virtualStickSuite,
   soundBankSuite,
   floodFillSuite,
   layerFlagEventSuite,
@@ -335,6 +340,7 @@ run({
   skinnedTextSuite,
   hudSuite,
   skipControlSuite,
+  touchControlSuite,
   runEndSuite,
   triggerSystemSuite,
   hoverOverlaysSuite,

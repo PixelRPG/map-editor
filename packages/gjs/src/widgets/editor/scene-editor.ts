@@ -472,6 +472,13 @@ export class SceneEditor extends Adw.Bin {
     return this._floating_play
   }
 
+  /** How far the Play / Stop button reaches up from the bottom edge; 0 where there is none. */
+  get playButtonReach(): number {
+    if (!this._floating_play.get_visible()) return 0
+    const [, natural] = this._floating_play.measure(Gtk.Orientation.VERTICAL, -1)
+    return natural
+  }
+
   /**
    * Whether the phone sheet is expanded over the canvas. Only phone
    * layout can open it (`set_can_open`), so this is `false` at every

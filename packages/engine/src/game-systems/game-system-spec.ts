@@ -16,6 +16,7 @@ import type {
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
 import type { HudSlotSpec } from './hud-slot-spec.ts'
+import type { TouchButtonSpec } from '../services/touch-layout.ts'
 
 /**
  * Game systems — the switchable bundles a project is built out of.
@@ -99,6 +100,8 @@ export interface GameSystemRuntimeContext {
   readonly playerSpriteSet?: SpriteSetResource
   /** What every enabled system declares in {@link GameSystemSpec.hud}; absent = nothing to show. */
   readonly hudSlots?: readonly HudSlotSpec[]
+  /** What every enabled system declares in {@link GameSystemSpec.touchButtons}. */
+  readonly touchButtons?: readonly TouchButtonSpec[]
 }
 
 /**
@@ -196,6 +199,8 @@ export interface GameSystemSpec {
    * the values with `setHudSlot`; `core`'s `HudSystem` draws them.
    */
   hud?: readonly HudSlotSpec[]
+  /** The on-screen button this system gives a player without a keyboard; `core` draws it and reads it. */
+  touchButtons?: readonly TouchButtonSpec[]
   /** ECS systems appended to `MapScene` (after the editor systems) while this system is on. */
   runtime: (ctx: GameSystemRuntimeContext) => System[]
 }

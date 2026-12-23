@@ -2,7 +2,7 @@ import type { Engine as ExcaliburEngine } from 'excalibur'
 
 /**
  * Canvas edges that in-game UI must stay clear of: host chrome drawn over
- * the game view (the phone's on-screen controls and bottom sheet) and a
+ * the game view (the phone's bottom sheet) and a
  * device's own safe area. Unlike {@link ViewportInset} this never moves the
  * camera. CSS pixels, as the host measures them.
  */

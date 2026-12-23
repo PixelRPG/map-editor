@@ -11,6 +11,7 @@ import {
   unknownGameSystemIds,
   withGameSystemEnabled,
 } from './registry.ts'
+import { TOUCH_BUTTON_SIZES } from '../services/touch-layout.ts'
 import * as Specs from './specs/index.ts'
 
 /**
@@ -50,6 +51,13 @@ export default async () => {
       for (const id of Object.keys(BUILT_IN_GAME_SYSTEMS)) {
         expect(discoveredIds).toContain(id)
       }
+    })
+
+    await it('puts at most two buttons on a touch screen, each its own verb and rank', async () => {
+      const buttons = Object.values(BUILT_IN_GAME_SYSTEMS).flatMap((spec) => spec.touchButtons ?? [])
+      expect(buttons.length <= TOUCH_BUTTON_SIZES.length).toBe(true)
+      expect(new Set(buttons.map((button) => button.verb)).size).toBe(buttons.length)
+      expect(new Set(buttons.map((button) => button.order)).size).toBe(buttons.length)
     })
 
     await it('registry keys match each spec.id', async () => {

@@ -9,31 +9,27 @@ import { dialogueGeometry } from './dialogue-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { hitSkip, SKIP_LABEL, SKIP_MIN_TARGET, skipLayout } from './skip-layout.ts'
 
-/** What the maker's action button covers at the bottom: 64 px and its margin. */
-const ACTION_BUTTON = 88
 /** The heart row and the app's Stop pill end above this line. */
 const TOP_CHROME = 62
-/** The corner the joystick owns, see `virtual-stick.ts` in `@pixelrpg/gjs`. */
-const STICK = { width: 0.55, height: 0.45 }
 
 const SIZES = [
-  { name: 'phone', width: 360, height: 720, touch: true },
-  { name: 'small phone', width: 320, height: 568, touch: true },
-  { name: 'phone, landscape', width: 720, height: 360, touch: true },
-  { name: 'long phone, landscape', width: 844, height: 390, touch: true },
-  { name: 'tablet', width: 768, height: 1024, touch: true },
-  { name: 'desktop', width: 1280, height: 800, touch: false },
-  { name: 'big desktop', width: 1920, height: 1200, touch: false },
+  { name: 'phone', width: 360, height: 720 },
+  { name: 'small phone', width: 320, height: 568 },
+  { name: 'phone, landscape', width: 720, height: 360 },
+  { name: 'long phone, landscape', width: 844, height: 390 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'big desktop', width: 1920, height: 1200 },
 ]
 
 export default async () => {
   await describe('skip layout', async () => {
-    for (const { name, width, height, touch } of SIZES) {
+    for (const { name, width, height } of SIZES) {
       for (const ratio of [1, 1.5, 2, 3]) {
         for (const label of Object.values(SKIP_LABEL)) {
           await it(`${label} on a ${name} at ${ratio}x`, async () => {
             const viewport = { width: Math.round(width * ratio), height: Math.round(height * ratio) }
-            const box = dialogueGeometry(viewport, { bottom: (touch ? ACTION_BUTTON : 0) * ratio })
+            const box = dialogueGeometry(viewport)
             const at = skipLayout(box, label, ratio, pixelAdvance)
             expect(at.width >= SKIP_MIN_TARGET * ratio).toBe(true)
             expect(at.height >= SKIP_MIN_TARGET * ratio).toBe(true)
@@ -42,9 +38,6 @@ export default async () => {
             // Above the text box, below what sits at the top.
             expect(at.y + at.height <= box.originY).toBe(true)
             expect(at.y >= TOP_CHROME * ratio).toBe(true)
-            const besideStick = at.x > viewport.width * STICK.width
-            const aboveStick = at.y + at.height <= viewport.height * (1 - STICK.height)
-            if (touch) expect(besideStick || aboveStick).toBe(true)
           })
         }
       }

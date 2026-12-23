@@ -74,6 +74,8 @@ export const combatActionGameSystem: GameSystemSpec = {
       ],
     },
   ],
+  // Before `core`'s action: in a fight the thumb rests on the sword.
+  touchButtons: [{ verb: 'attack', order: 0 }],
   runtime: (ctx) => [
     new MeleeAttackSystem(ctx.mapResource, ctx.events),
     new HostileAiSystem(ctx.mapResource, ctx.events),

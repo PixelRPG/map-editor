@@ -19,6 +19,8 @@ import { Component } from 'excalibur'
  * `down` event.
  */
 export class PointerGestureSessionComponent extends Component {
+  /** The pointer that is pressed, -1 while none is. */
+  public pointerId = -1
   public pressX: number | null = null
   public pressY: number | null = null
   public lastX = 0
