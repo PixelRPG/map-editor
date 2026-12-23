@@ -152,6 +152,7 @@ import inventorySystemSuite from './systems/inventory.system.spec.js'
 import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
 import shippedScenesSuite from './systems/shipped-scenes.spec.js'
+import pointerGestureSuite from './systems/pointer-gesture.system.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import skinnedTextSuite from './systems/skinned-text.spec.js'
 import hudSuite from './systems/hud.system.spec.js'
@@ -354,6 +355,7 @@ run({
   itemPickupSystemSuite,
   dialogueSpeakSuite,
   shippedScenesSuite,
+  pointerGestureSuite,
   skipSceneSuite,
   skinnedTextSuite,
   hudSuite,

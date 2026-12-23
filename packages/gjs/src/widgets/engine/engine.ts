@@ -695,9 +695,9 @@ export class Engine extends Adw.Bin {
    * `1 / zoom` world units.
    *
    * Mirrors what `CameraControlSystem` does for a one-finger drag, but
-   * the two-finger gesture cannot go through that path — it claims the
-   * sequence away from the pointer stream precisely so the drag stops
-   * feeding deltas (see `pinch-zoom.ts`).
+   * the two-finger gesture cannot go through that path: the drag ends
+   * when the second finger lands (`PointerGestureSystem`), so that only
+   * one of the two moves the map.
    */
   public panCameraBy(screenDeltaX: number, screenDeltaY: number): void {
     const camera = this._excalibur?.excalibur?.currentScene?.camera
