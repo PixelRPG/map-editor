@@ -206,7 +206,7 @@ function downscaledTile(
  * `drawImage` would make the GJS canvas convert the WHOLE sheet per call
  * (~370 ms per chunk), so chunks are composed from this copy instead.
  */
-function pixelsOf(image: CanvasImageSource & { width: number; height: number }): SheetPixels | null {
+export function pixelsOf(image: CanvasImageSource & { width: number; height: number }): SheetPixels | null {
   const cached = sourcePixels.get(image)
   if (cached !== undefined) return cached
   let data: SheetPixels | null = null

@@ -1,0 +1,92 @@
+import { type EventEmitter, type Engine as ExcaliburEngine, Logger, type Scene } from 'excalibur'
+import type { GameProjectResource } from '../resource/GameProjectResource.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { formatErrorMessage } from '../utils/format-error.ts'
+import { loadSkinPicture, paintSkinArt, type SkinPicture, tintSkin } from './skin-picture.ts'
+import type { SkinPiece } from './skin-sheet.ts'
+import { builtInSkinArt, type ResolvedUiSkin, resolveUiSkin } from './ui-skin.ts'
+import { rasterWindow, type WindowSize } from './window-raster.ts'
+
+/** The skin windows are drawn from now. A change of any kind is a new object, so holding the old one tells it apart. */
+export interface DrawnSkin {
+  readonly skin: ResolvedUiSkin
+  readonly picture: SkinPicture
+}
+
+interface WindowCache {
+  readonly drawn: DrawnSkin
+  readonly k: number
+  readonly windows: Map<string, HTMLCanvasElement | null>
+}
+
+const MAX_WINDOWS = 24
+
+const skins = new WeakMap<ExcaliburEngine, DrawnSkin>()
+const caches = new WeakMap<Scene, WindowCache>()
+let fallback: DrawnSkin | null = null
+
+function drawBase(skin: ResolvedUiSkin): DrawnSkin {
+  const picture = paintSkinArt(builtInSkinArt(skin.base))
+  return { skin, picture: skin.tint ? tintSkin(picture, skin.tint) : picture }
+}
+
+/**
+ * Draw `engine`'s windows from `skin`, at once: a project's own picture takes
+ * the place of the base picture when it has loaded, and never does when it
+ * cannot be used. `resolvePath` finds a path of the project's.
+ */
+export async function setUiSkin(
+  engine: ExcaliburEngine,
+  skin: ResolvedUiSkin,
+  resolvePath: (path: string) => string,
+): Promise<void> {
+  const drawn = drawBase(skin)
+  skins.set(engine, drawn)
+  if (!skin.image) return
+  try {
+    const picture = await loadSkinPicture(resolvePath(skin.image.path))
+    if (skins.get(engine) === drawn) skins.set(engine, { skin, picture })
+  } catch (error) {
+    Logger.getInstance().warn(
+      `[UiSkin] skin.image "${skin.image.path}" is not used, "${skin.base}" is drawn: ${formatErrorMessage(error)}`,
+    )
+  }
+}
+
+/** Keep `engine`'s windows in the look of the open project. */
+export function followUiSkin(
+  engine: ExcaliburEngine,
+  events: EventEmitter<EngineEventMap>,
+  project: () => GameProjectResource | null,
+): void {
+  const show = (skin: ResolvedUiSkin) => {
+    const resource = project()
+    if (resource) void setUiSkin(engine, skin, (path) => resource.resolvePath(path))
+  }
+  events.on(EngineEvent.PROJECT_LOADED, () => show(resolveUiSkin(project()?.data.ui?.skin)))
+  events.on(EngineEvent.UI_SKIN_CHANGED, ({ skin }) => show(skin))
+}
+
+export function sceneSkin(scene: Scene): DrawnSkin {
+  const drawn = skins.get(scene.engine)
+  if (drawn) return drawn
+  fallback ??= drawBase(resolveUiSkin(undefined))
+  return fallback
+}
+
+/** `piece` as a window of `size`, drawn once per skin and scale. Copy from the canvas, never draw on it. */
+export function sceneWindow(scene: Scene, piece: SkinPiece, size: WindowSize, k: number): HTMLCanvasElement | null {
+  const drawn = sceneSkin(scene)
+  let cache = caches.get(scene)
+  if (cache?.drawn !== drawn || cache.k !== k) {
+    cache = { drawn, k, windows: new Map() }
+    caches.set(scene, cache)
+  }
+  const { windows } = cache
+  const key = `${piece}|${size.width}|${size.height}`
+  if (!windows.has(key)) {
+    if (windows.size >= MAX_WINDOWS) windows.delete(windows.keys().next().value as string)
+    windows.set(key, rasterWindow(drawn.picture, drawn.skin, piece, size, k))
+  }
+  return windows.get(key) ?? null
+}

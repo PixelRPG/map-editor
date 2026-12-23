@@ -1,6 +1,7 @@
 import type { ProjectUi, UiPalette, UiSkin, UiSkinEdges } from '../types/data/ProjectUi.ts'
 import { isProjectRelativePath } from '../types/data/SoundEntry.ts'
 import type { ImageReference } from '../types/reference/index.ts'
+import { NIGHT_ART, PAPER_ART, PLAIN_ART, type SkinArt, WOOD_ART } from './skin-art.ts'
 import { SKIN_PIECE_SIZE } from './skin-sheet.ts'
 
 const DEFAULT_SKIN = 'plain'
@@ -8,12 +9,23 @@ const DEFAULT_INSETS = 8
 const EDGES: readonly unknown[] = ['tile', 'stretch'] satisfies UiSkinEdges[]
 
 /** The skins that ship with the engine, by id. A new one is one entry here. */
-const BUILT_IN_SKINS: Readonly<Record<string, { palette: UiPalette }>> = {
-  [DEFAULT_SKIN]: { palette: { text: '#fff8e6', dim: '#b8b3a8', accent: '#f2e8cf', shadow: '#15192b' } },
+const BUILT_IN_SKINS: Readonly<Record<string, { art: SkinArt; palette: UiPalette }>> = {
+  [DEFAULT_SKIN]: {
+    art: PLAIN_ART,
+    palette: { text: '#fff8e6', dim: '#b8b3a8', accent: '#f2e8cf', shadow: '#15192b' },
+  },
+  paper: { art: PAPER_ART, palette: { text: '#3a2214', dim: '#70502f', accent: '#8a3324', shadow: '#fff6df' } },
+  wood: { art: WOOD_ART, palette: { text: '#fff1d6', dim: '#d8b98c', accent: '#ffd166', shadow: '#24130a' } },
+  night: { art: NIGHT_ART, palette: { text: '#f0f0ff', dim: '#aab0e6', accent: '#ffd98a', shadow: '#17143f' } },
 }
 
 /** Ids a skin's `base` can name in this build. */
 export const BUILT_IN_SKIN_IDS: readonly string[] = Object.keys(BUILT_IN_SKINS)
+
+/** The picture of a built-in skin, by an id out of {@link BUILT_IN_SKIN_IDS}. */
+export function builtInSkinArt(id: string): SkinArt {
+  return BUILT_IN_SKINS[id].art
+}
 
 /** A skin with nothing left open; `null` means the base picture as it is. */
 export interface ResolvedUiSkin {

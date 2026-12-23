@@ -59,6 +59,7 @@ import {
   normalizeViewportInset,
   type ViewportInset,
 } from './services/viewport-inset.ts'
+import { followUiSkin } from './services/scene-skin.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import type { WalkPreview } from './components/walk-preview.component.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
@@ -288,6 +289,7 @@ export class Engine {
     this.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY, facing }) =>
       this.loader.teleport(targetMapId, targetTileX, targetTileY, facing),
     )
+    followUiSkin(this.excalibur, this.events, () => this.gameProjectResource)
   }
 
   async initialize(): Promise<void> {
