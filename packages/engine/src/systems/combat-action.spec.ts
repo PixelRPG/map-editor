@@ -19,6 +19,7 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { ItemComponent } from '../components/item.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
+import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
@@ -34,6 +35,7 @@ import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { actorSpawnPosition, footOffsetY } from '../services/actor-tile.ts'
 import type { EntityDefinition, Facing, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SWING_PRESETS, type SwingId } from '../types/data/items.ts'
@@ -72,6 +74,11 @@ interface RigOptions {
   /** What the hero holds, as the equipment system would hand it over. */
   held?: SwingId
   noWeapon?: boolean
+  /** The hero's picture height; one tile unless a test says otherwise. */
+  heroHeight?: number
+  aggroTiles?: number
+  /** The hostile's patrol. */
+  waypoints?: { tileX: number; tileY: number }[]
 }
 
 /**
@@ -127,9 +134,13 @@ function rig(options: RigOptions = {}) {
   const input = new InputSourceComponent()
   SessionState.set(scene, input)
 
-  const hero = new Actor({ name: 'player', x: 2 * TILE + TILE / 2, y: 2 * TILE + TILE / 2, width: TILE, height: TILE })
+  // Placed as `PlayerSystem` does it: the feet on the middle of the tile, the centre above them.
+  const heroHeight = options.heroHeight ?? TILE
+  const foot = footOffsetY(heroHeight)
+  const at = actorSpawnPosition(2, 2, foot, TILE, TILE)
+  const hero = new Actor({ name: 'player', x: at.x, y: at.y, width: TILE, height: heroHeight })
   hero.addComponent(new PlayerComponent())
-  hero.addComponent(new PlayerActorComponent({}, options.heroFacing ?? 'right', 6 * TILE, 'idle-right'))
+  hero.addComponent(new PlayerActorComponent({}, options.heroFacing ?? 'right', 6 * TILE, 'idle-right', foot))
   hero.addComponent(buildStatsComponent({ type: 'stats', maxHp: options.heroMaxHp ?? 3, attack: 0 }))
   if (options.held) {
     const p = SWING_PRESETS[options.held]
@@ -209,6 +220,7 @@ function makeSlime(scene: Scene, placement: ObjectPlacement, options: RigOptions
       type: 'hostile',
       behaviour: options.behaviour ?? 'chase',
       contactDamage: options.contactDamage ?? 1,
+      aggroTiles: options.aggroTiles,
       dropItemId: options.dropItemId,
       dropChance: options.dropChance,
       respawn: options.respawn,
@@ -216,6 +228,7 @@ function makeSlime(scene: Scene, placement: ObjectPlacement, options: RigOptions
     }),
   )
   slime.addComponent(new HurtboxComponent())
+  if (options.waypoints) slime.addComponent(new NpcRouteComponent(options.waypoints))
   scene.add(slime)
   return slime
 }
@@ -402,6 +415,92 @@ export default async () => {
       expect(hero.get(StatsRuntimeComponent)?.hp).toBe(3)
     })
   })
+
+  for (const heroHeight of [TILE, 2 * TILE]) {
+    await describe(`combat-action — measured from the feet of a ${heroHeight} px hero on tile (2,2)`, async () => {
+      const hpAfterSwing = (heroFacing: Facing, x: number, y: number) => {
+        const r = rig({ heroHeight, heroFacing, hostileTile: { x, y }, hostileHp: 3, behaviour: 'stationary' })
+        r.tick()
+        r.swing()
+        return r.slime.get(StatsRuntimeComponent)?.hp
+      }
+      /** Let the hostile walk: the rig has no `MotionSystem`, so its velocity is applied here. */
+      const walk = (r: ReturnType<typeof rig>, frames: number) => {
+        for (let frame = 0; frame < frames; frame += 1) {
+          r.tick()
+          r.slime.pos.x += r.slime.vel.x * 0.016
+          r.slime.pos.y += r.slime.vel.y * 0.016
+        }
+      }
+
+      await it('hits a hostile on the next tile in all four directions', async () => {
+        expect(hpAfterSwing('right', 3, 2)).toBe(2)
+        expect(hpAfterSwing('left', 1, 2)).toBe(2)
+        expect(hpAfterSwing('up', 2, 1)).toBe(2)
+        expect(hpAfterSwing('down', 2, 3)).toBe(2)
+      })
+
+      await it('misses a hostile a row above or below when swinging sideways', async () => {
+        for (const y of [1, 3]) {
+          expect(hpAfterSwing('right', 3, y)).toBe(3)
+          expect(hpAfterSwing('left', 1, y)).toBe(3)
+        }
+      })
+
+      await it('knocks a hostile beside the hero straight sideways', async () => {
+        const r = rig({ heroHeight, hostileHp: 3, behaviour: 'stationary' })
+        r.tick()
+        r.swing()
+        expect((r.slime.get(KnockbackComponent)?.velX ?? 0) > 0).toBe(true)
+        expect(r.slime.get(KnockbackComponent)?.velY).toBe(0)
+      })
+
+      await it('is touched on its own tile, not from a tile next to it', async () => {
+        const touched = (x: number, y: number) => {
+          const r = rig({ heroHeight, hostileTile: { x, y }, behaviour: 'stationary' })
+          r.tick()
+          return r.hero.get(StatsRuntimeComponent)?.hp === 2
+        }
+        expect(touched(2, 2)).toBe(true)
+        for (const [x, y] of [
+          [2, 1],
+          [2, 3],
+          [1, 2],
+          [3, 2],
+        ])
+          expect(`${x},${y}:${touched(x, y)}`).toBe(`${x},${y}:false`)
+      })
+
+      await it('is noticed at the same distance from above and from below', async () => {
+        const notices = (y: number) => {
+          const r = rig({ heroHeight, hostileTile: { x: 2, y }, behaviour: 'chase', aggroTiles: 2 })
+          r.tick()
+          return r.slime.vel.y !== 0
+        }
+        expect([0, 4].map(notices)).toStrictEqual([true, true])
+        expect(notices(5)).toBe(false)
+      })
+
+      await it('is chased to its feet', async () => {
+        const r = rig({ heroHeight, hostileTile: { x: 5, y: 2 }, behaviour: 'chase' })
+        walk(r, 150)
+        expect(Math.abs(r.slime.pos.x - 2.5 * TILE) < 1).toBe(true)
+        expect(Math.abs(r.slime.pos.y - 2.5 * TILE) < 1).toBe(true)
+      })
+
+      await it('does not bend a patrol: the hostile reaches the middle of its tile', async () => {
+        const r = rig({
+          heroHeight,
+          hostileTile: { x: 5, y: 5 },
+          behaviour: 'patrol',
+          waypoints: [{ tileX: 5, tileY: 7 }],
+        })
+        walk(r, 120)
+        expect(r.slime.pos.x).toBe(5.5 * TILE)
+        expect(Math.abs(r.slime.pos.y - 7.5 * TILE) < 1).toBe(true)
+      })
+    })
+  }
 
   await describe('combat-action — the hit reaction', async () => {
     await it('pushes the target away from whatever hit it', async () => {

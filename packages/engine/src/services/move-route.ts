@@ -2,9 +2,8 @@ import { Actor, CollisionType, type Entity, type Scene } from 'excalibur'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
-import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
-import { actorTile } from './actor-tile.ts'
+import { actorFootOffset, actorTile } from './actor-tile.ts'
 import { rememberHome } from './home-tile.ts'
 import { isRuntimeModeActive } from './runtime-mode.ts'
 
@@ -58,8 +57,7 @@ export function startMoveRoute(
     route.targetX = entity.pos.x
     route.targetY = entity.pos.y
   }
-  const foot = entity.get(PlayerActorComponent)?.footOffsetY ?? 0
-  const at = actorTile(route.targetX, route.targetY, foot, size.tileWidth, size.tileHeight)
+  const at = actorTile(route.targetX, route.targetY, actorFootOffset(entity), size.tileWidth, size.tileHeight)
   route.tileX = at.tileX
   route.tileY = at.tileY
 

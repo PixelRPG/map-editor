@@ -16,11 +16,11 @@ import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
-import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
@@ -303,8 +303,7 @@ export class NpcMovementSystem extends System {
     const cy = y * th + th / 2
     for (const player of players.entities) {
       const pos = (player as Actor).pos
-      const foot = player.get(PlayerActorComponent)?.footOffsetY ?? 0
-      if (pos && Math.abs(pos.x - cx) < tw && Math.abs(pos.y + foot - cy) < th) return false
+      if (pos && Math.abs(pos.x - cx) < tw && Math.abs(pos.y + actorFootOffset(player) - cy) < th) return false
     }
     return true
   }
@@ -321,7 +320,7 @@ export class NpcMovementSystem extends System {
     for (const player of players.entities) {
       const pos = (player as Actor).pos
       if (!pos) continue
-      const feet = actorTile(pos.x, pos.y, player.get(PlayerActorComponent)?.footOffsetY ?? 0, tw, th, this.feet)
+      const feet = actorTile(pos.x, pos.y, actorFootOffset(player), tw, th, this.feet)
       const px = feet.tileX
       const py = feet.tileY
       const dist = Math.max(Math.abs(px - ax), Math.abs(py - ay))

@@ -8,7 +8,14 @@
  * pickups, teleporters, footsteps, the save record, NPCs keeping their
  * distance — has to ask the same point the terrain asks. This module is the
  * only place that turns a position into a tile and a tile into a position.
+ * Combat measures between the same points.
+ *
+ * Only a hero has a foot offset. A placed thing stands on the middle of its
+ * tile whatever the height of its picture, so there its position IS its foot.
  */
+
+import type { Actor, Entity } from 'excalibur'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
 
 /** Height of the foot collider, in px. */
 export const FOOT_COLLIDER_HEIGHT = 8
@@ -16,6 +23,24 @@ export const FOOT_COLLIDER_HEIGHT = 8
 /** How far below the actor's centre the foot collider's centre sits, for a sprite `actorHeight` tall. */
 export function footOffsetY(actorHeight: number): number {
   return actorHeight / 2 - FOOT_COLLIDER_HEIGHT / 2
+}
+
+/** How far below its centre `entity` stands: the hero's foot offset, 0 for a placed thing. */
+export function actorFootOffset(entity: Entity): number {
+  return entity.get(PlayerActorComponent)?.footOffsetY ?? 0
+}
+
+/** A point in world pixels; pass one in to read a foot without allocating. */
+export interface FootPoint {
+  x: number
+  y: number
+}
+
+/** The point `actor` stands on. */
+export function actorFoot(actor: Actor, out: FootPoint = { x: 0, y: 0 }): FootPoint {
+  out.x = actor.pos.x
+  out.y = actor.pos.y + actorFootOffset(actor)
+  return out
 }
 
 /** A tile coordinate; pass one in to read a tile without allocating. */

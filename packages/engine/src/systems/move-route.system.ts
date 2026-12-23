@@ -14,7 +14,7 @@ import { PlayerActorComponent, PlayerComponent } from '../components/player-acto
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { isRouteTileOpen } from '../services/move-route-path.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { EngineEvent, type EngineEventMap, type MoveRouteEnd } from '../types/index.ts'
@@ -173,11 +173,10 @@ export class MoveRouteSystem extends System {
   private claim(actor: Actor, route: MoveRouteComponent, dir: number, tileMs: number): void {
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const foot = actor.get(PlayerActorComponent)?.footOffsetY ?? 0
     route.tileX += DIR_DX[dir]
     route.tileY += DIR_DY[dir]
     route.targetX = route.tileX * tw + tw / 2
-    route.targetY = route.tileY * th + th / 2 - foot
+    route.targetY = route.tileY * th + th / 2 - actorFootOffset(actor)
     route.velX = ((route.targetX - actor.pos.x) / tileMs) * 1000
     route.velY = ((route.targetY - actor.pos.y) / tileMs) * 1000
     route.walking = true
@@ -210,8 +209,7 @@ export class MoveRouteSystem extends System {
     for (const entity of players) {
       const player = entity as Actor
       if (player === actor || !player.pos) continue
-      const foot = player.get(PlayerActorComponent)?.footOffsetY ?? 0
-      const feet = actorTile(player.pos.x, player.pos.y, foot, tw, th, this.feet)
+      const feet = actorTile(player.pos.x, player.pos.y, actorFootOffset(player), tw, th, this.feet)
       if (feet.tileX === x && feet.tileY === y) return false
     }
     return true

@@ -50,7 +50,7 @@ import { writeFlag } from './services/flag-write.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { clearColour } from './services/clear-colour.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
-import { actorTile } from './services/actor-tile.ts'
+import { actorFootOffset, actorTile } from './services/actor-tile.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import {
   EMPTY_VIEWPORT_INSET,
@@ -1260,12 +1260,6 @@ export class Engine {
 
 /** The tile an actor's feet are on, in the snapshot's `{ x, y }` shape. */
 function footTile(actor: Actor, tileWidth: number, tileHeight: number): { x: number; y: number } {
-  const { tileX, tileY } = actorTile(
-    actor.pos.x,
-    actor.pos.y,
-    actor.get(PlayerActorComponent)?.footOffsetY ?? 0,
-    tileWidth,
-    tileHeight,
-  )
+  const { tileX, tileY } = actorTile(actor.pos.x, actor.pos.y, actorFootOffset(actor), tileWidth, tileHeight)
   return { x: tileX, y: tileY }
 }
