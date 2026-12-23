@@ -1,3 +1,4 @@
+import { context2d } from './canvas-2d.ts'
 import { type EventEmitter, type Engine as ExcaliburEngine, Logger, type Scene } from 'excalibur'
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -103,7 +104,7 @@ export function windowSurface(
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = window?.width ?? width
   canvas.height = window?.height ?? height
-  const ctx = canvas.getContext('2d')
+  const ctx = context2d(canvas)
   if (!ctx) return null
   if (window) ctx.drawImage(window, 0, 0)
   return { canvas, ctx }

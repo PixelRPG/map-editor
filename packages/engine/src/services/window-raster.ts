@@ -1,3 +1,4 @@
+import { context2d } from './canvas-2d.ts'
 import type { SkinPicture } from './skin-picture.ts'
 import { type SkinPiece, skinPieceRect } from './skin-sheet.ts'
 import type { ResolvedUiSkin } from './ui-skin.ts'
@@ -64,7 +65,7 @@ export function rasterWindow(...window: Parameters<typeof composeWindow>): HTMLC
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = width
   canvas.height = height
-  const ctx = canvas.getContext('2d')
+  const ctx = context2d(canvas)
   if (!ctx) return null
   const pixels = ctx.createImageData(width, height)
   pixels.data.set(data)

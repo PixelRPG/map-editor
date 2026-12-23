@@ -204,6 +204,7 @@ import tileEditorSystemSuite from './systems/tile-editor.system.spec.js'
 import walkOnTileSuite from './systems/walk-on-tile.system.spec.js'
 import swimSuite from './systems/swim.system.spec.js'
 import sunkAnimationSuite from './services/sunk-animation.spec.js'
+import graphicsRecoverySuite from './engine/graphics-recovery.plugin.spec.js'
 import spriteEdgeSuite from './engine/sprite-edge.plugin.spec.js'
 import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import depthSortSuite from './services/depth-sort.spec.js'
@@ -430,6 +431,7 @@ run({
   walkOnTileSuite,
   swimSuite,
   sunkAnimationSuite,
+  graphicsRecoverySuite,
   spriteEdgeSuite,
   swimmingInARunSuite,
   depthSortSuite,

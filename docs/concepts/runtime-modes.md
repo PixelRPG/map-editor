@@ -215,7 +215,9 @@ The bag, the team, the cards and the options begin with "Back" as their first ro
 
 **Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.
 
-Specs: `scenes/paused-run.spec.ts`, `services/touch-layout.spec.ts`, `engine/project-run.spec.ts`.
+**Losing the picture.** A browser can take the graphics context away, most often from a phone's page in the background. The engine then asks for it back, emits `GRAPHICS_LOST` and goes on without drawing; when it returns, `GraphicsRecoveryPlugin` makes it forget every uploaded texture, so the next frame uploads what it draws, and `GRAPHICS_RESTORED` follows. A crash of the browser's graphics process empties 2D canvases too, so whatever is drawn once and uploaded gets its context from `services/canvas-2d.ts`, which keeps it in ordinary memory. The browser host (`lost-graphics.ts`) pauses the run meanwhile, as when the player leaves. If the picture stays away for four seconds with the page in sight, the page says so in the language of the run and offers to reload. At that moment it asks for a save by itself, with the same rules as a `save-game` action: not during a scene, and never over a save of another run.
+
+Specs: `scenes/paused-run.spec.ts`, `engine/graphics-recovery.plugin.spec.ts`, `services/touch-layout.spec.ts`, `engine/project-run.spec.ts`.
 
 ## Menus
 

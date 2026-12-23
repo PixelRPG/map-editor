@@ -10,12 +10,17 @@
       body { display: grid; place-items: center; overflow: hidden; }
       footer { position: fixed; right: calc(6px + env(safe-area-inset-right)); bottom: calc(4px + env(safe-area-inset-bottom)); font: 10px sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; opacity: 0.6; }
       footer a { color: #fff; }
+      #lost { position: fixed; z-index: 1; inset: 50% auto auto 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); padding: 16px; border: 2px solid #f0e8d0; border-radius: 4px; background: #181828; color: #fff; font: 16px sans-serif; text-align: center; }
+      #lost[hidden] { display: none; }
+      #lost p { margin: 0 0 12px; }
+      #lost button { min-width: 48px; min-height: 48px; padding: 0 24px; border: 2px solid #f0e8d0; border-radius: 4px; background: #303050; color: inherit; font: inherit; }
       canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <footer id="credit" hidden><span id="credit-word">Font</span>: <a href="https://github.com/TakWolf/fusion-pixel-font">Fusion Pixel Font</a> by TakWolf, <a href="./fonts/fusion-pixel/OFL.txt">OFL-1.1</a></footer>
+    <div id="lost" role="alert" hidden><p id="lost-text"></p><button id="lost-reload" type="button"></button></div>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

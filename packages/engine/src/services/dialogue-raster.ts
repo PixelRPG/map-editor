@@ -1,3 +1,4 @@
+import { context2d } from './canvas-2d.ts'
 import {
   DIALOGUE_LINES,
   DIALOGUE_PADDING_X,
@@ -23,7 +24,7 @@ function makeCanvas(size: RasterSize): { canvas: HTMLCanvasElement; ctx: CanvasR
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = Math.max(1, Math.round(size.width))
   canvas.height = Math.max(1, Math.round(size.height))
-  const ctx = canvas.getContext('2d')
+  const ctx = context2d(canvas)
   return ctx ? { canvas, ctx } : null
 }
 
