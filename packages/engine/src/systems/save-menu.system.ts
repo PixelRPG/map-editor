@@ -14,6 +14,7 @@ import {
 } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { SavePlace } from '../services/save-load.ts'
+import { heroRefusal, SaveRefusal } from '../services/save-refusal.ts'
 import {
   ARRIVED_PAGE,
   arrivedPage,
@@ -27,6 +28,7 @@ import {
   savePage,
 } from '../services/save-menu.ts'
 import type { MenuPage } from '../types/MenuPage.ts'
+import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import type { SaveHost, SaveSlotId } from '../services/save-store.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -58,6 +60,7 @@ export class SaveMenuSystem extends System {
     private locale?: string,
     /** Absent = this game cannot be saved. */
     private readonly host?: SaveHost,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
   ) {
     super()
   }
@@ -103,7 +106,26 @@ export class SaveMenuSystem extends System {
     this.scene = null
   }
 
-  public onUpdate(): void {}
+  /** A paused run does not get here, so the card says the reason until the pause is over. */
+  public onUpdate(): void {
+    const cards = this.cards()
+    if (cards && cards.failures.size > 0) this.forgetPassedRefusals(cards)
+  }
+
+  /** "Busy" and "defeated" are about a moment. Once it is over they would name a reason that is gone. */
+  private forgetPassedRefusals(cards: SaveCardsComponent): void {
+    const { scene } = this
+    const refused = [...cards.failures].filter(
+      ([, reason]) => reason === SaveRefusal.Busy || reason === SaveRefusal.Defeated,
+    )
+    // Asking walks the entities, so only while there is something to forget.
+    if (!scene || refused.length === 0) return
+    const now = heroRefusal(scene, this.localPlayerId)
+    const passed = refused.filter(([, reason]) => reason !== now)
+    if (passed.length === 0) return
+    for (const [slotId] of passed) cards.failures.delete(slotId)
+    this.events.emit(EngineEvent.SAVE_SLOTS_READ, {})
+  }
 
   private cards(): SaveCardsComponent | null {
     return this.scene && SessionState.get(this.scene, SaveCardsComponent)

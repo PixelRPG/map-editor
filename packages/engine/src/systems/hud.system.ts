@@ -17,6 +17,7 @@ import { chosenHudSlots } from '../services/hud-choices.ts'
 import { hudSlotRoom, placeHudSlots } from '../services/hud-layout.ts'
 import { type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
+import { isRunPaused } from '../services/run-pause.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
@@ -61,6 +62,7 @@ interface HudResource {
   screen: HudScreen
   /** What the project says about the slots, and the slots that leaves. A new object is a new say. */
   choices: UiHud | undefined
+  paused: boolean
   shown: readonly HudSlotSpec[]
   readonly slots: Map<string, DrawnSlot>
   /** By slot and value, for this screen. */
@@ -97,7 +99,8 @@ class HudGraphic extends Graphic {
  *
  * A slot is drawn when its owner wrote a value not drawn lately, all of them when the
  * screen, its safe area, the skin, the font, what is covered or claimed or the project's `ui.hud` changed,
- * and otherwise a frame only compares. On screen during a run only.
+ * and otherwise a frame only compares. On screen during a run only; a `prompt` says what
+ * the action key does now, so it is off the screen while the run is paused.
  */
 export class HudSystem extends System {
   /** After every system that may write a slot, so a hit shows in the frame it lands. */
@@ -135,7 +138,11 @@ export class HudSystem extends System {
     const state = SessionState.get(scene, HudStateComponent)
     if (!state) return
     const hud = resources.get(scene)
-    const settled = hud !== undefined && hud.choices === this.choices() && sameScreen(scene, hud.screen)
+    const settled =
+      hud !== undefined &&
+      hud.choices === this.choices() &&
+      hud.paused === isRunPaused(scene) &&
+      sameScreen(scene, hud.screen)
     if (settled && state.dirty.size === 0) return
     if (settled && !hud.shown.some(({ id }) => state.dirty.has(id))) {
       // Only slots nobody sees were written.
@@ -179,13 +186,15 @@ export class HudSystem extends System {
     setOccupiedUi(scene, blocks)
   }
 
-  /** Take the screen and the project's say as they are now; slots that went away go off the screen. */
+  /** Take the screen, the pause and the project's say as they are now; slots that went away go off the screen. */
   private arrange(scene: Scene, before: HudResource | undefined): HudResource {
     const choices = this.choices()
-    const shown = chosenHudSlots(this.slots, choices)
+    const paused = isRunPaused(scene)
+    const shown = chosenHudSlots(this.slots, choices).filter(({ kind }) => !paused || kind !== 'prompt')
     const hud: HudResource = {
       screen: screenOf(scene, before?.screen),
       choices,
+      paused,
       shown,
       slots: before?.slots ?? new Map(),
       pictures: new Map(),

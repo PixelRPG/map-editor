@@ -43,6 +43,8 @@ import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { noteTouch, pauseButtonRect, sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimedUi, scenePicture } from '../services/scene-ui.ts'
+import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
+import { HudSystem } from '../systems/hud.system.ts'
 import { GOLD_SLOT } from '../systems/economy.system.ts'
 import type { ActionData, EntityDefinition, ItemDefinition, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -889,6 +891,16 @@ export default async () => {
       applyRuntimeMode(g.scene, false)
       g.frame()
       expect(claimedUi(g.scene).size).toBe(0)
+    })
+
+    await it('shows no action hint behind its window', async () => {
+      const g = await game()
+      setHudSlot(g.scene, ACTION_PROMPT_SLOT, 'Talk')
+      g.scene.world.systemManager.get(HudSystem)?.onUpdate(FRAME)
+      expect(g.named(`hud-${ACTION_PROMPT_SLOT}`)).toBeDefined()
+      pauseRun(g.scene)
+      g.frame(3)
+      expect(g.named(`hud-${ACTION_PROMPT_SLOT}`)).toBeUndefined()
     })
 
     await it('has the gold of the HUD beside it, never under it, a pause or not', async () => {

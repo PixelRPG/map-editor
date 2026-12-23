@@ -8,6 +8,7 @@ function wire() {
   const handlers = new Map<string, Handler>()
   const engine = { on: (event: string, h: Handler) => handlers.set(event, h) } as unknown as EngineController
   const toasts: string[] = []
+  const waiting: (() => void)[] = []
   let flagSets = 0
   let held = 0
   let placements = 0
@@ -30,6 +31,7 @@ function wire() {
     mapLoaded: noop,
     pointerInput: noop,
     dialogueClosed: () => toasts.push('closed'),
+    afterFrame: (then) => void waiting.push(then),
     quitRequested: () => toasts.push('quit'),
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
     equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
@@ -40,6 +42,10 @@ function wire() {
   return {
     fire: (e: string, p: unknown) => handlers.get(e)?.(p),
     toasts,
+    /** GTK has drawn the frame. */
+    endFrame: () => {
+      for (const then of waiting.splice(0)) then()
+    },
     flagSets: () => flagSets,
     held: () => held,
     placements: () => placements,
@@ -86,9 +92,11 @@ export default () => {
       b.fire('dialogue-closed', undefined)
       expect(b.toasts[0]).toBe('closed')
     })
-    it('tells the window when the player quits', () => {
+    it('tells the window when the player quits, once the frame is drawn', () => {
       const b = wire()
       b.fire('quit-requested', undefined)
+      expect(b.toasts).toStrictEqual([])
+      b.endFrame()
       expect(b.toasts).toStrictEqual(['quit'])
     })
     it('tells the window when the slots were read', () => {

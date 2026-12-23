@@ -749,6 +749,12 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         if (itemId !== null && auto) this._pickupToasts.heldNow(itemId)
       },
       dialogueClosed: () => this._runToasts.flush(),
+      afterFrame: (then) => {
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+          then()
+          return GLib.SOURCE_REMOVE
+        })
+      },
       quitRequested: () => this._stopRun(),
       flagSet: () => this._scheduleLiveRefresh(),
       heldChanged: () => this._scheduleLiveRefresh(),
