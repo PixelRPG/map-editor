@@ -20,6 +20,7 @@ import {
   spanBetween,
   spanOfIndex,
   spanRect,
+  stepIndex,
   tileIndexAt,
 } from './tile-sheet.geometry.ts'
 import { appendWallHatch, wallHatchColor } from './wall-hatch-draw.ts'
@@ -97,6 +98,8 @@ export class TileSheet extends Gtk.Widget {
           // nothing else), and this one then widens that pick to the
           // whole block. A host that ignores it keeps today's behaviour.
           'stamp-selected': { param_types: [GObject.TYPE_JSOBJECT] },
+          // `pickOne` only: the arrow keys moved the ring to this tile.
+          'cursor-moved': { param_types: [GObject.TYPE_INT] },
         },
       },
       TileSheet,
@@ -107,8 +110,17 @@ export class TileSheet extends Gtk.Widget {
   declare connect_after: GObject.SignalMethods<this, TileSheetSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, TileSheetSignals>['emit']
 
-  constructor() {
-    super({ halign: Gtk.Align.START, valign: Gtk.Align.START })
+  private _pickOne: boolean
+  private _keys: Gtk.EventControllerKey | null = null
+
+  /**
+   * `pickOne` makes the sheet a chooser of exactly one tile: no marquee, and
+   * it takes the keyboard focus, where arrows move the ring and Enter or
+   * Space picks.
+   */
+  constructor({ pickOne = false }: { pickOne?: boolean } = {}) {
+    super({ halign: Gtk.Align.START, valign: Gtk.Align.START, focusable: pickOne })
+    this._pickOne = pickOne
   }
 
   vfunc_map(): void {
@@ -124,6 +136,14 @@ export class TileSheet extends Gtk.Widget {
     // flick pans instead of painting. Clearing the anchor here is what
     // keeps the cancelled sequence from still picking a tile.
     this._signals.connect(drag, 'cancel', () => this._clearDrag())
+    if (!this._pickOne) return
+    if (!this._keys) {
+      this._keys = new Gtk.EventControllerKey()
+      this.add_controller(this._keys)
+    }
+    this._signals.connect(this._keys, 'key-pressed', (_c: Gtk.EventControllerKey, keyval: number) =>
+      this._onKey(keyval),
+    )
   }
 
   vfunc_unmap(): void {
@@ -357,6 +377,23 @@ export class TileSheet extends Gtk.Widget {
     return drag
   }
 
+  private _onKey(keyval: number): boolean {
+    const grid = this._grid
+    if (!grid) return false
+    const current = firstIndexOfSpan(grid, this._selectedSpan)
+    if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter || keyval === Gdk.KEY_space) {
+      if (current !== null) this.emit('tile-selected', current)
+      return true
+    }
+    const step = ARROW_STEPS.get(keyval)
+    if (!step) return false
+    // With nothing ringed the first arrow lands on the first tile.
+    const next = current === null ? 0 : stepIndex(grid, current, ...step)
+    this.selectTile(next)
+    this.emit('cursor-moved', next)
+    return true
+  }
+
   private _onDragBegin(gesture: Gtk.GestureDrag, x: number, y: number): void {
     this._touch = gesture.get_current_event_device()?.get_source() === Gdk.InputSource.TOUCHSCREEN
     this._anchor = this._grid ? tileIndexAt(this._grid, this._scale, x, y) : null
@@ -367,7 +404,7 @@ export class TileSheet extends Gtk.Widget {
     // No marquee under a finger: the same movement has to stay available
     // for panning, and a one-finger rectangle on a phone has no way to
     // say "I meant to select, not to scroll".
-    if (this._touch || this._anchor === null || !this._grid) return
+    if (this._pickOne || this._touch || this._anchor === null || !this._grid) return
     const next = this._spanTo(this._anchor, dx, dy)
     if (sameSpan(next, this._marquee)) return
     this._marquee = next
@@ -383,7 +420,8 @@ export class TileSheet extends Gtk.Widget {
     // A touch release never travelled (a travelling one was claimed by
     // the scroller and cancelled this gesture), so it is a tap on the
     // anchor; a pointer release picks the whole block it marqueed.
-    const span = touch ? spanOfIndex(grid, anchor) : (this._spanTo(anchor, dx, dy) ?? spanOfIndex(grid, anchor))
+    const span =
+      touch || this._pickOne ? spanOfIndex(grid, anchor) : (this._spanTo(anchor, dx, dy) ?? spanOfIndex(grid, anchor))
     const index = firstIndexOfSpan(grid, span)
     if (index === null || !span) return
     this.selectStamp(span)
@@ -434,7 +472,15 @@ export class TileSheet extends Gtk.Widget {
 export interface TileSheetSignals extends Gtk.Widget.SignalSignatures {
   'tile-selected': (tileId: number) => void
   'stamp-selected': (pick: SheetStampPick) => void
+  'cursor-moved': (tileId: number) => void
 }
+
+const ARROW_STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([
+  [Gdk.KEY_Left, [-1, 0]],
+  [Gdk.KEY_Right, [1, 0]],
+  [Gdk.KEY_Up, [0, -1]],
+  [Gdk.KEY_Down, [0, 1]],
+])
 
 function sameSpan(a: SheetSpan | null, b: SheetSpan | null): boolean {
   if (!a || !b) return a === b

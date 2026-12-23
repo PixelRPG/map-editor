@@ -253,8 +253,7 @@ export class SelectedPage extends Adw.Bin {
       this._emitWalks()
       return
     }
-    this._sprite_image.set_from_paintable(desc.paintable)
-    this._sprite_image.set_visible(!!desc.paintable)
+    this.setPaintable(desc.paintable)
     this._name_row.set_text(desc.definition.name)
     this._kind_row.set_subtitle(desc.kind)
     this._position_row.set_subtitle(`(${desc.tileX}, ${desc.tileY}) · ${desc.layerName}`)
@@ -268,6 +267,12 @@ export class SelectedPage extends Adw.Bin {
     this._applyRuntimeState()
     // Two placements of one thing list the same walks: the owner still changed.
     this._emitWalks()
+  }
+
+  /** The picture beside the name; an edit on this page changes it without a re-read of the whole page. */
+  setPaintable(paintable: SelectedPlacementDescriptor['paintable']): void {
+    this._sprite_image.set_from_paintable(paintable)
+    this._sprite_image.set_visible(!!paintable)
   }
 
   vfunc_map(): void {

@@ -10,6 +10,7 @@ import {
   spanBetween,
   spanOfIndex,
   spanRect,
+  stepIndex,
   tileCount,
   tileIndexAt,
   tileRectOf,
@@ -273,6 +274,16 @@ export default async () => {
       await it('passes a null or empty span through', async () => {
         expect(indicesOfSpan(tight(), null)).toStrictEqual([])
         expect(indicesOfSpan(tight(), { col: 0, row: 0, columns: 0, rows: 2 })).toStrictEqual([])
+      })
+    })
+
+    await describe('stepIndex', async () => {
+      await it('moves one tile and stops at the edges', async () => {
+        expect(stepIndex(tight(), 5, 1, 0)).toBe(6)
+        expect(stepIndex(tight(), 5, 0, -1)).toBe(1)
+        expect(stepIndex(tight(), 3, 1, 0)).toBe(3)
+        expect(stepIndex(tight(), 9, 0, 1)).toBe(9)
+        expect(stepIndex(tight(), 4, -1, 0)).toBe(4)
       })
     })
   })

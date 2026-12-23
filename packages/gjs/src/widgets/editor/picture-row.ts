@@ -1,0 +1,77 @@
+import type { ComponentData } from '@pixelrpg/engine'
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
+
+import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import type { ComponentRefOptions } from './component-inspector.ts'
+import { type Picture, shownSpriteId } from './picture-picker.model.ts'
+import { presentPicturePicker } from './picture-picker-dialog.ts'
+
+const PREVIEW_PX = 40
+
+export interface PictureRowOptions {
+  /** Read on every draw and on every tap: the host re-sends them. */
+  refOptions(): ComponentRefOptions
+  readonly setKey: string
+  /** Full view also names the sprite's number. */
+  readonly fullView: boolean
+  onPick(pick: Picture, sheet: GdkSpriteSetResource): void
+}
+
+export interface PictureRow {
+  readonly row: Adw.ActionRow
+  show(data: ComponentData): void
+}
+
+/** "Picture": what the thing looks like, and on a tap every picture to choose from. */
+export function pictureRow(options: PictureRowOptions): PictureRow {
+  let data: ComponentData = { type: '' }
+  const preview = new Gtk.Image({ pixelSize: PREVIEW_PX, valign: Gtk.Align.CENTER })
+  const row = new Adw.ActionRow({ title: _('Picture'), activatable: true, useMarkup: false, subtitleLines: 0 })
+  row.add_prefix(preview)
+  row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
+
+  const setId = () => {
+    const id = data[options.setKey]
+    return typeof id === 'string' ? id : ''
+  }
+
+  const draw = async () => {
+    const shown = data
+    const id = setId()
+    const sets = options.refOptions().appearances ?? options.refOptions().spriteSets ?? []
+    const name = sets.find((s) => s.value === id)?.label
+    if (!id) row.set_subtitle(_('Not chosen yet'))
+    // Translators: %s is the id of a set of pictures the project no longer has.
+    else row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', id))
+    const sheet = id ? await options.refOptions().pictureSheet?.(id) : null
+    if (shown !== data) return
+    const spriteId = sheet ? shownSpriteId(data, sheet.data) : 0
+    const sprite = sheet?.getSprite(spriteId)
+    if (sprite) preview.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
+    else preview.set_from_icon_name('image-x-generic-symbolic')
+    if (name && sheet && options.fullView) {
+      // Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
+      row.set_subtitle(_('%1$s · number %2$s').replace('%1$s', name).replace('%2$s', String(spriteId)))
+    }
+  }
+
+  row.connect('activated', () => {
+    const refOptions = options.refOptions()
+    void presentPicturePicker(row, {
+      sets: refOptions.appearances ?? refOptions.spriteSets ?? [],
+      load: (id) => refOptions.pictureSheet?.(id) ?? Promise.resolve(null),
+      current: { setId: setId(), data },
+      onPick: options.onPick,
+    })
+  })
+
+  return {
+    row,
+    show(next) {
+      data = next
+      void draw()
+    },
+  }
+}

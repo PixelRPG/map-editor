@@ -1,0 +1,70 @@
+// Pure model behind the "Picture" row: which picture a component shows and
+// what one pick changes. GTK- and gettext-free so it can be specced.
+
+import type { ComponentData, ComponentSpec } from '@pixelrpg/engine'
+
+/** The fields of a sprite set this reads; structurally a part of `SpriteSetData`. */
+export interface PictureSetData {
+  readonly columns: number
+  readonly sprites: ReadonlyArray<{ readonly id: number; readonly col: number; readonly row: number }>
+  readonly animations?: ReadonlyArray<PictureAnimation>
+  readonly characterAnimations?: ReadonlyArray<PictureAnimation>
+}
+
+interface PictureAnimation {
+  readonly id: string
+  readonly frames: ReadonlyArray<{ readonly spriteId: number }>
+}
+
+/** One picture: a sprite of a set. */
+export interface Picture {
+  readonly spriteSetId: string
+  readonly spriteId: number
+}
+
+/** The field naming the set, where the component has a set and a sprite number to fill together. */
+export function pictureFieldOf(spec: Pick<ComponentSpec, 'fields'>): string | null {
+  if (!spec.fields.some((f) => f.key === 'spriteId')) return null
+  return spec.fields.find((f) => f.input === 'sprite-ref' || f.input === 'appearance-ref')?.key ?? null
+}
+
+/** The first frame of the set's animation, in the order the engine looks them up. */
+function firstFrameOf(set: PictureSetData, animationId: unknown): number | null {
+  if (typeof animationId !== 'string') return null
+  const animation =
+    set.animations?.find((a) => a.id === animationId) ?? set.characterAnimations?.find((a) => a.id === animationId)
+  return animation?.frames[0]?.spriteId ?? null
+}
+
+/** The sprite on screen: an animation of the set wins over the number, as in the game. */
+export function shownSpriteId(data: ComponentData, set: PictureSetData): number {
+  return firstFrameOf(set, data.animationId) ?? (typeof data.spriteId === 'number' ? data.spriteId : 0)
+}
+
+/**
+ * The component after `pick`, or `null` when it already shows that picture.
+ * An `animationId` stays only where it starts with the picked sprite;
+ * otherwise the game would go on drawing the animation instead of the pick.
+ */
+export function withPicture(
+  data: ComponentData,
+  setKey: string,
+  pick: Picture,
+  set: PictureSetData,
+): ComponentData | null {
+  if (data[setKey] === pick.spriteSetId && shownSpriteId(data, set) === pick.spriteId) return null
+  const next: ComponentData = { ...data, [setKey]: pick.spriteSetId, spriteId: pick.spriteId }
+  if (firstFrameOf(set, data.animationId) !== pick.spriteId) delete next.animationId
+  return next
+}
+
+/** The sprite in a cell of the sheet (row by row), or `null` where the set defines none. */
+export function spriteIdAtCell(set: PictureSetData, cell: number): number | null {
+  return set.sprites.find((s) => s.row * set.columns + s.col === cell)?.id ?? null
+}
+
+/** The cell a sprite sits in, or `null` for a number the set does not have. */
+export function cellOfSprite(set: PictureSetData, spriteId: number): number | null {
+  const sprite = set.sprites.find((s) => s.id === spriteId)
+  return sprite ? sprite.row * set.columns + sprite.col : null
+}
