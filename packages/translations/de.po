@@ -3366,7 +3366,7 @@ msgid "The player picks one and it happens."
 msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
 
 msgid "The size is bigger than the picture"
-msgstr "Die Größe ist größer als das Bild"
+msgstr "Die Größe passt nicht ins Bild"
 
 msgid "The sound of steps, and which tiles are water."
 msgstr "Schrittgeräusch, und was Wasser ist."
@@ -4160,39 +4160,3 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
-
-#~ msgid "Import appearance"
-#~ msgstr "Erscheinungsbild importieren"
-
-#~ msgid "Import tileset"
-#~ msgstr "Kachelsatz importieren"
-
-#~ msgid "Details"
-#~ msgstr "Details"
-
-#~ msgid "Every sprite in the image is the same size. The image is sliced into a grid using this size."
-#~ msgstr "Alle Sprites im Bild sind gleich groß. Das Bild wird mit dieser Größe in ein Raster zerschnitten."
-
-#~ msgid "Every tile in the image is the same size. The image is sliced into a grid using this size."
-#~ msgstr "Alle Kacheln im Bild sind gleich groß. Das Bild wird mit dieser Größe in ein Raster zerschnitten."
-
-#~ msgid "Grid"
-#~ msgstr "Raster"
-
-#~ msgid "Sliced cells"
-#~ msgstr "Zerschnittene Zellen"
-
-#~ msgid "Sprite larger than the image"
-#~ msgstr "Sprite größer als das Bild"
-
-#~ msgid "Sprite size"
-#~ msgstr "Sprite-Größe"
-
-#~ msgid "Tap a cell below to inspect it"
-#~ msgstr "Tippe unten auf eine Zelle, um sie zu untersuchen"
-
-#~ msgid "sprites"
-#~ msgstr "Sprites"
-
-#~ msgid "tiles"
-#~ msgstr "Kacheln"
