@@ -842,27 +842,21 @@ export class SceneEditor extends Adw.Bin {
     else root.remove_css_class('sheet-peeking')
   }
 
-  /**
-   * Half and Full are shares of the editor's height, so a rotation or a
-   * window resize moves them. Re-applied here rather than from a
-   * `notify::` because the height is only known once it is allocated;
-   * `reapply` is guarded against re-entering the relayout it sits in.
-   */
-  vfunc_size_allocate(width: number, height: number, baseline: number): void {
-    super.vfunc_size_allocate(width, height, baseline)
-    this._detents.reapply()
-  }
-
   vfunc_map(): void {
     super.vfunc_map()
     // The root is only reachable once this widget is in a window, so the
     // class is (re-)applied here rather than only from `setLayout`.
     this._applyToastClearance()
-    // A pill that comes, goes or grows asks for a new layout, so this sees all of it. GTK
-    // laid the window out in its own handler before. `vfunc_size_allocate` would not do:
+    // Every resize, and every pill that comes, goes or grows, is a layout of the window.
+    // GTK did its own part in an earlier handler. `vfunc_size_allocate` would not do:
     // `Adw.Bin` has a layout manager, so GTK never calls it.
     const surface = this.get_native()?.get_surface()
-    if (surface) this._signals.connect(surface, 'layout', () => this._updateCoveredAreas())
+    if (surface) this._signals.connect(surface, 'layout', () => this._onLayout())
+    this._onLayout()
+  }
+
+  private _onLayout(): void {
+    this._detents.followCanvas()
     this._updateCoveredAreas()
   }
 
