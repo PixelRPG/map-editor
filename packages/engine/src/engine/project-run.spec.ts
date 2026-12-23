@@ -12,13 +12,18 @@ import { type Actor, Color, type Engine as ExcaliburEngine, EventEmitter, type L
 import { PlaceObjectCommand } from '../commands/index.ts'
 import {
   ActionRunComponent,
+  HudStateComponent,
   PlacementIdComponent,
   PlayerActorComponent,
   PlayerComponent,
   SelectedPlacementsComponent,
 } from '../components/index.ts'
 import { Engine } from '../engine.ts'
+import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
+import { coreGameSystem } from '../game-systems/specs/core.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
+import { loadPixelFont } from '../services/pixel-font.ts'
 import { captureProjectSnapshot } from '../sync/snapshot-capture.ts'
 import {
   applyEntityUpsert,
@@ -28,6 +33,7 @@ import {
   applyPlayerSet,
   applyRoutineUpsert,
 } from '../sync/project-operations.ts'
+import { HEALTH_SLOT } from '../systems/stats.system.ts'
 import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -163,6 +169,9 @@ async function open() {
     scene,
     entities,
     heroes,
+    tick() {
+      for (const system of systems()) system.onUpdate(16)
+    },
     /** Run until the things that start by themselves have run, and say what the game then is. */
     observe() {
       texts.length = 0
@@ -326,6 +335,73 @@ export default async () => {
       expect(JSON.stringify(game.data)).toBe(text)
       const snapshot = await captureProjectSnapshot(game.engine)
       expect(snapshot?.project).toBe(game.data)
+    })
+
+    await it('shows the hearts of the hero in play, over a door, a restart and a swap', async () => {
+      const game = await open()
+      const withHearts = (id: string, maxHp: number) => {
+        const plain = hero(id, 2)
+        return { ...plain, components: [...plain.components, { type: 'stats', maxHp }] } as EntityDefinition
+      }
+      const hearts = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
+      const drawn = () => game.entities().filter((e) => e.name === `hud-${HEALTH_SLOT}` && e.isActive).length
+      const hurt = () => game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.heroes()[0].id, amount: 1 })
+      const restart = () => {
+        game.engine.setRuntimeMode(false)
+        game.engine.setRuntimeMode(true)
+        game.observe()
+      }
+
+      applyEntityUpsert(game.data, withHearts('h1', 5))
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 5, total: 5 })
+      expect(drawn()).toBe(1)
+
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 5, total: 5 })
+      expect(drawn()).toBe(1)
+
+      hurt()
+      expect(hearts()).toStrictEqual({ filled: 4, total: 5 })
+      restart()
+      expect(hearts()).toStrictEqual({ filled: 5, total: 5 })
+      expect(drawn()).toBe(1)
+
+      applyEntityUpsert(game.data, withHearts('h2', 7))
+      applyPlayerSet(game.data, 'h2')
+      restart()
+      expect(hearts()).toStrictEqual({ filled: 7, total: 7 })
+
+      applyEntityUpsert(game.data, hero('h3', 2))
+      applyPlayerSet(game.data, 'h3')
+      restart()
+      expect(hearts()).toBeUndefined()
+      expect(drawn()).toBe(0)
+    })
+
+    await it('has no slot of a game system that is off', async () => {
+      const game = await open()
+      const gold: GameSystemSpec = {
+        id: 'gold',
+        editor: { label: 'Gold', kidLabel: 'Gold', icon: 'x' },
+        components: [],
+        hud: [{ id: 'gold', kind: 'counter', icon: 'coin', anchor: 'top-right', order: 0 }],
+        runtime: () => [],
+      }
+      await loadPixelFont()
+      const shown = (...gameSystems: GameSystemSpec[]) => {
+        game.scene().takeProject({ gameSystems })
+        game.scene().renewGameSystems()
+        setHudSlot(game.scene(), 'gold', 3)
+        for (let i = 0; i < 2; i++) game.tick()
+        return game.entities().some((e) => e.name === 'hud-gold' && e.isActive)
+      }
+      game.engine.setRuntimeMode(true)
+      expect(shown(coreGameSystem, gold)).toBe(true)
+      expect(shown(coreGameSystem)).toBe(false)
+      expect(shown(coreGameSystem, gold)).toBe(true)
     })
   })
 }

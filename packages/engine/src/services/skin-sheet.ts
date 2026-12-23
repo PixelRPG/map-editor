@@ -12,7 +12,8 @@ export const SKIN_ICON_SIZE = 16
 const PIECES = ['window', 'tab', 'plate', 'button', 'button-down', 'cursor'] as const
 const ICONS = ['heart', 'heart-empty', 'coin', 'key', 'attack', 'action', 'pause', 'more'] as const
 
-export type SkinPiece = (typeof PIECES)[number] | (typeof ICONS)[number]
+export type SkinIcon = (typeof ICONS)[number]
+export type SkinPiece = (typeof PIECES)[number] | SkinIcon
 
 /** Every name on the sheet, in reading order. */
 export const SKIN_PIECES: readonly SkinPiece[] = [...PIECES, ...ICONS]

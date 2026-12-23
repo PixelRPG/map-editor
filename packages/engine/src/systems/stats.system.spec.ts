@@ -9,13 +9,15 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Scene } from 'excalibur'
+import { HudStateComponent } from '../components/hud-state.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { buildStatsComponent } from '../entity/specs/stats.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { StatsSystem } from './stats.system.ts'
+import { HEALTH_SLOT, StatsSystem } from './stats.system.ts'
 
 /** A scene with one statted actor and the system wired to a bus. */
 function rig(stats: Partial<{ maxHp: number; hp: number; defense: number; expToNext: number }> = {}, runtime = true) {
@@ -187,6 +189,54 @@ export default async () => {
       hit(3)
       expect(actor.get(StatsComponent)?.hp).toBe(5)
       expect(actor.get(StatsComponent)?.maxHp).toBe(5)
+    })
+  })
+
+  await describe('StatsSystem — the hearts', async () => {
+    const heroRig = (stats: Parameters<typeof rig>[0]) => {
+      const made = rig(stats)
+      made.actor.addComponent(new PlayerComponent())
+      made.tick()
+      const hearts = () => SessionState.get(made.scene, HudStateComponent)?.values.get(HEALTH_SLOT)
+      return { ...made, hearts }
+    }
+
+    await it('follow the hero through a spawn, a hit, a heal and a level-up', async () => {
+      const { events, hit, reward, hearts } = heroRig({ maxHp: 5, hp: 4, expToNext: 10 })
+      expect(hearts()).toStrictEqual({ filled: 4, total: 5 })
+      hit(2)
+      expect(hearts()).toStrictEqual({ filled: 2, total: 5 })
+      events.emit(EngineEvent.HEAL_REQUESTED, { amount: 1 })
+      expect(hearts()).toStrictEqual({ filled: 3, total: 5 })
+      reward(10)
+      expect(hearts()).toStrictEqual({ filled: 6, total: 6 })
+    })
+
+    await it('start full again with a new run', async () => {
+      const { scene, tick, hit, hearts } = heroRig({ maxHp: 3 })
+      hit(2)
+      SessionState.unset(scene, RuntimeModeComponent)
+      tick()
+      SessionState.set(scene, new RuntimeModeComponent())
+      tick()
+      expect(hearts()).toStrictEqual({ filled: 3, total: 3 })
+    })
+
+    await it('belong to the hero alone and leave with them', async () => {
+      const other = rig({ maxHp: 3 })
+      other.tick()
+      other.hit(1)
+      expect(SessionState.get(other.scene, HudStateComponent)).toBeNull()
+
+      const { scene, actor, hearts, system, tick } = heroRig({ maxHp: 3 })
+      scene.world.remove(actor, false)
+      expect(hearts()).toBeUndefined()
+      scene.world.add(actor)
+      actor.removeComponent(StatsRuntimeComponent, true)
+      tick()
+      expect(hearts()).toBeDefined()
+      system.dispose()
+      expect(hearts()).toBeUndefined()
     })
   })
 }

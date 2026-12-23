@@ -268,11 +268,20 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 ## In-game UI: scale and placement
 
-Text, the question rows, the Skip control and the sound captions are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
+Text, the question rows, the Skip control, the sound captions and the HUD slots are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
 
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 
-What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box. The heart row is still sized in CSS pixels and only shifts by the top and left inset.
+What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.ts`, CSS pixels per side, set through `Engine.setUiInset`): the maker reports its own chrome over the canvas, the browser host the device's safe area (`apps/game-browser/src/safe-area.ts`). `services/ui-anchor.ts` turns surface and inset into a safe area in UI pixels (`uiSafeArea`) and places a rectangle on one of nine anchors inside it, off any reserved rectangle (`placeUi`). The text box hangs on `bottom`, the captions on `top-left`; the question rows and the Skip control stack on the box.
+
+### The HUD slots
+
+`HudSystem` draws the slots the enabled game systems declare ([`game-systems.md`](game-systems.md) § "HUD slots"), on the skin's `plate`, with the skin's icons and the pixel font (`services/hud-raster.ts`).
+
+- **A frame compares, it does not draw.** A slot is drawn into one picture when its value changed. All of them are drawn when the surface, its pixel ratio, the safe area, the skin object, the enabled systems or a new run changed what they depend on. The pictures belong to the scene and go with the run.
+- **Slots at one anchor stack in `order` away from the edge**, and `placeUi` keeps a slot off every other one, those of other anchors included.
+- **Pips stay in their half of the screen**, at most ten in a row, so twenty are two even rows on a phone and on a desktop.
+- **Full and empty differ in shape.** A pip icon has an `-empty` twin on the sheet (`PipIcon`), so no count depends on colour.
 
 ### The look of the windows
 
@@ -286,6 +295,7 @@ What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.
 | the selected row | `cursor`, with a square mark at the left | `shadow` |
 | Skip | `window` | `text` |
 | sound captions | `plate` | `text` |
+| HUD slots | `plate`, the slot's icon | `text` |
 
 - **Letters and borders sit on the same grid** of whole UI pixels, so a surface's size is a whole number of them too. Spec: `services/pixel-text.spec.ts`, in every built-in skin.
 - **The selected row is told by a shape**, not by its colour alone: the mark is there in every skin.

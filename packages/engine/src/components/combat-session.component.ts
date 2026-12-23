@@ -13,7 +13,7 @@ export interface PendingRespawn {
  *
  * Holds the things that are true of the *playthrough* rather than of any
  * one actor: the shared clock, the attack button's edge, the swing
- * cooldown, the respawn queue, and how many hearts the HUD has drawn.
+ * cooldown and the respawn queue.
  *
  * **The clock.** Excalibur hands each system an elapsed-ms delta, not a
  * timestamp, and combat needs a common now: a swing cooldown, an i-frame
@@ -32,6 +32,4 @@ export class CombatSessionComponent extends Component {
   public nextSwingAtMs = 0
   /** Hostiles due to come back, in no particular order. */
   public respawns: PendingRespawn[] = []
-  /** Hearts currently in the HUD row — a change rebuilds it. */
-  public renderedMaxHp = -1
 }

@@ -23,6 +23,7 @@ interface GameSystemSpec {
   provides?: string                       // 'combat' — one provider per capability
   components: readonly ComponentSpec[]    // exactly one owner per component type
   templates?: readonly EntityTemplate[]
+  hud?: readonly HudSlotSpec[]            // what it shows at the edge of the screen
   runtime: (ctx: GameSystemRuntimeContext) => System[]
 }
 ```
@@ -167,6 +168,30 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 **Handing back.** `NpcMovementSystem` hears the event and decides afresh from the tile the person stands on: a patrol goes on to its next stop, a follower follows, a wanderer wanders around that tile. When the run ends, everything that was moved goes back to the tile it was placed on. `HomeTileComponent` remembers that tile, attached by whichever system moves the thing first, and `NpcMovementSystem` puts them back.
 
+## HUD slots
+
+What the player sees at the edge of the screen is a **slot** a game system declares as data in
+`GameSystemSpec.hud` (`HudSlotSpec`, `game-systems/hud-slot-spec.ts`): an `id`, an `anchor`, an
+`order` among the slots at that anchor, a skin `icon` and a `kind`. `pips` shows so many of a total,
+`counter` an icon and a number, `prompt` an icon and one short line. `stats` declares `health`; it is
+the only slot so far.
+
+- **The owner writes, one system draws.** The owner calls `setHudSlot(scene, id, value)`
+  (`services/hud-slot.ts`) where its number changes. The value sits in `HudStateComponent` on the
+  session singleton with a set of dirty slots, and only a value that differs marks one. `null` takes
+  the slot off the screen. `HudSystem` knows the kinds and no owner. How it draws is in
+  [`runtime-modes.md`](runtime-modes.md) § "The HUD slots".
+- **`core` registers `HudSystem`.** Any system may declare a slot, and `core` is the one every game
+  has; in the system of one owner the others' slots would go away with its switch. `core` runs first,
+  so `HudSystem` has a lower priority than the rest and shows a hit in the frame it lands.
+- **`MapScene` collects the slots of the enabled systems** into `GameSystemRuntimeContext.hudSlots`.
+  A system that is off declares nothing, so its slot is not there, whatever value is left behind.
+- **`stats` writes `health` for the hero** after a spawn, a hit, a heal, a level-up, a change of gear
+  and the start of a run, and clears it when the hero leaves. A hero without a stat block has no
+  hearts. A new map builds its hero anew, so today the hearts are full again behind a door; that ends
+  when live hit points join the save record ([`save-record.md`](save-record.md)).
+- **It is playtest state**: scene-lifetime, never in a save, on the wire or on the undo stack.
+
 ## The first switchable system: `combat-action`
 
 Realtime fighting, the Zelda / Secret of Mana shape. It exists as much to *prove the frame* as to
@@ -190,10 +215,9 @@ handed to that system as a flat view model carrying only a look and a speed, so 
 weapon authored on the hero used to be silently dropped. Because it goes through the *effective*
 registry, a dormant component stays dormant on the hero exactly as it does on a placement.
 
-**Five ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+**Four ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity
-writers, so its pushback survives the frame), `DefeatSystem`, `HudSystem` (last, so it draws the
-hit points this frame's damage produced).
+writers, so its pushback survives the frame), `DefeatSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives
@@ -224,9 +248,8 @@ Transport rule 3 is unchanged: combat reads the component, never a keyboard. Att
 button rather than an overload of the action button because the two mean opposite things to the
 same tile — action *talks to* what is in front of you, attack *hits* it.
 
-**The HUD is Excalibur screen-space, not GTK**, so a Full Run window and a browser export render it
-too. A GTK overlay would exist only inside the maker, and the first person to export their game
-would lose their health bar with no explanation.
+**The hearts are not combat's.** `stats` owns hit points, so it declares and writes their
+[HUD slot](#hud-slots). A game without fighting whose hero has a stat block shows them as well.
 
 **The combat boundary.** Nothing outside `combat-action` imports combat. `stats` and `inventory` are
 reused by later systems, so a base file that reaches into the realtime set would drag Zelda's rules
@@ -238,8 +261,8 @@ load report. `scripts/check-combat-boundary.mjs` (CI) owns `COMBAT_MODULES` — 
 entity specs — and fails when any other file imports one, by path or by naming one of their exports
 through a barrel. Generated `index.ts` barrels are skipped as files (they only `export *`); the
 importer through them is what counts. A crossing needs a `combat-boundary-ok:` marker in the file AND
-an `EXPECTED_EXEMPTIONS` entry: `hud.system.ts` (until the heart row moves onto HUD slots) and
-`npc-movement.system.ts` (it skips hostiles by `HostileComponent`).
+an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it skips hostiles by
+`HostileComponent`).
 
 ## Reach — what the frame must not preclude
 
@@ -252,7 +275,7 @@ an `EXPECTED_EXEMPTIONS` entry: `hud.system.ts` (until the heart row moves onto 
 | `__project/systems.set` + the Game-rules page | **landed** |
 | `stats` — the spec (`maxHp`, `hp`, `attack`, `defense` basic; `level`, `exp`, `expToNext` Full view), live values as a runtime component, `DAMAGE_DEALT` / `ENTITY_DEFEATED` / `EXPERIENCE_GAINED` / `LEVEL_UP` and `StatsSystem` | **landed**, in the same commit as its reader |
 | `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4, hero only (the event rides `PLAYER_TILE_CHANGED`) | **landed** (sfx + per-map music: `MapData.music` → `planMusic` keep/start/stop/crossfade on `MAP_LOADED`, 600 ms crossfade, a cut under reduced motion; music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
-| `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, heart HUD, `GameSystemSpec.templates` | **landed** — the first switchable system |
+| `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, `GameSystemSpec.templates` | **landed** — the first switchable system |
 | `NpcMovementSystem` — `npc-route.behavior` (`still` / `wander` / `route` / `follow`), arrival-driven, host-simulated, still outside 20 tiles of every player | **landed**, in `core` |
 | Move routes, runtime half: `MoveRouteSystem`, `startMoveRoute`, `MOVE_ROUTE_FINISHED`, the `MoveStep` type and its validator (see [Who moves an actor](#who-moves-an-actor)) | **landed**, in `core`; the authored action, its editor and the map overlay are planned |
 | Author-facing choice — "What it does" (`BehaviourChoiceGroup`: four radio rows) on the Things detail and the new-thing dialog's name page; the detail's component editor hides `npc-route.behavior` so the field has one control. `RouteOverlaySystem` draws the stops and legs of the selected person's route in edit mode (built when the selection or route changes, nothing per frame, gone in a run) | **landed**, editor-side (tapping stops onto the map: not built) |
