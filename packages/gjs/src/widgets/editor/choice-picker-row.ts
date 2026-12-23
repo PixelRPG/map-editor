@@ -1,0 +1,154 @@
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
+
+/**
+ * The shell of "pick one of the project's named things": a row showing the
+ * chosen name with a "⋯" menu that clears it, and a dialog listing the
+ * choices. The sound and the routine picker are built on it.
+ */
+
+const DIALOG_WIDTH = 420
+const DIALOG_HEIGHT = 520
+/** A touch target: every button of the row and the dialog is at least this big. */
+export const TARGET_PX = 48
+
+/** One entry of the list. */
+export interface PickerChoice {
+  readonly value: string
+  readonly label: string
+  /** Why it cannot be picked here; the row is dimmed and says so. */
+  readonly blocked?: string
+}
+
+export interface PickerRowOptions {
+  readonly title: string
+  readonly current: string
+  /** The row's line for `value`: a name, or words for none and missing. */
+  describe(value: string): string
+  /** Read every time the dialog opens. */
+  choices(): readonly PickerChoice[]
+  /** What the dialog says while there is nothing to list. */
+  readonly emptyText: string
+  /** The last row of the dialog: make a new one and hand its id to `picked`. */
+  readonly add?: { readonly title: string; run(anchor: Gtk.Widget, picked: (value: string) => void): void }
+  /** Buttons of the row, left of the "⋯". */
+  readonly suffixes?: readonly Gtk.Widget[]
+  /** A button for one entry of the list. */
+  choiceSuffix?(value: string): Gtk.Widget
+  /** The value changed or was drawn again. */
+  onRefresh?(value: string): void
+  /** "Clear" was chosen or the dialog closed: stop whatever a preview started. */
+  onStop?(): void
+  onPick(value: string): void
+}
+
+/** The row plus the call that moves it to another value without telling `onPick`. */
+export interface PickerRow {
+  readonly row: Adw.ActionRow
+  select(value: string): void
+}
+
+export function choicePickerRow(options: PickerRowOptions): PickerRow {
+  const row = new Adw.ActionRow({
+    title: options.title,
+    activatable: true,
+    titleLines: 0,
+    subtitleLines: 0,
+    useMarkup: false,
+  })
+  let value = options.current
+
+  const menu = new Gtk.MenuButton({
+    iconName: 'view-more-symbolic',
+    valign: Gtk.Align.CENTER,
+    cssClasses: ['flat', 'circular'],
+    widthRequest: TARGET_PX,
+    heightRequest: TARGET_PX,
+    tooltipText: _('More'),
+  })
+  const popover = new Gtk.Popover()
+  const clear = new Gtk.Button({ label: _('Clear'), cssClasses: ['flat'], heightRequest: TARGET_PX })
+  popover.set_child(clear)
+  menu.set_popover(popover)
+
+  const refresh = () => {
+    row.set_subtitle(options.describe(value))
+    clear.set_sensitive(value !== '')
+    options.onRefresh?.(value)
+  }
+  const pick = (next: string) => {
+    value = next
+    refresh()
+    options.onPick(next)
+  }
+  clear.connect('clicked', () => {
+    popover.popdown()
+    options.onStop?.()
+    pick('')
+  })
+  row.connect('activated', () => presentChoices(row, options, value, pick))
+
+  for (const suffix of options.suffixes ?? []) row.add_suffix(suffix)
+  row.add_suffix(menu)
+  refresh()
+
+  return {
+    row,
+    select(next) {
+      value = next
+      refresh()
+    },
+  }
+}
+
+function presentChoices(
+  parent: Gtk.Widget,
+  options: PickerRowOptions,
+  selected: string,
+  onChoose: (value: string) => void,
+): void {
+  const dialog = new Adw.Dialog({ title: options.title, contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
+  const group = new Adw.PreferencesGroup()
+  const choices = options.choices()
+  if (choices.length === 0) group.set_description(options.emptyText)
+
+  const choose = (value: string) => {
+    dialog.close()
+    onChoose(value)
+  }
+  for (const choice of choices) {
+    const row = new Adw.ActionRow({
+      title: choice.label,
+      subtitle: choice.blocked ?? '',
+      activatable: !choice.blocked,
+      sensitive: !choice.blocked,
+      useMarkup: false,
+      titleLines: 0,
+      subtitleLines: 0,
+    })
+    if (options.choiceSuffix) row.add_suffix(options.choiceSuffix(choice.value))
+    if (choice.value === selected) {
+      row.add_suffix(new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER }))
+    }
+    row.connect('activated', () => choose(choice.value))
+    group.add(row)
+  }
+
+  const add = options.add
+  if (add) {
+    const row = new Adw.ActionRow({ title: add.title, activatable: true })
+    row.add_prefix(new Gtk.Image({ iconName: 'list-add-symbolic' }))
+    row.connect('activated', () => add.run(row, choose))
+    group.add(row)
+  }
+
+  const page = new Adw.PreferencesPage()
+  page.add(group)
+  const view = new Adw.ToolbarView()
+  view.add_top_bar(new Adw.HeaderBar())
+  view.set_content(page)
+  dialog.set_child(view)
+  dialog.connect('closed', () => options.onStop?.())
+  dialog.present(parent)
+}
