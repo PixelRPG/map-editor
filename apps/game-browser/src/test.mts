@@ -1,0 +1,11 @@
+// MUST stay the first import: it defines `window` before excalibur's module body runs.
+import '@pixelrpg/engine/node-test-globals'
+import { run } from '@gjsify/unit'
+
+// HAND-MAINTAINED: `gjsify test` runs only what is imported and passed to `run()` (`check:specs` guards it).
+// `page-assets` reads `dist/`, so build first.
+import fontCreditSuite from './font-credit.spec.js'
+import pageAssetsSuite from './page-assets.spec.js'
+import unlockAudioSuite from './unlock-audio.spec.js'
+
+run({ fontCreditSuite, pageAssetsSuite, unlockAudioSuite })

@@ -1,7 +1,11 @@
 import { Engine, EngineEvent, indexedDbSaveStore, type OptionStorage, StoragePlayerOptions } from '@pixelrpg/engine'
+import { AudioContextFactory } from 'excalibur'
+import { creditFontOnTitle } from './font-credit.ts'
+import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
+import { unlockAudioOnGesture } from './unlock-audio.ts'
 
 /**
  * Bootstraps the Excalibur engine against a <canvas id="game"> in index.html
@@ -24,9 +28,12 @@ async function main(): Promise<void> {
   window.addEventListener('storage', () => options.refresh())
   engine.setPlayerOptions(options)
   engine.setSaveStore((projectId) => indexedDbSaveStore(projectId))
+  engine.setSoundAssetRoot(pageAssetRoot(document.baseURI))
+  creditFontOnPage(engine)
   reportSafeArea(engine)
   reportReducedMotion(engine)
   pauseWhenLeft(engine)
+  unlockAudioOnGesture(window, () => AudioContextFactory.create())
 
   await engine.initialize()
 
@@ -37,6 +44,12 @@ async function main(): Promise<void> {
   const projectPath = new URL('/games/zelda-like/game-project.json', window.location.origin).toString()
   await engine.loadProject(projectPath)
   await engine.openGame()
+}
+
+function creditFontOnPage(engine: Engine): void {
+  const credit = document.getElementById('credit')
+  const word = document.getElementById('credit-word')
+  if (credit && word) creditFontOnTitle(engine, credit, word)
 }
 
 /** `undefined` where the browser keeps nothing for this page, so the options last as long as it does. */
