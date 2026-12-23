@@ -227,6 +227,11 @@ msgstr ""
 msgid "%s → nowhere"
 msgstr ""
 
+#. The tick is a picture: the words have to say it too.
+#, javascript-format
+msgid "%s, chosen"
+msgstr ""
+
 msgid "(None)"
 msgstr ""
 
@@ -589,6 +594,9 @@ msgstr ""
 msgid "Blocks movement"
 msgstr ""
 
+msgid "Blue"
+msgstr ""
+
 msgid "Blue flower bed"
 msgstr ""
 
@@ -657,6 +665,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Change “%1$s” by +%2$s"
+msgstr ""
+
+msgid "Changed the look"
 msgstr ""
 
 msgid "Changes it"
@@ -764,6 +775,9 @@ msgstr ""
 msgid "Color Scheme"
 msgstr ""
 
+msgid "Colour"
+msgstr ""
+
 #, javascript-format
 msgid "Column %d, row %d"
 msgstr ""
@@ -779,6 +793,9 @@ msgid "Compare"
 msgstr ""
 
 msgid "Component options"
+msgstr ""
+
+msgid "Computer"
 msgstr ""
 
 msgid "Condition"
@@ -1178,6 +1195,9 @@ msgstr ""
 msgid "Give item"
 msgstr ""
 
+msgid "Give the boxes a colour."
+msgstr ""
+
 msgid "Give this code to a friend, or send them the link."
 msgstr ""
 
@@ -1226,6 +1246,9 @@ msgid "Graphics"
 msgstr ""
 
 msgid "Grass"
+msgstr ""
+
+msgid "Green"
 msgstr ""
 
 msgid "Green carpet"
@@ -1330,6 +1353,9 @@ msgid "How long it waits there"
 msgstr ""
 
 msgid "How many"
+msgstr ""
+
+msgid "How the text looks in the game"
 msgstr ""
 
 msgid "How you appear to the people you build a game with"
@@ -1564,6 +1590,9 @@ msgstr ""
 msgid "Longer"
 msgstr ""
 
+msgid "Look"
+msgstr ""
+
 #. Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
 #, javascript-format
 msgid "Look at %1$s"
@@ -1580,6 +1609,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Look at tile (%1$s, %2$s)"
+msgstr ""
+
+msgid "Look, a cave! Shall we go in?"
 msgstr ""
 
 msgid "Looks"
@@ -1641,6 +1673,9 @@ msgid "Measure frame times"
 msgstr ""
 
 msgid "Medium"
+msgstr ""
+
+msgid "Mia"
 msgstr ""
 
 msgid "Milliseconds"
@@ -1776,6 +1811,9 @@ msgstr ""
 msgid "New…"
 msgstr ""
 
+msgid "Night"
+msgstr ""
+
 msgid "No actions yet"
 msgstr ""
 
@@ -1800,6 +1838,9 @@ msgid "No character wears this appearance yet — give it to a character to edit
 msgstr ""
 
 msgid "No characters"
+msgstr ""
+
+msgid "No colour"
 msgstr ""
 
 msgid "No door goes there, so the hero cannot reach it."
@@ -1907,6 +1948,9 @@ msgid "Not ready to join yet — try again in a moment."
 msgstr ""
 
 msgid "Not saved in your game."
+msgstr ""
+
+msgid "Not today"
 msgstr ""
 
 msgid "Not used by any map"
@@ -2082,6 +2126,9 @@ msgstr ""
 msgid "Open “The way” and add a step, or nobody moves."
 msgstr ""
 
+msgid "Orange"
+msgstr ""
+
 msgid "Orange carpet"
 msgstr ""
 
@@ -2092,6 +2139,12 @@ msgid "Otherwise"
 msgstr ""
 
 msgid "Otherwise…"
+msgstr ""
+
+msgid "Own colour"
+msgstr ""
+
+msgid "Own picture"
 msgstr ""
 
 msgid "Paint"
@@ -2105,6 +2158,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Paint with “%s”"
+msgstr ""
+
+msgid "Paper"
 msgstr ""
 
 msgid "Part of every game."
@@ -2134,6 +2190,9 @@ msgstr ""
 msgid "People on the same Wi-Fi find the session without typing the code"
 msgstr ""
 
+msgid "Phone"
+msgstr ""
+
 msgid "Pick"
 msgstr ""
 
@@ -2158,6 +2217,9 @@ msgstr ""
 msgid "Pick frames from the sprite-sheet to build a custom animation"
 msgstr ""
 
+msgid "Pick how the boxes with text look."
+msgstr ""
+
 msgid "Pick your brush here"
 msgstr ""
 
@@ -2177,6 +2239,9 @@ msgid "Pictures"
 msgstr ""
 
 msgid "Pieces"
+msgstr ""
+
+msgid "Pink"
 msgstr ""
 
 msgid "Pixel grid step for new maps."
@@ -2210,6 +2275,9 @@ msgid "Place object"
 msgstr ""
 
 msgid "Place on map"
+msgstr ""
+
+msgid "Plain"
 msgstr ""
 
 msgid "Play"
@@ -2285,6 +2353,9 @@ msgstr ""
 msgid "Projects you open show up here."
 msgstr ""
 
+msgid "Purple"
+msgstr ""
+
 msgid "Purple leaves"
 msgstr ""
 
@@ -2321,6 +2392,9 @@ msgstr ""
 #. Translators: the dimensions of a rectangular collider, in tile pixels.
 #, javascript-format
 msgid "Rectangle %d × %d"
+msgstr ""
+
+msgid "Red"
 msgstr ""
 
 msgid "Red flower bed"
@@ -2874,6 +2948,9 @@ msgstr ""
 msgid "The languages your game's words are written in."
 msgstr ""
 
+msgid "The letters have their own colours"
+msgstr ""
+
 msgid "The map the hero wakes up on."
 msgstr ""
 
@@ -3108,6 +3185,9 @@ msgstr ""
 msgid "Turn to look up"
 msgstr ""
 
+msgid "Turquoise"
+msgstr ""
+
 msgid "Type"
 msgstr ""
 
@@ -3122,6 +3202,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Unequip %1$s"
+msgstr ""
+
+msgid "Unknown"
 msgstr ""
 
 msgid "Up"
@@ -3369,6 +3452,9 @@ msgstr ""
 msgid "Width"
 msgstr ""
 
+msgid "Windows"
+msgstr ""
+
 msgid "Wood"
 msgstr ""
 
@@ -3388,7 +3474,13 @@ msgstr ""
 msgid "Writing in %s. Click to switch language."
 msgstr ""
 
+msgid "Yellow"
+msgstr ""
+
 msgid "Yes or no"
+msgstr ""
+
+msgid "Yes, come on!"
 msgstr ""
 
 msgid "You"
@@ -3410,7 +3502,20 @@ msgstr ""
 msgid "Your colour"
 msgstr ""
 
+#, javascript-format
+msgid "Your game has a look that this app does not know. It shows “%s” until you pick one."
+msgstr ""
+
+msgid "Your game has its own colour."
+msgstr ""
+
+msgid "Your game has its own picture for the boxes. If you pick another one, it takes its place."
+msgstr ""
+
 msgid "Your name"
+msgstr ""
+
+msgid "Your own picture keeps its colours."
 msgstr ""
 
 msgid "Zoom"

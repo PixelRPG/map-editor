@@ -50,6 +50,8 @@ import {
   STARTUP_SET_KIND,
 } from '@pixelrpg/engine'
 
+import { editSkin } from './look-edit.ts'
+import { LOOK_TINTS, lookChoices, withSkin, withTint } from './look-page.model.ts'
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
@@ -511,6 +513,43 @@ export default async () => {
       expect(notified).toBe(1)
     })
 
+    await it('takes a tap on the Look page to a peer and back again with Undo', async () => {
+      const mine = makeStore(makeProjectData({ ui: { skin: { base: 'paper', tint: '#123456' } } }))
+      const peer = makeStore(makeProjectData({ ui: { skin: { base: 'paper', tint: '#123456' } } }))
+      const session = makeSession()
+      mine.store.setCollabSession(session)
+      const undos: (() => void)[] = []
+      const tap = (change: Parameters<typeof editSkin>[1]) => editSkin(mine.store, change, (undo) => undos.push(undo))
+      const shown = () => {
+        for (const op of session.sent.splice(0)) peer.store.applyRemoteProjectOp(op)
+        expect(peer.data.ui).toStrictEqual(mine.data.ui as never)
+        const { base, tint } = lookChoices(mine.data.ui?.skin)
+        return [base.kind === 'built-in' ? base.id : base.kind, tint.kind]
+      }
+
+      tap((skin) => withSkin(skin, 'night'))
+      expect(shown()).toStrictEqual(['night', 'own'])
+      tap((skin) => withTint(skin, LOOK_TINTS[0].colour))
+      expect(shown()).toStrictEqual(['night', 'offered'])
+      tap((skin) => withSkin(skin, 'night'))
+      expect(undos).toHaveLength(2)
+      undos[1]()
+      expect(shown()).toStrictEqual(['night', 'own'])
+    })
+
+    await it('leaves no look behind when the first one is undone', async () => {
+      const { store, data } = makeStore()
+      editSkin(
+        store,
+        (skin) => withSkin(skin, 'wood'),
+        (undo) => {
+          expect(data.ui).toStrictEqual({ skin: { base: 'wood' } } as never)
+          undo()
+        },
+      )
+      expect(data.ui).toBe(undefined)
+    })
+
     await it('rejects a malformed local value without persisting or broadcasting', async () => {
       const { store, data } = makeStore()
       const session = makeSession()
@@ -553,6 +592,43 @@ export default async () => {
       expect(session.sent[0].kind).toBe(UI_SET_KIND)
       expect((session.sent[0] as UiSetOp).payload).toStrictEqual(edit)
       expect(seen).toStrictEqual([edit])
+    })
+
+    await it('takes a tap on the Look page to a peer and back again with Undo', async () => {
+      const mine = makeStore(makeProjectData({ ui: { skin: { base: 'paper', tint: '#123456' } } }))
+      const peer = makeStore(makeProjectData({ ui: { skin: { base: 'paper', tint: '#123456' } } }))
+      const session = makeSession()
+      mine.store.setCollabSession(session)
+      const undos: (() => void)[] = []
+      const tap = (change: Parameters<typeof editSkin>[1]) => editSkin(mine.store, change, (undo) => undos.push(undo))
+      const shown = () => {
+        for (const op of session.sent.splice(0)) peer.store.applyRemoteProjectOp(op)
+        expect(peer.data.ui).toStrictEqual(mine.data.ui as never)
+        const { base, tint } = lookChoices(mine.data.ui?.skin)
+        return [base.kind === 'built-in' ? base.id : base.kind, tint.kind]
+      }
+
+      tap((skin) => withSkin(skin, 'night'))
+      expect(shown()).toStrictEqual(['night', 'own'])
+      tap((skin) => withTint(skin, LOOK_TINTS[0].colour))
+      expect(shown()).toStrictEqual(['night', 'offered'])
+      tap((skin) => withSkin(skin, 'night'))
+      expect(undos).toHaveLength(2)
+      undos[1]()
+      expect(shown()).toStrictEqual(['night', 'own'])
+    })
+
+    await it('leaves no look behind when the first one is undone', async () => {
+      const { store, data } = makeStore()
+      editSkin(
+        store,
+        (skin) => withSkin(skin, 'wood'),
+        (undo) => {
+          expect(data.ui).toStrictEqual({ skin: { base: 'wood' } } as never)
+          undo()
+        },
+      )
+      expect(data.ui).toBe(undefined)
     })
 
     await it('rejects a malformed local value without persisting or broadcasting', async () => {

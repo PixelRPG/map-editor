@@ -11,6 +11,8 @@ using Adw 1;
 //     registry, so a new system is a registration not a template edit.
 //   • Languages — which languages the game's words are written in, how many
 //     texts each still lacks, and the language a test run speaks.
+//   • Look — the boxes with text: a preview that stays in view over the
+//     skins and colours to pick from (game/look-section.ts).
 //   • Items, Flags, Routines — what the game gives out, remembers and
 //     does in more than one place; rows built in game-view.ts.
 //   • Checkup — what stops the game from working, each row a deep link.
@@ -116,6 +118,27 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
 
                 Gtk.Label {
                   label: _("Languages");
+                  xalign: 0;
+                  hexpand: true;
+                  ellipsize: end;
+                }
+              };
+            }
+
+            Gtk.ListBoxRow {
+              child: Gtk.Box {
+                spacing: 12;
+                margin-top: 8;
+                margin-bottom: 8;
+                margin-start: 6;
+                margin-end: 6;
+
+                Gtk.Image {
+                  icon-name: "applications-graphics-symbolic";
+                }
+
+                Gtk.Label {
+                  label: _("Look");
                   xalign: 0;
                   hexpand: true;
                   ellipsize: end;
@@ -448,6 +471,11 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                 }
               }
             };
+          }
+
+          Gtk.StackPage {
+            name: "look";
+            child: $PixelRpgLookSection look_section {};
           }
 
           Gtk.StackPage {

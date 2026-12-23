@@ -7,6 +7,7 @@ action-unavailable-symbolic
 adw-external-link-symbolic
 alarm-symbolic
 applications-games-symbolic
+applications-graphics-symbolic
 applications-system-symbolic
 audio-volume-high-symbolic
 avatar-default-symbolic

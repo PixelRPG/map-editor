@@ -22,7 +22,7 @@ from private_home import private_env
 # Shots of the per-tier process (01-11) and of the terrain process (12-14).
 TIER_SHOTS = ["01-welcome", "02-world-atlas", "02b-world-selected", "02c-world-sidebar", "02d-world-sidebar-hidden",
               "03-library-characters", "03b-cast-cell-menu", "04-library-things",
-              "05-library-graphics-fullview", "06-game", "06b-game-rules", "07-map-editor",
+              "05-library-graphics-fullview", "06-game", "06b-game-rules", "06c-game-look", "07-map-editor",
               "07-map-editor-zoom-0.75", "07-map-editor-zoom-0.3",
               "08-map-editor-inspector-toggled", "09-map-editor-fullview", "10-playing", "11-together"]
 TERRAIN_SHOTS = ["12-tileset-detail", "13-terrain-dialog", "14-terrain-find"]
@@ -513,6 +513,8 @@ def capture_tier(tier, w, h):
         shot(tier, "06-game")
         act("game-section", "rules")  # phone: drills into the section
         shot(tier, "06b-game-rules")
+        act("game-section", "look")
+        shot(tier, "06c-game-look")
         act("back")  # phone: pops it again
         scene = next((i for i in s["sceneIds"] if "kokiri" in i), s["sceneIds"][0])
         act("open-scene-by-id", scene)
