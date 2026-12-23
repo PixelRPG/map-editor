@@ -110,6 +110,83 @@ export function probeSheetResize(): SheetResizeReport {
   return report
 }
 
+/** The canvas and the docked bar on phone while a run starts and ends, in px. */
+export interface RunCanvasReport {
+  /** What the docked bar takes from the canvas while editing. */
+  bar: number
+  editing: number
+  /** Right after Play, laid out before the clock moves: a bar that slides has not begun to give way. */
+  atOnce: number
+  /** Every height a frame showed from Play on, repeats left out; the first is the one while editing. */
+  starting: number[]
+  /** After Stop, once the bar has come up again. */
+  stopped: number
+  stoppedBar: number
+}
+
+/** The 360×640 phone, the smallest the chrome is made for. */
+export const RUN_WINDOW = { width: 360, height: 640 } as const
+
+/** Far more than a slow display needs: only a fault waits this long. */
+const FRAMES_LIMIT_MS = 20_000
+/** How far the frame clock has to go for the bar to have slid away, with room to spare. */
+const SLIDE_US = 1_000_000
+
+export function probeRunCanvas(): RunCanvasReport {
+  Adw.init()
+  const editor = new SceneEditor()
+  editor.setLayout('phone')
+  const canvas = new Gtk.Box({ hexpand: true, vexpand: true })
+  editor.setEngine(canvas)
+  const { width, height } = RUN_WINDOW
+  const window = new Gtk.Window({ default_width: width, default_height: height, decorated: false, child: editor })
+  window.present()
+  const barHeight = () => editor._bottom_sheet.get_bottom_bar_height()
+  const barIsUp = () => barHeight() > 0 && barHeight() === editor._phone_bar.get_parent()?.get_height()
+  const settle = () => {
+    pumpFor(FRAMES_LIMIT_MS, () => barIsUp() && canvas.get_height() === height - barHeight())
+    return { canvas: canvas.get_height(), bar: barHeight() }
+  }
+
+  const editing = settle()
+  const starting = [editing.canvas]
+  const clock = canvas.get_frame_clock()
+  if (!clock) throw new Error('the canvas has no frame clock')
+  const watch = clock.connect('after-paint', () => {
+    if (canvas.get_height() !== starting.at(-1)) starting.push(canvas.get_height())
+  })
+  editor.setPlaying(true)
+  // On a slow display the whole slide fits between two frames, and frames alone
+  // would not show it. So lay out by hand first: once for the bar, once for
+  // the margin that follows it.
+  for (let pass = 0; pass < 2; pass++) {
+    editor.measure(Gtk.Orientation.VERTICAL, width)
+    editor.allocate(width, height, -1, null)
+  }
+  const atOnce = canvas.get_height()
+  // The clock only goes on while somebody asks for frames.
+  const frames = canvas.add_tick_callback(() => GLib.SOURCE_CONTINUE)
+  let first = 0
+  pumpFor(FRAMES_LIMIT_MS, () => {
+    if (starting.at(-1) !== height) return false
+    first ||= clock.get_frame_time()
+    return clock.get_frame_time() - first > SLIDE_US
+  })
+  canvas.remove_tick_callback(frames)
+  clock.disconnect(watch)
+  editor.setPlaying(false)
+  const stopped = settle()
+  window.destroy()
+  return {
+    bar: editing.bar,
+    editing: editing.canvas,
+    atOnce,
+    starting,
+    stopped: stopped.canvas,
+    stoppedBar: stopped.bar,
+  }
+}
+
 /** How high the sheet should rest in a window of `windowHeight`. */
 export function sheetHeightAt(detent: SheetDetent, windowHeight: number): number {
   return Math.round(detentHeight(detent, { windowHeight, barHeight: 0 }))

@@ -81,4 +81,28 @@ export default async () => {
       expect(report.dragged).toBe(expected('half')[0] + 100)
     })
   })
+
+  await describe('PixelRpgSceneEditor canvas on phone when a run starts and ends', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./scene-editor-engine.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: GTK has to allocate the canvas')
+      return
+    }
+    const report = probe.probeRunCanvas()
+
+    await it('gives the run its full height at once, not as the bar slides', async () => {
+      expect(report.bar).toBeGreaterThan(0)
+      expect(report.atOnce).toBe(probe.RUN_WINDOW.height)
+    })
+
+    await it('shows no height in between', async () => {
+      expect(report.starting).toStrictEqual([report.editing, probe.RUN_WINDOW.height])
+    })
+
+    await it('docks the bar under the canvas again on Stop', async () => {
+      expect(report.stoppedBar).toBe(report.bar)
+      expect(report.stopped).toBe(report.editing)
+    })
+  })
 }
