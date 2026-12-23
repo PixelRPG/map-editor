@@ -1012,6 +1012,7 @@ it returns. The precedence is REDESIGN § 3.4's:
 
 | Step | When | Performed by |
 |---|---|---|
+| `skip-scene` | the running game shows its Skip control | `ctx.skipScene()` |
 | `stop-run` | a Live Run is playing | `ctx.stopRun()` |
 | `collapse-sheet` | in `map`, the bottom sheet is expanded | `ctx.collapseSheet()` |
 | `clear-selection` | in `map`, something is selected | `ctx.clearSelection()` |
@@ -1024,7 +1025,7 @@ The naming is the wiring: a step's performer is its camelCase
 with `BACK_STEPS`. `check:mode-routes` check 13 holds the two sides
 together statically and fails on a step with no performer.
 
-Two shapes of this are easy to get wrong:
+Three shapes of this are easy to get wrong:
 
 - **`sheetOpen` and `hasSelection` are gated on `inMap`, `running` is
   not.** `shell_stack` and `root_stack` keep the scene editor's page
@@ -1038,7 +1039,12 @@ Two shapes of this are easy to get wrong:
   `Gtk.ShortcutController` in `Gtk.PropagationPhase.BUBBLE` by
   `ApplicationWindow`, so focused widgets get first refusal.
   `acceleratorFor()` searches both tables, which is what keeps the
-  shortcuts window honest.
+  shortcuts window honest. The game is such a widget: while it has the
+  keyboard focus it keeps every key, so `Esc` there reaches the game
+  (which skips a scene or leaves a question) and not this table.
+- **A held key is one back.** GTK repeats it, and without
+  `onePerPress` (`widgets/one-per-press.ts`) an `Esc` held a moment too
+  long would skip a scene and then stop the run it is in.
 
 **The editor's visible back button is the one gesture that does NOT go
 through this.** `back_circle` and the editing pill's arrow bind

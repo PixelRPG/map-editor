@@ -445,6 +445,11 @@ export class Engine extends Adw.Bin {
     this._applyTouchControls()
   }
 
+  /** Forward to `Engine.skipScene`. */
+  public skipScene(): void {
+    this._excalibur?.skipScene()
+  }
+
   /**
    * Forward to `Engine.applyPlayZoom` — frame the map for a fresh run.
    *

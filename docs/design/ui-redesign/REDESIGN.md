@@ -258,7 +258,8 @@ split holding every view's sidebar.
 
 - **Back** = header/OSD back button, `Esc`, `Alt+←`, mouse back button, and the shell's back
   gesture. Order of what one "back" undoes:
-  1. Live Run running → Stop.
+  1. Live Run running → Stop. While the game offers to skip a scene, that comes first: the
+     scene is skipped and the run goes on. The Stop button itself always stops.
   2. Sheet at half/full → collapse to peek.
   3. Selection → clear.
   4. Pushed page → pop.

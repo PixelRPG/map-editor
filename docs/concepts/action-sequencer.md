@@ -31,6 +31,9 @@ class ActionRunComponent extends Component {
   skipped: Set<string>           // what was logged about skipped steps, so each reason is said once
   skipping: boolean              // somebody skips this run, see Skip
   leaving: boolean               // a door was entered: the run cannot be skipped any more
+  unseenLook: CameraFocus | null // the last camera look a skip passed over
+  elapsedMs: number              // how long the run has been going on, for the Skip control's delay
+  worthSkipping: boolean         // a skip would still save time, worked out when a step begins to wait
 }
 
 type Pending =
@@ -175,7 +178,7 @@ In the editor a move route already in a file shows as a row ("Chest guard walks:
 
 ## Skip
 
-**A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. There is no button yet.
+**A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. The player asks with [the Skip control](#the-skip-control).
 
 What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-policy.ts`). It covers every member of the `ActionData` union, also those the chooser does not offer, and a missing entry does not compile. A new `perceptual` action also has to say in `EventActionSystem.passOver` what is left out.
 
@@ -183,14 +186,16 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 |---|---|---|
 | `show-text` | `perceptual` | no box opens; it lasts until nobody is on a move route |
 | `wait` | `perceptual` | passed over |
-| `camera-look-at` | `perceptual` | the camera jumps there; travel and standing time are passed over |
+| `camera-look-at` | `perceptual` | travel and standing time are passed over; the camera goes there only if the skip stops |
 | `move-route` | `perceptual` | walked tile by tile without being drawn |
 | `play-sfx` | `perceptual` | not played |
 | `ask`, `open-bag` | `stops-skip` | shown as always; the skip is over and the rest of the list is played |
 | `if`, `repeat`, `stop`, `call-routine` | `state` | run as always |
 | `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip` | `state` | run as always |
 
-**What is going on ends too.** The open text box closes and a running camera move jumps when the request comes. What the run waits for is passed over in the next update.
+**What is going on ends too.** The open text box closes when the request comes. What the run waits for is passed over in the next update.
+
+**A look that is passed over is not shown.** A skip can take several frames, and moving the camera would flash each place on the way. The run remembers the last look instead (`ActionRunComponent.unseenLook`). When a question stops the skip, the camera jumps there; when the scene ends or a door is entered, nobody needs it any more.
 
 **A skipped walk is the played walk without the picture.** While somebody is on a route, the sequencer emits `FRAME_SKIPPED` for each frame (1/60 s) it passes over, many within one real frame. `MoveRouteSystem` takes its ordinary step, `StateSystem` opens the gate a flag just opened, `PlayerSystem` reports each tile the hero enters. There is no second walker, so walls, people in the way, `throughWalls`, the time limit and the one `MOVE_ROUTE_FINISHED` per route are the same. It follows that:
 
@@ -212,6 +217,16 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 **Several players:** anybody may skip and it counts for everybody, like closing a text box. Today no part of a run is on the wire, so a request reaches only the run of the peer it was made on. What a host has to do later is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#game-operation-vocabulary).
 
 `systems/skip-scene.spec.ts` holds the contract: it plays a list and skips the same list at several points and compares the save record, health, gear, positions, facing, solidity, teleports and route ends. It runs over every list in `games/`, over written scenes and over generated ones, and fails when an action type is in none of them.
+
+### The Skip control
+
+A button in the game, drawn like the text box and right above its place: the word "Skip" and an icon, at least 48 CSS pixels on both sides. It stays in the same spot whether a box is open or not, clears what the box clears (`UiInset`), and what is drawn is what can be hit. `SkipControlSystem` puts it up and takes it down; the picture is made once and again only when the surface changes.
+
+**When it is there:** the run blocks, has been going on for 1.5 s (`SKIP_OFFER_DELAY_MS`), and a skip would still save time (`hasTimeAhead`): a text, a wait, a walk the list waits for or a camera look lies ahead, before a question, a bag, a teleport or a `stop` would end the skip anyway. An `if` counts with either branch. The page of text on screen does not count, because one press closes it. So a sign with one short text never shows the control, however long it is read; a text with further pages does.
+
+**When it is not there:** no run or one that does not block, an open question, after a door was entered, and once a skip is on. It leaves with the request, so one press is one request. Each run has its own delay.
+
+**Who can ask,** and only while the control is there: a tap or click on it, `Escape` in the game, and a back gesture in the maker. A tap on the control does nothing else, in particular it does not turn the page. `Escape` has to be pressed anew: a key held since before the control came up does not count. The gamepad's B does not skip, since it is the button people hurry a text along with. There is no long press: nothing would show it, and holding is already the joystick.
 
 ## The lock is a component on the session singleton
 
@@ -355,9 +370,11 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/services/move-route.ts`, `systems/move-route.system.ts` — the walk itself
 - Specs: `systems/move-route-action.spec.ts`, `entity/specs/actions.spec.ts`
 
-**Phase 11 — Skip, engine half (landed)**: see [Skip](#skip). **Planned:** the button and the keys that ask for it.
+**Phase 11 — Skip (landed)**: see [Skip](#skip) and [The Skip control](#the-skip-control).
 - `packages/engine/src/services/skip-policy.ts` — `SKIP_POLICIES`, `skipPolicyOf`, `isPerceptualAction`
-- `packages/engine/src/systems/event-action.system.ts` — `skipScene`, `leaveMap`, `passTime`, `passOver`; `action-run.component.ts` — `skipping`, `leaving`
+- `packages/engine/src/systems/event-action.system.ts` — `skipScene`, `leaveMap`, `passTime`, `passOver`; `action-run.component.ts` — `skipping`, `leaving`, `unseenLook`, `elapsedMs`, `worthSkipping`
 - `packages/engine/src/types/engine-events.ts` — `SKIP_REQUESTED`, `FRAME_SKIPPED`, `DIALOGUE_DISMISS_REQUESTED`
 - `packages/engine/src/systems/{move-route,state,player}.system.ts` — what they do in a skipped frame; `dialogue.system.ts` closes the box, `audio.system.ts` keeps the footsteps silent
-- Specs: `systems/skip-scene.spec.ts`, `services/skip-policy.spec.ts`
+- `packages/engine/src/systems/skip-control.system.ts`, `components/skip-offer.component.ts` — the control; `services/skip-offer.ts` (when), `skip-layout.ts` (where), `skip-raster.ts` (the picture), `scene-ui.ts` (what it shares with the text box and the question)
+- `apps/maker-gjs/src/services/back-order.ts` — the back step `skip-scene`; `widgets/one-per-press.ts` — a held key is one back
+- Specs: `systems/skip-scene.spec.ts`, `systems/skip-control.system.spec.ts`, `services/skip-{policy,offer,layout}.spec.ts`

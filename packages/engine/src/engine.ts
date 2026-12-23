@@ -15,6 +15,7 @@ import {
   PlayerComponent,
   EntityStatesComponent,
   PlacementIdComponent,
+  SkipOfferComponent,
   type TouchIntent,
   TouchInputComponent,
 } from './components/index.ts'
@@ -108,6 +109,8 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   hp: { hp: number; maxHp: number; attack: number; defense: number } | null
   /** Whether the text box is open. */
   dialogueOpen: boolean
+  /** The Skip control is on screen: a host's back gesture belongs to the scene then. */
+  skipOffered: boolean
   /** What the open box says: its speaker and the text of the page on screen (null when closed). */
   dialogue: { speaker: string | null; text: string; page: number; pageCount: number } | null
   ask: { count: number; highlight: number; rowsOpen: boolean } | null
@@ -822,6 +825,11 @@ export class Engine {
     scene.refreshPlacementGraphicsForMode(active)
   }
 
+  /** Ask to skip the running scene, as a tap on the Skip control does. */
+  skipScene(): void {
+    this.events.emit(EngineEvent.SKIP_REQUESTED, {})
+  }
+
   /** The language test runs show text in; session state, `undefined` = the project default. */
   private _playLocale: string | undefined
 
@@ -1019,6 +1027,7 @@ export class Engine {
           : null
       })(),
       dialogueOpen: box != null,
+      skipOffered: SessionState.get(scene, SkipOfferComponent) != null,
       dialogue: box
         ? {
             speaker: box.speaker,

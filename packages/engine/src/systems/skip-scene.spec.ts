@@ -719,10 +719,9 @@ export default async () => {
       const r = await started([there, ask([])])
       expect(r.focus()?.easeMs).toBe(2000)
       r.skip()
-      expect([r.focus()?.tileX, r.focus()?.easeMs]).toStrictEqual([9, 0])
       r.frame()
       expect(r.asking()).toBe(true)
-      expect(r.focus()?.tileX).toBe(9)
+      expect([r.focus()?.tileX, r.focus()?.easeMs]).toStrictEqual([9, 0])
       r.settle()
       expect(r.focus()).toBe(null)
 
@@ -730,6 +729,20 @@ export default async () => {
       later.skip()
       later.frame()
       expect([later.focus()?.tileX, later.focus()?.easeMs]).toStrictEqual([9, 0])
+    })
+
+    await it('a look that is passed over never moves the camera, however many frames the skip takes', async () => {
+      const there = look({ target: 'tile', tileX: 9, tileY: 9, easeMs: 0 })
+      const long = route('ben', [pause(30_000)])
+      const r = await started([text(), there, long, long, long, count(1)])
+      r.skip()
+      let frames = 0
+      while (r.running()) {
+        r.frame()
+        frames++
+        expect(r.focus()).toBe(null)
+      }
+      expect(frames).toBeGreaterThan(1)
     })
 
     await it('the walk the list waits for lands, one it does not wait for goes on', async () => {

@@ -1,6 +1,7 @@
 import { Component } from 'excalibur'
 import type { ActionData } from '../types/data/ActionData.ts'
 import type { RoutineDefinition } from '../types/data/routines.ts'
+import type { CameraFocusComponent } from './camera-focus.component.ts'
 
 /** Why a run was started — the `by` of the `TRIGGER_FIRED` that began it. */
 export type ActionRunCause = 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
@@ -55,11 +56,27 @@ export class ActionRunComponent extends Component {
   public skipping = false
 
   /**
+   * The last camera look a skip passed over. The camera only goes there if
+   * the skip stops while the scene goes on; at the end it is the hero's again.
+   */
+  public unseenLook: CameraFocusComponent | null = null
+
+  /**
    * A door was entered while this run was going on. The next map is on its
    * way and takes the run with it, so what is left of the list must not be
    * hurried through before: this run cannot be skipped any more.
    */
   public leaving = false
+
+  /** How long this run has been going on; what the Skip control's delay is measured by. */
+  public elapsedMs = 0
+
+  /**
+   * Whether a skip would still save the player time beyond the page of text
+   * on screen, which one press closes anyway. Worked out when a step begins
+   * to wait, so nothing has to read the lists per frame.
+   */
+  public worthSkipping = false
 
   /** What this run already logged about steps it skipped, so a loop around one says it once. */
   public readonly skipped = new Set<string>()

@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
@@ -92,6 +93,7 @@ import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
 import { GameView } from './game-view.ts'
 import { LibraryView } from './library-view.ts'
+import { onePerPress } from './one-per-press.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
@@ -1258,6 +1260,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     const { performBack } = installBackActions(group, {
       backState: () => ({
         running: this._actions?.play.get_state()?.get_boolean() ?? false,
+        skipOffered: this._engineCtl.engine?.getRuntimeSnapshot()?.skipOffered ?? false,
         sidebarOpen: this._router.currentView === 'world' && this._atlas_view.sidebarOverlayOpen,
         inMap: this._router.currentView === 'map',
         sheetOpen: this._scene_editor_view.sheetOpen,
@@ -1267,6 +1270,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
           game: this._game_view.hasPushedPage(),
         }),
       }),
+      skipScene: () => this._engineCtl.engine?.skipScene(),
       stopRun: () => this._actions?.play.change_state(GLib.Variant.new_boolean(false)),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
@@ -1774,7 +1778,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
    */
   private _installBackGestures(performBack: () => BackStep): void {
     const handlers: Record<string, () => boolean> = {
-      'win.back': () => performBack() !== 'none',
+      'win.back': onePerPress(this, [Gdk.KEY_Escape, Gdk.KEY_Left], () => performBack() !== 'none'),
     }
 
     const shortcuts = new Gtk.ShortcutController()

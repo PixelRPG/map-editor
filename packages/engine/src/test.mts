@@ -92,6 +92,8 @@ import footstepSoundSuite from './services/footstep-sound.spec.js'
 import musicPlanSuite from './services/music-plan.spec.js'
 import builtinSoundsSuite from './services/builtin-sounds.spec.js'
 import skipPolicySuite from './services/skip-policy.spec.js'
+import skipOfferSuite from './services/skip-offer.spec.js'
+import skipLayoutSuite from './services/skip-layout.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
 import spriteInfoResolverSuite from './services/sprite-info.resolver.spec.js'
@@ -139,6 +141,7 @@ import inventorySystemSuite from './systems/inventory.system.spec.js'
 import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
+import skipControlSuite from './systems/skip-control.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import economySuite from './systems/economy.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
@@ -264,6 +267,8 @@ run({
   musicPlanSuite,
   builtinSoundsSuite,
   skipPolicySuite,
+  skipOfferSuite,
+  skipLayoutSuite,
   soundBankSuite,
   floodFillSuite,
   layerFlagEventSuite,
@@ -305,6 +310,7 @@ run({
   itemPickupSystemSuite,
   dialogueSpeakSuite,
   skipSceneSuite,
+  skipControlSuite,
   runEndSuite,
   hoverOverlaysSuite,
   hoverOverlaysMapSuite,

@@ -50,6 +50,7 @@ PAGE_SHOTS = ["36-block-list", "36b-branch-page", "36c-answer-page", "36d-item-u
 CHOOSER_SHOTS = ["37-add-action-list", "37b-add-action-list-end", "37c-add-action-answer", "37d-add-action-answer-end"]
 ROUTINE_SHOTS = ["38-routines-empty", "38b-routines-list", "38c-routine-page", "38d-routine-card", "38e-routine-picker"]
 LOOK_SHOTS = ["39-look-card-thing", "39b-look-picker", "39c-look-card-place", "39d-look-card-missing"]
+SKIP_SHOTS = ["40-skip-control", "40b-skip-done"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("checkout")
@@ -60,7 +61,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS + LOOK_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS + LOOK_SHOTS + SKIP_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1636,6 +1637,82 @@ def capture_looks(tier, w, h):
             p.wait()
 
 
+def skip_project():
+    # A copy of the sample game that plays a scene after the first step down:
+    # the forest child talks, the camera looks at the pond, both walk.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="skip-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    game["languages"] = {"default": args.lang or "en", "others": [l for l in ("en", "de") if l != (args.lang or "en")]}
+    for entity in game["entityLibrary"]:
+        if entity["id"] == "npc-forest-child":
+            entity["components"].append({"type": "movement", "tilesPerSec": 3})
+    with open(path, "w") as f:
+        json.dump(game, f)
+    walk = lambda who, *steps: {"id": f"walk-{who}", "type": "move-route",
+                                **({"target": "player"} if who == "player" else {"target": "placement", "targetPlacementId": who}),
+                                "steps": [{"kind": "walk", "dir": d, "tiles": n} for d, n in steps]}
+    scene = [{"id": "hello", "type": "show-text", "speaker": {"en": "Forest child", "de": "Waldkind"},
+              "text": {"en": "There you are! Come, I want to show you the pond.",
+                       "de": "Da bist du ja! Komm, ich zeige dir den Teich."}},
+             walk("p-npc-forest-child", ("left", 2)),
+             {"id": "look", "type": "camera-look-at", "target": "placement", "targetPlacementId": "p-sign-pond"},
+             {"id": "pause", "type": "wait", "ms": 1000},
+             walk("player", ("down", 1), ("left", 1)),
+             {"id": "seen", "type": "set-flag", "flag": "pond", "value": True}]
+    mpath = os.path.join(root, "maps/kokiri-forest.json")
+    with open(mpath) as f:
+        kmap = json.load(f)
+    for pl in kmap["objectPlacements"]:
+        if pl["id"] == "p-sign-bag":
+            # One step below the tile the hero starts on.
+            pl["tileX"], pl["tileY"] = 72, 61
+            pl["inline"]["components"] = [
+                {"type": "trigger", "on": "walk-onto", "once": True}, {"type": "actions", "actions": scene}]
+    with open(mpath, "w") as f:
+        json.dump(kmap, f)
+    return path
+
+
+def capture_skip(tier, w, h):
+    # The Skip control over a text box, and the game right after a back
+    # gesture has pressed it. HOLD_INPUT is an input script whose `hold`
+    # takes a key and milliseconds, as for the other shots inside a run.
+    inp = os.environ.get("HOLD_INPUT", os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js"))
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", skip_project())
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "world")
+        act("open-scene-by-id", "kokiri-forest")
+        wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+        time.sleep(2)
+        act("dismiss-toasts")
+        act("play-from-start")
+        time.sleep(2)
+        subprocess.run(["gjs", "-m", inp, "hold", "0xff54", "900"], timeout=30)
+        if not wait(lambda s: (s.get("runtime") or {}).get("skipOffered"), 15):
+            print("SHOT FAIL", tier, "the Skip control never came up")
+        shot(tier, "40-skip-control")
+        act("back")
+        shot(tier, "40b-skip-done")
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 def pages_project():
     # A copy of the sample game whose welcome sign holds three levels of
     # blocks (an `if` whose "then" repeats a question with an action in one
@@ -1954,3 +2031,7 @@ if ONLY and ONLY & set(LOOK_SHOTS):
     tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
     for tier, w, h in [t for t in tiers if t[0] == os.environ.get("LOOK_TIER", t[0])]:
         capture_looks(tier, w, h)
+
+if ONLY and ONLY & set(SKIP_SHOTS):
+    for tier, w, h in [("phone-360", 360, 720), ("phone-landscape", 720, 360), ("desktop-1280", 1280, 800)]:
+        capture_skip(tier, w, h)

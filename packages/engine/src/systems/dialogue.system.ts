@@ -9,7 +9,6 @@ import {
   DIALOGUE_PADDING_Y,
   DIALOGUE_TAB_HEIGHT,
   type DialogueGeometry,
-  dialogueGeometry,
   revealWidths,
 } from '../services/dialogue-layout.ts'
 import { rasterFrame, rasterPage } from '../services/dialogue-raster.ts'
@@ -20,9 +19,9 @@ import {
   takeConfirm,
   visibleChars,
 } from '../services/dialogue-state.ts'
-import { getUiInset } from '../services/ui-inset.ts'
 import { loadPixelFont, pixelAdvance as advance, pixelFontReady } from '../services/pixel-font.ts'
 import { layoutText } from '../services/text-layout.ts'
+import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -113,8 +112,8 @@ export class DialogueSystem extends System {
     const box = scene && resources.get(scene)
     if (!scene || !state || !box) return
 
-    const geometry = this.measure(scene)
-    if (geometry && !sameGeometry(geometry, box.geometry)) this.rebuild(scene, box, state, geometry)
+    const geometry = sceneDialogueGeometry(scene)
+    if (geometry && !sameDialogueGeometry(geometry, box.geometry)) this.rebuild(scene, box, state, geometry)
 
     const data = state as unknown as DialogueData
     const held = SessionState.get(scene, InputSourceComponent)?.confirmHeld ?? false
@@ -142,7 +141,7 @@ export class DialogueSystem extends System {
       return
     }
     this.teardown(scene)
-    const geometry = this.measure(scene)
+    const geometry = sceneDialogueGeometry(scene)
     const pages = geometry
       ? layoutText(text, { maxWidth: geometry.textWidth, advance }).map((p) => p.lines)
       : layoutText(text, { maxWidth: 296, advance }).map((p) => p.lines)
@@ -155,7 +154,7 @@ export class DialogueSystem extends System {
     const state = new DialogueStateComponent(pages, speaker, hold)
     SessionState.set(scene, state)
 
-    const ratio = this.pixelRatio(scene)
+    const ratio = scenePixelRatio(scene)
     const frame: DialogueFrame = {
       frame: null,
       text: null,
@@ -180,7 +179,7 @@ export class DialogueSystem extends System {
   private rebuild(scene: Scene, box: BoxResource, state: DialogueStateComponent, geometry: DialogueGeometry): void {
     box.geometry = geometry
     box.pageRaster.clear()
-    const ratio = this.pixelRatio(scene)
+    const ratio = scenePixelRatio(scene)
     box.frame.ratio = ratio
     box.frame.width = geometry.boxWidth * geometry.k
     box.frame.height = (geometry.boxHeight + DIALOGUE_TAB_HEIGHT) * geometry.k
@@ -217,25 +216,4 @@ export class DialogueSystem extends System {
     }
     SessionState.unset(scene, DialogueStateComponent)
   }
-
-  private pixelRatio(scene: Scene): number {
-    const ratio = scene.engine?.screen?.pixelRatio
-    return ratio > 0 && Number.isFinite(ratio) ? ratio : 1
-  }
-
-  private measure(scene: Scene): DialogueGeometry | null {
-    const screen = scene.engine?.screen
-    if (!screen) return null
-    const ratio = this.pixelRatio(scene)
-    const viewport = {
-      width: Math.round(screen.resolution.width * ratio),
-      height: Math.round(screen.resolution.height * ratio),
-    }
-    if (!(viewport.width > 0) || !(viewport.height > 0)) return null
-    return dialogueGeometry(viewport, getUiInset(scene.engine).bottom * ratio)
-  }
-}
-
-function sameGeometry(a: DialogueGeometry, b: DialogueGeometry): boolean {
-  return a.k === b.k && a.boxWidth === b.boxWidth && a.originX === b.originX && a.originY === b.originY
 }
