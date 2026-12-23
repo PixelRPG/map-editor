@@ -1,4 +1,5 @@
-import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { type EventEmitter, Logger, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { ActionRunComponent } from '../components/action-run.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
 import { MUSIC_CROSSFADE_MS, planMusic } from '../services/music-plan.ts'
@@ -64,6 +65,7 @@ export class AudioSystem extends System {
   private readonly stepOptions: PlaySoundOptions = { volume: FOOTSTEP_VOLUME, pitch: 0 }
   private steps = 0
   private scene: Scene | null = null
+  private runs: Query<typeof ActionRunComponent> | null = null
   private wasRuntime = false
   private musicPending = false
   private readonly cue = new SoundCueTracker()
@@ -89,6 +91,7 @@ export class AudioSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.subscriptions.add(
       this.events.on(EngineEvent.PLAY_SFX_REQUESTED, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
@@ -106,6 +109,7 @@ export class AudioSystem extends System {
     this.cueView?.dispose()
     this.cueView = null
     this.scene = null
+    this.runs = null
   }
 
   /** Reactive, but for the run flipping on or off: music follows that edge. */
@@ -195,6 +199,8 @@ export class AudioSystem extends System {
   private step(properties: Record<string, unknown>): void {
     if (!this.audio || !this.scene) return
     if (!SessionState.get(this.scene, RuntimeModeComponent)) return
+    // A skipped walk enters all its tiles at once: that would be one loud bang.
+    if (this.sceneIsSkipped()) return
     if (!resolveFootstep(properties, this.voice)) return
     const entry = this.lookup(this.voice.sound)
     if (!entry) return
@@ -202,6 +208,11 @@ export class AudioSystem extends System {
     this.stepOptions.pitch = this.voice.cents + footstepJitterCents(this.steps++)
     this.audio.play(entry, this.stepOptions)
     this.announce(entry)
+  }
+
+  private sceneIsSkipped(): boolean {
+    for (const entity of this.runs?.entities ?? []) if (entity.get(ActionRunComponent)?.skipping) return true
+    return false
   }
 
   private lookup(soundId: string): SoundEntry | undefined {

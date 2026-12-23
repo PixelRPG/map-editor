@@ -149,6 +149,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 - **`MOVE_ROUTE_MAX_MS` (30 s of game time)** is charged when a tile or pause begins. A tile that no longer fits is not entered, so a route that is cut short stands on a tile, the same one for everyone.
 - **The body does not collide on a route.** The tile check has already decided, and the hero's foot box standing off centre would catch on a corner. The end of the route gives the body its collision type back.
 - **Distance does not matter.** `NpcMovementSystem` lets people further than 20 tiles from every player stand. A route walks there too, because a scene may be waiting for it; when it is over the person stands still again if nobody is near.
+- **A skipped scene** passes many frames within one (`FRAME_SKIPPED`): the route takes the same steps in the same order, undrawn. See [Skip](action-sequencer.md#skip).
 - **`face` shows on the hero only.** Other things have one picture, so the step passes without a change.
 
 **The hero.** A scene drives one hero, and a route walks only the one it is given: the player whose trigger started the scene. While a list blocks, `ControlLockComponent` already silences the controls. A route nobody waits for can outlive that lock, so `InputSystem` treats a hero on a route as locked as well: no steering, no action button, no attack; menus still answer. Walk-on triggers and doors fire on the way as they always do.

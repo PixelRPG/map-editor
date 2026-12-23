@@ -16,6 +16,7 @@ import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
 import { InventoryComponent } from '../components/inventory.component.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
@@ -24,6 +25,7 @@ import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { bagMenu } from '../services/bag-menu.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
+import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from '../services/skip-policy.ts'
 import {
   type ActionData,
   type AskOption,
@@ -118,6 +120,25 @@ function dialogueSteps(
  */
 export const MAX_STEPS_PER_TICK = 256
 
+/**
+ * How much of the scene one skipped frame passes over: a frame at 60 fps,
+ * so a skipped walk decides each tile when a played one would.
+ */
+export const SKIPPED_FRAME_MS = 1000 / 60
+
+/**
+ * Frames one tick may skip: enough for the longest single route
+ * (`MOVE_ROUTE_MAX_MS`). A skip with more to pass over goes on next tick.
+ */
+export const MAX_SKIPPED_FRAMES_PER_TICK = 2000
+
+/** Take `elapsed` off the time the run waits for; the wait is over when it is used up. */
+function countDown(run: ActionRunComponent, elapsed: number): void {
+  if (run.pending?.kind !== 'timer') return
+  run.pending.remainingMs -= elapsed
+  if (run.pending.remainingMs <= 0) run.pending = null
+}
+
 /** The tile a look names, or why it cannot be looked at. */
 function tileTarget({ tileX, tileY }: CameraLookAction, map: MapData): TileCoord | string {
   if (tileX === undefined || tileY === undefined) return 'no tile is picked'
@@ -154,6 +175,11 @@ export class EventActionSystem extends System {
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
   private runs: RunQuery | null = null
+  private routes: Query<typeof MoveRouteComponent> | null = null
+  /** Frames the current tick has skipped so far. */
+  private skippedFrames = 0
+  /** A trigger fired; what it did to the world is only finished when the tick is. */
+  private triggered = false
   private scene: Scene | null = null
   /** A thing that leaves the world takes its run along; nobody else would give back what the run took. */
   private readonly onRunGone = (entity: Entity): void => {
@@ -194,6 +220,7 @@ export class EventActionSystem extends System {
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.runs.entityRemoved$.subscribe(this.onRunGone)
+    this.routes = world.queryManager.createQuery([MoveRouteComponent])
     // Stop and Restart end every run. Heard rather than polled: a restart
     // leaves and re-enters within one tick.
     this.subscriptions.add(
@@ -204,6 +231,7 @@ export class EventActionSystem extends System {
 
     this.subscriptions.add(
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, by, playerId }) => {
+        this.triggered = true
         const entity = world.entityManager.getById(entityId)
         if (!entity) return
         const actions = [
@@ -218,6 +246,10 @@ export class EventActionSystem extends System {
     this.subscriptions.add(
       this.events.on(EngineEvent.DIALOGUE_CLOSED, () => this.acknowledge(DIALOGUE_ACK)),
       this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ routeId }) => this.acknowledge(moveRouteAck(routeId))),
+      this.events.on(EngineEvent.SKIP_REQUESTED, () => this.skipScene()),
+      // The engine needs real frames to load the next map. Until it is there
+      // the list goes on at its own pace, as it does when nobody skips.
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.leaveMap()),
     )
 
     this.subscriptions.add(
@@ -281,16 +313,74 @@ export class EventActionSystem extends System {
     return false
   }
 
+  /**
+   * Begin to skip the blocking run. What is on screen goes at once; what
+   * the run waits for is passed over with the next update. An open question
+   * is the player's to answer, so there is nothing to skip.
+   */
+  private skipScene(): void {
+    for (const entity of this.runs?.entities ?? []) {
+      const run = entity.get(ActionRunComponent)
+      // A thing that was just taken away leaves with this tick, and its list with it.
+      if (!entity.isActive || !run?.blocking || run.skipping || run.leaving) continue
+      const pending = run.pending
+      const token = pending?.kind === 'ack' ? pending.token : null
+      if (token === ASK_ACK) continue
+      run.skipping = true
+      if (token === DIALOGUE_ACK) {
+        this.events.emit(EngineEvent.DIALOGUE_DISMISS_REQUESTED, {})
+        // The box is gone, the time it is read in has still to pass.
+        run.pending = pending
+      }
+      const focus = this.scene && SessionState.get(this.scene, CameraFocusComponent)
+      if (this.scene && focus) {
+        SessionState.set(this.scene, new CameraFocusComponent(focus.mapId, focus.tileX, focus.tileY, 0))
+      }
+    }
+  }
+
+  /** A door was entered: no run of this map can be skipped any more, and one that is goes on as if it never was. */
+  private leaveMap(): void {
+    for (const entity of this.runs?.entities ?? []) {
+      const run = entity.get(ActionRunComponent)
+      if (!run) continue
+      run.leaving = true
+      if (!run.skipping) continue
+      run.skipping = false
+      if (run.pending?.kind !== 'ack' || run.pending.token !== DIALOGUE_ACK) continue
+      // A text the skip was passing over is not read yet, and its box is gone: take the step again.
+      run.pending = null
+      run.steps--
+      run.frames[run.frames.length - 1].cursor--
+    }
+  }
+
+  /**
+   * Pass over what a skipped run waits for; whether the run may go on in
+   * this tick. Only a walk can change anything in that time, so with nobody
+   * on a route it is over at once. Otherwise the scene gets its frames, only
+   * undrawn: the walk stays the business of `MoveRouteSystem`.
+   */
+  private passTime(run: ActionRunComponent): boolean {
+    this.triggered = false
+    while (run.skipping && run.pending) {
+      if (!this.routes || this.routes.entities.length === 0) {
+        run.pending = null
+        break
+      }
+      if (this.triggered || this.skippedFrames >= MAX_SKIPPED_FRAMES_PER_TICK) return false
+      this.skippedFrames++
+      this.events.emit(EngineEvent.FRAME_SKIPPED, { elapsedMs: SKIPPED_FRAME_MS })
+      countDown(run, SKIPPED_FRAME_MS)
+    }
+    return run.pending === null && !this.triggered
+  }
+
   /** Walk the run until it waits, ends, or spends this tick's step budget. */
   private advance(entity: Entity, run: ActionRunComponent, elapsed: number): void {
-    const pending = run.pending
-    if (pending?.kind === 'timer') {
-      pending.remainingMs -= elapsed
-      if (pending.remainingMs > 0) return
-      run.pending = null
-    } else if (pending) {
-      return
-    }
+    this.skippedFrames = 0
+    countDown(run, elapsed)
+    if (run.pending && !this.passTime(run)) return
 
     const thing = entity.get(PlacementIdComponent)?.id
     for (let steps = 0; steps < MAX_STEPS_PER_TICK; steps++) {
@@ -319,13 +409,14 @@ export class EventActionSystem extends System {
         return
       }
       run.steps++
-      const outcome = this.step(run, frame.actions[frame.cursor++], thing)
+      const outcome = this.perform(run, frame.actions[frame.cursor++], thing)
       switch (outcome.kind) {
         case 'done':
           break
         case 'waiting':
           if (run.blocking) this.takeControls()
-          return
+          if (!this.passTime(run)) return
+          break
         case 'enter':
           run.frames.push({
             actions: outcome.actions,
@@ -370,6 +461,32 @@ export class EventActionSystem extends System {
   private takeControls(): void {
     if (this.scene && !SessionState.get(this.scene, ControlLockComponent)) {
       SessionState.set(this.scene, new ControlLockComponent())
+    }
+  }
+
+  /** Run one step, or pass over it when the run is being skipped and the step only shows something. */
+  private perform(run: ActionRunComponent, action: ActionData, thing?: string): StepOutcome {
+    if (run.skipping) {
+      if (isPerceptualAction(action)) return this.passOver(run, action, thing)
+      if (skipPolicyOf(action.type) === 'stops-skip') run.skipping = false
+    }
+    return this.step(run, action, thing)
+  }
+
+  /** No default on purpose: a new perceptual action has to say here what is left out. */
+  private passOver(run: ActionRunComponent, action: PerceptualAction, thing?: string): StepOutcome {
+    switch (action.type) {
+      case 'play-sfx':
+        return DONE
+      case 'show-text':
+        // Waited for like any text, without a box: it takes as long as somebody walks.
+        run.pending = { kind: 'ack', token: DIALOGUE_ACK }
+        return WAITING
+      case 'wait':
+      case 'move-route':
+      case 'camera-look-at':
+        // They begin as always; `passTime` does not wait for them.
+        return this.step(run, action, thing)
     }
   }
 
@@ -573,7 +690,8 @@ export class EventActionSystem extends System {
     // Clamped like `repeat`: the fence against a list another build wrote.
     const easeMs = Math.min(Math.max(action.easeMs ?? CAMERA_EASE_DEFAULT_MS, 0), CAMERA_EASE_MAX_MS)
     const holdMs = Math.min(Math.max(action.holdMs ?? CAMERA_HOLD_DEFAULT_MS, 0), CAMERA_HOLD_MAX_MS)
-    SessionState.set(scene, new CameraFocusComponent(map.id, at?.tileX ?? null, at?.tileY ?? null, easeMs))
+    const travelMs = run.skipping ? 0 : easeMs
+    SessionState.set(scene, new CameraFocusComponent(map.id, at?.tileX ?? null, at?.tileY ?? null, travelMs))
     if (easeMs + holdMs <= 0) return DONE
     run.pending = { kind: 'timer', remainingMs: easeMs + holdMs }
     return WAITING

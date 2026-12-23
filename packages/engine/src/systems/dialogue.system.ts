@@ -62,6 +62,8 @@ export class DialogueSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
+  /** Counts the boxes asked for and taken away, so one that still waits for the font does not open late. */
+  private request = 0
 
   /**
    * @param reducedMotion when it answers `true` a page appears at once
@@ -86,6 +88,7 @@ export class DialogueSystem extends System {
     this.subscriptions.add(
       this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => this.open(p.text, p.speaker ?? null, p.hold ?? false)),
     )
+    this.subscriptions.add(this.events.on(EngineEvent.DIALOGUE_DISMISS_REQUESTED, () => this.close(scene)))
     this.subscriptions.add(
       this.events.on(EngineEvent.ASK_ANSWERED, () => {
         if (SessionState.get(scene, DialogueStateComponent)?.hold) this.teardown(scene)
@@ -132,7 +135,10 @@ export class DialogueSystem extends System {
     if (!scene) return
     // Layout and raster both need the registered font; a page drawn before it loads stays in the fallback sans.
     if (!pixelFontReady()) {
-      void loadPixelFont().then(() => this.open(text, speaker, hold))
+      const request = ++this.request
+      void loadPixelFont().then(() => {
+        if (request === this.request) this.open(text, speaker, hold)
+      })
       return
     }
     this.teardown(scene)
@@ -203,6 +209,7 @@ export class DialogueSystem extends System {
   }
 
   private teardown(scene: Scene): void {
+    this.request++
     const box = resources.get(scene)
     if (box) {
       box.element.kill()

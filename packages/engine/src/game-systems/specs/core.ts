@@ -65,7 +65,7 @@ export const coreGameSystem: GameSystemSpec = {
   runtime: (ctx) => [
     // Resolves states and rebuilds what they overlay BEFORE the collision
     // systems of the same frame read it (equal priority: insertion order).
-    new StateSystem(ctx.mapResource, ctx.componentRegistry),
+    new StateSystem(ctx.mapResource, ctx.componentRegistry, ctx.events),
     // Solid-tile colliders only around active bodies (design § P4).
     new CollisionRegionSystem(),
     // Placed things carrying `collision` mark their tile solid for the run.
