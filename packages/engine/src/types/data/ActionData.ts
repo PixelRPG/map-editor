@@ -27,6 +27,8 @@ export type ActionData =
   | { id: string; type: 'wait'; ms: number }
   | { id: string; type: 'heal'; amount: number | 'full' }
   | { id: string; type: 'open-bag' }
+  /** A rest point: the game saves itself once the whole list is over. */
+  | { id: string; type: 'save-game' }
   | { id: string; type: 'equip'; itemId: string; playerId?: string }
   | { id: string; type: 'unequip'; slot: SlotId; playerId?: string }
   | {
@@ -236,6 +238,7 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'equip',
   'unequip',
   'open-bag',
+  'save-game',
   'teleport',
   'play-sfx',
   'wait',
@@ -276,6 +279,7 @@ export function isActionData(value: unknown): value is ActionData {
     case 'heal':
       return a.amount === 'full' || (typeof a.amount === 'number' && Number.isFinite(a.amount) && a.amount > 0)
     case 'open-bag':
+    case 'save-game':
       return true
     case 'equip':
       return typeof a.itemId === 'string' && (a.playerId === undefined || typeof a.playerId === 'string')

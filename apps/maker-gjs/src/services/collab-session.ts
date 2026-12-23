@@ -212,8 +212,12 @@ export class CollabSession {
   private readonly skinPictureReassembler = new OpChunkReassembler<SkinPicturePayload>()
   private readonly subscriptions: Array<() => void> = []
 
+  /** The host's game is played here: only the host saves it. */
+  private readonly isGuest: boolean
+
   constructor(opts: CollabSessionOptions) {
     this.peerId = opts.peerId
+    this.isGuest = opts.role === 'joiner'
     this.roomId = opts.roomId ?? ''
     this.peerConnectTimeoutMs = opts.peerConnectTimeoutMs ?? PEER_CONNECT_TIMEOUT_MS
     this.stamper = new OutboundOpStamper(opts.peerId)
@@ -388,6 +392,8 @@ export class CollabSession {
     if (this.closed) throw new Error('CollabSession: attachEngine called after close()')
     if (this.engine) throw new Error('CollabSession: engine already attached')
     this.engine = engine
+    engine.setGuest(this.isGuest)
+    this.subscriptions.push(() => engine.setGuest(false))
     this.controller = new SessionController({
       engine,
       session: this.peer,

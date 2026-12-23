@@ -1,3 +1,5 @@
+import type { SaveFailure } from '../services/save-refusal.ts'
+import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command } from '../commands/types.ts'
 import type { Facing, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
@@ -64,6 +66,10 @@ export enum EngineEvent {
   MENU_ROW_PICKED = 'menu-row-picked',
   MENU_CLOSED = 'menu-closed',
   QUIT_REQUESTED = 'quit-requested',
+  SAVE_REQUESTED = 'save-requested',
+  SAVE_POINT_REACHED = 'save-point-reached',
+  SAVE_WRITTEN = 'save-written',
+  SAVE_FAILED = 'save-failed',
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
@@ -430,6 +436,18 @@ export interface EngineEventMap {
    * owning placement, exactly as for {@link EngineEvent.FLAG_SET}.
    */
   [EngineEvent.COUNTER_CHANGED]: { flag: string; amount: number; thing?: string }
+  /**
+   * Somebody wants the game saved in this slot. `SaveSystem` answers with
+   * `SAVE_WRITTEN` or `SAVE_FAILED`. `replace` is the answer of an earlier try
+   * that the player has agreed to write over.
+   */
+  [EngineEvent.SAVE_REQUESTED]: { slotId: SaveSlotId; replace?: SaveReplace }
+  /** A `save-game` action ran: save by itself, once the list it is in is over. */
+  [EngineEvent.SAVE_POINT_REACHED]: Record<string, never>
+  /** The save is on the disk. `savedAt` is the time in its header. */
+  [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string }
+  /** The slot is as it was. Also for a save the game wanted by itself. */
+  [EngineEvent.SAVE_FAILED]: { slotId: SaveSlotId; reason: SaveFailure }
   /** Emitted by `EventActionSystem` for a `play-sfx` action. */
   [EngineEvent.PLAY_SFX_REQUESTED]: { sound: string }
   /**

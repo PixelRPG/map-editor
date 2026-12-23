@@ -266,6 +266,8 @@ export class Engine {
       soundAssetRoot: () => this._soundAssetRoot,
       reducedMotion: () => this._reducedMotion,
       audioSettings: () => this._audioSettings,
+      saveStore: () => this.saveStore,
+      isGuest: () => this._isGuest,
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
@@ -1030,6 +1032,13 @@ export class Engine {
   /** How this host keeps saves. A host that never says it cannot save. */
   setSaveStore(open: OpenSaveStore | null): void {
     this._openSaveStore = open
+  }
+
+  private _isGuest = false
+
+  /** Whether this peer plays in somebody else's session. Only the host saves: the file holds the world. */
+  setGuest(isGuest: boolean): void {
+    this._isGuest = isGuest
   }
 
   /** The saves of the loaded project; `null` without one, or on a host that cannot save. */

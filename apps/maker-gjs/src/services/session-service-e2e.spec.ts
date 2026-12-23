@@ -107,6 +107,9 @@ const FAKE_SNAPSHOT: ProjectSnapshot = {
  */
 function makeHostEngineStub(): Engine {
   return {
+    setGuest() {
+      /* no-op */
+    },
     events: {
       on() {
         return { close() {} }
@@ -143,6 +146,9 @@ function makeHostEngineStub(): Engine {
 /** Joiner-side engine stub used only for the post-snapshot attach step. */
 function makeJoinerEngineStub(): Engine {
   return {
+    setGuest() {
+      /* no-op */
+    },
     events: {
       on() {
         return { close() {} }

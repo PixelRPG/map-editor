@@ -1,4 +1,5 @@
 import { MenuSystem } from '../../systems/menu.system.ts'
+import { SaveSystem } from '../../systems/save.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 
 /**
@@ -17,5 +18,8 @@ export const gameUiGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [],
-  runtime: (ctx) => [new MenuSystem(ctx.events, ctx.languages, ctx.locale)],
+  runtime: (ctx) => [
+    new MenuSystem(ctx.events, ctx.languages, ctx.locale),
+    new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
+  ],
 }

@@ -14,6 +14,7 @@ import type {
   SoundEntry,
   UiHud,
 } from '../types/data/index.ts'
+import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
 import type { HudSlotSpec } from './hud-slot-spec.ts'
@@ -95,6 +96,8 @@ export interface GameSystemRuntimeContext {
    * a peer id. See `docs/concepts/save-record.md`.
    */
   readonly localPlayerId: string
+  /** Where this game is saved; absent = it cannot be. */
+  readonly saves?: SaveHost
   /** The resolved player definition, when the project names one. */
   readonly playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */

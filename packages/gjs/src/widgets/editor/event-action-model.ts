@@ -58,6 +58,7 @@ export interface SummaryText {
   /** Hit points handed back: a number of hearts, or all of them. */
   heal(amount: number | 'full'): string
   openBag(): string
+  saveGame(): string
   /** Equip an item. */
   equip(item: string): string
   /** Empty a slot; `slot` is already the child-friendly name. */
@@ -106,6 +107,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   ask: (prompt, answers) => `Ask: ${prompt} (${answers})`,
   heal: (amount) => (amount === 'full' ? 'Heal fully' : `Heal ${amount}`),
   openBag: () => 'Open the bag',
+  saveGame: () => 'Save the game',
   equip: (item) => `Equip ${item}`,
   unequip: (slot) => `Unequip ${slot}`,
   ifBlock: (condition) => `If ${condition}`,
@@ -138,6 +140,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   wait: 'alarm-symbolic',
   heal: 'emote-love-symbolic',
   'open-bag': 'package-x-generic-symbolic',
+  'save-game': 'document-save-symbolic',
   equip: 'object-select-symbolic',
   unequip: 'edit-undo-symbolic',
   ask: 'dialog-question-symbolic',
@@ -170,6 +173,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   equip: ActionSection.ChangeTheGame,
   unequip: ActionSection.ChangeTheGame,
   'open-bag': ActionSection.ChangeTheGame,
+  'save-game': ActionSection.ChangeTheGame,
   teleport: ActionSection.MakeItHappen,
   'play-sfx': ActionSection.MakeItHappen,
   wait: ActionSection.MakeItHappen,
@@ -222,6 +226,7 @@ export function defaultAction(
     case 'heal':
       return { id, type, amount: 1 }
     case 'open-bag':
+    case 'save-game':
       return { id, type }
     case 'equip':
       return { id, type, itemId: '' }
@@ -310,6 +315,8 @@ export function actionSummary(
       return text.heal(a.amount)
     case 'open-bag':
       return text.openBag()
+    case 'save-game':
+      return text.saveGame()
     case 'equip':
       return text.equip(a.itemId ? itemLabel(a.itemId) : '…')
     case 'unequip':

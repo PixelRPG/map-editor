@@ -17,6 +17,7 @@ import {
   LOCAL_PLAYER_ID,
   PlacementIdComponent,
   PlayerComponent,
+  SaveSessionComponent,
 } from '../components/index.ts'
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -30,6 +31,7 @@ import { areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
@@ -93,6 +95,8 @@ export interface MapSceneOptions {
    * `docs/concepts/save-record.md`.
    */
   localPlayerId?: string
+  /** Where this game is saved; absent = it cannot be. */
+  saves?: SaveHost
   /** The resolved player definition, when the project names one. */
   playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */
@@ -219,6 +223,12 @@ export class MapScene extends Scene {
     }
     super.update(engine, paused ? 0 : elapsedMs)
     this.stood = this.isInitialized
+    if (!paused && isRuntimeModeActive(this)) this.countPlayTime(elapsedMs)
+  }
+
+  private countPlayTime(elapsedMs: number): void {
+    const session = SessionState.get(this, SaveSessionComponent)
+    if (session) session.playTimeMs += elapsedMs
   }
 
   /** Everything is drawn in a pause, and no picture moves on. */
@@ -247,6 +257,7 @@ export class MapScene extends Scene {
         routines: options.routines,
         locale: options.locale,
         localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
+        saves: options.saves,
         playerCharacter: options.playerCharacter,
         playerSpriteSet: options.playerSpriteSet,
         hudSlots,

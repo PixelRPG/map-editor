@@ -60,6 +60,8 @@ export default async () => {
       expect(defaultAction('wait', 'f', '')).toStrictEqual({ id: 'f', type: 'wait', ms: 500 })
       expect(defaultAction('heal', 'g', '')).toStrictEqual({ id: 'g', type: 'heal', amount: 1 })
       expect(defaultAction('open-bag', 'h', '')).toStrictEqual({ id: 'h', type: 'open-bag' })
+      expect(defaultAction('save-game', 's', '')).toStrictEqual({ id: 's', type: 'save-game' })
+      expect(actionSummary({ id: 's', type: 'save-game' }, (id) => id)).toBe('Save the game')
       expect(actionSummary({ id: 'g', type: 'heal', amount: 'full' }, (id) => id)).toBe('Heal fully')
       expect(actionSummary({ id: 'g', type: 'heal', amount: 2 }, (id) => id)).toBe('Heal 2')
       expect(pickableActionTypes(ANSWER).includes('open-bag')).toBe(false)
@@ -359,6 +361,7 @@ export default async () => {
             'equip',
             'unequip',
             'open-bag',
+            'save-game',
           ],
         ],
         [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route']],

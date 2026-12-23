@@ -1530,6 +1530,9 @@ msgstr "Ist"
 msgid "Is yes"
 msgstr "Ist Ja"
 
+msgid "It goes to the autosave, never over a save the player made."
+msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
+
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr "Es muss eine PNG-Datei sein. Die Vorlage ist eine: Speicher sie und mal darauf."
 
@@ -2655,6 +2658,9 @@ msgstr "Sand"
 msgid "Save"
 msgstr "Speichern"
 
+msgid "Save the game"
+msgstr "Spiel speichern"
+
 msgid "Save the template"
 msgstr "Vorlage speichern"
 
@@ -2663,6 +2669,9 @@ msgstr "Speicher die Vorlage und mal darauf. Dann such hier dein Bild aus. Jedes
 
 msgid "Saved the template"
 msgstr "Vorlage gespeichert"
+
+msgid "Saves when this list is over"
+msgstr "Speichert, wenn diese Liste fertig ist"
 
 msgid "Say which character the player is."
 msgstr "Lege fest, welche Figur die Spielerin oder der Spieler ist."

@@ -3,6 +3,7 @@ import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { hasBlockingRun } from './blocking-run.ts'
 import { isHeroOf } from './save-snapshot.ts'
+import type { SaveWrite } from './save-store.ts'
 
 /** Why the game cannot be saved at this moment. */
 export enum SaveRefusal {
@@ -13,6 +14,17 @@ export enum SaveRefusal {
   /** An action list is running, and a file cannot say how far it got. */
   Busy = 'busy',
 }
+
+/** Why there is nothing to save, or nowhere to put it. No player reads these: there is no way to ask then. */
+export enum SaveImpossible {
+  /** Nobody is playing. */
+  NoRun = 'no-run',
+  /** This host has no store. */
+  NoStore = 'no-store',
+}
+
+/** Why a save that was asked for is not there; the last kind is the store's own answer. */
+export type SaveFailure = SaveImpossible | SaveRefusal | Exclude<SaveWrite, SaveWrite.Written>
 
 /**
  * Whether a save may be taken of `scene` now: `null`, or the reason why not.

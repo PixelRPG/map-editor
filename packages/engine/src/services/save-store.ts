@@ -50,7 +50,7 @@ export interface SaveStore {
    * the answer says which it is, and a caller that means it passes that
    * answer back as `replace`. It covers that one case and no other.
    */
-  write(slotId: SaveSlotId, file: SaveFile, replace?: SaveWrite.HoldsNewer | SaveWrite.HoldsDamaged): Promise<SaveWrite>
+  write(slotId: SaveSlotId, file: SaveFile, replace?: SaveReplace): Promise<SaveWrite>
   /**
    * Put the older copy back into a slot whose own file does not load. That
    * file stays until the copy is in its place, and the copy stays as well.
@@ -59,6 +59,20 @@ export interface SaveStore {
   restoreOlder(slotId: SaveSlotId): Promise<boolean>
   /** Empty a slot, its older copy included, whatever it holds. `false` when that failed. */
   remove(slotId: SaveSlotId): Promise<boolean>
+}
+
+/** What a caller may allow {@link SaveStore.write} to write over. */
+export type SaveReplace = SaveWrite.HoldsNewer | SaveWrite.HoldsDamaged
+
+/** What a running game needs from outside to save itself. */
+export interface SaveHost {
+  /** The project the run plays. */
+  readonly projectId: string
+  readonly projectName: string
+  /** `null` = this host cannot save. */
+  store(): SaveStore | null
+  /** Whether somebody else's game is played here. */
+  isGuest(): boolean
 }
 
 /** How a host opens the saves of a project; `null` = it cannot save. */

@@ -572,6 +572,9 @@ export class EventActionSystem extends System {
           playerId: action.playerId ?? run.playerId,
         })
         return DONE
+      case 'save-game':
+        this.events.emit(EngineEvent.SAVE_POINT_REACHED, {})
+        return DONE
       case 'open-bag': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
         // The generated list is entered like an `ask` answer's: the run carries on after it.

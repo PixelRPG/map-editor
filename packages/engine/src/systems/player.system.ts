@@ -130,6 +130,8 @@ export class PlayerSystem extends System {
     // the spawn pass runs implicitly once with no guard flag needed.
     SessionState.set(scene, new PlayerSessionComponent())
     this.spawnPlayer(scene)
+    // Through a door the run is already on; one that begins later comes by `handleModeTransition`.
+    if (SessionState.get(scene, RuntimeModeComponent)) this.rememberStanding()
 
     // A defeat interrupts whatever the camera was showing: the person has to
     // see their hero. Heard here and not in the combat system, because the
@@ -377,6 +379,7 @@ export class PlayerSystem extends System {
       // A button already down as the run begins (the next map after a
       // teleport, Enter on a focused Play button) is not a press.
       session.actionWasHeld = true
+      this.rememberStanding()
     }
     session.wasInRuntime = inRuntime
 
@@ -497,6 +500,7 @@ export class PlayerSystem extends System {
   private emitFacingChange(pc: PlayerActorComponent, session: PlayerSessionComponent): void {
     if (pc.facing === session.lastFacing) return
     session.lastFacing = pc.facing
+    this.rememberStanding()
     this.events.emit(EngineEvent.PLAYER_FACING_CHANGED, { facing: pc.facing })
   }
 
@@ -512,13 +516,20 @@ export class PlayerSystem extends System {
     session.actionWasHeld = input.actionHeld || input.confirmHeld
   }
 
+  /** Record the tile the hero is known to be on, and the way they face. */
+  private rememberStanding(): void {
+    const session = this.scene && SessionState.get(this.scene, PlayerSessionComponent)
+    if (!session || !this.playerComponent || session.lastTileX === null || session.lastTileY === null) return
+    this.rememberPosition(session.lastTileX, session.lastTileY, this.playerComponent.facing)
+  }
+
   /**
    * Write where this player stands into their half of the save record.
    *
-   * Only on tile-boundary crossings (the caller's branch), because a
-   * tile is the resolution a save has: writing every frame would be the
-   * same record a hundred times a second. The first crossing after a
-   * spawn has `previous === null`, so the starting tile is recorded too.
+   * Only when they arrive, enter another tile or turn, because that is the
+   * resolution a save has: writing every frame would be the same record a
+   * hundred times a second. Arriving is no tile change (nobody walked onto
+   * the tile, so nothing there may go off), hence {@link rememberStanding}.
    */
   private rememberPosition(tileX: number, tileY: number, facing: Facing): void {
     const scene = this.scene

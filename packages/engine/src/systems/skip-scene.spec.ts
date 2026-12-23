@@ -542,6 +542,7 @@ const GENERATORS: Record<ActionType, (random: Random, depth: number) => ActionDa
   equip: () => ({ id: 'equip', type: 'equip', itemId: 'sword' }),
   unequip: () => ({ id: 'unequip', type: 'unequip', slot: 'hand' }),
   'open-bag': () => ({ id: 'bag', type: 'open-bag' }),
+  'save-game': () => ({ id: 'save', type: 'save-game' }),
   teleport: () => teleport,
   'play-sfx': () => sfx,
   wait: (random) => wait(random(1200)),

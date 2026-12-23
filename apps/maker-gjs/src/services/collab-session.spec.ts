@@ -223,7 +223,9 @@ export default async () => {
     function makeMockEngine() {
       const applied: Command[] = []
       const reverted: Command[] = []
+      const guest: boolean[] = []
       const engine = {
+        setGuest: (isGuest: boolean) => void guest.push(isGuest),
         events: new ExEventEmitter(),
         applyRemoteCommand: (command: Command) => {
           applied.push(command)
@@ -234,7 +236,7 @@ export default async () => {
         onPointerMoved: () => () => {},
         onSelectionChanged: () => () => {},
       }
-      return { engine: engine as unknown as Engine, applied, reverted }
+      return { engine: engine as unknown as Engine, applied, reverted, guest }
     }
 
     function makeJoinerSession(): CollabSession {
@@ -256,6 +258,15 @@ export default async () => {
         ...overrides,
       }
     }
+
+    await it('tells the engine that a joiner is a guest, until the session ends', async () => {
+      const { engine, guest } = makeMockEngine()
+      const session = makeJoinerSession()
+      session.attachEngine(engine)
+      expect(guest).toStrictEqual([true])
+      session.close()
+      expect(guest).toStrictEqual([true, false])
+    })
 
     await it('buffers pre-attach scene Command ops and replays them in arrival order on attachEngine', async () => {
       const session = makeJoinerSession()
