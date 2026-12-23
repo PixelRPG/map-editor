@@ -166,7 +166,15 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 
 In the maker `Escape` is "back", which has to lead out of the run, so a pause begins there with the button on screen or a controller. The controller's start button begins and ends a pause whatever is on screen; its B never begins one.
 
-**What is on screen** is a [menu](#menus) with one row, "Continue" (`pauseMenu`). It ends the pause with confirm (Enter, Space, the controller's A), cancel (`Escape`, B) or a press and release on the row by finger or mouse. A tap beside it does nothing.
+**What is on screen** is a [menu](#menus), `pauseMenu`: a pure function of what works here, because a row that does nothing is not shown.
+
+| Row | There when | Does |
+|---|---|---|
+| Continue | always | ends the pause; cancel (`Escape`, B) picks it too. A tap beside the rows does nothing |
+| Save | the page is given `save`. Disabled with the reason of its `SaveRefusal` | nothing yet: `MenuSystem` does not give it before something saves |
+| Quit | the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
+
+**Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. "Quit" emits `QUIT_REQUESTED`; the host ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can.
 
 **A press belongs to one side.** Everything held is let go of as a pause begins and as it ends. A key or controller button that is down at that moment is not heard again until it has come up (`MutedInputComponent`), a finger until it comes down again. Taps, the wheel, `Engine.skipScene` and `Engine.leaveQuestion` do nothing meanwhile.
 
@@ -182,11 +190,11 @@ Specs: `scenes/paused-run.spec.ts`, `services/touch-layout.spec.ts`, `engine/pro
 
 The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands; the pause is the first page.
 
-**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `services/menu-build.ts` has one pure function per page.
+**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
 **The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`). Never saved, never sent. The cursor lives in its page, so going back finds it where it was. A menu ends with the run at the latest.
 
-**A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row. The table holds what needs nothing but the scene (`resumeRun`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
+**A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row. The table holds what the engine does itself (`resumeRun`, the question before quitting, `QUIT_REQUESTED`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
 
 | | |
 |---|---|
@@ -201,7 +209,7 @@ What is down as a menu opens has to come up first. How a press is told from a he
 
 **A frame compares, it does not draw.** The page is laid out and its window drawn when the page, the surface, what covers it, the skin or the language is another one. A row's look (at rest, under the cursor, held down) is drawn the first time it is seen. With no menu open the system returns at once.
 
-Specs: `services/menu-layout.spec.ts`, `systems/menu.system.spec.ts`.
+Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `systems/menu.system.spec.ts`; quitting in `scenes/paused-run.spec.ts`.
 
 ## Who writes the camera
 

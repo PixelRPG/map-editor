@@ -81,6 +81,8 @@ export interface EngineEventBridgeContext {
   equipmentChanged(itemId: string | null, auto: boolean): void
   /** The in-game text box closed. */
   dialogueClosed(): void
+  /** The player quit from the pause menu: end the run as Stop does. */
+  quitRequested(): void
   /** A flag changed during a run — the shared live state re-reads. */
   flagSet(): void
   /** A bag, purse or slot changed during a run — the shared live state re-reads. */
@@ -119,5 +121,6 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('gold-changed', () => ctx.heldChanged())
   engine.on('flag-set', () => ctx.flagSet())
   engine.on('dialogue-closed', () => ctx.dialogueClosed())
+  engine.on('quit-requested', () => ctx.quitRequested())
   engine.on('pointer-input', () => ctx.pointerInput())
 }

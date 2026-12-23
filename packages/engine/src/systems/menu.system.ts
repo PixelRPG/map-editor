@@ -5,10 +5,19 @@ import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
-import { CONTINUE_ROW, PAUSE_PAGE, pauseMenu } from '../services/menu-build.ts'
+import { canQuit } from '../services/host-quit.ts'
+import {
+  CONTINUE_ROW,
+  KEEP_PLAYING_ROW,
+  PAUSE_PAGE,
+  pauseMenu,
+  QUIT_PAGE,
+  QUIT_ROW,
+  quitMenu,
+} from '../services/menu-build.ts'
 import { menuFirstDragged, menuFirstFor, menuRowsShown } from '../services/menu-layout.ts'
 import { menuPresses, wrapRow } from '../services/menu-press.ts'
-import { closeMenu, openMenu, popMenuPage, topMenuPage } from '../services/menu-state.ts'
+import { closeMenu, openMenu, popMenuPage, pushMenuPage, topMenuPage } from '../services/menu-state.ts'
 import {
   type MenuDrawnFor,
   type DrawnMenu,
@@ -31,9 +40,12 @@ import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-/** What a row does that needs nothing but the scene, by page and row. Whoever can do more hears `MENU_ROW_PICKED`. */
-const EFFECTS: Readonly<Record<string, (scene: Scene) => void>> = {
-  [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: resumeRun,
+/** What a row does, by page and row. Whoever can do more hears `MENU_ROW_PICKED`. */
+const EFFECTS: Readonly<Record<string, (scene: Scene, events: EventEmitter<EngineEventMap>) => void>> = {
+  [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: (scene) => resumeRun(scene),
+  [`${PAUSE_PAGE}/${QUIT_ROW}`]: (scene) => pushMenuPage(scene, quitMenu()),
+  [`${QUIT_PAGE}/${QUIT_ROW}`]: (_scene, events) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
+  [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: (scene) => resumeRun(scene),
 }
 
 interface OpenMenu {
@@ -85,7 +97,7 @@ export class MenuSystem extends System {
     this.subscriptions.add(
       SessionState.subscribe(scene, MenuStateComponent, (state) => this.follow(scene, state)),
       SessionState.subscribe(scene, PausedComponent, (paused) => {
-        if (paused) openMenu(scene, pauseMenu())
+        if (paused) openMenu(scene, pauseMenu({ quit: canQuit(scene.engine) }))
         else closeMenu(scene, PAUSE_PAGE)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
@@ -173,7 +185,7 @@ export class MenuSystem extends System {
     const row = page?.rows[index]
     if (!page || !row || row.disabled !== undefined) return
     this.events.emit(EngineEvent.MENU_ROW_PICKED, { page: page.id, row: row.id })
-    EFFECTS[`${page.id}/${row.id}`]?.(scene)
+    EFFECTS[`${page.id}/${row.id}`]?.(scene, this.events)
   }
 
   private cancel(scene: Scene, page: MenuPage): void {

@@ -30,6 +30,7 @@ function wire() {
     mapLoaded: noop,
     pointerInput: noop,
     dialogueClosed: () => toasts.push('closed'),
+    quitRequested: () => toasts.push('quit'),
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
     equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
     flagSet: () => flagSets++,
@@ -83,6 +84,11 @@ export default () => {
       const b = wire()
       b.fire('dialogue-closed', undefined)
       expect(b.toasts[0]).toBe('closed')
+    })
+    it('tells the window when the player quits', () => {
+      const b = wire()
+      b.fire('quit-requested', undefined)
+      expect(b.toasts).toStrictEqual(['quit'])
     })
     it('hands an item pick-up to the window', () => {
       const b = wire()

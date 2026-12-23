@@ -77,6 +77,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.GOLD_CHANGED),
     fwd(EngineEvent.FLAG_SET),
     fwd(EngineEvent.PLAY_SFX_REQUESTED),
+    // The player confirmed "Quit" in the pause menu; the host ends the run.
+    fwd(EngineEvent.QUIT_REQUESTED),
     // The two "the human touched the canvas" events, relayed so the host
     // can drop camera-follow the moment its owner takes the wheel back.
     // It has to be these and not `COMMAND_EXECUTED`: the in-process AI
