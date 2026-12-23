@@ -9,9 +9,6 @@
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 4
 
-/** Default zoom-report dead-band — see {@link shouldReportZoomChange}. */
-export const ZOOM_REPORT_DEAD_BAND = 0.01
-
 /**
  * Bump `currentZoom` by `delta` and snap the result to the engine's
  * scroll-wheel-zoom granularity: rounded to one decimal and clamped to
@@ -26,15 +23,10 @@ export function calculateNextZoom(currentZoom: number, delta: number): number {
 }
 
 /**
- * Whether a new camera zoom is far enough from the last reported value to
- * be worth re-emitting — a dead-band that stops sub-`deadBand` floating
- * point drift from spamming the OSD label. Reports when the absolute
- * change is `>= deadBand` (so a change of exactly the band edge reports).
+ * Whether a new camera zoom reads differently on the percent label. Compared
+ * as shown, not by distance: the tail of an eased step moves in steps far below
+ * one percent, and a distance would leave the label at 199% on a zoom of 2.
  */
-export function shouldReportZoomChange(
-  newZoom: number,
-  lastReportedZoom: number,
-  deadBand = ZOOM_REPORT_DEAD_BAND,
-): boolean {
-  return Math.abs(newZoom - lastReportedZoom) >= deadBand
+export function shouldReportZoomChange(newZoom: number, lastReportedZoom: number): boolean {
+  return Math.round(newZoom * 100) !== Math.round(lastReportedZoom * 100)
 }
