@@ -208,11 +208,10 @@ export class TileEditorSystem extends System {
         this.extendStroke(screenPos)
       }),
 
-      // `cancelled` is the second finger (§6.3): the pinch gesture
-      // claims the touch sequence, GTK cancels it for every other
-      // controller, and `PointerGestureSystem` turns that into a
-      // cancelled drag end. The preview goes back the way it came and
-      // nothing reaches the undo stack or the peers.
+      // `cancelled` is the second finger (§6.3): it makes the touch a
+      // pinch, and `PointerGestureSystem` ends the drag. The preview
+      // goes back the way it came and nothing reaches the undo stack or
+      // the peers.
       this.events.on(EngineEvent.POINTER_DRAG_END, ({ cancelled }) => {
         this.setDragIntent('pan')
         if (cancelled) this.abandonStroke()

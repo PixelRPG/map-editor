@@ -1,7 +1,16 @@
-import { type Engine, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type Engine,
+  type EventEmitter,
+  type PointerEventReceiver,
+  type Scene,
+  System,
+  SystemType,
+  type World,
+} from 'excalibur'
 import { PausedComponent, PointerGestureSessionComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isOnTouchControl } from '../services/scene-touch.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -54,10 +63,17 @@ const DRAG_THRESHOLD_PX = 5
  * for zoom, etc. Only the press/release/drag triad is consolidated.
  *
  * It follows one finger at a time, the first that comes down, whichever
- * pointer id it has: with a thumb still resting on the glass a tap by the
- * other one has to turn the page of a text. A press on an on-screen control
- * of a run belongs to `TouchControlSystem` and is no gesture. In a paused run
- * there are none at all, and the one a pause interrupts is cancelled.
+ * pointer id it has. What a second one means depends on the mode. Outside a
+ * run it makes the touch a pinch, which belongs to the host: the gesture that
+ * was under way is cancelled, and none begins before a finger comes down
+ * alone. The host cannot do this for us, because every finger stays a pointer
+ * of its own here whatever claims it there. In a run it is another thumb: with
+ * one still resting on the glass, a tap by the other has to turn the page of a
+ * text.
+ *
+ * A press on an on-screen control of a run belongs to `TouchControlSystem`
+ * and is no gesture. In a paused run there are none at all, and the one a
+ * pause interrupts is cancelled.
  *
  * Gesture state lives on {@link PointerGestureSessionComponent} so
  * the system instance is stateless beyond the engine ref captured
@@ -108,6 +124,10 @@ export class PointerGestureSystem extends System {
       pointers.on('down', (event) => {
         const session = sessionFor()
         if (!session) return
+        if (!isRuntimeModeActive(scene) && isAnotherDown(pointers, event.pointerId)) {
+          cancel(session)
+          return
+        }
         const busy = session.pressX !== null && session.pointerId !== event.pointerId
         if (busy && pointers.isDown(session.pointerId)) return
         if (isRunPaused(scene)) return
@@ -179,6 +199,11 @@ export class PointerGestureSystem extends System {
   public onUpdate(_elapsed: number): void {
     // Gesture state is event-driven; no per-frame work.
   }
+}
+
+/** Whether a pointer other than `pointerId` is pressed. */
+function isAnotherDown(pointers: PointerEventReceiver, pointerId: number): boolean {
+  return [...pointers.currentFramePointerDown].some(([id, down]) => down && id !== pointerId)
 }
 
 function resetSession(session: PointerGestureSessionComponent): void {

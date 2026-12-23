@@ -468,12 +468,12 @@ export interface EngineEventMap {
    *
    * `cancelled` separates the two ways it can end, because one consumer
    * must treat them differently: a brush stroke (TERRAIN.md §6.3)
-   * COMMITS on a release and REVERTS on a cancel — the second finger
-   * landing for a pinch is how a cancel reaches us, and it means "I
-   * wanted to zoom, not to paint". `screenPos` is the release position,
-   * or the last known one on a cancel (GTK withdraws the sequence
-   * without reporting where it was). Consumers that only tear down
-   * drag-local state can keep ignoring the flag.
+   * COMMITS on a release and REVERTS on a cancel — a second finger
+   * landing for a pinch is a cancel, and it means "I wanted to zoom,
+   * not to paint". `screenPos` is the release position, or the last
+   * known one on a cancel (which does not say where the finger was).
+   * Consumers that only tear down drag-local state can keep ignoring
+   * the flag.
    */
   [EngineEvent.POINTER_DRAG_END]: { screenPos: { x: number; y: number }; cancelled: boolean }
   /**

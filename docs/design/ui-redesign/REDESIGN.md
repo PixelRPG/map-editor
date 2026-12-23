@@ -790,8 +790,8 @@ statement of that exception.
 | Back | per §3.4 | |
 
 Pinch and two-finger pan are one `Gtk.GestureZoom` on the engine widget (`pinch-zoom.ts`); it
-CLAIMS its sequences, and that claim is what cancels the single-contact pointer stream from
-`@gjsify/event-bridge`. The multi-finger taps read the raw touch stream in the CAPTURE phase and
+CLAIMS its sequences against the widgets around the canvas. The one-finger drag or stroke is
+cancelled by `PointerGestureSystem` when the second finger lands. The multi-finger taps read the raw touch stream in the CAPTURE phase and
 never stop an event (`multi-finger-tap.ts`), so they can only add a gesture, never swallow one —
 and because the zoom gesture also begins for a two-finger tap, its whole-pixel spring asks
 `twoFingerDidMove` first. The gesture taps are accelerators; the buttons remain the contract.

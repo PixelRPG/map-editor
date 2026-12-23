@@ -77,7 +77,8 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
     steppedAt = host.isPlaying() ? 1 : null
     // Keeps the swipes of the widgets around the canvas off both fingers. It
     // does not end the engine's one-finger drag: the event bridge reads the
-    // raw touch stream, which a claim does not cut (see TODO.md).
+    // raw touch stream, which a claim does not cut. `PointerGestureSystem`
+    // ends that one itself when the second finger lands.
     gesture.set_state(Gtk.EventSequenceState.CLAIMED)
   })
 

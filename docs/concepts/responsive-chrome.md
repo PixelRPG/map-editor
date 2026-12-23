@@ -890,8 +890,12 @@ not fire at all.
 On `begin` the gesture takes `Gtk.EventSequenceState.CLAIMED`, which
 keeps the gestures of the widgets around the canvas off both fingers. It
 does not end the one-finger drag: the bridge reads touch from the raw
-event stream, which a claim does not cut, so a two-finger pan in the
-editor moves the map twice as far as the fingers (measured, `TODO.md`).
+event stream, which a claim does not cut, and every finger stays a
+pointer of its own, as in a browser whose canvas has `touch-action: none`.
+`PointerGestureSystem` ends the drag itself: outside a run, a second
+finger cancels what the first had begun (a pan stops, a brush stroke is
+reverted, a two-finger tap paints nothing), and no gesture begins before
+a finger comes down alone.
 
 In a run the two fingers may be a thumb on the stick and one on a button.
 The engine reads those itself; the host only claims them
@@ -1217,7 +1221,7 @@ on the scene the load then replaces and vanishes silently.
 | Scene-editor chrome: two pills + Play FAB + transient zoom, the `stage` ladder, and the phone bottom sheet | **landed** |
 | Scene-editor thresholds re-measured against real pill widths, with `check-chrome-stages.mjs` holding the two declarations together | **landed** |
 | Phone bar + Brush sheet fit the 360 px floor; recent strip shows whole tiles; pill tables and ladder corrected by GTK measurement (`phone-chrome.probe.spec.ts`, run in CI under Broadway) | **landed** |
-| Two-finger pinch + pan on the canvas, whole-pixel zoom snap on release, stroke cancel via the sequence claim (REDESIGN § 9 steps 1.1 / 1.2) | **landed** |
+| Two-finger pinch + pan on the canvas, whole-pixel zoom snap on release, stroke cancel by the second finger (REDESIGN § 9 steps 1.1 / 1.2) | **landed** |
 | Phone history pill: undo + redo as 44 px OSD buttons in the bottom-left corner, out of the context pill and out of "⋯"; two-finger tap undoes, three-finger tap redoes (REDESIGN § 9 step 1.3) | **landed** |
 | Long press on the canvas: a paint tool picks the tile under the finger and the brush badge pops; `select` / `object` open a placement menu (Edit · Copy · Delete) at the finger (REDESIGN § 9 step 1.4) | **landed** |
 | Navigation shell: `root_stack` / `shell_stack`, `Adw.ViewSwitcherBar` on phone and `Adw.ViewSwitcher` in the headers on wide, `ModeRail` + both left drawers + the tablet breakpoint deleted, `library-collapsed` → `compact` (REDESIGN § 9 step 2.1) | **landed** |
