@@ -157,7 +157,7 @@ export class MapScene extends Scene {
     // first so its `onInitialize` registers the producers ahead of the
     // tile-editor / camera consumers.
     this.world.add(new PointerGestureSystem(events))
-    this.world.add(new CameraControlSystem(events))
+    this.world.add(new CameraControlSystem(events, mapResource, options.reducedMotion))
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
     this.world.add(new RouteOverlaySystem(mapResource, events))

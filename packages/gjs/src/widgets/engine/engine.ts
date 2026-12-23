@@ -132,6 +132,8 @@ export class Engine extends Adw.Bin {
   private _closeRequestRoot: Gtk.Window | null = null
   /** `notify::dark` on the global `Adw.StyleManager`; released in `_teardown`. */
   private _styleManagerHandlerId = 0
+  /** `notify::gtk-enable-animations` on the global `Gtk.Settings`; released in `_teardown`. */
+  private _animationsHandlerId = 0
   /**
    * Handlers waiting for `ready`. Scoped rather than self-disconnecting
    * so a widget torn down before the engine starts still releases them
@@ -445,6 +447,11 @@ export class Engine extends Adw.Bin {
     this._applyTouchControls()
   }
 
+  /** {@link PinchZoomHost.isPlaying}. */
+  public isPlaying(): boolean {
+    return this._playing
+  }
+
   /** Forward to `Engine.skipScene`. */
   public skipScene(): void {
     this._excalibur?.skipScene()
@@ -456,14 +463,14 @@ export class Engine extends Adw.Bin {
   }
 
   /**
-   * Forward to `Engine.applyPlayZoom` — frame the map for a fresh run.
+   * Forward to `Engine.stepPlayZoom`; `false` outside a run.
    *
    * No zoom is reported back: the OSD learns the new figure from
    * {@link onCameraZoomChanged}, which watches the camera itself, so a
    * zoom the engine chose and one someone pinched arrive the same way.
    */
-  public applyPlayZoom(): boolean {
-    return this._excalibur?.applyPlayZoom() ?? false
+  public stepPlayZoom(direction: number): boolean {
+    return this._excalibur?.stepPlayZoom(direction) ?? false
   }
 
   /**
@@ -722,10 +729,14 @@ export class Engine extends Adw.Bin {
     return camera ? camera.zoom : null
   }
 
-  /** Set the camera zoom (no-op if the engine isn't running yet). */
+  /**
+   * Set the camera zoom (no-op if the engine isn't running yet). A run only
+   * knows whole steps, so there it goes one step towards `zoom`.
+   */
   public setCameraZoom(zoom: number): void {
     const camera = this._excalibur?.excalibur?.currentScene?.camera
-    if (camera) camera.zoom = zoom
+    if (!camera || zoom === camera.zoom) return
+    if (!this.stepPlayZoom(zoom - camera.zoom)) camera.zoom = zoom
   }
 
   /**
@@ -1010,6 +1021,16 @@ export class Engine extends Adw.Bin {
     this._styleManagerHandlerId = styleManager.connect('notify::dark', update)
   }
 
+  /** Hand the desktop's animation setting to the engine, now and whenever it changes. */
+  private _followAnimationSetting(): void {
+    const settings = Gtk.Settings.get_default()
+    if (!settings) return
+    const update = () => this._excalibur?.setReducedMotion(!settings.gtk_enable_animations)
+    update()
+    if (this._animationsHandlerId) settings.disconnect(this._animationsHandlerId)
+    this._animationsHandlerId = settings.connect('notify::gtk-enable-animations', update)
+  }
+
   private _startWithWidget(useFallback: boolean): void {
     let child = this._canvasContainer.get_first_child()
     while (child) {
@@ -1112,7 +1133,7 @@ export class Engine extends Adw.Bin {
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
         engine.setAudioSettings(this._audioSettings)
-        engine.setReducedMotion(Gtk.Settings.get_default()?.gtk_enable_animations === false)
+        this._followAnimationSetting()
         engine.setViewportInset(this._viewportInset)
         this._pushUiInset()
         await engine.initialize()
@@ -1255,6 +1276,10 @@ export class Engine extends Adw.Bin {
         // already disposed
       }
       this._styleManagerHandlerId = 0
+    }
+    if (this._animationsHandlerId) {
+      Gtk.Settings.get_default()?.disconnect(this._animationsHandlerId)
+      this._animationsHandlerId = 0
     }
 
     try {

@@ -884,6 +884,8 @@ drag instead of feeding more deltas — which is both why a pinch does
 not pan twice per frame and why a second finger cancels whatever one
 finger had started.
 
+In a run a pinch only asks for the next whole zoom step
+([`runtime-modes.md`](runtime-modes.md#the-zoom-of-a-run)); the rest is the editor's.
 On release the zoom springs to the nearest whole-pixel level (the
 integers, and `1/n` below 1), measured in log space because zoom is
 multiplicative. A pinch otherwise lands on an arbitrary fraction, and

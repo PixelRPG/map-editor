@@ -19,8 +19,7 @@
  * these implement.
  */
 
-import { deviceViewport, pixelScale, zoomForPixelScale } from './pixel-scale.ts'
-import { clampZoom, type ZoomRange } from './zoom.ts'
+import { deviceViewport, pixelScale } from './pixel-scale.ts'
 
 /** A world-space extent in pixels — the size of the map or of the view. */
 export interface Extent {
@@ -46,8 +45,8 @@ export const PLAY_MIN_TILES = {
   rows: 10,
 } as const
 
-/** What {@link playZoom} needs to know about the window and the map. */
-export interface PlayZoomRequest {
+/** What {@link playSteps} needs to know about the window and the map. */
+export interface PlayStepsRequest {
   /** Size of the drawing surface in logical pixels, before zoom. */
   readonly resolution: Extent
   /** Device pixels per logical pixel (fractional at 125 % / 150 %). Defaults to 1. */
@@ -56,8 +55,17 @@ export interface PlayZoomRequest {
   readonly map: Extent
   /** Size of one tile in world pixels. */
   readonly tile: Extent
-  /** Bounds the answer is held inside. */
-  readonly bounds: ZoomRange
+  /** Largest camera zoom, in logical pixels per game pixel. */
+  readonly maxZoom: number
+}
+
+/** The zoom steps of a run, in whole device pixels per game pixel. */
+export interface PlaySteps {
+  /** Where the camera rests by itself. */
+  readonly rest: number
+  /** How far the player may zoom out and in. */
+  readonly min: number
+  readonly max: number
 }
 
 /**
@@ -78,6 +86,21 @@ export function clampCameraAxis(focus: number, mapSize: number, viewSize: number
   return Math.min(Math.max(focus, half), mapSize - half)
 }
 
+/**
+ * {@link clampCameraAxis} for a camera at rest on step `k`: the edge of the
+ * view also lands on a whole device pixel, so every tile edge does. The hero's
+ * own position is rounded the same way, which keeps them from wobbling against
+ * a camera that follows in whole pixels.
+ */
+export function restCameraAxis(focus: number, mapSize: number, viewSize: number, k: number): number {
+  if (!(viewSize > 0) || !Number.isFinite(focus)) return focus
+  const view = Math.round(viewSize * k)
+  const map = mapSize * k
+  let edge = Math.round(focus * k) - Math.floor(view / 2)
+  if (map > 0) edge = view >= map ? Math.floor((map - view) / 2) : Math.min(Math.max(edge, 0), map - view)
+  return (edge + view / 2) / k
+}
+
 /** Apply the per-axis rule of {@link clampCameraAxis} to a camera focus. */
 export function clampCameraFocus(focus: Focus, map: Extent, view: Extent): Focus {
   return {
@@ -96,6 +119,20 @@ export function easeProgress(elapsedMs: number, durationMs: number): number {
   return t * t * (3 - 2 * t)
 }
 
+/** How long the zoom of a run takes from one step to another. */
+export const PLAY_ZOOM_MS = 200
+
+/**
+ * The scale of a zoom transition `elapsedMs` after it started: fast start,
+ * slow stop, interpolated in log space so that equal times look like equal
+ * changes. From {@link PLAY_ZOOM_MS} on it is `to`, exactly.
+ */
+export function transitionScale(from: number, to: number, elapsedMs: number): number {
+  if (elapsedMs >= PLAY_ZOOM_MS || !(from > 0)) return to
+  const left = 1 - Math.max(0, elapsedMs) / PLAY_ZOOM_MS
+  return to * (from / to) ** (left * left * left)
+}
+
 /**
  * The zoom at which the whole map just fits the view, with `margin` (a
  * fraction of the view, per side) left empty. `0` when either extent is
@@ -109,7 +146,7 @@ export function wholeMapZoom(view: Extent, map: Extent, margin = 0): number {
 }
 
 /**
- * The zoom a fresh run should open at.
+ * The steps a run may stand on for this window and map.
  *
  * Two wishes pull against each other. Show at least
  * {@link PLAY_MIN_TILES}, so the run reads as a game rather than as a
@@ -118,22 +155,19 @@ export function wholeMapZoom(view: Extent, map: Extent, margin = 0): number {
  * beyond it is void — that is a floor, and it wins on a map smaller
  * than the tile budget.
  *
- * Both are answered by `pixelScale` in DEVICE pixels, so the result is a
- * whole number `k` of device pixels per game pixel at any display scale;
- * the zoom is `k / pixelRatio`. Rounding is always DOWN: a 360 px phone
- * allows 1.5, and at 2 the run would show eleven tiles instead of fifteen.
+ * Rounding is always DOWN: a 360 px phone allows 1.5, and at 2 the run
+ * would show eleven tiles instead of fifteen. The player may go one step
+ * either side of the answer, but the floor holds for them too.
  *
  * The editor's own zoom is deliberately not consulted.
  */
-export function playZoom(request: PlayZoomRequest): number {
-  const { resolution, map, tile, bounds } = request
+export function playSteps(request: PlayStepsRequest): PlaySteps {
+  const { resolution, map, tile, maxZoom } = request
   const ratio = request.pixelRatio ?? 1
-  if (!(resolution.width > 0) || !(resolution.height > 0) || !(tile.width > 0) || !(tile.height > 0)) {
-    return clampZoom(1, bounds)
-  }
   const viewport = deviceViewport(resolution, ratio)
   const budget = { width: PLAY_MIN_TILES.columns * tile.width, height: PLAY_MIN_TILES.rows * tile.height }
-  const scale = Math.max(pixelScale({ viewport, content: budget }), pixelScale({ viewport, content: map }))
-  const ceiling = Math.max(1, Math.floor(bounds.max * (ratio > 0 ? ratio : 1)))
-  return clampZoom(zoomForPixelScale(Math.min(scale, ceiling), ratio), bounds)
+  const ceiling = Math.max(1, Math.floor(maxZoom * ratio))
+  const wholeMap = Math.min(ceiling, pixelScale({ viewport, content: map }))
+  const rest = Math.min(ceiling, Math.max(wholeMap, pixelScale({ viewport, content: budget })))
+  return { rest, min: Math.max(wholeMap, rest - 1), max: Math.min(ceiling, rest + 1) }
 }

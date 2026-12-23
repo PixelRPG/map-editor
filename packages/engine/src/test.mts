@@ -135,6 +135,7 @@ import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import actionBlocksSuite from './systems/action-blocks.spec.js'
 import callRoutineSuite from './systems/call-routine.spec.js'
+import cameraControlSuite from './systems/camera-control.system.spec.js'
 import cameraLookAtSuite from './systems/camera-look-at.spec.js'
 import moveRouteActionSuite from './systems/move-route-action.spec.js'
 import moveRoutePathSuite from './services/move-route-path.spec.js'
@@ -310,6 +311,7 @@ run({
   eventActionSystemSuite,
   actionBlocksSuite,
   callRoutineSuite,
+  cameraControlSuite,
   cameraLookAtSuite,
   moveRouteActionSuite,
   moveRoutePathSuite,

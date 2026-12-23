@@ -1,12 +1,15 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { DragIntentComponent } from '../components/index.ts'
+import { DragIntentComponent, PlayCameraComponent, RuntimeModeComponent } from '../components/index.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { advancePlayCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import { PLAY_ZOOM_MS } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
- * Camera pan and zoom for the editor scene.
+ * Camera pan and zoom for the editor scene, and the zoom of a run.
  *
  * Pan rides on the high-level drag gestures from
  * {@link PointerGestureSystem} (`POINTER_DRAG_{START,MOVE,END}`) so a
@@ -25,9 +28,10 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * Zoom still rides on raw `pointer.on('wheel')` since the wheel
  * doesn't participate in tap/drag negotiation.
  *
- * Stateless system — the scene + engine references stay captured in
- * the subscription closures installed at `onInitialize`, never on the
- * system instance.
+ * For the length of a run the zoom is not free: it stands on a whole step
+ * and eases to the next (`PlayCameraComponent`, see
+ * `docs/concepts/runtime-modes.md` § The zoom of a run). The editor's own
+ * zoom waits in that component and comes back when the run ends.
  *
  * Both emitters it subscribes to (the engine bus and the primary
  * pointer) outlive the scene, and both handlers steer
@@ -41,7 +45,14 @@ export class CameraControlSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
 
-  constructor(private readonly events: EventEmitter<EngineEventMap>) {
+  private scene: Scene | null = null
+
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly mapResource: Pick<MapResource, 'mapData'>,
+    /** Whether the person wants no animation; a change of step is then a cut. */
+    private readonly reducedMotion: () => boolean = () => false,
+  ) {
     super()
   }
 
@@ -50,7 +61,9 @@ export class CameraControlSystem extends System {
       super.onInitialize(world, scene)
     }
 
+    this.scene = scene
     const engine = scene.engine
+    const cut = () => cutPlayCamera(scene, this.mapResource.mapData)
 
     this.subscriptions.add(
       this.events.on(EngineEvent.POINTER_DRAG_MOVE, ({ deltaX, deltaY }) => {
@@ -69,8 +82,10 @@ export class CameraControlSystem extends System {
       }),
 
       engine.input.pointers.primary.on('wheel', (event) => {
+        if (event.deltaY === 0) return
         const camera = engine.currentScene.camera
         const direction = event.deltaY > 0 ? -1 : 1
+        if (stepPlayCamera(engine.currentScene, direction)) return
         let zoom = camera.zoom
         zoom += direction * EDITOR_CONSTANTS.ZOOM_STEP
         if (zoom <= EDITOR_CONSTANTS.MIN_ZOOM) {
@@ -78,6 +93,20 @@ export class CameraControlSystem extends System {
         }
         camera.zoom = Math.round(zoom * 10) / 10
       }),
+
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        const play = SessionState.get(scene, PlayCameraComponent)
+        if (mode) {
+          // A teleport has already planted the one it carried over.
+          if (!play) SessionState.set(scene, new PlayCameraComponent(scene.camera.zoom))
+          cut()
+        } else if (play) {
+          scene.camera.zoom = play.editorZoom
+          SessionState.unset(scene, PlayCameraComponent)
+        }
+      }),
+      engine.screen.events.on('resize', cut),
+      engine.screen.events.on('pixelratio', cut),
     )
   }
 
@@ -85,7 +114,10 @@ export class CameraControlSystem extends System {
     this.subscriptions.closeAll()
   }
 
-  public onUpdate(_elapsed: number): void {
-    // Camera state is event-driven; no per-frame work.
+  public onUpdate(elapsedMs: number): void {
+    if (!this.scene) return
+    const play = SessionState.get(this.scene, PlayCameraComponent)
+    if (!play || play.elapsedMs >= PLAY_ZOOM_MS) return
+    advancePlayCamera(this.scene, play, this.reducedMotion() ? PLAY_ZOOM_MS : elapsedMs)
   }
 }

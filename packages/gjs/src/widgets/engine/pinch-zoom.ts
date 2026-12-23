@@ -1,10 +1,14 @@
 import Gtk from '@girs/gtk-4.0'
 import { EDITOR_CONSTANTS, snapZoomToWholePixel, type ZoomRange } from '@pixelrpg/engine'
 
-import { beginTwoFinger, stepTwoFinger, twoFingerDidMove, type TwoFingerState } from './touch-gesture.ts'
+import { beginTwoFinger, pinchStep, stepTwoFinger, twoFingerDidMove, type TwoFingerState } from './touch-gesture.ts'
 
 /** What the gesture needs from the engine widget that owns it. */
 export interface PinchZoomHost {
+  /** Whether a run is on: its camera follows the hero and zooms in whole steps. */
+  isPlaying(): boolean
+  /** Zoom a run one step in (above 0) or out (below 0). */
+  stepPlayZoom(direction: number): void
   /** Current camera zoom, or null before the engine is running. */
   getCameraZoom(): number | null
   /** Set the zoom while holding the world point under a screen position still. */
@@ -17,7 +21,8 @@ const ZOOM_RANGE: ZoomRange = { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONS
 
 /**
  * The two-finger canvas gesture: pinch to zoom, drag to pan, and a
- * spring to the nearest whole-pixel zoom when the fingers leave.
+ * spring to the nearest whole-pixel zoom when the fingers leave. In a
+ * run it only asks for the next zoom step.
  *
  * Zoom otherwise rides the scroll wheel, the `+` / `-` / `<Primary>0`
  * accelerators and the "⋯" menu — none of which a phone has, so the menu
@@ -45,6 +50,8 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
   const gesture = new Gtk.GestureZoom()
   let state: TwoFingerState | null = null
   let travel = 0
+  /** The gesture's scale when a run was last asked to step; `null` for an editor's gesture. */
+  let steppedAt: number | null = null
 
   const centreOf = (): [number, number] => {
     // Anchor on the point between the fingers, not the viewport centre:
@@ -60,6 +67,7 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
     const [centreX, centreY] = centreOf()
     state = beginTwoFinger(host.getCameraZoom() ?? 1, centreX, centreY)
     travel = 0
+    steppedAt = host.isPlaying() ? 1 : null
     // Claim the contacts, or the camera gets driven twice per frame. The
     // touch stream also reaches `PointerGestureSystem`, whose drag feeds
     // `CameraControlSystem`'s pan — so a pinch panned AND scaled at once,
@@ -78,6 +86,14 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
 
   gesture.connect('update', () => {
     if (!state) return
+    if (steppedAt !== null) {
+      const scale = gesture.get_scale_delta()
+      const direction = pinchStep(steppedAt, scale)
+      if (direction === 0) return
+      steppedAt = scale
+      host.stepPlayZoom(direction)
+      return
+    }
     const [centreX, centreY] = centreOf()
     const step = stepTwoFinger(state, gesture.get_scale_delta(), centreX, centreY, ZOOM_RANGE)
     state = step.state
@@ -103,7 +119,7 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
     state = null
     travel = 0
     const zoom = host.getCameraZoom()
-    if (zoom === null || began === null) return
+    if (zoom === null || began === null || steppedAt !== null) return
     if (!twoFingerDidMove(travelled, began.zoomAtBegin, zoom)) return
     const snapped = snapZoomToWholePixel(zoom, ZOOM_RANGE)
     if (snapped === zoom) return

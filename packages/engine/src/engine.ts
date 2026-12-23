@@ -45,6 +45,7 @@ import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assis
 import type { AudioSettings } from './services/audio-settings.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
+import { stepPlayCamera } from './services/play-camera.ts'
 import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
@@ -61,7 +62,7 @@ import {
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import type { WalkPreview } from './components/walk-preview.component.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
-import { playZoom, wholeMapZoom } from './utils/play-camera.ts'
+import { wholeMapZoom } from './utils/play-camera.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, RemoteCursorRenderer, type UiSetPayload } from './sync/index.ts'
@@ -934,7 +935,7 @@ export class Engine {
 
   private _reducedMotion = false
 
-  /** The host's "no animation" wish; a music crossfade becomes a cut, a camera move a jump. */
+  /** The host's "no animation" wish, at any time; a music crossfade and a zoom become cuts, a camera move a jump. */
   setReducedMotion(reduced: boolean): void {
     this._reducedMotion = reduced
   }
@@ -945,38 +946,14 @@ export class Engine {
   }
 
   /**
-   * Frame the active map the way a fresh run should open: the largest
-   * whole-pixel zoom that still shows a roomful of tiles.
+   * The player's zoom in a run: one whole step in (`direction` above 0), out
+   * (below 0) or back to where the run rests (0).
    *
-   * Owned by the engine rather than by the host's zoom actions because
-   * the number is a property of the game — map size, tile size, the
-   * drawing surface — not of the editor's view state. The host decides
-   * only *when* a run deserves a fresh frame: "Play from the start"
-   * does, "Play here" deliberately keeps whatever zoom someone was
-   * editing at.
-   *
-   * Call this BEFORE {@link setRuntimeMode}: the camera clamp that runs
-   * on entering a run reads the zoom to work out how much world the
-   * view covers.
-   *
-   * @returns whether a zoom was applied — `false` when no map is active.
+   * @returns `false` outside a run, where the host sets the zoom itself.
    */
-  applyPlayZoom(): boolean {
+  stepPlayZoom(direction: number): boolean {
     const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    if (!scene || !mapData) return false
-
-    const tileWidth = mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const tileHeight = mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const resolution = this.excalibur.screen.resolution
-    scene.camera.zoom = playZoom({
-      resolution: { width: resolution.width, height: resolution.height },
-      pixelRatio: this.excalibur.screen.pixelRatio,
-      map: { width: mapData.columns * tileWidth, height: mapData.rows * tileHeight },
-      tile: { width: tileWidth, height: tileHeight },
-      bounds: { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM },
-    })
-    return true
+    return scene !== null && stepPlayCamera(scene, direction)
   }
 
   /**

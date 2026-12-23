@@ -1,7 +1,8 @@
 import { type Actor, type Camera, type CameraStrategy, type Engine, type Scene, type Vector, vec } from 'excalibur'
 
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
-import { clampCameraAxis, easeProgress, type Extent } from '../utils/play-camera.ts'
+import { PlayCameraComponent } from '../components/play-camera.component.ts'
+import { clampCameraAxis, easeProgress, type Extent, PLAY_ZOOM_MS, restCameraAxis } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** What {@link PlayCameraStrategy} has to know about the map it films. */
@@ -52,7 +53,7 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
     if (focus?.mapId === this.map.id) return this.lookAt(focus, target, camera, viewWidth, viewHeight, elapsedMs)
 
     const { x, y } = target.center
-    return this.place(x, y, viewWidth, viewHeight)
+    return this.place(x, y, viewWidth, viewHeight, true)
   }
 
   private lookAt(
@@ -87,12 +88,21 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
       focus.fromY + (toY - focus.fromY) * progress,
       viewWidth,
       viewHeight,
+      done,
     )
   }
 
-  private place(x: number, y: number, viewWidth: number, viewHeight: number): Vector {
-    this.at.x = clampCameraAxis(x, this.map.size.width, viewWidth)
-    this.at.y = clampCameraAxis(y, this.map.size.height, viewHeight)
+  /** `settled`: no ease of the focus is running. With the zoom at rest too, the view goes on whole device pixels. */
+  private place(x: number, y: number, viewWidth: number, viewHeight: number, settled: boolean): Vector {
+    const { width, height } = this.map.size
+    const play = settled ? SessionState.get(this.scene, PlayCameraComponent) : null
+    if (play && play.elapsedMs >= PLAY_ZOOM_MS) {
+      this.at.x = restCameraAxis(x, width, viewWidth, play.toK)
+      this.at.y = restCameraAxis(y, height, viewHeight, play.toK)
+    } else {
+      this.at.x = clampCameraAxis(x, width, viewWidth)
+      this.at.y = clampCameraAxis(y, height, viewHeight)
+    }
     return this.at
   }
 }
