@@ -26,5 +26,7 @@ export default {
   loaders: {
     '.glsl': 'text',
     '.png': 'dataurl',
+    // The page itself, for `src/page-layout.browser.ts`.
+    '.html': 'text',
   },
 }

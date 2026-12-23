@@ -7,7 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <style>
       html, body { margin: 0; padding: 0; height: 100%; background: #000; }
-      body { display: grid; place-items: center; overflow: hidden; }
+      /* No grid or flex around the canvas: Excalibur sizes it in percent, which needs a parent of definite
+         height, or a turned phone keeps the old shape and the game lies outside the window. */
+      body { overflow: hidden; }
       footer { position: fixed; right: calc(6px + env(safe-area-inset-right)); bottom: calc(4px + env(safe-area-inset-bottom)); font: 10px sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; opacity: 0.6; }
       footer a { color: #fff; }
       #lost { position: fixed; z-index: 1; inset: 50% auto auto 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); padding: 16px; border: 2px solid #f0e8d0; border-radius: 4px; background: #181828; color: #fff; font: 16px sans-serif; text-align: center; }

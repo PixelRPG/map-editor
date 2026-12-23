@@ -14,6 +14,7 @@
     "build:icon": "gjsify copy ../maker-gjs/data/icons/hicolor/scalable/apps/org.pixelrpg.maker.svg dist/favicon.svg",
     "build": "gjsify run build:bundle && gjsify run build:static && gjsify run build:fonts && gjsify run build:sounds && gjsify run build:icon",
     "test": "gjsify test",
+    "test:browser": "gjsify build src/test.browser.mts --app browser --outfile dist/test.browser.mjs && node ../../scripts/test-in-browser.mjs dist/test.browser.mjs",
     "start": "http-server ../.. -c-1 -o /apps/game-browser/dist/index.html"
   },
   "dependencies": {

@@ -13,6 +13,7 @@ gjsify workspace @pixelrpg/game-browser start
 
 - `build` runs `gjsify build --app browser` for `src/main.ts` into `dist/main.js`, then copies beside it `public/index.html`, the engine's fonts and built-in sounds (each with its licence) and the maker's icon as the favicon.
 - `test` needs a built `dist/`: it checks that every built-in sound is where the page asks for it.
+- `test:browser` runs, in a headless Chrome, the specs that need real layout: the canvas keeps the window's shape when a phone is turned. Not a CI step.
 - `start` serves the **repository root** via `http-server` and opens `/apps/game-browser/dist/index.html`. Serving from the repo root lets `/games/zelda-like/*` resolve without a separate asset server.
 
 Open <http://127.0.0.1:8080/apps/game-browser/dist/index.html> to load the zelda-like demo project against a full-viewport WebGL canvas.
