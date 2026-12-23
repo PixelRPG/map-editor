@@ -40,6 +40,8 @@ import { pickFacing, roleFromState } from '../utils/player-input.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import { mapHeightPx } from '../services/depth-sort.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { type PlayView, readPlayView } from '../services/play-camera.ts'
+import { scenePicture } from '../services/scene-ui.ts'
 import { isOnMap } from '../services/tile-entry.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -398,7 +400,8 @@ export class PlayerSystem extends System {
     try {
       const map = this.filmedMap()
       scene.camera.addStrategy(new PlayCameraStrategy(player, scene, map, this.reducedMotion))
-      this.showPlayer(scene, player, map.size)
+      const view = readPlayView(scene, scene.engine, { width: 0, height: 0, offsetX: 0, offsetY: 0 })
+      this.showPlayer(scene, player, map.size, view)
     } catch (err) {
       this.logger.warn('[PlayerSystem] taking the camera failed:', err)
     }
@@ -407,20 +410,21 @@ export class PlayerSystem extends System {
   /**
    * Give the camera back to the editor. It stays where the run left it, so
    * a run stopped in the middle of a scene first returns to the player —
-   * nothing would bring it back afterwards.
+   * nothing would bring it back afterwards. So does one in a fixed picture,
+   * whose middle need not be the middle of the editor's view.
    */
   private releaseCamera(scene: Scene, player: Actor): void {
     scene.camera.clearAllStrategies()
-    if (!SessionState.get(scene, CameraFocusComponent)) return
+    if (!SessionState.get(scene, CameraFocusComponent) && !scenePicture(scene)) return
     SessionState.unset(scene, CameraFocusComponent)
-    this.showPlayer(scene, player, this.filmedMap().size)
+    const { drawWidth: width, drawHeight: height } = scene.engine
+    this.showPlayer(scene, player, this.filmedMap().size, { width, height, offsetX: 0, offsetY: 0 })
   }
 
   /** Put the camera where the follow would have it, at once. */
-  private showPlayer(scene: Scene, player: Actor, map: Extent): void {
-    const view: Extent = { width: scene.engine.drawWidth, height: scene.engine.drawHeight }
+  private showPlayer(scene: Scene, player: Actor, map: Extent, view: PlayView): void {
     const focus = clampCameraFocus({ x: player.pos.x, y: player.pos.y }, map, view)
-    scene.camera.pos = vec(focus.x, focus.y)
+    scene.camera.pos = vec(focus.x + view.offsetX, focus.y + view.offsetY)
   }
 
   /** This scene's map the way the run camera needs it; without map data nothing is clamped. */

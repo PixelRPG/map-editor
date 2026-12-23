@@ -8,8 +8,8 @@ import { type Point2, tileToWorldCenter } from './tile-geometry.ts'
  * (`peer-edit-flash.ts`). One implementation so both read the same.
  */
 
-/** Below the remote cursors (z 10_000), above the tilemap. */
-const FLASH_Z = 9_000
+/** Below the remote cursors (z 950), above the tilemap. */
+const FLASH_Z = 900
 const PEAK_OPACITY = 0.95
 const FADE_MS = 700
 

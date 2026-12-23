@@ -1,4 +1,5 @@
 import { type EventEmitter, type Engine as ExcaliburEngine, Vector } from 'excalibur'
+import { worldUnder } from '../services/play-camera.ts'
 import { worldToTile } from '../services/tile-geometry.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -77,7 +78,8 @@ export function observePointerWorld(host: PointerObserverHost, cb: (event: Point
     if (!scene) return
     const sceneId = scene.mapResource.mapData.id
     if (!sceneId) return
-    const world = host.excalibur.screen.screenToWorldCoordinates(new Vector(event.screenPos.x, event.screenPos.y))
+    const world = worldUnder(scene, new Vector(event.screenPos.x, event.screenPos.y))
+    if (!world) return
     traceCursor(host.excalibur, event.screenPos, world)
     cb({ sceneId, worldX: world.x, worldY: world.y })
   })
@@ -102,8 +104,9 @@ export function observePointerTile(host: PointerObserverHost, cb: (event: Pointe
     return (event) => {
       const scene = host.activeScene()
       const mapData = scene?.mapResource?.mapData
-      if (!mapData?.id) return
-      const world = host.excalibur.screen.screenToWorldCoordinates(new Vector(event.screenPos.x, event.screenPos.y))
+      if (!scene || !mapData?.id) return
+      const world = worldUnder(scene, new Vector(event.screenPos.x, event.screenPos.y))
+      if (!world) return
       const { x: tileX, y: tileY } = worldToTile(
         world.x,
         world.y,

@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { GamePicture } from '../services/game-picture.ts'
 import { PLAY_ZOOM_MS } from '../utils/play-camera.ts'
 
 /**
@@ -18,6 +19,8 @@ export class PlayCameraComponent extends Component {
   public fromK = 1
   /** Time into the transition; at rest from `PLAY_ZOOM_MS` on. */
   public elapsedMs = PLAY_ZOOM_MS
+  /** The fixed picture the steps were computed for; `null` = the whole surface. */
+  public picture: GamePicture | null = null
 
   /**
    * @param editorZoom the zoom the editor gets back when the run ends

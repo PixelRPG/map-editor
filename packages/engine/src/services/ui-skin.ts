@@ -3,6 +3,7 @@ import { isProjectRelativePath } from '../types/data/SoundEntry.ts'
 import type { ImageReference } from '../types/reference/index.ts'
 import { NIGHT_ART, PAPER_ART, PLAIN_ART, type SkinArt, WOOD_ART } from './skin-art.ts'
 import { SKIN_PIECE_SIZE } from './skin-sheet.ts'
+import { uiScreenWarnings } from './ui-screen.ts'
 
 const DEFAULT_SKIN = 'plain'
 const DEFAULT_INSETS = 8
@@ -116,8 +117,9 @@ export function uiSkinErrors(value: unknown): string[] {
 export function projectUiWarnings(ui: ProjectUi | undefined): string[] {
   if (ui === undefined) return []
   if (!isRecord(ui)) return ['not an object']
-  if (ui.skin === undefined) return []
-  const warnings = uiSkinErrors(ui.skin)
+  const warnings = ui.screen === undefined ? [] : uiScreenWarnings(ui.screen)
+  if (ui.skin === undefined) return warnings
+  warnings.push(...uiSkinErrors(ui.skin))
   const base = isRecord(ui.skin) ? ui.skin.base : undefined
   if (typeof base === 'string' && !isBuiltInSkin(base)) {
     warnings.push(`skin.base "${base}" is not a skin this build has, "${DEFAULT_SKIN}" is used`)

@@ -43,6 +43,7 @@ import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assis
 import type { AudioSettings } from './services/audio-settings.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
+import { setPictureSize } from './services/game-picture.ts'
 import { stepPlayCamera } from './services/play-camera.ts'
 import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
@@ -66,6 +67,7 @@ import {
   watchTouch,
 } from './services/scene-touch.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
+import { resolveUiScreen } from './services/ui-screen.ts'
 import type { WalkPreview } from './components/walk-preview.component.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
@@ -306,7 +308,9 @@ export class Engine {
   async loadProject(projectPath: string, options?: ProjectLoadOptions): Promise<void> {
     await this.loader.loadProject(projectPath, options)
     const data = this.gameProjectResource?.data
-    if (data) this.announcedSkin = skinKey(data)
+    if (!data) return
+    this.announcedSkin = skinKey(data)
+    setPictureSize(this.excalibur, resolveUiScreen(data.ui?.screen))
   }
 
   /** Load a map and switch the active scene to it. See {@link ProjectLoader.loadMap}. */
@@ -887,8 +891,9 @@ export class Engine {
 
   /**
    * The host changed the project it handed over (`ProjectLoadOptions.projectData`),
-   * here or for a peer. The map being edited follows at once; a run in
-   * progress keeps what it started with.
+   * here or for a peer. The map being edited follows at once. A run in
+   * progress takes the look and the picture size, and keeps the rest as it
+   * started.
    */
   projectChanged(): void {
     const data = this.gameProjectResource?.data
@@ -896,6 +901,7 @@ export class Engine {
     const scene = this.activeMapScene()
     if (scene && !this.isRuntimeMode()) this.loader.updateScene(scene)
     this.announcedSkin = announceSkinChange(data, this.events, this.announcedSkin)
+    setPictureSize(this.excalibur, resolveUiScreen(data.ui?.screen))
   }
 
   /** The language test runs show text in; session state, `undefined` = the project default. */

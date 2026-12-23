@@ -189,6 +189,9 @@ import skinPictureSuite from './services/skin-picture.spec.js'
 import windowRasterSuite from './services/window-raster.spec.js'
 import sceneSkinSuite from './services/scene-skin.spec.js'
 import uiSkinSuite from './services/ui-skin.spec.js'
+import uiScreenSuite from './services/ui-screen.spec.js'
+import pictureLayoutSuite from './services/picture-layout.spec.js'
+import fixedPictureSuite from './systems/fixed-picture.spec.js'
 import projectRunSuite from './engine/project-run.spec.js'
 import skinChangeSuite from './engine/skin-change.spec.js'
 import projectTextsSuite from './format/project-texts.spec.js'
@@ -375,6 +378,9 @@ run({
   windowRasterSuite,
   sceneSkinSuite,
   uiSkinSuite,
+  uiScreenSuite,
+  pictureLayoutSuite,
+  fixedPictureSuite,
   projectRunSuite,
   skinChangeSuite,
   projectTextsSuite,

@@ -30,10 +30,21 @@ export interface UiSkin {
 }
 
 /**
+ * How much of the map a run shows. `dynamic` fills the screen; `fixed` shows
+ * the same number of game pixels everywhere, with a border around them.
+ */
+export interface UiScreen {
+  zoom: 'dynamic' | 'fixed'
+  /** Id out of `UI_RESOLUTIONS`, read in `fixed`. An id this build does not know is drawn as the preset and kept. */
+  resolution?: string
+}
+
+/**
  * How the running game presents itself, one optional section per topic. A
  * newer editor may have written sections this type does not list; they stay
  * in the data untouched.
  */
 export interface ProjectUi {
   skin?: UiSkin
+  screen?: UiScreen
 }

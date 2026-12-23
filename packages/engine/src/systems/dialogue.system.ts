@@ -18,6 +18,7 @@ import {
   type DialogueData,
   isPageRevealed,
   takeConfirm,
+  samePlace,
   visibleChars,
 } from '../services/dialogue-state.ts'
 import { loadPixelFont, pixelAdvance as advance, pixelFontReady } from '../services/pixel-font.ts'
@@ -42,6 +43,8 @@ interface BoxResource {
   drawn: DrawnSkin
   pageRaster: Map<number, HTMLCanvasElement | null>
   speaker: string | null
+  /** What the pages are wrapped from. */
+  readonly text: string
 }
 
 const resources = new WeakMap<Scene, BoxResource>()
@@ -119,6 +122,7 @@ export class DialogueSystem extends System {
 
     const geometry = sceneDialogueGeometry(scene)
     if (geometry && !(sameDialogueGeometry(geometry, box.geometry) && box.drawn === sceneSkin(scene))) {
+      if (geometry.textWidth !== box.geometry.textWidth) wrapAgain(state, box.text, geometry.textWidth)
       this.rebuild(scene, box, geometry)
     }
 
@@ -180,7 +184,7 @@ export class DialogueSystem extends System {
     const element = new ScreenElement({ name: 'dialogue-box', x: 0, y: 0, z: 1000, anchor: vec(0, 0) })
     element.graphics.use(new DialogueGraphic(frame))
     scene.add(element)
-    const box: BoxResource = { element, frame, geometry, drawn: sceneSkin(scene), pageRaster: new Map(), speaker }
+    const box: BoxResource = { element, frame, geometry, drawn: sceneSkin(scene), pageRaster: new Map(), speaker, text }
     resources.set(scene, box)
     this.rebuild(scene, box, geometry)
     this.present(box, state)
@@ -231,4 +235,14 @@ export class DialogueSystem extends System {
     }
     SessionState.unset(scene, DialogueStateComponent)
   }
+}
+
+/** Wrap an open text to another width and stay where the reader is; what was shown in full still is. */
+function wrapAgain(state: DialogueStateComponent, text: string, maxWidth: number): void {
+  const pages = layoutText(text, { maxWidth, advance }).map((page) => page.lines)
+  if (pages.length === 0) return
+  const read = isPageRevealed(state as unknown as DialogueData)
+  state.page = samePlace(state.pages, state.page, pages)
+  state.pages = pages
+  state.revealed = read ? Number.POSITIVE_INFINITY : 0
 }
