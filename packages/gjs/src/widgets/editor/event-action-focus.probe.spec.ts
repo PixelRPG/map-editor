@@ -38,5 +38,13 @@ export default async () => {
       expect(result.open).toBe(0)
       expect(result.focusInList).toBe(true)
     })
+
+    await it('keeps the open card when the project changes but its components do not', async () => {
+      expect(probe.cardAcrossProjectChange('flag')).toStrictEqual({ kept: true, open: true })
+    })
+
+    await it('rebuilds when a component is switched off', async () => {
+      expect(probe.cardAcrossProjectChange('system-off').kept).toBe(false)
+    })
   })
 }

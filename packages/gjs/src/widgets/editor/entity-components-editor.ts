@@ -31,6 +31,12 @@ import { ShopStockEditor } from './shop-stock-editor.ts'
 /** A per-component editor widget in the stack — the generic inspector or a bespoke one. */
 type ComponentEditor = ComponentInspector | EventActionListEditor | ShopStockEditor
 
+/** Whether two registries hold the same component specs. */
+function sameSpecs(a: ComponentSpecRegistry, b: ComponentSpecRegistry): boolean {
+  const types = Object.keys(a)
+  return types.length === Object.keys(b).length && types.every((type) => a[type] === b[type])
+}
+
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
  * declares. Typed against that list, so adding a key without a factory
@@ -207,8 +213,12 @@ export class EntityComponentsEditor extends Adw.Bin {
    * is preserved, never rewritten); they simply render no inspector.
    */
   setRegistry(registry: ComponentSpecRegistry): void {
+    // The host re-sends it on every project change. A rebuild then would
+    // throw away the card somebody is working in, and with it an edit still
+    // on its way: "New flag…" changes the project before it is picked.
+    const same = sameSpecs(registry, this._registry)
     this._registry = registry
-    this._rebuild()
+    if (!same) this._rebuild()
   }
 
   /** Component types a host edits elsewhere; see `_excludedTypes`. */
