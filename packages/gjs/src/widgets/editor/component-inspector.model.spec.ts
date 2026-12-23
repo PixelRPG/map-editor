@@ -7,6 +7,7 @@ import {
   SPIN_UPPER_DEFAULT,
   spinGeometryFor,
   spinValueFor,
+  switchValueFor,
   TOGGLE_GROUP_MAX_OPTIONS,
 } from './component-inspector.model.ts'
 
@@ -143,6 +144,19 @@ export default async () => {
       const f = field('float', { min: 0, max: 10, default: 1 })
       expect(spinValueFor(f, Number.NaN)).toBe(1)
       expect(spinValueFor(f, Number.POSITIVE_INFINITY)).toBe(1)
+    })
+  })
+
+  await describe('switchValueFor', async () => {
+    await it('shows the default for an untouched field', async () => {
+      // A new sign blocks the way, and its switch said it did not.
+      expect(switchValueFor(field('bool', { default: true }), undefined)).toBe(true)
+      expect(switchValueFor(field('bool'), undefined)).toBe(false)
+    })
+
+    await it('passes a real value through', async () => {
+      expect(switchValueFor(field('bool', { default: true }), false)).toBe(false)
+      expect(switchValueFor(field('bool'), true)).toBe(true)
     })
   })
 

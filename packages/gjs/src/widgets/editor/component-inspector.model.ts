@@ -102,6 +102,11 @@ export function spinValueFor(field: FieldDescriptor, value: unknown): number {
   return field.input === 'int' ? Math.round(clamped) : clamped
 }
 
+/** What a switch should show for `value`; like {@link spinValueFor}, an absent one is the field's `default`. */
+export function switchValueFor(field: FieldDescriptor, value: unknown): boolean {
+  return typeof value === 'boolean' ? value : field.default === true
+}
+
 /**
  * The data a freshly added component would carry: its `type` plus every
  * field that names a `default`. What the header menu's "Reset" restores.

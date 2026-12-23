@@ -23,6 +23,7 @@ import {
   rowKindFor,
   spinGeometryFor,
   spinValueFor,
+  switchValueFor,
 } from './component-inspector.model.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
@@ -422,10 +423,10 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   }
 
   private _buildSwitchRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
-    const row = new Adw.SwitchRow({ title: label, active: field.default === true })
+    const row = new Adw.SwitchRow({ title: label, active: switchValueFor(field, undefined) })
     row.connect('notify::active', onEdit)
     this._appendRow(row)
-    return { field, get: () => row.get_active(), set: (v) => row.set_active(v === true) }
+    return { field, get: () => row.get_active(), set: (v) => row.set_active(switchValueFor(field, v)) }
   }
 
   /**
