@@ -35,6 +35,7 @@ export declare const InternalChildren: [
   "tints",
   "own_text_group",
   "default_colours_row",
+  "screen_rows",
   "more_row",
   "sheet_map",
   "sheet_legend",
@@ -43,7 +44,6 @@ export declare const InternalChildren: [
   "corner_row",
   "edges_row",
   "edges_toggle",
-  "screen_rows",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -60,6 +60,7 @@ export interface Children {
   _tints: Gtk.FlowBox;
   _own_text_group: Adw.PreferencesGroup;
   _default_colours_row: Adw.ButtonRow;
+  _screen_rows: GObject.Object;
   _more_row: Adw.ExpanderRow;
   _sheet_map: GObject.Object;
   _sheet_legend: Gtk.Label;
@@ -68,5 +69,4 @@ export interface Children {
   _corner_row: Adw.SpinRow;
   _edges_row: Adw.ActionRow;
   _edges_toggle: Adw.ToggleGroup;
-  _screen_rows: GObject.Object;
 }
