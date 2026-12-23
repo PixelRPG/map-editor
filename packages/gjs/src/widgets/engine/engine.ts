@@ -381,6 +381,14 @@ export class Engine extends Adw.Bin {
     return this._playing
   }
 
+  private _canQuit = false
+
+  /** Forward to `Engine.setCanQuit`; kept here because the engine is created lazily. */
+  public setCanQuit(canQuit: boolean): void {
+    this._canQuit = canQuit
+    this._excalibur?.setCanQuit(canQuit)
+  }
+
   private _coveredAreas: readonly UiRect[] = []
 
   /** Forward to `Engine.setCoveredAreas`; kept here because the engine is created lazily. */
@@ -902,6 +910,7 @@ export class Engine extends Adw.Bin {
         this._pushInsets()
         if (this._touchSeen) engine.noteTouch()
         engine.setCoveredAreas(this._coveredAreas)
+        engine.setCanQuit(this._canQuit)
         await engine.initialize()
         // Frame measurement, off unless PIXELRPG_FRAME_PROBE names a file.
         // After `initialize()` so the clock is running and `stats` is populated.

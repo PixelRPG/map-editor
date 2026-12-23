@@ -66,6 +66,7 @@ import { followUiSkin } from './services/scene-skin.ts'
 import { holdsTouchControl, isOnTouchControl, noteTouch, watchTouch } from './services/scene-touch.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
+import { setCanQuit } from './services/host-quit.ts'
 import type { UiRect } from './services/ui-anchor.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import { resolveUiScreen } from './services/ui-screen.ts'
@@ -560,6 +561,14 @@ export class Engine {
    */
   setCoveredAreas(rects: readonly UiRect[]): void {
     setCoveredAreas(this.excalibur, rects)
+  }
+
+  /**
+   * Say that the host ends the run when it hears `QUIT_REQUESTED`. The pause
+   * menu offers to quit only then; a page in a browser has nowhere to go to.
+   */
+  setCanQuit(canQuit: boolean): void {
+    setCanQuit(this.excalibur, canQuit)
   }
 
   getViewportInset(): ViewportInset {

@@ -63,6 +63,7 @@ export enum EngineEvent {
   MENU_OPENED = 'menu-opened',
   MENU_ROW_PICKED = 'menu-row-picked',
   MENU_CLOSED = 'menu-closed',
+  QUIT_REQUESTED = 'quit-requested',
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
@@ -405,6 +406,12 @@ export interface EngineEventMap {
   [EngineEvent.MENU_ROW_PICKED]: { page: string; row: string }
   /** The menu that began with `page` is gone, with every page on it. */
   [EngineEvent.MENU_CLOSED]: { page: string }
+  /**
+   * The player wants to stop playing and has confirmed it. The run is still
+   * there, paused: the host ends it, the way it ends every run. Only sent
+   * where the host said it can (`Engine.setCanQuit`).
+   */
+  [EngineEvent.QUIT_REQUESTED]: Record<string, never>
   /**
    * Emitted by `EventActionSystem` for a `set-flag` action — the write
    * side of the game-flags store that gates entity states.

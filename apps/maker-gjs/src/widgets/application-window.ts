@@ -336,6 +336,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       // unlike the locale it never has to be re-applied later.
       engine.setLocalPlayerId(this._playerId)
       engine.setAudioSettings(this._audioSettings)
+      engine.setCanQuit(true)
       // Where the engine package's `assets/sounds` live, for `builtin:` sounds.
       engine.setSoundAssetRoot(`${PREFIX}/../../packages/engine`)
       return engine
@@ -407,7 +408,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       if (this._atlasStale) this._rebuildAtlasWorld()
       // The engine is gone; a re-entry starts a fresh MapScene in editor
       // mode, so leaving "playing" set would cost an extra click.
-      this._actions?.play.change_state(GLib.Variant.new_boolean(false))
+      this._stopRun()
     },
   })
   private readonly _scenes = new SceneNavigator({
@@ -743,6 +744,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         if (itemId !== null && auto) this._pickupToasts.heldNow(itemId)
       },
       dialogueClosed: () => this._runToasts.flush(),
+      quitRequested: () => this._stopRun(),
       flagSet: () => this._scheduleLiveRefresh(),
       heldChanged: () => this._scheduleLiveRefresh(),
     })
@@ -1364,7 +1366,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       resumeRun: () => this._engineCtl.engine?.resumeRun(),
       skipScene: () => this._engineCtl.engine?.skipScene(),
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
-      stopRun: () => this._actions?.play.change_state(GLib.Variant.new_boolean(false)),
+      stopRun: () => this._stopRun(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
       popPage: () => {
@@ -1814,6 +1816,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         this._showToast(_('Could not set where this door leads'))
       }
     })
+  }
+
+  /** End the run: Stop, a back out of it, "Quit" in its pause menu, leaving the editor. */
+  private _stopRun(): void {
+    this._actions?.play.change_state(GLib.Variant.new_boolean(false))
   }
 
   /**

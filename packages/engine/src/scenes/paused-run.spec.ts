@@ -31,6 +31,7 @@ import {
 import { BUILT_IN_GAME_SYSTEMS } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import { setPictureSize } from '../services/game-picture.ts'
+import { setCanQuit } from '../services/host-quit.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
@@ -162,6 +163,9 @@ async function game(actions: ActionData[] = []) {
   const skips: unknown[] = []
   events.on(EngineEvent.SKIP_REQUESTED, () => void skips.push(1))
 
+  const quits: unknown[] = []
+  events.on(EngineEvent.QUIT_REQUESTED, () => void quits.push(1))
+
   const frame = (times = 1) => {
     for (let i = 0; i < times; i++) scene.update(engine, FRAME)
   }
@@ -183,12 +187,14 @@ async function game(actions: ActionData[] = []) {
     scene,
     engine,
     screen,
+    events,
     keys,
     buttons,
     taps,
     actionPresses,
     answers,
     skips,
+    quits,
     frame,
     named,
     hero,
@@ -251,6 +257,59 @@ async function goesOnWhereItStood(actions: ActionData[], before: number, after: 
     moved ||= interrupted.state() !== stood
   }
   expect(moved).toBe(true)
+}
+
+/** A run, paused after `before` frames, on a host that can end it. */
+async function quittable(actions: ActionData[] = [], before = 3) {
+  const g = await game(actions)
+  setCanQuit(g.engine, true)
+  if (actions.length > 0) g.start()
+  g.frame(before)
+  pauseRun(g.scene)
+  g.frame()
+  return g
+}
+
+/** From the pause to the question. */
+function askToQuit(g: Game) {
+  g.tap(Keys.Up)
+  g.tap(Keys.Enter)
+}
+
+/** Quitting from a pause leaves what stopping the run at that moment leaves, and so does the run after it. */
+async function quitsLikeStop(actions: ActionData[], before: number, prepare?: (g: Game) => void) {
+  const [stopped, quit] = [await game(actions), await game(actions)]
+  setCanQuit(quit.engine, true)
+  quit.events.on(EngineEvent.QUIT_REQUESTED, () => applyRuntimeMode(quit.scene, false))
+  for (const g of [stopped, quit]) {
+    if (actions.length > 0) g.start()
+    prepare?.(g)
+    g.frame(before)
+  }
+  applyRuntimeMode(stopped.scene, false)
+  pauseRun(quit.scene)
+  quit.frame()
+  askToQuit(quit)
+  quit.keys.add(Keys.Up)
+  quit.frame(2)
+  quit.keys.clear()
+  quit.keys.add(Keys.Enter)
+  quit.frame()
+  expect([quit.quits.length, quit.paused()]).toStrictEqual([1, false])
+  quit.keys.clear()
+
+  const left = ({ scene }: Game) => {
+    const { pos, zoom } = scene.camera
+    const names = scene.world.entities.filter((e) => e.isActive).map((e) => e.name.replace(/\d+/g, ''))
+    return JSON.stringify([pos.x, pos.y, zoom, names.sort()])
+  }
+  for (const g of [stopped, quit]) g.frame(3)
+  expect(left(quit)).toBe(left(stopped))
+  for (const g of [stopped, quit]) {
+    applyRuntimeMode(g.scene, true)
+    g.frame(5)
+  }
+  expect(quit.state()).toBe(stopped.state())
 }
 
 /** The systems that may do anything in a pause. A line here is a decision: see `paused-step.ts`. */
@@ -541,6 +600,82 @@ export default async () => {
       expect(g.named('dialogue-box')!.pos.y < box.y).toBe(true)
       expect(g.box()!.page).toBe(0)
     })
+  })
+
+  await describe('quitting from a pause', async () => {
+    await it('is offered only where the host can end the run', async () => {
+      const g = await game()
+      pauseRun(g.scene)
+      g.frame()
+      expect(g.named('pause-quit')).toBe(undefined)
+      expect((await quittable()).named('pause-quit') !== undefined).toBe(true)
+    })
+
+    await it('asks first, and the run stays paused meanwhile', async () => {
+      const g = await quittable([text()])
+      askToQuit(g)
+      expect(g.named('pause-window')).toBe(undefined)
+      expect(g.named('quit-window') !== undefined).toBe(true)
+      expect([g.paused(), g.quits.length]).toStrictEqual([true, 0])
+    })
+
+    for (const [name, press] of [
+      ['Enter on the row it begins on', Keys.Enter],
+      ['Escape', Keys.Escape],
+      ["the controller's B", { button: Buttons.Face2 }],
+      ['the start button', { button: Buttons.Start }],
+    ] as const) {
+      await it(`goes on playing with ${name}`, async () => {
+        const g = await quittable([text()])
+        askToQuit(g)
+        g.tap(press)
+        expect([g.paused(), g.quits.length, g.box()!.page]).toStrictEqual([false, 0, 0])
+        expect(g.named('quit-window')).toBe(undefined)
+      })
+    }
+
+    await it('is not done by a second tap in the same place', async () => {
+      const g = await quittable()
+      const { x, y } = g.middleOf('pause-quit')
+      for (let i = 0; i < 2; i++) {
+        g.send('down', x, y)
+        g.send('up', x, y)
+      }
+      g.frame(2)
+      expect([g.quits.length, g.taps.length]).toStrictEqual([0, 0])
+    })
+
+    for (const pointerType of [PointerType.Touch, PointerType.Mouse]) {
+      await it(`asks the host once for a ${pointerType} on "Quit"`, async () => {
+        const g = await quittable([text()])
+        g.events.on(EngineEvent.QUIT_REQUESTED, () => applyRuntimeMode(g.scene, false))
+        for (const name of ['pause-quit', 'quit-quit']) {
+          const { x, y } = g.middleOf(name)
+          g.send('down', x, y, pointerType)
+          g.send('up', x, y, pointerType)
+        }
+        g.frame(2)
+        expect([g.quits.length, g.paused(), g.taps.length]).toStrictEqual([1, false, 0])
+        expect(g.named('quit-window')).toBe(undefined)
+      })
+    }
+
+    await it('asks once for a key that stays down, also of a host that takes its time', async () => {
+      const g = await quittable()
+      askToQuit(g)
+      g.tap(Keys.Up)
+      g.keys.add(Keys.Enter)
+      g.frame(10)
+      expect([g.quits.length, g.paused()]).toStrictEqual([1, true])
+    })
+
+    await it('ends a run in the middle of a text as Stop does', () => quitsLikeStop([text()], 5))
+    await it('ends a run at a question as Stop does', () => quitsLikeStop([ask('no')], 30))
+    await it('ends a run while the zoom eases as Stop does', () =>
+      quitsLikeStop([], 2, ({ scene }) => {
+        const play = SessionState.get(scene, PlayCameraComponent)!
+        Object.assign(play, { fromK: play.toK + 1, elapsedMs: 0 })
+      }))
   })
 
   await describe('a pause in a fixed picture', async () => {

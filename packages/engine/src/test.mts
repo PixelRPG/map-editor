@@ -102,6 +102,7 @@ import skipPolicySuite from './services/skip-policy.spec.js'
 import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
+import menuBuildSuite from './services/menu-build.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
 import pausedRunSuite from './scenes/paused-run.spec.js'
 import virtualStickSuite from './services/virtual-stick.spec.js'
@@ -315,6 +316,7 @@ run({
   skipOfferSuite,
   skipLayoutSuite,
   touchLayoutSuite,
+  menuBuildSuite,
   menuLayoutSuite,
   pausedRunSuite,
   virtualStickSuite,
