@@ -5,35 +5,54 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { iterateSpriteGrid, type SpriteDataSet, type SpriteSetData, type SpriteSetKind } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
-import { GdkImageTexture, GdkSpriteSheet } from '../../sprite/index.ts'
-import { reparentWidget } from '../../utils/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
-import { TilePalette } from '../editor/tile-palette.ts'
+import type { DirectionRole } from './character-animation.ts'
 import { CollisionPreview } from './collision-preview.ts'
-import { guessFigure } from './figure-guess.ts'
+import { FIGURE_ORDERS, type FigureRoles, figureLayoutFor, figureRoles, guessFigure } from './figure-guess.ts'
 import { guessTiles } from './sheet-guess.ts'
 import type { SheetPicture } from './sheet-profile.ts'
+import { SheetView } from './sheet-view.ts'
 import {
   cellOrigin,
   colliderBound,
+  figureAnimations,
   gridDimensions,
   isUsableGrid,
+  otherGuesses,
   type SheetSlicing,
   slugifySpriteSetName,
   type SpriteGrid,
+  WALK_FRAME_MS,
 } from './sprite-set-import.model.ts'
 
 import Template from './sprite-set-import-dialog.blp'
 
-// Referenced as `$PixelRpgTilePalette` / `$PixelRpgCollisionPreview` in
-// the template — ensure both gtypes exist before the template parses.
-GObject.type_ensure(TilePalette.$gtype)
+// Referenced by name in the template — ensure the gtypes exist before it parses.
+GObject.type_ensure(SheetView.$gtype)
 GObject.type_ensure(CollisionPreview.$gtype)
 
-/** Where the size fields start when the picture does not show its own grid. */
-const DEFAULT_SLICING: Required<SheetSlicing> = { spriteWidth: 16, spriteHeight: 16, spacing: 0, margin: 0 }
+/** The tile size asked first when the picture shows none of its own. */
+const USUAL_TILE_SIZE = 16
+/** The walking figure is shown towards each of these, in this order. */
+const WALK_DIRECTIONS: ReadonlyArray<readonly [DirectionRole, string]> = [
+  ['down', 'go-down-symbolic'],
+  ['left', 'go-previous-symbolic'],
+  ['up', 'go-up-symbolic'],
+  ['right', 'go-next-symbolic'],
+]
+/** Cells smaller than this on screen would run together under their lines. */
+const MIN_SHOWN_CELL = 14
+const PICTURE_HEIGHT = 240
+const THUMBNAIL_SIZE = 80
+/** A thumbnail shows this many cells of the biggest guess, so all are compared on the same corner. */
+const THUMBNAIL_CELLS = 3
+
+interface Guess {
+  readonly slicing: Required<SheetSlicing>
+  readonly sure: boolean
+}
 
 /** What {@link SpriteSetImportDialog} hands back on "Import". */
 export interface SpriteSetImportResult {
@@ -58,10 +77,10 @@ export interface SpriteSetImportDialogSignals extends Adw.Dialog.SignalSignature
 
 /**
  * Dialog for importing a sprite sheet into the project. The user picks
- * a PNG, declares the uniform sprite size (every sprite in the image
- * is the same size), and marks the collision box that applies to every
- * sprite. A live grid shows the image sliced at the chosen size, and a
- * zoomed cell preview shows the collision box.
+ * a PNG and sees it with the lines it is cut along: the guess first, the
+ * other guesses as small pictures, the numbers in a folded row. A walking
+ * figure walks here as it will in the game. One collision box applies to
+ * every sprite of a character sheet.
  *
  * Presentation-only: it loads the picked image into a `Gdk.Texture`
  * for the preview, but doesn't copy files or touch the project. On
@@ -70,7 +89,7 @@ export interface SpriteSetImportDialogSignals extends Adw.Dialog.SignalSignature
  * file copy + project registration (mirrors how {@link AddAnimationDialog}
  * emits data the cast controller persists).
  *
- * Responsive: ≥720sp puts the settings column beside the grid; narrower
+ * Responsive: ≥720sp puts the settings column beside the picture; narrower
  * stacks them and libadwaita presents the dialog as a bottom sheet.
  */
 export class SpriteSetImportDialog extends Adw.Dialog {
@@ -83,29 +102,37 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   declare _height_row: Adw.SpinRow
   declare _spacing_row: Adw.SpinRow
   declare _margin_row: Adw.SpinRow
-  declare _grid_row: Adw.ActionRow
+  declare _hand_row: Adw.ExpanderRow
   declare _collision_row: Adw.SwitchRow
   declare _collider_x_row: Adw.SpinRow
   declare _collider_y_row: Adw.SpinRow
   declare _collider_w_row: Adw.SpinRow
   declare _collider_h_row: Adw.SpinRow
-  declare _size_group: Adw.PreferencesGroup
   declare _collision_group: Adw.PreferencesGroup
   declare _collision_preview: CollisionPreview
-  declare _palette: TilePalette
-  // Responsive preview placement: `preview_block` is reparented between
-  // `phone_preview_slot` (under the file picker) and `desktop_preview_slot`
-  // (right column) by the `desktop_breakpoint` apply/unapply signals.
-  declare _desktop_breakpoint: Adw.Breakpoint
-  declare _preview_block: Gtk.Box
-  declare _phone_preview_slot: Gtk.Box
-  declare _desktop_preview_slot: Gtk.Box
+  declare _first_choose_button: Gtk.Button
+  declare _settings_column: Gtk.Box
+  declare _sheet_view: SheetView
+  declare _summary_label: Gtk.Label
+  declare _doubt_label: Gtk.Label
+  declare _walk_box: Gtk.Box
+  declare _walk_row: Gtk.Box
+  declare _turn_button: Gtk.Button
+  declare _others_box: Gtk.Box
+  declare _others_row: Gtk.Box
 
   private _texture: Gdk.Texture | null = null
   private _sourcePath: string | null = null
-  private _selectedCell = 0
   private _imageName = _('No file chosen')
-  private _gridSummary = '—'
+  /** The name taken from the file, so the next file may replace it. */
+  private _seededName = ''
+  private _guesses: readonly Guess[] = []
+  /** How many times "It looks the wrong way" was pressed. */
+  private _turns = 0
+  private _walkViews: SheetView[] = []
+  private _walkStep = 0
+  private _walkTimer = 0
+  private _shown = false
   /** The user typed a size: a guess must not replace it. */
   private _handSized = false
   /** Guard so programmatic spin updates don't re-trigger their own handlers. */
@@ -115,7 +142,6 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   // ONE collision box across its frames; a tileset's collision is
   // per-tile (set later in the Tiles inspector), so it has no box here.
   private _kind: SpriteSetKind = 'character'
-  private _fullView = false
   private _signals = new SignalScope()
 
   static {
@@ -133,20 +159,24 @@ export class SpriteSetImportDialog extends Adw.Dialog {
           'height_row',
           'spacing_row',
           'margin_row',
-          'grid_row',
+          'hand_row',
           'collision_row',
           'collider_x_row',
           'collider_y_row',
           'collider_w_row',
           'collider_h_row',
-          'size_group',
           'collision_group',
           'collision_preview',
-          'palette',
-          'desktop_breakpoint',
-          'preview_block',
-          'phone_preview_slot',
-          'desktop_preview_slot',
+          'first_choose_button',
+          'settings_column',
+          'sheet_view',
+          'summary_label',
+          'doubt_label',
+          'walk_box',
+          'walk_row',
+          'turn_button',
+          'others_box',
+          'others_row',
         ],
         Properties: {
           'image-name': GObject.ParamSpec.string(
@@ -155,20 +185,6 @@ export class SpriteSetImportDialog extends Adw.Dialog {
             'Basename of the chosen image, shown in the file row subtitle',
             GObject.ParamFlags.READWRITE,
             'No file chosen',
-          ),
-          'grid-summary': GObject.ParamSpec.string(
-            'grid-summary',
-            'Grid Summary',
-            'Human summary of the sliced grid (e.g. `6 × 5 sprites`)',
-            GObject.ParamFlags.READWRITE,
-            '—',
-          ),
-          'full-view': GObject.ParamSpec.boolean(
-            'full-view',
-            'Full view',
-            'Whether the gutter rows (Spacing, Margin) show — pushed from the host view',
-            GObject.ParamFlags.READWRITE,
-            false,
           ),
         },
         Signals: {
@@ -185,23 +201,23 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   constructor() {
     super()
-    this._refreshGrid()
-    this._refreshValidity()
+    this._sheet_view.setLimits(PICTURE_HEIGHT, MIN_SHOWN_CELL)
+    this._buildWalkViews()
     this._applyKind()
+    this._refreshValidity()
   }
 
   vfunc_map(): void {
     super.vfunc_map?.()
+    this._shown = true
     this._wireButtons()
     this._wireInputs()
-    // Desktop (≥720sp): preview beside the settings. Phone: preview under
-    // the file picker (its blp home). apply/unapply only fire on a
-    // transition, so the initial phone layout needs no action.
-    this._signals.connect(this._desktop_breakpoint, 'apply', () => this._movePreview(this._desktop_preview_slot))
-    this._signals.connect(this._desktop_breakpoint, 'unapply', () => this._movePreview(this._phone_preview_slot))
+    this._refreshWalk()
   }
 
   vfunc_unmap(): void {
+    this._shown = false
+    this._stopWalking()
     this._signals.disconnectAll()
     super.vfunc_unmap?.()
   }
@@ -218,42 +234,14 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   }
 
   /**
-   * Tailor the (shared) dialog to its kind: title + "sprite"/"tile"
-   * wording, and hide the shared-collision section for tilesets (their
-   * collision is per-tile, set in the Tiles inspector after import).
+   * Tailor the (shared) dialog to its kind: title, and no shared collision
+   * box for tilesets (their collision is per tile, set after import).
    */
   private _applyKind(): void {
     const isCharacter = this._kind === 'character'
-    this.set_title(isCharacter ? _('Import appearance') : _('Import tileset'))
-    this._size_group.set_title(isCharacter ? _('Sprite size') : _('Tile size'))
-    this._size_group.set_description(
-      isCharacter
-        ? _('Every sprite in the image is the same size. The image is sliced into a grid using this size.')
-        : _('Every tile in the image is the same size. The image is sliced into a grid using this size.'),
-    )
+    this.set_title(isCharacter ? _('New figure') : _('New tiles'))
     this._collision_group.set_visible(isCharacter)
-    this._refreshGrid()
-    this._refreshPreview()
-  }
-
-  /** Reparent the preview block into `target` (no-op if already there). */
-  private _movePreview(target: Gtk.Box): void {
-    reparentWidget(this._preview_block, target)
-  }
-
-  /**
-   * Whether the gutter rows show. Blueprint binds the rows' `visible` to
-   * the property; the field mirror keeps the getter cheap, as with every
-   * other `full-view` consumer.
-   */
-  get fullView(): boolean {
-    return this._fullView ?? false
-  }
-
-  set fullView(value: boolean) {
-    if (this._fullView === value) return
-    this._fullView = value
-    this.notify('full-view')
+    this._refresh()
   }
 
   get imageName(): string {
@@ -266,16 +254,6 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     this.notify('image-name')
   }
 
-  get gridSummary(): string {
-    return this._gridSummary ?? '—'
-  }
-
-  set gridSummary(value: string) {
-    if (this._gridSummary === value) return
-    this._gridSummary = value
-    this.notify('grid-summary')
-  }
-
   private _wireButtons(): void {
     this._signals.connect(this._cancel_button, 'clicked', () => this.close())
     this._signals.connect(this._import_button, 'clicked', () => {
@@ -285,6 +263,11 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       this.close()
     })
     this._signals.connect(this._choose_button, 'clicked', () => this._chooseImage())
+    this._signals.connect(this._first_choose_button, 'clicked', () => this._chooseImage())
+    this._signals.connect(this._turn_button, 'clicked', () => {
+      this._turns++
+      this._refreshWalk()
+    })
   }
 
   private _wireInputs(): void {
@@ -292,10 +275,8 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     const onSizeChanged = () => {
       if (this._syncing) return
       this._handSized = true
-      this._refreshGrid()
       this._refitCollider()
-      this._refreshPreview()
-      this._refreshValidity()
+      this._refresh()
     }
     for (const row of [this._width_row, this._height_row, this._spacing_row, this._margin_row]) {
       this._signals.connect(row, 'notify::value', onSizeChanged)
@@ -309,11 +290,6 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     for (const row of [this._collider_x_row, this._collider_y_row, this._collider_w_row, this._collider_h_row]) {
       this._signals.connect(row, 'notify::value', onColliderChanged)
     }
-
-    this._signals.connect(this._palette, 'tile-selected', (_p: TilePalette, spriteId: number) => {
-      this._selectedCell = spriteId
-      this._refreshPreview()
-    })
   }
 
   /** Open a native file picker filtered to images; load the pick into a texture. */
@@ -350,31 +326,36 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       texture = Gdk.Texture.new_from_file(Gio.File.new_for_path(path))
     } catch (error) {
       console.warn('[SpriteSetImportDialog] failed to load image:', error)
-      this.imageName = _('Could not load image')
+      this._summary_label.set_label(_('Could not load image'))
       return
     }
     this._texture = texture
     this._sourcePath = path
     this.imageName = GLib.path_get_basename(path)
-    // Seed the name from the filename (sans extension) if untouched.
-    if (this._name_row.get_text().trim().length === 0) {
-      const base = GLib.path_get_basename(path).replace(/\.[^.]+$/, '')
-      this._name_row.set_text(base)
+    // Seed the name from the filename (sans extension) unless one was typed.
+    const name = this._name_row.get_text()
+    if (name.trim().length === 0 || name === this._seededName) {
+      this._seededName = GLib.path_get_basename(path).replace(/\.[^.]+$/, '')
+      this._name_row.set_text(this._seededName)
     }
-    this._selectedCell = 0
-    if (!this._handSized) this._startFromGuess(texture)
+    this._turns = 0
+    this._guesses = this._guess(texture)
+    const [best] = this._guesses
+    if (!this._handSized) {
+      this._setSlicing(best.slicing)
+      this._hand_row.set_expanded(!best.sure)
+    }
     // Reset the collider to the full cell on a fresh image.
     this._resetColliderToCell()
-    this._refreshGrid()
-    this._refreshPreview()
-    this._refreshValidity()
+    const first = this._first_choose_button.get_visible()
+    this._first_choose_button.set_visible(false)
+    this._settings_column.set_visible(true)
+    this._refresh()
+    // The button that had the focus is gone: Enter now takes the guess.
+    if (first) this._import_button.grab_focus()
   }
 
-  /**
-   * Start the fields on the grid the picture shows. Only on a sure guess,
-   * because nothing here tells the user that it is one.
-   */
-  private _startFromGuess(texture: Gdk.Texture): void {
+  private _guess(texture: Gdk.Texture): readonly Guess[] {
     const downloader = Gdk.TextureDownloader.new(texture)
     downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
     const [bytes, stride] = downloader.download_bytes()
@@ -384,14 +365,26 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       height: texture.get_height(),
       stride,
     }
-    const [best] = this._kind === 'character' ? guessFigure(picture) : guessTiles(picture, DEFAULT_SLICING.spriteWidth)
-    const slicing = best.sure ? best.slicing : DEFAULT_SLICING
+    return this._kind === 'character' ? guessFigure(picture) : guessTiles(picture, USUAL_TILE_SIZE)
+  }
+
+  /** Write a guess into the size fields without counting it as typed. */
+  private _setSlicing(slicing: Required<SheetSlicing>): void {
     this._syncing = true
     this._width_row.set_value(slicing.spriteWidth)
     this._height_row.set_value(slicing.spriteHeight)
     this._spacing_row.set_value(slicing.spacing)
     this._margin_row.set_value(slicing.margin)
     this._syncing = false
+  }
+
+  /** One of the small pictures was tapped. */
+  private _take(slicing: Required<SheetSlicing>): void {
+    this._handSized = false
+    this._turns = 0
+    this._setSlicing(slicing)
+    this._resetColliderToCell()
+    this._refresh()
   }
 
   private get _spriteWidth(): number {
@@ -411,7 +404,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   }
 
   /** The slicing rule the whole dialog reads: cell size plus both gutters. */
-  private _slicing(): SheetSlicing {
+  private _slicing(): Required<SheetSlicing> {
     return {
       spriteWidth: this._spriteWidth,
       spriteHeight: this._spriteHeight,
@@ -426,29 +419,153 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     return gridDimensions(this._texture.get_width(), this._texture.get_height(), this._slicing())
   }
 
-  /** Recompute the grid summary + rebuild the sliced-cell palette. */
-  private _refreshGrid(): void {
-    const grid = this._grid()
-    if (!this._texture || !isUsableGrid(grid)) {
-      this.gridSummary = this._texture ? _('Sprite larger than the image') : '—'
-      this._palette.setTiles([])
-      return
-    }
-    const unit = this._kind === 'character' ? _('sprites') : _('tiles')
-    this.gridSummary = `${grid.columns} × ${grid.rows} — ${grid.columns * grid.rows} ${unit}`
-    const data = this._buildSpriteSetData(grid, false)
-    const sheet = new GdkSpriteSheet(data, GdkImageTexture.fromTexture(this._texture))
-    this._palette.setFromSpriteSheet(sheet)
+  /** Redraw everything that hangs off the picture and the size. */
+  private _refresh(): void {
+    this._refreshPicture()
+    this._refreshOthers()
+    this._refreshWalk()
+    this._refreshPreview()
+    this._refreshValidity()
   }
 
-  /** Push the selected cell + collider into the zoomed preview. */
+  private _refreshPicture(): void {
+    const texture = this._texture
+    const grid = this._grid()
+    const usable = texture !== null && isUsableGrid(grid)
+    this._sheet_view.set_visible(texture !== null)
+    this._sheet_view.setPicture(texture, null, usable ? this._slicing() : null)
+    this._summary_label.set_visible(texture !== null)
+    this._summary_label.set_label(usable ? this._summary(grid) : _('The size is bigger than the picture'))
+    const current = JSON.stringify(this._slicing())
+    const doubted = this._guesses.some(({ slicing, sure }) => !sure && JSON.stringify(slicing) === current)
+    this._doubt_label.set_visible(!this._handSized && doubted)
+    this._doubt_label.set_label(_('Not sure. Do the lines fit the pictures?'))
+  }
+
+  /** "24 × 12 tiles, 16 px each". */
+  private _summary(grid: SpriteGrid): string {
+    const count = grid.columns * grid.rows
+    const text =
+      this._kind === 'character'
+        ? ngettext('%s × %s picture, %s px each', '%s × %s pictures, %s px each', count)
+        : ngettext('%s × %s tile, %s px each', '%s × %s tiles, %s px each', count)
+    return text
+      .replace('%s', String(grid.columns))
+      .replace('%s', String(grid.rows))
+      .replace('%s', sizeText(this._slicing()))
+  }
+
+  private _refreshOthers(): void {
+    for (let child = this._others_row.get_first_child(); child; child = this._others_row.get_first_child()) {
+      this._others_row.remove(child)
+    }
+    const texture = this._texture
+    const others = texture ? otherGuesses(this._guesses, this._slicing()) : []
+    this._others_box.set_visible(others.length > 0)
+    if (!texture) return
+    const isCharacter = this._kind === 'character'
+    const cells = [this._slicing(), ...others.map(({ slicing }) => slicing)]
+    const corner = Math.max(...cells.map((s) => Math.max(s.spriteWidth, s.spriteHeight))) * THUMBNAIL_CELLS
+    // A figure sheet is small enough to be shown whole.
+    const area = isCharacter
+      ? null
+      : { x: 0, y: 0, width: Math.min(corner, texture.get_width()), height: Math.min(corner, texture.get_height()) }
+    for (const { slicing } of others) {
+      const view = new SheetView({ width_request: THUMBNAIL_SIZE })
+      view.setLimits(THUMBNAIL_SIZE)
+      view.setPicture(texture, area, slicing)
+      const grid = gridDimensions(texture.get_width(), texture.get_height(), slicing)
+      // Name the gap when it is all that tells two guesses of one size apart.
+      const gapped = slicing.spacing > 0 || slicing.spacing !== this._slicing().spacing
+      const spaced = gapped ? _('%s px, %s px apart').replace('%s', sizeText(slicing)) : null
+      const caption = isCharacter
+        ? grid.columns * grid.rows === 1
+          ? _('One picture')
+          : `${grid.columns} × ${grid.rows}`
+        : (spaced?.replace('%s', String(slicing.spacing)) ?? _('%s px').replace('%s', sizeText(slicing)))
+      const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4 })
+      box.append(view)
+      box.append(new Gtk.Label({ label: caption, wrap: true, css_classes: ['caption'] }))
+      const button = new Gtk.Button({ child: box, css_classes: ['flat'] })
+      button.update_property([Gtk.AccessibleProperty.LABEL], [caption])
+      button.connect('clicked', () => {
+        this._take(slicing)
+        // The tapped button is gone with the redraw.
+        this._hand_row.grab_focus()
+      })
+      this._others_row.append(button)
+    }
+  }
+
+  private _buildWalkViews(): void {
+    for (const [, icon] of WALK_DIRECTIONS) {
+      const view = new SheetView({ width_request: 64, css_classes: ['card'] })
+      view.setLimits(96)
+      this._walkViews.push(view)
+      const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4 })
+      box.append(view)
+      box.append(new Gtk.Image({ icon_name: icon }))
+      this._walk_row.append(box)
+    }
+  }
+
+  /** The cells of the figure as the picture is cut now, or `null` for anything else. */
+  private _figure(): { roles: FigureRoles; turnable: boolean } | null {
+    if (this._kind !== 'character' || !this._texture) return null
+    const grid = this._grid()
+    const found = figureLayoutFor(grid.columns, grid.rows)
+    if (!found) return null
+    const start = FIGURE_ORDERS.indexOf(found.order)
+    const order = FIGURE_ORDERS[(start + this._turns) % FIGURE_ORDERS.length]
+    const roles = figureRoles(found.layout, order)
+    // Rows mean nothing when every direction has the same pictures.
+    const turnable = roles['walk-down'][0] !== roles['walk-up'][0]
+    return { roles, turnable }
+  }
+
+  private _refreshWalk(): void {
+    const figure = this._figure()
+    const walks = figure !== null && figure.roles['walk-down'].length > 1
+    this._walk_box.set_visible(walks)
+    this._turn_button.set_visible(figure?.turnable ?? false)
+    this._stopWalking()
+    if (!walks) return
+    this._drawWalkStep()
+    if (!this._shown) return
+    this._walkTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, WALK_FRAME_MS, () => {
+      this._walkStep++
+      this._drawWalkStep()
+      return GLib.SOURCE_CONTINUE
+    })
+  }
+
+  private _drawWalkStep(): void {
+    const figure = this._figure()
+    if (!figure) return
+    const grid = this._grid()
+    WALK_DIRECTIONS.forEach(([direction], i) => {
+      const cells = figure.roles[`walk-${direction}`]
+      const [x, y] = cellOrigin(cells[this._walkStep % cells.length], grid, this._slicing())
+      const area = { x, y, width: this._spriteWidth, height: this._spriteHeight }
+      this._walkViews[i].setPicture(this._texture, area, null)
+    })
+  }
+
+  private _stopWalking(): void {
+    if (this._walkTimer === 0) return
+    GLib.Source.remove(this._walkTimer)
+    this._walkTimer = 0
+  }
+
+  /** Push the collider and a standing cell into the zoomed preview. */
   private _refreshPreview(): void {
     const grid = this._grid()
     if (!this._texture || !isUsableGrid(grid)) {
       this._collision_preview.setCell(null, 0, 0, this._spriteWidth, this._spriteHeight)
       return
     }
-    const [x, y] = cellOrigin(this._selectedCell, grid, this._slicing())
+    const standing = this._figure()?.roles['idle-down'][0] ?? 0
+    const [x, y] = cellOrigin(standing, grid, this._slicing())
     this._collision_preview.setCell(this._texture, x, y, this._spriteWidth, this._spriteHeight)
     this._collision_preview.setCollider(
       Math.round(this._collider_x_row.get_value()),
@@ -505,10 +622,12 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     this._import_button.set_sensitive(hasImage && hasName && isUsableGrid(this._grid()))
   }
 
-  /** Assemble the descriptor for the preview grid or the final emit. */
-  private _buildSpriteSetData(grid: SpriteGrid, withCollision: boolean): SpriteSetData {
+  /** Assemble the descriptor the "Import" button hands out. */
+  private _buildSpriteSetData(grid: SpriteGrid): SpriteSetData {
     const id = slugifySpriteSetName(this._name_row.get_text())
-    const collider = withCollision && this._collision_row.get_active() ? this._buildCollider() : null
+    // Tilesets carry no shared collider — collision is per-tile.
+    const collider = this._kind === 'character' && this._collision_row.get_active() ? this._buildCollider() : null
+    const figure = this._figure()
     const sprites: SpriteDataSet[] = []
     for (const cell of iterateSpriteGrid({
       columns: grid.columns,
@@ -535,6 +654,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       margin: this._margin,
       spacing: this._spacing,
       sprites,
+      ...(figure ? { characterAnimations: figureAnimations(figure.roles) } : {}),
     }
   }
 
@@ -553,12 +673,16 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   private _buildResult(): SpriteSetImportResult | null {
     const grid = this._grid()
     if (!this._texture || !this._sourcePath || !isUsableGrid(grid)) return null
-    // Tilesets carry no shared collider — collision is per-tile.
     return {
-      data: this._buildSpriteSetData(grid, this._kind === 'character'),
+      data: this._buildSpriteSetData(grid),
       sourcePath: this._sourcePath,
     }
   }
+}
+
+/** "16", or "16 × 32" for a cell that is not square. */
+function sizeText({ spriteWidth, spriteHeight }: Required<SheetSlicing>): string {
+  return spriteWidth === spriteHeight ? String(spriteWidth) : `${spriteWidth} × ${spriteHeight}`
 }
 
 GObject.type_ensure(SpriteSetImportDialog.$gtype)

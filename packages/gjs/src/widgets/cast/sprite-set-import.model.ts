@@ -3,6 +3,8 @@
 // display name becomes an id. GTK-free so it can be unit-tested (the
 // dialog subclasses `Adw.Dialog`).
 
+import { type CharacterAnimation, type CharacterAnimationRole, REQUIRED_ROLES } from '@pixelrpg/engine'
+
 /** A uniform sprite grid sliced out of a source image. */
 export interface SpriteGrid {
   columns: number
@@ -98,4 +100,65 @@ export function cellOrigin(index: number, grid: SpriteGrid, slicing: SheetSlicin
 /** Spin-row value + upper bound for one collider field, clamped to the cell. */
 export function colliderBound(value: number, upper: number): { value: number; upper: number } {
   return { value: Math.max(0, Math.min(value, upper)), upper: Math.max(1, upper) }
+}
+
+/** How long one picture of a guessed walk stays. */
+export const WALK_FRAME_MS = 100
+const IDLE_FRAME_MS = 200
+
+/** The eight standing and walking animations of a figure whose cells are known. */
+export function figureAnimations(
+  roles: Readonly<Record<CharacterAnimationRole, readonly number[]>>,
+): CharacterAnimation[] {
+  return REQUIRED_ROLES.map((role) => ({
+    id: role,
+    frames: roles[role].map((spriteId) => ({
+      spriteId,
+      duration: role.startsWith('walk-') ? WALK_FRAME_MS : IDLE_FRAME_MS,
+    })),
+  }))
+}
+
+/** The first `max` guesses that cut the picture in another way than `current`. */
+export function otherGuesses<T extends { readonly slicing: Required<SheetSlicing> }>(
+  guesses: readonly T[],
+  current: Required<SheetSlicing>,
+  max = 3,
+): T[] {
+  return guesses
+    .filter(
+      ({ slicing }) =>
+        slicing.spriteWidth !== current.spriteWidth ||
+        slicing.spriteHeight !== current.spriteHeight ||
+        slicing.spacing !== current.spacing ||
+        slicing.margin !== current.margin,
+    )
+    .slice(0, max)
+}
+
+/** The top left part of a picture as it is shown: `width` × `height` of its pixels, each `scale` wide. */
+export interface PictureFit {
+  width: number
+  height: number
+  scale: number
+}
+
+/**
+ * Show a picture in a box. The whole of it, unless its cells would then be
+ * smaller than `minCell` on screen: the lines of a big sheet would run
+ * together, so only its corner is shown.
+ */
+export function fitPicture(
+  picture: { width: number; height: number },
+  box: { width: number; height: number },
+  { cell = 0, minCell = 0, maxScale = 8 } = {},
+): PictureFit {
+  if (picture.width <= 0 || picture.height <= 0) return { width: 0, height: 0, scale: 0 }
+  const whole = Math.min(box.width / picture.width, box.height / picture.height, maxScale)
+  const scale = cell > 0 ? Math.max(whole, Math.min(minCell / cell, maxScale)) : whole
+  return {
+    width: Math.min(picture.width, box.width / scale),
+    height: Math.min(picture.height, box.height / scale),
+    scale,
+  }
 }

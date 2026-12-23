@@ -132,6 +132,19 @@ export function figureRoles(layout: FigureLayout, order: readonly DirectionRole[
   }
 }
 
+/**
+ * The layout a `columns` × `rows` grid stands for, with its usual order of
+ * directions; `null` when no known figure is cut like that. For a grid set
+ * by hand, which no guess names.
+ */
+export function figureLayoutFor(
+  columns: number,
+  rows: number,
+): { layout: FigureLayout; order: readonly DirectionRole[] } | null {
+  const rule = [...RULES, SINGLE].find((known) => known.columns === columns && known.rows === rows)
+  return rule ? { layout: rule.layout, order: rule.order } : null
+}
+
 /** How often the drawing runs on across the lines at `start`, `start + size`, ..., against the average line. */
 function cutThrough(axis: AxisProfile, size: number, start: number): number {
   let sum = 0

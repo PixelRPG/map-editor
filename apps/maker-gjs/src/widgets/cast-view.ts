@@ -238,7 +238,7 @@ export class CastView extends Adw.Bin {
   }
 
   presentNewCharacterDialog(): void {
-    presentNewCharacter(this, this.fullView, this._newCharacterActions())
+    presentNewCharacter(this, this._newCharacterActions())
   }
 
   /** Select a character AND reveal its detail (creation landing + tooling drill-in). */

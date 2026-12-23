@@ -512,7 +512,7 @@ export class TilesView extends Adw.Bin {
   }
 
   presentTilesetImportDialog(): void {
-    presentSpriteSetImport(this, 'tileset', this.fullView, (result) => {
+    presentSpriteSetImport(this, 'tileset', (result) => {
       this.emit('spriteset-imported', result)
     })
   }
@@ -525,7 +525,7 @@ export class TilesView extends Adw.Bin {
    * `spriteset-imported` signal → the cast controller's import path.
    */
   presentAppearanceImportDialog(): void {
-    presentSpriteSetImport(this, 'character', this.fullView, (result) => {
+    presentSpriteSetImport(this, 'character', (result) => {
       this.emit('spriteset-imported', result)
     })
   }

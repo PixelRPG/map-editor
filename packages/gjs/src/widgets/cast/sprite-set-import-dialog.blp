@@ -3,17 +3,20 @@ using Adw 1;
 
 template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
   title: _("Import sprite set");
-  // Wide enough for the settings column + the grid preview side by
-  // side on desktop; on phones libadwaita drops to a bottom-sheet and
-  // the Adw.BreakpointBin below stacks the two columns vertically.
+  // Room for the picture beside the settings on desktop; on phones
+  // libadwaita drops to a bottom-sheet and the columns stack.
   content-width: 860;
   content-height: 680;
+  // Else the focus starts on "Cancel", and Enter throws the dialog away.
+  focus-widget: first_choose_button;
 
   child: Adw.ToolbarView {
     top-bar-style: flat;
 
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
+      // Between the two buttons a phone has no room for a title.
+      show-title: false;
       show-start-title-buttons: false;
       show-end-title-buttons: false;
 
@@ -24,7 +27,7 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
 
       [end]
       Gtk.Button import_button {
-        // Disabled until an image is chosen and the sprite size fits.
+        // Disabled until an image is chosen and the size fits it.
         sensitive: false;
         label: _("Import");
         styles ["suggested-action"]
@@ -35,23 +38,18 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
       width-request: 1;
       height-request: 1;
 
-      // ≥ 720sp = desktop: settings on the left, cell grid on the
-      // right. Below it the columns stack (phone bottom-sheet scroll).
-      Adw.Breakpoint desktop_breakpoint {
+      Adw.Breakpoint {
         condition ("min-width: 720sp")
 
         setters {
+          header_bar.show-title: true;
           split_box.orientation: horizontal;
           settings_column.width-request: 340;
           settings_column.hexpand: false;
         }
       }
 
-      // One outer scroll for the whole dialog — neither column scrolls on
-      // its own (the settings/"Details" column doing so on the phone
-      // bottom-sheet read as a confusing nested scroll). The BreakpointBin
-      // wraps the scroller (not vice-versa) so it can still switch the
-      // columns horizontal↔vertical.
+      // One scroll for the whole dialog, so a phone never gets two.
       child: Gtk.ScrolledWindow {
         hscrollbar-policy: never;
         vscrollbar-policy: automatic;
@@ -59,20 +57,83 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
 
         child: Gtk.Box split_box {
           orientation: vertical;
-          spacing: 0;
+          spacing: 18;
+          margin-top: 18;
+          margin-bottom: 18;
+          margin-start: 16;
+          margin-end: 16;
+
+          // The picture comes first: how it is cut is judged by looking.
+          Gtk.Box picture_column {
+            orientation: vertical;
+            hexpand: true;
+            spacing: 12;
+
+            Gtk.Button first_choose_button {
+              halign: center;
+              margin-top: 24;
+              margin-bottom: 24;
+              label: _("Choose a picture…");
+              styles ["pill", "suggested-action"]
+            }
+
+            $PixelRpgSheetView sheet_view {
+              hexpand: true;
+              styles ["card"]
+            }
+
+            Gtk.Label summary_label {
+              wrap: true;
+              justify: center;
+              styles ["title-4"]
+            }
+
+            Gtk.Label doubt_label {
+              wrap: true;
+              justify: center;
+              visible: false;
+            }
+
+            Gtk.Box walk_box {
+              orientation: vertical;
+              spacing: 6;
+              visible: false;
+
+              Gtk.Box walk_row {
+                halign: center;
+                spacing: 8;
+              }
+
+              Gtk.Button turn_button {
+                halign: center;
+                label: _("It looks the wrong way");
+              }
+            }
+
+            Gtk.Box others_box {
+              orientation: vertical;
+              spacing: 6;
+              visible: false;
+
+              Gtk.Label {
+                label: _("Or like this:");
+                styles ["caption-heading"]
+              }
+
+              Gtk.Box others_row {
+                halign: center;
+                spacing: 4;
+              }
+            }
+          }
 
           Gtk.Box settings_column {
             orientation: vertical;
             hexpand: true;
             spacing: 18;
-            margin-top: 18;
-            margin-bottom: 18;
-            margin-start: 18;
-            margin-end: 18;
+            visible: false;
 
             Adw.PreferencesGroup {
-              title: _("Details");
-
               Adw.EntryRow name_row {
                 title: _("Name");
               }
@@ -89,110 +150,75 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
                   styles ["flat"]
                 }
               }
-            }
 
-            // Phone: the preview lives here, right under the file picker,
-            // so it's immediately visible. On desktop the breakpoint moves
-            // `preview_block` into `desktop_preview_slot` (right column).
-            // See `_movePreviewForBreakpoint` in the .ts.
-            Gtk.Box phone_preview_slot {
-              orientation: vertical;
+              Adw.ExpanderRow hand_row {
+                title: _("Set it by hand");
+                subtitle: _("Size, gaps and border");
 
-              Gtk.Box preview_block {
-                orientation: vertical;
-                spacing: 12;
+                Adw.SpinRow width_row {
+                  title: _("Width");
+                  subtitle: _("Pixels");
 
-                Gtk.Label {
-                  label: _("Preview");
-                  halign: start;
-                  styles ["caption-heading"]
+                  adjustment: Gtk.Adjustment {
+                    lower: 1;
+                    upper: 1024;
+                    step-increment: 1;
+                    page-increment: 8;
+                    value: 16;
+                  };
                 }
 
-                $PixelRpgCollisionPreview collision_preview {
-                  halign: center;
-                  valign: start;
-                  height-request: 168;
+                Adw.SpinRow height_row {
+                  title: _("Height");
+                  subtitle: _("Pixels");
+
+                  adjustment: Gtk.Adjustment {
+                    lower: 1;
+                    upper: 1024;
+                    step-increment: 1;
+                    page-increment: 8;
+                    value: 16;
+                  };
                 }
 
-                Gtk.Label {
-                  label: _("Tap a cell below to inspect it");
-                  halign: center;
-                  styles ["dim-label", "caption"]
+                // A downloaded pack usually has 1 px between tiles, and
+                // cutting it as a tight grid shears every row.
+                Adw.SpinRow spacing_row {
+                  title: _("Spacing");
+                  subtitle: _("Pixels between tiles");
+
+                  adjustment: Gtk.Adjustment {
+                    lower: 0;
+                    upper: 256;
+                    step-increment: 1;
+                    page-increment: 4;
+                    value: 0;
+                  };
                 }
-              }
-            }
 
-            Adw.PreferencesGroup size_group {
-              title: _("Sprite size");
-              description: _("Every sprite in the image is the same size. The image is sliced into a grid using this size.");
+                Adw.SpinRow margin_row {
+                  title: _("Margin");
+                  subtitle: _("Pixels around the whole sheet");
 
-              Adw.SpinRow width_row {
-                title: _("Width");
-                subtitle: _("Pixels");
-
-                adjustment: Gtk.Adjustment {
-                  lower: 1;
-                  upper: 1024;
-                  step-increment: 1;
-                  page-increment: 8;
-                  value: 16;
-                };
-              }
-
-              Adw.SpinRow height_row {
-                title: _("Height");
-                subtitle: _("Pixels");
-
-                adjustment: Gtk.Adjustment {
-                  lower: 1;
-                  upper: 1024;
-                  step-increment: 1;
-                  page-increment: 8;
-                  value: 16;
-                };
-              }
-
-              // Gutters: only sheets that have them need these, so they
-              // stay out of the simple view. A downloaded pack (Kenney's
-              // roguelike sheet, say) usually has 1 px between tiles, and
-              // slicing it as a tight grid shears every row.
-              Adw.SpinRow spacing_row {
-                title: _("Spacing");
-                subtitle: _("Pixels between tiles");
-                visible: bind template.full-view;
-
-                adjustment: Gtk.Adjustment {
-                  lower: 0;
-                  upper: 64;
-                  step-increment: 1;
-                  page-increment: 4;
-                  value: 0;
-                };
-              }
-
-              Adw.SpinRow margin_row {
-                title: _("Margin");
-                subtitle: _("Pixels around the whole sheet");
-                visible: bind template.full-view;
-
-                adjustment: Gtk.Adjustment {
-                  lower: 0;
-                  upper: 64;
-                  step-increment: 1;
-                  page-increment: 4;
-                  value: 0;
-                };
-              }
-
-              Adw.ActionRow grid_row {
-                title: _("Grid");
-                subtitle: bind template.grid-summary;
+                  adjustment: Gtk.Adjustment {
+                    lower: 0;
+                    upper: 1024;
+                    step-increment: 1;
+                    page-increment: 4;
+                    value: 0;
+                  };
+                }
               }
             }
 
             Adw.PreferencesGroup collision_group {
               title: _("Collision");
               description: _("Mark which part of each sprite blocks movement. The same box applies to every sprite.");
+
+              $PixelRpgCollisionPreview collision_preview {
+                halign: center;
+                margin-bottom: 12;
+              }
 
               Adw.SwitchRow collision_row {
                 title: _("Has collision");
@@ -248,41 +274,6 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
               }
             }
           }
-
-        // Right column on desktop / lower section on phone: the sliced
-        // grid. `desktop_preview_slot` receives `preview_block` on desktop
-        // (so the preview sits beside the settings); on phone the preview
-        // stays up in `phone_preview_slot` and this slot is empty.
-        Gtk.Box picker_column {
-          orientation: vertical;
-          spacing: 12;
-          hexpand: true;
-          vexpand: true;
-          margin-top: 18;
-          margin-bottom: 18;
-          margin-start: 18;
-          margin-end: 18;
-
-          Gtk.Box desktop_preview_slot {
-            orientation: vertical;
-          }
-
-          Gtk.Label {
-            label: _("Sliced cells");
-            halign: start;
-            styles ["caption-heading"]
-          }
-
-          $PixelRpgTilePalette palette {
-            aspect-mode: "contain";
-            wrap: true;
-            tile-size: 40;
-            halign: start;
-            valign: start;
-            hexpand: true;
-            vexpand: false;
-          }
-        }
         };
       };
     };

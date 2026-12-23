@@ -241,10 +241,26 @@ msgid "%s px"
 msgstr "%s px"
 
 #, javascript-format
+msgid "%s px, %s px apart"
+msgstr "%s px, %s px Abstand"
+
+#, javascript-format
 msgid "%s tile visible"
 msgid_plural "%s tiles visible"
 msgstr[0] "%s Kachel sichtbar"
 msgstr[1] "%s Kacheln sichtbar"
+
+#, javascript-format
+msgid "%s × %s picture, %s px each"
+msgid_plural "%s × %s pictures, %s px each"
+msgstr[0] "%s × %s Bild, je %s px"
+msgstr[1] "%s × %s Bilder, je %s px"
+
+#, javascript-format
+msgid "%s × %s tile, %s px each"
+msgid_plural "%s × %s tiles, %s px each"
+msgstr[0] "%s × %s Kachel, je %s px"
+msgstr[1] "%s × %s Kacheln, je %s px"
 
 #, javascript-format
 msgid "%s → nowhere"
@@ -787,6 +803,9 @@ msgstr "Truhe ist offen"
 msgid "Choose a picture"
 msgstr "Bild aussuchen"
 
+msgid "Choose a picture…"
+msgstr "Bild aussuchen …"
+
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
 
@@ -1027,9 +1046,6 @@ msgstr "„%s“ gelöscht"
 msgid "Description"
 msgstr "Beschreibung"
 
-msgid "Details"
-msgstr "Details"
-
 msgid "Dialogue"
 msgstr "Dialog"
 
@@ -1189,12 +1205,6 @@ msgstr "Ereignis"
 
 msgid "Every placement of this tile on every map inherits the answer."
 msgstr "Jede Platzierung dieser Kachel auf jeder Karte übernimmt die Antwort."
-
-msgid "Every sprite in the image is the same size. The image is sliced into a grid using this size."
-msgstr "Alle Sprites im Bild sind gleich groß. Das Bild wird mit dieser Größe in ein Raster zerschnitten."
-
-msgid "Every tile in the image is the same size. The image is sliced into a grid using this size."
-msgstr "Alle Kacheln im Bild sind gleich groß. Das Bild wird mit dieser Größe in ein Raster zerschnitten."
 
 msgid "Everything"
 msgstr "Alles"
@@ -1414,9 +1424,6 @@ msgstr "Grüne Matte"
 msgid "Greeting"
 msgstr "Begrüßung"
 
-msgid "Grid"
-msgstr "Raster"
-
 #. The first layer is named in the window, not the store: the store is
 #. UI-free and this string is user-visible.
 msgid "Ground"
@@ -1571,14 +1578,8 @@ msgstr "Erscheinungsbild importieren"
 msgid "Import an image…"
 msgstr "Bild importieren …"
 
-msgid "Import appearance"
-msgstr "Erscheinungsbild importieren"
-
 msgid "Import sprite set"
 msgstr "Sprite-Satz importieren"
-
-msgid "Import tileset"
-msgstr "Kachelsatz importieren"
 
 #, javascript-format
 msgid "Imported sprite set “%s”"
@@ -1635,6 +1636,9 @@ msgstr "Es muss eine PNG-Datei sein. Die Vorlage ist eine: Speicher sie und mal 
 
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
 msgstr "Es ist %s Pixel groß, muss aber %t groß sein. Speicher die Vorlage und mal darauf, dann passt es."
+
+msgid "It looks the wrong way"
+msgstr "Sie schaut falsch herum"
 
 msgid "It would run itself"
 msgstr "Sie würde sich selbst ausführen"
@@ -1994,6 +1998,9 @@ msgstr "Neuer Pinsel …"
 msgid "New character"
 msgstr "Neue Figur"
 
+msgid "New figure"
+msgstr "Neue Figur"
+
 msgid "New flag"
 msgstr "Neue Flagge"
 
@@ -2014,6 +2021,9 @@ msgstr "Neue Routine …"
 
 msgid "New thing"
 msgstr "Neues Ding"
+
+msgid "New tiles"
+msgstr "Neue Kacheln"
 
 msgid "New…"
 msgstr "Neu…"
@@ -2175,6 +2185,9 @@ msgstr "Nicht gespeichert: Im Spiel passiert gerade noch etwas"
 msgid "Not saved: the hero has no hearts left"
 msgstr "Nicht gespeichert: Der Held hat keine Herzen mehr"
 
+msgid "Not sure. Do the lines fit the pictures?"
+msgstr "Nicht sicher. Passen die Linien zu den Bildern?"
+
 msgid "Not today"
 msgstr "Heute nicht"
 
@@ -2309,6 +2322,9 @@ msgstr "Am Körper"
 msgid "One is gone from the bag afterwards."
 msgstr "Danach ist eines aus deinem Beutel weg."
 
+msgid "One picture"
+msgstr "Ein Bild"
+
 msgid "Onion skin"
 msgstr "Zwiebelhaut"
 
@@ -2368,6 +2384,9 @@ msgstr "Webseite öffnen"
 
 msgid "Open “The way” and add a step, or nobody moves."
 msgstr "Öffne „Der Weg“ und füge einen Schritt hinzu, sonst bewegt sich niemand."
+
+msgid "Or like this:"
+msgstr "Oder so:"
 
 msgid "Orange"
 msgstr "Orange"
@@ -2896,6 +2915,9 @@ msgstr "Semantische Metadaten für Spielsysteme (Audio, Begegnungen, Oberfläche
 msgid "Set flag"
 msgstr "Flagge setzen"
 
+msgid "Set it by hand"
+msgstr "Selbst einstellen"
+
 msgid "Set of pictures"
 msgstr "Bilder-Set"
 
@@ -2999,11 +3021,11 @@ msgstr "Größe"
 msgid "Size in tiles"
 msgstr "Größe in Kacheln"
 
+msgid "Size, gaps and border"
+msgstr "Größe, Abstände und Rand"
+
 msgid "Skipped by the game"
 msgstr "Wird im Spiel übersprungen"
-
-msgid "Sliced cells"
-msgstr "Zerschnittene Zellen"
 
 #, javascript-format
 msgid "Slot %s"
@@ -3074,12 +3096,6 @@ msgstr "Tempo (Kacheln pro Sekunde)"
 
 msgid "Sprite index"
 msgstr "Bildnummer"
-
-msgid "Sprite larger than the image"
-msgstr "Sprite größer als das Bild"
-
-msgid "Sprite size"
-msgstr "Sprite-Größe"
 
 msgid "Square patch"
 msgstr "Quadratisches Feld"
@@ -3207,9 +3223,6 @@ msgstr "Reden"
 
 msgid "Tall"
 msgstr "Hoch"
-
-msgid "Tap a cell below to inspect it"
-msgstr "Tippe unten auf eine Zelle, um sie zu untersuchen"
 
 msgid "Tap a piece of the shape, then tap the tile it should be."
 msgstr "Tippe auf ein Teil der Form und dann auf die Kachel, die es sein soll."
@@ -3351,6 +3364,9 @@ msgstr "Die Spielfigur"
 
 msgid "The player picks one and it happens."
 msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
+
+msgid "The size is bigger than the picture"
+msgstr "Die Größe passt nicht ins Bild"
 
 msgid "The sound of steps, and which tiles are water."
 msgstr "Schrittgeräusch, und was Wasser ist."
@@ -4079,12 +4095,6 @@ msgstr "ein Bildschirm"
 
 msgid "placed on maps"
 msgstr "auf Karten platziert"
-
-msgid "sprites"
-msgstr "Sprites"
-
-msgid "tiles"
-msgstr "Kacheln"
 
 msgid "wait"
 msgstr "warten"
