@@ -36,7 +36,17 @@ export function rasterHudSlot(
   k: number,
   room: number,
 ): HudPicture | null {
-  const drawn = sceneSkin(scene)
+  return rasterSkinHudSlot(sceneSkin(scene), slot, value, k, room)
+}
+
+/** {@link rasterHudSlot} in a given skin. */
+export function rasterSkinHudSlot(
+  drawn: DrawnSkin,
+  slot: HudSlotSpec,
+  value: HudSlotValue,
+  k: number,
+  room: number,
+): HudPicture | null {
   if (slot.kind === 'pips') {
     return typeof value === 'object' ? rasterPips(drawn, slot.icon, value.filled, value.total, k, room) : null
   }
