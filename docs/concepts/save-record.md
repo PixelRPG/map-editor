@@ -55,6 +55,8 @@ interface PlayerRecord {
   equipped: Record<string, string>
   /** Component type → data of this player's hero, for components declared `saved: 'player'`. */
   components: Record<string, unknown>
+  /** Placement ids that cannot go off again on this visit to the map, see "Loading". */
+  wentOff: string[]
 }
 ```
 
@@ -103,7 +105,7 @@ next threshold are not saved. They follow from the hero the project describes to
 equipped gear, so a file cannot name a maximum of its own. A placed thing with a stat block starts anew
 with its map, as before.
 
-Two functions in `services/save-snapshot.ts` use it, for a map change and later for a file:
+Two functions in `services/save-snapshot.ts` use it, for a map change and for a file:
 
 - **`captureSnapshot(scene, registry, playerId)`** returns a copy of the scene's record with the live
   component data written over it. It walks the entities once and changes nothing. While the game runs the
@@ -126,7 +128,8 @@ out. It never throws.
 | Moment | The hero's hit points, level and experience |
 |---|---|
 | A map change during a run | go along: `ProjectLoader.loadMap` captures the old scene and restores into the new one after its hero stands there and before its first frame |
-| Restart, and every start of a run | begin anew from the project; Restart also empties the record |
+| Restart, and every start of a run | begin anew from the project; Restart (`Engine.newGame`) also empties the record |
+| A loaded save | are those of the save: like a door, with the file in the place of the scene that is left |
 | A map opened in the editor | begin anew: that is no door, the next run starts there |
 | A defeat | the hero stands up on the spot with full hit points, level and experience stay; a door after that carries the full hit points |
 
@@ -144,6 +147,7 @@ a start.
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
+| `players[id].wentOff` | `TriggerSystem` | an `auto` list begins, a `once` trigger fires; emptied when a visit begins |
 | `players[id].components` | `captureSnapshot`, for the local player only | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 
@@ -342,17 +346,71 @@ A due save waits until no blocking list runs. A door takes it along: when the li
 entered before the list is over, the save is taken on the other side, once. When the other side cannot be
 loaded, it is taken here. Stop and Restart drop it.
 
-A save by itself never passes `replace`, so a newer or a damaged autosave stays and `SAVE_FAILED` says so.
-Nobody is there to be asked. The price: whoever goes on with a newer build's autosave gets no autosaves in
-this build, only the saves they take themselves.
+A save by itself leaves a damaged save alone, and one of a newer build that is not its own; `SAVE_FAILED` says
+so. Nobody is there to be asked, and it may be another playthrough. **Its own** are the slots this run was
+loaded from or has saved into (`SaveSessionComponent.saves.slots`): the player chose that save when they went on
+with it. That counts only while the record itself is a newer build's. A run that is not cannot have written such a
+save, so somebody else did.
 
 **With peers only the host saves.** `Engine.setGuest` is set by the maker's `CollabSession` for a joiner, until
 the session ends.
 
-**A test run in the maker does not save.** The maker sets no store; `no-save-store.spec.ts` pins it.
+**A test run in the maker saves into memory** (`MemorySaveStore`), so saving and loading can be tried. The saves
+are there from Play to Stop, Restart included, and nothing reaches the disk, where the player's real saves of the
+same project may be. `TestRun` (`apps/maker-gjs/src/services/test-run.ts`) hands the store over; its spec also
+pins that nothing in the maker uses the `FileSaveStore`.
 
 **Play time** is on the session (`SaveSessionComponent.playTimeMs`). `MapScene.update` counts it, where a pause
-is decided, so a pause does not count. A door hands it on, a new run begins at 0. A loaded save will set it.
+is decided, so a pause does not count. A door hands it on, a new run begins at 0, a
+loaded save goes on from its header.
+
+## Loading
+
+`Engine.loadSave(file, slotId?)` begins a run from a save: in the place of one that is on, paused or not, or from
+the editor. It never rejects. It answers `null` or a `SaveLoadFailure`, and announces the same as
+`SAVE_LOADED { mapId, place, slotId? }` or `SAVE_LOAD_FAILED { reason, slotId? }`.
+
+It is built like a door: a new scene gets the record before its things spawn, and the hearts and the level after
+the hero stands there and before the first frame (`restoreSnapshot`). A start of a run in place would begin the
+hero anew.
+
+**Not half a load.** Everything that can go wrong comes before anything is changed:
+
+| `SaveLoadFailure` | |
+|---|---|
+| `no-project`, `other-game` | no project is open, or the save is of another one |
+| `guest` | somebody else's game is played here, and its world is the host's |
+| `failed` | the map cannot be loaded |
+| `stopped` | the host stopped the run before it could begin |
+
+**What the project has lost** is no failure. `place` says where the hero stands:
+
+| `SavePlace` | |
+|---|---|
+| `saved` | where they were |
+| `spawn-point` | on the spawn point of that map: the tile is a wall by now, taken by a thing that blocks, or not on the map |
+| `start-map` | on the map the game begins with: the saved one is gone |
+
+An item, a flag or a gear the project no longer has stays in the record without effect, like everything this build
+does not know. So do unknown keys in the header (`SaveSessionComponent.saves.header`); the next save has them again.
+
+**The visit goes on.** Arriving by a load is no door: no autosave, and an `auto` list that has already begun on
+this visit does not begin again, nor does a `once` trigger that fired. `players[id].wentOff` names them. Every start
+of a run and every door empties it (`TriggerSystem`); the loader marks the one exception with `VisitGoesOnComponent`.
+A save taken by itself after a door comes before the lists of that map, so loading that one plays them.
+
+**On another installation** the person who saved goes on: the entry `playerId` of the header takes the place of the
+local player's, and the two change places if both are there.
+
+**One at a time.** Map changes, loads and new games run one after the other (`ProjectLoader.inTurn`). A door asked
+for by a run that was left meanwhile leads nowhere.
+
+## A new game
+
+`Engine.newGame(mapId?)` is the one reset: the record, the play time, the tile a door led to, and what the run did
+to the things of the map, which are built again. The hero stands on the spawn point of `mapId`, by default the map
+the game begins with. On the open map the scene stays, and with it the undo stack, the selection and the zoom.
+`win.restart` and `win.play-from-start` call it for the open map.
 
 ## The runtime snapshot
 
@@ -410,7 +468,8 @@ events and every panel that shows live state reads that one snapshot.
   second player joins a saved world" the same read.
 
 The file format and the store are landed (see [The save file](#the-save-file) and
-[The save store](#the-save-store)), and a run can save itself ([Saving](#saving)). Loading and the screens are not built.
+[The save store](#the-save-store)), and a run can save itself ([Saving](#saving)). A run can go on from a
+save ([Loading](#loading)). The screens are not built.
 
 ## Phase tracker
 
@@ -427,7 +486,8 @@ The file format and the store are landed (see [The save file](#the-save-file) an
 | 7a | The save file format: header, migration chain, reading a damaged file and one a newer build wrote | **landed** |
 | 7b | The save store on both hosts, and the check whether a save may be taken now | **landed** |
 | 7c | Saving in a run: on request, at a rest point, after a door; play time | **landed** (the pause menu does not ask for it yet) |
-| 7d | Loading, the cards, the older copy of a damaged save on its card | planned (M8) |
+| 7d | Going on from a save, a new game, saves in memory for a test run | **landed** (no screen asks for it yet) |
+| 7e | The cards, the older copy of a damaged save on its card, the title screen | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
 ## The player id
@@ -484,7 +544,8 @@ they have two lifetimes.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
   the rows are `memoryPlayers` in `game-memory.model.ts`.
 - **Saving** — `systems/save.system.ts`, `components/save-session.component.ts`, `engine/project-loader.ts` (what a door hands on).
-- **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
+- **Loading and a new game** — `services/save-load.ts`, `engine/project-loader.ts` (`loadSave`, `newGame`), `scenes/map.scene.ts` (`forgetRun`), `services/memory-save-store.ts`.
+- **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `engine/loading-a-run.spec.ts` (the same with saves in memory), `services/memory-save-store.spec.ts`, `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 
 ## Related concepts

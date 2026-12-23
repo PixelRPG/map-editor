@@ -13,6 +13,7 @@ import {
 } from 'excalibur'
 import {
   CameraFocusComponent,
+  CollisionComponent,
   emptyPlayerRecord,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
@@ -42,7 +43,7 @@ import { mapHeightPx } from '../services/depth-sort.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
-import { isOnMap } from '../services/tile-entry.ts'
+import { isOnMap, isTileOpen } from '../services/tile-entry.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import {
@@ -295,7 +296,7 @@ export class PlayerSystem extends System {
   /** Spawn-tile resolution: override → spawn-point → camera centre → middle of the map. */
   private resolveSpawnTile(scene: Scene): { tileX: number; tileY: number; facing?: Facing } {
     const override = SessionState.get(scene, SpawnOverrideComponent)
-    if (override) {
+    if (override && (!override.onlyIfOpen || this.isOpen(scene, override))) {
       return { tileX: override.tileX, tileY: override.tileY, facing: override.facing }
     }
     const query = scene.world.queryManager.createQuery([SpawnPointComponent, TileTransformComponent])
@@ -317,6 +318,17 @@ export class PlayerSystem extends System {
     // A map smaller than the view opens with the camera beside it.
     if (isOnMap(this.mapResource, seen.tileX, seen.tileY)) return seen
     return { tileX: Math.floor(map.columns / 2), tileY: Math.floor(map.rows / 2) }
+  }
+
+  /** Neither a wall nor taken by a thing that blocks. Its tile turns solid with the first frame of a run only. */
+  private isOpen(scene: Scene, { tileX, tileY }: TileCoord): boolean {
+    if (!isTileOpen(this.mapResource, tileX, tileY)) return false
+    return !scene.world.queryManager
+      .createQuery([CollisionComponent, TileTransformComponent])
+      .entities.some((entity) => {
+        const at = entity.get(TileTransformComponent)
+        return at?.tileX === tileX && at.tileY === tileY
+      })
   }
 
   /**
@@ -364,6 +376,8 @@ export class PlayerSystem extends System {
   ): void {
     if (inRuntime && !session.wasInRuntime) {
       const tile = this.resolveSpawnTile(scene)
+      // It was for this arrival; the next run begins on the spawn point.
+      SessionState.unset(scene, SpawnOverrideComponent)
       const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
       const th = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
       const at = actorSpawnPosition(tile.tileX, tile.tileY, pc.footOffsetY, tw, th)

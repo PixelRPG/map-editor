@@ -18,6 +18,7 @@ import {
   PlacementIdComponent,
   PlayerComponent,
   SaveSessionComponent,
+  SpawnOverrideComponent,
 } from '../components/index.ts'
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -82,7 +83,7 @@ export interface MapSceneOptions {
   /**
    * The playthrough's save record. Absent = a fresh one from the flags'
    * `initial` values. A map switch passes the old scene's record so the
-   * playthrough is one memory across rooms; only `Engine.clearSaveState()`
+   * playthrough is one memory across rooms; only `Engine.newGame()`
    * starts over.
    */
   saveRecord?: GameSaveRecord
@@ -302,6 +303,19 @@ export class MapScene extends Scene {
     for (const entity of [...this.world.entities]) if (entity.has(PlayerComponent)) this.removeEntity(entity)
     this.camera.clearAllStrategies()
     this.addGameSystems()
+  }
+
+  /**
+   * Forget the run that was here: what it remembers, where it came in, and
+   * everything it did to the things of the map, which are built again. The
+   * undo stack, the selection and the zoom stay. Not during a run.
+   */
+  forgetRun(): void {
+    SessionState.unset(this, SpawnOverrideComponent)
+    SessionState.set(this, new GameSaveStateComponent(initialSaveRecord(this.flags)))
+    // With what only the run knows, like something an enemy dropped.
+    for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
+    for (const placement of this.mapResource.mapData?.objectPlacements ?? []) this.spawnPlacement(placement)
   }
 
   /** A flag still at its old `initial` has not been written: it starts from the new one. */

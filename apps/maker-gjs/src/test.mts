@@ -22,7 +22,7 @@ import engineEventBridgeSuite from './services/engine-event-bridge.spec.js'
 import pickupToastsSuite from './services/pickup-toasts.spec.js'
 import runToastQueueSuite from './services/run-toast-queue.spec.js'
 import runToastNameSuite from './services/run-toast-name.spec.js'
-import noSaveStoreSuite from './services/no-save-store.spec.js'
+import testRunSuite from './services/test-run.spec.js'
 import fileSaveStoreSuite from './services/file-save-store.gjs.spec.js'
 import serialQueueSuite from './services/serial-queue.spec.js'
 import sceneNavigatorSuite from './services/scene-navigator.spec.js'
@@ -150,7 +150,7 @@ run({
   entityVisualsSuite,
   missingPicturesSuite,
   fileSaveStoreSuite,
-  noSaveStoreSuite,
+  testRunSuite,
   gameCheckupModelSuite,
   lookPageModelSuite,
   lookScreenSuite,

@@ -124,7 +124,12 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     setEngineShowGrid: noop,
     setEngineDimInactiveLayers: noop,
   })
-  installPlaytestActions(group, { saveEdits: noop, setRuntimeMode: noop, setViewPlaying: noop })
+  installPlaytestActions(group, {
+    saveEdits: noop,
+    setRuntimeMode: noop,
+    setViewPlaying: noop,
+    newGame: async () => true,
+  })
   installBackActions(group, {
     backState: () => ({
       running: false,

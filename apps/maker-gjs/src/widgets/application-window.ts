@@ -89,6 +89,7 @@ import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
 import { PREFIX } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
+import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import { ViewRouter } from '../services/view-router.ts'
@@ -1379,7 +1380,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
 
     const { play } = installPlaytestActions(group, {
       saveEdits: () => this.saveEdits(),
-      setRuntimeMode: (playing) => this._engineCtl.engine?.setRuntimeMode(playing),
+      setRuntimeMode: (playing) => this._testRun.setPlaying(playing),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
         if (playing) {
@@ -1390,10 +1391,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
           this._runToasts.clear()
         }
       },
-      clearSaveState: () => {
+      newGame: () => {
         // Restart does not pass through "stopped": the old run's held toasts go here.
         this._runToasts.clear()
-        this._engineCtl.engine?.clearSaveState()
+        return this._testRun.beginAnew()
       },
     })
 
@@ -2077,6 +2078,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
 
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
+  private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
   /** One toast per pickup; gear that equipped itself says so in the same sentence. */
   private readonly _pickupToasts = new PickupToasts(

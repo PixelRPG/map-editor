@@ -144,3 +144,6 @@ gschemas.compiled
 # Smoke-driver run output (scripts/smoke/drive.py writes out-<tag>/)
 scripts/smoke/out-*/
 
+
+# Python bytecode (scripts/*.py)
+__pycache__/

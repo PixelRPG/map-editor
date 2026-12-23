@@ -6,9 +6,9 @@ import type { Facing } from '../types/data/index.ts'
  *
  * When present on the session-singleton entity, {@link PlayerSystem}
  * uses `tileX/tileY` instead of looking for a `kind: 'spawn-point'`
- * placement on the map. Used to start playtest at whatever tile the
- * editor user is currently focused on (Mario-Maker-style "play from
- * here").
+ * placement on the map: the arrival tile of a door, or where a loaded
+ * save left the hero. It is used once, so the next run on this map begins
+ * on the spawn point.
  *
  * **In-memory only** — never modifies the project's map data. The
  * map's real spawn-point placement stays untouched and is what
@@ -19,6 +19,8 @@ export class SpawnOverrideComponent extends Component {
     public tileX: number,
     public tileY: number,
     public facing?: Facing,
+    /** Ignore the tile when it is a wall or not on the map; a save may name one that has become that. */
+    public onlyIfOpen = false,
   ) {
     super()
   }

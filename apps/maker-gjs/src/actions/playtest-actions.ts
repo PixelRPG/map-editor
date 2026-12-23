@@ -11,13 +11,13 @@ export interface PlaytestActionsContext {
   /** Swap the FloatingPlay pill's icon + label. */
   setViewPlaying(playing: boolean): void
   /**
-   * Drop the run's accumulated state so the next one starts identically
-   * (decision 14 of the merged concept: Restart clears the save). A
-   * playtest that starts the same way every time is what makes it a
-   * test — the cost, stated rather than hidden, is that a door the child
-   * just unlocked is locked again.
+   * Begin a new game on the open map, whether one is on or not, with nothing
+   * of the last one left (decision 14 of the merged concept). A playtest that
+   * starts the same way every time is what makes it a test — the cost, stated
+   * rather than hidden, is that a door the child just unlocked is locked
+   * again. `false` when none began.
    */
-  clearSaveState(): void
+  newGame(): Promise<boolean>
 }
 
 /**
@@ -43,26 +43,25 @@ export function installPlaytestActions(
   })
   addAction(group, play)
 
-  /**
-   * ↺ Restart — re-enter runtime from the beginning. Stopping and
-   * starting again is what "from the beginning" means to the engine, so
-   * this is that sequence plus the save wipe, not a second runtime path.
-   */
+  const beginAnew = async () => {
+    ctx.saveEdits()
+    play.set_state(GLib.Variant.new_boolean(true))
+    const begun = await ctx.newGame().catch((error: unknown) => {
+      console.error('[playtest] a new game could not begin:', error)
+      return false
+    })
+    if (begun) ctx.setViewPlaying(true)
+    else if (play.get_state()?.get_boolean()) play.change_state(GLib.Variant.new_boolean(false))
+  }
+
+  /** ↺ Restart. */
   const restart = new Gio.SimpleAction({ name: 'restart' })
-  restart.connect('activate', () => {
-    ctx.clearSaveState()
-    if (play.get_state()?.get_boolean()) ctx.setRuntimeMode(false)
-    ctx.setRuntimeMode(true)
-    play.change_state(GLib.Variant.new_boolean(true))
-  })
+  restart.connect('activate', () => void beginAnew())
   addAction(group, restart)
 
-  /** ▶ from the spawn point with a clean save — the Full-view split menu's entry. */
+  /** ▶ from the spawn point with nothing remembered — the Full-view split menu's entry. */
   const playFromStart = new Gio.SimpleAction({ name: 'play-from-start' })
-  playFromStart.connect('activate', () => {
-    ctx.clearSaveState()
-    play.change_state(GLib.Variant.new_boolean(true))
-  })
+  playFromStart.connect('activate', () => void beginAnew())
   addAction(group, playFromStart)
 
   return { play }

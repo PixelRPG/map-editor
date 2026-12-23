@@ -63,6 +63,7 @@ function rig(actions: ActionData[], routines: RoutineDefinition[], items: ItemDe
       gold: 0,
       equipped: {},
       components: {},
+      wentOff: [],
     }
   })
   SessionState.set(scene, store)

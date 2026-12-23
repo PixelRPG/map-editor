@@ -8,7 +8,7 @@ import { hasBlockingRun } from '../services/blocking-run.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type SaveFailure, SaveImpossible, saveRefusal } from '../services/save-refusal.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
-import { type SaveHost, type SaveReplace, type SaveSlotId, SaveWrite } from '../services/save-store.ts'
+import { isNewer, type SaveHost, type SaveReplace, type SaveSlotId, SaveWrite } from '../services/save-store.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -108,7 +108,7 @@ export class SaveSystem extends System {
     if (!scene || !session) return
     if (session.autosaveDue && !session.leaving && !hasBlockingRun(scene.world.entities)) {
       session.autosaveDue = false
-      // Without permission to write over a newer or a damaged save: nobody is there to be asked.
+      // Without permission to write over a save of another run: nobody is there to be asked.
       if (isRuntimeModeActive(scene) && !this.asked.has('auto')) this.asked.set('auto', undefined)
     }
     const asked = [...this.asked]
@@ -133,18 +133,24 @@ export class SaveSystem extends System {
     let result: SaveWrite
     const savedAt = new Date().toISOString()
     try {
-      result = await store.write(slotId, this.fileOf(scene, session, host, savedAt), replace)
+      const file = this.fileOf(scene, session, host, savedAt)
+      // The player chose to go on with a newer build's save, and what this run writes stays one.
+      const isOwn = isNewer(file) && session.saves.slots.has(slotId)
+      result = await store.write(slotId, file, replace ?? (isOwn ? SaveWrite.HoldsNewer : undefined))
     } catch (error) {
       this.logger.error(`[SaveSystem] slot ${slotId} could not be saved:`, error)
       result = SaveWrite.Failed
     }
-    if (result === SaveWrite.Written) this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt })
-    else fail(result)
+    if (result !== SaveWrite.Written) return fail(result)
+    session.saves.slots.add(slotId)
+    this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt })
   }
 
   private fileOf(scene: Scene, session: SaveSessionComponent, host: SaveHost, savedAt: string): SaveFile {
     const map = this.mapResource.mapData
     return {
+      // What a newer build put into the header stays there.
+      ...session.saves.header,
       projectId: host.projectId,
       projectName: host.projectName,
       savedAt,

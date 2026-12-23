@@ -1,16 +1,25 @@
 import { type Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { PlayCameraComponent, SaveSessionComponent, SpawnOverrideComponent } from '../components/index.ts'
+import {
+  PlayCameraComponent,
+  PlayerSessionComponent,
+  SaveSessionComponent,
+  SpawnOverrideComponent,
+  VisitGoesOnComponent,
+} from '../components/index.ts'
+import type { SaveFile } from '../format/save-file.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { isRunPaused, pauseRun } from '../services/run-pause.ts'
+import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
-import type { SaveHost, SaveStore } from '../services/save-store.ts'
+import type { SaveHost, SaveSlotId, SaveStore } from '../services/save-store.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
@@ -41,6 +50,14 @@ interface LoaderEventMap {
 export interface MapLoadOptions {
   readonly spawnOverride?: { tileX: number; tileY: number; facing?: Facing }
   readonly keepRuntimeMode?: boolean
+}
+
+/** What a scene is built with besides the project. */
+interface SceneStart {
+  record?: GameSaveRecord
+  /** The run is on when the scene appears, and the hero is as the record says. */
+  running: boolean
+  spawnOverride?: SpawnOverrideComponent
 }
 
 /** What the loader needs back from the engine that owns it. */
@@ -144,6 +161,12 @@ export class ProjectLoader {
   private startupMapLoad: Promise<void> | null = null
   /** Set for the duration of a {@link loadProject} — see the guard there. */
   private loadInFlight = false
+  /** The last map change asked for. They run one after the other: two at once would leave a mix of both. */
+  private lastChange: Promise<unknown> = Promise.resolve()
+  /** How many runs began from a save or anew; a door of an earlier one leads nowhere any more. */
+  private begun = 0
+  /** How often the host stopped the run; a run asked for before that does not begin. */
+  private stops = 0
 
   constructor(private readonly host: ProjectLoaderHost) {}
 
@@ -237,7 +260,97 @@ export class ProjectLoader {
    * (no scene instance is reused) — every room starts over. What the
    * run remembers comes along in the save record.
    */
-  async loadMap(mapId: string, options?: MapLoadOptions): Promise<void> {
+  loadMap(mapId: string, options?: MapLoadOptions): Promise<void> {
+    return this.inTurn(() => this.changeMap(mapId, options))
+  }
+
+  private inTurn<T>(change: () => Promise<T>): Promise<T> {
+    const turn = this.lastChange.then(change)
+    this.lastChange = turn.catch(() => {})
+    return turn
+  }
+
+  /** The host stopped: a run it asked for before does not begin after all. */
+  stopped(): void {
+    this.stops++
+  }
+
+  private untilStopped(): () => boolean {
+    const { stops } = this
+    return () => stops === this.stops
+  }
+
+  /**
+   * Bring `mapId` (default: the map the game begins with) onto the screen and
+   * let `start` begin the run there. `false` when there is no such map to go
+   * to or the host stopped meanwhile.
+   */
+  newGame(mapId: string | undefined, start: () => void): Promise<boolean> {
+    const isWanted = this.untilStopped()
+    return this.inTurn(async () => {
+      const target = mapId ?? this.resource?.data.startup.initialMapId
+      if (!target || !isWanted()) return false
+      if (target !== this.activeMapId) await this.changeMap(target)
+      if (!isWanted()) return false
+      this.begun++
+      start()
+      return true
+    })
+  }
+
+  /** See `Engine.loadSave`. */
+  async loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
+    const isWanted = this.untilStopped()
+    const result = await this.inTurn(() => this.goOnFrom(file, slotId, isWanted)).catch((error: unknown) => {
+      this.logger.error('[Engine] a save could not be loaded:', formatError(error))
+      return SaveLoadFailure.Failed
+    })
+    const slot = slotId && { slotId }
+    if (typeof result === 'string') this.host.events.emit(EngineEvent.SAVE_LOAD_FAILED, { reason: result, ...slot })
+    else this.host.events.emit(EngineEvent.SAVE_LOADED, { ...result, ...slot })
+    return typeof result === 'string' ? result : null
+  }
+
+  /**
+   * Like a door, with the save in the place of the run that is left. All that
+   * can go wrong comes before anything is changed.
+   */
+  private async goOnFrom(
+    file: SaveFile,
+    slotId: SaveSlotId | undefined,
+    isWanted: () => boolean,
+  ): Promise<SaveLoadFailure | { mapId: string; place: SavePlace }> {
+    const resource = this.resource
+    if (!resource) return SaveLoadFailure.NoProject
+    if (file.projectId !== resource.data.id) return SaveLoadFailure.OtherGame
+    if (this.host.isGuest?.()) return SaveLoadFailure.Guest
+    const { record, mapId, isSavedMap, at } = savedRunOf(file, this.host.localPlayerId(), resource.data)
+    const mapResource = await resource.loadMap(mapId)
+    if (!isWanted()) return SaveLoadFailure.Stopped
+
+    this.taken = structuredClone(resource.data)
+    const spawnOverride = at ? new SpawnOverrideComponent(at.tileX, at.tileY, at.facing, true) : undefined
+    const scene = this.buildScene(mapResource, { record, running: true, spawnOverride })
+    if (isSavedMap) SessionState.set(scene, new VisitGoesOnComponent())
+    scene.once('initialize', () => {
+      const session = SessionState.get(scene, SaveSessionComponent)
+      if (!session) return
+      const { record: _, ...header } = file
+      session.playTimeMs = file.playTimeMs
+      session.saves = { header, slots: new Set(slotId && [slotId]) }
+    })
+    this.disposeAudio()
+    await this.show(mapId, mapResource, scene, true)
+    this.begun++
+    void this.loadAudio()
+    this.announce(mapId, mapResource)
+
+    const stands = SessionState.get(scene, PlayerSessionComponent)
+    const isThere = at !== null && stands?.lastTileX === at.tileX && stands.lastTileY === at.tileY
+    return { mapId, place: !isSavedMap ? SavePlace.StartMap : isThere ? SavePlace.Saved : SavePlace.SpawnPoint }
+  }
+
+  private async changeMap(mapId: string, options?: MapLoadOptions): Promise<void> {
     const resource = this.resource
     if (!resource) {
       throw new Error('Project not loaded')
@@ -257,25 +370,44 @@ export class ProjectLoader {
       ? captureSnapshot(current, registry, playerId)
       : current && SessionState.get(current, GameSaveStateComponent)?.record
     if (!carryRuntime) this.taken = structuredClone(resource.data)
-    const scene = new MapScene(mapResource, this.host.events, this.sceneOptions(carried ?? undefined))
-    // `initialize` comes when the hero stands on the new map and before its first frame.
-    if (carryRuntime && carried) {
-      scene.once('initialize', () => restoreSnapshot(scene, carried, registry, playerId))
-    }
+    const spawn = options?.spawnOverride
+    const scene = this.buildScene(mapResource, {
+      record: carried ?? undefined,
+      running: carryRuntime,
+      spawnOverride: spawn && new SpawnOverrideComponent(spawn.tileX, spawn.tileY, spawn.facing),
+    })
+    if (carryRuntime && isRunPaused(current)) pauseRun(scene)
 
+    const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
+    await this.show(mapId, mapResource, scene, carryRuntime)
+    if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
+    // Somebody may have asked while the scenes changed places.
+    if (carryRuntime && isRunPaused(current)) pauseRun(scene)
+    this.announce(mapId, mapResource)
+  }
+
+  /** A scene that is ready to be shown. A run on the current one hands its zoom on. */
+  private buildScene(mapResource: MapResource, { record, running, spawnOverride }: SceneStart): MapScene {
+    const scene = new MapScene(mapResource, this.host.events, this.sceneOptions(record))
+    // `initialize` comes when the hero stands on the new map and before its first frame.
+    if (running && record) {
+      const registry = effectiveComponentRegistry(this.taken)
+      const playerId = this.host.localPlayerId()
+      scene.once('initialize', () => restoreSnapshot(scene, record, registry, playerId))
+    }
     // Session-singleton state must be in place BEFORE goToScene so the
     // scene's systems read it during their initialize pass.
-    if (options?.spawnOverride) {
-      const { tileX, tileY, facing } = options.spawnOverride
-      SessionState.set(scene, new SpawnOverrideComponent(tileX, tileY, facing))
-    }
-    if (carryRuntime) {
+    if (spawnOverride) SessionState.set(scene, spawnOverride)
+    if (running) {
       applyRuntimeMode(scene, true)
-      const play = SessionState.get(current, PlayCameraComponent)
+      const current = this.host.excalibur.currentScene
+      const play = current && SessionState.get(current, PlayCameraComponent)
       if (play) SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.toK))
-      if (isRunPaused(current)) pauseRun(scene)
     }
+    return scene
+  }
 
+  private async show(mapId: string, mapResource: MapResource, scene: MapScene, running: boolean): Promise<void> {
     // Map-declared room colour → GL clear colour. A colour *actor* would
     // go through Excalibur's `Rectangle` Raster (2D-canvas rasterise),
     // which the GJS canvas path doesn't survive — the clear colour is
@@ -286,23 +418,17 @@ export class ProjectLoader {
     // canvas cannot composite its alpha (GTK's GLArea) the area around
     // the map clears to opaque WHITE instead of the editor backdrop.
     this._activeMapBackgroundColor = mapResource.mapData.backgroundColor ?? null
-    this.host.excalibur.backgroundColor = clearColour(
-      this._activeMapBackgroundColor,
-      carryRuntime,
-      this.host.backdropColor,
-    )
+    this.host.excalibur.backgroundColor = clearColour(this._activeMapBackgroundColor, running, this.host.backdropColor)
 
     // Re-entry drops the stale scene instance so the room rebuilds fresh
     // from data, and the switch is AWAITED so the engine is actually
     // showing `scene` before `MAP_LOADED` claims it is — see
     // {@link swapInScene} for both contracts and what breaks without them.
-    const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
     await swapInScene(this.host.excalibur, mapId, scene)
-    if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
-    // Somebody may have asked while the scenes changed places.
-    if (carryRuntime && isRunPaused(current)) pauseRun(scene)
-    this.activeMapId = mapId
+  }
 
+  private announce(mapId: string, mapResource: MapResource): void {
+    this.activeMapId = mapId
     this.logger.info(`Map ${mapResource.mapData.name} loaded`)
     this.host.events.emit(EngineEvent.MAP_LOADED, { mapId })
   }
@@ -312,6 +438,7 @@ export class ProjectLoader {
     const arrived = SessionState.get(scene, SaveSessionComponent)
     if (!arrived) return
     arrived.playTimeMs += left.playTimeMs
+    arrived.saves = left.saves
     arrived.autosaveDue ||= isOtherMap || left.autosaveDue
   }
 
@@ -449,9 +576,13 @@ export class ProjectLoader {
    * a console warning.
    */
   teleport(targetMapId: string, targetTileX: number, targetTileY: number, facing?: Facing): void {
-    this.loadMap(targetMapId, {
-      spawnOverride: { tileX: targetTileX, tileY: targetTileY, facing },
-      keepRuntimeMode: true,
+    const { begun } = this
+    this.inTurn(async () => {
+      if (begun !== this.begun) return
+      await this.changeMap(targetMapId, {
+        spawnOverride: { tileX: targetTileX, tileY: targetTileY, facing },
+        keepRuntimeMode: true,
+      })
     }).catch((err) => {
       this.logger.error(`teleport to "${targetMapId}" failed:`, formatError(err))
       this.host.events.emit(EngineEvent.ERROR, {

@@ -80,7 +80,7 @@ export default async () => {
       fire()
       // A map change carries the record into the next scene.
       expect(build(new GameSaveStateComponent(store.record))).toBe(false)
-      // What Engine.clearSaveState() does.
+      // What Engine.newGame() does.
       expect(build(new GameSaveStateComponent(initialSaveRecord([])))).toBe(true)
     })
   })

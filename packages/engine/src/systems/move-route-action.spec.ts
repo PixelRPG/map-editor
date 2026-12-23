@@ -328,6 +328,7 @@ export default async () => {
             gold: 0,
             equipped: {},
             components: {},
+            wentOff: [],
           }
         })
         SessionState.set(r.scene, store)

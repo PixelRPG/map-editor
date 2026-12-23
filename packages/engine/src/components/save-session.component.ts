@@ -1,4 +1,14 @@
 import { Component } from 'excalibur'
+import type { SaveFile } from '../format/save-file.ts'
+import type { SaveSlotId } from '../services/save-store.ts'
+
+/** Which saves belong to this run. One object for the whole run, through every door. */
+export interface RunSaves {
+  /** The header of the save the run goes on from, with the keys of a newer build; empty in a new game. */
+  readonly header: Partial<Omit<SaveFile, 'record'>>
+  /** The slots the run came from or has saved into. */
+  readonly slots: Set<SaveSlotId>
+}
 
 /**
  * What saving has to remember during a run, on the session singleton.
@@ -12,4 +22,5 @@ export class SaveSessionComponent extends Component {
   public autosaveDue = false
   /** A door was entered: an autosave waits for the other side. */
   public leaving = false
+  public saves: RunSaves = { header: {}, slots: new Set() }
 }

@@ -313,7 +313,7 @@ export default async () => {
       set('door-open', true)
       tick()
       expect(door.has(CollisionComponent)).toBe(false)
-      // What Engine.clearSaveState() does.
+      // What Engine.newGame() does.
       SessionState.set(scene, new GameSaveStateComponent(initialSaveRecord(FLAGS)))
       tick(2)
       expect(door.has(CollisionComponent)).toBe(true)
@@ -356,6 +356,7 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
       }
 
       const locked = doorDef()
