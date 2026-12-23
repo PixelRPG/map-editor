@@ -111,7 +111,11 @@ export interface SpawnContext {
  * Called by `services/save-snapshot.ts` and by nothing else.
  */
 export interface ComponentSave {
-  /** The data to remember as plain JSON, or `undefined` when this entity has none. */
+  /**
+   * The data to remember as plain JSON, or `undefined` when this entity has
+   * none. An object names all its keys every time: a key left out counts as
+   * a newer build's and keeps its old value.
+   */
   read: (entity: Entity) => unknown
   /**
    * Put remembered data back on a freshly built entity. `data` may come from

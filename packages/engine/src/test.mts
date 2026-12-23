@@ -85,6 +85,7 @@ import placementIdSuite from './services/placement-id.spec.js'
 import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
+import saveFileSuite from './format/save-file.spec.js'
 import saveSnapshotSuite from './services/save-snapshot.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
 import audioMixSuite from './services/audio-mix.spec.js'
@@ -291,6 +292,7 @@ run({
   peerEditFlashSuite,
   agentMapDataSuite,
   assistantPresenceSuite,
+  saveFileSuite,
   saveSnapshotSuite,
   audioServiceSuite,
   audioMixSuite,

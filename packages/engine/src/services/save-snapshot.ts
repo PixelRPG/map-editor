@@ -1,5 +1,6 @@
 import type { Entity, Scene } from 'excalibur'
 import {
+  asObject,
   emptyPlayerRecord,
   emptySaveRecord,
   type GameSaveRecord,
@@ -39,7 +40,10 @@ export function captureSnapshot(
   visitSaved(scene, registry, localPlayerId, (entity, [type, save], placementId) => {
     const data = save.read(entity)
     if (data === undefined) return
-    containerFor(record, placementId, localPlayerId)[type] = data
+    const container = containerFor(record, placementId, localPlayerId)
+    const [before, now] = [asObject(container[type]), asObject(data)]
+    // Beside the keys this build writes, those of a newer one stay.
+    container[type] = before && now ? { ...before, ...now } : data
   })
   return record
 }

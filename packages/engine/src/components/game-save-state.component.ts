@@ -1,120 +1,24 @@
 import { Component } from 'excalibur'
+import {
+  emptyPlayerRecord,
+  emptySaveRecord,
+  type FlagValues,
+  type GameSaveRecord,
+  migrateSaveRecord,
+  type PlayerRecord,
+  type WorldRecord,
+} from '../format/save-record.ts'
 import type { ConditionState } from '../types/data/Condition.ts'
-import type { FlagValue } from '../types/data/EntityDefinition.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
-import type { SlotId } from '../types/data/slots.ts'
 
-/**
- * The record's shape version. Bumped when a reader would need to know
- * which build wrote it; `1` is the world/player split itself, `2` adds
- * the component data of `ComponentSpec.saved` to both halves.
- */
-export const SAVE_RECORD_VERSION = 2
-
-/**
- * The player id a host that supplies none gets. One local player is
- * still a player: the browser host and every headless spec land here,
- * and a record with one key is the same shape as a record with four.
- */
-export const LOCAL_PLAYER_ID = 'local'
+// The record's shape is a file format of its own; whoever holds the store works with both.
+export * from '../format/save-record.ts'
 
 /** Source of {@link GameSaveStateComponent.revision}; shared so no two stores ever agree. */
 let revisionClock = 0
 
-/** Game-scoped flag values, by flag id: one memory for everyone. */
-export type FlagValues = Record<string, FlagValue>
-
-/**
- * What components asked to have remembered: component type → whatever that
- * type's `save.read` gave. `unknown` on purpose — only `save.apply` of the
- * same spec knows the shape, and a type this build does not know is kept as
- * it is.
- */
-export type SavedComponents = Record<string, unknown>
-
-/**
- * What belongs to the game rather than to a person — and therefore what
- * the host owns in a session with peers (see
- * `docs/concepts/collaboration-and-multiplayer.md`).
- */
-export interface WorldRecord {
-  /** `scope: 'game'` flag values, by flag id. */
-  flags: FlagValues
-  /**
-   * `scope: 'thing'` flag values: placement id → flag id → value. Keyed
-   * by `ObjectPlacement.id` (the {@link PlacementIdComponent} id), so
-   * two chests built from one definition are two memories under one
-   * flag — which is the whole point of the scope.
-   */
-  things: Record<string, FlagValues>
-  /** Placement ids the world no longer shows (a chest taken, a rock smashed). */
-  removedThings: string[]
-  /** Placement id → component data, for specs with `saved: 'world'`. Written only by `captureSnapshot`. */
-  components: Record<string, SavedComponents>
-}
-
-/**
- * What belongs to one person: where they stand, what they carry, what
- * they hold and how they are.
- */
-export interface PlayerRecord {
-  /** The map this player is on; `null` before the first spawn. */
-  mapId: string | null
-  tileX: number | null
-  tileY: number | null
-  facing: string | null
-  /**
-   * What this player carries: item id → how many. A record, not a list —
-   * order is no game fact, and a repeated grant of the same item folds
-   * into one entry. An id with none left is absent, never `0`. Written
-   * only by `InventorySystem`.
-   */
-  bag: Record<string, number>
-  /** What this player holds, never negative. Written only by `InventorySystem`. */
-  gold: number
-  /**
-   * What this player is using: slot → item id. A slot never holds a copy,
-   * it names an id that must be in this player's `bag`; an absent key is
-   * an empty slot. A slot id a newer build wrote stays in the object
-   * untouched through load and save. Written only by `EquipmentSystem`.
-   */
-  equipped: Partial<Record<SlotId, string>>
-  /**
-   * Component data of this player's hero, for specs with `saved: 'player'`
-   * (hit points, level, experience). Written only by `captureSnapshot`:
-   * while the game runs the live component is the truth, and this is what
-   * it was at the last capture.
-   */
-  components: SavedComponents
-}
-
-/**
- * The playthrough's save record: one world, many players.
- *
- * Design: `docs/concepts/save-record.md`.
- */
-export interface GameSaveRecord {
-  schemaVersion: number
-  world: WorldRecord
-  players: Record<string, PlayerRecord>
-}
-
 /** What a scene with no save record resolves against: every flag at its `initial`. */
 export const EMPTY_WORLD: Readonly<WorldRecord> = { flags: {}, things: {}, removedThings: [], components: {} }
-
-/** A player record before that player has ever spawned. */
-export function emptyPlayerRecord(): PlayerRecord {
-  return { mapId: null, tileX: null, tileY: null, facing: null, bag: {}, gold: 0, equipped: {}, components: {} }
-}
-
-/** A record with nothing remembered yet. */
-export function emptySaveRecord(): GameSaveRecord {
-  return {
-    schemaVersion: SAVE_RECORD_VERSION,
-    world: { flags: {}, things: {}, removedThings: [], components: {} },
-    players: {},
-  }
-}
 
 /**
  * The value of every declared flag at the start of a playthrough, by id.
@@ -134,111 +38,6 @@ export function initialSaveRecord(flags: readonly FlagData[] | undefined): GameS
   const record = emptySaveRecord()
   record.world.flags = initialFlagValues(flags)
   return record
-}
-
-/**
- * The old flat shape: `{ flags: Record<flagId, FlagValue> }` — no
- * `world`, no `players`, no `schemaVersion`.
- */
-interface LegacySaveRecord {
-  flags?: unknown
-}
-
-/**
- * Read any record this or an older build wrote into the current shape.
- *
- * Lossless and idempotent, the contract `format/migrate-flags.ts` holds
- * for the flag-name → flag-id bridge: a flat bag becomes `world.flags`
- * verbatim, and version 1 becomes version 2 by gaining the two empty
- * `components` containers. Nothing is dropped and nothing
- * is renamed, so a reader never has to decide whether a value it does
- * not recognise was a flag.
- */
-export function migrateSaveRecord(value: unknown): GameSaveRecord {
-  if (value == null || typeof value !== 'object' || Array.isArray(value)) return emptySaveRecord()
-  const raw = value as Partial<GameSaveRecord> & LegacySaveRecord
-  const out = emptySaveRecord()
-  // A newer build's record keeps its version: a reader reads what it
-  // understands and leaves the rest alone rather than rewriting it down.
-  if (Number.isInteger(raw.schemaVersion)) out.schemaVersion = Math.max(SAVE_RECORD_VERSION, Number(raw.schemaVersion))
-  // The flat bag and the new `world.flags` are the same values under two
-  // names; a record carrying both prefers `world`, which is the one this
-  // build writes.
-  out.world.flags = { ...flagValuesOf(raw.flags), ...flagValuesOf(raw.world?.flags) }
-  const things = raw.world?.things
-  if (things != null && typeof things === 'object' && !Array.isArray(things)) {
-    for (const [placementId, values] of Object.entries(things as Record<string, unknown>)) {
-      out.world.things[placementId] = flagValuesOf(values)
-    }
-  }
-  if (Array.isArray(raw.world?.removedThings)) {
-    out.world.removedThings = raw.world.removedThings.filter((id): id is string => typeof id === 'string')
-  }
-  out.world.components = Object.fromEntries(
-    Object.entries(savedComponentsOf(raw.world?.components)).map(([id, data]) => [id, savedComponentsOf(data)]),
-  )
-  const players = raw.players
-  if (players != null && typeof players === 'object' && !Array.isArray(players)) {
-    for (const [playerId, record] of Object.entries(players as Record<string, unknown>)) {
-      out.players[playerId] = playerRecordOf(record)
-    }
-  }
-  return out
-}
-
-function flagValuesOf(value: unknown): FlagValues {
-  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
-  const out: FlagValues = {}
-  for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
-    const t = typeof v
-    if (t === 'boolean' || t === 'string' || (t === 'number' && Number.isFinite(v))) out[key] = v as FlagValue
-  }
-  return out
-}
-
-function playerRecordOf(value: unknown): PlayerRecord {
-  const out = emptyPlayerRecord()
-  if (value == null || typeof value !== 'object' || Array.isArray(value)) return out
-  const raw = value as Record<string, unknown>
-  if (typeof raw.mapId === 'string') out.mapId = raw.mapId
-  if (typeof raw.tileX === 'number' && Number.isFinite(raw.tileX)) out.tileX = raw.tileX
-  if (typeof raw.tileY === 'number' && Number.isFinite(raw.tileY)) out.tileY = raw.tileY
-  if (typeof raw.facing === 'string') out.facing = raw.facing
-  out.bag = bagOf(raw.bag)
-  out.equipped = equippedOf(raw.equipped)
-  out.components = savedComponentsOf(raw.components)
-  if (typeof raw.gold === 'number' && Number.isFinite(raw.gold)) out.gold = Math.max(0, Math.trunc(raw.gold))
-  return out
-}
-
-/** Every entry as it is, whatever its type is called: the check belongs to the spec that applies it. */
-function savedComponentsOf(value: unknown): SavedComponents {
-  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
-  return Object.fromEntries(Object.entries(value))
-}
-
-/**
- * Keep every slot that names an item id, whatever the slot is called: a
- * key this build does not know is a newer build's slot, and dropping it
- * here would lose the player's gear on the next save.
- */
-function equippedOf(value: unknown): Partial<Record<SlotId, string>> {
-  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
-  const out: Record<string, string> = {}
-  for (const [slot, id] of Object.entries(value as Record<string, unknown>)) {
-    if (typeof id === 'string' && id.length > 0) out[slot] = id
-  }
-  return out
-}
-
-/** Keep the entries of a stored bag that are whole counts above zero; anything else is not a bag. */
-function bagOf(value: unknown): Record<string, number> {
-  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
-  const out: Record<string, number> = {}
-  for (const [id, qty] of Object.entries(value as Record<string, unknown>)) {
-    if (typeof qty === 'number' && Number.isInteger(qty) && qty > 0) out[id] = qty
-  }
-  return out
 }
 
 /**
