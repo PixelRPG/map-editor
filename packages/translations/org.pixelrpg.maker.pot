@@ -45,6 +45,11 @@ msgstr ""
 msgid "%1$s walks"
 msgstr ""
 
+#. Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
+#, javascript-format
+msgid "%1$s · number %2$s"
+msgstr ""
+
 #, javascript-format
 msgid "%1$s → %2$s"
 msgstr ""
@@ -58,6 +63,11 @@ msgstr ""
 
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
+msgstr ""
+
+#. Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
+#, javascript-format
+msgid "%1$s, row %2$s of %3$s, column %4$s of %5$s"
 msgstr ""
 
 #, javascript-format
@@ -396,6 +406,9 @@ msgstr ""
 msgid "Add a ready-made pack, or import your own picture to paint maps or dress your characters."
 msgstr ""
 
+msgid "Add a set of pictures to the project, then choose one here."
+msgstr ""
+
 msgid "Add a sound…"
 msgstr ""
 
@@ -689,6 +702,9 @@ msgid "Chest"
 msgstr ""
 
 msgid "Chest is open"
+msgstr ""
+
+msgid "Choose another set above."
 msgstr ""
 
 msgid "Choose appearance image"
@@ -1637,6 +1653,11 @@ msgstr ""
 msgid "Missing map “%s”"
 msgstr ""
 
+#. Translators: %s is the id of a set of pictures the project no longer has.
+#, javascript-format
+msgid "Missing pictures: %s"
+msgstr ""
+
 msgid "Missing sound"
 msgstr ""
 
@@ -1803,6 +1824,9 @@ msgid "No map yet"
 msgstr ""
 
 msgid "No objects in the library yet"
+msgstr ""
+
+msgid "No pictures yet"
 msgstr ""
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
@@ -2488,6 +2512,9 @@ msgstr ""
 msgid "Set flag"
 msgstr ""
 
+msgid "Set of pictures"
+msgstr ""
+
 msgid "Set to yes"
 msgstr ""
 
@@ -2950,6 +2977,9 @@ msgid "This routine was removed"
 msgstr ""
 
 msgid "This routine would run itself. The game skips it."
+msgstr ""
+
+msgid "This set has no pictures"
 msgstr ""
 
 msgid "This thing"

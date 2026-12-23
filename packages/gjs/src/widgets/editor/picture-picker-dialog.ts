@@ -1,0 +1,160 @@
+import type { ComponentData } from '@pixelrpg/engine'
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
+
+import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import { TARGET_PX } from './choice-picker-row.ts'
+import { cellOfSprite, type Picture, shownSpriteId, spriteIdAtCell } from './picture-picker.model.ts'
+import { TileSheet } from './tile-sheet.ts'
+import { sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
+
+const DIALOG_WIDTH = 720
+const DIALOG_HEIGHT = 640
+
+export interface PicturePickerOptions {
+  readonly sets: ReadonlyArray<{ value: string; label: string }>
+  load(setId: string): Promise<GdkSpriteSetResource | null>
+  readonly current: { readonly setId: string; readonly data: ComponentData }
+  onPick(pick: Picture, sheet: GdkSpriteSetResource): void
+}
+
+/**
+ * Every picture of the project: the sets to choose between, the chosen one
+ * drawn whole. A tap takes the picture and closes. A dialog, so a phone gets
+ * it as a bottom sheet (see `reference-picker.ts`).
+ */
+export async function presentPicturePicker(parent: Gtk.Widget, options: PicturePickerOptions): Promise<void> {
+  const sheets = await Promise.all(options.sets.map((set) => options.load(set.value)))
+
+  const dialog = new Adw.Dialog({ title: _('Picture'), contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
+  const view = new Adw.ToolbarView()
+  view.add_top_bar(new Adw.HeaderBar())
+  dialog.set_child(view)
+
+  if (options.sets.length === 0) {
+    view.set_content(noPictures(dialog))
+    dialog.present(parent)
+    return
+  }
+
+  const chooser = new Gtk.DropDown({
+    model: Gtk.StringList.new(options.sets.map((s) => s.label)),
+    heightRequest: TARGET_PX,
+    marginStart: 12,
+    marginEnd: 12,
+    marginBottom: 6,
+  })
+  chooser.update_property([Gtk.AccessibleProperty.LABEL], [_('Set of pictures')])
+  view.add_top_bar(chooser)
+
+  const sheet = new TileSheet({ pickOne: true })
+  // Scrolling to the focus would jump to the sheet's corner: it is one widget.
+  const viewport = new Gtk.Viewport({ child: sheet, scrollToFocus: false })
+  const scroller = new Gtk.ScrolledWindow({ child: viewport, vexpand: true })
+  const empty = new Adw.StatusPage({
+    iconName: 'image-x-generic-symbolic',
+    title: _('This set has no pictures'),
+    description: _('Choose another set above.'),
+  })
+  const stack = new Gtk.Stack()
+  stack.add_named(scroller, 'sheet')
+  stack.add_named(empty, 'empty')
+  view.set_content(stack)
+
+  const active = () => sheets[chooser.get_selected()] ?? null
+
+  const rectOf = (cell: number) => (sheet.grid ? sheet.rectOfSpan(spanOfIndex(sheet.grid, cell)) : null)
+
+  const describe = (cell: number) => {
+    const grid = sheet.grid
+    if (!grid) return ''
+    // Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
+    return _('%1$s, row %2$s of %3$s, column %4$s of %5$s')
+      .replace('%1$s', options.sets[chooser.get_selected()]?.label ?? '')
+      .replace('%2$s', String(Math.floor(cell / grid.columns) + 1))
+      .replace('%3$s', String(grid.rows))
+      .replace('%4$s', String((cell % grid.columns) + 1))
+      .replace('%5$s', String(grid.columns))
+  }
+
+  /** The cell of the picture the thing has now, where the shown set is its own. */
+  let chosen: number | null = null
+
+  const show = () => {
+    const loaded = active()
+    const texture = loaded?.imageTexture?.texture ?? null
+    if (!loaded || !texture || loaded.data.sprites.length === 0) {
+      stack.set_visible_child_name('empty')
+      return
+    }
+    stack.set_visible_child_name('sheet')
+    sheet.setSheet(texture, sheetGridOf(loaded.data, texture.get_width(), texture.get_height()))
+    sheet.update_property([Gtk.AccessibleProperty.LABEL], [options.sets[chooser.get_selected()]?.label ?? ''])
+    const own = options.sets[chooser.get_selected()]?.value === options.current.setId
+    chosen = own ? cellOfSprite(loaded.data, shownSpriteId(options.current.data, loaded.data)) : null
+    if (chosen !== null) sheet.selectTile(chosen)
+    scroller.get_hadjustment().set_value(0)
+    scroller.get_vadjustment().set_value(0)
+  }
+
+  sheet.connect('tile-selected', (_s: TileSheet, cell: number) => {
+    const loaded = active()
+    const spriteId = loaded ? spriteIdAtCell(loaded.data, cell) : null
+    const set = options.sets[chooser.get_selected()]
+    if (!loaded || !set || spriteId === null) return
+    dialog.close()
+    options.onPick({ spriteSetId: set.value, spriteId }, loaded)
+  })
+  sheet.connect('cursor-moved', (_s: TileSheet, cell: number) => {
+    const rect = rectOf(cell)
+    if (rect) {
+      scroller.get_hadjustment().clamp_page(rect.x, rect.x + rect.width)
+      scroller.get_vadjustment().clamp_page(rect.y, rect.y + rect.height)
+    }
+    const words = describe(cell)
+    sheet.update_property([Gtk.AccessibleProperty.LABEL], [words])
+    sheet.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+  })
+
+  const own = options.sets.findIndex((s) => s.value === options.current.setId)
+  chooser.set_selected(Math.max(0, own))
+  show()
+  chooser.connect('notify::selected', show)
+
+  // Scroll to the current picture in the first frame the sheet has its full size.
+  scroller.add_tick_callback(() => {
+    if (chosen === null) return GLib.SOURCE_REMOVE
+    const [width, height] = [sheet.get_width(), sheet.get_height()]
+    const [h, v] = [scroller.get_hadjustment(), scroller.get_vadjustment()]
+    if (width <= 0 || h.get_upper() < width || v.get_upper() < height) return GLib.SOURCE_CONTINUE
+    const rect = rectOf(chosen)
+    if (rect) {
+      h.set_value(rect.x + (rect.width - h.get_page_size()) / 2)
+      v.set_value(rect.y + (rect.height - v.get_page_size()) / 2)
+    }
+    return GLib.SOURCE_REMOVE
+  })
+
+  dialog.set_focus(sheet)
+  dialog.present(parent)
+}
+
+/** A project without pictures: what to do, and the way there. */
+function noPictures(dialog: Adw.Dialog): Gtk.Widget {
+  const add = new Gtk.Button({
+    label: _('Add pictures'),
+    halign: Gtk.Align.CENTER,
+    heightRequest: TARGET_PX,
+    cssClasses: ['suggested-action', 'pill'],
+    actionName: 'win.new-spriteset',
+  })
+  add.connect('clicked', () => dialog.close())
+  return new Adw.StatusPage({
+    iconName: 'image-x-generic-symbolic',
+    title: _('No pictures yet'),
+    description: _('Add a set of pictures to the project, then choose one here.'),
+    child: add,
+  })
+}

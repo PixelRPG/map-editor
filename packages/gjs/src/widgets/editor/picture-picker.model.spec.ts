@@ -1,0 +1,85 @@
+import type { ComponentSpec } from '@pixelrpg/engine'
+import { describe, expect, it } from '@gjsify/unit'
+
+import {
+  cellOfSprite,
+  type PictureSetData,
+  pictureFieldOf,
+  shownSpriteId,
+  spriteIdAtCell,
+  withPicture,
+} from './picture-picker.model.ts'
+
+const tiles: PictureSetData = {
+  columns: 3,
+  sprites: [
+    { id: 0, col: 0, row: 0 },
+    { id: 4, col: 1, row: 1 },
+  ],
+}
+
+const people: PictureSetData = {
+  columns: 20,
+  sprites: [],
+  characterAnimations: [
+    { id: 'idle-down', frames: [{ spriteId: 5 }] },
+    { id: 'walk-down', frames: [{ spriteId: 6 }, { spriteId: 7 }] },
+  ],
+}
+
+const spec = (fields: ComponentSpec['fields']) => ({ fields })
+
+export default async () => {
+  await describe('picture picker model', async () => {
+    await it('takes a set field and a sprite number together', async () => {
+      const set = { key: 'spriteSetId', label: 'Appearance', input: 'appearance-ref' as const }
+      const number = { key: 'spriteId', label: 'Sprite index', input: 'int' as const }
+      expect(pictureFieldOf(spec([set, number]))).toBe('spriteSetId')
+      expect(pictureFieldOf(spec([{ ...set, input: 'sprite-ref' }, number]))).toBe('spriteSetId')
+      expect(pictureFieldOf(spec([set]))).toBeNull()
+      expect(pictureFieldOf(spec([number]))).toBeNull()
+    })
+
+    await it('shows the first frame of an animation, else the number', async () => {
+      expect(shownSpriteId({ type: 'visual', spriteId: 0, animationId: 'idle-down' }, people)).toBe(5)
+      expect(shownSpriteId({ type: 'visual', spriteId: 3, animationId: 'gone' }, people)).toBe(3)
+      expect(shownSpriteId({ type: 'visual' }, tiles)).toBe(0)
+    })
+
+    await it('writes set and sprite in one step and keeps the rest', async () => {
+      const data = { type: 'visual', spriteSetId: 'old', spriteId: 19, depth: 'behind' }
+      expect(JSON.stringify(withPicture(data, 'spriteSetId', { spriteSetId: 'tiles', spriteId: 4 }, tiles))).toBe(
+        JSON.stringify({ type: 'visual', spriteSetId: 'tiles', spriteId: 4, depth: 'behind' }),
+      )
+    })
+
+    await it('changes nothing for the picture already shown', async () => {
+      const data = { type: 'visual', spriteSetId: 'people', spriteId: 0, animationId: 'idle-down' }
+      expect(withPicture(data, 'spriteSetId', { spriteSetId: 'people', spriteId: 5 }, people)).toBeNull()
+    })
+
+    await it('drops an animation that does not start with the picture', async () => {
+      const data = { type: 'visual', spriteSetId: 'people', spriteId: 0, animationId: 'idle-down' }
+      for (const spriteId of [0, 6, 7]) {
+        const next = withPicture(data, 'spriteSetId', { spriteSetId: 'people', spriteId }, people)
+        expect(next?.animationId).toBeUndefined()
+        expect(next?.spriteId).toBe(spriteId)
+      }
+      const other = withPicture(data, 'spriteSetId', { spriteSetId: 'tiles', spriteId: 4 }, tiles)
+      expect(other?.animationId).toBeUndefined()
+    })
+
+    await it('keeps an animation another set starts with the same picture', async () => {
+      const data = { type: 'visual', spriteSetId: 'people', spriteId: 0, animationId: 'idle-down' }
+      const next = withPicture(data, 'spriteSetId', { spriteSetId: 'twins', spriteId: 5 }, people)
+      expect(next?.animationId).toBe('idle-down')
+    })
+
+    await it('maps cells and sprite numbers both ways', async () => {
+      expect(spriteIdAtCell(tiles, 4)).toBe(4)
+      expect(spriteIdAtCell(tiles, 1)).toBeNull()
+      expect(cellOfSprite(tiles, 4)).toBe(4)
+      expect(cellOfSprite(tiles, 9)).toBeNull()
+    })
+  })
+}

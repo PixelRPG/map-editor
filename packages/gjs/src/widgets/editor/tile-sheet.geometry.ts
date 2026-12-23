@@ -248,3 +248,10 @@ export function indicesOfSpan(grid: SheetGrid, span: SheetSpan | null): number[]
   }
   return indices
 }
+
+/** The tile `dx`, `dy` steps from `index`, stopping at the sheet's edges. */
+export function stepIndex(grid: SheetGrid, index: number, dx: number, dy: number): number {
+  const col = Math.min(Math.max((index % grid.columns) + dx, 0), grid.columns - 1)
+  const row = Math.min(Math.max(Math.floor(index / grid.columns) + dy, 0), grid.rows - 1)
+  return row * grid.columns + col
+}

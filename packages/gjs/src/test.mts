@@ -50,6 +50,7 @@ import layerSectionsSuite from './widgets/editor/layer-sections.spec.js'
 import mapConnectionsModelSuite from './widgets/editor/map-connections.model.spec.js'
 import mapPreviewGeometrySuite from './widgets/editor/map-preview.geometry.spec.js'
 import mapPreviewOpsSuite from './widgets/editor/map-preview.ops.spec.js'
+import picturePickerModelSuite from './widgets/editor/picture-picker.model.spec.js'
 import mapSummaryModelSuite from './widgets/editor/map-summary.model.spec.js'
 import recentTilesGeometrySuite from './widgets/editor/recent-tiles.geometry.spec.js'
 import sceneCardDragSuite from './widgets/editor/scene-card.drag.spec.js'
@@ -65,6 +66,7 @@ import touchGestureSuite from './widgets/engine/touch-gesture.spec.js'
 import virtualStickSuite from './widgets/engine/virtual-stick.spec.js'
 
 run({
+  picturePickerModelSuite,
   addAnimationDialogModelSuite,
   animationCellModelSuite,
   animationSequenceSuite,

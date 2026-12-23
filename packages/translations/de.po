@@ -44,6 +44,11 @@ msgstr "%1$s ist „%2$s“"
 msgid "%1$s walks"
 msgstr "%1$s geht"
 
+#. Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
+#, javascript-format
+msgid "%1$s · number %2$s"
+msgstr "%1$s · Nummer %2$s"
+
 #, javascript-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
@@ -58,6 +63,11 @@ msgstr "%1$s ↔ %2$s"
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
 msgstr "%1$s, bei %2$s, %3$s"
+
+#. Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
+#, javascript-format
+msgid "%1$s, row %2$s of %3$s, column %4$s of %5$s"
+msgstr "%1$s, Zeile %2$s von %3$s, Spalte %4$s von %5$s"
 
 #, javascript-format
 msgid "%d action"
@@ -395,6 +405,9 @@ msgstr "Zeile hinzufügen"
 msgid "Add a ready-made pack, or import your own picture to paint maps or dress your characters."
 msgstr "Füge ein fertiges Paket hinzu oder importiere ein eigenes Bild, um Karten zu malen oder deine Figuren einzukleiden."
 
+msgid "Add a set of pictures to the project, then choose one here."
+msgstr "Füge dem Projekt ein Bilder-Set hinzu und wähle dann hier ein Bild."
+
 msgid "Add a sound…"
 msgstr "Klang hinzufügen …"
 
@@ -689,6 +702,9 @@ msgstr "Truhe"
 
 msgid "Chest is open"
 msgstr "Truhe ist offen"
+
+msgid "Choose another set above."
+msgstr "Wähle oben ein anderes Set."
 
 msgid "Choose appearance image"
 msgstr "Bild für das Erscheinungsbild wählen"
@@ -1636,6 +1652,11 @@ msgstr "Gegenstand fehlt"
 msgid "Missing map “%s”"
 msgstr "Fehlende Karte „%s“"
 
+#. Translators: %s is the id of a set of pictures the project no longer has.
+#, javascript-format
+msgid "Missing pictures: %s"
+msgstr "Fehlende Bilder: %s"
+
 msgid "Missing sound"
 msgstr "Klang fehlt"
 
@@ -1803,6 +1824,9 @@ msgstr "Noch keine Karte"
 
 msgid "No objects in the library yet"
 msgstr "Noch keine Objekte in der Bibliothek"
+
+msgid "No pictures yet"
+msgstr "Noch keine Bilder"
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
@@ -2488,6 +2512,9 @@ msgstr "Jeden Frame auf die Standarddauer setzen"
 msgid "Set flag"
 msgstr "Flagge setzen"
 
+msgid "Set of pictures"
+msgstr "Bilder-Set"
+
 msgid "Set to yes"
 msgstr "Auf „Ja“ setzen"
 
@@ -2951,6 +2978,9 @@ msgstr "Diese Routine wurde entfernt"
 
 msgid "This routine would run itself. The game skips it."
 msgstr "Diese Routine würde sich selbst ausführen. Das Spiel überspringt sie."
+
+msgid "This set has no pictures"
+msgstr "Dieses Set hat keine Bilder"
 
 msgid "This thing"
 msgstr "Dieses Ding"

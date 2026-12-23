@@ -1,5 +1,6 @@
 import { gettext as _ } from 'gettext'
 import { type EntityDefinition, isCharacterEntity, type NpcBehavior } from '@pixelrpg/engine'
+import { type ComponentRefOptions, loadPictureSheet } from '@pixelrpg/gjs'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import {
   captureEntityDeletion,
@@ -50,8 +51,15 @@ export class ObjectsController {
     store.on('entity-library-changed', ({ source }) => {
       // Our own edit needs no refill, but it may have renamed a thing an open card shows.
       if (source !== 'objects') this.refresh()
-      else this.view.setRefOptions(this.store.refOptions())
+      else this.view.setRefOptions(this._refOptions())
     })
+  }
+
+  private _refOptions(): ComponentRefOptions {
+    return {
+      ...this.store.refOptions(),
+      pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+    }
   }
 
   /** Every entity definition in the project library (the general lens). */
@@ -65,7 +73,7 @@ export class ObjectsController {
       this.view.setObjects([])
       return
     }
-    this.view.setRefOptions(this.store.refOptions())
+    this.view.setRefOptions(this._refOptions())
     // The project's EFFECTIVE registry: a component whose game system is
     // off must not be offered in the Add menu even though the spec exists.
     this.view.setComponentRegistry(this.store.componentRegistry())

@@ -56,6 +56,7 @@ import {
   withDoorTarget,
   withDoorTargetComponents,
   withoutDoorTarget,
+  loadPictureSheet,
 } from '@pixelrpg/gjs'
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
 import type { DoorInfo } from '../services/door-target-flow.ts'
@@ -759,6 +760,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (fromPage) {
       const desc = this._placementDescriptor(placementId)
       this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
+      this._pages.selected.setPaintable(desc?.paintable ?? null)
     } else {
       this._syncSelectedObjectProps(placementId)
     }
@@ -1128,6 +1130,8 @@ export class SceneEditorView extends ResponsiveEditorView {
         ),
       ),
       ...this._currentMapOption(),
+      // Read live: the inspector keeps this function while the labels stay the same.
+      pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,

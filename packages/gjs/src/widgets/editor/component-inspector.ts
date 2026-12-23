@@ -27,18 +27,23 @@ import {
 } from './component-inspector.model.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
+import { pictureFieldOf, withPicture } from './picture-picker.model.ts'
+import { pictureRow } from './picture-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import type { RoutineChoice } from './routine-picker.model.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
+import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
 export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
   appearances?: ReadonlyArray<{ value: string; label: string }>
   spriteSets?: ReadonlyArray<{ value: string; label: string }>
+  /** The pictures of one set, for the "Picture" row. A function, like `createItem`. */
+  pictureSheet?: (spriteSetId: string) => Promise<GdkSpriteSetResource | null>
   /** The project's languages; with 2+ every text row offers a language switch. */
   languages?: ProjectLanguages
   /** The project's flags by name; the flag pickers of actions list these. */
@@ -185,6 +190,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   /** Field keys a host edits through a surface of its own; no row is built for them. */
   private _hiddenFields: readonly string[] = []
   private _rows: FieldRow[] = []
+  /** Redraws the "Picture" row, which shows several fields at once. */
+  private _showPicture: (() => void) | null = null
   private _trackedRows: Gtk.Widget[] = []
   /**
    * The last payload the host set (or this widget emitted). Every edit
@@ -332,6 +339,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     this._silent = true
     try {
       for (const row of this._rows) row.set(data[row.field.key])
+      this._showPicture?.()
     } finally {
       this._silent = false
     }
@@ -340,9 +348,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _rebuild(): void {
     this._clearRows()
     this._rows = []
+    this._showPicture = null
     if (!this._spec) return
+    const pictureKey = pictureFieldOf(this._spec)
     for (const field of this._renderedFields(this._spec)) {
-      this._rows.push(this._buildRow(field))
+      if (field.key === pictureKey) this._buildPictureRow(pictureKey)
+      // The picture row writes the number together with the set.
+      else if (!pictureKey || field.key !== 'spriteId') this._rows.push(this._buildRow(field))
     }
     // A rebuild after `setData` (new ref options, a filter change) must
     // show the data, not the descriptors' defaults.
@@ -364,6 +376,26 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     this._textLanguage.reset()
     for (const r of this._trackedRows) this.remove(r)
     this._trackedRows = []
+  }
+
+  private _buildPictureRow(setKey: string): void {
+    const picture = pictureRow({
+      refOptions: () => this._refOptions,
+      setKey,
+      fullView: this._fullView,
+      onPick: (pick, sheet) => {
+        if (!this._spec || !this._data) return
+        const next = withPicture(this._data, setKey, pick, sheet.data)
+        if (!next) return
+        this._data = next
+        this._applyData()
+        this.emit('data-changed', JSON.stringify(next))
+      },
+    })
+    this._appendRow(picture.row)
+    this._showPicture = () => {
+      if (this._data) picture.show(this._data)
+    }
   }
 
   /**
