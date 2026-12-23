@@ -4,7 +4,7 @@ import { CameraControlSystem } from '../systems/camera-control.system.ts'
 import { DialogueSystem } from '../systems/dialogue.system.ts'
 import { HudSystem } from '../systems/hud.system.ts'
 import { InputSystem } from '../systems/input.system.ts'
-import { PauseWindowSystem } from '../systems/pause-window.system.ts'
+import { MenuSystem } from '../systems/menu.system.ts'
 import { PictureBorderSystem } from '../systems/picture-border.system.ts'
 import { RunPauseSystem } from '../systems/run-pause.system.ts'
 import { SkipControlSystem } from '../systems/skip-control.system.ts'
@@ -27,7 +27,7 @@ function during<T extends AnySystem>(type: T, step: (system: InstanceType<T>) =>
  */
 during(InputSystem, (system) => system.onUpdate(0))
 during(RunPauseSystem, (system) => system.onUpdate())
-during(PauseWindowSystem, (system) => system.onUpdate())
+during(MenuSystem, (system) => system.onUpdate())
 during(TouchControlSystem, (system) => system.onUpdate(0))
 during(HudSystem, (system) => system.onUpdate(0))
 during(CameraControlSystem, (system) => system.onUpdate(0))

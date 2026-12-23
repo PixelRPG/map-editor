@@ -175,7 +175,7 @@ export default async () => {
       }
     })
 
-    await it('the base layer is core, inventory and stats', async () => {
+    await it('the base layer is core, game-ui, inventory and stats', async () => {
       // Pinned deliberately: a base system is always on, so it costs every
       // project its components and its runtime whether or not anything
       // reads them. Adding one is a decision, not a default — `stats`
@@ -185,7 +185,7 @@ export default async () => {
       const base = Object.values(BUILT_IN_GAME_SYSTEMS)
         .filter((s) => s.editor.base)
         .map((s) => s.id)
-      expect(base.sort()).toStrictEqual(['core', 'inventory', 'stats'])
+      expect(base.sort()).toStrictEqual(['core', 'game-ui', 'inventory', 'stats'])
     })
 
     await it('a switchable system exists, and it is off by default', async () => {
@@ -220,8 +220,8 @@ export default async () => {
 
   await describe('effective game systems', async () => {
     await it('base systems are on with no project data at all', async () => {
-      expect(effectiveGameSystems(null).map((s) => s.id)).toStrictEqual(['core', 'stats', 'inventory'])
-      expect(effectiveGameSystems({}).map((s) => s.id)).toStrictEqual(['core', 'stats', 'inventory'])
+      expect(effectiveGameSystems(null).map((s) => s.id)).toStrictEqual(['core', 'stats', 'inventory', 'game-ui'])
+      expect(effectiveGameSystems({}).map((s) => s.id)).toStrictEqual(['core', 'stats', 'inventory', 'game-ui'])
     })
 
     await it('enabling combat-action adds it in registry order, after what it reads', async () => {
@@ -229,7 +229,13 @@ export default async () => {
       // `core` (which spawns the hero and writes its velocity) and after
       // `stats` (which seeds the hit points its HUD draws).
       const on = { gameSystems: { 'combat-action': { enabled: true } } }
-      expect(effectiveGameSystems(on).map((s) => s.id)).toStrictEqual(['core', 'stats', 'inventory', 'combat-action'])
+      expect(effectiveGameSystems(on).map((s) => s.id)).toStrictEqual([
+        'core',
+        'stats',
+        'inventory',
+        'game-ui',
+        'combat-action',
+      ])
     })
 
     await it('an optional system is off until the project enables it', async () => {
@@ -326,7 +332,7 @@ export default async () => {
       const project = { gameSystems: { core: { enabled: true }, 'combat-turn': { enabled: true } } }
       expect(unknownGameSystemIds(project)).toStrictEqual(['combat-turn'])
       // …and the project still resolves to its known systems.
-      expect(effectiveGameSystems(project).map((s) => s.id)).toStrictEqual(['core', 'stats', 'inventory'])
+      expect(effectiveGameSystems(project).map((s) => s.id)).toStrictEqual(['core', 'stats', 'inventory', 'game-ui'])
     })
   })
 }

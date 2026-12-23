@@ -4,6 +4,7 @@ export * from './engine-status.ts'
 
 export * from './GameStartupConfig.ts'
 export * from './MapCategory.ts'
+export * from './MenuPage.ts'
 export * from './project-options.ts'
 export * from './ResourceOptions.ts'
 export * from './reference/index.ts'

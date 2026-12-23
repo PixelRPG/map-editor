@@ -1,4 +1,5 @@
 import { type DialogueData, isPageRevealed } from './dialogue-state.ts'
+import { type MenuPressInput, type MenuPressMemory, menuPresses, wrapRow } from './menu-press.ts'
 
 /**
  * The `ask` answers as a state machine: highlight, move, pick, cancel.
@@ -8,24 +9,12 @@ import { type DialogueData, isPageRevealed } from './dialogue-state.ts'
  */
 
 /** The fields of `AskStateComponent` the machine reads and writes. */
-export interface AskData {
+export interface AskData extends MenuPressMemory {
   readonly count: number
   /** Index of the option a confirm would pick. */
   highlight: number
   /** The option a cancel picks, or `null` when the player cannot back out. */
   readonly cancelIndex: number | null
-  confirmWasHeld: boolean
-  cancelWasHeld: boolean
-  /** The previous tick's menu direction (-1, 0, 1), for edge detection. */
-  menuWas: number
-}
-
-/** What the devices said this tick. */
-export interface AskInput {
-  /** -1 up, 1 down, 0 neither. */
-  menuY: number
-  confirmHeld: boolean
-  cancelHeld: boolean
 }
 
 /** The text box that carries the prompt, as far as the rows need to know. */
@@ -53,19 +42,10 @@ export function newAskData(count: number, cancelIndex: number | null): AskData {
  * a confirm press picks it; a cancel press picks the cancel option when
  * there is one. Returns the picked index, or `null`.
  */
-export function stepAsk(data: AskData, input: AskInput): number | null {
-  const dir = Math.sign(input.menuY)
-  if (dir !== 0 && dir !== data.menuWas && data.count > 0) {
-    data.highlight = (data.highlight + dir + data.count) % data.count
-  }
-  data.menuWas = dir
-
-  const confirmPressed = input.confirmHeld && !data.confirmWasHeld
-  const cancelPressed = input.cancelHeld && !data.cancelWasHeld
-  data.confirmWasHeld = input.confirmHeld
-  data.cancelWasHeld = input.cancelHeld
-
-  if (confirmPressed) return data.highlight
-  if (cancelPressed && data.cancelIndex !== null) return data.cancelIndex
+export function stepAsk(data: AskData, input: MenuPressInput): number | null {
+  const { move, confirm, cancel } = menuPresses(data, input)
+  data.highlight = wrapRow(data.highlight, move, data.count)
+  if (confirm) return data.highlight
+  if (cancel && data.cancelIndex !== null) return data.cancelIndex
   return null
 }

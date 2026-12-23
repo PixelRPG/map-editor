@@ -46,7 +46,7 @@ export default async () => {
       // Game-rules group had nothing to show and hid itself; now it has
       // switch, which is the first time the page renders at all.
       const model = buildGameRulesModel()
-      expect(model.alwaysOn.map((r) => r.id)).toStrictEqual(['core', 'stats', 'inventory'])
+      expect(model.alwaysOn.map((r) => r.id)).toStrictEqual(['core', 'stats', 'inventory', 'game-ui'])
       expect(model.switchable.map((r) => r.id)).toStrictEqual(['combat-action', 'economy', 'audio'])
       expect(model.alwaysOn.every((r) => r.enabled)).toBe(true)
       // Off until the project says otherwise — a build must not gain

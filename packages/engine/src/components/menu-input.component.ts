@@ -1,0 +1,25 @@
+import { Component } from 'excalibur'
+import type { MenuPressMemory } from '../services/menu-press.ts'
+
+/** A finger or mouse button that went down on the open page. */
+export interface MenuPointerPress {
+  readonly pointerId: number
+  /** The row it went down on, `null` between two of them. */
+  readonly row: number | null
+  /** Whether it is still on that row. */
+  on: boolean
+  /** Where it went down, in device pixels, and the first row shown then. */
+  readonly fromY: number
+  readonly fromFirst: number
+  /** It has moved the rows, so it picks none. */
+  scrolled: boolean
+}
+
+/** What `MenuSystem` remembers of the player's hands, on the session singleton while a menu is open. */
+export class MenuInputComponent extends Component implements MenuPressMemory {
+  /** True at first: whatever opened the menu has to come up before it can pick. */
+  public confirmWasHeld = true
+  public cancelWasHeld = true
+  public menuWas = 0
+  public press: MenuPointerPress | null = null
+}

@@ -89,21 +89,22 @@ export function skinWindow(drawn: DrawnSkin, piece: SkinPiece, size: WindowSize,
 
 /**
  * A canvas of `width` × `height` device pixels with `piece` drawn over all of
- * it, for a surface that writes on its window. `null` where there is no canvas.
+ * it, for a surface that writes on its window; empty without a `piece`.
+ * `null` where there is no canvas.
  */
 export function windowSurface(
   drawn: DrawnSkin,
-  piece: SkinPiece,
+  piece: SkinPiece | null,
   { width, height }: WindowSize,
   k: number,
 ): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
-  const window = skinWindow(drawn, piece, { width: width / k, height: height / k }, k)
-  if (!window) return null
+  const window = piece && skinWindow(drawn, piece, { width: width / k, height: height / k }, k)
+  if (piece && !window) return null
   const canvas = document.createElement('canvas') as HTMLCanvasElement
-  canvas.width = window.width
-  canvas.height = window.height
+  canvas.width = window?.width ?? width
+  canvas.height = window?.height ?? height
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  ctx.drawImage(window, 0, 0)
+  if (window) ctx.drawImage(window, 0, 0)
   return { canvas, ctx }
 }
