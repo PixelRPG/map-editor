@@ -185,6 +185,7 @@ import localizedTextSuite from './types/data/localized-text.spec.js'
 import objectSystemSuite from './types/data/object-system.spec.js'
 import languagesValidationSuite from './format/languages-validation.spec.js'
 import skinSheetSuite from './services/skin-sheet.spec.js'
+import skinFileSuite from './services/skin-file.spec.js'
 import skinPictureSuite from './services/skin-picture.spec.js'
 import windowRasterSuite from './services/window-raster.spec.js'
 import sceneSkinSuite from './services/scene-skin.spec.js'
@@ -374,6 +375,7 @@ run({
   localizedTextSuite,
   languagesValidationSuite,
   skinSheetSuite,
+  skinFileSuite,
   skinPictureSuite,
   windowRasterSuite,
   sceneSkinSuite,

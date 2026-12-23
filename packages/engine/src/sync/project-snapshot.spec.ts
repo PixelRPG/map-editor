@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import type { Engine } from '../engine.ts'
 import type { GameProjectData, MapData } from '../types/index.ts'
 import { bytesToBase64 } from '../utils/base64.ts'
+import { fakePng } from '../utils/fake-png.fixture.ts'
 
 import {
   applyProjectSnapshot,
@@ -10,6 +12,7 @@ import {
   parseProjectSnapshot,
   serializeProjectSnapshot,
 } from './project-snapshot.ts'
+import { captureProjectSnapshot } from './snapshot-capture.ts'
 
 const FAKE_MAP_DATA: MapData = {
   version: '1.0.0',
@@ -376,6 +379,64 @@ export default async () => {
         ],
       })
       expect(() => parseProjectSnapshot(wire)).toThrow()
+    })
+  })
+
+  await describe('the window picture of a project in a snapshot', async () => {
+    const png = fakePng(144, 40)
+    const using = (path: string): GameProjectData => ({
+      ...FAKE_PROJECT,
+      ui: { skin: { base: 'plain', image: { id: 'windows', type: 'image', path } } },
+    })
+    const host = (project: GameProjectData, source: string) =>
+      ({
+        gameProjectResource: {
+          data: project,
+          spriteSets: new Map(),
+          getMapResource: () => ({ mapData: FAKE_MAP_DATA, syncShadowToMapData: () => {} }),
+          resolvePath: () => source,
+        },
+      }) as unknown as Engine
+    const received = async (snapshot: ProjectSnapshot) => {
+      const files = new Map<string, Uint8Array>()
+      let project = ''
+      await applyProjectSnapshot(
+        parseProjectSnapshot(serializeProjectSnapshot(snapshot)),
+        '/sandbox',
+        async (path, text) => {
+          if (path === '/sandbox/game-project.json') project = text
+        },
+        (...parts) => parts.join('/'),
+        async (path, bytes) => {
+          files.set(path, bytes)
+        },
+      )
+      expect(project.length > 0).toBe(true)
+      return [...files]
+    }
+
+    await it('goes from the host to a late joiner', async () => {
+      const project = using('ui/skin-1.png')
+      const snapshot = await captureProjectSnapshot(host(project, `data:image/png;base64,${bytesToBase64(png)}`))
+      expect(await received(snapshot as ProjectSnapshot)).toStrictEqual([['/sandbox/ui/skin-1.png', png]])
+    })
+
+    await it('stays behind when the host cannot use it, and the project goes all the same', async () => {
+      const small = `data:image/png;base64,${bytesToBase64(fakePng(16, 16))}`
+      for (const source of [small, 'file:///nowhere/skin.png']) {
+        const snapshot = await captureProjectSnapshot(host(using('ui/skin-1.png'), source))
+        expect(snapshot?.skinPicture).toBe(undefined)
+        expect(await received(snapshot as ProjectSnapshot)).toStrictEqual([])
+      }
+    })
+
+    await it('is not written when it is no picture or would leave the project', async () => {
+      const from = (path: string, skinPicture: unknown) =>
+        received({ ...FAKE_SNAPSHOT, project: using(path), skinPicture: skinPicture as string })
+      expect(await from('ui/skin-1.png', bytesToBase64(fakePng(40, 40)))).toStrictEqual([])
+      expect(await from('ui/skin-1.png', { not: 'text' })).toStrictEqual([])
+      expect(await from('../skin-1.png', bytesToBase64(png))).toStrictEqual([])
+      expect(await from('game-project.json', bytesToBase64(png))).toStrictEqual([])
     })
   })
 
