@@ -3,10 +3,14 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   cellOrigin,
   colliderBound,
+  figureAnimations,
+  fitPicture,
   gridDimensions,
   isUsableGrid,
+  otherGuesses,
   slugifySpriteSetName,
 } from './sprite-set-import.model.ts'
+import { FigureLayout, figureLayoutFor, figureRoles } from './figure-guess.ts'
 
 export default async () => {
   await describe('sprite-set-import.model', async () => {
@@ -158,6 +162,56 @@ export default async () => {
 
       await it('never lets the upper bound collapse to zero', async () => {
         expect(colliderBound(0, 0)).toStrictEqual({ value: 0, upper: 1 })
+      })
+    })
+
+    await describe('figureAnimations', async () => {
+      await it('walks a guessed figure with more than one picture in every walk', async () => {
+        const animations = figureAnimations(figureRoles(FigureLayout.FourRowsOfThree, ['down', 'left', 'right', 'up']))
+        expect(animations.length).toBe(8)
+        const walks = animations.filter(({ id }) => id.startsWith('walk-'))
+        expect(walks.length).toBe(4)
+        expect(walks.every(({ frames }) => new Set(frames.map((f) => f.spriteId)).size > 1)).toBe(true)
+        expect(walks.every(({ frames }) => frames.every((f) => f.duration === 100))).toBe(true)
+        expect(animations.find(({ id }) => id === 'walk-left')?.frames.map((f) => f.spriteId)).toStrictEqual([
+          3, 4, 5, 4,
+        ])
+      })
+    })
+
+    await describe('figureLayoutFor', async () => {
+      await it('names the layout a grid set by hand stands for', async () => {
+        expect(figureLayoutFor(20, 1)?.layout).toBe(FigureLayout.RowOfTwenty)
+        expect(figureLayoutFor(1, 1)?.layout).toBe(FigureLayout.Single)
+        expect(figureLayoutFor(6, 4)).toBeNull()
+      })
+    })
+
+    await describe('otherGuesses', async () => {
+      const guess = (size: number) => ({ slicing: { spriteWidth: size, spriteHeight: size, spacing: 0, margin: 0 } })
+
+      await it('leaves out the cut shown and keeps at most three', async () => {
+        const all = [16, 32, 48, 64, 8].map(guess)
+        expect(otherGuesses(all, guess(32).slicing).map((g) => g.slicing.spriteWidth)).toStrictEqual([16, 48, 64])
+      })
+    })
+
+    await describe('fitPicture', async () => {
+      await it('shows a small picture whole', async () => {
+        expect(fitPicture({ width: 48, height: 96 }, { width: 328, height: 300 })).toStrictEqual({
+          width: 48,
+          height: 96,
+          scale: 3.125,
+        })
+      })
+
+      await it('shows only the corner of a sheet whose cells would be too small', async () => {
+        const fit = fitPicture({ width: 2048, height: 2048 }, { width: 320, height: 320 }, { cell: 16, minCell: 8 })
+        expect(fit).toStrictEqual({ width: 640, height: 640, scale: 0.5 })
+      })
+
+      await it('takes an empty picture', async () => {
+        expect(fitPicture({ width: 0, height: 0 }, { width: 100, height: 100 }).scale).toBe(0)
       })
     })
   })

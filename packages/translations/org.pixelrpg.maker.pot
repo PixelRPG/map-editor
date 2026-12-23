@@ -242,8 +242,24 @@ msgid "%s px"
 msgstr ""
 
 #, javascript-format
+msgid "%s px, %s px apart"
+msgstr ""
+
+#, javascript-format
 msgid "%s tile visible"
 msgid_plural "%s tiles visible"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%s × %s picture, %s px each"
+msgid_plural "%s × %s pictures, %s px each"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%s × %s tile, %s px each"
+msgid_plural "%s × %s tiles, %s px each"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -788,6 +804,9 @@ msgstr ""
 msgid "Choose a picture"
 msgstr ""
 
+msgid "Choose a picture…"
+msgstr ""
+
 msgid "Choose another set above."
 msgstr ""
 
@@ -1028,9 +1047,6 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-msgid "Details"
-msgstr ""
-
 msgid "Dialogue"
 msgstr ""
 
@@ -1189,12 +1205,6 @@ msgid "Event"
 msgstr ""
 
 msgid "Every placement of this tile on every map inherits the answer."
-msgstr ""
-
-msgid "Every sprite in the image is the same size. The image is sliced into a grid using this size."
-msgstr ""
-
-msgid "Every tile in the image is the same size. The image is sliced into a grid using this size."
 msgstr ""
 
 msgid "Everything"
@@ -1415,9 +1425,6 @@ msgstr ""
 msgid "Greeting"
 msgstr ""
 
-msgid "Grid"
-msgstr ""
-
 #. The first layer is named in the window, not the store: the store is
 #. UI-free and this string is user-visible.
 msgid "Ground"
@@ -1572,13 +1579,7 @@ msgstr ""
 msgid "Import an image…"
 msgstr ""
 
-msgid "Import appearance"
-msgstr ""
-
 msgid "Import sprite set"
-msgstr ""
-
-msgid "Import tileset"
 msgstr ""
 
 #, javascript-format
@@ -1635,6 +1636,9 @@ msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr ""
 
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
+msgstr ""
+
+msgid "It looks the wrong way"
 msgstr ""
 
 msgid "It would run itself"
@@ -1995,6 +1999,9 @@ msgstr ""
 msgid "New character"
 msgstr ""
 
+msgid "New figure"
+msgstr ""
+
 msgid "New flag"
 msgstr ""
 
@@ -2014,6 +2021,9 @@ msgid "New routine…"
 msgstr ""
 
 msgid "New thing"
+msgstr ""
+
+msgid "New tiles"
 msgstr ""
 
 msgid "New…"
@@ -2176,6 +2186,9 @@ msgstr ""
 msgid "Not saved: the hero has no hearts left"
 msgstr ""
 
+msgid "Not sure. Do the lines fit the pictures?"
+msgstr ""
+
 msgid "Not today"
 msgstr ""
 
@@ -2309,6 +2322,9 @@ msgstr ""
 msgid "One is gone from the bag afterwards."
 msgstr ""
 
+msgid "One picture"
+msgstr ""
+
 msgid "Onion skin"
 msgstr ""
 
@@ -2367,6 +2383,9 @@ msgid "Open web page"
 msgstr ""
 
 msgid "Open “The way” and add a step, or nobody moves."
+msgstr ""
+
+msgid "Or like this:"
 msgstr ""
 
 msgid "Orange"
@@ -2896,6 +2915,9 @@ msgstr ""
 msgid "Set flag"
 msgstr ""
 
+msgid "Set it by hand"
+msgstr ""
+
 msgid "Set of pictures"
 msgstr ""
 
@@ -2999,10 +3021,10 @@ msgstr ""
 msgid "Size in tiles"
 msgstr ""
 
-msgid "Skipped by the game"
+msgid "Size, gaps and border"
 msgstr ""
 
-msgid "Sliced cells"
+msgid "Skipped by the game"
 msgstr ""
 
 #, javascript-format
@@ -3073,12 +3095,6 @@ msgid "Speed (tiles/second)"
 msgstr ""
 
 msgid "Sprite index"
-msgstr ""
-
-msgid "Sprite larger than the image"
-msgstr ""
-
-msgid "Sprite size"
 msgstr ""
 
 msgid "Square patch"
@@ -3206,9 +3222,6 @@ msgid "Talk"
 msgstr ""
 
 msgid "Tall"
-msgstr ""
-
-msgid "Tap a cell below to inspect it"
 msgstr ""
 
 msgid "Tap a piece of the shape, then tap the tile it should be."
@@ -3350,6 +3363,9 @@ msgid "The player"
 msgstr ""
 
 msgid "The player picks one and it happens."
+msgstr ""
+
+msgid "The size is bigger than the picture"
 msgstr ""
 
 msgid "The sound of steps, and which tiles are water."
@@ -4078,12 +4094,6 @@ msgid "one screen"
 msgstr ""
 
 msgid "placed on maps"
-msgstr ""
-
-msgid "sprites"
-msgstr ""
-
-msgid "tiles"
 msgstr ""
 
 msgid "wait"

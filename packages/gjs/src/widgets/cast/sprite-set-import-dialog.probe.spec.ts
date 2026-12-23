@@ -9,9 +9,10 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 const STARTER = '../../games/blank-starter/spritesets/roguelike.png'
 const FIGURE = '../../games/blank-starter/spritesets/scientist.png'
 const TREE_HOUSE = '../../games/zelda-like/spritesets/tree-house.png'
+const WATER = '../../games/zelda-like/spritesets/water.png'
 
 export default async () => {
-  await describe('import dialog: starts on a sure guess', async () => {
+  await describe('import dialog: starts on the guess', async () => {
     const rig = isGjs ? await import('../editor/pixel-probe.ts') : null
     const probe = isGjs ? await import('./sprite-set-import-dialog.probe.ts') : null
     if (!rig?.hasDisplay() || !probe) {
@@ -19,16 +20,32 @@ export default async () => {
       return
     }
 
-    await it('takes over size and gutters, and forgets them for an unsure picture', async () => {
-      const seen = probe.runImport('tileset', [STARTER, TREE_HOUSE])
+    await it('takes over size and gutters, and opens the numbers for an unsure picture', async () => {
+      const seen = probe.runImport('tileset', [STARTER, TREE_HOUSE, WATER])
       expect(seen.map(({ slicing }) => slicing)).toStrictEqual([
         [16, 16, 1, 0],
         [16, 16, 0, 0],
+        [16, 16, 0, 0],
       ])
+      expect(seen.map(({ byHandOpen }) => byHandOpen)).toStrictEqual([false, true, false])
     })
 
     await it('fits a figure and its collision box', async () => {
-      expect(probe.runImport('character', [FIGURE])).toStrictEqual([{ slicing: [16, 32, 0, 0], colliderHeight: 32 }])
+      expect(probe.runImport('character', [FIGURE])).toStrictEqual([
+        { slicing: [16, 32, 0, 0], colliderHeight: 32, byHandOpen: false },
+      ])
+    })
+
+    await it('hands out eight roles that walk', async () => {
+      const animations = probe.importFigure(FIGURE)
+      expect(animations.length).toBe(8)
+      const walkDown = animations.find(({ id }) => id === 'walk-down')
+      expect(walkDown?.frames.map((frame) => frame.spriteId)).toStrictEqual([6, 7, 8, 9])
+    })
+
+    await it('turns the directions when the figure looks the wrong way', async () => {
+      const walkDown = probe.importFigure(FIGURE, 1).find(({ id }) => id === 'walk-down')
+      expect(walkDown?.frames[0].spriteId).not.toBe(6)
     })
 
     await it('leaves a size typed by hand alone', async () => {
