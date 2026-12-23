@@ -31,6 +31,7 @@ export function summaryText(): SummaryText {
         ? _('Heal fully')
         : ngettext('Heal %d heart', 'Heal %d hearts', amount).replace('%d', String(amount)),
     openBag: () => _('Open the bag'),
+    saveGame: () => _('Save the game'),
     equip: (item) => fill(_('Equip %1$s'), item),
     unequip: (slot) => fill(_('Unequip %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
     // Translators: the title of a condition block; %1$s is a short condition ("Gate is Yes").
@@ -105,6 +106,8 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Heal')
     case 'open-bag':
       return _('Open the bag')
+    case 'save-game':
+      return _('Save the game')
     case 'equip':
       return _('Equip')
     case 'unequip':

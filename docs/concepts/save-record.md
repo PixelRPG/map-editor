@@ -140,7 +140,7 @@ a start.
 | `world.flags` | `FlagSystem` | `FLAG_SET` without a `thing` |
 | `world.things[placementId][flagId]` | `FlagSystem` | `FLAG_SET` carrying `thing` |
 | `world.removedThings` | `InventorySystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed) |
-| `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | its own tile-change pass |
+| `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | when the hero arrives on a map, enters a tile or turns |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
@@ -277,8 +277,8 @@ A container that is **absent** counts as empty: it may be from before the contai
 component's data are the component's own to check, in its `save.apply`.
 
 **When a save may be taken.** `saveRefusal(scene, who)` (`services/save-refusal.ts`) says `null` or why not:
-`guest` (the file holds the world, and the host owns that), `defeated` (the hero has 0 hit points), `busy` (a
-blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
+`guest` (the file holds the world, and the host owns that), `defeated` (the hero has 0
+hit points), `busy` (a blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
 an action list captures in the middle of that list.
 
 ## The save store
@@ -316,6 +316,43 @@ folder, not even on a disk that takes `A` and `a` for the same.
 
 **Flushing.** GIO flushes a file to the disk only when it replaces one, not when it creates one. The file aside
 is therefore created empty and then replaced.
+
+## Saving
+
+`SaveSystem` (`systems/save.system.ts`, contributed by `game-ui`) takes the saves. It hears events and has
+nothing to do per frame.
+
+| Event | Meaning |
+|---|---|
+| `SAVE_REQUESTED { slotId, replace? }` | somebody wants a save; `replace` is the store's earlier answer the player agreed to |
+| `SAVE_POINT_REACHED` | a `save-game` action ran |
+| `SAVE_WRITTEN { slotId, savedAt }` | it is stored; `savedAt` is the time in the header |
+| `SAVE_FAILED { slotId, reason }` | the slot is as it was; `reason` is `no-run` (nobody plays), a refusal, `no-store` (this host has none), or what the store answered |
+
+**Taken when the tick is over.** Every system is done with it then, and two requests for one slot in a tick
+write once. The snapshot is taken at once, the bytes go out behind it.
+
+**The game saves by itself** into `auto`, never into a slot the player picks:
+
+- **After a door to another map.** Not for a door inside one map, and not for the first map of a run.
+- **At a rest point**, the action `save-game`. A list that runs cannot be saved, so the step only says that a
+  save is due. It is taken when the whole list is over, with everything the list still did.
+
+A due save waits until no blocking list runs. A door takes it along: when the list ends in a door, or one is
+entered before the list is over, the save is taken on the other side, once. When the other side cannot be
+loaded, it is taken here. Stop and Restart drop it.
+
+A save by itself never passes `replace`, so a newer or a damaged autosave stays and `SAVE_FAILED` says so.
+Nobody is there to be asked. The price: whoever goes on with a newer build's autosave gets no autosaves in
+this build, only the saves they take themselves.
+
+**With peers only the host saves.** `Engine.setGuest` is set by the maker's `CollabSession` for a joiner, until
+the session ends.
+
+**A test run in the maker does not save.** The maker sets no store; `no-save-store.spec.ts` pins it.
+
+**Play time** is on the session (`SaveSessionComponent.playTimeMs`). `MapScene.update` counts it, where a pause
+is decided, so a pause does not count. A door hands it on, a new run begins at 0. A loaded save will set it.
 
 ## The runtime snapshot
 
@@ -373,7 +410,7 @@ events and every panel that shows live state reads that one snapshot.
   second player joins a saved world" the same read.
 
 The file format and the store are landed (see [The save file](#the-save-file) and
-[The save store](#the-save-store)); nothing in a game saves or loads yet.
+[The save store](#the-save-store)), and a run can save itself ([Saving](#saving)). Loading and the screens are not built.
 
 ## Phase tracker
 
@@ -388,8 +425,9 @@ The file format and the store are landed (see [The save file](#the-save-file) an
 | 6b | `has-item` reading the bag (union view) | **landed** (M5) |
 | 6c | component data in the record (`ComponentSpec.saved`), live hit points, level and experience first; they survive a map change | **landed** |
 | 7a | The save file format: header, migration chain, reading a damaged file and one a newer build wrote | **landed** |
-| 7b | The save store on both hosts, and the check whether a save may be taken now | **landed** (nothing calls them yet) |
-| 7c | Saving and loading in a game: cards, autosave, the older copy of a damaged save | planned (M8) |
+| 7b | The save store on both hosts, and the check whether a save may be taken now | **landed** |
+| 7c | Saving in a run: on request, at a rest point, after a door; play time | **landed** (the pause menu does not ask for it yet) |
+| 7d | Loading, the cards, the older copy of a damaged save on its card | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
 ## The player id
@@ -445,7 +483,8 @@ they have two lifetimes.
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
   the rows are `memoryPlayers` in `game-memory.model.ts`.
-- **Specs** — `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
+- **Saving** — `systems/save.system.ts`, `components/save-session.component.ts`, `engine/project-loader.ts` (what a door hands on).
+- **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 
 ## Related concepts

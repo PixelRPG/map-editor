@@ -31,6 +31,7 @@ export const SKIP_POLICIES = {
   'set-flag': 'state',
   'change-counter': 'state',
   heal: 'state',
+  'save-game': 'state',
   equip: 'state',
   unequip: 'state',
   if: 'state',

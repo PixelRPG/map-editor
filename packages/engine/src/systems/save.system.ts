@@ -1,0 +1,157 @@
+import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { ActionRunComponent } from '../components/action-run.component.ts'
+import { SaveSessionComponent } from '../components/save-session.component.ts'
+import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
+import type { SaveFile } from '../format/save-file.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { hasBlockingRun } from '../services/blocking-run.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { type SaveFailure, SaveImpossible, saveRefusal } from '../services/save-refusal.ts'
+import { captureSnapshot } from '../services/save-snapshot.ts'
+import { type SaveHost, type SaveReplace, type SaveSlotId, SaveWrite } from '../services/save-store.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/**
+ * Takes a save when somebody asks (`SAVE_REQUESTED`), and by itself into the
+ * `auto` slot at a rest point (`SAVE_POINT_REACHED`) and after a door. Every
+ * request is answered by `SAVE_WRITTEN` or `SAVE_FAILED`.
+ *
+ * It only hears events and has nothing to do per frame. The save is taken
+ * when the tick that asked is over: every system is done with it then, and
+ * asking twice writes once. Design: `docs/concepts/save-record.md` § Saving.
+ */
+export class SaveSystem extends System {
+  public readonly systemType = SystemType.Update
+
+  private readonly logger = Logger.getInstance()
+  private readonly subscriptions = new SubscriptionScope()
+  private scene: Scene | null = null
+  /** The slots asked for in this tick, and what may be written over there. */
+  private readonly asked = new Map<SaveSlotId, SaveReplace | undefined>()
+  private scheduled = false
+
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly mapResource: MapResource,
+    private readonly registry: ComponentSpecRegistry,
+    private readonly localPlayerId: string,
+    /** Absent = this game cannot be saved. */
+    private readonly host?: SaveHost,
+  ) {
+    super()
+  }
+
+  public onInitialize(world: World, scene: Scene): void {
+    if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
+    SessionState.set(scene, new SaveSessionComponent())
+
+    const { entityRemoved$ } = world.queryManager.createQuery([ActionRunComponent])
+    const runEnded = () => this.autosaveIfDue()
+    entityRemoved$.subscribe(runEnded)
+
+    this.subscriptions.add(
+      () => entityRemoved$.unsubscribe(runEnded),
+      this.events.on(EngineEvent.SAVE_REQUESTED, ({ slotId, replace }) => {
+        // While a door swaps the maps, both of them hear this.
+        if (scene.engine.currentScene !== scene) return
+        this.asked.set(slotId, replace ?? this.asked.get(slotId))
+        this.schedule()
+      }),
+      this.events.on(EngineEvent.SAVE_POINT_REACHED, () => {
+        const session = SessionState.get(scene, SaveSessionComponent)
+        if (!session || !isRuntimeModeActive(scene)) return
+        session.autosaveDue = true
+        this.schedule()
+      }),
+      this.events.on(EngineEvent.MAP_LOADED, () => this.autosaveIfDue()),
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.setLeaving(true)),
+      // The other side could not be loaded, so the player is still here.
+      this.events.on(EngineEvent.ERROR, () => {
+        this.setLeaving(false)
+        this.autosaveIfDue()
+      }),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    this.asked.clear()
+    this.scene = null
+  }
+
+  public onUpdate(): void {}
+
+  private setLeaving(leaving: boolean): void {
+    const session = this.scene && SessionState.get(this.scene, SaveSessionComponent)
+    if (session) session.leaving = leaving
+  }
+
+  private autosaveIfDue(): void {
+    if (this.scene && SessionState.get(this.scene, SaveSessionComponent)?.autosaveDue) this.schedule()
+  }
+
+  private schedule(): void {
+    if (this.scheduled) return
+    this.scheduled = true
+    queueMicrotask(() => {
+      this.scheduled = false
+      this.takeSaves()
+    })
+  }
+
+  private takeSaves(): void {
+    const scene = this.scene
+    const session = scene && SessionState.get(scene, SaveSessionComponent)
+    if (!scene || !session) return
+    if (session.autosaveDue && !session.leaving && !hasBlockingRun(scene.world.entities)) {
+      session.autosaveDue = false
+      // Without permission to write over a newer or a damaged save: nobody is there to be asked.
+      if (isRuntimeModeActive(scene) && !this.asked.has('auto')) this.asked.set('auto', undefined)
+    }
+    const asked = [...this.asked]
+    this.asked.clear()
+    for (const [slotId, replace] of asked) void this.save(scene, session, slotId, replace)
+  }
+
+  private async save(
+    scene: Scene,
+    session: SaveSessionComponent,
+    slotId: SaveSlotId,
+    replace: SaveReplace | undefined,
+  ): Promise<void> {
+    const fail = (reason: SaveFailure) => void this.events.emit(EngineEvent.SAVE_FAILED, { slotId, reason })
+    if (!isRuntimeModeActive(scene)) return fail(SaveImpossible.NoRun)
+    const host = this.host
+    const refusal = saveRefusal(scene, { isGuest: host?.isGuest() ?? false, localPlayerId: this.localPlayerId })
+    if (refusal) return fail(refusal)
+    const store = host?.store()
+    if (!host || !store) return fail(SaveImpossible.NoStore)
+
+    let result: SaveWrite
+    const savedAt = new Date().toISOString()
+    try {
+      result = await store.write(slotId, this.fileOf(scene, session, host, savedAt), replace)
+    } catch (error) {
+      this.logger.error(`[SaveSystem] slot ${slotId} could not be saved:`, error)
+      result = SaveWrite.Failed
+    }
+    if (result === SaveWrite.Written) this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt })
+    else fail(result)
+  }
+
+  private fileOf(scene: Scene, session: SaveSessionComponent, host: SaveHost, savedAt: string): SaveFile {
+    const map = this.mapResource.mapData
+    return {
+      projectId: host.projectId,
+      projectName: host.projectName,
+      savedAt,
+      mapName: map?.name || map?.id || '',
+      playTimeMs: Math.round(session.playTimeMs),
+      playerId: this.localPlayerId,
+      record: captureSnapshot(scene, this.registry, this.localPlayerId),
+    }
+  }
+}

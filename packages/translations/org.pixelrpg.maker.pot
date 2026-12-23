@@ -1531,6 +1531,9 @@ msgstr ""
 msgid "Is yes"
 msgstr ""
 
+msgid "It goes to the autosave, never over a save the player made."
+msgstr ""
+
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr ""
 
@@ -2655,6 +2658,9 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+msgid "Save the game"
+msgstr ""
+
 msgid "Save the template"
 msgstr ""
 
@@ -2662,6 +2668,9 @@ msgid "Save the template and paint on it. Then choose your picture here. Every p
 msgstr ""
 
 msgid "Saved the template"
+msgstr ""
+
+msgid "Saves when this list is over"
 msgstr ""
 
 msgid "Say which character the player is."

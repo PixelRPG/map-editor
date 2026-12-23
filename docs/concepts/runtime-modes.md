@@ -171,7 +171,7 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 | Row | There when | Does |
 |---|---|---|
 | Continue | always | ends the pause; cancel (`Escape`, B) picks it too. A tap beside the rows does nothing |
-| Save | the page is given `save`. Disabled with the reason of its `SaveRefusal` | nothing yet: `MenuSystem` does not give it before something saves |
+| Save | the page is given `save`. Disabled with the reason of its `SaveRefusal` | nothing yet: `MenuSystem` does not give it yet |
 | Quit | the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 
 **Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. "Quit" emits `QUIT_REQUESTED`; the host ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can.

@@ -1,6 +1,6 @@
 import { type Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { PlayCameraComponent, SpawnOverrideComponent } from '../components/index.ts'
+import { PlayCameraComponent, SaveSessionComponent, SpawnOverrideComponent } from '../components/index.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
@@ -10,6 +10,7 @@ import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { isRunPaused, pauseRun } from '../services/run-pause.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
+import type { SaveHost, SaveStore } from '../services/save-store.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
@@ -74,6 +75,10 @@ export interface ProjectLoaderHost {
   reducedMotion?(): boolean
   /** The person's volume, mute and caption wishes (device config); absent = the defaults. */
   audioSettings?(): AudioSettings | undefined
+  /** The saves of the loaded project; absent or `null` = this host cannot save. */
+  saveStore?(): SaveStore | null
+  /** Whether this peer plays in somebody else's session. */
+  isGuest?(): boolean
 }
 
 /**
@@ -291,13 +296,23 @@ export class ProjectLoader {
     // from data, and the switch is AWAITED so the engine is actually
     // showing `scene` before `MAP_LOADED` claims it is — see
     // {@link swapInScene} for both contracts and what breaks without them.
+    const left = carryRuntime ? SessionState.get(current, SaveSessionComponent) : null
     await swapInScene(this.host.excalibur, mapId, scene)
+    if (left) this.handOnSaving(scene, left, mapId !== this.activeMapId)
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && isRunPaused(current)) pauseRun(scene)
     this.activeMapId = mapId
 
     this.logger.info(`Map ${mapResource.mapData.name} loaded`)
     this.host.events.emit(EngineEvent.MAP_LOADED, { mapId })
+  }
+
+  /** The run goes on in `scene`, and what saving remembers of it. Another map is a reason to save by itself. */
+  private handOnSaving(scene: MapScene, left: SaveSessionComponent, isOtherMap: boolean): void {
+    const arrived = SessionState.get(scene, SaveSessionComponent)
+    if (!arrived) return
+    arrived.playTimeMs += left.playTimeMs
+    arrived.autosaveDue ||= isOtherMap || left.autosaveDue
   }
 
   /** Hand `scene` the project as it is now. Not during a run: that keeps what it started with. */
@@ -329,6 +344,7 @@ export class ProjectLoader {
       saveRecord,
       locale: this.host.playLocale(),
       localPlayerId: this.host.localPlayerId(),
+      saves: this.saveHost(),
       playerCharacter,
       playerSpriteSet,
       gameSystems: effectiveGameSystems(projectData),
@@ -338,6 +354,17 @@ export class ProjectLoader {
       audio: this.audioForwarder,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
       hud: () => this.resource?.data.ui?.hud,
+    }
+  }
+
+  private saveHost(): SaveHost | undefined {
+    if (!this.taken) return undefined
+    const { id: projectId, name: projectName } = this.taken
+    return {
+      projectId,
+      projectName,
+      store: () => this.host.saveStore?.() ?? null,
+      isGuest: () => this.host.isGuest?.() ?? false,
     }
   }
 

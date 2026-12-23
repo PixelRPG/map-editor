@@ -22,6 +22,7 @@ dialog-warning-symbolic
 document-edit-symbolic
 document-open-symbolic
 document-properties-symbolic
+document-save-symbolic
 edit-clear-all-symbolic
 edit-copy-symbolic
 edit-cut-symbolic

@@ -719,6 +719,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
             subtitle: _('The player picks one and it happens.'),
           }),
         ]
+      case 'save-game':
+        return [
+          new Adw.ActionRow({
+            title: _('Saves when this list is over'),
+            subtitle: _('It goes to the autosave, never over a save the player made.'),
+          }),
+        ]
       case 'ask':
         return this._buildAskRows(list, index, afterEdit)
       case 'if':
