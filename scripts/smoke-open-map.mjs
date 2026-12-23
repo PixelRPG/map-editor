@@ -27,6 +27,9 @@
  * the map and once after opening the SAME map again. Every status field is
  * right on a canvas that lost its GL context and draws nothing.
  *
+ * Then it narrows the window to phone width with the inspector out, opens the
+ * sheet and widens again: the sheet has to be gone and the inspector back.
+ *
  * Usage:
  *   node scripts/smoke-open-map.mjs [--runs N] [--project ID] [--map ID]
  *                                   [--second-map ID] [--timeout MS]
@@ -202,6 +205,32 @@ async function canvasVerdict(label) {
   return `the canvas shows ${colours} colours, so no map is drawn on it`
 }
 
+/** Why a trip through phone width left the editor different, or `null`. */
+async function narrowAndWidenVerdict(label) {
+  const step = async (method, argv, predicate, why) => {
+    await control(label, method, ...argv)
+    const st = await waitFor(label, predicate, 10_000)
+    return st && predicate(st) ? null : why
+  }
+  const action = (name, ...value) => ['win', name, ...(value.length ? value : ["''"])]
+  return (
+    (await step('ActivateAction', action('toggle-inspector'), (s) => s.inspectorShown, 'the inspector never showed')) ??
+    (await step('ResizeWindow', ['360', '740'], (s) => !s.inspectorShown, 'the window never reached phone width')) ??
+    (await step(
+      'ActivateAction',
+      action('sheet-page', '"\\"layers\\""'),
+      (s) => s.sheetOpen,
+      'the phone sheet never opened',
+    )) ??
+    (await step(
+      'ResizeWindow',
+      ['1280', '800'],
+      (s) => !s.sheetOpen && s.inspectorShown,
+      'after widening, the sheet is still up or the inspector did not come back',
+    ))
+  )
+}
+
 function verdict(st, wantMap) {
   if (!st) return 'no status from the Control interface'
   if (st.view !== 'map') return `view is "${st.view}", not the map editor`
@@ -259,6 +288,7 @@ async function once(index, logDir) {
       const again = await canvasVerdict(label)
       why = again && `after opening the same map again, ${again}`
     }
+    why ??= await narrowAndWidenVerdict(label)
     return { ok: why === null, why, logPath }
   } finally {
     try {

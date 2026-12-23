@@ -148,6 +148,9 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _sceneName = ''
   /** Whether the inspector was out when the run started, so Stop can restore it. */
   private _inspectorBeforeRun = false
+  /** The drawer and its focus as the person left them, kept while the phone layout has no drawer. */
+  private _inspectorBeforePhone = false
+  private _focusBeforePhone: Gtk.Widget | null = null
   private _engine: Engine | null = null
   private _layers: LayerDescriptor[] = []
   /** The project's player sprite, drawn in every depth glyph (`null` = silhouette). */
@@ -376,14 +379,19 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._inspector.memoryMode = playing
     this._editor.memoryMode = playing
     if (playing) {
-      this._inspectorBeforeRun = this.showInspector
+      this._inspectorBeforeRun = this.inspectorCollapsed ? this._inspectorBeforePhone : this.showInspector
+      this._inspectorBeforePhone = false
       this.showInspector = false
       return
     }
     this._pages.memory.clear()
-    this.showInspector = this._inspectorBeforeRun
+    if (this.inspectorCollapsed) {
+      this._inspectorBeforePhone = this._inspectorBeforeRun
+      this.collapseSheet()
+    } else {
+      this.showInspector = this._inspectorBeforeRun
+    }
     this._inspectorBeforeRun = false
-    if (this.inspectorCollapsed) this.collapseSheet()
   }
 
   /**
@@ -474,6 +482,12 @@ export class SceneEditorView extends ResponsiveEditorView {
    * whole chrome switch hangs off it.
    */
   protected _onInspectorCollapsedChanged(collapsed: boolean): void {
+    // Read before the pages move: re-parenting a focused widget drops the focus.
+    if (collapsed) {
+      const focus = this.get_root()?.get_focus() ?? null
+      this._focusBeforePhone = focus?.is_ancestor(this._inspector) ? focus : null
+      this._inspectorBeforePhone = this.showInspector
+    }
     this._editor.setLayout(collapsed ? 'phone' : 'wide')
     // The engine widget owns the Live Run's on-screen controls, and the
     // phone breakpoint is half of its "are they needed" test — it cannot
@@ -486,7 +500,19 @@ export class SceneEditorView extends ResponsiveEditorView {
     // Shrinking a window with the drawer open leaves the property true
     // on a width that has no drawer, and the next reveal would then be a
     // no-op set. Shut it on the way in, not at the reveal.
-    if (collapsed) this.showInspector = false
+    if (collapsed) {
+      this.showInspector = false
+      return
+    }
+    this.showInspector = this._inspectorBeforePhone
+    const focus = this._focusBeforePhone
+    this._focusBeforePhone = null
+    if (!focus) return
+    // The drawer's children are not mapped yet, and an unmapped widget refuses the focus.
+    const mapped = focus.connect('map', () => {
+      focus.disconnect(mapped)
+      focus.grab_focus()
+    })
   }
 
   /**

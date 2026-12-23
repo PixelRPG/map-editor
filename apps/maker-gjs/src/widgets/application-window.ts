@@ -155,6 +155,10 @@ export interface DebugStatus {
   /** Flags and player tile of the running game; `null` without a map scene. */
   runtime: RuntimeSnapshot | null
   selectedPlacements: string[]
+  /** The map editor's inspector sidebar is asked for. */
+  inspectorShown: boolean
+  /** The map editor's phone sheet is up. */
+  sheetOpen: boolean
   /** Whether the AI assistant collaborator is currently present. */
   assistantPresent: boolean
   /**
@@ -2168,6 +2172,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       isPlaying: ex?.isRuntimeMode() ?? false,
       runtime: ex?.getRuntimeSnapshot() ?? null,
       selectedPlacements: engine?.getSelectedPlacements() ?? [],
+      inspectorShown: this._scene_editor_view.showInspector,
+      sheetOpen: this._scene_editor_view.sheetOpen,
       // Window-level presence OR an engine-side active assistant — the
       // participants bar and this status flag must tell the same story
       // (presence can exist without a live engine, e.g. in the atlas).
