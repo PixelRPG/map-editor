@@ -1,4 +1,4 @@
-import { Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
+import { type Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { SpawnOverrideComponent } from '../components/index.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
@@ -7,6 +7,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
+import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap, EngineStatus, type Facing, type ProjectLoadOptions } from '../types/index.ts'
@@ -248,15 +249,17 @@ export class ProjectLoader {
     // go through Excalibur's `Rectangle` Raster (2D-canvas rasterise),
     // which the GJS canvas path doesn't survive — the clear colour is
     // pure GL and also matches the original-game semantic (fill the
-    // screen, tiles on top). A map without one falls back to the HOST's
-    // backdrop colour, NOT to `Color.Transparent`: Excalibur's
+    // screen, tiles on top). A map without one falls back, outside a run,
+    // to the HOST's backdrop colour, NOT to `Color.Transparent`: Excalibur's
     // `Color.Transparent` is white at alpha 0, so on any host where the
     // canvas cannot composite its alpha (GTK's GLArea) the area around
     // the map clears to opaque WHITE instead of the editor backdrop.
     this._activeMapBackgroundColor = mapResource.mapData.backgroundColor ?? null
-    this.host.excalibur.backgroundColor = this._activeMapBackgroundColor
-      ? Color.fromHex(this._activeMapBackgroundColor)
-      : this.host.backdropColor
+    this.host.excalibur.backgroundColor = clearColour(
+      this._activeMapBackgroundColor,
+      carryRuntime,
+      this.host.backdropColor,
+    )
 
     // Re-entry drops the stale scene instance so the room rebuilds fresh
     // from data, and the switch is AWAITED so the engine is actually

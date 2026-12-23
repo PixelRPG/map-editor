@@ -47,6 +47,7 @@ import { placementTileCentre } from './services/placement-geometry.ts'
 import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
+import { clearColour } from './services/clear-colour.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
 import { actorTile } from './services/actor-tile.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
@@ -167,7 +168,8 @@ export class Engine {
 
   /**
    * Clear colour painted wherever the loaded map declares no
-   * `backgroundColor` of its own — i.e. the area around the map.
+   * `backgroundColor` of its own — i.e. the area around the map — while
+   * no run is on (see `clearColour`).
    *
    * Hosts that can composite the canvas's alpha (the browser runtime)
    * leave this at the `Color.Transparent` default and let their own
@@ -182,9 +184,15 @@ export class Engine {
 
   public set backdropColor(colour: Color) {
     this._backdropColor = colour
-    // A map that declares its own colour keeps it; only the maps showing
-    // the backdrop repaint, so a live theme flip cannot overwrite map data.
-    if (!this.loader.activeMapBackgroundColor) this.excalibur.backgroundColor = colour
+    this.paintClearColour()
+  }
+
+  private paintClearColour(): void {
+    this.excalibur.backgroundColor = clearColour(
+      this.loader.activeMapBackgroundColor,
+      this.isRuntimeMode(),
+      this._backdropColor,
+    )
   }
 
   constructor(canvas: HTMLCanvasElement) {
@@ -830,6 +838,7 @@ export class Engine {
     if (active) void this.loader.loadAudio()
     else this.loader.disposeAudio()
     applyRuntimeMode(scene, active)
+    this.paintClearColour()
     // Swap placement chrome (cell frames + logic markers) out of / back
     // into the render so a playtest shows only the real sprites.
     scene.refreshPlacementGraphicsForMode(active)

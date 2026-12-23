@@ -172,6 +172,7 @@ import fontChainSuite from './services/font-chain.spec.js'
 import fontMetricsSuite from './services/font-metrics.spec.js'
 import pixelFontSuite from './services/pixel-font.spec.js'
 import pixelTextSuite from './services/pixel-text.spec.js'
+import clearColourSuite from './services/clear-colour.spec.js'
 import localizedTextSuite from './types/data/localized-text.spec.js'
 import objectSystemSuite from './types/data/object-system.spec.js'
 import languagesValidationSuite from './format/languages-validation.spec.js'
@@ -343,6 +344,7 @@ run({
   fontMetricsSuite,
   pixelFontSuite,
   pixelTextSuite,
+  clearColourSuite,
   localizedTextSuite,
   languagesValidationSuite,
   projectTextsSuite,

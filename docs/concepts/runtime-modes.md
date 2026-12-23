@@ -149,6 +149,8 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the run (Stop) | `PlayerSystem`, which also puts the camera back on the hero: without the strategy nothing else would. `EventActionSystem` leaves the focus for it |
 | the run (Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`, on entering |
 
+**Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
+
 ## Windowing (Full Run only)
 
 Live Run + Test Run reuse the **same** `Gtk.GLArea` widget the maker already hosts — no extra window, that's the whole point: you never leave the editor.
