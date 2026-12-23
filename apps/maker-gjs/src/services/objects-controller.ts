@@ -48,7 +48,9 @@ export class ObjectsController {
     // re-hydrate. Our own edits skip this (the mutation paths below
     // refresh inline exactly where the old behaviour did).
     store.on('entity-library-changed', ({ source }) => {
+      // Our own edit needs no refill, but it may have renamed a thing an open card shows.
       if (source !== 'objects') this.refresh()
+      else this.view.setRefOptions(this.store.refOptions())
     })
   }
 

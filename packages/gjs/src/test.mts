@@ -39,6 +39,8 @@ import actionListPathModelSuite from './widgets/editor/action-list-path.model.sp
 import flagPickerModelSuite from './widgets/editor/flag-picker.model.spec.js'
 import itemPickerModelSuite from './widgets/editor/item-picker.model.spec.js'
 import routinePickerModelSuite from './widgets/editor/routine-picker.model.spec.js'
+import cameraLookModelSuite from './widgets/editor/camera-look.model.spec.js'
+import thingPickerModelSuite from './widgets/editor/thing-picker.model.spec.js'
 import soundPickerModelSuite from './widgets/editor/sound-picker.model.spec.js'
 import shopStockModelSuite from './widgets/editor/shop-stock.model.spec.js'
 import gameMemoryModelSuite from './widgets/editor/game-memory.model.spec.js'
@@ -87,6 +89,8 @@ run({
   itemPickerModelSuite,
   soundPickerModelSuite,
   routinePickerModelSuite,
+  cameraLookModelSuite,
+  thingPickerModelSuite,
   shopStockModelSuite,
   gameMemoryModelSuite,
   layerSectionsSuite,

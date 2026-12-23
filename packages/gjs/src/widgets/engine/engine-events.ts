@@ -59,6 +59,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     // every-path contract, so the Layers tab re-reads the map after a
     // remote peer's move or an undo it didn't originate.
     fwd(EngineEvent.LAYER_LIST_CHANGED),
+    // Things placed, changed or removed, on every path: the host's lists of them by name.
+    fwd(EngineEvent.PLACEMENTS_CHANGED),
     // Runtime event-script effects (playtest). The `EventActionSystem`
     // emits these on `TRIGGER_FIRED`; the host surfaces them (toasts
     // today — an inventory / audio layer later). Text is drawn in-game.

@@ -126,6 +126,7 @@ import {
   applyEntityLibraryOp,
   buildRefOptions,
   placementChoices,
+  type PlacementOption,
   type RoutineOption,
   itemChoices,
   type FlagOption,
@@ -373,7 +374,7 @@ export class ProjectStore {
     languages: ProjectLanguages
     flags: FlagOption[]
     items: RefOption[]
-    placements: RefOption[]
+    placements: PlacementOption[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
     createItem: (name: string) => string | null
     routines: RoutineOption[]

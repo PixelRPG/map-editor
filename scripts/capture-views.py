@@ -49,6 +49,7 @@ BLOCK_SHOTS = ["35-if-row", "35b-repeat-row", "35c-stop-row", "35d-add-menu"]
 PAGE_SHOTS = ["36-block-list", "36b-branch-page", "36c-answer-page", "36d-item-use-page"]
 CHOOSER_SHOTS = ["37-add-action-list", "37b-add-action-list-end", "37c-add-action-answer", "37d-add-action-answer-end"]
 ROUTINE_SHOTS = ["38-routines-empty", "38b-routines-list", "38c-routine-page", "38d-routine-card", "38e-routine-picker"]
+LOOK_SHOTS = ["39-look-card-thing", "39b-look-picker", "39c-look-card-place", "39d-look-card-missing"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("checkout")
@@ -59,7 +60,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS + LOOK_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1557,6 +1558,84 @@ def capture_routines(tier, w, h):
                 p.wait()
 
 
+def looks_project():
+    # A copy of the sample game with one routine per state of the "Look at
+    # something" card: a picked thing, a place, a thing that is gone.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="looks-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    de = args.lang == "de"
+    t = lambda en, d: d if de else en
+    game["languages"] = {"default": args.lang or "en", "others": []}
+    look = lambda name, **fields: {"id": name[0], "name": name[1],
+                                   "actions": [{"id": "look-1", "type": "camera-look-at", "easeMs": 700, **fields}]}
+    game["routines"] = [
+        look(("thing", t("Show the sign", "Schild zeigen")), target="placement", targetPlacementId="p-sign-welcome"),
+        look(("place", t("Show the pond", "Teich zeigen")), target="tile", tileX=12, tileY=7),
+        look(("gone", t("Show the chest", "Truhe zeigen")), target="placement", targetPlacementId="p-removed"),
+    ]
+    with open(path, "w") as f:
+        json.dump(game, f)
+    return os.path.join(root, "game-project.json")
+
+
+def capture_looks(tier, w, h):
+    # The card of a look in a routine, for each state, and the thing picker
+    # over it. LOOK_CLICKS = "cardx,cardy;rowx,rowy" in window pixels. A
+    # resized window is not always re-centred, so give the phone tier a monitor
+    # of its own size (--size 360x720, LOOK_TIER=phone-360).
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - w) // 2, (mh - h) // 2
+    lib = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
+
+    def tap(x, y):
+        subprocess.run(["gjs", "-m", lib, "click", str(ox + x), str(oy + y), "wait", "1500"],
+                       capture_output=True, text=True, timeout=60)
+
+    card, row = ((180, 355), (150, 458)) if w < 600 else ((570, 350), (560, 455))
+    if os.environ.get("LOOK_CLICKS"):
+        card, row = (tuple(int(v) for v in c.split(",")) for c in os.environ["LOOK_CLICKS"].split(";"))
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", looks_project())
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "game")
+        act("game-section", "routines")
+        act("dismiss-toasts")
+        first = True
+        for routine, name in (("thing", "39-look-card-thing"), ("place", "39c-look-card-place"),
+                              ("gone", "39d-look-card-missing")):
+            act("edit-routine", routine)
+            time.sleep(1.5)
+            if first:
+                tap(w // 2, 103)  # the first click of a fresh headless session is lost: spend it on the title
+                first = False
+            tap(*card)
+            shot(tier, name)
+            if routine == "thing":
+                tap(*row)
+                shot(tier, "39b-look-picker")
+                subprocess.run(["gjs", "-m", lib, "key", "0xffe1", "key", "0xff1b", "wait", "1000"],
+                               capture_output=True, text=True, timeout=60)
+            subprocess.run(["gjs", "-m", lib, "key", "0xffe1", "key", "0xff1b", "wait", "1500"],
+                           capture_output=True, text=True, timeout=60)
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 def pages_project():
     # A copy of the sample game whose welcome sign holds three levels of
     # blocks (an `if` whose "then" repeats a question with an action in one
@@ -1870,3 +1949,8 @@ if ONLY and ONLY & set(CHOOSER_SHOTS):
 if ONLY and ONLY & set(ROUTINE_SHOTS):
     for tier, w, h in [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]:
         capture_routines(tier, w, h)
+
+if ONLY and ONLY & set(LOOK_SHOTS):
+    tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("LOOK_TIER", t[0])]:
+        capture_looks(tier, w, h)

@@ -62,3 +62,44 @@ export function focusAcrossRename(): { redrawn: boolean; focusedText: string | n
   window.destroy()
   return result
 }
+
+/** A thing is renamed (by a peer, say) while the person types: the look's row follows, the cursor stays. */
+export function focusAcrossThingRename(): { title: string | null; focusedText: string | null; cursor: number | null } {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  editor.setData({
+    type: 'actions',
+    actions: [
+      { id: 'text', type: 'show-text', text: 'Hello there' },
+      { id: 'look', type: 'camera-look-at', target: 'placement', targetPlacementId: 'p' },
+    ],
+  } as never)
+  const placements = (label: string) => [{ value: 'p', label, mapId: 'm', mapName: 'Map', tileX: 0, tileY: 0 }]
+  editor.setRefOptions({ placements: placements('Box') })
+  const page = new Adw.PreferencesPage()
+  page.add(editor)
+  const window = new Gtk.Window({ child: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+
+  const first = find(editor, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow | null
+  first?.set_expanded(true)
+  settle()
+  const text = find(editor, (w) => w instanceof Gtk.Text && w.get_text() === 'Hello there') as Gtk.Text | null
+  text?.grab_focus()
+  text?.set_position(3)
+  settle()
+
+  editor.setRefOptions({ placements: placements('Chest') })
+  settle()
+
+  const look = find(editor, (w) => w instanceof Adw.ExpanderRow && w.title.includes('Chest')) as Adw.ExpanderRow | null
+  const focus = window.get_focus()
+  const result = {
+    title: look?.title ?? null,
+    focusedText: focus instanceof Gtk.Text ? focus.get_text() : null,
+    cursor: focus instanceof Gtk.Text ? focus.get_position() : null,
+  }
+  window.destroy()
+  return result
+}

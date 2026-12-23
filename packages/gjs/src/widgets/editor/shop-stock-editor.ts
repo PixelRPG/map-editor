@@ -5,7 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { ComponentData, ShopStockEntry } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { spinRow } from '../common/preference-rows.ts'
-import type { ComponentRefOptions } from './component-inspector.ts'
+import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import {
@@ -74,7 +74,7 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   }
 
   setRefOptions(options: ComponentRefOptions): void {
-    if (JSON.stringify(options) === JSON.stringify(this._refOptions)) return
+    if (sameFieldOptions(options, this._refOptions)) return
     this._refOptions = options
     this._rebuild()
   }

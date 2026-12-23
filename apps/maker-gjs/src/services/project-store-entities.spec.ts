@@ -6,10 +6,17 @@ import {
   createSpriteSetRemoveOp,
   type EntityDefinition,
   type GameProjectData,
+  type MapData,
   type MapReference,
 } from '@pixelrpg/engine'
 
-import { applyEntityLibraryOp, buildRefOptions, findEntityById, itemChoices } from './project-store-entities.ts'
+import {
+  applyEntityLibraryOp,
+  buildRefOptions,
+  findEntityById,
+  itemChoices,
+  placementChoices,
+} from './project-store-entities.ts'
 
 const npc: EntityDefinition = { id: 'npc-1', name: 'NPC', components: [] }
 const hero: EntityDefinition = { id: 'hero', name: 'Hero', components: [] }
@@ -67,6 +74,27 @@ export default async () => {
         routines: [],
         placements: [],
       })
+    })
+
+    await it('lists the things of every map, each under the name it goes by there', async () => {
+      const at = (id: string, tileX: number, name?: string) => ({
+        id,
+        layerId: 'g',
+        tileX,
+        tileY: 2,
+        defId: 'chest',
+        ...(name ? { overrides: { name } } : {}),
+      })
+      const maps = [
+        { id: 'town', name: 'Town', objectPlacements: [at('a', 1), at('b', 3, 'Gold chest')] },
+        { id: 'cave', objectPlacements: [at('a', 5)] },
+      ] as unknown as MapData[]
+      const library = [{ id: 'chest', name: 'Chest', components: [] }]
+      expect(placementChoices(maps, library).map((c) => [c.value, c.label, c.mapName, c.tileX])).toStrictEqual([
+        ['a', 'Chest', 'Town', 1],
+        ['b', 'Gold chest', 'Town', 3],
+        ['a', 'Chest', 'cave', 5],
+      ])
     })
 
     await it('lists project items by name in the default language', async () => {

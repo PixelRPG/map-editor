@@ -59,6 +59,10 @@ msgid "%1$s ↔ %2$s"
 msgstr ""
 
 #, javascript-format
+msgid "%1$s, at %2$s, %3$s"
+msgstr ""
+
+#, javascript-format
 msgid "%d action"
 msgid_plural "%d actions"
 msgstr[0] ""
@@ -242,6 +246,9 @@ msgstr ""
 msgid "A key"
 msgstr ""
 
+msgid "A long time"
+msgstr ""
+
 msgid "A lucky charm"
 msgstr ""
 
@@ -249,6 +256,9 @@ msgid "A map"
 msgstr ""
 
 msgid "A middle way: one step of reach and an even pace"
+msgstr ""
+
+msgid "A moment"
 msgstr ""
 
 msgid "A number"
@@ -264,6 +274,9 @@ msgid "A person who talks to your hero and can walk around."
 msgstr ""
 
 msgid "A pickup the player collects by walking onto it."
+msgstr ""
+
+msgid "A place on the map"
 msgstr ""
 
 msgid "A price of 0 uses the item’s own price."
@@ -288,6 +301,9 @@ msgid "A trigger zone that fires a script (no sprite by default)."
 msgstr ""
 
 msgid "A web address starts with http:// or https://"
+msgstr ""
+
+msgid "A while"
 msgstr ""
 
 msgid "A wide 8×6 block with every edge and corner."
@@ -504,6 +520,9 @@ msgstr ""
 msgid "Back to World"
 msgstr ""
 
+msgid "Back to the player"
+msgstr ""
+
 msgid "Bag"
 msgstr ""
 
@@ -559,9 +578,6 @@ msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM 
 msgstr ""
 
 msgid "By position"
-msgstr ""
-
-msgid "Camera"
 msgstr ""
 
 msgid "Can the hero walk here?"
@@ -1110,6 +1126,9 @@ msgstr ""
 msgid "Gear"
 msgstr ""
 
+msgid "Gentle"
+msgstr ""
+
 msgid "Ghost the previous + next frames behind the current one"
 msgstr ""
 
@@ -1256,6 +1275,12 @@ msgstr ""
 msgid "How does it swing?"
 msgstr ""
 
+msgid "How fast it moves"
+msgstr ""
+
+msgid "How long it waits there"
+msgstr ""
+
 msgid "How many"
 msgstr ""
 
@@ -1364,6 +1389,12 @@ msgstr ""
 msgid "Items"
 msgstr ""
 
+msgid "Its own speed"
+msgstr ""
+
+msgid "Its own time"
+msgstr ""
+
 #, javascript-format
 msgid "Its settings are kept, and work again once “%s” is on"
 msgstr ""
@@ -1378,6 +1409,9 @@ msgid "Join with a code…"
 msgstr ""
 
 msgid "Joined shared session — open a map to start editing."
+msgstr ""
+
+msgid "Jump"
 msgstr ""
 
 msgid "Just a 3×3 square."
@@ -1482,6 +1516,9 @@ msgstr ""
 #. Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
 #, javascript-format
 msgid "Look at %1$s"
+msgstr ""
+
+msgid "Look at a thing that was removed"
 msgstr ""
 
 msgid "Look at something"
@@ -1791,6 +1828,12 @@ msgstr ""
 msgid "None yet"
 msgstr ""
 
+msgid "Normal"
+msgstr ""
+
+msgid "Not at all"
+msgstr ""
+
 msgid "Not chosen yet"
 msgstr ""
 
@@ -1817,6 +1860,9 @@ msgid "Note (only you see it)"
 msgstr ""
 
 msgid "Nothing after this happens"
+msgstr ""
+
+msgid "Nothing found"
 msgstr ""
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
@@ -2173,6 +2219,9 @@ msgstr ""
 msgid "Question"
 msgstr ""
 
+msgid "Quick"
+msgstr ""
+
 msgid "Quick and close"
 msgstr ""
 
@@ -2350,6 +2399,9 @@ msgid "Say who made the pictures and sounds"
 msgstr ""
 
 msgid "Script"
+msgstr ""
+
+msgid "Search"
 msgstr ""
 
 msgid "Search graphics…"
@@ -2675,6 +2727,10 @@ msgstr ""
 msgid "Tap where the hero arrives"
 msgstr ""
 
+#. A short title: the choices need the width on a phone.
+msgid "Target"
+msgstr ""
+
 msgid "Target map"
 msgstr ""
 
@@ -2715,11 +2771,17 @@ msgstr ""
 msgid "The answer picked when the player backs out."
 msgstr ""
 
+msgid "The camera comes back by itself when the scene ends."
+msgstr ""
+
 msgid "The character the player moves around."
 msgstr ""
 
 #, javascript-format
 msgid "The game now starts on “%s”"
+msgstr ""
+
+msgid "The game skips this step. Pick another thing."
 msgstr ""
 
 msgid "The game starts on this map"
@@ -2752,6 +2814,9 @@ msgstr ""
 msgid "There are no sounds yet."
 msgstr ""
 
+msgid "There are no things on the maps yet."
+msgstr ""
+
 msgid "There is nothing to point at yet."
 msgstr ""
 
@@ -2768,6 +2833,9 @@ msgid "Thing"
 msgstr ""
 
 msgid "Thing options"
+msgstr ""
+
+msgid "Thing without a name"
 msgstr ""
 
 msgid "Things"
@@ -2793,6 +2861,9 @@ msgid "This picture could not be read."
 msgstr ""
 
 msgid "This piece is borrowed from another one. Tap the tile it should use."
+msgstr ""
+
+msgid "This place is outside the map. The game skips this step here."
 msgstr ""
 
 msgid "This project has no character yet."
@@ -2824,6 +2895,12 @@ msgstr ""
 msgid "This thing"
 msgstr ""
 
+msgid "This thing is on another map. The game skips this step here."
+msgstr ""
+
+msgid "This thing was removed"
+msgstr ""
+
 msgid "This tile has a custom shape."
 msgstr ""
 
@@ -2853,6 +2930,12 @@ msgid "Tile size"
 msgstr ""
 
 msgid "Tiles"
+msgstr ""
+
+msgid "Tiles from the left"
+msgstr ""
+
+msgid "Tiles from the top"
 msgstr ""
 
 msgid "Tiles per second"

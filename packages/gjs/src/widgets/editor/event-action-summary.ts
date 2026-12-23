@@ -42,6 +42,7 @@ export function summaryText(): SummaryText {
     callRoutine: (routine) => fill(_('Run “%1$s”'), routine),
     // Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
     lookAtThing: (thing) => fill(_('Look at %1$s'), thing),
+    lookAtMissingThing: () => _('Look at a thing that was removed'),
     lookAtTile: (x, y) => fill(_('Look at tile (%1$s, %2$s)'), x, y),
     lookAtPlayer: () => _('Look at the player'),
     callNoRoutine: () => _('Run a routine: none chosen'),
@@ -51,6 +52,7 @@ export function summaryText(): SummaryText {
       fill(ngettext('%1$s walks: %2$s step', '%1$s walks: %2$s steps', steps), who, steps),
     thisThing: () => _('This thing'),
     thePlayer: () => _('The player'),
+    missingThing: () => _('Missing thing'),
   }
 }
 

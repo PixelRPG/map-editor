@@ -210,12 +210,10 @@ export default async () => {
       expect(titled({ id: 's', type: 'stop' })).toBe('Stop here')
     })
 
-    await it('shows a camera look by what it looks at, though no chooser offers it yet', async () => {
+    await it('shows a camera look by what it looks at', async () => {
       const id = (value: string) => value
       const titled = (action: ActionData) =>
-        actionSummary(action, id, id, ENGLISH_SUMMARY, id, id, id, (value) =>
-          value === 'chest-1' ? 'Chest' : 'Missing thing',
-        )
+        actionSummary(action, id, id, ENGLISH_SUMMARY, id, id, id, (value) => (value === 'chest-1' ? 'Chest' : null))
       const look = (fields: Partial<Extract<ActionData, { type: 'camera-look-at' }>>): ActionData => ({
         id: 'c',
         type: 'camera-look-at',
@@ -233,7 +231,7 @@ export default async () => {
         ].map(titled),
       ).toStrictEqual([
         'Look at Chest',
-        'Look at Missing thing',
+        'Look at a thing that was removed',
         'Look at …',
         'Look at tile (3, 4)',
         'Look at …',
@@ -241,7 +239,7 @@ export default async () => {
       ])
       expect(isActionData(defaultAction('camera-look-at', 'c', ''))).toBe(true)
       expect(ACTION_SECTIONS['camera-look-at']).toBe(ActionSection.MakeItHappen)
-      expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(false)
+      expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(true)
     })
 
     await it('shows a move route by who walks and how many steps, though no chooser offers it yet', async () => {
@@ -357,7 +355,7 @@ export default async () => {
             'open-bag',
           ],
         ],
-        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait']],
+        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at']],
         [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
       ])
     })

@@ -10,6 +10,8 @@ import { gettext as _ } from 'gettext'
 
 const DIALOG_WIDTH = 420
 const DIALOG_HEIGHT = 520
+/** A longer list gets a search field: scrolling past this many is slower than typing. */
+const SEARCHABLE_FROM = 12
 /** A touch target: every button of the row and the dialog is at least this big. */
 export const TARGET_PX = 48
 
@@ -17,6 +19,8 @@ export const TARGET_PX = 48
 export interface PickerChoice {
   readonly value: string
   readonly label: string
+  /** A second line that tells the entry apart. */
+  readonly detail?: string
   /** Why it cannot be picked here; the row is dimmed and says so. */
   readonly blocked?: string
 }
@@ -117,10 +121,11 @@ function presentChoices(
     dialog.close()
     onChoose(value)
   }
+  const rows: { row: Gtk.Widget; text: string }[] = []
   for (const choice of choices) {
     const row = new Adw.ActionRow({
       title: choice.label,
-      subtitle: choice.blocked ?? '',
+      subtitle: choice.blocked ?? choice.detail ?? '',
       activatable: !choice.blocked,
       sensitive: !choice.blocked,
       useMarkup: false,
@@ -133,6 +138,7 @@ function presentChoices(
     }
     row.connect('activated', () => choose(choice.value))
     group.add(row)
+    rows.push({ row, text: `${choice.label}\n${choice.detail ?? ''}`.toLocaleLowerCase() })
   }
 
   const add = options.add
@@ -147,8 +153,24 @@ function presentChoices(
   page.add(group)
   const view = new Adw.ToolbarView()
   view.add_top_bar(new Adw.HeaderBar())
+  if (rows.length >= SEARCHABLE_FROM) {
+    view.add_top_bar(searchBar(group, rows))
+    // Start on the list: the dialog would focus the field, which raises a phone's keyboard.
+    dialog.set_focus(rows[0].row)
+  }
   view.set_content(page)
   dialog.set_child(view)
   dialog.connect('closed', () => options.onStop?.())
   dialog.present(parent)
+}
+
+/** Shows the rows whose text holds what is typed. Not focused by itself: that would raise a phone's keyboard. */
+function searchBar(group: Adw.PreferencesGroup, rows: readonly { row: Gtk.Widget; text: string }[]): Gtk.Widget {
+  const entry = new Gtk.SearchEntry({ placeholderText: _('Search'), heightRequest: TARGET_PX, hexpand: true })
+  entry.connect('search-changed', () => {
+    const typed = entry.get_text().trim().toLocaleLowerCase()
+    for (const { row, text } of rows) row.set_visible(text.includes(typed))
+    group.set_description(rows.some(({ row }) => row.get_visible()) ? '' : _('Nothing found'))
+  })
+  return new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 })
 }

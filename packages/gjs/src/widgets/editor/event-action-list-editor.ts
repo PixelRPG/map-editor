@@ -7,6 +7,8 @@ import Gtk from '@girs/gtk-4.0'
 import {
   type ActionData,
   BLOCK_MAX_DEPTH,
+  CAMERA_EASE_DEFAULT_MS,
+  type CameraLookTarget,
   type ComponentData,
   type FlagKind,
   ITEM_SLOTS,
@@ -20,6 +22,7 @@ import { TextLanguageState } from './text-language.model.ts'
 import { type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
 import { ActionListPage } from './action-list-page.ts'
 import { presentAddActionDialog } from './add-action-dialog.ts'
+import { type LookAction, setLookTarget, speedChoices, stayChoices, type TimingChoice } from './camera-look.model.ts'
 import {
   type ActionListMember,
   ActionListSession,
@@ -39,6 +42,8 @@ import { type RoutineProblem, routineProblem } from './routine-picker.model.ts'
 import { routinePickerRow, routineWarning } from './routine-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
+import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
+import { thingPickerRow } from './thing-picker-row.ts'
 import {
   ACTION_ICONS,
   type AskAction,
@@ -525,7 +530,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true))
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
-    if (action.type === 'call-routine' && this._routineProblem(action.routineId)) {
+    if (this._isSkipped(action)) {
       const warning = new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] })
       warning.update_property([Gtk.AccessibleProperty.LABEL], [_('Skipped by the game')])
       row.add_suffix(warning)
@@ -732,7 +737,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'call-routine':
         return this._buildCallRows(list, index, action.routineId)
       case 'camera-look-at':
-        return [new Adw.ActionRow({ title: _('Camera'), subtitle: this._summary(action), useMarkup: false })]
+        return this._buildLookRows(list, index, afterEdit)
       case 'move-route':
         return [new Adw.ActionRow({ title: _('Way'), subtitle: this._summary(action), useMarkup: false })]
     }
@@ -740,19 +745,151 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** The routine picker, and what a run would do with the routine picked when it may not stand here. */
   private _buildCallRows(list: ActionData[], index: number, routineId: string): Adw.PreferencesRow[] {
-    const picker = routinePickerRow(this._refOptions, routineId, this._place(), this._ctx.hostRoutine(), (id) => {
-      this._patch(list, index, { routineId: id })
-      // Not inside the signal of a row this rebuild destroys.
-      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-        this._commit()
-        return GLib.SOURCE_REMOVE
-      })
-    })
+    const { id } = list[index]
+    const picker = routinePickerRow(this._refOptions, routineId, this._place(), this._ctx.hostRoutine(), (picked) =>
+      this._replaceLater(id, (action) => ({ ...action, routineId: picked }) as ActionData),
+    )
     const problem = this._routineProblem(routineId)
-    if (!problem) return [picker]
-    const warning = new Adw.ActionRow({ title: routineWarning(problem), titleLines: 0, useMarkup: false })
-    warning.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
-    return [picker, warning]
+    return problem ? [picker, this._warningRow(routineWarning(problem))] : [picker]
+  }
+
+  /**
+   * "Look at something": what, and for a thing or a place which one, how fast
+   * the camera travels and how long the list waits there.
+   */
+  private _buildLookRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
+    const action = list[index] as LookAction
+    const targets: { value: CameraLookTarget; label: string }[] = [
+      { value: 'placement', label: _('A thing') },
+      { value: 'tile', label: _('A place on the map') },
+      { value: 'player', label: _('Back to the player') },
+    ]
+    // A short title: the choices need the width on a phone.
+    const what = comboRow(_('Target'), targets, action.target, (value) =>
+      this._replaceLater(action.id, (held) => setLookTarget(held as LookAction, value as CameraLookTarget)),
+    )
+    const rows: Adw.PreferencesRow[] = [what]
+    if (action.target === 'placement') rows.push(...this._buildLookThingRows(action))
+    if (action.target === 'tile') rows.push(...this._buildLookTileRows(list, index, afterEdit))
+
+    const speed = speedChoices(action.easeMs)
+    const speedLabels = {
+      jump: _('Jump'),
+      quick: _('Quick'),
+      gentle: _('Gentle'),
+      other: (action.easeMs ?? CAMERA_EASE_DEFAULT_MS) === CAMERA_EASE_DEFAULT_MS ? _('Normal') : _('Its own speed'),
+    }
+    rows.push(
+      this._timingRow(_('How fast it moves'), speed, speedLabels, (easeMs) => this._patch(list, index, { easeMs })),
+    )
+    const stay = stayChoices(action.holdMs)
+    const stayLabels = {
+      none: _('Not at all'),
+      moment: _('A moment'),
+      while: _('A while'),
+      long: _('A long time'),
+      other: _('Its own time'),
+    }
+    rows.push(
+      this._timingRow(_('How long it waits there'), stay, stayLabels, (holdMs) => this._patch(list, index, { holdMs })),
+    )
+    rows.push(
+      new Adw.ActionRow({
+        title: _('The camera comes back by itself when the scene ends.'),
+        titleLines: 0,
+        cssClasses: ['dim-label'],
+      }),
+    )
+    return rows
+  }
+
+  private _buildLookThingRows(action: LookAction): Adw.PreferencesRow[] {
+    const current = action.targetPlacementId ?? ''
+    const picker = thingPickerRow(this._refOptions, _('Thing'), current, (picked) =>
+      this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+    ).row
+    const { placements = [], currentMap } = this._refOptions
+    if (current && !findThing(placements, current)) {
+      return [picker, this._warningRow(_('The game skips this step. Pick another thing.'))]
+    }
+    if (isOnAnotherMap(placements, current, currentMap?.id)) {
+      return [picker, this._warningRow(_('This thing is on another map. The game skips this step here.'))]
+    }
+    return [picker]
+  }
+
+  /** The two spin rows of a place, bounded by the map where it is known. */
+  private _buildLookTileRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
+    const action = list[index] as LookAction
+    const map = this._refOptions.currentMap
+    // A value the file holds outside the map is shown as it is, not clamped.
+    const spin = (title: string, key: 'tileX' | 'tileY', size: number | undefined) => {
+      const value = action[key] ?? 0
+      const max = size === undefined ? COUNT_RANGE.max : Math.max(size - 1, value)
+      return spinRow(title, value, { ...COUNT_RANGE, min: Math.min(0, value), max }, (next) => {
+        const held = list[index] as LookAction
+        this._patch(list, index, { tileX: held.tileX ?? 0, tileY: held.tileY ?? 0, [key]: next })
+        afterEdit()
+      })
+    }
+    const rows: Adw.PreferencesRow[] = [
+      spin(_('Tiles from the left'), 'tileX', map?.columns),
+      spin(_('Tiles from the top'), 'tileY', map?.rows),
+    ]
+    const { tileX = 0, tileY = 0 } = action
+    if (map && (tileX < 0 || tileY < 0 || tileX >= map.columns || tileY >= map.rows)) {
+      rows.push(this._warningRow(_('This place is outside the map. The game skips this step here.')))
+    }
+    return rows
+  }
+
+  /** A combo over named timings; picking one stores its milliseconds, which are never shown. */
+  private _timingRow<K extends string>(
+    title: string,
+    timing: { choices: TimingChoice<K>[]; selected: number },
+    labels: Record<K | 'other', string>,
+    store: (ms: number | undefined) => void,
+  ): Adw.ComboRow {
+    const options = timing.choices.map((choice) => ({ value: choice.key, label: labels[choice.key] }))
+    return comboRow(title, options, timing.choices[timing.selected].key, (key) => {
+      store(timing.choices.find((choice) => choice.key === key)?.value)
+      this._emitChange()
+    })
+  }
+
+  private _warningRow(text: string): Adw.ActionRow {
+    const row = new Adw.ActionRow({ title: text, titleLines: 0, useMarkup: false })
+    row.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
+    return row
+  }
+
+  /**
+   * Change action `id` and draw its card again, keeping the focus. Later,
+   * not inside the signal of a row this redraw destroys; looked up by id,
+   * because a picker may answer after the list changed under it.
+   */
+  private _replaceLater(id: string, change: (action: ActionData) => ActionData): void {
+    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      const list = this._ctx.session.resolve(this._path)?.list
+      const index = list?.findIndex((a) => a.id === id) ?? -1
+      if (list && index >= 0) {
+        const restoreFocus = this._rememberFocus()
+        list[index] = change(list[index])
+        this._commit()
+        restoreFocus()
+      }
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /** Whether a run would pass over this action, as far as the editor can tell. */
+  private _isSkipped(action: ActionData): boolean {
+    if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
+    if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false
+    const { placements, currentMap } = this._refOptions
+    if (!placements) return false
+    const found = findThing(placements, action.targetPlacementId, currentMap?.id)
+    return !found || (currentMap !== undefined && found.mapId !== currentMap.id)
   }
 
   private _routineProblem(routineId: string): RoutineProblem | null {
@@ -996,8 +1133,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return this._refOptions.routines?.find((r) => r.value === id)?.label ?? null
   }
 
-  private _placementLabel(id: string): string {
-    return this._refOptions.placements?.find((p) => p.value === id)?.label ?? _('Missing thing')
+  /** `null` for a thing the maps no longer have. */
+  private _placementLabel(id: string): string | null {
+    const thing = findThing(this._refOptions.placements ?? [], id, this._refOptions.currentMap?.id)
+    return thing ? thing.label || _('Thing without a name') : null
   }
 
   /** An item's name; an id the project no longer has reads "Missing item", never the raw id. */

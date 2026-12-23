@@ -10,6 +10,7 @@ function wire() {
   const toasts: string[] = []
   let flagSets = 0
   let held = 0
+  let placements = 0
   const noop = () => {}
   wireEngineEvents(engine, {
     showToast: noop,
@@ -23,6 +24,7 @@ function wire() {
     arrivalPicked: noop,
     setLayerFlag: noop,
     refreshLayers: noop,
+    placementsChanged: () => placements++,
     mapLoaded: noop,
     pointerInput: noop,
     dialogueClosed: () => toasts.push('closed'),
@@ -31,7 +33,13 @@ function wire() {
     flagSet: () => flagSets++,
     heldChanged: () => held++,
   })
-  return { fire: (e: string, p: unknown) => handlers.get(e)?.(p), toasts, flagSets: () => flagSets, held: () => held }
+  return {
+    fire: (e: string, p: unknown) => handlers.get(e)?.(p),
+    toasts,
+    flagSets: () => flagSets,
+    held: () => held,
+    placements: () => placements,
+  }
 }
 
 export default () => {
@@ -57,6 +65,11 @@ export default () => {
       expect(b.held()).toBe(3)
       b.fire('flag-set', { flag: 'coins', value: 3 })
       expect(b.held()).toBe(3)
+    })
+    it('tells the window when the things on the map change', () => {
+      const b = wire()
+      b.fire('placements-changed', undefined)
+      expect(b.placements()).toBe(1)
     })
     it('tells the window when the text box closes', () => {
       const b = wire()

@@ -4,7 +4,7 @@ import { gettext as _ } from 'gettext'
 import { type ConditionFlag, conditionSummary } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { conditionText } from './condition-summary.ts'
-import type { ComponentRefOptions } from './component-inspector.ts'
+import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 
 /**
@@ -56,7 +56,7 @@ export class ConditionEditor extends Adw.PreferencesGroup {
   }
 
   setRefOptions(options: ComponentRefOptions): void {
-    if (JSON.stringify(options) === JSON.stringify(this._refOptions)) return
+    if (sameFieldOptions(options, this._refOptions)) return
     this._refOptions = options
     this._show(this._conditionRows.condition)
   }

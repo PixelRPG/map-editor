@@ -58,6 +58,10 @@ msgid "%1$s ↔ %2$s"
 msgstr "%1$s ↔ %2$s"
 
 #, javascript-format
+msgid "%1$s, at %2$s, %3$s"
+msgstr "%1$s, bei %2$s, %3$s"
+
+#, javascript-format
 msgid "%d action"
 msgid_plural "%d actions"
 msgstr[0] "%d Aktion"
@@ -241,6 +245,9 @@ msgstr "Ein Boden-Pinsel malt eine ganze Fläche. Du zeichnest, wohin er soll, u
 msgid "A key"
 msgstr "Ein Schlüssel"
 
+msgid "A long time"
+msgstr "Lange"
+
 msgid "A lucky charm"
 msgstr "Ein Glücksbringer"
 
@@ -249,6 +256,9 @@ msgstr "Eine Karte"
 
 msgid "A middle way: one step of reach and an even pace"
 msgstr "Ein Mittelweg: einen Schritt weit und in gleichmäßigem Tempo"
+
+msgid "A moment"
+msgstr "Einen Moment"
 
 msgid "A number"
 msgstr "Eine Zahl"
@@ -264,6 +274,9 @@ msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
 
 msgid "A pickup the player collects by walking onto it."
 msgstr "Etwas zum Einsammeln: Man nimmt es auf, indem man darüberläuft."
+
+msgid "A place on the map"
+msgstr "Eine Stelle auf der Karte"
 
 msgid "A price of 0 uses the item’s own price."
 msgstr "Bei 0 gilt der Preis des Gegenstands."
@@ -288,6 +301,9 @@ msgstr "Eine Auslösezone, die ein Skript startet (standardmäßig ohne Sprite).
 
 msgid "A web address starts with http:// or https://"
 msgstr "Eine Webadresse beginnt mit http:// oder https://"
+
+msgid "A while"
+msgstr "Eine Weile"
 
 msgid "A wide 8×6 block with every edge and corner."
 msgstr "Ein breiter 8×6-Block mit allen Kanten und Ecken."
@@ -503,6 +519,9 @@ msgstr "Zurück"
 msgid "Back to World"
 msgstr "Zurück zur Welt"
 
+msgid "Back to the player"
+msgstr "Zurück zur Spielfigur"
+
 msgid "Bag"
 msgstr "Beutel"
 
@@ -559,9 +578,6 @@ msgstr "Gebaut mit Excalibur.js, das über die Web-/DOM-Kompatibilitätsschicht 
 
 msgid "By position"
 msgstr "Nach Position"
-
-msgid "Camera"
-msgstr "Kamera"
 
 msgid "Can the hero walk here?"
 msgstr "Kann die Heldenfigur hier laufen?"
@@ -1109,6 +1125,9 @@ msgstr "Spielgedächtnis"
 msgid "Gear"
 msgstr "Ausrüstung"
 
+msgid "Gentle"
+msgstr "Sanft"
+
 msgid "Ghost the previous + next frames behind the current one"
 msgstr "Vorherigen und nächsten Frame als Schatten hinter dem aktuellen zeigen"
 
@@ -1255,6 +1274,12 @@ msgstr "Enthält"
 msgid "How does it swing?"
 msgstr "Wie schlägt es zu?"
 
+msgid "How fast it moves"
+msgstr "Tempo der Kamera"
+
+msgid "How long it waits there"
+msgstr "Verweilzeit dort"
+
 msgid "How many"
 msgstr "Wie viele"
 
@@ -1363,6 +1388,12 @@ msgstr "Gegenstand aufheben"
 msgid "Items"
 msgstr "Gegenstände"
 
+msgid "Its own speed"
+msgstr "Eigenes Tempo"
+
+msgid "Its own time"
+msgstr "Eigene Dauer"
+
 #, javascript-format
 msgid "Its settings are kept, and work again once “%s” is on"
 msgstr "Die Einstellungen bleiben erhalten und wirken wieder, sobald „%s“ eingeschaltet ist"
@@ -1378,6 +1409,9 @@ msgstr "Mit einem Code beitreten …"
 
 msgid "Joined shared session — open a map to start editing."
 msgstr "Der gemeinsamen Sitzung beigetreten — öffne eine Karte, um loszulegen."
+
+msgid "Jump"
+msgstr "Sprung"
 
 msgid "Just a 3×3 square."
 msgstr "Nur ein 3×3-Quadrat."
@@ -1482,6 +1516,9 @@ msgstr "Länger"
 #, javascript-format
 msgid "Look at %1$s"
 msgstr "%1$s ansehen"
+
+msgid "Look at a thing that was removed"
+msgstr "Ein entferntes Ding ansehen"
 
 msgid "Look at something"
 msgstr "Etwas ansehen"
@@ -1790,6 +1827,12 @@ msgstr "Nichts davon"
 msgid "None yet"
 msgstr "Noch keine"
 
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Not at all"
+msgstr "Gar nicht"
+
 msgid "Not chosen yet"
 msgstr "Noch nicht gewählt"
 
@@ -1817,6 +1860,9 @@ msgstr "Notiz (nur du siehst sie)"
 
 msgid "Nothing after this happens"
 msgstr "Danach passiert nichts mehr"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
@@ -2173,6 +2219,9 @@ msgstr "Menge"
 msgid "Question"
 msgstr "Frage"
 
+msgid "Quick"
+msgstr "Schnell"
+
 msgid "Quick and close"
 msgstr "Schnell und nah"
 
@@ -2351,6 +2400,9 @@ msgstr "Sag, wer die Bilder und Töne gemacht hat"
 
 msgid "Script"
 msgstr "Skript"
+
+msgid "Search"
+msgstr "Suchen"
 
 msgid "Search graphics…"
 msgstr "Grafiken durchsuchen …"
@@ -2675,6 +2727,10 @@ msgstr "Tippen für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
 msgid "Tap where the hero arrives"
 msgstr "Tippe dorthin, wo die Heldenfigur ankommt"
 
+#. A short title: the choices need the width on a phone.
+msgid "Target"
+msgstr "Ziel"
+
 msgid "Target map"
 msgstr "Zielkarte"
 
@@ -2715,12 +2771,18 @@ msgstr "Das kann sich nicht dorthin bewegen."
 msgid "The answer picked when the player backs out."
 msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
 
+msgid "The camera comes back by itself when the scene ends."
+msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
+
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
 
 #, javascript-format
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
+
+msgid "The game skips this step. Pick another thing."
+msgstr "Das Spiel überspringt den Schritt. Wähle ein anderes Ding."
 
 msgid "The game starts on this map"
 msgstr "Das Spiel beginnt auf dieser Karte"
@@ -2752,6 +2814,9 @@ msgstr "Es gibt noch keine Routinen."
 msgid "There are no sounds yet."
 msgstr "Es gibt noch keine Klänge."
 
+msgid "There are no things on the maps yet."
+msgstr "Auf den Karten gibt es noch keine Dinge."
+
 msgid "There is nothing to point at yet."
 msgstr "Es gibt noch nichts, worauf man zeigen könnte."
 
@@ -2769,6 +2834,9 @@ msgstr "Ding"
 
 msgid "Thing options"
 msgstr "Ding-Optionen"
+
+msgid "Thing without a name"
+msgstr "Ding ohne Namen"
 
 msgid "Things"
 msgstr "Dinge"
@@ -2794,6 +2862,9 @@ msgstr "Dieses Bild konnte nicht gelesen werden."
 
 msgid "This piece is borrowed from another one. Tap the tile it should use."
 msgstr "Dieses Teil ist von einem anderen geliehen. Tippe auf die Kachel, die es verwenden soll."
+
+msgid "This place is outside the map. The game skips this step here."
+msgstr "Diese Stelle liegt außerhalb der Karte. Das Spiel überspringt den Schritt hier."
 
 msgid "This project has no character yet."
 msgstr "Dieses Projekt hat noch keine Figur."
@@ -2823,6 +2894,12 @@ msgstr "Diese Routine würde sich selbst ausführen. Das Spiel überspringt sie.
 
 msgid "This thing"
 msgstr "Dieses Ding"
+
+msgid "This thing is on another map. The game skips this step here."
+msgstr "Dieses Ding ist auf einer anderen Karte. Das Spiel überspringt den Schritt hier."
+
+msgid "This thing was removed"
+msgstr "Dieses Ding wurde entfernt"
 
 msgid "This tile has a custom shape."
 msgstr "Diese Kachel hat eine eigene Form."
@@ -2854,6 +2931,12 @@ msgstr "Kachelgröße"
 
 msgid "Tiles"
 msgstr "Kacheln"
+
+msgid "Tiles from the left"
+msgstr "Kacheln von links"
+
+msgid "Tiles from the top"
+msgstr "Kacheln von oben"
 
 msgid "Tiles per second"
 msgstr "Kacheln pro Sekunde"
