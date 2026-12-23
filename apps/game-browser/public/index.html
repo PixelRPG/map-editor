@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>PixelRPG Game Browser</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <style>
       html, body { margin: 0; padding: 0; height: 100%; background: #000; }
       body { display: grid; place-items: center; overflow: hidden; }
@@ -14,7 +15,7 @@
   </head>
   <body>
     <canvas id="game"></canvas>
-    <footer>Font: <a href="https://github.com/TakWolf/fusion-pixel-font">Fusion Pixel Font</a> by TakWolf, <a href="./fonts/fusion-pixel/OFL.txt">OFL-1.1</a></footer>
+    <footer id="credit" hidden><span id="credit-word">Font</span>: <a href="https://github.com/TakWolf/fusion-pixel-font">Fusion Pixel Font</a> by TakWolf, <a href="./fonts/fusion-pixel/OFL.txt">OFL-1.1</a></footer>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

@@ -46,6 +46,8 @@ export const MENU_WORDS = {
   tryAgain: { en: 'Try again', de: 'Noch einmal versuchen' },
   toTitle: { en: 'To the title screen', de: 'Zum Startbildschirm' },
   saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
+  /** Before the name of the game's font, where a host credits it. */
+  font: { en: 'Font', de: 'Schrift' },
 } as const satisfies Record<string, LocalizedText>
 
 /** Why the game cannot be saved now, under the row that would. */

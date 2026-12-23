@@ -432,6 +432,11 @@ jobs:
         # owns). Runs under both gjs + node.
         run: gjsify foreach test -v -p --include @pixelrpg/mcp-bridge
 
+      - name: Run game-browser tests (the built page holds what it asks for)
+        # Reads apps/game-browser/dist from the build step above: every
+        # built-in sound the engine names, the licences and the icon.
+        run: gjsify foreach test -v -p --include @pixelrpg/game-browser
+
   smoke:
     name: open a map (headless app smoke check)
     runs-on: ubuntu-latest

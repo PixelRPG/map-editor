@@ -10,7 +10,10 @@
     "build:bundle": "gjsify build src/main.ts --app browser --outfile dist/main.js",
     "build:static": "gjsify copy public/index.html dist/index.html",
     "build:fonts": "gjsify copy ../../packages/engine/assets/fonts/fusion-pixel dist/fonts/fusion-pixel",
-    "build": "gjsify run build:bundle && gjsify run build:static && gjsify run build:fonts",
+    "build:sounds": "gjsify copy ../../packages/engine/assets/sounds dist/assets/sounds",
+    "build:icon": "gjsify copy ../maker-gjs/data/icons/hicolor/scalable/apps/org.pixelrpg.maker.svg dist/favicon.svg",
+    "build": "gjsify run build:bundle && gjsify run build:static && gjsify run build:fonts && gjsify run build:sounds && gjsify run build:icon",
+    "test": "gjsify test",
     "start": "http-server ../.. -c-1 -o /apps/game-browser/dist/index.html"
   },
   "dependencies": {
@@ -19,6 +22,8 @@
   },
   "devDependencies": {
     "@gjsify/cli": "0.64.66",
+    "@gjsify/unit": "0.64.66",
+    "@types/node": "^26.4.1",
     "http-server": "^14.1.1",
     "typescript": "^7.0.2"
   }

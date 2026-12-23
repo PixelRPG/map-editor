@@ -27,7 +27,14 @@ import { fileURLToPath } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** Packages whose `test.mts` registers suites (have a `test` script). */
-const PACKAGES = ['packages/engine', 'packages/gjs', 'apps/maker-gjs', 'apps/signalling-server', 'apps/mcp-bridge']
+const PACKAGES = [
+  'packages/engine',
+  'packages/gjs',
+  'apps/maker-gjs',
+  'apps/signalling-server',
+  'apps/mcp-bridge',
+  'apps/game-browser',
+]
 
 /** Recursively collect `*.spec.ts` files under `dir` (skips node_modules/dist). */
 function collectSpecs(dir, acc = []) {
