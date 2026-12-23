@@ -48,6 +48,7 @@ function rig(actions: ActionData[], options: RigOptions = {}) {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
       }
     }
   })

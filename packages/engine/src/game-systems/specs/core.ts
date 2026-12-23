@@ -100,7 +100,7 @@ export const coreGameSystem: GameSystemSpec = {
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),
     new DepthSortSystem(ctx.mapResource),
-    new TriggerSystem(ctx.events),
+    new TriggerSystem(ctx.events, ctx.localPlayerId),
     new TeleportSystem(ctx.events),
     new EventActionSystem(
       ctx.events,

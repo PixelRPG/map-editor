@@ -78,9 +78,7 @@ export default async () => {
       expect(game.observe()).toStrictEqual({ ...OLD, count: 2 })
 
       // Restart: both within one tick.
-      game.engine.clearSaveState()
-      game.engine.setRuntimeMode(false)
-      game.engine.setRuntimeMode(true)
+      await game.engine.newGame('cave')
       expect(game.observe()).toStrictEqual(NEW)
     })
 
@@ -332,10 +330,8 @@ export default async () => {
       const hurt = (amount: number) =>
         game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.heroes()[0].id, amount })
       const door = (map: string) => game.engine.loadMap(map, { keepRuntimeMode: true })
-      const restart = () => {
-        game.engine.clearSaveState()
-        game.engine.setRuntimeMode(false)
-        game.engine.setRuntimeMode(true)
+      const restart = async () => {
+        await game.engine.newGame(game.engine.currentMapId ?? undefined)
         game.observe()
       }
       const plain = hero('h1', 2)
@@ -373,7 +369,7 @@ export default async () => {
       expect(hearts()).toStrictEqual({ filled: 6, total: 6 })
 
       hurt(3)
-      restart()
+      await restart()
       expect(hearts()).toStrictEqual({ filled: 5, total: 5 })
       await door('cave')
       game.observe()

@@ -6,7 +6,6 @@ import {
   type EditorViewFlags,
   DialogueStateComponent,
   GameSaveStateComponent,
-  initialSaveRecord,
   LOCAL_PLAYER_ID,
   saveSnapshot,
   type SaveSnapshot,
@@ -42,7 +41,9 @@ import { MapScene } from './scenes/map.scene.ts'
 import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assistant-presence.ts'
 import type { AudioSettings } from './services/audio-settings.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
-import type { OpenSaveStore, SaveStore } from './services/save-store.ts'
+import type { SaveFile } from './format/save-file.ts'
+import type { SaveLoadFailure } from './services/save-load.ts'
+import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { setPictureSize } from './services/game-picture.ts'
@@ -882,6 +883,11 @@ export class Engine {
    * feels seamless. No-op without an active scene.
    */
   setRuntimeMode(active: boolean): void {
+    if (!active) this.loader.stopped()
+    this.switchRuntimeMode(active)
+  }
+
+  private switchRuntimeMode(active: boolean): void {
     const scene = this.activeMapScene()
     if (!scene) return
     if (active && !this.isRuntimeMode()) {
@@ -1077,21 +1083,32 @@ export class Engine {
   }
 
   /**
-   * Drop the playthrough's accumulated state (flags, bags, gear, remembered
-   * component data) so the next run starts from the same place as the first
-   * one.
+   * Begin a new game: nothing of the last run is left, neither what it
+   * remembers nor what it did to the map, and the hero stands on the spawn
+   * point of `mapId` (default: the map the game begins with). The open map
+   * keeps its undo stack, selection and zoom.
    *
-   * Decision 14 of the design: a playtest that starts identically every
-   * time is what makes it a test, and the key-and-door loop stays
-   * re-runnable. The cost is stated rather than hidden: a door the child
-   * just unlocked is locked again.
-   *
-   * No-op without an active scene.
+   * @returns `false` when there was nothing to begin or {@link setRuntimeMode}
+   * stopped it before it did. Rejects when the map cannot be loaded.
    */
-  clearSaveState(): void {
-    const scene = this.activeMapScene()
-    if (!scene) return
-    SessionState.set(scene, new GameSaveStateComponent(initialSaveRecord(scene.flags)))
+  newGame(mapId?: string): Promise<boolean> {
+    return this.loader.newGame(mapId, () => {
+      if (this.isRuntimeMode()) this.switchRuntimeMode(false)
+      this.activeMapScene()?.forgetRun()
+      this.switchRuntimeMode(true)
+    })
+  }
+
+  /**
+   * Go on from a save, in the place of a run that is on or from the editor.
+   * Never rejects. The answer is `null` or why not, and then nothing has
+   * changed; it is also announced, as `SAVE_LOADED` or `SAVE_LOAD_FAILED`.
+   *
+   * @param slotId where `file` was read. A save by itself may then write over
+   * a newer build's save there: it is the one the player went on with.
+   */
+  loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
+    return this.loader.loadSave(file, slotId)
   }
 
   /**

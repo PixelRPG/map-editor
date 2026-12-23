@@ -1,3 +1,4 @@
+import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command } from '../commands/types.ts'
@@ -72,6 +73,8 @@ export enum EngineEvent {
   SAVE_WRITTEN = 'save-written',
   SAVE_FAILED = 'save-failed',
   BAG_ROW_PICKED = 'bag-row-picked',
+  SAVE_LOADED = 'save-loaded',
+  SAVE_LOAD_FAILED = 'save-load-failed',
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
@@ -458,6 +461,10 @@ export interface EngineEventMap {
   [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string }
   /** The slot is as it was. Also for a save the game wanted by itself. */
   [EngineEvent.SAVE_FAILED]: { slotId: SaveSlotId; reason: SaveFailure }
+  /** A run goes on from a save. `place` other than `saved` means the hero is not where they were. */
+  [EngineEvent.SAVE_LOADED]: { mapId: string; place: SavePlace; slotId?: SaveSlotId }
+  /** A save was not loaded, and nothing has changed. */
+  [EngineEvent.SAVE_LOAD_FAILED]: { reason: SaveLoadFailure; slotId?: SaveSlotId }
   /** Emitted by `EventActionSystem` for a `play-sfx` action. */
   [EngineEvent.PLAY_SFX_REQUESTED]: { sound: string }
   /**

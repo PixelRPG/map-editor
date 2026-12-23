@@ -87,9 +87,11 @@ import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
 import savingARunSuite from './engine/saving-a-run.spec.js'
+import loadingARunSuite from './engine/loading-a-run.spec.js'
 import saveFileSuite from './format/save-file.spec.js'
 import indexedDbSaveStoreSuite from './services/indexed-db-save-store.spec.js'
 import saveRefusalSuite from './services/save-refusal.spec.js'
+import memorySaveStoreSuite from './services/memory-save-store.spec.js'
 import saveStoreSuite from './services/save-store.spec.js'
 import saveSnapshotSuite from './services/save-snapshot.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
@@ -302,9 +304,11 @@ run({
   agentMapDataSuite,
   assistantPresenceSuite,
   savingARunSuite,
+  loadingARunSuite,
   saveFileSuite,
   indexedDbSaveStoreSuite,
   saveRefusalSuite,
+  memorySaveStoreSuite,
   saveStoreSuite,
   saveSnapshotSuite,
   audioServiceSuite,

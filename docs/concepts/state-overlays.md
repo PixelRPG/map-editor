@@ -180,9 +180,8 @@ and every caller that would have to remember the flag is a caller whose game for
 player did. An opt-out of memory is not a feature anyone asked for.
 
 **The record is reset where a playthrough begins, not where a map changes.** That is one internal
-path, `Engine.clearSaveState()`, called by starting and restarting a run (`win.restart` already
-calls it); M8's "load a save" seeds the same slot with a loaded record instead of an empty one.
-Nothing else replaces it.
+path, `Engine.newGame()`, which `win.restart` and `win.play-from-start` call; `Engine.loadSave()` seeds
+the same slot with a loaded record instead of an empty one. Nothing else replaces it.
 
 Neither adds a field to `GameSaveRecord`: a run's record is still runtime state that no file holds
 until M8.
@@ -266,7 +265,7 @@ not an event.
     field feeds a condition), mutate each through the store's one helper, and fail if `revision` did
     not move. A new sub-bag that no writer routes through the helper fails here rather than in a
     door that silently stops opening.
-12. **A restart forgets** — `Engine.clearSaveState()` puts the chest back to closed on the next
+12. **A restart forgets** — `Engine.newGame()` puts the chest back to closed on the next
     build; a map change in between does not.
 
 ## Phase tracker
@@ -291,7 +290,7 @@ not an event.
 - **The counter** — `components/game-save-state.component.ts` (the one mutation path, `revision`
   private to it), `systems/flag.system.ts` as its first caller.
 - **The carry** — `scenes/map.scene.ts` (`MapSceneOptions.saveRecord`),
-  `engine/project-loader.ts` (`loadMap` carries the record), `engine.ts` (`clearSaveState` as the
+  `engine/project-loader.ts` (`loadMap` carries the record), `engine.ts` (`newGame` as the
   one reset).
 - **The allow-list** — `entity/specs/collision.ts` (`blocking`), `entity/validate.ts`.
 - **The templates** — `apps/maker-gjs/src/services/entity-templates.ts` (`chest`, `door`: `states` + the thing-scoped flag they name), `objects-controller.ts` (adds the template's flags to the project when a fresh entity is seeded).

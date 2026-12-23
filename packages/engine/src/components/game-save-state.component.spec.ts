@@ -60,6 +60,7 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
       })
       expect(store.players['player-bo']).toStrictEqual({
         mapId: 'tree-house',
@@ -70,6 +71,7 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
       })
       // One world flag, read the same by both.
       expect(store.flags['gate-open']).toBe(true)
@@ -146,6 +148,7 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
       }
 
       const once = migrateSaveRecord(JSON.parse(JSON.stringify(record)))
@@ -181,6 +184,7 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
         extra: 'kept',
       } as PlayerRecord)
     })
@@ -204,7 +208,7 @@ export default async () => {
       expect(migrateSaveRecord({ players: { ana: { gold: 12 } } }).players.ana.gold).toBe(12)
     })
 
-    await it('takes version 1 to version 2 by adding the two empty containers and nothing else', async () => {
+    await it('takes version 1 to version 2 by adding what is empty and nothing else', async () => {
       const v1 = {
         schemaVersion: 1,
         world: { flags: { a: true }, things: { chest: { open: true } }, removedThings: ['pot'] },
@@ -215,7 +219,7 @@ export default async () => {
       const v2 = {
         schemaVersion: 2,
         world: { ...v1.world, components: {} },
-        players: { ana: { ...v1.players.ana, components: {} } },
+        players: { ana: { ...v1.players.ana, components: {}, wentOff: [] } },
       }
       expect(migrateSaveRecord(v1)).toStrictEqual(v2)
       expect(migrateSaveRecord(migrateSaveRecord(v1))).toStrictEqual(v2)
@@ -268,6 +272,7 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
       }
 
       expect(saveSnapshot(record, 'player-ana')).toStrictEqual({
@@ -284,6 +289,7 @@ export default async () => {
             gold: 0,
             equipped: {},
             components: {},
+            wentOff: [],
           },
         },
         localPlayerId: 'player-ana',
@@ -304,6 +310,7 @@ export default async () => {
         gold: 0,
         equipped: {},
         components: {},
+        wentOff: [],
       }
       const before = saveSnapshot(record, 'player-ana')
 

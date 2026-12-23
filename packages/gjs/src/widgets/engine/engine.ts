@@ -17,7 +17,11 @@ import {
   type LayerPlane,
   type MissingPicture,
   normalizeViewportInset,
+  type OpenSaveStore,
   type ProjectLoadOptions,
+  type SaveFile,
+  SaveLoadFailure,
+  type SaveSlotId,
   type TerrainAddress,
   type TileStamp,
   type UiRect,
@@ -365,9 +369,27 @@ export class Engine extends Adw.Bin {
     )
   }
 
-  /** Forward to `Engine.clearSaveState` — what ↺ Restart resets. */
-  public clearSaveState(): void {
-    this._excalibur?.clearSaveState()
+  /** Forward to `Engine.newGame` — what ↺ Restart does. `false` when none began. */
+  public async newGame(mapId?: string): Promise<boolean> {
+    const begun = (await this._excalibur?.newGame(mapId)) ?? false
+    if (begun) this._playing = true
+    return begun
+  }
+
+  /** Forward to `Engine.loadSave`. */
+  public async loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
+    if (!this._excalibur) return SaveLoadFailure.NoProject
+    const failure = await this._excalibur.loadSave(file, slotId)
+    if (failure === null) this._playing = true
+    return failure
+  }
+
+  private _openSaveStore: OpenSaveStore | null = null
+
+  /** Forward to `Engine.setSaveStore`; kept here because the engine is created lazily. */
+  public setSaveStore(open: OpenSaveStore | null): void {
+    this._openSaveStore = open
+    this._excalibur?.setSaveStore(open)
   }
 
   /** Forward to `Engine.setRuntimeMode` — toggles editor ↔ playtest. */
@@ -906,6 +928,7 @@ export class Engine extends Adw.Bin {
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
         engine.setAudioSettings(this._audioSettings)
+        engine.setSaveStore(this._openSaveStore)
         this._followAnimationSetting()
         this._pushInsets()
         if (this._touchSeen) engine.noteTouch()

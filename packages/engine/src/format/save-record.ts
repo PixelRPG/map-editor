@@ -80,6 +80,13 @@ export interface PlayerRecord {
    * it was at the last capture.
    */
   components: SavedComponents
+  /**
+   * What cannot go off again on this visit to the map: placement ids of the
+   * `auto` things whose list has begun, and of `once` triggers that fired.
+   * A load goes on with the visit; a door or a new run begins another.
+   * Written only by `TriggerSystem`.
+   */
+  wentOff: string[]
 }
 
 /**
@@ -95,7 +102,17 @@ export interface GameSaveRecord {
 
 /** A player record before that player has ever spawned. */
 export function emptyPlayerRecord(): PlayerRecord {
-  return { mapId: null, tileX: null, tileY: null, facing: null, bag: {}, gold: 0, equipped: {}, components: {} }
+  return {
+    mapId: null,
+    tileX: null,
+    tileY: null,
+    facing: null,
+    bag: {},
+    gold: 0,
+    equipped: {},
+    components: {},
+    wentOff: [],
+  }
 }
 
 /** A record with nothing remembered yet. */
@@ -180,7 +197,7 @@ function worldRecordOf(value: unknown): WorldRecord {
     ...raw,
     flags: flagValuesOf(raw.flags),
     things: Object.fromEntries(entriesOf(raw.things).map(([id, values]) => [id, flagValuesOf(values)])),
-    removedThings: Array.isArray(raw.removedThings) ? raw.removedThings.filter((id) => typeof id === 'string') : [],
+    removedThings: idsOf(raw.removedThings),
     components: Object.fromEntries(entriesOf(raw.components).map(([id, data]) => [id, savedComponentsOf(data)])),
   }
 }
@@ -197,7 +214,12 @@ function playerRecordOf(value: unknown): PlayerRecord {
     gold: isCount(raw.gold) ? raw.gold : 0,
     equipped: equippedOf(raw.equipped),
     components: savedComponentsOf(raw.components),
+    wentOff: idsOf(raw.wentOff),
   }
+}
+
+function idsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
 }
 
 /** Every entry as it is, whatever its type is called: the check belongs to the spec that applies it. */

@@ -140,6 +140,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
           bag: { ...player.bag },
           equipped: { ...player.equipped },
           components: structuredClone(player.components),
+          wentOff: [...player.wentOff],
         },
       ]),
     ),
@@ -158,9 +159,8 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
  * everyone while "where I am standing" is one fact per person, and what
  * makes "who may write this" a question with an answer once peers join.
  *
- * Runtime state, deliberately not persisted: a playtest starts from the
- * project's `initial` values. Writing the record to disk is a separate
- * round — see `docs/concepts/save-record.md`.
+ * A new game starts from the project's `initial` values; a loaded save hands
+ * its record over. See `docs/concepts/save-record.md`.
  *
  * `players[id].bag` and `.gold` are written by `InventorySystem` and by
  * nothing else, `players[id].equipped` by `EquipmentSystem` alone, and both `components` containers by

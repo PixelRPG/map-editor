@@ -132,6 +132,7 @@ function headerOf(file: SaveFile): SaveHeader {
   return { projectId, projectName, savedAt, mapName, playTimeMs, playerId, newer: isNewer(file) }
 }
 
-function isNewer(file: SaveFile): boolean {
+/** Whether a newer build wrote `file`, or went on in it at some point. */
+export function isNewer(file: SaveFile): boolean {
   return file.record.schemaVersion > SAVE_RECORD_VERSION
 }

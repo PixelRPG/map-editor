@@ -2,10 +2,14 @@ import { type Entity, type EventEmitter, type Query, type Scene, System, SystemT
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import {
   AutoDueComponent,
+  GameSaveStateComponent,
+  LOCAL_PLAYER_ID,
+  PlacementIdComponent,
   RuntimeModeComponent,
   TileTransformComponent,
   TriggerComponent,
   TriggerFiredComponent,
+  VisitGoesOnComponent,
 } from '../components/index.ts'
 import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -44,7 +48,8 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  * Re-fire policy: triggers with `once: true` get a
  * {@link TriggerFiredComponent} marker attached after firing and
  * are skipped on subsequent attempts within the same visit. A map
- * change resets it (fresh entities), and so does a new run.
+ * change resets it (fresh entities), and so does a new run. A loaded save
+ * goes on with the visit: `PlayerRecord.wentOff` says what has gone off.
  */
 export class TriggerSystem extends System {
   public readonly systemType = SystemType.Update
@@ -60,7 +65,10 @@ export class TriggerSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
 
-  constructor(private readonly events: EventEmitter<EngineEventMap>) {
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+  ) {
     super()
   }
 
@@ -116,15 +124,24 @@ export class TriggerSystem extends System {
     this.running = running
     this.dropAuto()
     if (!running) return
-    // A run starts like the first one, so nothing is spent yet.
-    for (const entity of this.triggerQuery?.entities ?? []) entity.removeComponent(TriggerFiredComponent, true)
+    this.beginVisit()
+    // A run starts like the first one, so nothing is spent but what a loaded save says is.
+    const wentOff = this.wentOff()
+    for (const entity of this.triggerQuery?.entities ?? []) {
+      entity.removeComponent(TriggerFiredComponent, true)
+      if (entity.get(TriggerComponent)?.once && this.isIn(wentOff, entity)) {
+        entity.addComponent(new TriggerFiredComponent())
+      }
+    }
     this.auto = 'unshown'
   }
 
   private markAuto(): void {
     this.auto = 'marked'
+    const wentOff = this.wentOff()
     for (const entity of this.triggerQuery?.entities ?? []) {
-      if (entity.get(TriggerComponent)?.on === 'auto') entity.addComponent(new AutoDueComponent())
+      if (entity.get(TriggerComponent)?.on === 'auto' && !this.isIn(wentOff, entity))
+        entity.addComponent(new AutoDueComponent())
     }
   }
 
@@ -160,6 +177,42 @@ export class TriggerSystem extends System {
     if (trigger.once && !entity.has(TriggerFiredComponent)) {
       entity.addComponent(new TriggerFiredComponent())
     }
+    if (trigger.once || by === 'auto') this.rememberWentOff(entity)
     this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by })
+  }
+
+  /** Every start is a new visit, unless the scene comes from a save. */
+  private beginVisit(): void {
+    const scene = this.scene
+    if (!scene) return
+    if (SessionState.get(scene, VisitGoesOnComponent)) SessionState.unset(scene, VisitGoesOnComponent)
+    else if (this.wentOff().length > 0) this.writeWentOff([])
+  }
+
+  private wentOff(): readonly string[] {
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    return store?.players[this.localPlayerId]?.wentOff ?? []
+  }
+
+  private isIn(wentOff: readonly string[], entity: Entity): boolean {
+    const id = entity.get(PlacementIdComponent)?.id
+    return id !== undefined && wentOff.includes(id)
+  }
+
+  /** Before the list begins: a save taken when it is over knows it. */
+  private rememberWentOff(entity: Entity): void {
+    const id = entity.get(PlacementIdComponent)?.id
+    const before = this.wentOff()
+    if (id !== undefined && !before.includes(id)) this.writeWentOff([...before, id])
+  }
+
+  private writeWentOff(ids: string[]): void {
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    if (!this.scene || !store) return
+    store.playerRecord(this.localPlayerId)
+    store.commit(({ players }) => {
+      players[this.localPlayerId].wentOff = ids
+    })
+    SessionState.notifyMutation(this.scene, store)
   }
 }
