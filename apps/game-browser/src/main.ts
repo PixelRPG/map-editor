@@ -1,4 +1,4 @@
-import { Engine, EngineEvent, StorageAudioSettings } from '@pixelrpg/engine'
+import { Engine, EngineEvent, indexedDbSaveStore, StorageAudioSettings } from '@pixelrpg/engine'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
@@ -23,6 +23,7 @@ async function main(): Promise<void> {
   const audio = new StorageAudioSettings(window.localStorage)
   window.addEventListener('storage', () => audio.refresh())
   engine.setAudioSettings(audio)
+  engine.setSaveStore((projectId) => indexedDbSaveStore(projectId))
   reportSafeArea(engine)
   reportReducedMotion(engine)
   pauseWhenLeft(engine)

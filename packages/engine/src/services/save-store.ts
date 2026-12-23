@@ -1,0 +1,97 @@
+import {
+  type ParsedSaveFile,
+  parseSaveFile,
+  SaveDamage,
+  type SaveFile,
+  serializeSaveFile,
+} from '../format/save-file.ts'
+import { SAVE_RECORD_VERSION } from '../format/save-record.ts'
+
+/** The places of a project a save goes to: three the player picks, and the autosave. */
+export const SAVE_SLOT_IDS = ['1', '2', '3', 'auto'] as const
+export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number]
+
+/** What a card shows of a save: the file without its record. */
+export interface SaveHeader extends Omit<SaveFile, 'record'> {
+  /** A newer build wrote it: it loads, and some of it may not show. */
+  newer: boolean
+}
+
+export type SaveSlotInfo =
+  | { slotId: SaveSlotId; kind: 'empty' }
+  | { slotId: SaveSlotId; kind: 'ok'; header: SaveHeader }
+  | { slotId: SaveSlotId; kind: 'damaged'; damage: SaveDamage }
+
+/** What became of a write. Anything but `Written` left the slot as it was. */
+export enum SaveWrite {
+  Written = 'written',
+  /** Refused: the slot holds a save of a newer build. */
+  HoldsNewer = 'holds-newer',
+  /** Refused: the slot holds a file that cannot be loaded. */
+  HoldsDamaged = 'holds-damaged',
+  /** It could not be written, or what was to be written could not be read again. */
+  Failed = 'failed',
+}
+
+/**
+ * The saves of one project on this host. No method rejects. Design:
+ * `docs/concepts/save-record.md` § The save store.
+ */
+export interface SaveStore {
+  /** Every slot in the order of {@link SAVE_SLOT_IDS}. One bad file never hides the others. */
+  list(): Promise<SaveSlotInfo[]>
+  /** The save in a slot, why it cannot be loaded, or `null` for an empty slot. */
+  read(slotId: SaveSlotId): Promise<ParsedSaveFile | null>
+  /**
+   * Put `file`, as it is at the time of the call, into a slot. The save that
+   * was there stays whole until the new one is, and is then kept as the older
+   * copy. A save of a newer build and a damaged file are not written over:
+   * the answer says which it is, and a caller that means it passes that
+   * answer back as `replace`. It covers that one case and no other.
+   */
+  write(slotId: SaveSlotId, file: SaveFile, replace?: SaveWrite.HoldsNewer | SaveWrite.HoldsDamaged): Promise<SaveWrite>
+  /** Empty a slot, its older copy included, whatever it holds. `false` when that failed. */
+  remove(slotId: SaveSlotId): Promise<boolean>
+}
+
+/** How a host opens the saves of a project; `null` = it cannot save. */
+export type OpenSaveStore = (projectId: string) => SaveStore | null
+
+/** What a slot holds, from the text stored there. `null` or `undefined` is an empty slot. */
+export function parseSlot(stored: unknown, projectId: string): ParsedSaveFile | null {
+  if (stored === null || stored === undefined) return null
+  return typeof stored === 'string' ? parseSaveFile(stored, projectId) : { damaged: SaveDamage.Unreadable }
+}
+
+/** The card of a slot. Copies the header's own values, so it holds on to nothing of the record. */
+export function slotInfo(slotId: SaveSlotId, content: ParsedSaveFile | null): SaveSlotInfo {
+  if (!content) return { slotId, kind: 'empty' }
+  if ('damaged' in content) return { slotId, kind: 'damaged', damage: content.damaged }
+  const { projectId, projectName, savedAt, mapName, playTimeMs, playerId } = content.file
+  const header = { projectId, projectName, savedAt, mapName, playTimeMs, playerId, newer: isNewer(content.file) }
+  return { slotId, kind: 'ok', header }
+}
+
+/** Why a write must leave the slot alone, or `null` when it may go ahead. */
+export function writeRefusal(
+  content: ParsedSaveFile | null,
+  replace?: SaveWrite,
+): SaveWrite.HoldsNewer | SaveWrite.HoldsDamaged | null {
+  if (!content) return null
+  const holds = 'damaged' in content ? SaveWrite.HoldsDamaged : isNewer(content.file) ? SaveWrite.HoldsNewer : null
+  return holds === replace ? null : holds
+}
+
+/** The text to store for `file`, or `null` when this project could not load it again. */
+export function slotText(file: SaveFile, projectId: string): string | null {
+  try {
+    const text = serializeSaveFile(file)
+    return 'file' in parseSaveFile(text, projectId) ? text : null
+  } catch {
+    return null
+  }
+}
+
+function isNewer(file: SaveFile): boolean {
+  return file.record.schemaVersion > SAVE_RECORD_VERSION
+}

@@ -42,6 +42,7 @@ import { MapScene } from './scenes/map.scene.ts'
 import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assistant-presence.ts'
 import type { AudioSettings } from './services/audio-settings.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
+import type { OpenSaveStore, SaveStore } from './services/save-store.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { setPictureSize } from './services/game-picture.ts'
@@ -1013,6 +1014,19 @@ export class Engine {
    */
   setAudioSettings(settings: AudioSettings | undefined): void {
     this._audioSettings = settings
+  }
+
+  private _openSaveStore: OpenSaveStore | null = null
+
+  /** How this host keeps saves. A host that never says it cannot save. */
+  setSaveStore(open: OpenSaveStore | null): void {
+    this._openSaveStore = open
+  }
+
+  /** The saves of the loaded project; `null` without one, or on a host that cannot save. */
+  get saveStore(): SaveStore | null {
+    const projectId = this.gameProjectResource?.data?.id
+    return projectId ? (this._openSaveStore?.(projectId) ?? null) : null
   }
 
   private _reducedMotion = false

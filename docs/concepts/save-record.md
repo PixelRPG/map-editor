@@ -232,7 +232,7 @@ this round fixes. A project that relied on the old behaviour — one flag, one v
 
 ## The save file
 
-`format/save-file.ts` is the format only: text in, `SaveFile` out, and back. Nothing writes or reads a file yet.
+`format/save-file.ts` is the format only: text in, `SaveFile` out, and back.
 
 ```ts
 interface SaveFile {
@@ -276,9 +276,43 @@ value is left out and the rest loads:
 A container that is **absent** counts as empty: it may be from before the container existed. The numbers in a
 component's data are the component's own to check, in its `save.apply`.
 
-**When a save may be taken.** Not while the hero has 0 hit points, and not while a blocking action list runs.
-The step that writes files makes this check, because only it has a caller to refuse. `captureSnapshot` does
-not check: a door taken by an action list captures in the middle of that list.
+**When a save may be taken.** `saveRefusal(scene, who)` (`services/save-refusal.ts`) says `null` or why not:
+`guest` (the file holds the world, and the host owns that), `defeated` (the hero has 0 hit points), `busy` (a
+blocking action list runs). Whoever takes a save asks it first. `captureSnapshot` does not ask: a door taken by
+an action list captures in the middle of that list.
+
+## The save store
+
+`SaveStore` (`services/save-store.ts`) is the saves of one project on one host: `list`, `read`, `write`,
+`remove` over the fixed slots `1`, `2`, `3` and `auto`. The host brings it with `Engine.setSaveStore`;
+`engine.saveStore` is `null` on a host that cannot save, which is what a host is that never says anything.
+
+- **`list` gives cards, not saves**: the header, or the damage, per slot. It reads one file at a time and
+  keeps none. A file that is broken, foreign, unreadable or no file at all is one damaged card.
+- **No method rejects.** `write` answers `written`, `failed`, `holds-newer` or `holds-damaged`. Anything but
+  `written` left the slot as it was.
+- **A newer build's save and a damaged file are not written over by themselves.** The answer says which of
+  the two the slot holds; a caller that means it hands that answer back as `replace`. Permission for one is
+  no permission for the other, so a slot that changed in between is still safe. This holds for a loaded newer
+  save too: whoever goes on with it says so when saving it again.
+- **The save before is kept** as an older copy. A damaged file never takes its place. `remove` takes both.
+- What is written was read back first, in memory: a file this project could not load is not stored.
+
+| | GJS (`FileSaveStore`, the maker) | Browser (`indexedDbSaveStore`, the engine) |
+|---|---|---|
+| Where | `<user data>/pixelrpg/saves/<project>/<slot>.json`, the older copy with `.bak` | database `pixelrpg-saves`, key `[projectId, slot]`, the older copy `[projectId, slot, 'older']` |
+| Whole or not at all | written aside, flushed, renamed; first the older copy, then the save | one transaction |
+| Two writes at once | in turn within the process; a file aside of its own per write between processes | transactions of all tabs run in turn |
+
+Between two GJS processes the check for a newer save and the rename are two steps, so the later of two
+simultaneous writes wins. Each is whole.
+
+**The project folder.** An id of small letters, digits and `-` (up to 64) is its folder's name. Any other id
+becomes what is readable of it, `_` and a SHA-256 of the whole id. So no id is a path, and no two share a
+folder, not even on a disk that takes `A` and `a` for the same.
+
+**Flushing.** GIO flushes a file to the disk only when it replaces one, not when it creates one. The file aside
+is therefore created empty and then replaced.
 
 ## The runtime snapshot
 
@@ -335,7 +369,8 @@ events and every panel that shows live state reads that one snapshot.
   rather than a dump, and `world`/`players` is what makes "continue on another machine" and "a
   second player joins a saved world" the same read.
 
-The file format is landed (see [The save file](#the-save-file)), writing and loading are not.
+The file format and the store are landed (see [The save file](#the-save-file) and
+[The save store](#the-save-store)); nothing in a game saves or loads yet.
 
 ## Phase tracker
 
@@ -350,7 +385,8 @@ The file format is landed (see [The save file](#the-save-file)), writing and loa
 | 6b | `has-item` reading the bag (union view) | **landed** (M5) |
 | 6c | component data in the record (`ComponentSpec.saved`), live hit points, level and experience first; they survive a map change | **landed** |
 | 7a | The save file format: header, migration chain, reading a damaged file and one a newer build wrote | **landed** |
-| 7b | Writing and loading files, and the check whether a save may be taken now | planned (M8) |
+| 7b | The save store on both hosts, and the check whether a save may be taken now | **landed** (nothing calls them yet) |
+| 7c | Saving and loading in a game: cards, autosave, the older copy of a damaged save | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
 ## The player id
@@ -384,6 +420,8 @@ they have two lifetimes.
   `GameSaveStateComponent`, `initialFlagValues`, `resolvedFlagView`.
 - **The file** — `packages/engine/src/format/save-file.ts`: `SaveFile`, `SaveDamage`, `parseSaveFile`,
   `serializeSaveFile`.
+- **The store** — `services/save-store.ts` (the interface and what both hosts decide alike), `services/indexed-db-save-store.ts`,
+  `apps/maker-gjs/src/services/file-save-store.ts` + `save-file-ops.ts`; `services/save-refusal.ts`.
 - **Component data** — `entity/component-spec.ts` (`saved`, `save`), `services/save-snapshot.ts`
   (`captureSnapshot`, `restoreSnapshot`), `entity/specs/stats.ts` + `services/stats-block.ts` (the check);
   carried over a map change by `engine/project-loader.ts`.
@@ -404,7 +442,7 @@ they have two lifetimes.
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
   the rows are `memoryPlayers` in `game-memory.model.ts`.
-- **Specs** — `format/save-file.spec.ts` (round trip, older, newer and damaged files), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
+- **Specs** — `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 
 ## Related concepts

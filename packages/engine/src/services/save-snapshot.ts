@@ -68,6 +68,12 @@ export function restoreSnapshot(
   })
 }
 
+/** Whether `entity` is the hero of the local player `localPlayerId`. */
+export function isHeroOf(entity: Entity, localPlayerId: string): boolean {
+  // The bag names whose hero it is; one without a bag yet is the local one, fresh from the spawn.
+  return entity.has(PlayerComponent) && (entity.get(InventoryComponent)?.playerId ?? localPlayerId) === localPlayerId
+}
+
 /** One walk over the world: `visit` gets the local hero (`placementId` null) and every placed thing, per saved spec. */
 function visitSaved(
   scene: Scene,
@@ -80,9 +86,7 @@ function visitSaved(
   if (ofPlayer.length === 0 && ofWorld.length === 0) return
   for (const entity of scene.world.entities) {
     if (entity.has(PlayerComponent)) {
-      // The bag names whose hero it is; one without a bag yet is the local one, fresh from the spawn.
-      const owner = entity.get(InventoryComponent)?.playerId ?? localPlayerId
-      if (owner === localPlayerId) for (const spec of ofPlayer) visit(entity, spec, null)
+      if (isHeroOf(entity, localPlayerId)) for (const spec of ofPlayer) visit(entity, spec, null)
       continue
     }
     if (ofWorld.length === 0) continue
