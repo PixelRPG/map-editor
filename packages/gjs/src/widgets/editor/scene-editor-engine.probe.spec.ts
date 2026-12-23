@@ -91,8 +91,12 @@ export default async () => {
     }
     const report = probe.probeRunCanvas()
 
-    await it('gives the run its full height in one step', async () => {
+    await it('gives the run its full height at once, not as the bar slides', async () => {
       expect(report.bar).toBeGreaterThan(0)
+      expect(report.atOnce).toBe(probe.RUN_WINDOW.height)
+    })
+
+    await it('shows no height in between', async () => {
       expect(report.starting).toStrictEqual([report.editing, probe.RUN_WINDOW.height])
     })
 
