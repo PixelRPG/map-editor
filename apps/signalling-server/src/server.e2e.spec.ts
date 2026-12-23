@@ -33,7 +33,7 @@ export default async () => {
     const PORT = 18000 + Math.floor(Math.random() * 1000)
 
     type ServerProcess = ChildProcessByStdio<null, Readable, Readable>
-    const child: ServerProcess = spawn('gjsify', ['run', BUNDLE], {
+    const child: ServerProcess = spawn(BUNDLE, [], {
       env: {
         ...process.env,
         PIXELRPG_SIGNALLING_HOST: '127.0.0.1',
@@ -53,8 +53,7 @@ export default async () => {
 
     try {
       // Probe the port via a TCP connect — more robust than scraping
-      // stdout for the "listening" log line (which can be lost
-      // behind gjsify's launcher wrapper).
+      // stdout for the "listening" log line, which the quiet log level omits.
       await waitForServer(PORT, stderrBuf)
 
       await describe('signalling-server end-to-end', async () => {
