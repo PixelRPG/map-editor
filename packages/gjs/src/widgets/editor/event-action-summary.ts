@@ -40,6 +40,10 @@ export function summaryText(): SummaryText {
     stopHere: () => _('Stop here'),
     // Translators: the title of an action that runs a routine; %1$s is the routine's name.
     callRoutine: (routine) => fill(_('Run “%1$s”'), routine),
+    // Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
+    lookAtThing: (thing) => fill(_('Look at %1$s'), thing),
+    lookAtTile: (x, y) => fill(_('Look at tile (%1$s, %2$s)'), x, y),
+    lookAtPlayer: () => _('Look at the player'),
   }
 }
 
@@ -107,5 +111,7 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Stop here')
     case 'call-routine':
       return _('Run a routine')
+    case 'camera-look-at':
+      return _('Look at something')
   }
 }

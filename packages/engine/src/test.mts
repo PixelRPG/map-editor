@@ -130,6 +130,7 @@ import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import actionBlocksSuite from './systems/action-blocks.spec.js'
 import callRoutineSuite from './systems/call-routine.spec.js'
+import cameraLookAtSuite from './systems/camera-look-at.spec.js'
 import runConditionStateSuite from './services/run-condition-state.spec.js'
 import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
@@ -289,6 +290,7 @@ run({
   eventActionSystemSuite,
   actionBlocksSuite,
   callRoutineSuite,
+  cameraLookAtSuite,
   runConditionStateSuite,
   equipmentSystemSuite,
   inventorySystemSuite,

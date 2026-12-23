@@ -119,6 +119,19 @@ export default async () => {
       expect(frame(200)).toStrictEqual({ x: 248, y: 168 })
     })
 
+    await it('eases back to a walking hero when the focus names no tile', async () => {
+      const { scene, hero, frame, look } = rig()
+      look(10, 10)
+      frame()
+      SessionState.set(scene, new CameraFocusComponent('here', null, null, 400))
+      expect(frame(16)).toStrictEqual({ x: 168, y: 168 })
+      hero.pos.x = 360
+      expect(frame(200)).toStrictEqual({ x: 264, y: 204 }) // half way to where the hero is now
+      expect(frame(200)).toStrictEqual({ x: 360, y: 240 })
+      hero.pos.x = 370
+      expect(frame(16)).toStrictEqual({ x: 370, y: 240 }) // and follows from there
+    })
+
     await it('ignores a focus on another map', async () => {
       const { frame, look } = rig()
       look(10, 10, 0, 'elsewhere')

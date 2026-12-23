@@ -166,6 +166,31 @@ export default async () => {
       expect((comp as EventActionsComponent).actions.length).toBe(1)
     })
 
+    await it('camera-look-at: an unpicked target loads, a time outside the bounds does not', async () => {
+      const look = { id: 'a', type: 'camera-look-at', target: 'placement' }
+      for (const fine of [
+        look,
+        { ...look, targetPlacementId: '' },
+        { ...look, target: 'tile' },
+        { ...look, target: 'tile', tileX: 3, tileY: 4, easeMs: 0, holdMs: 0 },
+        { ...look, target: 'player', easeMs: 2000, holdMs: 10000 },
+      ]) {
+        expect(isActionData(fine)).toBe(true)
+      }
+      for (const wrong of [
+        { ...look, target: 'sky' },
+        { ...look, target: undefined },
+        { ...look, targetPlacementId: 4 },
+        { ...look, tileX: 1.5 },
+        { ...look, easeMs: -1 },
+        { ...look, easeMs: 2001 },
+        { ...look, holdMs: 10001 },
+        { ...look, holdMs: Number.NaN },
+      ]) {
+        expect(isActionData(wrong)).toBe(false)
+      }
+    })
+
     await it('equip and unequip: an item id, or one of the known slots', async () => {
       expect(isActionData({ id: 'a', type: 'equip', itemId: 'sword' })).toBe(true)
       expect(isActionData({ id: 'a', type: 'equip', itemId: 'sword', playerId: 'ben' })).toBe(true)

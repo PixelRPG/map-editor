@@ -65,6 +65,7 @@ export default async () => {
         flags: [],
         items: [],
         routines: [],
+        placements: [],
       })
     })
 

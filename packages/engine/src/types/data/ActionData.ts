@@ -57,6 +57,37 @@ export type ActionData =
    * it loads and does nothing.
    */
   | { id: string; type: 'call-routine'; routineId: string }
+  /**
+   * Points the play camera at something, then carries on. A look with no
+   * target picked yet (`''` or no tile) loads and does nothing.
+   */
+  | {
+      id: string
+      type: 'camera-look-at'
+      target: CameraLookTarget
+      /** The thing to look at when `target` is `'placement'`, on the map the run is on. */
+      targetPlacementId?: string
+      /** The tile to look at when `target` is `'tile'`. */
+      tileX?: number
+      tileY?: number
+      /** How long the camera takes to get there; absent = {@link CAMERA_EASE_DEFAULT_MS}. */
+      easeMs?: number
+      /** How long the list waits once it is there; absent = {@link CAMERA_HOLD_DEFAULT_MS}. */
+      holdMs?: number
+    }
+
+/** What a `camera-look-at` points at: a thing on the map, a tile, or the hero again. */
+export type CameraLookTarget = 'placement' | 'tile' | 'player'
+
+export const CAMERA_LOOK_TARGETS: readonly CameraLookTarget[] = ['placement', 'tile', 'player']
+
+/** Travel time of a `camera-look-at` that names none, and the longest it may name. */
+export const CAMERA_EASE_DEFAULT_MS = 400
+export const CAMERA_EASE_MAX_MS = 2000
+
+/** Standing time of a `camera-look-at` that names none, and the longest it may name. */
+export const CAMERA_HOLD_DEFAULT_MS = 600
+export const CAMERA_HOLD_MAX_MS = 10000
 
 /** One answer of an `ask`: the row's label and the list that runs when it is picked. */
 export interface AskOption {
@@ -251,9 +282,23 @@ export function isActionData(value: unknown): value is ActionData {
       // Any text, like an item id: an unpicked or removed routine must not
       // make the project unopenable, and the sequencer skips both.
       return typeof a.routineId === 'string'
+    case 'camera-look-at':
+      // The target may still be unpicked; the sequencer skips such a look.
+      return (
+        CAMERA_LOOK_TARGETS.includes(a.target as CameraLookTarget) &&
+        (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string') &&
+        (a.tileX === undefined || Number.isInteger(a.tileX)) &&
+        (a.tileY === undefined || Number.isInteger(a.tileY)) &&
+        isOptionalMs(a.easeMs, CAMERA_EASE_MAX_MS) &&
+        isOptionalMs(a.holdMs, CAMERA_HOLD_MAX_MS)
+      )
     default:
       return false
   }
+}
+
+function isOptionalMs(value: unknown, max: number): boolean {
+  return value === undefined || (typeof value === 'number' && value >= 0 && value <= max)
 }
 
 function isActionList(value: unknown): value is ActionData[] {

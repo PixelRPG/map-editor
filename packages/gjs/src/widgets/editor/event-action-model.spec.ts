@@ -210,6 +210,40 @@ export default async () => {
       expect(titled({ id: 's', type: 'stop' })).toBe('Stop here')
     })
 
+    await it('shows a camera look by what it looks at, though no chooser offers it yet', async () => {
+      const id = (value: string) => value
+      const titled = (action: ActionData) =>
+        actionSummary(action, id, id, ENGLISH_SUMMARY, id, id, id, (value) =>
+          value === 'chest-1' ? 'Chest' : 'Missing thing',
+        )
+      const look = (fields: Partial<Extract<ActionData, { type: 'camera-look-at' }>>): ActionData => ({
+        id: 'c',
+        type: 'camera-look-at',
+        target: 'placement',
+        ...fields,
+      })
+      expect(
+        [
+          look({ targetPlacementId: 'chest-1' }),
+          look({ targetPlacementId: 'gone' }),
+          look({ targetPlacementId: '' }),
+          look({ target: 'tile', tileX: 3, tileY: 4 }),
+          look({ target: 'tile' }),
+          look({ target: 'player' }),
+        ].map(titled),
+      ).toStrictEqual([
+        'Look at Chest',
+        'Look at Missing thing',
+        'Look at …',
+        'Look at tile (3, 4)',
+        'Look at …',
+        'Look at the player',
+      ])
+      expect(isActionData(defaultAction('camera-look-at', 'c', ''))).toBe(true)
+      expect(ACTION_SECTIONS['camera-look-at']).toBe(ActionSection.MakeItHappen)
+      expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(false)
+    })
+
     await it('shows a call-routine by the routine’s name, though no chooser offers it yet', async () => {
       const id = (value: string) => value
       const named = (value: string) => (value === 'greet' ? 'Greeting' : 'Missing routine')

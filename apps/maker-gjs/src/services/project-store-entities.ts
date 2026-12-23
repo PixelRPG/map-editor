@@ -1,4 +1,6 @@
 import {
+  resolvePlacementDefinition,
+  type MapData,
   applyEntityRemove,
   applyEntityUpsert,
   applyPlayerSet,
@@ -37,6 +39,23 @@ export function findEntityById(entities: readonly EntityDefinition[], id: string
 }
 
 /**
+ * Every thing placed on the loaded maps, by the name it goes by there. An
+ * action list names a thing without its map, and a duplicated map keeps its
+ * ids, so the first one wins.
+ */
+export function placementChoices(maps: Iterable<MapData>, library: readonly EntityDefinition[]): RefOption[] {
+  const names = new Map<string, string>()
+  for (const map of maps) {
+    for (const placement of map.objectPlacements ?? []) {
+      if (names.has(placement.id)) continue
+      const name = resolvePlacementDefinition(placement, library)?.name.trim()
+      names.set(placement.id, name || placement.id)
+    }
+  }
+  return [...names].map(([value, label]) => ({ value, label }))
+}
+
+/**
  * Project ref-picker options for the component inspectors: every map by
  * id, and every loaded sprite set as a selectable appearance. Falls back
  * to the id as the label wherever a display name is missing.
@@ -48,6 +67,7 @@ export function buildRefOptions(
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
   items?: readonly RefOption[],
   routines?: readonly { id: string; name: string }[],
+  placements?: readonly RefOption[],
 ): {
   maps: RefOption[]
   appearances: RefOption[]
@@ -55,10 +75,12 @@ export function buildRefOptions(
   flags: FlagOption[]
   items: RefOption[]
   routines: RefOption[]
+  placements: RefOption[]
 } {
   return {
     items: [...(items ?? [])],
     routines: (routines ?? []).map((r) => ({ value: r.id, label: r.name })),
+    placements: [...(placements ?? [])],
     ...(languages ? { languages } : {}),
     flags: (flags ?? []).map((f) => ({ value: f.id, label: f.name, ...(f.kind ? { kind: f.kind } : {}) })),
     maps: (maps ?? []).map((m) => ({ value: m.id, label: m.name ?? m.id })),

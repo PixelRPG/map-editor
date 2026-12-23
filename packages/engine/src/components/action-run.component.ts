@@ -49,6 +49,8 @@ export class ActionRunComponent extends Component {
 
   /** Calls this run refused and already logged, so a loop around one says it once. */
   public readonly refusedCalls = new Set<string>()
+  /** Camera looks already logged as skipped, so each reason is said once. */
+  public readonly skippedLooks: Set<string> = new Set()
 
   constructor(
     public frames: ActionFrame[],

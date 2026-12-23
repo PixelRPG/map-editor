@@ -37,6 +37,7 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     },
     { id: 'repeat-1', type: 'repeat', times: 3, actions: [] },
     { id: 'call-routine-1', type: 'call-routine', routineId: 'greeting' },
+    { id: 'camera-look-at-1', type: 'camera-look-at', target: 'placement', targetPlacementId: 'chest-1' },
     { id: 'stop-1', type: 'stop' },
   ],
   empty: [],
@@ -119,6 +120,7 @@ export class EventActionListEditorStory extends StoryWidget {
       ],
       flags: [{ value: 'gate', label: 'Gate open', kind: 'yes-no' }],
       routines: [{ value: 'greeting', label: 'Greeting' }],
+      placements: [{ value: 'chest-1', label: 'Chest' }],
     })
     this._editor.setRemovable(true)
     this._editor.setOwnerName('Sign')

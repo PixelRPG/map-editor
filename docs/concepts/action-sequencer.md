@@ -109,6 +109,31 @@ An `if` row is titled with its condition ("If Gate open is Yes") and holds the s
 
 In the editor a `call-routine` already in a file shows as a row ("Run “Greeting”") that can be moved and removed. It is not in `ACTION_TYPES`, so the chooser does not offer it yet.
 
+## Camera look
+
+`camera-look-at` points the play camera at something and then waits:
+
+```ts
+{ id, type: 'camera-look-at', target: 'placement' | 'tile' | 'player',
+  targetPlacementId?, tileX?, tileY?,
+  easeMs?,  // travel, absent = 400, 0 to 2000
+  holdMs? } // standing, absent = 600, 0 to 10000
+```
+
+The step sets `CameraFocusComponent` on the session singleton and parks on the `timer` that `wait` uses, for `easeMs + holdMs`. There is no new token and no new waiting kind; with both at 0 the step is `done` at once.
+
+- **The camera stays** where it was sent after the wait, through the following steps, until the next look or the end of the run. However the run ends, the camera comes back with the controls (see below).
+- **`player` eases back.** It is a focus without a tile: the camera travels to wherever the hero is by then and follows from there. Removing the focus instead would jump across the map. A list that just ends while the camera is away does jump, as a `stop` or a defeat does.
+- **`placement` means where the thing stands when the step starts,** not where it was placed: a person may have walked. The camera does not track them afterwards. The id is looked up on the map the run is on, so a routine or a library list run elsewhere finds nothing there.
+- **A target that is not there is skipped** without waiting and logged once per run and reason: nothing picked, a thing that is not on the map (removed, picked up, defeated), a tile outside the map. `isActionData` accepts the unpicked forms, so a draft never makes a project unopenable. A time outside its bounds is refused at load, like a `repeat` count.
+- **A thing hidden by its state can still be looked at;** it stands where it stands.
+- **Reduced motion** (`Engine.setReducedMotion`, which the GTK host sets from the desktop's animation setting) turns the travel into a jump. The wait stays `easeMs + holdMs`.
+- **Several players:** each peer derives the run and moves its own camera, and `player` means the hero that screen follows. Nothing goes on the wire.
+
+Nothing else refers to a look's target: placement ids survive a map copy, and a removed or renamed thing needs no rewrite because an unknown id is skipped.
+
+In the editor a look already in a file shows as a row ("Look at Chest") that can be moved and removed. It is not in `ACTION_TYPES`, so the chooser does not offer it yet.
+
 ## The lock is a component on the session singleton
 
 `ControlLockComponent` lives on the `session-state` singleton while a blocking run is active. `InputSystem` reads it in the same place it already reads `RuntimeModeComponent` and publishes `NEUTRAL` instead of the merged intent. One reader, one hook point, no new path through the input merge.
@@ -227,3 +252,10 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/format/routine-usages.ts`, `usage-owner.ts` — the usages, and the typed owner flag and item usages share
 - `apps/maker-gjs/src/services/usage-owner.model.ts` — owner name and link in the Game page's "Used in" lists
 - Specs: `systems/call-routine.spec.ts`, `format/routine-usages.spec.ts`, `types/data/routines.spec.ts`
+
+**Phase 8 — Camera look, engine half (landed)**: `camera-look-at` as data and as a step; see [Camera look](#camera-look). **Planned:** the editor card with its target picker, and the chooser row.
+- `packages/engine/src/types/data/ActionData.ts` — the member, `CameraLookTarget`, the `CAMERA_*` defaults and bounds
+- `packages/engine/src/systems/event-action.system.ts` — `lookAt`, `placementTile`, `skipLook`; `action-run.component.ts` — `skippedLooks`
+- `packages/engine/src/components/camera-focus.component.ts`, `runtime/play-camera.strategy.ts` — the focus on the hero
+- `apps/maker-gjs/src/services/project-store-entities.ts` — `placementChoices`, the names a look's row shows
+- Specs: `systems/camera-look-at.spec.ts`, `runtime/play-camera.strategy.spec.ts`, `entity/specs/actions.spec.ts`

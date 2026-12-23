@@ -49,7 +49,7 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
     const viewWidth = engine.drawWidth
     const viewHeight = engine.drawHeight
     const focus = SessionState.get(this.scene, CameraFocusComponent)
-    if (focus?.mapId === this.map.id) return this.lookAt(focus, camera, viewWidth, viewHeight, elapsedMs)
+    if (focus?.mapId === this.map.id) return this.lookAt(focus, target, camera, viewWidth, viewHeight, elapsedMs)
 
     const { x, y } = target.center
     return this.place(x, y, viewWidth, viewHeight)
@@ -57,6 +57,7 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
 
   private lookAt(
     focus: CameraFocusComponent,
+    hero: Actor,
     camera: Camera,
     viewWidth: number,
     viewHeight: number,
@@ -65,8 +66,10 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
     const { size, tile } = this.map
     // Clamped BEFORE the ease as well: easing towards a point outside the
     // map would hit the edge early and stand still for the rest of it.
-    const toX = clampCameraAxis((focus.tileX + 0.5) * tile.width, size.width, viewWidth)
-    const toY = clampCameraAxis((focus.tileY + 0.5) * tile.height, size.height, viewHeight)
+    const x = focus.tileX === null ? hero.center.x : (focus.tileX + 0.5) * tile.width
+    const y = focus.tileY === null ? hero.center.y : (focus.tileY + 0.5) * tile.height
+    const toX = clampCameraAxis(x, size.width, viewWidth)
+    const toY = clampCameraAxis(y, size.height, viewHeight)
 
     if (focus.fromX === null || focus.fromY === null) {
       // The first frame belongs to the step that set the focus; time counts

@@ -453,6 +453,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       (id) => this._itemLabel(id),
       (id) => this._soundLabel(id),
       (id) => this._routineLabel(id),
+      (id) => this._placementLabel(id),
     )
   }
 
@@ -671,6 +672,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
             useMarkup: false,
           }),
         ]
+      case 'camera-look-at':
+        return [new Adw.ActionRow({ title: _('Camera'), subtitle: this._summary(action), useMarkup: false })]
     }
   }
 
@@ -908,6 +911,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   private _routineLabel(id: string): string {
     return this._refOptions.routines?.find((r) => r.value === id)?.label ?? _('Missing routine')
+  }
+
+  private _placementLabel(id: string): string {
+    return this._refOptions.placements?.find((p) => p.value === id)?.label ?? _('Missing thing')
   }
 
   /** An item's name; an id the project no longer has reads "Missing item", never the raw id. */
