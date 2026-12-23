@@ -195,6 +195,44 @@ export default async () => {
           expect(await mapInFile(`${path}.bak`)).toBe('Later')
         })
       })
+
+      await it('shows the older copy of a damaged slot and puts it back', async () => {
+        await inFolder(async (root) => {
+          const store = new FileSaveStore('game', root)
+          const path = join(root, 'game', '1.json')
+          const older = async () => {
+            const [first] = await store.list()
+            return first.kind === 'damaged' ? (first.older?.mapName ?? null) : first.kind
+          }
+          await store.write('1', save('Old'))
+          await store.write('1', save('New'))
+          expect(await store.restoreOlder('1')).toBe(false)
+          expect(await mapIn(store)).toBe('New')
+          put(path, '{"cut')
+          expect(await older()).toBe('Old')
+          expect(await store.restoreOlder('1')).toBe(true)
+          expect(await mapIn(store)).toBe('Old')
+          expect(await mapInFile(`${path}.bak`)).toBe('Old')
+          put(path, '{"cut')
+          put(`${path}.bak`, '{"cut too')
+          expect(await older()).toBe(null)
+          expect(await store.restoreOlder('1')).toBe(false)
+          expect(await saveFileOps.read(path)).toBe('{"cut')
+          expect(await store.restoreOlder('2')).toBe(false)
+        })
+      })
+
+      await it('keeps the older copy when a new game starts on a damaged slot', async () => {
+        await inFolder(async (root) => {
+          const store = new FileSaveStore('game', root)
+          const path = join(root, 'game', '1.json')
+          await store.write('1', save('Old'))
+          await store.write('1', save('New'))
+          put(path, '{"cut')
+          expect(await store.write('1', save('Fresh'), SaveWrite.HoldsDamaged)).toBe(SaveWrite.Written)
+          expect(await mapInFile(`${path}.bak`)).toBe('Old')
+        })
+      })
     })
 
     await describe('file save store — a write that fails', async () => {
@@ -235,6 +273,24 @@ export default async () => {
             expect(await mapIn(store)).toBe('Old')
           }
         })
+      })
+
+      await it('leaves the damaged file or the older copy in the slot, wherever putting it back is cut off', async () => {
+        for (const last of [1, 2, 3]) {
+          await inFolder(async (root) => {
+            const store = new FileSaveStore('game', root)
+            const path = join(root, 'game', '1.json')
+            await store.write('1', save('Old'))
+            await store.write('1', save('New'))
+            put(path, '{"cut')
+            const done = await new FileSaveStore('game', root, diesAt(last).ops).restoreOlder('1')
+            expect(done).toBe(last === 3)
+            if (!done) expect(await saveFileOps.read(path)).toBe('{"cut')
+            expect(await mapInFile(`${path}.bak`)).toBe('Old')
+            expect(done || (await store.restoreOlder('1'))).toBe(true)
+            expect(await mapIn(store)).toBe('Old')
+          })
+        }
       })
 
       await it('says so when the disk refuses, and cleans up after itself', async () => {

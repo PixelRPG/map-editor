@@ -1,5 +1,6 @@
 import type { ParsedSaveFile } from '../format/save-file.ts'
 import {
+  mayRestoreOlder,
   parseSlot,
   SAVE_SLOT_IDS,
   type SaveSlotId,
@@ -47,19 +48,25 @@ class IndexedDbSaveStore implements SaveStore {
   async list(): Promise<SaveSlotInfo[]> {
     const slots: SaveSlotInfo[] = []
     // One after the other: only one record is in memory at a time.
-    for (const slotId of SAVE_SLOT_IDS) slots.push(slotInfo(slotId, await this.read(slotId)))
+    for (const slotId of SAVE_SLOT_IDS) {
+      slots.push(await slotInfo(slotId, await this.read(slotId), () => this.parsed(this.olderKey(slotId))))
+    }
     return slots
   }
 
-  async read(slotId: SaveSlotId): Promise<ParsedSaveFile | null> {
+  read(slotId: SaveSlotId): Promise<ParsedSaveFile | null> {
+    return this.parsed(this.key(slotId))
+  }
+
+  private async parsed(key: string[]): Promise<ParsedSaveFile | null> {
     try {
       const stored = await this.transact<unknown>('readonly', (saves, answer) => {
-        const request = saves.get(this.key(slotId))
+        const request = saves.get(key)
         request.onsuccess = () => answer(request.result)
       })
       return parseSlot(stored, this.projectId)
     } catch (error) {
-      console.warn(`[save-store] slot ${slotId} could not be read:`, error)
+      console.warn(`[save-store] slot ${key[1]} could not be read:`, error)
       // Not a text: there may be a save, and nobody can say what it is.
       return parseSlot(false, this.projectId)
     }
@@ -83,6 +90,24 @@ class IndexedDbSaveStore implements SaveStore {
     } catch (error) {
       console.warn(`[save-store] slot ${slotId} could not be written:`, error)
       return SaveWrite.Failed
+    }
+  }
+
+  async restoreOlder(slotId: SaveSlotId): Promise<boolean> {
+    try {
+      return await this.transact<boolean>('readwrite', (saves, answer) => {
+        const current = saves.get(this.key(slotId))
+        const older = saves.get(this.olderKey(slotId))
+        older.onsuccess = () => {
+          const [content, copy] = [current, older].map(({ result }) => parseSlot(result, this.projectId))
+          const may = mayRestoreOlder(content, copy)
+          if (may) saves.put(older.result, this.key(slotId))
+          answer(may)
+        }
+      })
+    } catch (error) {
+      console.warn(`[save-store] the older copy of slot ${slotId} could not be put back:`, error)
+      return false
     }
   }
 
