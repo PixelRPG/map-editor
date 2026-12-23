@@ -1,4 +1,5 @@
 import {
+  definitionCanWalk,
   resolvePlacementDefinition,
   type MapData,
   applyEntityRemove,
@@ -45,19 +46,30 @@ export function findEntityById(entities: readonly EntityDefinition[], id: string
 }
 
 /** A thing on a map, as the pickers list it. A copied map keeps its ids, so an id can show up once per map. */
-export type PlacementOption = RefOption & { mapId: string; mapName: string; tileX: number; tileY: number }
+export type PlacementOption = RefOption & {
+  mapId: string
+  mapName: string
+  tileX: number
+  tileY: number
+  /** Whether a move route can walk it; absent for a thing whose definition is gone. */
+  walks?: boolean
+}
 
 /** Every thing placed on the loaded maps, by the name it goes by there (`''` for one without a name). */
 export function placementChoices(maps: Iterable<MapData>, library: readonly EntityDefinition[]): PlacementOption[] {
   return [...maps].flatMap((map) =>
-    (map.objectPlacements ?? []).map((placement) => ({
-      value: placement.id,
-      label: resolvePlacementDefinition(placement, library)?.name.trim() ?? '',
-      mapId: map.id,
-      mapName: map.name?.trim() || map.id,
-      tileX: placement.tileX,
-      tileY: placement.tileY,
-    })),
+    (map.objectPlacements ?? []).map((placement) => {
+      const definition = resolvePlacementDefinition(placement, library)
+      return {
+        value: placement.id,
+        label: definition?.name.trim() ?? '',
+        mapId: map.id,
+        mapName: map.name?.trim() || map.id,
+        tileX: placement.tileX,
+        tileY: placement.tileY,
+        ...(definition ? { walks: definitionCanWalk(definition) } : {}),
+      }
+    }),
   )
 }
 

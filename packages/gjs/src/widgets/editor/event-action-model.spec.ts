@@ -242,11 +242,11 @@ export default async () => {
       expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(true)
     })
 
-    await it('shows a move route by who walks and how many steps, though no chooser offers it yet', async () => {
+    await it('titles a move route by who walks, without counting entries, and offers it', async () => {
       const id = (value: string) => value
       const titled = (action: ActionData) =>
         actionSummary(action, id, id, ENGLISH_SUMMARY, id, id, id, (value) =>
-          value === 'guard-1' ? 'Chest guard' : 'Missing thing',
+          value === 'guard-1' ? 'Chest guard' : null,
         )
       const walk = (fields: Partial<Extract<ActionData, { type: 'move-route' }>>): ActionData => ({
         id: 'm',
@@ -264,15 +264,21 @@ export default async () => {
           defaultAction('move-route', 'm', ''),
         ].map(titled),
       ).toStrictEqual([
-        'Chest guard walks: 4 steps',
-        'Missing thing walks: 4 steps',
-        'This thing walks: 1 step',
-        'The player walks: 4 steps',
-        '… walks: 0 steps',
+        'Chest guard walks',
+        'A thing that was removed walks',
+        'This thing walks',
+        'The player walks',
+        '… walks',
       ])
       expect(isActionData(defaultAction('move-route', 'm', ''))).toBe(true)
       expect(ACTION_SECTIONS['move-route']).toBe(ActionSection.MakeItHappen)
-      expect(pickableActionTypes(TOP).includes('move-route')).toBe(false)
+      expect(pickableActionTypes(TOP).includes('move-route')).toBe(true)
+      expect(defaultAction('move-route', 'm', '', true)).toStrictEqual({
+        id: 'm',
+        type: 'move-route',
+        target: 'this',
+        steps: [],
+      })
     })
 
     await it('shows a call-routine by the routine’s name, or says that there is none', async () => {
@@ -355,7 +361,7 @@ export default async () => {
             'open-bag',
           ],
         ],
-        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at']],
+        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route']],
         [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
       ])
     })

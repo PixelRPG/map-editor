@@ -7,7 +7,9 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { ActionListSession, STEPS_BODY } from './action-list-path.model.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
+import { MoveStepList } from './move-step-list.ts'
 
 function settle(): void {
   const context = GLib.MainContext.default()
@@ -100,6 +102,44 @@ export function focusAcrossThingRename(): { title: string | null; focusedText: s
     focusedText: focus instanceof Gtk.Text ? focus.get_text() : null,
     cursor: focus instanceof Gtk.Text ? focus.get_position() : null,
   }
+  window.destroy()
+  return result
+}
+
+/** A peer inserts a step while the person is in an open one: no other row may open in its place. */
+export function focusAcrossStepInsert(): { wasOpen: number; open: number; focusInList: boolean } {
+  Adw.init()
+  const session = new ActionListSession(true, () => {})
+  const route = (steps: unknown[]) => [{ id: 'm', type: 'move-route', target: 'player', steps }] as never
+  const up = { kind: 'walk', dir: 'up', tiles: 1 }
+  const left = { kind: 'walk', dir: 'left', tiles: 1 }
+  session.replace(route([up, left]))
+  const list = new MoveStepList(session, [{ action: 'm', body: STEPS_BODY }])
+  const page = new Adw.PreferencesPage()
+  page.add(list)
+  const window = new Gtk.Window({ child: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+
+  const expanded = () => {
+    let count = 0
+    find(list, (w) => {
+      if (w instanceof Adw.ExpanderRow && w.expanded) count++
+      return false
+    })
+    return count
+  }
+  const second = find(list, (w) => w instanceof Adw.ExpanderRow && w.title.includes('left')) as Adw.ExpanderRow | null
+  second?.set_expanded(true)
+  settle()
+  find(second as Gtk.Widget, (w) => w instanceof Gtk.SpinButton)?.grab_focus()
+  settle()
+  const wasOpen = expanded()
+
+  session.replace(route([left, up, left]))
+  settle()
+
+  const result = { wasOpen, open: expanded(), focusInList: window.get_focus()?.is_ancestor(list) ?? false }
   window.destroy()
   return result
 }

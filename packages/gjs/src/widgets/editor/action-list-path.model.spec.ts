@@ -143,6 +143,23 @@ export default async () => {
       expect(page.refreshed).toBe(0)
     })
 
+    await it('keeps a steps page alive while its walk is there', async () => {
+      const session = new ActionListSession(true, () => {})
+      const walk: ActionData = { id: 'walk-1', type: 'move-route', target: 'this', steps: [] }
+      session.replace([{ id: 'repeat-1', type: 'repeat', times: 2, actions: [walk] }])
+      const path: ActionPath = [
+        { action: 'repeat-1', body: 'actions' },
+        { action: 'walk-1', body: 'steps' },
+      ]
+
+      expect(session.resolveSteps(path)).toStrictEqual([])
+      expect(session.resolve(path)).toBeUndefined()
+      expect(session.isLive(path)).toBe(true)
+      // A peer takes the walk away.
+      session.replace([{ id: 'repeat-1', type: 'repeat', times: 2, actions: [] }])
+      expect(session.isLive(path)).toBe(false)
+    })
+
     await it('keeps the component one last-writer-wins value when two peers edit different blocks', async () => {
       // Two peers open the same list; one edits the answer, the other the
       // `if`'s condition. Each sends the WHOLE component, and the host keeps

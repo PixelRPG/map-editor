@@ -10,6 +10,8 @@ export interface ThingChoice {
   readonly mapName: string
   readonly tileX: number
   readonly tileY: number
+  /** Whether a move route can walk it; absent where the editor cannot know. */
+  readonly walks?: boolean
 }
 
 /** One row of the picker: an action stores an id, so there is one row per id. */

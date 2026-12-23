@@ -1,0 +1,108 @@
+import type Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import Gio from '@girs/gio-2.0'
+import GObject from '@girs/gobject-2.0'
+import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
+import { TARGET_PX } from './choice-picker-row.ts'
+
+/**
+ * How a row of an ordered list is moved, copied and removed: the "⋯" menu,
+ * which works by tap and keyboard, and dragging its handle as the pointer
+ * shortcut for the same move.
+ */
+
+export interface RowMenuOptions {
+  readonly index: number
+  /** How many rows the list has. */
+  readonly length: number
+  readonly removeLabel: string
+  readonly canRemove?: boolean
+  move(to: number): void
+  remove(): void
+  /** Offers "Duplicate" where set. */
+  duplicate?(): void
+}
+
+export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
+  const { index, length } = options
+  const group = new Gio.SimpleActionGroup()
+  const add = (name: string, enabled: boolean, run: () => void) => {
+    const action = new Gio.SimpleAction({ name, enabled })
+    action.connect('activate', run)
+    group.add_action(action)
+  }
+  add('move-up', index > 0, () => options.move(index - 1))
+  add('move-down', index < length - 1, () => options.move(index + 1))
+  add('duplicate', options.duplicate !== undefined, () => options.duplicate?.())
+  add('remove', options.canRemove ?? true, () => options.remove())
+
+  const menu = Gio.Menu.new()
+  const move = Gio.Menu.new()
+  move.append(_('Move up'), 'row.move-up')
+  move.append(_('Move down'), 'row.move-down')
+  menu.append_section(null, move)
+  const change = Gio.Menu.new()
+  if (options.duplicate) change.append(_('Duplicate'), 'row.duplicate')
+  change.append(options.removeLabel, 'row.remove')
+  menu.append_section(null, change)
+
+  const button = new Gtk.MenuButton({
+    iconName: 'view-more-symbolic',
+    tooltipText: _('More actions'),
+    cssClasses: ['flat'],
+    valign: Gtk.Align.CENTER,
+    widthRequest: TARGET_PX,
+    heightRequest: TARGET_PX,
+    menuModel: menu,
+  })
+  button.insert_action_group('row', group)
+  return button
+}
+
+/** The row being dragged; one per widget that owns rows. */
+export interface DragState {
+  drag: { list: unknown; from: number } | null
+}
+
+/** A drag handle prefix plus a drop target on `row`: a drop moves the dragged row here, within its own list. */
+export function attachReorder(
+  row: Adw.ExpanderRow | Adw.EntryRow,
+  state: DragState,
+  list: unknown,
+  index: number,
+  move: (from: number, to: number) => void,
+): void {
+  const handle = new Gtk.Image({ iconName: 'list-drag-handle-symbolic', cssClasses: ['dim-label'] })
+  const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
+  source.connect('prepare', () => {
+    state.drag = { list, from: index }
+    const value = new GObject.Value()
+    value.init(GObject.TYPE_INT)
+    value.set_int(index)
+    return Gdk.ContentProvider.new_for_value(value)
+  })
+  source.connect('drag-end', () => {
+    state.drag = null
+  })
+  handle.add_controller(source)
+  row.add_prefix(handle)
+
+  const drop = new Gtk.DropTarget({ actions: Gdk.DragAction.MOVE })
+  drop.set_gtypes([GObject.TYPE_INT])
+  drop.connect('enter', () => {
+    if (state.drag?.list !== list) return 0
+    row.add_css_class('action-drop-active')
+    return Gdk.DragAction.MOVE
+  })
+  drop.connect('leave', () => row.remove_css_class('action-drop-active'))
+  drop.connect('drop', () => {
+    row.remove_css_class('action-drop-active')
+    const drag = state.drag
+    if (!drag || drag.list !== list) return false
+    state.drag = null
+    move(drag.from, index)
+    return true
+  })
+  row.add_controller(drop)
+}

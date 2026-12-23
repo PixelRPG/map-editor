@@ -1,5 +1,5 @@
 import type { ActionData } from '@pixelrpg/engine'
-import { type ActionPath, bodyList } from './action-list-path.model.ts'
+import { type ActionPath, bodyList, STEPS_BODY } from './action-list-path.model.ts'
 import { editableText } from './event-action-model.ts'
 
 /**
@@ -14,6 +14,7 @@ export interface CrumbWords {
   thenBody: string
   otherwise: string
   eachTime: string
+  theWay: string
   /** An answer whose label is still empty; `index` is 0-based. */
   answer(index: number): string
   /** A block by its row title ("If Gate open is Yes"). */
@@ -33,6 +34,7 @@ export function bodyTitle(action: ActionData, body: string, words: CrumbWords): 
     const index = action.options.findIndex((option) => option.id === body)
     return editableText(action.options[index]?.label).trim() || words.answer(index)
   }
+  if (body === STEPS_BODY) return words.theWay
   if (body === 'then') return words.thenBody
   return body === 'otherwise' ? words.otherwise : words.eachTime
 }
@@ -49,7 +51,9 @@ export function pageCrumbs(
   let title = owner
   for (const step of path) {
     const action = list.find((a) => a.id === step.action)
-    const next = action ? bodyList(action, step.body) : undefined
+    // A walk's steps are the last level of a path: there is no list behind them.
+    const steps = action?.type === 'move-route' && step.body === STEPS_BODY
+    const next = action && !steps ? bodyList(action, step.body) : []
     if (!action || !next) return undefined
     title = bodyTitle(action, step.body, words)
     segments.push(words.block(action), title)

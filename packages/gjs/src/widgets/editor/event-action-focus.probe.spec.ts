@@ -31,5 +31,12 @@ export default async () => {
       expect(result.focusedText).toBe('Hello there')
       expect(result.cursor).toBe(3)
     })
+
+    await it('closes the step rows when a step is inserted elsewhere and keeps the focus on the page', async () => {
+      const result = probe.focusAcrossStepInsert()
+      expect(result.wasOpen).toBe(1)
+      expect(result.open).toBe(0)
+      expect(result.focusInList).toBe(true)
+    })
   })
 }

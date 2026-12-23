@@ -42,10 +42,8 @@ msgstr ""
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
-msgid "%1$s walks: %2$s step"
-msgid_plural "%1$s walks: %2$s steps"
-msgstr[0] ""
-msgstr[1] ""
+msgid "%1$s walks"
+msgstr ""
 
 #, javascript-format
 msgid "%1$s → %2$s"
@@ -93,6 +91,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d down"
+msgstr ""
+
+#, javascript-format
 msgid "%d game could not be found — Tidy up"
 msgid_plural "%d games could not be found — Tidy up"
 msgstr[0] ""
@@ -111,6 +113,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d left"
+msgstr ""
+
+#, javascript-format
 msgid "%d maps"
 msgstr ""
 
@@ -123,6 +129,12 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d more step"
+msgid_plural "%d more steps"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -157,6 +169,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d right"
+msgstr ""
+
+#, javascript-format
 msgid "%d text missing"
 msgid_plural "%d texts missing"
 msgstr[0] ""
@@ -173,6 +189,10 @@ msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] ""
 msgstr[1] ""
+
+#, javascript-format
+msgid "%d up"
+msgstr ""
 
 msgid "%n frames"
 msgstr ""
@@ -295,6 +315,9 @@ msgid "A square patch and four corner pieces."
 msgstr ""
 
 msgid "A thing"
+msgstr ""
+
+msgid "A thing that was removed walks"
 msgstr ""
 
 msgid "A trigger zone that fires a script (no sprite by default)."
@@ -464,6 +487,9 @@ msgid "Animation options"
 msgstr ""
 
 msgid "Animations"
+msgstr ""
+
+msgid "Another thing"
 msgstr ""
 
 #, javascript-format
@@ -878,6 +904,9 @@ msgstr ""
 msgid "Dim other layers"
 msgstr ""
 
+msgid "Direction"
+msgstr ""
+
 msgid "Dirt"
 msgstr ""
 
@@ -1139,6 +1168,12 @@ msgstr ""
 msgid "Give this code to a friend, or send them the link."
 msgstr ""
 
+msgid "Give this thing “Movement” or choose another walker: it cannot walk."
+msgstr ""
+
+msgid "Give this thing “Movement” or pick another one: it cannot walk."
+msgstr ""
+
 msgid "Gives it"
 msgstr ""
 
@@ -1273,6 +1308,9 @@ msgid "How does it swing?"
 msgstr ""
 
 msgid "How fast it moves"
+msgstr ""
+
+msgid "How long"
 msgstr ""
 
 msgid "How long it waits there"
@@ -1605,9 +1643,6 @@ msgstr ""
 msgid "Missing sound"
 msgstr ""
 
-msgid "Missing thing"
-msgstr ""
-
 msgid "Missing — file not found"
 msgstr ""
 
@@ -1790,6 +1825,13 @@ msgid "No shapes yet"
 msgstr ""
 
 msgid "No start map"
+msgstr ""
+
+#. * The way in words, or that there is none yet.
+msgid "No steps yet"
+msgstr ""
+
+msgid "No steps yet. Tap the buttons below to say where the walk goes."
 msgstr ""
 
 msgid "No thing selected"
@@ -2010,6 +2052,9 @@ msgstr ""
 msgid "Open web page"
 msgstr ""
 
+msgid "Open “The way” and add a step, or nobody moves."
+msgstr ""
+
 msgid "Orange carpet"
 msgstr ""
 
@@ -2071,10 +2116,16 @@ msgstr ""
 msgid "Pick a thing from the list to edit it."
 msgstr ""
 
+msgid "Pick a thing on this map, or the game skips this walk here."
+msgstr ""
+
 msgid "Pick a tile to edit its properties"
 msgstr ""
 
 msgid "Pick an existing appearance, or import a new image."
+msgstr ""
+
+msgid "Pick another thing, or the game skips this walk."
 msgstr ""
 
 msgid "Pick frames from the sprite-sheet to build a custom animation"
@@ -2289,6 +2340,9 @@ msgid "Remove item"
 msgstr ""
 
 msgid "Remove routine"
+msgstr ""
+
+msgid "Remove step"
 msgstr ""
 
 msgid "Remove this shape"
@@ -2799,6 +2853,15 @@ msgstr ""
 msgid "The player picks one and it happens."
 msgstr ""
 
+msgid "The thing that runs this routine"
+msgstr ""
+
+msgid "The thing whose list opened the bag"
+msgstr ""
+
+msgid "The way"
+msgstr ""
+
 msgid "The whole game"
 msgstr ""
 
@@ -2977,6 +3040,9 @@ msgstr ""
 msgid "Trigger"
 msgstr ""
 
+msgid "Turn"
+msgstr ""
+
 msgid "Turn off"
 msgstr ""
 
@@ -2988,6 +3054,19 @@ msgid "Turn on"
 msgstr ""
 
 msgid "Turn on what your game has."
+msgstr ""
+
+msgid "Turn to look down"
+msgstr ""
+
+msgid "Turn to look left"
+msgstr ""
+
+msgid "Turn to look right"
+msgstr ""
+
+#. Translators: a step of a walk: the walker turns to face up.
+msgid "Turn to look up"
 msgstr ""
 
 msgid "Type"
@@ -3066,11 +3145,50 @@ msgstr ""
 msgid "Wait %1$s ms"
 msgstr ""
 
+msgid "Wait a long time"
+msgstr ""
+
+msgid "Wait a moment"
+msgstr ""
+
+msgid "Wait a while"
+msgstr ""
+
+msgid "Wait its own time"
+msgstr ""
+
+msgid "Wait until the walk is over"
+msgstr ""
+
 msgid "Waits right where you put it."
 msgstr ""
 
 msgid "Walk"
 msgstr ""
+
+#, javascript-format
+msgid "Walk %d tile down"
+msgid_plural "Walk %d tiles down"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "Walk %d tile left"
+msgid_plural "Walk %d tiles left"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "Walk %d tile right"
+msgid_plural "Walk %d tiles right"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "Walk %d tile up"
+msgid_plural "Walk %d tiles up"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Walk down"
 msgstr ""
@@ -3087,6 +3205,9 @@ msgstr ""
 msgid "Walk right"
 msgstr ""
 
+msgid "Walk through walls"
+msgstr ""
+
 msgid "Walk up"
 msgstr ""
 
@@ -3100,9 +3221,6 @@ msgid "Wall — the whole tile blocks"
 msgstr ""
 
 msgid "Water"
-msgstr ""
-
-msgid "Way"
 msgstr ""
 
 msgid "Wearing"
@@ -3203,6 +3321,9 @@ msgstr ""
 msgid "Who speaks"
 msgstr ""
 
+msgid "Who walks"
+msgstr ""
+
 msgid "Width"
 msgstr ""
 
@@ -3279,6 +3400,18 @@ msgstr ""
 msgid "frames"
 msgstr ""
 
+msgid "look down"
+msgstr ""
+
+msgid "look left"
+msgstr ""
+
+msgid "look right"
+msgstr ""
+
+msgid "look up"
+msgstr ""
+
 #, javascript-format
 msgid "on %d map"
 msgid_plural "on %d maps"
@@ -3301,6 +3434,9 @@ msgid "sprites"
 msgstr ""
 
 msgid "tiles"
+msgstr ""
+
+msgid "wait"
 msgstr ""
 
 msgid "who"

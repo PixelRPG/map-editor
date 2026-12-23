@@ -41,10 +41,8 @@ msgstr "%1$s ist „%2$s“"
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
-msgid "%1$s walks: %2$s step"
-msgid_plural "%1$s walks: %2$s steps"
-msgstr[0] "%1$s läuft: %2$s Schritt"
-msgstr[1] "%1$s läuft: %2$s Schritte"
+msgid "%1$s walks"
+msgstr "%1$s geht"
 
 #, javascript-format
 msgid "%1$s → %2$s"
@@ -92,6 +90,10 @@ msgstr[0] "%d Tür führt hierher und funktioniert dann nicht mehr."
 msgstr[1] "%d Türen führen hierher und funktionieren dann nicht mehr."
 
 #, javascript-format
+msgid "%d down"
+msgstr "%d nach unten"
+
+#, javascript-format
 msgid "%d game could not be found — Tidy up"
 msgid_plural "%d games could not be found — Tidy up"
 msgstr[0] "%d Spiel wurde nicht gefunden — Aufräumen"
@@ -110,6 +112,10 @@ msgstr[0] "%d Gold"
 msgstr[1] "%d Gold"
 
 #, javascript-format
+msgid "%d left"
+msgstr "%d nach links"
+
+#, javascript-format
 msgid "%d maps"
 msgstr "%d Karten"
 
@@ -124,6 +130,12 @@ msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] "%d weitere Karte hat keinen Zugang"
 msgstr[1] "%d weitere Karten haben keinen Zugang"
+
+#, javascript-format
+msgid "%d more step"
+msgid_plural "%d more steps"
+msgstr[0] "%d weiterer Schritt"
+msgstr[1] "%d weitere Schritte"
 
 #, javascript-format
 msgid "%d object"
@@ -156,6 +168,10 @@ msgstr[0] "%d platziert"
 msgstr[1] "%d platziert"
 
 #, javascript-format
+msgid "%d right"
+msgstr "%d nach rechts"
+
+#, javascript-format
 msgid "%d text missing"
 msgid_plural "%d texts missing"
 msgstr[0] "%d Text fehlt"
@@ -172,6 +188,10 @@ msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] "%d Kachel"
 msgstr[1] "%d Kacheln"
+
+#, javascript-format
+msgid "%d up"
+msgstr "%d nach oben"
 
 msgid "%n frames"
 msgstr "%n Frames"
@@ -295,6 +315,9 @@ msgstr "Ein quadratisches Feld und vier Eckteile."
 
 msgid "A thing"
 msgstr "Ein Ding"
+
+msgid "A thing that was removed walks"
+msgstr "Ein entferntes Ding geht"
 
 msgid "A trigger zone that fires a script (no sprite by default)."
 msgstr "Eine Auslösezone, die ein Skript startet (standardmäßig ohne Sprite)."
@@ -464,6 +487,9 @@ msgstr "Animationsoptionen"
 
 msgid "Animations"
 msgstr "Animationen"
+
+msgid "Another thing"
+msgstr "Ein anderes Ding"
 
 #, javascript-format
 msgid "Answer %d"
@@ -877,6 +903,9 @@ msgstr "Dialog"
 msgid "Dim other layers"
 msgstr "Andere Ebenen abdunkeln"
 
+msgid "Direction"
+msgstr "Richtung"
+
 msgid "Dirt"
 msgstr "Erde"
 
@@ -1138,6 +1167,12 @@ msgstr "Gegenstand geben"
 msgid "Give this code to a friend, or send them the link."
 msgstr "Gib diesen Code an eine Freundin oder einen Freund weiter oder schick den Link."
 
+msgid "Give this thing “Movement” or choose another walker: it cannot walk."
+msgstr "Gib diesem Ding „Bewegung“ oder lass jemand anderen gehen: Es kann nicht gehen."
+
+msgid "Give this thing “Movement” or pick another one: it cannot walk."
+msgstr "Gib diesem Ding „Bewegung“ oder wähle ein anderes: Es kann nicht gehen."
+
 msgid "Gives it"
 msgstr "Gibt ihn her"
 
@@ -1273,6 +1308,9 @@ msgstr "Wie schlägt es zu?"
 
 msgid "How fast it moves"
 msgstr "Tempo der Kamera"
+
+msgid "How long"
+msgstr "Wie lange"
 
 msgid "How long it waits there"
 msgstr "Verweilzeit dort"
@@ -1604,9 +1642,6 @@ msgstr "Fehlende Karte „%s“"
 msgid "Missing sound"
 msgstr "Klang fehlt"
 
-msgid "Missing thing"
-msgstr "Ding fehlt"
-
 msgid "Missing — file not found"
 msgstr "Fehlt — Datei nicht gefunden"
 
@@ -1790,6 +1825,13 @@ msgstr "Noch keine Formen"
 
 msgid "No start map"
 msgstr "Keine Startkarte"
+
+#. * The way in words, or that there is none yet.
+msgid "No steps yet"
+msgstr "Noch keine Schritte"
+
+msgid "No steps yet. Tap the buttons below to say where the walk goes."
+msgstr "Noch keine Schritte. Tippe unten auf die Knöpfe und sag, wohin es geht."
 
 msgid "No thing selected"
 msgstr "Kein Ding ausgewählt"
@@ -2010,6 +2052,9 @@ msgstr "Diese Karte im Editor öffnen"
 msgid "Open web page"
 msgstr "Webseite öffnen"
 
+msgid "Open “The way” and add a step, or nobody moves."
+msgstr "Öffne „Der Weg“ und füge einen Schritt hinzu, sonst bewegt sich niemand."
+
 msgid "Orange carpet"
 msgstr "Oranger Teppich"
 
@@ -2071,11 +2116,17 @@ msgstr "Wähle eine Figur aus der Liste, um ihre Details zu sehen."
 msgid "Pick a thing from the list to edit it."
 msgstr "Wähle ein Ding aus der Liste, um es zu bearbeiten."
 
+msgid "Pick a thing on this map, or the game skips this walk here."
+msgstr "Wähle ein Ding auf dieser Karte, sonst überspringt das Spiel diesen Weg hier."
+
 msgid "Pick a tile to edit its properties"
 msgstr "Wähle eine Kachel, um ihre Eigenschaften zu bearbeiten"
 
 msgid "Pick an existing appearance, or import a new image."
 msgstr "Wähle ein vorhandenes Erscheinungsbild oder importiere ein neues Bild."
+
+msgid "Pick another thing, or the game skips this walk."
+msgstr "Wähle ein anderes Ding, sonst überspringt das Spiel diesen Weg."
 
 msgid "Pick frames from the sprite-sheet to build a custom animation"
 msgstr "Wähle Frames aus dem Sprite-Sheet, um eine eigene Animation zu bauen"
@@ -2290,6 +2341,9 @@ msgstr "Gegenstand entfernen"
 
 msgid "Remove routine"
 msgstr "Routine entfernen"
+
+msgid "Remove step"
+msgstr "Schritt entfernen"
 
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
@@ -2799,6 +2853,15 @@ msgstr "Die Spielfigur"
 msgid "The player picks one and it happens."
 msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
 
+msgid "The thing that runs this routine"
+msgstr "Das Ding, das diese Routine aufruft"
+
+msgid "The thing whose list opened the bag"
+msgstr "Das Ding, dessen Liste den Beutel geöffnet hat"
+
+msgid "The way"
+msgstr "Der Weg"
+
 msgid "The whole game"
 msgstr "Das ganze Spiel"
 
@@ -2977,6 +3040,9 @@ msgstr "Eckblöcke oben rechts"
 msgid "Trigger"
 msgstr "Auslöser"
 
+msgid "Turn"
+msgstr "Drehen"
+
 msgid "Turn off"
 msgstr "Ausschalten"
 
@@ -2989,6 +3055,19 @@ msgstr "Einschalten"
 
 msgid "Turn on what your game has."
 msgstr "Schalte ein, was dein Spiel hat."
+
+msgid "Turn to look down"
+msgstr "Nach unten schauen"
+
+msgid "Turn to look left"
+msgstr "Nach links schauen"
+
+msgid "Turn to look right"
+msgstr "Nach rechts schauen"
+
+#. Translators: a step of a walk: the walker turns to face up.
+msgid "Turn to look up"
+msgstr "Nach oben schauen"
 
 msgid "Type"
 msgstr "Typ"
@@ -3066,11 +3145,50 @@ msgstr "Warten"
 msgid "Wait %1$s ms"
 msgstr "%1$s ms warten"
 
+msgid "Wait a long time"
+msgstr "Lange warten"
+
+msgid "Wait a moment"
+msgstr "Kurz warten"
+
+msgid "Wait a while"
+msgstr "Eine Weile warten"
+
+msgid "Wait its own time"
+msgstr "Eigene Dauer warten"
+
+msgid "Wait until the walk is over"
+msgstr "Warten, bis der Weg zu Ende ist"
+
 msgid "Waits right where you put it."
 msgstr "Wartet genau dort, wo du sie hinstellst."
 
 msgid "Walk"
 msgstr "Gehen"
+
+#, javascript-format
+msgid "Walk %d tile down"
+msgid_plural "Walk %d tiles down"
+msgstr[0] "%d Feld nach unten gehen"
+msgstr[1] "%d Felder nach unten gehen"
+
+#, javascript-format
+msgid "Walk %d tile left"
+msgid_plural "Walk %d tiles left"
+msgstr[0] "%d Feld nach links gehen"
+msgstr[1] "%d Felder nach links gehen"
+
+#, javascript-format
+msgid "Walk %d tile right"
+msgid_plural "Walk %d tiles right"
+msgstr[0] "%d Feld nach rechts gehen"
+msgstr[1] "%d Felder nach rechts gehen"
+
+#, javascript-format
+msgid "Walk %d tile up"
+msgid_plural "Walk %d tiles up"
+msgstr[0] "%d Feld nach oben gehen"
+msgstr[1] "%d Felder nach oben gehen"
 
 msgid "Walk down"
 msgstr "Nach unten gehen"
@@ -3087,6 +3205,9 @@ msgstr "Betreten"
 msgid "Walk right"
 msgstr "Nach rechts gehen"
 
+msgid "Walk through walls"
+msgstr "Durch Wände gehen"
+
 msgid "Walk up"
 msgstr "Nach oben gehen"
 
@@ -3101,9 +3222,6 @@ msgstr "Wand — die ganze Kachel blockiert"
 
 msgid "Water"
 msgstr "Wasser"
-
-msgid "Way"
-msgstr "Weg"
 
 msgid "Wearing"
 msgstr "Das trägst du"
@@ -3203,6 +3321,9 @@ msgstr "Wer oder was"
 msgid "Who speaks"
 msgstr "Wer spricht"
 
+msgid "Who walks"
+msgstr "Wer geht"
+
 msgid "Width"
 msgstr "Breite"
 
@@ -3279,6 +3400,18 @@ msgstr "Frame"
 msgid "frames"
 msgstr "Frames"
 
+msgid "look down"
+msgstr "nach unten schauen"
+
+msgid "look left"
+msgstr "nach links schauen"
+
+msgid "look right"
+msgstr "nach rechts schauen"
+
+msgid "look up"
+msgstr "nach oben schauen"
+
 #, javascript-format
 msgid "on %d map"
 msgid_plural "on %d maps"
@@ -3302,6 +3435,9 @@ msgstr "Sprites"
 
 msgid "tiles"
 msgstr "Kacheln"
+
+msgid "wait"
+msgstr "warten"
 
 msgid "who"
 msgstr "Wer"
@@ -3361,6 +3497,18 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#, javascript-format
+#~ msgid "%1$s walks: %2$s step"
+#~ msgid_plural "%1$s walks: %2$s steps"
+#~ msgstr[0] "%1$s läuft: %2$s Schritt"
+#~ msgstr[1] "%1$s läuft: %2$s Schritte"
+
+#~ msgid "Missing thing"
+#~ msgstr "Ding fehlt"
+
+#~ msgid "Way"
+#~ msgstr "Weg"
 
 #~ msgid "Could not save layer changes"
 #~ msgstr "Ebenenänderungen konnten nicht gespeichert werden"

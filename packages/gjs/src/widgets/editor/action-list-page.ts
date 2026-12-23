@@ -37,7 +37,13 @@ export class ActionListPage extends Adw.NavigationPage {
   }
 
   /** `onDetach` runs once the page has left its dialog for good; `popped` when a page below shows again. */
-  constructor(options: { path: ActionPath; content: Gtk.Widget; onDetach: (popped: boolean) => void }) {
+  constructor(options: {
+    path: ActionPath
+    content: Gtk.Widget
+    /** Stays below the scrolled content. */
+    bottomBar?: Gtk.Widget
+    onDetach: (popped: boolean) => void
+  }) {
     super({ title: '' })
     this.path = options.path
     this._onDetach = options.onDetach
@@ -57,6 +63,7 @@ export class ActionListPage extends Adw.NavigationPage {
     })
     view.add_top_bar(new Adw.HeaderBar())
     view.add_top_bar(this._trail)
+    if (options.bottomBar) view.add_bottom_bar(options.bottomBar)
     this.set_child(view)
     this.set_focusable(true)
     this.connect('shown', () => {
