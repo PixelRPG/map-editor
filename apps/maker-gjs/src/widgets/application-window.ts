@@ -738,7 +738,10 @@ export class ApplicationWindow
         this._mapPersistCtl.markEdited(mapId)
         this._atlasStale = true
       },
-      placementsChanged: () => this._scene_editor_view.refreshThingOptions(),
+      placementsChanged: () => {
+        this._scene_editor_view.refreshThingOptions()
+        this._remindOfKey()
+      },
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
       // following it would re-populate the inspector for no reason.
@@ -2159,6 +2162,39 @@ export class ApplicationWindow
     this._showUndoToast(text, undo).set_custom_title(
       new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }),
     )
+  }
+
+  /** A gate whose key is not on a map yet, and the toast that speaks of it. */
+  private _gateKey: { gateId: string; keyThingId: string; toast: Adw.Toast; reminded: boolean } | null = null
+
+  /** {@link NewThingHost} — a gate was made with its key. */
+  reportGateMade(gateId: string, keyThingId: string, undo: () => void): void {
+    this._gateKey?.toast.dismiss()
+    const toast = this._showUndoToast(_('Made a gate and its key'), () => {
+      this._gateKey = null
+      undo()
+    })
+    this._gateKey = { gateId, keyThingId, toast, reminded: false }
+  }
+
+  /** Once the gate stands on a map its key is what comes next; once that lies there too, nothing is. */
+  private _remindOfKey(): void {
+    const waiting = this._gateKey
+    if (!waiting) return
+    const placed = (id: string) =>
+      this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
+    if (placed(waiting.keyThingId)) {
+      waiting.toast.dismiss()
+      this._gateKey = null
+      return
+    }
+    if (waiting.reminded || !placed(waiting.gateId)) return
+    // Its Undo would now leave a gate on the map that the library does not know.
+    waiting.toast.dismiss()
+    const toast = new Adw.Toast({ title: _('Now hide the key'), buttonLabel: _('Place the key'), timeout: 10 })
+    toast.connect('button-clicked', () => this.activateAction('win', 'place-thing', waiting.keyThingId))
+    this._addToast(toast)
+    this._gateKey = { ...waiting, toast, reminded: true }
   }
 
   /** {@link CreditRemoveHost} — "Test in". */

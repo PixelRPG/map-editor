@@ -441,7 +441,8 @@ function licenceText(packDir) {
     '',
     `Source:    ${SOURCE_URL}`,
     `Retrieved: ${RETRIEVED}`,
-    'File:      Spritesheet/roguelikeSheet_transparent.png, copied unmodified',
+    'File:      Spritesheet/roguelikeSheet_transparent.png, copied unmodified but for one cell:',
+    '           PixelRPG drew the gold key in the empty cell 266 (column 38, row 4). It is CC0 too.',
     '',
     'CC0 requires no credit. PixelRPG credits Kenney in the About dialog of',
     'the editor anyway.',
@@ -473,6 +474,8 @@ function main() {
   const terrains = buildTerrains(image)
   const sprites = buildSprites(image, terrains)
 
+  // The pack has no key, so ours is drawn into cell 266: copy that cell over from the old file,
+  // or `new-thing-pictures.gjs.spec.ts` fails on an empty picture.
   copyFileSync(sheetPath, join(GAME, 'spritesets/roguelike.png'))
   writeFileSync(join(GAME, 'spritesets/roguelike.LICENSE.txt'), licenceText(packDir))
   writeJson(join(GAME, 'spritesets/roguelike.json'), {

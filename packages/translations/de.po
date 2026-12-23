@@ -334,6 +334,9 @@ msgstr "Ein Mittelweg: einen Schritt weit und in gleichmäßigem Tempo"
 msgid "A moment"
 msgstr "Einen Moment"
 
+msgid "A new key"
+msgstr "Ein neuer Schlüssel"
+
 msgid "A number"
 msgstr "Eine Zahl"
 
@@ -657,6 +660,9 @@ msgstr "Block"
 
 msgid "Blocks movement"
 msgstr "Blockiert die Bewegung"
+
+msgid "Blocks the way until your hero has the key."
+msgstr "Versperrt den Weg, bis dein Held den Schlüssel hat."
 
 msgid "Blue"
 msgstr "Blau"
@@ -1346,6 +1352,12 @@ msgstr "Spielgedächtnis"
 msgid "Game menus"
 msgstr "Spielmenüs"
 
+msgid "Gate"
+msgstr "Tor"
+
+msgid "Gate is open"
+msgstr "Tor ist offen"
+
 msgid "Gear"
 msgstr "Ausrüstung"
 
@@ -1828,6 +1840,9 @@ msgstr "Schau, eine Höhle! Gehen wir hinein?"
 msgid "Looks"
 msgstr "Aussehen"
 
+msgid "Made a gate and its key"
+msgstr "Tor und Schlüssel"
+
 msgid "Main Menu"
 msgstr "Hauptmenü"
 
@@ -2277,6 +2292,9 @@ msgstr "Noch nichts"
 msgid "Notices within (tiles)"
 msgstr "Bemerkt dich ab (Kacheln)"
 
+msgid "Now hide the key"
+msgstr "Schlüssel fehlt"
+
 msgid "Now tap the tile this piece should use."
 msgstr "Tippe jetzt auf die Kachel, die dieses Teil verwenden soll."
 
@@ -2588,6 +2606,9 @@ msgstr "Objekt platzieren"
 
 msgid "Place on map"
 msgstr "Auf Karte platzieren"
+
+msgid "Place the key"
+msgstr "Platzieren"
 
 msgid "Plain"
 msgstr "Schlicht"
@@ -3948,6 +3969,9 @@ msgstr "Wo es gezeichnet wird"
 
 msgid "Where your hero starts on a map."
 msgstr "Hier fängt deine Spielfigur auf einer Karte an."
+
+msgid "Which key opens it?"
+msgstr "Welcher Schlüssel?"
 
 msgid "Which plane the next stroke lands on"
 msgstr "In welcher Ebene der nächste Strich landet"

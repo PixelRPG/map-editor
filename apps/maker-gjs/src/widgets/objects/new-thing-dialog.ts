@@ -1,10 +1,10 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { NpcBehavior } from '@pixelrpg/engine'
-import type { ComponentRefOptions } from '@pixelrpg/gjs'
+import { comboRow, type ComponentRefOptions } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import type { OfferedTemplate } from '../../services/entity-templates.ts'
+import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
+import type { NewThingChoices } from '../../services/new-thing.ts'
 import { behaviourOf, offersBehaviour } from '../../services/behaviour-choice.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
@@ -32,11 +32,13 @@ export interface NewThingOptions {
   readonly existingNames: readonly string[]
   /** Loads the sheet a template's picture is on. */
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
+  /** The project's keys, any of which may open a new gate. */
+  readonly keys: readonly { value: string; label: string }[]
 }
 
 /**
  * Present the two-page new-thing dialog. `onCreate` fires once, with the
- * template the person picked and the name they settled on.
+ * template the person picked and what they settled on.
  *
  * The grid is flat rather than grouped per game system; a template whose
  * system is off says so on its own card.
@@ -44,7 +46,7 @@ export interface NewThingOptions {
 export function presentNewThingDialog(
   parent: Gtk.Widget,
   options: NewThingOptions,
-  onCreate: (templateId: string, name: string, behaviour?: NpcBehavior) => void,
+  onCreate: (templateId: string, choices: NewThingChoices) => void,
 ): void {
   const dialog = new Adw.Dialog({
     title: _('New thing'),
@@ -60,9 +62,9 @@ export function presentNewThingDialog(
       // template re-derives the suggested name instead of showing the
       // first template's.
       navigation.push(
-        namePage(template, options.existingNames, (name, behaviour) => {
+        namePage(template, options, (choices) => {
           dialog.close()
-          onCreate(template.id, name, behaviour)
+          onCreate(template.id, choices)
         }),
       )
     }),
@@ -92,6 +94,11 @@ function templatePage(options: NewThingOptions, onPick: (template: OfferedTempla
     if (template.id === 'character') continue
     grid.append(templateCard(template, options.pictureSheet, () => onPick(template)))
   }
+  // The keyboard lands on the grid's own cell around a card, not on the card.
+  grid.connect('child-activated', (_grid, child) => {
+    const card = child.get_child()
+    if (card instanceof Gtk.Button) card.emit('clicked')
+  })
 
   const scroller = new Gtk.ScrolledWindow({ hscrollbarPolicy: Gtk.PolicyType.NEVER, child: grid, vexpand: true })
   const view = new Adw.ToolbarView({ content: scroller })
@@ -164,13 +171,24 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 /** Page two: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  existingNames: readonly string[],
-  onCreate: (name: string, behaviour?: NpcBehavior) => void,
+  { existingNames, keys }: NewThingOptions,
+  onCreate: (choices: NewThingChoices) => void,
 ): Adw.NavigationPage {
   const suggestion = nextThingName(_(template.label), existingNames)
   const entry = new Adw.EntryRow({ title: _('Name'), text: suggestion })
   const group = new Adw.PreferencesGroup()
   group.add(entry)
+
+  // One key opens one gate, so it starts on a key of its own.
+  let keyItemId = ''
+  if (template.id === LOCK_TEMPLATE_ID) {
+    const options = [{ value: '', label: _('A new key') }, ...keys]
+    group.add(
+      comboRow(_('Which key opens it?'), options, keyItemId, (value) => {
+        keyItemId = value
+      }),
+    )
+  }
 
   // A person is asked what it does right here, with the same four choices
   // the detail offers, so a new one never starts out unexplained.
@@ -180,7 +198,8 @@ function namePage(
   choice?.setBehaviour(behaviourOf(template))
 
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
-  const commit = () => onCreate(resolveThingName(entry.get_text(), suggestion), choice?.getBehaviour())
+  const commit = () =>
+    onCreate({ name: resolveThingName(entry.get_text(), suggestion), behaviour: choice?.getBehaviour(), keyItemId })
   create.connect('clicked', commit)
   entry.connect('entry-activated', commit)
 

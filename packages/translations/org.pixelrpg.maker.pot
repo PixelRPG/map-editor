@@ -335,6 +335,9 @@ msgstr ""
 msgid "A moment"
 msgstr ""
 
+msgid "A new key"
+msgstr ""
+
 msgid "A number"
 msgstr ""
 
@@ -657,6 +660,9 @@ msgid "Block"
 msgstr ""
 
 msgid "Blocks movement"
+msgstr ""
+
+msgid "Blocks the way until your hero has the key."
 msgstr ""
 
 msgid "Blue"
@@ -1347,6 +1353,12 @@ msgstr ""
 msgid "Game menus"
 msgstr ""
 
+msgid "Gate"
+msgstr ""
+
+msgid "Gate is open"
+msgstr ""
+
 msgid "Gear"
 msgstr ""
 
@@ -1829,6 +1841,9 @@ msgstr ""
 msgid "Looks"
 msgstr ""
 
+msgid "Made a gate and its key"
+msgstr ""
+
 msgid "Main Menu"
 msgstr ""
 
@@ -2278,6 +2293,9 @@ msgstr ""
 msgid "Notices within (tiles)"
 msgstr ""
 
+msgid "Now hide the key"
+msgstr ""
+
 msgid "Now tap the tile this piece should use."
 msgstr ""
 
@@ -2587,6 +2605,9 @@ msgid "Place object"
 msgstr ""
 
 msgid "Place on map"
+msgstr ""
+
+msgid "Place the key"
 msgstr ""
 
 msgid "Plain"
@@ -3947,6 +3968,9 @@ msgid "Where it is drawn"
 msgstr ""
 
 msgid "Where your hero starts on a map."
+msgstr ""
+
+msgid "Which key opens it?"
 msgstr ""
 
 msgid "Which plane the next stroke lands on"

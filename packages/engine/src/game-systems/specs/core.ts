@@ -102,7 +102,6 @@ export const coreGameSystem: GameSystemSpec = {
     new NpcMovementSystem(ctx.mapResource, ctx.events),
     new DepthSortSystem(ctx.mapResource),
     new TriggerSystem(ctx.events, ctx.localPlayerId),
-    new TeleportSystem(ctx.events),
     new EventActionSystem(
       ctx.events,
       ctx.languages,
@@ -112,6 +111,8 @@ export const coreGameSystem: GameSystemSpec = {
       () => ctx.routines ?? [],
       () => ctx.mapResource.mapData,
     ),
+    // After the sequencer: a door with a list waits for it.
+    new TeleportSystem(ctx.events),
     // Opens the text box a `show-text` step asks for and closes the step.
     new DialogueSystem(ctx.events),
     // The rows of an `ask` step; its prompt rides the box above.

@@ -10,7 +10,7 @@ import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../ser
 import { behaviourOf, offersBehaviour, withBehaviour } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
-import { presentNewThingDialog } from './objects/new-thing-dialog.ts'
+import { type NewThingOptions, presentNewThingDialog } from './objects/new-thing-dialog.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
 import Template from './objects-view.blp'
@@ -28,7 +28,7 @@ import { RowContextMenu } from './row-context-menu.ts'
 export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
   'notify::active-item-id': (pspec: GObject.ParamSpec) => void
   'object-changed': (objectJson: string) => void
-  'object-create-requested': (templateId: string, name: string, behaviour: string) => void
+  'object-create-requested': (templateId: string, name: string, behaviour: string, keyItemId: string) => void
   'object-delete-requested': (defId: string) => void
   'object-rename-requested': (defId: string, name: string) => void
   'object-cast-toggle-requested': (defId: string, isCast: boolean) => void
@@ -60,6 +60,7 @@ export class ObjectsView extends Adw.Bin {
   private _activeId: string | null = null
   private _refOptions: ComponentRefOptions = {}
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
+  private _keys: NewThingOptions['keys'] = []
   private _fullView = false
   /** The gallery's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
@@ -109,8 +110,11 @@ export class ObjectsView extends Adw.Bin {
           'object-changed': { param_types: [GObject.TYPE_STRING] },
           // A template id chosen in the "New thing" dialog, plus the name
           // settled on there. An empty name means "whatever the template
-          // is called" — the empty state's tiles create in one tap.
-          'object-create-requested': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          // is called" — the empty state's tiles create in one tap. Last,
+          // the item that opens a gate; empty = make a new key.
+          'object-create-requested': {
+            param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING, GObject.TYPE_STRING, GObject.TYPE_STRING],
+          },
           // Object id to delete.
           'object-delete-requested': { param_types: [GObject.TYPE_STRING] },
           // Object id + the new name.
@@ -167,7 +171,7 @@ export class ObjectsView extends Adw.Bin {
       entityChanged: (json) => this.emit('object-changed', json),
       // § 4.9: on the empty state one tap creates and opens the thing,
       // so the tiles do NOT detour through the dialog's name page.
-      createFromTemplate: (templateId) => this.emit('object-create-requested', templateId, '', ''),
+      createFromTemplate: (templateId) => this.emit('object-create-requested', templateId, '', '', ''),
       placeOnMap: () => {
         if (this._activeId) this.activate_action('win.place-thing', GLib.Variant.new_string(this._activeId))
       },
@@ -219,6 +223,11 @@ export class ObjectsView extends Adw.Bin {
   setTemplates(templates: readonly OfferedTemplate[]): void {
     this._templates = templates
     this._refreshDetail()
+  }
+
+  /** The project's keys, for the question a new gate asks. */
+  setKeys(keys: NewThingOptions['keys']): void {
+    this._keys = keys
   }
 
   /** Replace the object list + rebuild the gallery, one group per category. */
@@ -388,8 +397,10 @@ export class ObjectsView extends Adw.Bin {
         templates: templatesForView(this._templates, this._fullView),
         existingNames: this._objects.map((o) => o.name),
         pictureSheet: this._refOptions?.pictureSheet,
+        keys: this._keys,
       },
-      (templateId, name, behaviour) => this.emit('object-create-requested', templateId, name, behaviour ?? ''),
+      (templateId, { name = '', behaviour = '', keyItemId = '' }) =>
+        this.emit('object-create-requested', templateId, name, behaviour, keyItemId),
     )
   }
 }

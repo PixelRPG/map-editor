@@ -11,6 +11,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { EventEmitter, Scene } from 'excalibur'
 
 import {
   AddLayerCommand,
@@ -25,6 +26,8 @@ import {
   SetLayerPlaneCommand,
   SetLayerVisibilityCommand,
 } from '../commands/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { executeCommandOnScene } from './command-dispatch.ts'
 import { layerFlagChange, layerListChange, placementsChange } from './layer-flag-event.ts'
 
 /** A command that is NOT a layer-flag toggle, for the null path. */
@@ -134,6 +137,16 @@ export default async () => {
       expect(placementsChange(new PlaceObjectCommand({ placement }))).toStrictEqual({ placementId: 'p1' })
       expect(placementsChange(new RemoveObjectCommand({ placement }))).toStrictEqual({ placementId: 'p1' })
       expect(placementsChange(nonLayerCommand)).toBe(null)
+    })
+
+    await it('is announced for a tap on the canvas too, which goes past the engine façade', async () => {
+      const events = new EventEmitter<EngineEventMap>()
+      const placed: string[] = []
+      events.on(EngineEvent.PLACEMENTS_CHANGED, ({ placementId }) => void placed.push(placementId))
+      const placement = { id: 'p1', layerId: 'g', tileX: 1, tileY: 2, defId: 'chest' }
+      const command = Object.assign(new PlaceObjectCommand({ placement }), { apply() {} })
+      executeCommandOnScene(new Scene(), events, command)
+      expect(placed).toStrictEqual(['p1'])
     })
   })
 }

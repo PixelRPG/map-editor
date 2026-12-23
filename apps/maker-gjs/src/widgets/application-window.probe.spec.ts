@@ -24,5 +24,9 @@ export default async () => {
     await it('arms the object brush from "Place on map"', async () => {
       expect(probe.armFromPlace()).toStrictEqual(['set-object-brush hero', 'set-object-brush chest'])
     })
+
+    await it('asks for the key once its gate is placed, and arms it from there', async () => {
+      expect(probe.hideTheKey()).toStrictEqual(['place-thing key'])
+    })
   })
 }

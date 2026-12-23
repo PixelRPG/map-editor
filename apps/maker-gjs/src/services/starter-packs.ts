@@ -25,7 +25,7 @@ export interface StarterPack {
   license: string
   /** Written to the project's credits when the pack is added. */
   credit: CreditEntry
-  /** Which of its sprites fit a new thing, by template id. */
+  /** Which of its sprites fit a new thing, by template id; `key` is a gate's key. */
   pictures: Readonly<Record<string, ThingPictureIds>>
 }
 

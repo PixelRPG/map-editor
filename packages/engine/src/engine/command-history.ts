@@ -2,7 +2,7 @@ import type { EventEmitter } from 'excalibur'
 import type { Command } from '../commands/index.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
-import { layerFlagChange, layerListChange, placementsChange } from '../services/layer-flag-event.ts'
+import { mirrorChange } from '../services/layer-flag-event.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -49,7 +49,6 @@ export class CommandHistory {
     const scene = this.activeScene()
     if (!scene) return
     executeCommandOnScene(scene, this.events, command, origin)
-    this.mirrorChange(command, 'apply')
   }
 
   /** Apply a command received from a peer: no stack push, no relay. */
@@ -58,7 +57,7 @@ export class CommandHistory {
     if (!scene) return
     command.apply(scene)
     this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'apply', origin })
-    this.mirrorChange(command, 'apply')
+    mirrorChange(this.events, command, 'apply')
   }
 
   /** Revert a command received from a peer that undid it on its side. */
@@ -67,7 +66,7 @@ export class CommandHistory {
     if (!scene) return
     command.revert(scene)
     this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'revert', origin })
-    this.mirrorChange(command, 'revert')
+    mirrorChange(this.events, command, 'revert')
   }
 
   /** Revert the most recent applied command. No-op at the stack floor. */
@@ -80,7 +79,7 @@ export class CommandHistory {
     ctx.stack.cursor -= 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
     this.events.emit(EngineEvent.COMMAND_REVERTED, { command, origin })
-    this.mirrorChange(command, 'revert')
+    mirrorChange(this.events, command, 'revert')
     return true
   }
 
@@ -98,7 +97,7 @@ export class CommandHistory {
     ctx.stack.cursor += 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
     this.events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin })
-    this.mirrorChange(command, 'apply')
+    mirrorChange(this.events, command, 'apply')
     return true
   }
 
@@ -138,20 +137,5 @@ export class CommandHistory {
     const stack = SessionState.get(scene, UndoStackComponent)
     if (!stack) return null
     return { scene, stack }
-  }
-
-  /**
-   * Tell the host what a command changed that it lists itself: a layer flag,
-   * the layer list, the things on the map. The command→payload mappings are
-   * the pure {@link layerFlagChange} / {@link layerListChange} /
-   * {@link placementsChange}; this only owns the emits.
-   */
-  private mirrorChange(command: Command, direction: 'apply' | 'revert'): void {
-    const flag = layerFlagChange(command, direction)
-    if (flag) this.events.emit(EngineEvent.LAYER_FLAG_CHANGED, flag)
-    const list = layerListChange(command)
-    if (list) this.events.emit(EngineEvent.LAYER_LIST_CHANGED, list)
-    const things = placementsChange(command)
-    if (things) this.events.emit(EngineEvent.PLACEMENTS_CHANGED, things)
   }
 }

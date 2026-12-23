@@ -266,7 +266,7 @@ Two guards, both in the sequencer:
 
 The second guard is not redundant. The control lock stops walk-onto triggers, because it zeroes movement — but `action-button` triggers survive it, and `auto` triggers need no movement at all. Relying on the lock to prevent interleaving would be relying on a side effect of a different feature.
 
-Note that `TeleportSystem`, `ItemPickupSystem` and `FlagSystem` subscribe to `TRIGGER_FIRED` independently, so one trigger fans out past the action list. Those subscriptions are untouched here; the guards govern the sequencer's runs only.
+Note that `TeleportSystem`, `ItemPickupSystem` and `FlagSystem` subscribe to `TRIGGER_FIRED` independently, so one trigger fans out past the action list. The guards govern the sequencer's runs only. `TeleportSystem` runs after the sequencer and waits for the firing thing's own list, so a `teleport` component beside an action list is the last thing that happens.
 
 A `teleport` **step** is terminal: it ends the run (and releases the lock) because the scene that owns both is about to be retired.
 

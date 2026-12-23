@@ -586,7 +586,8 @@ A tap touches at most 9 cells (16 for a 2×2 footprint); a fill of *n* cells tou
 
 `games/blank-starter` gains:
 
-- `spritesets/roguelike.png` — the sheet **unmodified** (95 KB), and
+- `spritesets/roguelike.png` — the sheet (95 KB), **unmodified** but for a key
+  drawn into the empty cell 266, and
   `spritesets/roguelike.json`: `spriteWidth/Height: 16`, `spacing: 1`, `margin: 0`,
   `columns: 57`, `rows: 31`.
 - `spritesets/roguelike.LICENSE.txt` — Kenney's licence text verbatim, plus source URL and
@@ -681,7 +682,7 @@ lists — and none is needed for a first game.
 All three are settled; they are kept here with their reasoning so a later step does not
 reopen them by accident.
 
-1. **Whole sheet, for now.** T3 ships the 1767-tile sheet unmodified as one pack. Cutting
+1. **Whole sheet, for now.** T3 ships the 1767-tile sheet as one pack. Cutting
    it into "Outdoors", "Town", "Indoors" (more cards on the shelf, smaller sheets on a
    phone, a repack script to maintain) is **revisited at 7.3**, once the chips have been
    used on a phone and §10.5's panning cost is something measured rather than guessed.

@@ -1,5 +1,6 @@
-import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
-import { TeleportComponent } from '../components/index.ts'
+import { type Entity, type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { ActionRunComponent, TeleportComponent } from '../components/index.ts'
+import { whenRunIsOver } from '../services/run-over.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -22,15 +23,19 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * target tile. Until that wiring lands in the host, the system
  * logs the requested teleport for visibility.
  *
- * Stateless system — the world reference stays captured in the
- * `TRIGGER_FIRED` subscription closure installed at `onInitialize`,
- * never on the system instance.
+ * A thing that also carries a list travels after it: the map would
+ * otherwise change under a text the list is showing. Hence registered
+ * after `EventActionSystem`, whose run is there to be seen by then.
+ *
+ * A thing that names no map yet goes nowhere, without an error.
  */
 export class TeleportSystem extends System {
   public readonly systemType = SystemType.Update
 
   private readonly logger = Logger.getInstance()
   private readonly subscriptions = new SubscriptionScope()
+  /** The thing whose list has to end before it takes the hero along. */
+  private waiting: Entity | null = null
 
   constructor(private readonly events: EventEmitter<EngineEventMap>) {
     super()
@@ -38,33 +43,42 @@ export class TeleportSystem extends System {
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
-    void scene
 
     this.subscriptions.add(
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => {
         const entity = world.entityManager.getById(entityId)
         if (!entity) return
-        const teleport = entity.get(TeleportComponent)
-        if (!teleport) return
-
-        this.events.emit(EngineEvent.TELEPORT_REQUESTED, {
-          targetMapId: teleport.targetMapId,
-          targetTileX: teleport.targetTileX,
-          targetTileY: teleport.targetTileY,
-          facing: teleport.facing,
-        })
-        this.logger.info(
-          `[TeleportSystem] teleport requested → ${teleport.targetMapId} (${teleport.targetTileX}, ${teleport.targetTileY})`,
-        )
+        if (!entity.get(TeleportComponent)?.targetMapId) return
+        if (entity.has(ActionRunComponent)) this.waiting = entity
+        else this.request(entity)
       }),
+      // Another way out was taken first, or nobody plays any more.
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.forget()),
+      whenRunIsOver(scene, () => this.forget()),
     )
   }
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    this.forget()
   }
 
   public onUpdate(_elapsed: number): void {
-    // Reactive — work happens in the event subscription installed in initialize().
+    const waiting = this.waiting
+    if (!waiting || waiting.has(ActionRunComponent)) return
+    this.forget()
+    if (waiting.isActive) this.request(waiting)
+  }
+
+  private forget(): void {
+    this.waiting = null
+  }
+
+  private request(entity: Entity): void {
+    const teleport = entity.get(TeleportComponent)
+    if (!teleport) return
+    const { targetMapId, targetTileX, targetTileY, facing } = teleport
+    this.events.emit(EngineEvent.TELEPORT_REQUESTED, { targetMapId, targetTileX, targetTileY, facing })
+    this.logger.info(`[TeleportSystem] teleport requested → ${targetMapId} (${targetTileX}, ${targetTileY})`)
   }
 }
