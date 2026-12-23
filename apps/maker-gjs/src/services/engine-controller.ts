@@ -137,6 +137,8 @@ export interface EngineControllerEvents {
   'dialogue-closed': undefined
   /** The player confirmed "Quit" in the pause menu; the run is still there. */
   'quit-requested': undefined
+  /** The slots of the run were read again. */
+  'save-slots-read': undefined
   /**
    * The person touched the canvas themselves — a tap or the start of a
    * drag, nothing about what it did. The host uses it to drop
@@ -619,6 +621,7 @@ export class EngineController {
         engine.events.on(EngineEvent.GOLD_CHANGED, (payload) => this._events.emit('gold-changed', payload)),
         engine.events.on(EngineEvent.DIALOGUE_CLOSED, () => this._events.emit('dialogue-closed', undefined)),
         engine.events.on(EngineEvent.QUIT_REQUESTED, () => this._events.emit('quit-requested', undefined)),
+        engine.events.on(EngineEvent.SAVE_SLOTS_READ, () => this._events.emit('save-slots-read', undefined)),
       )
       return true
     })

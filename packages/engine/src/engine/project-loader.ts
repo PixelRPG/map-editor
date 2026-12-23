@@ -340,6 +340,7 @@ export class ProjectLoader {
       const { record: _, ...header } = file
       session.playTimeMs = file.playTimeMs
       session.saves = { header, slots: new Set(slotId && [slotId]) }
+      if (file.savedAt !== null) session.saves.lastSavedAt = Date.parse(file.savedAt)
     })
     this.disposeAudio()
     await this.show(mapId, mapResource, scene, true)

@@ -4,10 +4,13 @@
  * store is a double whose answers the spec gives when it likes.
  */
 import { describe, expect, it } from '@gjsify/unit'
+import { Keys } from 'excalibur'
 import { MenuStateComponent, SaveCardsComponent } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { SaveDamage } from '../format/save-file.ts'
+import { emptyPlayerRecord, emptySaveRecord } from '../format/save-record.ts'
+import { setCanQuit } from '../services/host-quit.ts'
 import { MENU_WORDS, SAVE_FAILED_WORDS, savedTime } from '../services/menu-words.ts'
 import { popMenuPage, topMenuPage } from '../services/menu-state.ts'
 import { playerOptions } from '../services/player-options.ts'
@@ -20,7 +23,7 @@ import {
   type SaveStore,
   SaveWrite,
 } from '../services/save-store.ts'
-import { resolveText } from '../types/data/LocalizedText.ts'
+import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { MenuRow } from '../types/MenuPage.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -98,6 +101,7 @@ class StoreDouble {
 
 async function paused(options: { store?: StoreDouble | null; guest?: boolean } = {}) {
   const game = await open()
+  setCanQuit(game.engine.excalibur, true)
   for (const map of Object.values(game.maps)) map.objectPlacements = []
   await game.engine.loadMap('room')
   const store = options.store === undefined ? new StoreDouble() : options.store
@@ -105,8 +109,10 @@ async function paused(options: { store?: StoreDouble | null; guest?: boolean } =
   if (options.guest) game.engine.setGuest(true)
   game.engine.setRuntimeMode(true)
   game.tick()
+  // The reading of the beginning is not what most of these look at.
+  store?.calls.splice(0)
   game.engine.pauseRun()
-  if (!store?.hold) await settled()
+  await (store?.hold ? store.release() : settled())
 
   const { events } = game.engine
   const menu = () => SessionState.get(game.scene(), MenuStateComponent)
@@ -119,6 +125,7 @@ async function paused(options: { store?: StoreDouble | null; guest?: boolean } =
     store: store ?? new StoreDouble(),
     /** Pick a row the way `MenuSystem` tells of it. */
     async pick(row: string) {
+      expect(page().rows.map(({ id }) => id)).toContain(row)
       page().cursor = page().rows.findIndex(({ id }) => id === row)
       events.emit(EngineEvent.MENU_ROW_PICKED, { page: page().id, row })
       await settled()
@@ -133,6 +140,23 @@ async function paused(options: { store?: StoreDouble | null; guest?: boolean } =
   }
 }
 
+type Paused = Awaited<ReturnType<typeof paused>>
+
+/** From the pause to the question before quitting, by the keys: `MenuSystem` asks it. */
+function askToQuit(g: Paused): void {
+  const keys = new Set<Keys>()
+  const input = g.scene().engine.input as unknown as { keyboard: unknown }
+  input.keyboard = { isHeld: (key: Keys) => keys.has(key), wasPressed: () => false }
+  g.frame(2)
+  g.page().cursor = g.page().rows.findIndex(({ id }) => id === 'quit')
+  keys.add(Keys.Enter)
+  g.frame(2)
+  keys.clear()
+  g.frame(2)
+  expect(g.page().id).toBe('quit')
+}
+
+const said = (text: LocalizedText) => resolveText(text, 'en', 'en')
 const failed = (reason: SaveCardFailure) => resolveText(SAVE_FAILED_WORDS[reason], 'en', 'en')
 
 export default async () => {
@@ -204,6 +228,137 @@ export default async () => {
       expect(g.writes()).toStrictEqual([])
       await g.pick('write-newer-2')
       expect(g.writes()).toStrictEqual(['write 2 holds-newer'])
+    })
+  })
+
+  await describe('the question before quitting', async () => {
+    const asked = async (options?: Parameters<typeof paused>[0]) => {
+      const g = await paused(options)
+      askToQuit(g)
+      return { ...g, rows: () => g.page().rows.map(({ id }) => id), told: () => said(g.page().rows[0].label) }
+    }
+
+    await it('offers to save first and says when that was last done', async () => {
+      const g = await asked()
+      expect([g.rows(), g.cursorRow()]).toStrictEqual([
+        ['saving', 'quit', 'save-first', 'keep-playing'],
+        'keep-playing',
+      ])
+      expect(g.told()).toBe('Not saved yet')
+    })
+
+    await it('is the way back from the save page, with the new time and the cursor on the harmless answer', async () => {
+      const g = await asked()
+      await g.pick('save-first')
+      expect(g.page().id).toBe('save')
+      await g.pick('1')
+      expect([g.writes(), g.page().id]).toStrictEqual([['write 1'], 'save'])
+      await g.pick('back')
+      expect([g.page().id, g.told(), g.cursorRow()]).toStrictEqual(['quit', 'Saved just now', 'keep-playing'])
+      await g.pick('save-first')
+      await g.pick('back')
+      expect(g.cursorRow()).toBe('keep-playing')
+    })
+
+    await it('says nothing new after a save that failed', async () => {
+      const g = await asked()
+      g.store.fail = SaveWrite.Failed
+      await g.pick('save-first')
+      await g.pick('1')
+      await g.pick('back')
+      expect(g.told()).toBe('Not saved yet')
+    })
+
+    await it('asks as before without a store and in the game of somebody else', async () => {
+      for (const options of [{ store: null }, { guest: true }]) {
+        expect((await asked(options)).rows()).toStrictEqual(['quit', 'keep-playing'])
+      }
+    })
+
+    await it('counts a save the game took by itself, also before a door, and not the ones of another run', async () => {
+      const g = await paused()
+      g.engine.resumeRun()
+      await g.engine.loadMap('cave', { keepRuntimeMode: true, spawnOverride: { tileX: 1, tileY: 1 } })
+      await settled()
+      await g.engine.loadMap('cave', { keepRuntimeMode: true, spawnOverride: { tileX: 2, tileY: 1 } })
+      g.engine.pauseRun()
+      askToQuit(g)
+      expect(said(g.page().rows[0].label)).toBe('Saved just now')
+      g.engine.setRuntimeMode(false)
+      g.engine.setRuntimeMode(true)
+      g.engine.pauseRun()
+      askToQuit(g)
+      expect(said(g.page().rows[0].label)).toBe('Not saved yet')
+    })
+  })
+
+  await describe('the question in a run that goes on from a save', async () => {
+    const DAY_MS = 24 * 60 * 60_000
+    const goOn = async (savedAt: string | null) => {
+      const g = await paused()
+      const { newer: _, ...header } = OLD
+      const record = emptySaveRecord()
+      record.players.local = { ...emptyPlayerRecord(), mapId: 'room', tileX: 1, tileY: 1 }
+      expect(await g.engine.loadSave({ ...header, savedAt, record }, '2')).toBe(null)
+      await settled()
+      const ask = () => {
+        g.engine.pauseRun()
+        askToQuit(g)
+        return said(g.page().rows[0].label)
+      }
+      return { ...g, ask }
+    }
+
+    await it('begins with the time of that save, and an automatic one is newer', async () => {
+      const g = await goOn(new Date(Date.now() - 3 * DAY_MS - 1000).toISOString())
+      expect(g.ask()).toBe('Saved 3 days ago')
+      g.engine.resumeRun()
+      await g.engine.loadMap('cave', { keepRuntimeMode: true, spawnOverride: { tileX: 1, tileY: 1 } })
+      g.frame(2)
+      await settled()
+      expect(g.writes()).toStrictEqual(['write auto'])
+      expect(g.ask()).toBe('Saved just now')
+    })
+
+    await it('says "not yet" where the save does not tell its time', async () => {
+      expect((await goOn(null)).ask()).toBe('Not saved yet')
+    })
+  })
+
+  await describe('what a host is told of the slots', async () => {
+    const saves = (g: Paused) => g.engine.getRuntimeSnapshot()?.saves
+    const kinds = (g: Paused) => saves(g)?.slots.map(({ kind }) => kind)
+
+    await it('is there as the run begins, new after each save, and gone with the run', async () => {
+      const g = await paused()
+      let told = 0
+      g.engine.events.on(EngineEvent.SAVE_SLOTS_READ, () => void told++)
+      g.engine.resumeRun()
+      expect(kinds(g)).toStrictEqual(['empty', 'ok', 'damaged', 'ok'])
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await settled()
+      expect([told, kinds(g)?.[0]]).toStrictEqual([1, 'ok'])
+      g.frame(10)
+      expect([told, g.store.calls.filter((call) => call === 'list').length]).toStrictEqual([1, 2])
+      g.engine.setRuntimeMode(false)
+      expect(saves(g)).toBe(null)
+    })
+
+    await it('says what went wrong with a slot, and forgets it when it works', async () => {
+      const g = await paused()
+      g.engine.resumeRun()
+      g.store.fail = SaveWrite.Failed
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
+      await settled()
+      expect(saves(g)?.failed).toStrictEqual({ '2': SaveWrite.Failed })
+      g.store.fail = null
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '2' })
+      await settled()
+      expect(saves(g)?.failed).toStrictEqual({})
+    })
+
+    await it('is nothing for a guest', async () => {
+      expect(saves(await paused({ guest: true }))).toBe(null)
     })
   })
 

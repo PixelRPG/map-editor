@@ -123,12 +123,24 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d left"
 msgstr ""
 
 #, javascript-format
 msgid "%d maps"
 msgstr ""
+
+#, javascript-format
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "%d more door goes nowhere"
@@ -570,6 +582,9 @@ msgid "Author"
 msgstr ""
 
 msgid "Auto"
+msgstr ""
+
+msgid "Automatic save"
 msgstr ""
 
 msgid "Autumn leaves"
@@ -1238,6 +1253,9 @@ msgstr ""
 msgid "Free — the hero walks straight through"
 msgstr ""
 
+msgid "From a newer version"
+msgstr ""
+
 msgid "Full view"
 msgstr ""
 
@@ -1516,6 +1534,10 @@ msgstr ""
 msgid "Inn"
 msgstr ""
 
+#, javascript-format
+msgid "Into slot %s"
+msgstr ""
+
 msgid "Invite"
 msgstr ""
 
@@ -1642,6 +1664,9 @@ msgstr ""
 msgid "Left the door as it was"
 msgstr ""
 
+msgid "Less than a minute"
+msgstr ""
+
 msgid "Let people on the same network find your shared project without a code"
 msgstr ""
 
@@ -1672,6 +1697,9 @@ msgid "Line options"
 msgstr ""
 
 msgid "Live editing — your changes sync with the host."
+msgstr ""
+
+msgid "Load"
 msgstr ""
 
 msgid "Loading project…"
@@ -1985,6 +2013,9 @@ msgstr ""
 msgid "No shapes yet"
 msgstr ""
 
+msgid "No slot is free"
+msgstr ""
+
 msgid "No start map"
 msgstr ""
 
@@ -2043,7 +2074,16 @@ msgstr ""
 msgid "Not ready to join yet — try again in a moment."
 msgstr ""
 
+msgid "Not saved"
+msgstr ""
+
 msgid "Not saved in your game."
+msgstr ""
+
+msgid "Not saved: something is still going on in the game"
+msgstr ""
+
+msgid "Not saved: the hero has no hearts left"
 msgstr ""
 
 msgid "Not today"
@@ -2176,6 +2216,9 @@ msgstr ""
 msgid "Onion skin"
 msgstr ""
 
+msgid "Only for trying things out. They are gone when the test run ends."
+msgstr ""
+
 msgid "Only if …"
 msgstr ""
 
@@ -2243,6 +2286,10 @@ msgid "Otherwise"
 msgstr ""
 
 msgid "Otherwise…"
+msgstr ""
+
+#, javascript-format
+msgid "Over slot %s, the oldest"
 msgstr ""
 
 msgid "Own colour"
@@ -2666,6 +2713,9 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+msgid "Save now"
+msgstr ""
+
 msgid "Save the game"
 msgstr ""
 
@@ -2676,6 +2726,9 @@ msgid "Save the template and paint on it. Then choose your picture here. Every p
 msgstr ""
 
 msgid "Saved the template"
+msgstr ""
+
+msgid "Saves"
 msgstr ""
 
 msgid "Saves when this list is over"
@@ -2827,6 +2880,10 @@ msgid "Skipped by the game"
 msgstr ""
 
 msgid "Sliced cells"
+msgstr ""
+
+#, javascript-format
+msgid "Slot %s"
 msgstr ""
 
 msgid "Slow but reaches further"
@@ -3236,6 +3293,12 @@ msgid "This routine was removed"
 msgstr ""
 
 msgid "This routine would run itself. The game skips it."
+msgstr ""
+
+msgid "This save could not be opened"
+msgstr ""
+
+msgid "This save is damaged"
 msgstr ""
 
 msgid "This set has no pictures"

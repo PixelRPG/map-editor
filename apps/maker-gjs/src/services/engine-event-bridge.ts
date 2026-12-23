@@ -87,6 +87,8 @@ export interface EngineEventBridgeContext {
   flagSet(): void
   /** A bag, purse or slot changed during a run — the shared live state re-reads. */
   heldChanged(): void
+  /** The slots of the run were read again — the shared live state re-reads. */
+  savesChanged(): void
 }
 
 /**
@@ -122,5 +124,6 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('flag-set', () => ctx.flagSet())
   engine.on('dialogue-closed', () => ctx.dialogueClosed())
   engine.on('quit-requested', () => ctx.quitRequested())
+  engine.on('save-slots-read', () => ctx.savesChanged())
   engine.on('pointer-input', () => ctx.pointerInput())
 }

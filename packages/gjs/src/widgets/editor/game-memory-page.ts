@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
-import type { FlagValue, SlotId } from '@pixelrpg/engine'
+import Gtk from '@girs/gtk-4.0'
+import type { FlagValue, SaveSlotId, SlotId } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, spinRow, switchRow } from '../common/preference-rows.ts'
 import { valueEditorKind } from './event-action-model.ts'
@@ -10,12 +10,14 @@ import {
   GOLD_RANGE,
   type MemoryPlayer,
   type MemoryRow,
+  type MemorySaves,
   type MemorySections,
   memoryBagShape,
   memoryShape,
   memoryWearingShape,
 } from './game-memory.model.ts'
 import Template from './game-memory-page.blp'
+import { saveSlotText, saveSlotTitle, saveTargetText } from './save-slot-words.ts'
 
 /** Puts a new value into a row that is already on screen. */
 type RowUpdater = (value: FlagValue) => void
@@ -48,6 +50,8 @@ interface PlayerGroups {
  */
 export class GameMemoryPage extends Adw.Bin {
   declare _game_group: Adw.PreferencesGroup
+  declare _saves_group: Adw.PreferencesGroup
+  declare _save_now_row: Adw.ActionRow
   declare _things_box: Gtk.Box
   declare _players_box: Gtk.Box
   declare _empty_label: Gtk.Label
@@ -61,6 +65,10 @@ export class GameMemoryPage extends Adw.Bin {
   onGold: ((playerId: string, amount: number) => void) | null = null
   /** Asked to put an item (or nothing) into a slot of a player. */
   onEquip: ((playerId: string, slot: SlotId, itemId: string | null) => void) | null = null
+  /** Asked to save the run into a slot. */
+  onSave: ((slotId: SaveSlotId) => void) | null = null
+  /** Asked to go on from the save in a slot. */
+  onLoad: ((slotId: SaveSlotId) => void) | null = null
   /** Asked to switch the frame-time measurement. */
   onProbe: ((on: boolean) => void) | null = null
 
@@ -69,6 +77,8 @@ export class GameMemoryPage extends Adw.Bin {
   private _thingGroups: Adw.PreferencesGroup[] = []
   private readonly _updaters = new Map<string, RowUpdater>()
   private readonly _players = new Map<string, PlayerGroups>()
+  private readonly _saveRows = new Map<SaveSlotId, { row: Adw.ActionRow; load: Gtk.Button }>()
+  private _saveTarget: SaveSlotId | null = null
   /** True while a snapshot is being put into rows, so setting a row is not mistaken for an edit. */
   private _muted = false
 
@@ -77,7 +87,15 @@ export class GameMemoryPage extends Adw.Bin {
       {
         GTypeName: 'PixelRpgGameMemoryPage',
         Template,
-        InternalChildren: ['game_group', 'things_box', 'players_box', 'empty_label', 'probe_row'],
+        InternalChildren: [
+          'game_group',
+          'saves_group',
+          'save_now_row',
+          'things_box',
+          'players_box',
+          'empty_label',
+          'probe_row',
+        ],
       },
       GameMemoryPage,
     )
@@ -85,6 +103,9 @@ export class GameMemoryPage extends Adw.Bin {
 
   constructor(params?: Partial<Adw.Bin.ConstructorProps>) {
     super(params)
+    this._save_now_row.connect('activated', () => {
+      if (this._saveTarget) this.onSave?.(this._saveTarget)
+    })
     this._probe_row.connect('notify::active', () => {
       if (!this._muted) this.onProbe?.(this._probe_row.get_active())
     })
@@ -96,6 +117,7 @@ export class GameMemoryPage extends Adw.Bin {
     this._clearRows()
     this._clearPlayers()
     this._game_group.set_visible(false)
+    this.setSaves(null)
     this._empty_label.set_visible(false)
   }
 
@@ -144,6 +166,34 @@ export class GameMemoryPage extends Adw.Bin {
     } finally {
       this._muted = false
     }
+  }
+
+  /** Show the slots; `null` where this player cannot save. */
+  setSaves(saves: MemorySaves | null): void {
+    this._saves_group.set_visible(saves !== null)
+    this._saveTarget = saves?.target?.slotId ?? null
+    if (!saves) return
+    this._save_now_row.set_subtitle(saveTargetText(saves.target))
+    this._save_now_row.set_sensitive(saves.target !== null)
+    for (const save of saves.slots) {
+      const { row, load } = this._saveRow(save.slotId)
+      row.set_subtitle(saveSlotText(save))
+      load.set_visible(save.kind === 'ok')
+    }
+  }
+
+  private _saveRow(slotId: SaveSlotId): { row: Adw.ActionRow; load: Gtk.Button } {
+    const known = this._saveRows.get(slotId)
+    if (known) return known
+    const load = new Gtk.Button({ label: _('Load'), valign: Gtk.Align.CENTER, cssClasses: ['flat'] })
+    load.connect('clicked', () => this.onLoad?.(slotId))
+    // The name of a map is the author's, not markup.
+    const row = new Adw.ActionRow({ title: saveSlotTitle(slotId), useMarkup: false })
+    row.add_suffix(load)
+    this._saves_group.add(row)
+    const made = { row, load }
+    this._saveRows.set(slotId, made)
+    return made
   }
 
   private _applyPlayer(p: MemoryPlayer, several: boolean): void {

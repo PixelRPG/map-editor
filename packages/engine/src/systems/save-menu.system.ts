@@ -1,7 +1,8 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveCardsComponent } from '../components/save-cards.component.ts'
-import { BACK_ROW, PAUSE_PAGE, SAVE_ROW } from '../services/menu-build.ts'
+import { BACK_ROW, PAUSE_PAGE, QUIT_PAGE, SAVE_FIRST_ROW, SAVE_ROW } from '../services/menu-build.ts'
 import {
   closeMenu,
   openMenu,
@@ -9,6 +10,7 @@ import {
   pushMenuPage,
   rebuildMenuPages,
   replaceMenuPage,
+  topMenuPage,
 } from '../services/menu-state.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { SavePlace } from '../services/save-load.ts'
@@ -35,8 +37,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * What the rows of the save pages do, what the cards show, and the word to the
  * player after a load that could not put the hero back.
  *
- * The slots are read as the pause menu opens and after every change, never per
- * frame.
+ * The slots are read as a run begins on a map, as the pause menu opens and after
+ * every change, never per frame. Each reading is told of by `SAVE_SLOTS_READ`.
  *
  * The store answers when it likes. Every answer goes into
  * {@link SaveCardsComponent} first and reaches a page only if that is still
@@ -74,8 +76,11 @@ export class SaveMenuSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    SessionState.set(scene, new SaveCardsComponent())
     this.subscriptions.add(
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        SessionState.set(scene, new SaveCardsComponent())
+        if (mode) void this.read()
+      }),
       this.events.on(EngineEvent.MENU_OPENED, ({ page }) => {
         if (page === PAUSE_PAGE) void this.read()
       }),
@@ -123,9 +128,16 @@ export class SaveMenuSystem extends System {
     const { scene } = this
     const cards = this.cards()
     // While a door swaps the maps, both of them hear this.
-    if (!scene || !cards || !SessionState.get(scene, MenuStateComponent)) return
+    const menu = scene && SessionState.get(scene, MenuStateComponent)
+    if (!scene || !cards || !menu) return
     if (page === ARRIVED_PAGE) closeMenu(scene)
     if (page === PAUSE_PAGE && row === SAVE_ROW) pushMenuPage(scene, savePage(cards, this.spoken()))
+    if (page === QUIT_PAGE && row === SAVE_FIRST_ROW) {
+      // Back in the question the harmless answer is the one a confirm picks.
+      const question = topMenuPage(menu)
+      question.cursor = question.rows.length - 1
+      pushMenuPage(scene, savePage(cards, this.spoken()))
+    }
     if (page !== SAVE_PAGE && page !== SAVE_OVER_PAGE && page !== SAVE_DAMAGED_PAGE) return
     const choice = saveChoiceOf(row)
     if (row === BACK_ROW) popMenuPage(scene)
@@ -170,7 +182,7 @@ export class SaveMenuSystem extends System {
     cards.busy.delete(slotId)
     if (failure) cards.failures.set(slotId, failure)
     else cards.failures.delete(slotId)
-    if (this.scene && SessionState.get(this.scene, MenuStateComponent)) void this.read()
+    if (this.scene && isRuntimeModeActive(this.scene)) void this.read()
   }
 
   private async read(): Promise<void> {
@@ -186,10 +198,11 @@ export class SaveMenuSystem extends System {
     } catch (error) {
       this.logger.error('[SaveMenuSystem] the saves could not be read:', error)
     }
-    if (this.scene !== scene || !isRuntimeModeActive(scene) || cards.reading !== reading) return
+    if (this.scene !== scene || this.cards() !== cards || cards.reading !== reading) return
     cards.slots = slots
     cards.unreadable = slots === null
     this.show()
+    this.events.emit(EngineEvent.SAVE_SLOTS_READ, {})
   }
 
   /** Draw the save page anew where it is open, also below a question. The cursor stays. */

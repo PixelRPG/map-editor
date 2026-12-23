@@ -78,6 +78,7 @@ export enum EngineEvent {
   SAVE_POINT_REACHED = 'save-point-reached',
   SAVE_WRITTEN = 'save-written',
   SAVE_FAILED = 'save-failed',
+  SAVE_SLOTS_READ = 'save-slots-read',
   BAG_ROW_PICKED = 'bag-row-picked',
   SAVE_LOADED = 'save-loaded',
   SAVE_LOAD_FAILED = 'save-load-failed',
@@ -487,6 +488,8 @@ export interface EngineEventMap {
   [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string }
   /** The slot is as it was. Also for a save the game wanted by itself. */
   [EngineEvent.SAVE_FAILED]: { slotId: SaveSlotId; reason: SaveFailure }
+  /** What is known of the slots is new: `RuntimeSnapshot.saves`. Follows every save, load and restored copy. */
+  [EngineEvent.SAVE_SLOTS_READ]: Record<string, never>
   /** A run goes on from a save. `place` other than `saved` means the hero is not where they were. */
   [EngineEvent.SAVE_LOADED]: { mapId: string; place: SavePlace; slotId?: SaveSlotId }
   /** A save was not loaded, and nothing has changed. */

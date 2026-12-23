@@ -1,10 +1,11 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { MenuPage } from '../types/index.ts'
 import { bagPage, type PauseMenuInput, pauseMenu, quitMenu, teamPage } from './menu-build.ts'
 import { menuLayout } from './menu-layout.ts'
 import {
   healthAndLevel,
+  lastSaved,
   MENU_WORDS,
   SAVE_FAILED_WORDS,
   SAVE_REFUSED,
@@ -103,6 +104,47 @@ export default async () => {
       expect(ids(page)).toStrictEqual(['quit', 'keep-playing'])
     })
 
+    await it('offers to save first where that works, and says why not where it does not', async () => {
+      const page = quitMenu({ refusal: null, sinceSaveMs: null })
+      expect(ids(page)).toStrictEqual(['saving', 'quit', 'save-first', 'keep-playing'])
+      expect([page.rows[0].kind, page.rows[page.cursor].id]).toStrictEqual(['text', 'keep-playing'])
+      const refused = quitMenu({ refusal: SaveRefusal.Busy, sinceSaveMs: 0 })
+      expect(ids(refused)).toStrictEqual(['saving', 'quit', 'keep-playing'])
+      expect(refused.rows[0].label).toStrictEqual(SAVE_REFUSED[SaveRefusal.Busy])
+      expect(refused.rows[refused.cursor].id).toBe('keep-playing')
+    })
+
+    await it('has no "Quit" where the one of the pause was, whatever rows that has', async () => {
+      const laidOut = (page: MenuPage, viewport: { width: number; height: number }) => {
+        const words = (text: LocalizedText | undefined) => resolveText(text, 'de', 'en')
+        const rows = page.rows.map(({ label, disabled }) => ({
+          label: words(label),
+          reason: disabled && words(disabled),
+        }))
+        const layout = menuLayout({ viewport, ratio: 1 }, { title: words(page.title), rows }, pixelAdvance)
+        const { top, height } = layout.rows[page.rows.findIndex(({ id }) => id === 'quit')]
+        const from = layout.list.y + top * layout.k
+        return { from, to: from + height * layout.k, fits: layout.lastFirst === 0 }
+      }
+      for (const viewport of [
+        { width: 360, height: 640 },
+        { width: 1280, height: 720 },
+      ]) {
+        for (const refusal of [null, SaveRefusal.Busy, SaveRefusal.Defeated] as const) {
+          for (const [bag, team] of [
+            [false, false],
+            [true, false],
+            [true, true],
+          ]) {
+            const before = laidOut(pauseMenu({ bag, team, save: { refusal }, quit: true }), viewport)
+            const after = laidOut(quitMenu({ refusal, sinceSaveMs: null }), viewport)
+            expect([before.fits, after.fits]).toStrictEqual([true, true])
+            expect(after.to <= before.from || after.from >= before.to).toBe(true)
+          }
+        }
+      }
+    })
+
     await it('is another page each time, so no cursor is left over', async () => {
       quitMenu().cursor = 0
       expect(quitMenu().cursor).toBe(1)
@@ -115,6 +157,23 @@ export default async () => {
     )
     await it('exist in English and German', async () => {
       for (const word of words) expect(typeof word === 'object' && !!word.en && !!word.de).toBe(true)
+    })
+
+    await it('say how long ago the run was saved', async () => {
+      const minute = 60_000
+      const cases: [number | null, string, string][] = [
+        [null, 'Not saved yet', 'Noch nicht gespeichert'],
+        [-minute, 'Saved just now', 'Gerade eben gespeichert'],
+        [59_999, 'Saved just now', 'Gerade eben gespeichert'],
+        [minute, 'Saved 1 minute ago', 'Vor 1 Minute gespeichert'],
+        [5 * minute, 'Saved 5 minutes ago', 'Vor 5 Minuten gespeichert'],
+        [60 * minute, 'Saved 1 hour ago', 'Vor 1 Stunde gespeichert'],
+        [150 * minute, 'Saved 2 hours ago', 'Vor 2 Stunden gespeichert'],
+        [24 * 60 * minute - 1, 'Saved 23 hours ago', 'Vor 23 Stunden gespeichert'],
+        [24 * 60 * minute, 'Saved 1 day ago', 'Vor 1 Tag gespeichert'],
+        [80 * 60 * minute, 'Saved 3 days ago', 'Vor 3 Tagen gespeichert'],
+      ]
+      for (const [since, en, de] of cases) expect(lastSaved(since)).toStrictEqual({ en, de })
     })
 
     await it('are shown whole on a phone and in a low picture', async () => {

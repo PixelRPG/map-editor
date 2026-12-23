@@ -35,6 +35,7 @@ function wire() {
     equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
     flagSet: () => flagSets++,
     heldChanged: () => held++,
+    savesChanged: () => toasts.push('saves'),
   })
   return {
     fire: (e: string, p: unknown) => handlers.get(e)?.(p),
@@ -89,6 +90,11 @@ export default () => {
       const b = wire()
       b.fire('quit-requested', undefined)
       expect(b.toasts).toStrictEqual(['quit'])
+    })
+    it('tells the window when the slots were read', () => {
+      const b = wire()
+      b.fire('save-slots-read', undefined)
+      expect(b.toasts).toStrictEqual(['saves'])
     })
     it('hands an item pick-up to the window', () => {
       const b = wire()

@@ -16,6 +16,7 @@ import {
   isLayerPlane,
   type MapMusic,
   type RuntimeSnapshot,
+  type SaveSlotId,
   type SpriteSetData,
 } from '@pixelrpg/engine'
 import {
@@ -322,6 +323,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
           gold: snap.gold,
           equipped: snap.equipped,
           localPlayerId: snap.localPlayerId,
+          saves: snap.saves,
         }
       : null
   })
@@ -750,6 +752,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       quitRequested: () => this._stopRun(),
       flagSet: () => this._scheduleLiveRefresh(),
       heldChanged: () => this._scheduleLiveRefresh(),
+      savesChanged: () => this._scheduleLiveRefresh(),
     })
     this._wireStoreEvents()
   }
@@ -793,6 +796,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     })
   }
 
+  /** "Load" in the Game memory panel. */
+  private async _loadRun(slotId: SaveSlotId): Promise<void> {
+    if (await this._engineCtl.engine?.loadSlot(slotId)) this._showToast(_('This save could not be opened'))
+  }
+
   private _wireStoreEvents(): void {
     this._scene_editor_view.setLiveState(this._liveState)
     this._scene_editor_view.flagWriter = (flag, value, thing) =>
@@ -802,6 +810,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._scene_editor_view.goldWriter = (playerId, amount) => this._engineCtl.engine?.setGold(playerId, amount)
     this._scene_editor_view.equipWriter = (playerId, slot, itemId) =>
       this._engineCtl.engine?.setEquipped(playerId, slot, itemId)
+    this._scene_editor_view.saveWriter = (slotId) => this._engineCtl.engine?.requestSave(slotId)
+    this._scene_editor_view.saveLoader = (slotId) => void this._loadRun(slotId)
     this._scene_editor_view.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))

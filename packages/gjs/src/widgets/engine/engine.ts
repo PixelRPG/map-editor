@@ -384,6 +384,19 @@ export class Engine extends Adw.Bin {
     return failure
   }
 
+  /** Forward to `Engine.loadSlot` — "Load" in the Game memory panel. */
+  public async loadSlot(slotId: SaveSlotId): Promise<SaveLoadFailure | null> {
+    if (!this._excalibur) return SaveLoadFailure.NoProject
+    const failure = await this._excalibur.loadSlot(slotId)
+    if (failure === null) this._playing = true
+    return failure
+  }
+
+  /** Ask the running game to save itself; `RuntimeSnapshot.saves` has the answer after `SAVE_SLOTS_READ`. */
+  public requestSave(slotId: SaveSlotId): void {
+    this._excalibur?.events.emit(EngineEvent.SAVE_REQUESTED, { slotId })
+  }
+
   private _openSaveStore: OpenSaveStore | null = null
 
   /** Forward to `Engine.setSaveStore`; kept here because the engine is created lazily. */

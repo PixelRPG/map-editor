@@ -1,6 +1,16 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { equippedRows, type FlagData, type FlagUsage, type ItemDefinition, type PlayerRecord } from '@pixelrpg/engine'
-import { memoryBagShape, memoryPlayers, memorySections, memoryShape } from './game-memory.model.ts'
+import {
+  equippedRows,
+  type FlagData,
+  type FlagUsage,
+  type ItemDefinition,
+  type PlayerRecord,
+  SaveDamage,
+  SaveRefusal,
+  type SaveSlotId,
+  type SaveSlotInfo,
+} from '@pixelrpg/engine'
+import { memoryBagShape, memoryPlayers, memorySaveSlots, memorySections, memoryShape } from './game-memory.model.ts'
 
 const DEFS: FlagData[] = [
   { id: 'coins', name: 'Coins', kind: 'number', initial: 0, scope: 'game' },
@@ -28,8 +38,62 @@ const PLACEMENTS = [
   { id: 'p-sign', defId: 'sign', name: 'Sign', tileX: 1, tileY: 1 },
 ]
 
+const slot = (slotId: SaveSlotId, savedAt: string | null, newer = false): SaveSlotInfo => ({
+  slotId,
+  kind: 'ok',
+  header: { projectId: 'p', projectName: 'P', savedAt, mapName: 'Mill', playTimeMs: 90_000, playerId: 'a', newer },
+})
+const empty = (slotId: SaveSlotId): SaveSlotInfo => ({ slotId, kind: 'empty' })
+const damaged = (slotId: SaveSlotId): SaveSlotInfo => ({
+  slotId,
+  kind: 'damaged',
+  damage: SaveDamage.Unreadable,
+  older: null,
+})
+const targetOf = (...slots: SaveSlotInfo[]) => memorySaveSlots({ slots, failed: {} }).target
+
+async function memorySavesSuite() {
+  await describe('game-memory.model saves', async () => {
+    await it('lists every slot with what it holds and what went wrong', async () => {
+      const { slots } = memorySaveSlots({
+        slots: [slot('1', '2026-01-02T10:00:00Z', true), empty('2'), damaged('3'), slot('auto', null)],
+        failed: { '2': SaveRefusal.Busy },
+      })
+      expect(slots.map((s) => [s.slotId, s.kind, s.mapName, s.newer, s.failure])).toStrictEqual([
+        ['1', 'ok', 'Mill', true, null],
+        ['2', 'empty', '', false, SaveRefusal.Busy],
+        ['3', 'damaged', '', false, null],
+        ['auto', 'ok', 'Mill', false, null],
+      ])
+      expect([slots[0].playTimeMs, slots[0].savedAt, slots[3].savedAt]).toStrictEqual([
+        90_000,
+        '2026-01-02T10:00:00Z',
+        null,
+      ])
+    })
+
+    await it('saves into the first free slot, else over the oldest, never into the automatic one', async () => {
+      const [young, old] = ['2026-01-02T11:00:00Z', '2026-01-02T10:00:00Z']
+      expect(targetOf(slot('1', young), empty('2'), empty('3'), empty('auto'))).toStrictEqual({
+        slotId: '2',
+        isFree: true,
+      })
+      expect(targetOf(slot('1', young), slot('2', old), slot('3', young), empty('auto'))).toStrictEqual({
+        slotId: '2',
+        isFree: false,
+      })
+    })
+
+    await it('never saves over a damaged or a newer save', async () => {
+      expect(targetOf(damaged('1'), slot('2', '2026-01-02T10:00:00Z', true), slot('3', null))?.slotId).toBe('3')
+      expect(targetOf(damaged('1'), slot('2', null, true), damaged('3'), empty('auto'))).toBe(null)
+    })
+  })
+}
+
 export default async () => {
   await memoryPlayersSuite()
+  await memorySavesSuite()
   await describe('game-memory.model', async () => {
     await it('lists game-scoped flags with their written value, else their initial', async () => {
       const { game } = memorySections(DEFS, PLACEMENTS, USAGES, { flags: { coins: 5 }, thingFlags: {} })

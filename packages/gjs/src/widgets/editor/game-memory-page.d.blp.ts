@@ -24,6 +24,8 @@ export declare const GTypeName: "PixelRpgGameMemoryPage";
 export declare const InternalChildren: [
   "empty_label",
   "game_group",
+  "saves_group",
+  "save_now_row",
   "things_box",
   "players_box",
   "probe_row",
@@ -33,6 +35,8 @@ export declare const InternalChildren: [
 export interface Children {
   _empty_label: Gtk.Label;
   _game_group: Adw.PreferencesGroup;
+  _saves_group: Adw.PreferencesGroup;
+  _save_now_row: Adw.ActionRow;
   _things_box: Gtk.Box;
   _players_box: Gtk.Box;
   _probe_row: Adw.SwitchRow;

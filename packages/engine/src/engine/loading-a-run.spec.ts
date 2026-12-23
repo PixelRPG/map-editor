@@ -127,8 +127,9 @@ export default async () => {
       // No door was taken, so nothing was saved.
       expect(game.answers).toStrictEqual(['loaded room saved'])
       game.frame(5)
-      const { playerTile, ...now } = engine.getRuntimeSnapshot() ?? {}
-      const { playerTile: tile, ...before } = saved ?? {}
+      // The slots belong to the device and not to a run.
+      const { playerTile, saves: _, ...now } = engine.getRuntimeSnapshot() ?? {}
+      const { playerTile: tile, saves: __, ...before } = saved ?? {}
       expect(playerTile).toStrictEqual(tile)
       expect(now).toStrictEqual(before)
       const things = game.entities().map((entity) => entity.get(PlacementIdComponent)?.id)
@@ -402,7 +403,7 @@ export default async () => {
       const game = await play([{ id: 'stone', tileX: 5, def: { id: 'rock', name: 'Rock', components: [] } }])
       const { engine } = game
       const fresh = () => {
-        const { playerTile, ...rest } = engine.getRuntimeSnapshot() ?? {}
+        const { playerTile, saves: _, ...rest } = engine.getRuntimeSnapshot() ?? {}
         return rest
       }
       const first = fresh()

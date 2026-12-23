@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import type Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
-import { effectiveComponentRegistry } from '@pixelrpg/engine'
+import { effectiveComponentRegistry, SaveRefusal } from '@pixelrpg/engine'
 import GLib from '@girs/glib-2.0'
 import { bindtextdomain, textdomain } from 'gettext'
 
@@ -418,6 +418,22 @@ export function probeGameMemory(): ConditionWidthReport {
         ],
       })),
     ],
+  })
+  const save = {
+    mapName: long,
+    playTimeMs: 45_240_000,
+    savedAt: '2026-12-23T18:17:00.000Z',
+    newer: false,
+    failure: null,
+  }
+  pages.memory.setSaves({
+    slots: [
+      { ...save, slotId: '1', kind: 'ok', newer: true, failure: SaveRefusal.Busy },
+      { ...save, slotId: '2', kind: 'damaged' },
+      { ...save, slotId: '3', kind: 'empty' },
+      { ...save, slotId: 'auto', kind: 'ok' },
+    ],
+    target: { slotId: '3', isFree: true },
   })
   editor.setPlaying(true)
   editor.memoryMode = true
