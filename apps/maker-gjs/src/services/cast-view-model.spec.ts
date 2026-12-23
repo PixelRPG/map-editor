@@ -4,6 +4,7 @@ import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
 import {
   appearanceLabel,
   characterSpeed,
+  animationToOpen,
   countSheetUsers,
   filterCharactersByRole,
   findAnimationToEdit,
@@ -107,6 +108,19 @@ export default async () => {
     await it('reports an unknown animation id as absent', async () => {
       expect(findAnimationToEdit('sword-swing', [sheetWalk], undefined)).toBe(null)
       expect(findAnimationToEdit('walk-down', undefined, undefined)).toBe(null)
+    })
+  })
+
+  await describe('animationToOpen', async () => {
+    const walk: CharacterAnimation = { id: 'walk-down', frames: [{ spriteId: 1, duration: 200 }] }
+
+    await it('opens an animation that is there, and nothing for a new one', async () => {
+      expect(animationToOpen('walk-down', [walk], undefined)).toBe(walk)
+      expect(animationToOpen(null, [walk], undefined)).toBe(null)
+    })
+
+    await it('opens a role without pictures under its own id', async () => {
+      expect(animationToOpen('walk-up', [walk], undefined)).toStrictEqual({ id: 'walk-up', frames: [] })
     })
   })
 

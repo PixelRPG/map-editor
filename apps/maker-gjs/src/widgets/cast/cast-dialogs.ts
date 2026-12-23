@@ -71,6 +71,8 @@ export interface AnimationDialogContext {
   character: CharacterDefinition
   spriteSet: GdkSpriteSetResource | null
   existing: CharacterAnimation | null
+  /** The host's UI tier: Full adds times in milliseconds and the onion skin. */
+  fullView: boolean
 }
 
 /** Where a finished animation goes — the sheet-owned mutators. */
@@ -90,6 +92,7 @@ export function presentAnimationDialog(
   actions: AnimationActions,
 ): void {
   const dialog = new AddAnimationDialog()
+  dialog.fullView = context.fullView
   dialog.setContext(context.character, context.spriteSet, context.existing ?? undefined)
   if (context.existing) {
     dialog.connect('animation-edited', (_d: AddAnimationDialog, originalId: string, animation: CharacterAnimation) => {

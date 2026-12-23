@@ -78,6 +78,20 @@ export function findAnimationToEdit(
   return animations.find((animation) => animation.id === animId) ?? null
 }
 
+/**
+ * What the animation editor opens for a tapped cell. A role without
+ * pictures opens EMPTY under its own id: as a new animation it would
+ * need a name, and the role's name is the one the editor must refuse.
+ */
+export function animationToOpen(
+  animId: string | null,
+  sheetAnimations: CharacterAnimation[] | undefined,
+  characterAnimations: CharacterAnimation[] | undefined,
+): CharacterAnimation | null {
+  const found = findAnimationToEdit(animId, sheetAnimations, characterAnimations)
+  return found ?? (animId ? { id: animId, frames: [] } : null)
+}
+
 /** A character's movement speed in tiles/second, defaulted. */
 export function characterSpeed(character: CharacterDefinition): number {
   return character.speedTilesPerSec ?? DEFAULT_SPEED_TILES_PER_SEC

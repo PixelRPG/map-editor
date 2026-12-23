@@ -418,9 +418,6 @@ msgstr "%s hinzufügen"
 msgid "Add a door back"
 msgstr "Rücktür hinzufügen"
 
-msgid "Add a frame"
-msgstr "Frame hinzufügen"
-
 msgid "Add a hero or an NPC to get started."
 msgstr "Füge eine Heldenfigur oder eine NPC hinzu, um loszulegen."
 
@@ -432,6 +429,9 @@ msgstr "Ebene hinzufügen"
 
 msgid "Add a line"
 msgstr "Zeile hinzufügen"
+
+msgid "Add a picture"
+msgstr "Bild hinzufügen"
 
 msgid "Add a ready-made pack, or import your own picture to paint maps or dress your characters."
 msgstr "Füge ein fertiges Paket hinzu oder importiere ein eigenes Bild, um Karten zu malen oder deine Figuren einzukleiden."
@@ -554,9 +554,6 @@ msgstr "Erscheinungsbild"
 msgid "Appearances"
 msgstr "Erscheinungsbilder"
 
-msgid "Apply default to all"
-msgstr "Standard auf alle anwenden"
-
 msgid "Area with corners"
 msgstr "Fläche mit Ecken"
 
@@ -635,9 +632,6 @@ msgstr "Unter der Heldenfigur"
 
 msgid "Better defence"
 msgstr "Bessere Abwehr"
-
-msgid "Bigger frames"
-msgstr "Größere Frames"
 
 msgid "Blank"
 msgstr "Leer"
@@ -990,9 +984,6 @@ msgstr "Entscheiden"
 msgid "Default"
 msgstr "Standard"
 
-msgid "Default frame duration"
-msgstr "Standard-Framedauer"
-
 msgid "Default order"
 msgstr "Standardreihenfolge"
 
@@ -1087,9 +1078,6 @@ msgstr "Ziehen, um Kacheln als begehbar zu markieren"
 msgid "Drag to mark tiles as walls"
 msgstr "Ziehen, um Kacheln als Wände zu markieren"
 
-msgid "Drag to reorder · click to select"
-msgstr "Ziehen zum Umsortieren · Klicken zum Auswählen"
-
 msgid "Drag to resize, tap to cycle"
 msgstr "Ziehen zum Ändern der Größe, Tippen zum Durchschalten"
 
@@ -1133,6 +1121,9 @@ msgstr "Jedes Ding für sich"
 
 msgid "Each time"
 msgstr "Jedes Mal"
+
+msgid "Earlier"
+msgstr "Früher"
 
 msgid "Edges"
 msgstr "Ränder"
@@ -1232,6 +1223,9 @@ msgstr "Karte konnte nicht geladen werden"
 msgid "Failed to load project"
 msgstr "Projekt konnte nicht geladen werden"
 
+msgid "Fast"
+msgstr "Schnell"
+
 msgid "Fight"
 msgstr "Kämpfen"
 
@@ -1318,12 +1312,6 @@ msgstr "Framedauer"
 msgid "Frame indices into the character's sprite-set. Required roles are marked with a checkmark."
 msgstr "Frame-Indizes im Sprite-Satz der Figur. Erforderliche Rollen sind mit einem Häkchen markiert."
 
-msgid "Frame sequence"
-msgstr "Frame-Folge"
-
-msgid "Frames"
-msgstr "Frames"
-
 msgid "Free — the hero walks straight through"
 msgstr "Frei — die Heldenfigur läuft einfach hindurch"
 
@@ -1350,9 +1338,6 @@ msgstr "Ausrüstung"
 
 msgid "Gentle"
 msgstr "Sanft"
-
-msgid "Ghost the previous + next frames behind the current one"
-msgstr "Vorherigen und nächsten Frame als Schatten hinter dem aktuellen zeigen"
 
 #, javascript-format
 msgid "Give %1$s× %2$s"
@@ -1605,6 +1590,9 @@ msgstr "In einer Hand"
 msgid "In front"
 msgstr "Davor"
 
+msgid "In milliseconds. 1000 is one second."
+msgstr "In Millisekunden. 1000 sind eine Sekunde."
+
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
 
@@ -1724,6 +1712,9 @@ msgstr "Sprachen"
 
 msgid "Large"
 msgstr "Groß"
+
+msgid "Later"
+msgstr "Später"
 
 msgid "Layer name"
 msgstr "Ebenenname"
@@ -2006,9 +1997,6 @@ msgstr "Neue Figur"
 msgid "New flag"
 msgstr "Neue Flagge"
 
-msgid "New frames start here — tune each frame below"
-msgstr "Neue Frames beginnen hier — passe jeden Frame unten an"
-
 msgid "New game"
 msgstr "Neues Spiel"
 
@@ -2074,9 +2062,6 @@ msgstr "Noch keine Flaggen"
 msgid "No frames"
 msgstr "Keine Frames"
 
-msgid "No frames yet. Pick from the grid →"
-msgstr "Noch keine Frames. Wähle aus dem Raster →"
-
 msgid "No graphics yet"
 msgstr "Noch keine Grafiken"
 
@@ -2091,6 +2076,9 @@ msgstr "Noch keine Objekte in der Bibliothek"
 
 msgid "No pictures yet"
 msgstr "Noch keine Bilder"
+
+msgid "No pictures yet. Tap + to add one."
+msgstr "Noch keine Bilder. Tippe auf +, um eins hinzuzufügen."
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
@@ -2506,6 +2494,10 @@ msgstr "Klang beim Aufheben"
 msgid "Picture"
 msgstr "Bild"
 
+#, javascript-format
+msgid "Picture %d"
+msgstr "Bild %d"
+
 msgid "Picture number"
 msgstr "Bildnummer"
 
@@ -2735,9 +2727,6 @@ msgstr "Routine entfernen"
 msgid "Remove step"
 msgstr "Schritt entfernen"
 
-msgid "Remove the selected picture"
-msgstr "Ausgewähltes Bild entfernen"
-
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
@@ -2830,6 +2819,9 @@ msgstr "Routine ausführen: keine gewählt"
 msgid "Run “%1$s”"
 msgstr "„%1$s“ ausführen"
 
+msgid "Same time for all pictures"
+msgstr "Gleiche Zeit für alle Bilder"
+
 msgid "Sand"
 msgstr "Sand"
 
@@ -2897,9 +2889,6 @@ msgstr "Ausgewählte Karte"
 
 msgid "Semantic metadata consumed by gameplay systems (audio, encounters, surface effects)."
 msgstr "Semantische Metadaten für Spielsysteme (Audio, Begegnungen, Oberflächeneffekte)."
-
-msgid "Set every frame to the default duration"
-msgstr "Jeden Frame auf die Standarddauer setzen"
 
 msgid "Set flag"
 msgstr "Flagge setzen"
@@ -2992,6 +2981,9 @@ msgstr "Zeigen, was du hörst"
 msgid "Shows a short text for each sound, for example if you can't hear it"
 msgstr "Zeigt zu jedem Klang einen kurzen Text, zum Beispiel wenn du ihn nicht hören kannst"
 
+msgid "Shows the pictures before and after as shadows"
+msgstr "Zeigt die Bilder davor und danach als Schatten"
+
 msgid "Shows the things you can use"
 msgstr "Zeigt, was du benutzen kannst"
 
@@ -3014,14 +3006,14 @@ msgstr "Zerschnittene Zellen"
 msgid "Slot %s"
 msgstr "Platz %s"
 
+msgid "Slow"
+msgstr "Langsam"
+
 msgid "Slow but reaches further"
 msgstr "Langsam, aber weiter"
 
 msgid "Small"
 msgstr "Klein"
-
-msgid "Smaller frames"
-msgstr "Kleinere Frames"
 
 msgid "Snow"
 msgstr "Schnee"
@@ -3168,6 +3160,9 @@ msgstr "Stärkere Angriffe"
 
 msgid "Surface"
 msgstr "Oberfläche"
+
+msgid "Swap picture"
+msgstr "Bild tauschen"
 
 msgid "Swimming"
 msgstr "Schwimmen"
@@ -3528,6 +3523,9 @@ msgstr "Kacheln pro Sekunde"
 
 msgid "Tilesets"
 msgstr "Kachelsätze"
+
+msgid "Time for this picture"
+msgstr "Zeit für dieses Bild"
 
 msgid "Tips will show on your next new game"
 msgstr "Die Tipps erscheinen bei deinem nächsten neuen Spiel"

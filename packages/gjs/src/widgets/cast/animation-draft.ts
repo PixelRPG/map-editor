@@ -1,6 +1,13 @@
 import type { AnimationFrame, CharacterAnimation } from '@pixelrpg/engine'
 
-import { clampFrameDuration, DEFAULT_DURATION_MS, DURATION_STEP_MS } from './add-animation-dialog.model.ts'
+import {
+  type AnimationSpeed,
+  atSpeed,
+  clampFrameDuration,
+  DEFAULT_DURATION_MS,
+  DURATION_STEP_MS,
+  speedOf,
+} from './add-animation-dialog.model.ts'
 import { insertAt, moveTo, removeAt } from './animation-sequence.ts'
 
 interface Snapshot {
@@ -57,6 +64,10 @@ export class AnimationDraft {
     return this._past.length > 0
   }
 
+  get speed(): AnimationSpeed {
+    return speedOf(this.durations)
+  }
+
   /** Select a picture. Never touches the list and is not an undo step. */
   select(index: number): boolean {
     if (index === this._now.selected || !this._now.frames[index]) return false
@@ -65,15 +76,47 @@ export class AnimationDraft {
     return true
   }
 
-  /** Add a picture at the end and select it. */
-  append(spriteId: number, duration = DEFAULT_DURATION_MS): boolean {
-    return this.insert(this.frameCount, spriteId, duration)
+  /** Add a picture at the end and select it. It stands as long as the last one. */
+  append(spriteId: number): boolean {
+    return this.insert(this.frameCount, spriteId)
   }
 
-  /** Add a picture before position `gap` and select it. */
-  insert(gap: number, spriteId: number, duration = DEFAULT_DURATION_MS): boolean {
-    const at = Math.max(0, Math.min(gap, this.frameCount))
-    return this._commit(insertAt(this._now.frames, at, { spriteId, duration }), at)
+  /** Add a picture before position `gap` and select it. It stands as long as its neighbour. */
+  insert(gap: number, spriteId: number): boolean {
+    const { frames } = this._now
+    const at = Math.max(0, Math.min(gap, frames.length))
+    const duration = (frames[at - 1] ?? frames[at])?.duration ?? DEFAULT_DURATION_MS
+    return this._commit(insertAt(frames, at, { spriteId, duration }), at)
+  }
+
+  /** Put a copy behind the selected picture and select the copy. */
+  copy(): boolean {
+    const frame = this.selectedFrame
+    if (!frame) return false
+    const at = this._now.selected + 1
+    return this._commit(insertAt(this._now.frames, at, { ...frame }), at)
+  }
+
+  /** Show another picture in the selected place; its time stays. */
+  swap(spriteId: number): boolean {
+    const { selected } = this._now
+    if (!this.selectedFrame || this.selectedFrame.spriteId === spriteId) return false
+    return this._commit(
+      this._now.frames.map((frame, i) => (i === selected ? { ...frame, spriteId } : frame)),
+      selected,
+    )
+  }
+
+  /** Whether the selected picture can move by `places` (-1 = earlier, 1 = later). */
+  canShift(places: number): boolean {
+    return this.selectedFrame !== null && this._now.frames[this._now.selected + places] !== undefined
+  }
+
+  /** Move the selected picture earlier (`places` < 0) or later. Nothing happens at either end. */
+  shift(places: number): boolean {
+    const { selected } = this._now
+    if (!this.canShift(places)) return false
+    return this.move(selected, places < 0 ? selected + places : selected + places + 1)
   }
 
   /** Take the selected picture out; the one after it is selected next. */
@@ -107,12 +150,18 @@ export class AnimationDraft {
     return true
   }
 
-  /** Make one picture longer (`steps` > 0) or shorter by whole steps. */
-  nudge(index: number, steps: number): boolean {
-    const frame = this._now.frames[index]
+  /** Whether the selected picture's time has room for `steps` more (< 0 = fewer). */
+  canNudge(steps: number): boolean {
+    const frame = this.selectedFrame
+    return frame !== null && clampFrameDuration(frame.duration + steps * DURATION_STEP_MS) !== frame.duration
+  }
+
+  /** Make the selected picture longer (`steps` > 0) or shorter by whole steps. */
+  nudge(steps: number): boolean {
+    const frame = this.selectedFrame
     if (!frame) return false
     this._retiming = -1
-    const changed = this.setDuration(index, frame.duration + steps * DURATION_STEP_MS)
+    const changed = this.setDuration(this._now.selected, frame.duration + steps * DURATION_STEP_MS)
     this._retiming = -1
     return changed
   }
@@ -127,6 +176,17 @@ export class AnimationDraft {
     )
   }
 
+  /** Play the whole animation at another speed; what stood longer still does. */
+  setSpeed(speed: AnimationSpeed): boolean {
+    const durations = this.durations
+    const next = atSpeed(durations, speed)
+    if (speed === this.speed || next.every((duration, i) => duration === durations[i])) return false
+    return this._commit(
+      this._now.frames.map((frame, i) => ({ ...frame, duration: next[i] })),
+      this._now.selected,
+    )
+  }
+
   /** Take the last change back, with the selection it was made on. */
   undo(): boolean {
     const last = this._past.pop()
@@ -134,6 +194,11 @@ export class AnimationDraft {
     this._now = last
     this._retiming = -1
     return true
+  }
+
+  /** Whether saving as `id` would write anything new. */
+  isChanged(id: string): boolean {
+    return JSON.stringify(this.build(id)) !== JSON.stringify(this._source)
   }
 
   /**

@@ -1,14 +1,14 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import {
+  AnimationSpeed,
+  atSpeed,
   chipWidthForDuration,
   clampFrameDuration,
-  clampZoomLevel,
-  DEFAULT_ZOOM_LEVEL,
   isAnimationNameValid,
   reservedAnimationNames,
-  ZOOM_LEVELS,
-  zoomPercent,
+  sheetTileSize,
+  speedOf,
 } from './add-animation-dialog.model.ts'
 
 const REQUIRED = ['walk-up', 'walk-down'] as const
@@ -16,33 +16,62 @@ const REQUIRED = ['walk-up', 'walk-down'] as const
 export default async () => {
   await describe('add-animation-dialog.model', async () => {
     await describe('chipWidthForDuration', async () => {
-      await it('renders the reference duration at the base thumb width', async () => {
-        expect(chipWidthForDuration(200)).toBe(40)
+      await it('is never too small to tap', async () => {
+        for (const ms of [-100, 0, 50, 100]) expect(chipWidthForDuration(ms)).toBe(48)
       })
 
-      await it('scales width with duration', async () => {
-        expect(chipWidthForDuration(400)).toBe(80)
+      await it('makes a longer picture wider', async () => {
+        expect(chipWidthForDuration(200)).toBe(64)
+        expect(chipWidthForDuration(400)).toBe(96)
       })
 
-      await it('keeps very short frames clickable', async () => {
-        expect(chipWidthForDuration(10)).toBe(28)
+      await it('stops a very long picture from filling the strip', async () => {
+        expect(chipWidthForDuration(5000)).toBe(144)
       })
 
-      await it('rounds rather than truncating the scaled width', async () => {
-        // 210 / 200 * 40 = 42.0; 209 → 41.8 → 42.
-        expect(chipWidthForDuration(209)).toBe(42)
+      await it('fits a usual walk and the "+" on a phone', async () => {
+        const gaps = 4 * 4
+        expect(4 * chipWidthForDuration(200) + gaps + 48).toBeLessThan(329)
+      })
+    })
+
+    await describe('sheetTileSize', async () => {
+      await it('makes the shorter edge of a picture big enough to tap', async () => {
+        expect(sheetTileSize(16 / 16)).toBe(48)
+        expect(sheetTileSize(16 / 32)).toBe(96)
+        expect(sheetTileSize(32 / 16)).toBe(96)
+        expect(sheetTileSize(null)).toBe(48)
       })
 
-      await it('floors a zero-duration frame at the minimum width', async () => {
-        expect(chipWidthForDuration(0)).toBe(28)
+      await it('stays inside what the palette can draw', async () => {
+        expect(sheetTileSize(16 / 128)).toBe(128)
+      })
+    })
+
+    await describe('speed', async () => {
+      await it('names the speed of the animations we ship', async () => {
+        expect(speedOf([200, 200, 200, 200])).toBe(AnimationSpeed.Normal)
+        expect(speedOf([100, 100, 100, 100])).toBe(AnimationSpeed.Fast)
+        expect(speedOf([])).toBe(AnimationSpeed.Normal)
       })
 
-      await it('floors a negative duration at the minimum width', async () => {
-        expect(chipWidthForDuration(-100)).toBe(28)
+      await it('reads back as the speed that was set', async () => {
+        for (const speed of Object.values(AnimationSpeed)) {
+          expect(speedOf(atSpeed([100, 200, 400], speed))).toBe(speed)
+        }
       })
 
-      await it('stops very long frames from dominating the strip', async () => {
-        expect(chipWidthForDuration(5000)).toBe(120)
+      await it('keeps the ratio of unequal times', async () => {
+        expect(atSpeed([100, 200, 300], AnimationSpeed.Slow)).toStrictEqual([150, 300, 450])
+        expect(atSpeed([100, 200, 300], AnimationSpeed.Fast)).toStrictEqual([50, 100, 150])
+      })
+
+      await it('keeps the ratio even where the shortest picture hits its limit', async () => {
+        expect(atSpeed([60, 600], AnimationSpeed.Fast)).toStrictEqual([50, 500])
+      })
+
+      await it('never slows down on the way to fast', async () => {
+        expect(atSpeed([30, 900], AnimationSpeed.Fast)).toStrictEqual([30, 900])
       })
     })
 
@@ -54,27 +83,6 @@ export default async () => {
       await it('clamps below the floor and above the ceiling', async () => {
         expect(clampFrameDuration(0)).toBe(50)
         expect(clampFrameDuration(9000)).toBe(2000)
-      })
-    })
-
-    await describe('zoomPercent', async () => {
-      await it('reports the default level as 100%', async () => {
-        expect(zoomPercent(DEFAULT_ZOOM_LEVEL)).toBe(100)
-      })
-
-      await it('reports the smallest level below 100%', async () => {
-        expect(zoomPercent(0)).toBe(50)
-      })
-    })
-
-    await describe('clampZoomLevel', async () => {
-      await it('keeps every level in range', async () => {
-        for (let level = 0; level < 5; level++) expect(clampZoomLevel(level)).toBe(level)
-      })
-
-      await it('stops at both ends', async () => {
-        expect(clampZoomLevel(-1)).toBe(0)
-        expect(clampZoomLevel(ZOOM_LEVELS.length)).toBe(ZOOM_LEVELS.length - 1)
       })
     })
 
