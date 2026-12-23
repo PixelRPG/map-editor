@@ -657,6 +657,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
         if (mapData) this._scene_editor_view.refreshLayers(mapData)
       },
+      placementsChanged: () => this._scene_editor_view.refreshThingOptions(),
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
       // following it would re-populate the inspector for no reason.
@@ -743,6 +744,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('routines-changed', () => this._scene_editor_view.refreshRoutineOptions())
     this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
+    // A thing goes by its library name unless it carries its own.
+    this._projectStore.on('entity-library-changed', () => this._scene_editor_view.refreshThingOptions())
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
@@ -816,6 +819,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     project.teleports = world.teleports
     this._scenes.setScenes(world.scenes)
     this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
+    // A picker says which map each thing is on.
+    this._scene_editor_view.refreshThingOptions()
     this._refreshMapActions()
   }
 

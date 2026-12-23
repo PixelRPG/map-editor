@@ -44,21 +44,21 @@ export function findEntityById(entities: readonly EntityDefinition[], id: string
   return entities.find((e) => e.id === id) ?? null
 }
 
-/**
- * Every thing placed on the loaded maps, by the name it goes by there. An
- * action list names a thing without its map, and a duplicated map keeps its
- * ids, so the first one wins.
- */
-export function placementChoices(maps: Iterable<MapData>, library: readonly EntityDefinition[]): RefOption[] {
-  const names = new Map<string, string>()
-  for (const map of maps) {
-    for (const placement of map.objectPlacements ?? []) {
-      if (names.has(placement.id)) continue
-      const name = resolvePlacementDefinition(placement, library)?.name.trim()
-      names.set(placement.id, name || placement.id)
-    }
-  }
-  return [...names].map(([value, label]) => ({ value, label }))
+/** A thing on a map, as the pickers list it. A copied map keeps its ids, so an id can show up once per map. */
+export type PlacementOption = RefOption & { mapId: string; mapName: string; tileX: number; tileY: number }
+
+/** Every thing placed on the loaded maps, by the name it goes by there (`''` for one without a name). */
+export function placementChoices(maps: Iterable<MapData>, library: readonly EntityDefinition[]): PlacementOption[] {
+  return [...maps].flatMap((map) =>
+    (map.objectPlacements ?? []).map((placement) => ({
+      value: placement.id,
+      label: resolvePlacementDefinition(placement, library)?.name.trim() ?? '',
+      mapId: map.id,
+      mapName: map.name?.trim() || map.id,
+      tileX: placement.tileX,
+      tileY: placement.tileY,
+    })),
+  )
 }
 
 /**
@@ -73,7 +73,7 @@ export function buildRefOptions(
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
   items?: readonly RefOption[],
   routines: readonly RoutineDefinition[] = [],
-  placements?: readonly RefOption[],
+  placements?: readonly PlacementOption[],
 ): {
   maps: RefOption[]
   appearances: RefOption[]
@@ -81,7 +81,7 @@ export function buildRefOptions(
   flags: FlagOption[]
   items: RefOption[]
   routines: RoutineOption[]
-  placements: RefOption[]
+  placements: PlacementOption[]
 } {
   return {
     items: [...(items ?? [])],

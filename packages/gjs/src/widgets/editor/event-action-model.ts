@@ -25,6 +25,7 @@ import {
   leavesOf,
 } from './condition-model.ts'
 import type { ListPlace } from './action-list-path.model.ts'
+import { LOOK_SPEEDS } from './camera-look.model.ts'
 
 /**
  * GTK-free logic for the {@link EventActionListEditor} — summaries,
@@ -73,6 +74,8 @@ export interface SummaryText {
   callRoutine(routine: string): string
   /** The camera looks at a thing, by its name. */
   lookAtThing(thing: string): string
+  /** The camera looks at a thing the maps no longer have. */
+  lookAtMissingThing(): string
   lookAtTile(x: number, y: number): string
   lookAtPlayer(): string
   /** A call nobody picked a routine for. */
@@ -85,6 +88,8 @@ export interface SummaryText {
   thisThing(): string
   /** The player, at the start of a sentence. */
   thePlayer(): string
+  /** A walker the maps no longer have. */
+  missingThing(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -109,6 +114,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   stopHere: () => 'Stop here',
   callRoutine: (routine) => `Run “${routine}”`,
   lookAtThing: (thing) => `Look at ${thing}`,
+  lookAtMissingThing: () => 'Look at a thing that was removed',
   lookAtTile: (x, y) => `Look at tile (${x}, ${y})`,
   lookAtPlayer: () => 'Look at the player',
   callNoRoutine: () => 'Run a routine: none chosen',
@@ -116,6 +122,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   walks: (who, steps) => `${who} walks: ${steps} ${steps === 1 ? 'step' : 'steps'}`,
   thisThing: () => 'This thing',
   thePlayer: () => 'The player',
+  missingThing: () => 'Missing thing',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -242,7 +249,8 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
     case 'call-routine':
       return { id, type, routineId: '' }
     case 'camera-look-at':
-      return { id, type, target: 'placement', targetPlacementId: '' }
+      // Gentle, so a new look is one of the speeds the card names.
+      return { id, type, target: 'placement', targetPlacementId: '', easeMs: LOOK_SPEEDS.gentle }
     case 'move-route':
       return { id, type, target: 'placement', targetPlacementId: '', steps: [] }
   }
@@ -263,7 +271,8 @@ export function actionSummary(
   soundLabel: (id: string) => string = (id) => id,
   /** `null` for a routine the project no longer has. */
   routineLabel: (id: string) => string | null = (id) => id,
-  placementLabel: (id: string) => string = (id) => id,
+  /** `null` for a thing the maps no longer have. */
+  placementLabel: (id: string) => string | null = (id) => id,
 ): string {
   switch (a.type) {
     case 'show-text': {
@@ -310,18 +319,22 @@ export function actionSummary(
       const name = routineLabel(a.routineId)
       return name === null ? text.callMissingRoutine() : text.callRoutine(name)
     }
-    case 'camera-look-at':
+    case 'camera-look-at': {
       if (a.target === 'player') return text.lookAtPlayer()
       if (a.target === 'tile' && a.tileX !== undefined && a.tileY !== undefined) {
         return text.lookAtTile(a.tileX, a.tileY)
       }
-      return text.lookAtThing(
-        a.target === 'placement' && a.targetPlacementId ? placementLabel(a.targetPlacementId) : '…',
-      )
+      if (a.target !== 'placement' || !a.targetPlacementId) return text.lookAtThing('…')
+      const name = placementLabel(a.targetPlacementId)
+      return name === null ? text.lookAtMissingThing() : text.lookAtThing(name)
+    }
     case 'move-route': {
       if (a.target === 'this') return text.walks(text.thisThing(), a.steps.length)
       if (a.target === 'player') return text.walks(text.thePlayer(), a.steps.length)
-      return text.walks(a.targetPlacementId ? placementLabel(a.targetPlacementId) : '…', a.steps.length)
+      return text.walks(
+        a.targetPlacementId ? (placementLabel(a.targetPlacementId) ?? text.missingThing()) : '…',
+        a.steps.length,
+      )
     }
   }
 }

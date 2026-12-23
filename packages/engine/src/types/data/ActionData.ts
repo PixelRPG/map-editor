@@ -239,6 +239,7 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'teleport',
   'play-sfx',
   'wait',
+  'camera-look-at',
   'if',
   'repeat',
   'stop',

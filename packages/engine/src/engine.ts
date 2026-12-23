@@ -392,6 +392,11 @@ export class Engine {
     return this.activeMapScene()?.mapResource?.mapData?.objectPlacements?.find((p) => p.id === placementId) ?? null
   }
 
+  /** Every thing on the active map as it is now; empty without a map. */
+  getPlacements(): readonly ObjectPlacement[] {
+    return this.activeMapScene()?.mapResource?.mapData?.objectPlacements ?? []
+  }
+
   /** Current placement-selection. Empty array when no selection. */
   getSelectedPlacements(): string[] {
     return this.session.selectedPlacements

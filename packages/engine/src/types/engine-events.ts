@@ -71,6 +71,7 @@ export enum EngineEvent {
   REMOTE_COMMAND_APPLIED = 'remote-command-applied',
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
+  PLACEMENTS_CHANGED = 'placements-changed',
 }
 
 /**
@@ -537,4 +538,10 @@ export interface EngineEventMap {
    * read back from the map, which is the single owner of the order.
    */
   [EngineEvent.LAYER_LIST_CHANGED]: { layerId: string }
+  /**
+   * A thing was placed, changed or removed on the active map, so a host
+   * that lists things by name has to read them again. Same every-path
+   * contract as `LAYER_LIST_CHANGED`.
+   */
+  [EngineEvent.PLACEMENTS_CHANGED]: { placementId: string }
 }

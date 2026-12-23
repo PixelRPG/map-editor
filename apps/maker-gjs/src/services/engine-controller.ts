@@ -93,6 +93,8 @@ export interface EngineControllerEvents {
    * peer op). The host re-reads the map's layer list into the Layers page.
    */
   'layer-list-changed': LayerListChangedPayload
+  /** A thing was placed, changed or removed on the map, on any path. */
+  'placements-changed': undefined
   /**
    * Fired once per pointer tile-transition over the active map — drives
    * the floating-zoom OSD's coord readout (the `12, 7` label).
@@ -159,6 +161,7 @@ export const ENGINE_HOOKS = [
   'arrival-pick',
   'layer-flag',
   'layer-list',
+  'placements',
   'pointer-tile',
   'map-loaded',
   'runtime-effects',
@@ -351,6 +354,7 @@ export class EngineController {
     this._attachArrivalPickHook()
     this._attachLayerFlagHook()
     this._attachLayerListHook()
+    this._attachPlacementsHook()
     this._attachPointerTileHook()
     this._attachMapLoadedHook()
     this._attachRuntimeEffectHooks()
@@ -529,6 +533,17 @@ export class EngineController {
       this._hookSubs.push(
         engine.events.on(EngineEvent.LAYER_LIST_CHANGED, (payload) => {
           this._events.emit('layer-list-changed', payload)
+        }),
+      )
+      return true
+    })
+  }
+
+  private _attachPlacementsHook(): void {
+    this._attachOnce('placements', (engine) => {
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.PLACEMENTS_CHANGED, () => {
+          this._events.emit('placements-changed', undefined)
         }),
       )
       return true

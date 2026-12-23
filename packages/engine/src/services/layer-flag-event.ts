@@ -2,7 +2,9 @@ import {
   AddLayerCommand,
   type Command,
   DuplicateLayerCommand,
+  PlaceObjectCommand,
   RemoveLayerCommand,
+  RemoveObjectCommand,
   RenameLayerCommand,
   ReorderLayerCommand,
   SetLayerLockedCommand,
@@ -67,6 +69,18 @@ export function layerListChange(command: Command): LayerListChange | null {
     command instanceof SetLayerPlaneCommand
   ) {
     return { layerId: command.payload.layerId }
+  }
+  return null
+}
+
+/**
+ * Map a command that places, changes or removes a thing to the
+ * `PLACEMENTS_CHANGED` payload, or `null` for any other command. A move and
+ * a changed override are placements of the same id, so they count.
+ */
+export function placementsChange(command: Command): EngineEventMap[EngineEvent.PLACEMENTS_CHANGED] | null {
+  if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
+    return { placementId: command.payload.placement.id }
   }
   return null
 }

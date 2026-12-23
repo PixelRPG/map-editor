@@ -16,14 +16,16 @@ import {
   AddLayerCommand,
   type Command,
   DuplicateLayerCommand,
+  PlaceObjectCommand,
   RemoveLayerCommand,
+  RemoveObjectCommand,
   RenameLayerCommand,
   ReorderLayerCommand,
   SetLayerLockedCommand,
   SetLayerPlaneCommand,
   SetLayerVisibilityCommand,
 } from '../commands/index.ts'
-import { layerFlagChange, layerListChange } from './layer-flag-event.ts'
+import { layerFlagChange, layerListChange, placementsChange } from './layer-flag-event.ts'
 
 /** A command that is NOT a layer-flag toggle, for the null path. */
 const nonLayerCommand: Command = {
@@ -123,6 +125,15 @@ export default async () => {
         null,
       )
       expect(layerListChange(nonLayerCommand)).toBe(null)
+    })
+  })
+
+  await describe('placementsChange', async () => {
+    await it('reports a placed, changed or removed thing, and nothing else', async () => {
+      const placement = { id: 'p1', layerId: 'g', tileX: 1, tileY: 2, defId: 'chest' }
+      expect(placementsChange(new PlaceObjectCommand({ placement }))).toStrictEqual({ placementId: 'p1' })
+      expect(placementsChange(new RemoveObjectCommand({ placement }))).toStrictEqual({ placementId: 'p1' })
+      expect(placementsChange(nonLayerCommand)).toBe(null)
     })
   })
 }

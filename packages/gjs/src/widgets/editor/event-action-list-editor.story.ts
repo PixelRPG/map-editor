@@ -57,6 +57,13 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'call-routine-3', type: 'call-routine', routineId: 'gone' },
     { id: 'call-routine-4', type: 'call-routine', routineId: 'goodbye' },
   ],
+  // A thing, a place, the player, a removed thing, and timings from a file.
+  looks: [
+    { id: 'look-1', type: 'camera-look-at', target: 'placement', targetPlacementId: 'chest-1', easeMs: 700 },
+    { id: 'look-2', type: 'camera-look-at', target: 'tile', tileX: 4, tileY: 9 },
+    { id: 'look-3', type: 'camera-look-at', target: 'player', easeMs: 0, holdMs: 1200 },
+    { id: 'look-4', type: 'camera-look-at', target: 'placement', targetPlacementId: 'gone' },
+  ],
   // Three pages deep: If → Then → Repeat → Each time → Ask → the answer.
   deep: [
     {
@@ -122,6 +129,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
             { value: 'empty', label: 'Empty (no actions)' },
             { value: 'routines', label: 'Routines (picked, none, removed, runs itself)' },
+            { value: 'looks', label: 'Camera (thing, place, player, removed thing)' },
           ],
         },
       ],
@@ -142,7 +150,12 @@ export class EventActionListEditorStory extends StoryWidget {
         { value: 'room', label: 'Offer a room', mayAsk: true, runs: ['room'] },
       ],
       createRoutine: () => null,
-      placements: [{ value: 'chest-1', label: 'Chest' }],
+      placements: [
+        { value: 'chest-1', label: 'Chest', mapId: 'overworld', mapName: 'Overworld', tileX: 3, tileY: 5 },
+        { value: 'chest-2', label: 'Chest', mapId: 'overworld', mapName: 'Overworld', tileX: 9, tileY: 2 },
+        { value: 'lamp-1', label: 'Lamp', mapId: 'cave', mapName: 'Cave', tileX: 1, tileY: 1 },
+      ],
+      currentMap: { id: 'overworld', columns: 40, rows: 30 },
     })
     this._editor.setRoutineId('host')
     this._editor.setRemovable(true)
@@ -191,6 +204,24 @@ export class EventActionListEditorRoutinesStory extends EventActionListEditorSto
 
 GObject.type_ensure(EventActionListEditorRoutinesStory.$gtype)
 
+/** The "Look at something" card for each kind of target; a tap on a thing row opens the picker. */
+export class EventActionListEditorLooksStory extends EventActionListEditorStory {
+  static {
+    GObject.registerClass({ GTypeName: 'EventActionListEditorLooksStory' }, EventActionListEditorLooksStory)
+  }
+
+  constructor() {
+    super('Camera', 'looks')
+  }
+}
+
+GObject.type_ensure(EventActionListEditorLooksStory.$gtype)
+
 export const EventActionListEditorStories: StoryModule = {
-  stories: [EventActionListEditorStory, EventActionListEditorDeepStory, EventActionListEditorRoutinesStory],
+  stories: [
+    EventActionListEditorStory,
+    EventActionListEditorDeepStory,
+    EventActionListEditorRoutinesStory,
+    EventActionListEditorLooksStory,
+  ],
 }

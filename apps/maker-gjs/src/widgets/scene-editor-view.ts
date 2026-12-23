@@ -17,6 +17,7 @@ import {
   makeTileStamp,
   type SlotId,
   type MapData,
+  type ObjectPlacement,
   placementOverridesFrom,
   resolvePlacementDefinition,
   type SpriteDataSet,
@@ -1129,11 +1130,9 @@ export class SceneEditorView extends ResponsiveEditorView {
         data?.flags,
         itemChoices(data),
         data?.routines,
-        placementChoices(
-          [...project.resource.maps.values()].flatMap((map) => (map.mapData ? [map.mapData] : [])),
-          data?.entityLibrary ?? [],
-        ),
+        placementChoices(this._mapsAsShown(project), data?.entityLibrary ?? []),
       ),
+      ...this._currentMapOption(),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
@@ -1141,8 +1140,38 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
   }
 
+  /**
+   * The project's maps, the open one with the things the engine holds now: it
+   * loads its own copy, so a place or a peer's edit need not reach the project's.
+   */
+  private _mapsAsShown(project: LoadedProject): MapData[] {
+    const open = this._openEngineMap()
+    return [...project.resource.maps.values()].flatMap(({ mapData }) => {
+      if (!mapData) return []
+      return mapData.id === open?.id ? [{ ...mapData, objectPlacements: open.placements }] : [mapData]
+    })
+  }
+
+  private _openEngineMap(): { id: string; placements: ObjectPlacement[] } | null {
+    const engine = this._engine?.excalibur
+    const id = this._mapData?.id
+    if (!id || engine?.currentMapId !== id) return null
+    return { id, placements: [...engine.getPlacements()] }
+  }
+
+  /** The map the Selected page's lists are on, where one is open. */
+  private _currentMapOption(): Pick<ComponentRefOptions, 'currentMap'> {
+    const map = this._mapData
+    return map ? { currentMap: { id: map.id, columns: map.columns, rows: map.rows } } : {}
+  }
+
   /** The project's item list changed: re-offer it in the item pickers. */
   refreshItemOptions(): void {
+    this._pushRefOptions()
+  }
+
+  /** A thing was placed, renamed or removed, here or by a peer: the actions that look at one follow. */
+  refreshThingOptions(): void {
     this._pushRefOptions()
   }
 

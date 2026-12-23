@@ -28,6 +28,7 @@ import { localizedEntryRow } from './language-text-row.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import type { RoutineChoice } from './routine-picker.model.ts'
+import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
@@ -47,8 +48,10 @@ export interface ComponentRefOptions {
   routines?: ReadonlyArray<RoutineChoice>
   /** Create a routine called `name` and return its id, or `null`. A function, like `createItem`. */
   createRoutine?: (name: string) => string | null
-  /** The things placed on the maps, by name; an action that looks at one shows it. */
-  placements?: ReadonlyArray<{ value: string; label: string }>
+  /** The things placed on the maps, by name; an action that looks at one picks from these. */
+  placements?: ReadonlyArray<ThingChoice>
+  /** The map the edited lists are on, where the host knows it. */
+  currentMap?: { readonly id: string; readonly columns: number; readonly rows: number }
   /**
    * Create an item called `name` and return its id, or `null` when it could
    * not be made. A function like `createFlag`, so it is invisible to the
@@ -70,6 +73,15 @@ export interface ComponentRefOptions {
    * passes the same one every time.
    */
   createFlag?: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
+}
+
+/**
+ * Whether two option sets fill the same fields. The things on the maps are
+ * left out: only action lists name them, and a rebuild for a thing placed by
+ * a peer would take the focus from the person typing.
+ */
+export function sameFieldOptions(a: ComponentRefOptions, b: ComponentRefOptions): boolean {
+  return JSON.stringify({ ...a, placements: undefined }) === JSON.stringify({ ...b, placements: undefined })
 }
 
 /** The four directions a `facing` field can hold; labels are msgids. */
@@ -294,7 +306,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   setRefOptions(options: ComponentRefOptions): void {
     // The host re-sends the same options after every edit; a rebuild then
     // would drop the focus of the row being typed in.
-    if (JSON.stringify(options) === JSON.stringify(this._refOptions)) return
+    if (sameFieldOptions(options, this._refOptions)) return
     this._refOptions = options
     this._textLanguage.setLanguages(options.languages)
     if (this._spec) this._rebuild()

@@ -89,7 +89,7 @@ An `if` row is titled with its condition ("If Gate open is Yes") and holds the s
 
 **What a list may hold is decided by its place.** `resolveList` returns, with the list, its `ListPlace`: the depth (the component's own list is 0) and whether it may ask a question — not inside an answer, whose list runs while the question box is up, and not in an item's use (`questions: false`), which runs from the bag. `pickableActionTypes(place)` and `missingActionReasons(place)` read one rule, so the chooser never offers what it then explains away: `ask` and `open-bag` are missing where no question may be asked, and every block (`if`, `repeat`, `ask`) at `BLOCK_MAX_DEPTH`. Each missing kind shows as one dimmed row at the end of the "Add action" chooser ("No blocks here: 8 levels is the deepest"), never as a silent gap.
 
-**Adding is a chooser dialog in four sections.** The "+" in a list's header presents `presentAddActionDialog` (`add-action-dialog.ts`): one heading per section, one row per type with its icon, the row is the choice. `ACTION_SECTIONS` (`event-action-model.ts`) is a `Record<ActionData['type'], ActionSection>`, so a new action type does not compile until it is placed: *Talk* (`show-text`, `ask`), *Change the game* (flags, counters, items, gold, `heal`, gear, `open-bag`), *Make it happen* (`teleport`, `play-sfx`, `wait`), *Decide* (`if`, `repeat`, `stop`, `call-routine`). The order inside a section is the order of `ACTION_TYPES`, so there is no second list of types; `actionMenuSections(place)` groups what `pickableActionTypes(place)` allows and drops a section the place leaves empty. The dimmed "missing" rows are the last group. It is a dialog and not a popover menu because seventeen 48 px entries do not fit a 360×720 window: a menu is cut at the screen edge with no sign that more follows, and one submenu per section costs two taps per action. The dialog scrolls, and it shares its shell (`choice-dialog.ts`) with the components editor's "Add an ability". The chooser belongs to the list's editor: the path is resolved again when a row is tapped, so a refill in between does not misplace the action, and a chooser whose editor or page goes away closes with it.
+**Adding is a chooser dialog in four sections.** The "+" in a list's header presents `presentAddActionDialog` (`add-action-dialog.ts`): one heading per section, one row per type with its icon, the row is the choice. `ACTION_SECTIONS` (`event-action-model.ts`) is a `Record<ActionData['type'], ActionSection>`, so a new action type does not compile until it is placed: *Talk* (`show-text`, `ask`), *Change the game* (flags, counters, items, gold, `heal`, gear, `open-bag`), *Make it happen* (`teleport`, `play-sfx`, `wait`, `camera-look-at`), *Decide* (`if`, `repeat`, `stop`, `call-routine`). The order inside a section is the order of `ACTION_TYPES`, so there is no second list of types; `actionMenuSections(place)` groups what `pickableActionTypes(place)` allows and drops a section the place leaves empty. The dimmed "missing" rows are the last group. It is a dialog and not a popover menu because this many 48 px entries do not fit a 360×720 window: a menu is cut at the screen edge with no sign that more follows, and one submenu per section costs two taps per action. The dialog scrolls, and it shares its shell (`choice-dialog.ts`) with the components editor's "Add an ability". The chooser belongs to the list's editor: the path is resolved again when a row is tapped, so a refill in between does not misplace the action, and a chooser whose editor or page goes away closes with it.
 
 **A condition may be saved unfinished.** A new `if` has no flag picked, and the project has to open again in that state. `isActionData` therefore accepts `isDraftCondition` (a complete condition, or one with empty flag / item ids); `evaluateCondition` still answers `false` for it, so such an `if` runs its `otherwise` branch.
 
@@ -138,7 +138,14 @@ The step sets `CameraFocusComponent` on the session singleton and parks on the `
 
 Nothing else refers to a look's target: placement ids survive a map copy, and a removed or renamed thing needs no rewrite because an unknown id is skipped.
 
-In the editor a look already in a file shows as a row ("Look at Chest") that can be moved and removed. It is not in `ACTION_TYPES`, so the chooser does not offer it yet.
+**The card** ("Look at something" under "Make it happen" in the chooser) asks in this order:
+
+- **Target:** a thing, a place on the map, or back to the player. Changing it drops the fields only the old target used (`setLookTarget`).
+- **A thing** is picked by name (`thing-picker-row.ts`, meant for any action that names one). One row per id: the things of the list's own map first, then map by map, each with its map; two of one name on one map also show their place. A map's own list is the only one with a known map (`ComponentRefOptions.currentMap`). A picked thing that is gone, or that is only on another map than the known one, says so on the card and its row.
+- **A place** is two spin rows, bounded by the map when it is known. A value outside is shown as it is, with a note.
+- **How fast** (Jump, Quick, Gentle = 0, 250, 700 ms) and **how long it waits there** (0, 600, 2000, 4000 ms). Milliseconds never appear. A file's other value, the absent 400 ms speed included, is listed as one more entry, so opening a card rewrites nothing. A new look is written as Gentle.
+
+**Names stay current.** The engine reports `PLACEMENTS_CHANGED` on every path that places, changes or removes a thing (local, undo, redo, a peer's). The map inspector then reads the open map's things from the engine, whose copy of the map is the current one.
 
 ## Move route
 
@@ -333,11 +340,13 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `apps/maker-gjs/src/services/usage-owner.model.ts` — owner name and link in the Game page's "Used in" lists
 - Specs: `systems/call-routine.spec.ts`, `format/routine-usages.spec.ts`, `types/data/routines.spec.ts`
 
-**Phase 9 — Camera look, engine half (landed)**: `camera-look-at` as data and as a step; see [Camera look](#camera-look). **Planned:** the editor card with its target picker, and the chooser row.
+**Phase 9 — Camera look (landed)**: `camera-look-at` as data, as a step and as a card in the chooser; see [Camera look](#camera-look).
 - `packages/engine/src/types/data/ActionData.ts` — the member, `CameraLookTarget`, the `CAMERA_*` defaults and bounds
 - `packages/engine/src/systems/event-action.system.ts` — `lookAt`, `placementTile`, `skip`
 - `packages/engine/src/components/camera-focus.component.ts`, `runtime/play-camera.strategy.ts` — the focus on the hero
-- `apps/maker-gjs/src/services/project-store-entities.ts` — `placementChoices`, the names a look's row shows
+- `apps/maker-gjs/src/services/project-store-entities.ts` — `placementChoices`, the things per map
+- `packages/gjs/src/widgets/editor/thing-picker-row.ts`, `thing-picker.model.ts`, `camera-look.model.ts` — the card
+- `packages/engine/src/services/layer-flag-event.ts` — `placementsChange`
 - Specs: `systems/camera-look-at.spec.ts`, `runtime/play-camera.strategy.spec.ts`, `entity/specs/actions.spec.ts`
 
 **Phase 10 — Move route, engine half (landed)**: `move-route` as data and as a step; see [Move route](#move-route). **Planned:** the editor card with its step list, the chooser row and the way drawn on the map.

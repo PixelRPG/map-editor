@@ -24,5 +24,12 @@ export default async () => {
       expect(result.focusedText).toBe('Hello there')
       expect(result.cursor).toBe(3)
     })
+
+    await it('renames a looked-at thing on its row and keeps the cursor', async () => {
+      const result = probe.focusAcrossThingRename()
+      expect(result.title).toBe('Look at Chest')
+      expect(result.focusedText).toBe('Hello there')
+      expect(result.cursor).toBe(3)
+    })
   })
 }
