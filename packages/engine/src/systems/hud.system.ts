@@ -57,6 +57,13 @@ export class HudSystem extends System {
     this.heartQuery = world.queryManager.createQuery([HudHeartComponent])
   }
 
+  /** Combat may be switched off between two runs; the row must not stay on screen. */
+  public dispose(): void {
+    for (const heart of this.heartQuery?.entities ?? []) hide(heart)
+    this.heartQuery = null
+    this.scene = null
+  }
+
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene || !this.heartQuery) return

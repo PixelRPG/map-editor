@@ -98,7 +98,7 @@ export const coreGameSystem: GameSystemSpec = {
       ctx.locale,
       ctx.localPlayerId,
       ctx.items,
-      ctx.routines,
+      () => ctx.routines ?? [],
       () => ctx.mapResource.mapData,
     ),
     // Opens the text box a `show-text` step asks for and closes the step.

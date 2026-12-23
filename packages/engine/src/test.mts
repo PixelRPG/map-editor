@@ -181,7 +181,8 @@ import objectSystemSuite from './types/data/object-system.spec.js'
 import languagesValidationSuite from './format/languages-validation.spec.js'
 import skinSheetSuite from './services/skin-sheet.spec.js'
 import uiSkinSuite from './services/ui-skin.spec.js'
-import uiEditSuite from './engine/ui-edit.spec.js'
+import projectRunSuite from './engine/project-run.spec.js'
+import skinChangeSuite from './engine/skin-change.spec.js'
 import projectTextsSuite from './format/project-texts.spec.js'
 import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
@@ -358,7 +359,8 @@ run({
   languagesValidationSuite,
   skinSheetSuite,
   uiSkinSuite,
-  uiEditSuite,
+  projectRunSuite,
+  skinChangeSuite,
   projectTextsSuite,
   objectSystemSuite,
   playCameraSuite,

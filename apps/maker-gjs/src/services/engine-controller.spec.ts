@@ -21,7 +21,10 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Engine as GjsEngine } from '@pixelrpg/gjs'
 
+import type { GameProjectData, ProjectLoadOptions } from '@pixelrpg/engine'
 import { ENGINE_HOOKS, EngineController, type EngineSlot } from './engine-controller.ts'
+
+const PROJECT = { name: 'P' } as GameProjectData
 
 type UndoListener = (state: { canUndo: boolean; canRedo: boolean }) => void
 
@@ -45,6 +48,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
   const opened: string[] = []
   const loadedMaps: string[] = []
   const loadedProjects: string[] = []
+  const handedOver: unknown[] = []
   let currentMapId: string | null = null
   let undoListener: UndoListener | null = null
   /** Mirrors the widget's `_inflightRejectors` — see `dispose` below. */
@@ -66,8 +70,9 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     // activated as part of loading the project, and the load takes time
     // — `holdProjectLoad` is the window a second bring-up used to slip
     // into.
-    loadProject: async (path: string) => {
+    loadProject: async (path: string, load?: ProjectLoadOptions) => {
       loadedProjects.push(path)
+      handedOver.push(load?.projectData)
       signalProjectLoadStarted()
       if (options.holdProjectLoad) await untilTeardown(options.holdProjectLoad)
       currentMapId = options.startupMapId ?? null
@@ -126,6 +131,8 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     loadedMaps,
     /** Every project path handed to `loadProject`, in order. */
     loadedProjects,
+    /** The project data that went with each. */
+    handedOver,
     /** Resolves once `loadProject` has actually been entered. */
     projectLoadStarted,
     /** Simulate the engine reporting an undo-stack change. */
@@ -151,6 +158,7 @@ function makeSlottedController(slot: EngineSlot, ...fakes: Array<ReturnType<type
   return new EngineController(
     slot,
     () => fakes[next++]?.widget as GjsEngine,
+    () => PROJECT,
     () => undefined,
   )
 }
@@ -197,6 +205,12 @@ export default async function () {
 
       // This is exactly what `win.undo.set_enabled(true)` rides on.
       expect(seen.at(-1)).toStrictEqual({ canUndo: true, canRedo: false })
+    })
+
+    await it('hands the engine the project the store holds, not a path to read it from', async () => {
+      const fake = makeFakeEngine()
+      await makeController(fake).ensureForMap('/project.json', 'kokiri-forest')
+      expect(fake.handedOver[0]).toBe(PROJECT)
     })
 
     await it('does not re-load the map that loadProject already activated', async () => {

@@ -1,11 +1,13 @@
-import { Actor, type EventEmitter, Logger, Scene } from 'excalibur'
+import { Actor, type Entity, type EventEmitter, Logger, Scene, type System } from 'excalibur'
 import {
   EditorModeComponent,
   GameSaveStateComponent,
   heldViewOf,
+  initialFlagValues,
   initialSaveRecord,
   LOCAL_PLAYER_ID,
   PlacementIdComponent,
+  PlayerComponent,
 } from '../components/index.ts'
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -58,8 +60,8 @@ export interface MapSceneOptions {
   flags?: readonly FlagData[]
   /** The project's declared items (`GameProjectData.items`); a bag refuses any other id. */
   items?: readonly ItemDefinition[]
-  /** The project's routines as they stand now; read when an action run starts, so an edit reaches the next one. */
-  routines?: () => readonly RoutineDefinition[]
+  /** The project's routines (`GameProjectData.routines`). */
+  routines?: readonly RoutineDefinition[]
   /**
    * The playthrough's save record. Absent = a fresh one from the flags'
    * `initial` values. A map switch passes the old scene's record so the
@@ -133,20 +135,23 @@ export class MapScene extends Scene {
   private logger = Logger.getInstance()
 
   /** Project entity library — used to resolve `defId` placements at spawn time. */
-  public readonly entityLibrary: readonly EntityDefinition[]
-  public readonly flags: readonly FlagData[]
+  public entityLibrary: readonly EntityDefinition[]
+  public flags: readonly FlagData[]
   /** The project's declared items; the Game memory panel's bag writes check against them. */
-  public readonly items: readonly ItemDefinition[]
-
+  public items: readonly ItemDefinition[]
   /** The components this scene may build — see {@link MapSceneOptions.componentRegistry}. */
-  public readonly componentRegistry: ComponentSpecRegistry
+  public componentRegistry: ComponentSpecRegistry
+
+  /** The game systems' ECS systems on this scene, in the order they were added. */
+  private gameSystems: System[] = []
 
   constructor(
     public readonly mapResource: MapResource,
-    events: EventEmitter<EngineEventMap>,
-    options: MapSceneOptions = {},
+    private readonly engineEvents: EventEmitter<EngineEventMap>,
+    private options: MapSceneOptions = {},
   ) {
     super()
+    const events = engineEvents
     this.entityLibrary = options.entityLibrary ?? []
     this.flags = options.flags ?? []
     this.items = options.items ?? []
@@ -163,27 +168,7 @@ export class MapScene extends Scene {
     this.world.add(new RouteOverlaySystem(mapResource, events))
     this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry))
 
-    for (const spec of options.gameSystems ?? []) {
-      const ctx = {
-        events,
-        mapResource,
-        entityLibrary: this.entityLibrary,
-        config: options.gameSystemConfig?.[spec.id] ?? {},
-        sounds: options.sounds,
-        audio: options.audio,
-        reducedMotion: options.reducedMotion,
-        componentRegistry: this.componentRegistry,
-        languages: options.languages,
-        flags: this.flags,
-        items: options.items,
-        routines: options.routines,
-        locale: options.locale,
-        localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
-        playerCharacter: options.playerCharacter,
-        playerSpriteSet: options.playerSpriteSet,
-      }
-      for (const system of spec.runtime(ctx)) this.world.add(system)
-    }
+    this.addGameSystems()
 
     // Bootstrap the session-singleton + default to editor mode.
     // Hosts that want to start in pure runtime (Full Run window) can
@@ -198,6 +183,102 @@ export class MapScene extends Scene {
     // Editor mode is the default, and the editor never simulates.
     setCollisionActive(this, false)
     this.logger.debug('MapScene initialized')
+  }
+
+  private addGameSystems(): void {
+    const options = this.options
+    for (const spec of options.gameSystems ?? []) {
+      const ctx = {
+        events: this.engineEvents,
+        mapResource: this.mapResource,
+        entityLibrary: this.entityLibrary,
+        config: options.gameSystemConfig?.[spec.id] ?? {},
+        sounds: options.sounds,
+        audio: options.audio,
+        reducedMotion: options.reducedMotion,
+        componentRegistry: this.componentRegistry,
+        languages: options.languages,
+        flags: this.flags,
+        items: this.items,
+        routines: options.routines,
+        locale: options.locale,
+        localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
+        playerCharacter: options.playerCharacter,
+        playerSpriteSet: options.playerSpriteSet,
+      }
+      this.gameSystems.push(...spec.runtime(ctx))
+    }
+    for (const system of this.gameSystems) this.world.add(system)
+  }
+
+  /**
+   * Take the project as it is now: things whose definition changed are
+   * built again, flags nobody has written yet get their new `initial`. The
+   * game systems keep what they were built with until {@link renewGameSystems}.
+   */
+  takeProject(options: MapSceneOptions): void {
+    const before = { library: this.entityLibrary, registry: this.componentRegistry, flags: this.flags }
+    this.options = options
+    this.entityLibrary = options.entityLibrary ?? []
+    this.flags = options.flags ?? []
+    this.items = options.items ?? []
+    this.componentRegistry = options.componentRegistry ?? BUILT_IN_COMPONENT_SPECS
+    this.takeFlags(before.flags)
+    this.rebuildChangedThings(before.library, before.registry)
+  }
+
+  /**
+   * Replace the game systems with new ones built from the project last
+   * taken, so a run begins with the systems, items, languages and hero the
+   * project has now. The scene itself stays, and with it the undo stack,
+   * the selection, the zoom and the map.
+   */
+  renewGameSystems(): void {
+    for (const system of this.gameSystems) this.world.remove(system)
+    this.gameSystems = []
+    // `PlayerSystem` spawns the hero and hands it the camera. A restart is
+    // too quick for it to take the camera back itself.
+    for (const entity of [...this.world.entities]) if (entity.has(PlayerComponent)) this.removeEntity(entity)
+    this.camera.clearAllStrategies()
+    this.addGameSystems()
+  }
+
+  /** A flag still at its old `initial` has not been written: it starts from the new one. */
+  private takeFlags(before: readonly FlagData[]): void {
+    const store = SessionState.get(this, GameSaveStateComponent)
+    if (!store) return
+    const old = initialFlagValues(before)
+    const changed = store.commit(({ world }) => {
+      for (const { id, initial } of this.flags) if (world.flags[id] === old[id]) world.flags[id] = initial
+    })
+    if (changed) SessionState.notifyMutation(this, store)
+  }
+
+  private rebuildChangedThings(oldLibrary: readonly EntityDefinition[], oldRegistry: ComponentSpecRegistry): void {
+    const registryChanged = Object.keys(oldRegistry).join() !== Object.keys(this.componentRegistry).join()
+    const old = new Map(oldLibrary.map((def) => [def.id, JSON.stringify(def)]))
+    const now = new Map(this.entityLibrary.map((def) => [def.id, JSON.stringify(def)]))
+    const things = (this.mapResource.mapData?.objectPlacements ?? []).filter(
+      ({ defId }) => registryChanged || (defId !== undefined && old.get(defId) !== now.get(defId)),
+    )
+    if (things.length === 0) return
+    const live = new Map<string, Entity>()
+    for (const entity of this.world.entities) {
+      const id = entity.get(PlacementIdComponent)?.id
+      if (id) live.set(id, entity)
+    }
+    for (const thing of things) {
+      const entity = live.get(thing.id)
+      // Gone although its definition was known: a run took it away.
+      if (!entity && (thing.defId === undefined || old.has(thing.defId))) continue
+      if (entity) this.removeEntity(entity)
+      this.spawnPlacement(thing)
+    }
+  }
+
+  private removeEntity(entity: Entity): void {
+    entity.kill()
+    this.world.remove(entity, false)
   }
 
   /**
@@ -260,10 +341,7 @@ export class MapScene extends Scene {
   /** Despawn the live entity for a placement id (used by `RemoveObjectCommand`). */
   despawnPlacement(placementId: string): void {
     for (const entity of [...this.world.entityManager.entities]) {
-      if (entity.get(PlacementIdComponent)?.id === placementId) {
-        entity.kill()
-        this.world.remove(entity, false)
-      }
+      if (entity.get(PlacementIdComponent)?.id === placementId) this.removeEntity(entity)
     }
   }
 }

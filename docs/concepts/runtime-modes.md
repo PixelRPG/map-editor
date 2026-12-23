@@ -93,6 +93,20 @@ Transitions are user-driven and atomic. The maker UI owns them; the engine expos
 
 Crucially: re-entering edit after live-run **doesn't undo gameplay state changes**. If the user opened a chest in live mode (`ItemPickupSystem` removed the entity), the chest stays gone for that session. To get a "fresh" runtime, the user removes + re-adds the `RuntimeMode` marker, which triggers a scene reload from the map data — that's the equivalent of Mario Maker's "reset" button.
 
+### A run takes the project as it is when it starts
+
+An edit to the project during a run waits for the next one. That goes for a peer's edit as for one's own, and for everything in `game-project.json`: flags, items, routines, languages, sounds, the library, the hero, the game systems. Restart begins a new run.
+
+- **At the start** `Engine.setRuntimeMode(true)` has `ProjectLoader` copy the project and hand the copy to the scene (`MapScene.takeProject`), then builds the game systems anew from it (`renewGameSystems`), the hero included: a Restart puts it back on the spawn point with full hit points. The copy is what makes the rule hold: the store edits its object in place.
+- **During the run** the copy stays, through every door: a scene built by a teleport gets the same one.
+- **While nothing runs** `Engine.projectChanged()` hands over a new copy after each edit, so the open map shows a changed thing at once. `setRuntimeMode(false)` does the same for what was edited during the run.
+
+The scene is never rebuilt for this, because the undo stack, the selection, the camera and the baked map live on it. `takeProject` builds again only the placed things whose definition changed, or all of them when the set of components did (a game system was switched). A thing the run took away stays away. A flag still at its old `initial` gets the new one; a flag with another value keeps it until Restart.
+
+Two things do not wait. The map itself is one object with the canvas, so a painted tile or a placed thing is in the run at once. `UI_SKIN_CHANGED` is announced at the edit ([the look of the windows](#the-look-of-the-windows)).
+
+Specs: `packages/engine/src/engine/project-run.spec.ts`.
+
 ### What ends with a run
 
 Stop and Restart leave no `once` trigger spent for the next run, and drop the `auto` lists still waiting; the next run starts them again.
@@ -266,7 +280,7 @@ What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.
 
 - **Bad skin data never closes a project.** An unknown `base` or an unusable value stays in the file, is reported at load and drawn with its default. A picture's size is known only once it is loaded, so whoever loads it has to compare it with `SKIN_SHEET_SIZE` and fall back to the base picture.
 - **Edits ride `__project/ui.set`**, `{ section, value }`: one whole section, so two people editing different sections do not overwrite each other. `value: null` clears the section, and the last one cleared takes the `ui` key with it. A malformed value is refused. A section this build does not know is ignored on the wire and kept in the file.
-- **`UI_SKIN_CHANGED`** carries the resolved skin and fires when that differs from the one before, during a run too. The engine runs on its own copy of the project, so the host passes each `ui-changed` of its `ProjectStore` to `Engine.setUi`; the copy is also what a late joiner's snapshot is taken from.
+- **`UI_SKIN_CHANGED`** carries the resolved skin and fires when that differs from the one before, during a run too: a look cannot break a run, and an author wants to see it change. `Engine.projectChanged()` compares and emits (`engine/skin-change.ts`).
 
 ## Open questions
 

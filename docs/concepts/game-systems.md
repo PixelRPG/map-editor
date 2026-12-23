@@ -89,7 +89,7 @@ The most important line here: **disabled data is preserved and inert; unknown da
 | Project naming a **game system this build does not have** | `GameProjectFormat.validate` reports it (`unknownGameSystemIds`) and the project still opens, with that system's components dormant. A template made in a newer editor must open. |
 | A peer that predates a system | Ignores the unknown `__project/*` kind and keeps editing as if the system were off — which *is* the dormant behaviour, so nothing diverges beyond "that peer sees fewer rows". |
 
-Switching a system off writes `enabled: false` and removes no component. That is why the switch needs no confirmation: nothing is lost.
+Switching a system off writes `enabled: false` and removes no component. A switch takes effect with the next run ([`runtime-modes.md`](runtime-modes.md#a-run-takes-the-project-as-it-is-when-it-starts)). That is why the switch needs no confirmation: nothing is lost.
 
 ## Where the enabled set lives, and how it moves
 

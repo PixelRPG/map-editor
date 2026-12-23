@@ -34,6 +34,7 @@ export class GameProjectResource {
   public itemsMigrated = false
   private readonly preloadAllSpriteSets: boolean = true
   private readonly customInitialMapId?: string
+  private readonly hostProjectData: GameProjectResourceOptions['projectData']
   private readonly hostMapData: GameProjectResourceOptions['mapData']
 
   /**
@@ -80,6 +81,7 @@ export class GameProjectResource {
     this.preloadAllMaps = options?.preloadAllMaps ?? this.preloadAllMaps
     this.preloadAllSpriteSets = options?.preloadAllSpriteSets ?? this.preloadAllSpriteSets
     this.customInitialMapId = options?.initialMapId
+    this.hostProjectData = options?.projectData
     this.hostMapData = options?.mapData
 
     this.logger.debug(`GameProjectResource created with path: ${path}`)
@@ -193,7 +195,7 @@ export class GameProjectResource {
       const t0 = Date.now()
       // Load the game project data
       const fullPath = joinPaths(this.baseDir, this.filename)
-      this.data = await this.loadGameProjectData(fullPath)
+      this.data = this.hostProjectData ?? (await this.loadGameProjectData(fullPath))
       const tData = Date.now()
 
       // Determine initial map ID

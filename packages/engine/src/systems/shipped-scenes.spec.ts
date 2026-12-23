@@ -102,7 +102,7 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
     locale,
     flags: project.flags ?? [],
     items: project.items ?? [],
-    routines: () => project.routines ?? [],
+    routines: project.routines,
     localPlayerId: 'me',
     playerCharacter,
     playerSpriteSet: setOf(playerCharacter.spriteSetId),

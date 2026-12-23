@@ -27,6 +27,9 @@ export interface GameProjectResourceOptions extends ResourceOptions {
    */
   initialMapId?: string
 
+  /** The project the host already holds — see `ProjectLoadOptions.projectData`. */
+  projectData?: ProjectLoadOptions['projectData']
+
   /** Map data the host already holds — see `ProjectLoadOptions.mapData`. */
   mapData?: ProjectLoadOptions['mapData']
 }

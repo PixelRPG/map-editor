@@ -336,6 +336,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       engine.setSoundAssetRoot(`${PREFIX}/../../packages/engine`)
       return engine
     },
+    () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
   )
   /** "Test in" choice; session state, re-applied to each new engine. */
@@ -764,6 +765,16 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
     // A thing goes by its library name unless it carries its own.
     this._projectStore.on('entity-library-changed', () => this._scene_editor_view.refreshThingOptions())
+    // What an open map shows or answers with while nothing runs; a run reads the rest when it starts.
+    for (const event of [
+      'entity-library-changed',
+      'game-systems-changed',
+      'flags-changed',
+      'items-changed',
+      'ui-changed',
+    ] as const) {
+      this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
+    }
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any

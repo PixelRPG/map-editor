@@ -1,4 +1,4 @@
-import type { MapData } from './data/index.ts'
+import type { GameProjectData, MapData } from './data/index.ts'
 
 /**
  * Options for loading a game project
@@ -10,6 +10,12 @@ export interface ProjectLoadOptions {
   preloadAllMaps?: boolean
   /** Initial map ID to load */
   initialMapId?: string
+  /**
+   * The project the host already holds, used as it is instead of a second
+   * copy read from the file: an edit the host makes is then one the engine
+   * has. The engine only reads it. Absent = read the file.
+   */
+  projectData?: GameProjectData
   /**
    * The map data the host already holds. The engine then edits THAT object
    * instead of a second copy read from the file, so what the host saves and
