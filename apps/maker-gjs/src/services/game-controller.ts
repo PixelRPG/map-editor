@@ -16,6 +16,8 @@ import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
+import { buildRoutineRows } from './game-routines.model.ts'
+import { type RoutineRemoveHost, removeRoutineWithUndo } from './routines-edit.ts'
 import { type ItemDraft, type ItemRemoveHost, removeItemWithUndo, saveItemDraft } from './items-edit.ts'
 import { buildGameRulesModel } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
@@ -68,7 +70,7 @@ export interface CreditRemoveHost {
 }
 
 /** The window's side of removing an item, as {@link ItemRemoveHost}. */
-export type GameHost = CreditRemoveHost & ItemRemoveHost
+export type GameHost = CreditRemoveHost & ItemRemoveHost & RoutineRemoveHost
 
 export class GameController {
   constructor(
@@ -93,6 +95,13 @@ export class GameController {
       saveItem: (draft, itemId) => this._saveItem(draft, itemId),
       refOptions: () => this.store.refOptions(),
       removeItem: (itemId) => this._removeItem(itemId, host),
+      createRoutine: (name) => this.store.createRoutine(name),
+      saveRoutine: (routine) => {
+        this.store.upsertRoutine(routine)
+      },
+      removeRoutine: (routineId) => {
+        removeRoutineWithUndo(this.store, host, routineId)
+      },
     })
     store.on('project-changed', (project) => {
       if (!project) {
@@ -254,6 +263,7 @@ export class GameController {
       languages: languageRows(data, maps),
       flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
+      routines: buildRoutineRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: set.data?.name ?? id })),
     }
     this.view.setData(model)

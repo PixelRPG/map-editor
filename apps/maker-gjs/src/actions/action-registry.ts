@@ -72,6 +72,8 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'undo-map-music',
     'dismiss-coach-mark',
     'edit-credit',
+    'edit-routine',
+    'edit-item',
     'show-full-view',
     'show-help-overlay',
   ],

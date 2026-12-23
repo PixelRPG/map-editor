@@ -71,6 +71,7 @@ import flagsEditSuite from './services/flags-edit.spec.js'
 import itemsEditSuite from './services/items-edit.spec.js'
 import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
+import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
 import languagesEditSuite from './services/languages-edit.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
 import entityTemplatesSuite from './services/entity-templates.spec.js'
@@ -125,6 +126,7 @@ run({
   itemsEditSuite,
   routinesEditSuite,
   gameItemsModelSuite,
+  gameRoutinesModelSuite,
   languagesEditSuite,
   engineControllerSuite,
   engineEventBridgeSuite,

@@ -15,6 +15,9 @@ import {
   type ProjectLanguages,
   type ProjectOp,
   resolveText,
+  type RoutineDefinition,
+  routineMayAsk,
+  routinesRunBy,
 } from '@pixelrpg/engine'
 
 /**
@@ -32,6 +35,9 @@ export interface RefOption {
 
 /** A flag as the pickers list it; `kind` picks the editor of its value. */
 export type FlagOption = RefOption & { kind?: FlagKind }
+
+/** A routine as the pickers list it, with what the "may it stand here" rules read. */
+export type RoutineOption = RefOption & { mayAsk: boolean; runs: string[] }
 
 /** The entity definition with the given id, or `null`. */
 export function findEntityById(entities: readonly EntityDefinition[], id: string): EntityDefinition | null {
@@ -66,7 +72,7 @@ export function buildRefOptions(
   languages?: ProjectLanguages,
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
   items?: readonly RefOption[],
-  routines?: readonly { id: string; name: string }[],
+  routines: readonly RoutineDefinition[] = [],
   placements?: readonly RefOption[],
 ): {
   maps: RefOption[]
@@ -74,12 +80,17 @@ export function buildRefOptions(
   languages?: ProjectLanguages
   flags: FlagOption[]
   items: RefOption[]
-  routines: RefOption[]
+  routines: RoutineOption[]
   placements: RefOption[]
 } {
   return {
     items: [...(items ?? [])],
-    routines: (routines ?? []).map((r) => ({ value: r.id, label: r.name })),
+    routines: routines.map((r) => ({
+      value: r.id,
+      label: r.name,
+      mayAsk: routineMayAsk(routines, r.id),
+      runs: routinesRunBy(routines, r.id),
+    })),
     placements: [...(placements ?? [])],
     ...(languages ? { languages } : {}),
     flags: (flags ?? []).map((f) => ({ value: f.id, label: f.name, ...(f.kind ? { kind: f.kind } : {}) })),

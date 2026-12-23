@@ -1,15 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import {
-  type ActionData,
-  canConsume,
-  ITEM_KINDS,
-  ITEM_SWINGS,
-  type ItemKind,
-  MODIFIER_LIMIT,
-  type SwingId,
-} from '@pixelrpg/engine'
-import { type ComponentRefOptions, EventActionListEditor } from '@pixelrpg/gjs'
+import { canConsume, ITEM_KINDS, ITEM_SWINGS, type ItemKind, MODIFIER_LIMIT, type SwingId } from '@pixelrpg/engine'
+import type { ComponentRefOptions } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import {
@@ -19,6 +11,7 @@ import {
   SLOT_CHOICES,
   type SlotChoice,
 } from '../../services/items-edit.ts'
+import { actionListField } from './action-list-field.ts'
 import { itemKindLabels } from './items-list.ts'
 
 const DIALOG_WIDTH = 420
@@ -53,6 +46,13 @@ export interface PictureSheet {
   readonly name: string
 }
 
+/** The item form while it is open. */
+export interface ItemDialog {
+  readonly dialog: Adw.Dialog
+  /** The project's lists changed under the form (a "New…" in its actions, a peer). */
+  setRefOptions(options: ComponentRefOptions): void
+}
+
 /**
  * Present the add / change form for one item: Name, What kind, Picture,
  * Price. `onSave` gets the finished draft. Built imperatively like the
@@ -68,7 +68,7 @@ export function presentItemDialog(
     readonly refOptions: ComponentRefOptions
   },
   onSave: (draft: ItemDraft) => void,
-): Adw.Dialog {
+): ItemDialog {
   const draft: ItemDraft = { ...options.draft }
   const sheets = options.sheets
 
@@ -177,18 +177,18 @@ export function presentItemDialog(
     subtitle: _('One is gone from the bag afterwards.'),
     active: draft.useConsumed,
   })
-  const useEditor = new EventActionListEditor({
+  const useEditor = actionListField({
     questions: false,
     title: _('Then'),
     emptyText: _('Nothing happens yet. Add what should happen when someone uses this.'),
+    ownerName: draft.name,
+    refOptions: options.refOptions,
+    actions: draft.useActions,
+    onChange: (actions) => {
+      draft.useActions = actions
+    },
   })
-  useEditor.setOwnerName(draft.name)
   nameRow.connect('changed', () => useEditor.setOwnerName(nameRow.get_text()))
-  useEditor.setRefOptions(options.refOptions)
-  useEditor.setData({ type: 'actions', actions: draft.useActions } as never)
-  useEditor.connect('data-changed', (_e, json) => {
-    draft.useActions = (JSON.parse(json) as { actions: ActionData[] }).actions
-  })
   useGroup.add(consumedRow)
 
   const box = new Gtk.Box({
@@ -272,5 +272,5 @@ export function presentItemDialog(
 
   dialog.present(parent)
   nameRow.grab_focus()
-  return dialog
+  return { dialog, setRefOptions: (refOptions) => useEditor.setRefOptions(refOptions) }
 }

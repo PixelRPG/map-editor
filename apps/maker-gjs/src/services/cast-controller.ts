@@ -109,6 +109,8 @@ export class CastController {
     // Another lens (Objects) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below
     // already refresh exactly where the old behaviour did).
+    // The detail's action lists name routines and offer them.
+    store.on('routines-changed', () => void this.refresh())
     store.on('entity-library-changed', ({ source }) => {
       if (source !== 'cast') void this.refresh()
     })

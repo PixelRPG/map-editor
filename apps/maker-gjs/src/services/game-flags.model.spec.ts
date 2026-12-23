@@ -73,7 +73,7 @@ export default async () => {
       const idle = buildFlagRows({ project, maps, characterIds: ['hero'] })[1].usages
       expect(idle.map((u) => [u.ownerKind, u.ownerName, u.mapName, u.link])).toStrictEqual([
         ['item', 'Lamp', null, { action: 'win.game-section', target: 'items' }],
-        ['routine', 'Open up', null, null],
+        ['routine', 'Open up', null, { action: 'win.edit-routine', target: 'door' }],
       ])
     })
 

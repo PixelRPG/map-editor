@@ -49,7 +49,8 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
       }
     }
     if (kind === 'routine') {
-      return { ownerKind: kind, ownerName: routines.get(id)?.name ?? id, mapName: null, link: null }
+      const link: CheckupLink = { action: 'win.edit-routine', target: id }
+      return { ownerKind: kind, ownerName: routines.get(id)?.name ?? id, mapName: null, link }
     }
     const map = mapId ? mapById.get(mapId) : undefined
     const placement = map?.objectPlacements?.find((p) => p.id === placementId)

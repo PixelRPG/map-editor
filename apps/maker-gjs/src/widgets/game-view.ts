@@ -4,12 +4,27 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { ActionData, CreditEntry, GameProjectResource, ProjectLanguages } from '@pixelrpg/engine'
-import { type ComponentRefOptions, MapPreview, ProjectMenuButton, RosterChip, SignalScope } from '@pixelrpg/gjs'
+import type {
+  ActionData,
+  CreditEntry,
+  GameProjectResource,
+  ProjectLanguages,
+  RoutineDefinition,
+} from '@pixelrpg/engine'
+import {
+  type ComponentRefOptions,
+  existingRoutineId,
+  MapPreview,
+  ProjectMenuButton,
+  promptNewRoutine,
+  RosterChip,
+  SignalScope,
+} from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
+import type { RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
 import type { GameRuleRow, GameRulesModel } from '../services/game-rules-model.ts'
@@ -28,8 +43,10 @@ import {
 import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/languages-edit.ts'
 import { buildCheckupRow } from './game/checkup-list.ts'
 import { buildFlagRow } from './game/flags-list.ts'
-import { type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
+import { type ItemDialog, type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
 import { buildItemRow } from './game/items-list.ts'
+import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
+import { buildRoutineRow } from './game/routines-list.ts'
 import { CREDIT_ROLE_LABELS, presentCreditDialog } from './game/credit-dialog.ts'
 import {
   confirmRuleSwitchOff,
@@ -57,6 +74,7 @@ const SECTION_TITLES: Record<GameSection, () => string> = {
   languages: () => _('Languages'),
   items: () => _('Items'),
   flags: () => _('Flags'),
+  routines: () => _('Routines'),
   checkup: () => _('Checkup'),
   about: () => _('About'),
 }
@@ -94,6 +112,8 @@ export interface GameViewModel {
   flags: readonly FlagRow[]
   /** Every item with the places that name it. */
   items: readonly ItemRow[]
+  /** Every routine with the places that run it. */
+  routines: readonly RoutineRow[]
   /** The sprite sheets an item's picture can come from. */
   itemSheets: readonly PictureSheet[]
 }
@@ -134,6 +154,12 @@ export interface GameViewCallbacks {
   refOptions: () => ComponentRefOptions
   /** Remove one item; the controller refuses a used one and tells the user why. */
   removeItem: (itemId: string) => void
+  /** Make an empty routine and return its id, or `null`. */
+  createRoutine: (name: string) => string | null
+  /** Store a routine as its page holds it now. */
+  saveRoutine: (routine: RoutineDefinition) => void
+  /** Remove one routine; the controller refuses a used one and tells the user why. */
+  removeRoutine: (routineId: string) => void
 }
 
 /**
@@ -161,6 +187,9 @@ export class GameView extends ResponsiveEditorView {
   declare _items_list: Gtk.ListBox
   declare _items_empty: Adw.StatusPage
   declare _add_item_row: Adw.ButtonRow
+  declare _routines_list: Gtk.ListBox
+  declare _routines_empty: Adw.StatusPage
+  declare _add_routine_row: Adw.ButtonRow
   declare _start_map_row: Adw.ActionRow
   declare _hero_row: Adw.ActionRow
   declare _game_rules: Adw.PreferencesGroup
@@ -207,6 +236,9 @@ export class GameView extends ResponsiveEditorView {
           'items_list',
           'items_empty',
           'add_item_row',
+          'routines_list',
+          'routines_empty',
+          'add_routine_row',
           'start_map_row',
           'hero_row',
           'game_rules',
@@ -228,7 +260,7 @@ export class GameView extends ResponsiveEditorView {
           section: GObject.ParamSpec.string(
             'section',
             'Section',
-            'The open section: start, rules, languages, flags, checkup or about',
+            'The open section: start, rules, languages, items, flags, routines, checkup or about',
             GObject.ParamFlags.READWRITE,
             DEFAULT_GAME_SECTION,
           ),
@@ -300,6 +332,8 @@ export class GameView extends ResponsiveEditorView {
 
   /** Reset to the section list (project swap). */
   resetToOverview(): void {
+    this._routineDialog?.dialog.force_close()
+    this._itemDialog?.dialog.force_close()
     this._split.set_show_content(false)
   }
 
@@ -345,6 +379,7 @@ export class GameView extends ResponsiveEditorView {
     this.signals.connect(this._folder_row, 'activated', () => this._showFolder())
     this.signals.connect(this._add_credit_row, 'activated', () => this._editCredit(null))
     this.signals.connect(this._add_item_row, 'activated', () => this._editItem(null))
+    this.signals.connect(this._add_routine_row, 'activated', () => this._newRoutine())
     this.signals.connect(this._add_language_row, 'activated', () => this._addLanguage())
     this.signals.connect(this._test_language_row, 'notify::selected', () => this._onTestLanguagePicked())
   }
@@ -386,6 +421,7 @@ export class GameView extends ResponsiveEditorView {
       this._folder_row,
       this._add_credit_row,
       this._add_item_row,
+      this._add_routine_row,
       this._add_language_row,
     ]) {
       row.set_sensitive(sensitive)
@@ -399,6 +435,8 @@ export class GameView extends ResponsiveEditorView {
     this._setLanguages(model?.languages ?? [])
     this._setFlags(model?.flags ?? [])
     this._setItems(model?.items ?? [])
+    this._setRoutines(model?.routines ?? [])
+    this._updateDialogs(model)
     // Rebuilt inside the loading fence so the freshly-created switches
     // don't echo their initial value back as a user edit.
     this._setGameRules(model?.gameRules ?? null)
@@ -508,7 +546,7 @@ export class GameView extends ResponsiveEditorView {
           maxHp: row.modifiers?.maxHp ?? 0,
         }
       : { ...EMPTY_ITEM_DRAFT }
-    presentItemDialog(
+    const form = presentItemDialog(
       this,
       {
         title: row ? _('Change item') : _('Add an item'),
@@ -519,6 +557,87 @@ export class GameView extends ResponsiveEditorView {
       },
       (saved) => callbacks.saveItem(saved, row?.id ?? null),
     )
+    this._itemDialog = form
+    form.dialog.connect('closed', () => {
+      if (this._itemDialog === form) this._itemDialog = null
+    })
+  }
+
+  /** `win.edit-item`: open that item's form on Game › Items. */
+  editItem(id: string): void {
+    this.openSection('items')
+    const row = this._model?.items.find((i) => i.id === id)
+    if (row) this._editItem(row)
+  }
+
+  // ────────────────────────────────────────────────────────────
+  // Routines
+  // ────────────────────────────────────────────────────────────
+
+  private _routineDialog: RoutineDialog | null = null
+  private _itemDialog: ItemDialog | null = null
+  private readonly _routineRows = new Map<string, Adw.ActionRow>()
+
+  private _setRoutines(rows: readonly RoutineRow[]): void {
+    for (const row of this._routineRows.values()) this._routines_list.remove(row)
+    this._routineRows.clear()
+    for (const row of rows) {
+      const widget = buildRoutineRow(row, () => this.editRoutine(row.id))
+      this._routines_list.append(widget)
+      this._routineRows.set(row.id, widget)
+    }
+    this._routines_list.set_visible(rows.length > 0)
+    this._routines_empty.set_visible(rows.length === 0)
+  }
+
+  /** Bring an open routine page or item form up to the project; a routine removed elsewhere closes its page. */
+  private _updateDialogs(model: GameViewModel | null): void {
+    const callbacks = this._callbacks
+    const open = this._routineDialog
+    if (!callbacks) return
+    if (open) {
+      const row = model?.routines.find((r) => r.id === open.routineId)
+      if (row) open.update(row, callbacks.refOptions())
+      else open.dialog.force_close()
+    }
+    if (model) this._itemDialog?.setRefOptions(callbacks.refOptions())
+    else this._itemDialog?.dialog.force_close()
+  }
+
+  /** Ask for a name and land on the new routine's page; a name already taken opens that routine. */
+  private _newRoutine(): void {
+    void promptNewRoutine(this).then((name) => {
+      const model = this._model
+      if (!name || !model || !this._callbacks) return
+      const taken = model.routines.map((r) => ({ value: r.id, label: r.name }))
+      const id = existingRoutineId(name, taken) ?? this._callbacks.createRoutine(name)
+      if (id) this.editRoutine(id)
+    })
+  }
+
+  /** `win.edit-routine`: `''` makes a new routine, an id opens that one's page. */
+  editRoutine(id: string): void {
+    this.openSection('routines')
+    if (id === '') {
+      this._newRoutine()
+      return
+    }
+    const callbacks = this._callbacks
+    const row = this._model?.routines.find((r) => r.id === id)
+    if (!callbacks || !row || this._routineDialog?.routineId === id) return
+    this._routineDialog?.dialog.force_close()
+    const open = presentRoutineDialog(this, row, callbacks.refOptions(), {
+      save: (routine) => callbacks.saveRoutine(routine),
+      remove: () => callbacks.removeRoutine(id),
+      open: (link) => this._activateLink(link),
+    })
+    this._routineDialog = open
+    open.dialog.connect('closed', () => {
+      if (this._routineDialog !== open) return
+      this._routineDialog = null
+      // The list was rebuilt behind the page, so the row that opened it is a new one.
+      this._routineRows.get(id)?.grab_focus()
+    })
   }
 
   /** Rebuild the Items list: one expandable row per item, its usages inside. */
