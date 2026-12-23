@@ -75,6 +75,10 @@ export interface SummaryText {
   lookAtThing(thing: string): string
   lookAtTile(x: number, y: number): string
   lookAtPlayer(): string
+  /** A call nobody picked a routine for. */
+  callNoRoutine(): string
+  /** A call of a routine the project no longer has. */
+  callMissingRoutine(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -101,6 +105,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   lookAtThing: (thing) => `Look at ${thing}`,
   lookAtTile: (x, y) => `Look at tile (${x}, ${y})`,
   lookAtPlayer: () => 'Look at the player',
+  callNoRoutine: () => 'Run a routine: none chosen',
+  callMissingRoutine: () => 'Run a routine that was removed',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -242,7 +248,8 @@ export function actionSummary(
   text: SummaryText = ENGLISH_SUMMARY,
   itemLabel: (id: string) => string = (id) => id,
   soundLabel: (id: string) => string = (id) => id,
-  routineLabel: (id: string) => string = (id) => id,
+  /** `null` for a routine the project no longer has. */
+  routineLabel: (id: string) => string | null = (id) => id,
   placementLabel: (id: string) => string = (id) => id,
 ): string {
   switch (a.type) {
@@ -285,8 +292,11 @@ export function actionSummary(
       return text.repeatBlock(a.times)
     case 'stop':
       return text.stopHere()
-    case 'call-routine':
-      return text.callRoutine(a.routineId ? routineLabel(a.routineId) : '…')
+    case 'call-routine': {
+      if (!a.routineId) return text.callNoRoutine()
+      const name = routineLabel(a.routineId)
+      return name === null ? text.callMissingRoutine() : text.callRoutine(name)
+    }
     case 'camera-look-at':
       if (a.target === 'player') return text.lookAtPlayer()
       if (a.target === 'tile' && a.tileX !== undefined && a.tileY !== undefined) {

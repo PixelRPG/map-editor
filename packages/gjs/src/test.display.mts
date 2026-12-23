@@ -12,6 +12,7 @@ import { run } from '@gjsify/unit'
 import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js'
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
+import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
@@ -21,6 +22,7 @@ run({
   gdkSpritePaintableSuite,
   brushBadgeProbeSuite,
   depthGlyphProbeSuite,
+  eventActionFocusProbeSuite,
   mapSelectionBarProbeSuite,
   phoneChromeProbeSuite,
   tileInspectorProbeSuite,

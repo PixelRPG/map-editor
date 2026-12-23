@@ -1,7 +1,7 @@
 import type { RoutineDefinition } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
-import { type RoutineStore, removeRoutineWithUndo } from './routines-edit.ts'
+import { type RoutineStore, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
 
 const rest: RoutineDefinition = { id: 'rest', name: 'Rest', actions: [] }
 
@@ -40,6 +40,23 @@ export default async () => {
       expect(removeRoutineWithUndo(store, host, 'used').removed).toBe(false)
       expect(refusals).toStrictEqual(['Busy 2'])
       expect(reports.length).toBe(1)
+    })
+  })
+
+  await describe('saveRoutine', async () => {
+    await it('stores an edit, and never brings a routine back', async () => {
+      const written: string[] = []
+      const store: RoutineStore = {
+        routines: () => [rest],
+        upsertRoutine: (routine) => {
+          written.push(routine.name)
+          return { routine, previous: rest }
+        },
+        removeRoutine: () => ({ removed: false, reason: 'unknown' }),
+      }
+      saveRoutine(store, { ...rest, name: 'Sleep' })
+      expect(saveRoutine(store, { id: 'gone', name: 'Ghost', actions: [] })).toBe(null)
+      expect(written).toStrictEqual(['Sleep'])
     })
   })
 }

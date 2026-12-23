@@ -1,22 +1,14 @@
-import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SoundKind } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { choicePickerRow, type PickerRow, TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { isPlayableSoundFile, type SoundChoice, soundDisplayName } from './sound-picker.model.ts'
 
-const DIALOG_WIDTH = 420
-const DIALOG_HEIGHT = 520
-/** A touch target: every button of the row and the dialog is at least this big. */
-const TARGET_PX = 48
-
 /** The row plus the call that moves it to another value without telling `onPick`. */
-export interface SoundPickerRow {
-  row: Adw.ActionRow
-  select(id: string): void
-}
+export type SoundPickerRow = PickerRow
 
 function previewButton(): Gtk.Button {
   return new Gtk.Button({
@@ -41,120 +33,50 @@ export function soundPickerRow(
   title: string,
   onPick: (soundId: string) => void,
 ): SoundPickerRow {
-  const row = new Adw.ActionRow({ title, activatable: true, titleLines: 0, subtitleLines: 0, useMarkup: false })
   const choices = (): SoundChoice[] => (refOptions.sounds ?? []).filter((s) => s.kind === kind)
-  let value = current
-
-  const subtitle = () => soundDisplayName(choices(), value, _('Missing sound')) || _('(None)')
   const play = previewButton()
-  const menu = new Gtk.MenuButton({
-    iconName: 'view-more-symbolic',
-    valign: Gtk.Align.CENTER,
-    cssClasses: ['flat', 'circular'],
-    widthRequest: TARGET_PX,
-    heightRequest: TARGET_PX,
-    tooltipText: _('More'),
-  })
-  const popover = new Gtk.Popover()
-  const clear = new Gtk.Button({ label: _('Clear'), cssClasses: ['flat'], heightRequest: TARGET_PX })
-  popover.set_child(clear)
-  menu.set_popover(popover)
-
-  const refresh = () => {
-    row.set_subtitle(subtitle())
-    play.set_sensitive(value !== '' && choices().some((c) => c.value === value))
-    clear.set_sensitive(value !== '')
-  }
+  let value = current
   const stop = () => {
     refOptions.stopSound?.()
     play.set_icon_name('media-playback-start-symbolic')
   }
-
   play.connect('clicked', () => {
     if (kind === 'music' && play.get_icon_name() === 'media-playback-stop-symbolic') return stop()
     refOptions.previewSound?.(value)
     if (kind === 'music') play.set_icon_name('media-playback-stop-symbolic')
   })
-  clear.connect('clicked', () => {
-    popover.popdown()
-    stop()
-    value = ''
-    refresh()
-    onPick('')
-  })
-  row.connect('activated', () => {
-    presentSoundPicker(row, refOptions, kind, title, value, (id) => {
-      value = id
-      refresh()
-      onPick(id)
-    })
-  })
-  row.connect('unmap', stop)
 
-  row.add_suffix(play)
-  row.add_suffix(menu)
-  refresh()
-
-  return {
-    row,
-    select(id) {
-      value = id
-      refresh()
+  const picker = choicePickerRow({
+    title,
+    current,
+    describe: (id) => soundDisplayName(choices(), id, _('Missing sound')) || _('(None)'),
+    choices,
+    emptyText: _('There are no sounds yet.'),
+    add: refOptions.importSound
+      ? {
+          title: _('Add a sound…'),
+          run: (anchor, picked) =>
+            chooseSoundFile(anchor, (path) => {
+              const id = refOptions.importSound?.(kind, path) ?? null
+              if (id) picked(id)
+            }),
+        }
+      : undefined,
+    suffixes: [play],
+    choiceSuffix: (id) => {
+      const preview = previewButton()
+      preview.connect('clicked', () => refOptions.previewSound?.(id))
+      return preview
     },
-  }
-}
-
-function presentSoundPicker(
-  parent: Gtk.Widget,
-  refOptions: ComponentRefOptions,
-  kind: SoundKind,
-  title: string,
-  selected: string,
-  onChoose: (id: string) => void,
-): void {
-  const dialog = new Adw.Dialog({ title, contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
-  const group = new Adw.PreferencesGroup()
-  const sounds = (refOptions.sounds ?? []).filter((s) => s.kind === kind)
-  if (sounds.length === 0) group.set_description(_('There are no sounds yet.'))
-
-  for (const sound of sounds) {
-    const row = new Adw.ActionRow({ title: sound.label, activatable: true, useMarkup: false, titleLines: 0 })
-    const play = previewButton()
-    play.connect('clicked', () => refOptions.previewSound?.(sound.value))
-    row.add_suffix(play)
-    if (sound.value === selected) {
-      row.add_suffix(new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER }))
-    }
-    row.connect('activated', () => {
-      dialog.close()
-      onChoose(sound.value)
-    })
-    group.add(row)
-  }
-
-  if (refOptions.importSound) {
-    const add = new Adw.ActionRow({ title: _('Add a sound…'), activatable: true })
-    add.add_prefix(new Gtk.Image({ iconName: 'list-add-symbolic' }))
-    add.connect('activated', () => {
-      chooseSoundFile(parent, (path) => {
-        const id = refOptions.importSound?.(kind, path) ?? null
-        if (!id) return
-        dialog.close()
-        onChoose(id)
-      })
-    })
-    group.add(add)
-  }
-
-  const page = new Adw.PreferencesPage()
-  page.add(group)
-  const header = new Adw.HeaderBar()
-  const view = new Adw.ToolbarView()
-  view.add_top_bar(header)
-  view.set_content(page)
-  dialog.set_child(view)
-  dialog.connect('closed', () => refOptions.stopSound?.())
-  dialog.present(parent)
+    onRefresh: (id) => {
+      value = id
+      play.set_sensitive(id !== '' && choices().some((c) => c.value === id))
+    },
+    onStop: stop,
+    onPick,
+  })
+  picker.row.connect('unmap', stop)
+  return picker
 }
 
 function chooseSoundFile(parent: Gtk.Widget, onChosen: (path: string) => void): void {

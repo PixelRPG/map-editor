@@ -733,6 +733,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._projectStore.on('map-music-changed', ({ mapId }) => this._atlas_view.refreshMusic(mapId))
     this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
+    this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
       const { sounds, previewSound, stopSound, importSound } = this._projectStore.refOptions()
       return { sounds, previewSound, stopSound, importSound }
@@ -1181,6 +1182,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       showFullView: () => this._revealFullView(),
       showShortcuts: () => presentShortcutsDialog(this),
       editCredit: (target) => this._game_view.editCredit(target),
+      editRoutine: (routineId) => this._game_view.editRoutine(routineId),
+      editItem: (itemId) => this._game_view.editItem(itemId),
     })
 
     installProjectActions(group, {
@@ -2068,6 +2071,23 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
   reportFlagRemoved(name: string, undo: () => void): void {
     this._showUndoToast(_('Removed flag “%s”').replace('%s', name), undo)
+  }
+
+  /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
+  reportRoutineRemoved(name: string, undo: () => void): void {
+    this._showUndoToast(
+      _('Removed routine “%s”').replace('%s', () => name),
+      undo,
+    )
+  }
+
+  /** {@link RoutineRemoveHost} — a used routine stays; its page lists where. */
+  reportRoutineInUse(name: string, count: number): void {
+    this._showToast(
+      ngettext('“%s” is still used in %d place.', '“%s” is still used in %d places.', count)
+        .replace('%d', String(count))
+        .replace('%s', () => name),
+    )
   }
 
   /** {@link ItemRemoveHost} — an item was removed; Undo puts it back. */

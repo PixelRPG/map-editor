@@ -1,0 +1,77 @@
+/**
+ * The widget half of `routine-dialog.probe.spec.ts`, loaded lazily so no
+ * other bundle sees `gi://`.
+ */
+
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+import { EventActionListEditor } from '@pixelrpg/gjs'
+
+import { presentRoutineDialog } from './routine-dialog.ts'
+
+export function hasDisplay(): boolean {
+  if (!Gtk.init_check()) return false
+  Adw.init()
+  return true
+}
+
+function settle(): void {
+  const context = GLib.MainContext.default()
+  for (let i = 0; i < 200 && context.iteration(false); i++);
+}
+
+function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => w is T): T | null {
+  if (match(widget)) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const hit = find(child, match)
+    if (hit) return hit
+  }
+  return null
+}
+
+function open() {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  const saved: string[] = []
+  const page = presentRoutineDialog(
+    host,
+    { id: 'r', name: 'Before', note: '', actions: [], usages: [] },
+    { routines: [] },
+    { save: (routine) => saved.push(routine.name), remove: () => {}, open: () => {} },
+  )
+  settle()
+  return { window, page, saved }
+}
+
+/** Type a name without applying it, then end the page the given way. */
+export function pendingName(end: 'close' | 'discard'): { saved: string[] } {
+  const { window, page, saved } = open()
+  const name = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
+  const editor = find(window, (w): w is EventActionListEditor => w instanceof EventActionListEditor)
+  if (!name || !editor) throw new Error('routine page without its name row or editor')
+  name.set_text('Typed')
+  settle()
+  page[end]()
+  settle()
+  // What an idle commit or an open action page would still send after the page is gone.
+  if (end === 'discard') editor.emit('data-changed', JSON.stringify({ type: 'actions', actions: [] }))
+  window.destroy()
+  return { saved }
+}
+
+export function initialFocus(): { focusInside: boolean; focusInEntry: boolean } {
+  const { window, page } = open()
+  const focus = window.get_focus()
+  const name = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
+  const dialog = window.get_visible_dialog()
+  const result = {
+    focusInside: !!focus && !!dialog && (focus === dialog || focus.is_ancestor(dialog)),
+    focusInEntry: focus instanceof Gtk.Text || (!!focus && !!name && focus.is_ancestor(name)),
+  }
+  page.discard()
+  window.destroy()
+  return result
+}

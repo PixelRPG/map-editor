@@ -41,6 +41,13 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'stop-1', type: 'stop' },
   ],
   empty: [],
+  // Picked, not chosen, removed, and a call a run would skip.
+  routines: [
+    { id: 'call-routine-1', type: 'call-routine', routineId: 'greeting' },
+    { id: 'call-routine-2', type: 'call-routine', routineId: '' },
+    { id: 'call-routine-3', type: 'call-routine', routineId: 'gone' },
+    { id: 'call-routine-4', type: 'call-routine', routineId: 'goodbye' },
+  ],
   // Three pages deep: If → Then → Repeat → Each time → Ask → the answer.
   deep: [
     {
@@ -105,6 +112,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'blocks', label: 'Blocks (if + repeat + routine + stop)' },
             { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
             { value: 'empty', label: 'Empty (no actions)' },
+            { value: 'routines', label: 'Routines (picked, none, removed, runs itself)' },
           ],
         },
       ],
@@ -119,9 +127,15 @@ export class EventActionListEditorStory extends StoryWidget {
         { value: 'overworld', label: 'Overworld' },
       ],
       flags: [{ value: 'gate', label: 'Gate open', kind: 'yes-no' }],
-      routines: [{ value: 'greeting', label: 'Greeting' }],
+      routines: [
+        { value: 'greeting', label: 'Greeting', runs: ['greeting'] },
+        { value: 'goodbye', label: 'Say goodbye', runs: ['goodbye', 'host'] },
+        { value: 'room', label: 'Offer a room', mayAsk: true, runs: ['room'] },
+      ],
+      createRoutine: () => null,
       placements: [{ value: 'chest-1', label: 'Chest' }],
     })
+    this._editor.setRoutineId('host')
     this._editor.setRemovable(true)
     this._editor.setOwnerName('Sign')
     this._applySample()
@@ -155,6 +169,19 @@ export class EventActionListEditorDeepStory extends EventActionListEditorStory {
 
 GObject.type_ensure(EventActionListEditorDeepStory.$gtype)
 
+/** The "Run a routine" card in each of its states; a tap on its routine row opens the picker. */
+export class EventActionListEditorRoutinesStory extends EventActionListEditorStory {
+  static {
+    GObject.registerClass({ GTypeName: 'EventActionListEditorRoutinesStory' }, EventActionListEditorRoutinesStory)
+  }
+
+  constructor() {
+    super('Routines', 'routines')
+  }
+}
+
+GObject.type_ensure(EventActionListEditorRoutinesStory.$gtype)
+
 export const EventActionListEditorStories: StoryModule = {
-  stories: [EventActionListEditorStory, EventActionListEditorDeepStory],
+  stories: [EventActionListEditorStory, EventActionListEditorDeepStory, EventActionListEditorRoutinesStory],
 }

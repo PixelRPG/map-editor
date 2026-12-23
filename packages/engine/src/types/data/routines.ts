@@ -84,3 +84,27 @@ export function routineMayAsk(routines: readonly RoutineDefinition[], routineId:
   }
   return mayAsk(routineId)
 }
+
+/**
+ * `routineId` itself and every routine running it can reach, through calls
+ * in blocks and in the routines it calls. A call from routine `host` to
+ * `routineId` would run a routine inside itself exactly when this holds
+ * `host`, which the sequencer refuses at run time; an editor asks here
+ * before offering the call. A ring of calls is walked once.
+ */
+export function routinesRunBy(routines: readonly RoutineDefinition[], routineId: string): string[] {
+  const seen = new Set<string>()
+  const walk = (list: readonly ActionData[]): void => {
+    for (const action of list) {
+      if (action.type === 'call-routine') visit(action.routineId)
+      else blockBodies(action).forEach(walk)
+    }
+  }
+  const visit = (id: string): void => {
+    if (!id || seen.has(id)) return
+    seen.add(id)
+    walk(routines.find((r) => r.id === id)?.actions ?? [])
+  }
+  visit(routineId)
+  return [...seen]
+}

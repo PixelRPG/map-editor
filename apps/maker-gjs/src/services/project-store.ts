@@ -46,6 +46,7 @@ import {
   type FlagScope,
   findFlagUsages,
   findRoutineUsages,
+  newRoutineId,
   type CreditEntry,
   effectiveComponentRegistry,
   projectHasSimpleViewHiddenContent,
@@ -125,6 +126,7 @@ import {
   applyEntityLibraryOp,
   buildRefOptions,
   placementChoices,
+  type RoutineOption,
   itemChoices,
   type FlagOption,
   findEntityById,
@@ -374,6 +376,8 @@ export class ProjectStore {
     placements: RefOption[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
     createItem: (name: string) => string | null
+    routines: RoutineOption[]
+    createRoutine: (name: string) => string | null
     sounds: { value: string; label: string; kind: SoundKind }[]
     previewSound: (soundId: string) => void
     stopSound: () => void
@@ -393,6 +397,7 @@ export class ProjectStore {
       languages: this.languages(),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name) => this.createItem(name),
+      createRoutine: (name) => this.createRoutine(name),
       sounds: soundChoices(this.sounds(), undefined, uiLocale()),
       previewSound: (id) => this._soundPreview().play(id),
       stopSound: () => this._preview?.stop(),
@@ -454,6 +459,14 @@ export class ProjectStore {
     if (!label) return null
     const made = this.upsertItem({ id: newItemId(this.items(), label), name: label, kind: 'thing' })
     return made?.item.id ?? null
+  }
+
+  /** "New routine…": make an empty routine called `name` and return its id, or `null` for an empty name. */
+  createRoutine(name: string): string | null {
+    const label = name.trim()
+    if (!label) return null
+    const made = this.upsertRoutine({ id: newRoutineId(this.routines(), label), name: label, actions: [] })
+    return made?.routine.id ?? null
   }
 
   /** Told after {@link createFlag} made a flag (the window shows a toast). */

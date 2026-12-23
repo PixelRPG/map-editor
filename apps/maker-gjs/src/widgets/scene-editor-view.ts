@@ -187,6 +187,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   flagCreator: ((name: string, kind?: FlagKind, scope?: FlagScope) => string | null) | null = null
   /** The store's "New item…" for the item pickers; set by the window. */
   itemCreator: ((name: string) => string | null) | null = null
+  /** The routine picker's "New routine…", wired by the window like `itemCreator`. */
+  routineCreator: ((name: string) => string | null) | null = null
   /** The sound bank and the preview / import hooks the sound pickers use. */
   soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
@@ -1134,6 +1136,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
+      createRoutine: (name) => this.routineCreator?.(name) ?? null,
       ...(this.soundOptions?.() ?? {}),
     })
   }

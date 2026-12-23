@@ -262,6 +262,9 @@ msgstr ""
 msgid "A price of 0 uses the item’s own price."
 msgstr ""
 
+msgid "A routine is a list of actions you write once and run from many places."
+msgstr ""
+
 msgid "A signpost that shows a line of text when read."
 msgstr ""
 
@@ -464,6 +467,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Ask: %1$s (%2$s)"
+msgstr ""
+
+msgid "Asks a question, and one is already open here"
 msgstr ""
 
 msgid "At hero height"
@@ -1339,6 +1345,9 @@ msgstr ""
 msgid "Is yes"
 msgstr ""
 
+msgid "It would run itself"
+msgstr ""
+
 msgid "Item"
 msgstr ""
 
@@ -1549,9 +1558,6 @@ msgstr ""
 msgid "Missing map “%s”"
 msgstr ""
 
-msgid "Missing routine"
-msgstr ""
-
 msgid "Missing sound"
 msgstr ""
 
@@ -1624,6 +1630,9 @@ msgstr ""
 msgid "Name, like “Red potion”"
 msgstr ""
 
+msgid "Name, like “Say hello”"
+msgstr ""
+
 msgid "Navigation"
 msgstr ""
 
@@ -1653,6 +1662,12 @@ msgid "New item"
 msgstr ""
 
 msgid "New map"
+msgstr ""
+
+msgid "New routine"
+msgstr ""
+
+msgid "New routine…"
 msgstr ""
 
 msgid "New thing"
@@ -1724,6 +1739,9 @@ msgstr ""
 msgid "No room for a door back — place it by hand"
 msgstr ""
 
+msgid "No routines yet"
+msgstr ""
+
 msgid "No shapes yet"
 msgstr ""
 
@@ -1785,6 +1803,9 @@ msgstr ""
 msgid "Not: %1$s"
 msgstr ""
 
+msgid "Note (only you see it)"
+msgstr ""
+
 msgid "Nothing after this happens"
 msgstr ""
 
@@ -1807,6 +1828,9 @@ msgid "Nothing happens yet. Add what should happen when this is not true."
 msgstr ""
 
 msgid "Nothing happens yet. Add what should happen when this is true."
+msgstr ""
+
+msgid "Nothing happens yet. Add what this routine should do."
 msgstr ""
 
 msgid "Nothing here yet"
@@ -1844,10 +1868,16 @@ msgstr ""
 msgid "Nowhere yet"
 msgstr ""
 
+msgid "Nowhere yet. Add “Run a routine” to a list of actions."
+msgstr ""
+
 msgid "Number"
 msgstr ""
 
 msgid "Number of times"
+msgstr ""
+
+msgid "OK"
 msgstr ""
 
 msgid "Object"
@@ -1857,6 +1887,10 @@ msgid "Offset X"
 msgstr ""
 
 msgid "Offset Y"
+msgstr ""
+
+#, javascript-format
+msgid "On %s"
 msgstr ""
 
 #, javascript-format
@@ -2198,6 +2232,9 @@ msgstr ""
 msgid "Remove item"
 msgstr ""
 
+msgid "Remove routine"
+msgstr ""
+
 msgid "Remove this shape"
 msgstr ""
 
@@ -2207,6 +2244,10 @@ msgstr ""
 
 #, javascript-format
 msgid "Removed item “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Removed routine “%s”"
 msgstr ""
 
 #, javascript-format
@@ -2263,6 +2304,9 @@ msgstr ""
 msgid "Routine “%s”"
 msgstr ""
 
+msgid "Routines"
+msgstr ""
+
 msgid "Rows"
 msgstr ""
 
@@ -2270,6 +2314,12 @@ msgid "Rules"
 msgstr ""
 
 msgid "Run a routine"
+msgstr ""
+
+msgid "Run a routine that was removed"
+msgstr ""
+
+msgid "Run a routine: none chosen"
 msgstr ""
 
 #. Translators: the title of an action that runs a routine; %1$s is the routine's name.
@@ -2419,6 +2469,9 @@ msgstr ""
 msgid "Size in tiles"
 msgstr ""
 
+msgid "Skipped by the game"
+msgstr ""
+
 msgid "Sliced cells"
 msgstr ""
 
@@ -2563,6 +2616,9 @@ msgstr ""
 msgid "Take %1$s× %2$s"
 msgstr ""
 
+msgid "Take it out of these places first:"
+msgstr ""
+
 msgid "Take item"
 msgstr ""
 
@@ -2677,6 +2733,9 @@ msgstr ""
 msgid "Then"
 msgstr ""
 
+msgid "There are no routines yet."
+msgstr ""
+
 msgid "There are no sounds yet."
 msgstr ""
 
@@ -2735,6 +2794,18 @@ msgid "This project has no other map yet."
 msgstr ""
 
 msgid "This project uses scripts or other settings that Simple view hides"
+msgstr ""
+
+msgid "This routine asks a question, and one is already open here. The game skips it."
+msgstr ""
+
+msgid "This routine is still used"
+msgstr ""
+
+msgid "This routine was removed"
+msgstr ""
+
+msgid "This routine would run itself. The game skips it."
 msgstr ""
 
 msgid "This tile has a custom shape."
@@ -2858,6 +2929,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Used by 1 character"
+msgstr ""
+
+msgid "Used in"
 msgstr ""
 
 #, javascript-format
@@ -3042,6 +3116,9 @@ msgstr ""
 msgid "World"
 msgstr ""
 
+msgid "Write a list of actions once and run it from many places."
+msgstr ""
+
 msgid "Writes how long each frame took to a file."
 msgstr ""
 
@@ -3149,6 +3226,12 @@ msgstr ""
 #, javascript-format
 msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."
 msgstr ""
+
+#, javascript-format
+msgid "“%s” is still used in %d place."
+msgid_plural "“%s” is still used in %d places."
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "“%s” is still used in %d place. See Game › Flags."

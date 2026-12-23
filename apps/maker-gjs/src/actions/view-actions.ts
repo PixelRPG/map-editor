@@ -46,6 +46,10 @@ export interface ViewActionsContext {
   showShortcuts(): void
   /** Open the credit dialog on Game › About: `''` adds, an id edits that entry. */
   editCredit(target: string): void
+  /** Open a routine's page on Game › Routines: `''` asks for a new one's name. */
+  editRoutine(routineId: string): void
+  /** Open an item's form on Game › Items. */
+  editItem(itemId: string): void
 }
 
 /**
@@ -152,6 +156,14 @@ export function installViewActions(
   const editCredit = Gio.SimpleAction.new('edit-credit', GLib.VariantType.new('s'))
   editCredit.connect('activate', (_a, parameter) => ctx.editCredit(parameter?.get_string()[0] ?? ''))
   addAction(group, editCredit)
+
+  const editRoutine = Gio.SimpleAction.new('edit-routine', GLib.VariantType.new('s'))
+  editRoutine.connect('activate', (_a, parameter) => ctx.editRoutine(parameter?.get_string()[0] ?? ''))
+  addAction(group, editRoutine)
+
+  const editItem = Gio.SimpleAction.new('edit-item', GLib.VariantType.new('s'))
+  editItem.connect('activate', (_a, parameter) => ctx.editItem(parameter?.get_string()[0] ?? ''))
+  addAction(group, editItem)
 
   const dismissToasts = new Gio.SimpleAction({ name: 'dismiss-toasts' })
   dismissToasts.connect('activate', () => ctx.dismissToasts())

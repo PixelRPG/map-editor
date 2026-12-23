@@ -1,0 +1,31 @@
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
+
+/**
+ * Ask for the name of a new thing over `parent`. Create stays off while the
+ * name is empty and Enter in the entry activates it. Resolves `null` on
+ * cancel.
+ */
+export function promptName(
+  parent: Gtk.Widget,
+  words: { heading: string; body: string; placeholder: string },
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const entry = new Gtk.Entry({ placeholderText: words.placeholder, activatesDefault: true })
+    const dialog = new Adw.AlertDialog({ heading: words.heading, body: words.body, extraChild: entry })
+    dialog.add_response('cancel', _('Cancel'))
+    dialog.add_response('create', _('Create'))
+    dialog.set_response_appearance('create', Adw.ResponseAppearance.SUGGESTED)
+    dialog.set_response_enabled('create', false)
+    dialog.set_default_response('create')
+    dialog.set_close_response('cancel')
+    entry.connect('changed', () => dialog.set_response_enabled('create', entry.get_text().trim() !== ''))
+    dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
+      const name = entry.get_text().trim()
+      resolve(response === 'create' && name ? name : null)
+    })
+    dialog.present(parent)
+    entry.grab_focus()
+  })
+}

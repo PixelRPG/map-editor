@@ -261,6 +261,9 @@ msgstr "Etwas zum Einsammeln: Man nimmt es auf, indem man darüberläuft."
 msgid "A price of 0 uses the item’s own price."
 msgstr "Bei 0 gilt der Preis des Gegenstands."
 
+msgid "A routine is a list of actions you write once and run from many places."
+msgstr "Eine Routine ist eine Aktionsliste, die du einmal schreibst und an vielen Stellen ausführst."
+
 msgid "A signpost that shows a line of text when read."
 msgstr "Ein Schild, das beim Lesen eine Textzeile anzeigt."
 
@@ -464,6 +467,9 @@ msgstr "Frage stellen"
 #, javascript-format
 msgid "Ask: %1$s (%2$s)"
 msgstr "Fragen: %1$s (%2$s)"
+
+msgid "Asks a question, and one is already open here"
+msgstr "Fragt etwas, und hier ist schon eine Frage offen"
 
 msgid "At hero height"
 msgstr "Auf Höhe der Heldenfigur"
@@ -1338,6 +1344,9 @@ msgstr "Ist"
 msgid "Is yes"
 msgstr "Ist Ja"
 
+msgid "It would run itself"
+msgstr "Sie würde sich selbst ausführen"
+
 msgid "Item"
 msgstr "Gegenstand"
 
@@ -1548,9 +1557,6 @@ msgstr "Gegenstand fehlt"
 msgid "Missing map “%s”"
 msgstr "Fehlende Karte „%s“"
 
-msgid "Missing routine"
-msgstr "Routine fehlt"
-
 msgid "Missing sound"
 msgstr "Klang fehlt"
 
@@ -1623,6 +1629,9 @@ msgstr "Name, z. B. „Hat den Schlüssel“"
 msgid "Name, like “Red potion”"
 msgstr "Name, z. B. „Roter Trank“"
 
+msgid "Name, like “Say hello”"
+msgstr "Name, z. B. „Hallo sagen“"
+
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -1653,6 +1662,12 @@ msgstr "Neuer Gegenstand"
 
 msgid "New map"
 msgstr "Neue Karte"
+
+msgid "New routine"
+msgstr "Neue Routine"
+
+msgid "New routine…"
+msgstr "Neue Routine …"
 
 msgid "New thing"
 msgstr "Neues Ding"
@@ -1723,6 +1738,9 @@ msgstr "Keine zuletzt verwendeten Projekte"
 msgid "No room for a door back — place it by hand"
 msgstr "Kein Platz für eine Rücktür — platziere sie von Hand"
 
+msgid "No routines yet"
+msgstr "Noch keine Routinen"
+
 msgid "No shapes yet"
 msgstr "Noch keine Formen"
 
@@ -1784,6 +1802,9 @@ msgstr "Noch nicht benutzt"
 msgid "Not: %1$s"
 msgstr "Nicht: %1$s"
 
+msgid "Note (only you see it)"
+msgstr "Notiz (nur du siehst sie)"
+
 msgid "Nothing after this happens"
 msgstr "Danach passiert nichts mehr"
 
@@ -1807,6 +1828,9 @@ msgstr "Noch passiert nichts. Füge hinzu, was passieren soll, wenn das nicht zu
 
 msgid "Nothing happens yet. Add what should happen when this is true."
 msgstr "Noch passiert nichts. Füge hinzu, was passieren soll, wenn das zutrifft."
+
+msgid "Nothing happens yet. Add what this routine should do."
+msgstr "Noch passiert nichts. Füge hinzu, was diese Routine tun soll."
 
 msgid "Nothing here yet"
 msgstr "Hier ist noch nichts"
@@ -1843,12 +1867,18 @@ msgstr "Nirgends"
 msgid "Nowhere yet"
 msgstr "Noch nirgendwohin"
 
+msgid "Nowhere yet. Add “Run a routine” to a list of actions."
+msgstr "Noch nirgends. Füge „Routine ausführen“ zu einer Aktionsliste hinzu."
+
 msgid "Number"
 msgstr "Zahl"
 
 #
 msgid "Number of times"
 msgstr "Wie oft"
+
+msgid "OK"
+msgstr "OK"
 
 msgid "Object"
 msgstr "Objekt"
@@ -1858,6 +1888,10 @@ msgstr "Versatz X"
 
 msgid "Offset Y"
 msgstr "Versatz Y"
+
+#, javascript-format
+msgid "On %s"
+msgstr "Auf %s"
 
 #, javascript-format
 msgid "On %s. Give it a map to lead to."
@@ -2198,6 +2232,9 @@ msgstr "Aus den Mitwirkenden entfernen"
 msgid "Remove item"
 msgstr "Gegenstand entfernen"
 
+msgid "Remove routine"
+msgstr "Routine entfernen"
+
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
@@ -2208,6 +2245,10 @@ msgstr "Flagge „%s“ entfernt"
 #, javascript-format
 msgid "Removed item “%s”"
 msgstr "Gegenstand „%s“ entfernt"
+
+#, javascript-format
+msgid "Removed routine “%s”"
+msgstr "Routine „%s“ entfernt"
 
 #, javascript-format
 msgid "Removed “%s”"
@@ -2263,6 +2304,9 @@ msgstr "Routine"
 msgid "Routine “%s”"
 msgstr "Routine „%s“"
 
+msgid "Routines"
+msgstr "Routinen"
+
 msgid "Rows"
 msgstr "Zeilen"
 
@@ -2271,6 +2315,12 @@ msgstr "Regeln"
 
 msgid "Run a routine"
 msgstr "Routine ausführen"
+
+msgid "Run a routine that was removed"
+msgstr "Entfernte Routine ausführen"
+
+msgid "Run a routine: none chosen"
+msgstr "Routine ausführen: keine gewählt"
 
 #. Translators: the title of an action that runs a routine; %1$s is the routine's name.
 #, javascript-format
@@ -2419,6 +2469,9 @@ msgstr "Größe"
 msgid "Size in tiles"
 msgstr "Größe in Kacheln"
 
+msgid "Skipped by the game"
+msgstr "Wird im Spiel übersprungen"
+
 msgid "Sliced cells"
 msgstr "Zerschnittene Zellen"
 
@@ -2563,6 +2616,9 @@ msgstr "Schwerter, Speere und Werkzeug"
 msgid "Take %1$s× %2$s"
 msgstr "%1$s× %2$s nehmen"
 
+msgid "Take it out of these places first:"
+msgstr "Nimm sie zuerst an diesen Stellen heraus:"
+
 msgid "Take item"
 msgstr "Gegenstand nehmen"
 
@@ -2677,6 +2733,9 @@ msgstr "Das ganze Spiel"
 msgid "Then"
 msgstr "Dann"
 
+msgid "There are no routines yet."
+msgstr "Es gibt noch keine Routinen."
+
 msgid "There are no sounds yet."
 msgstr "Es gibt noch keine Klänge."
 
@@ -2736,6 +2795,18 @@ msgstr "Dieses Projekt hat noch keine andere Karte."
 
 msgid "This project uses scripts or other settings that Simple view hides"
 msgstr "Dieses Projekt verwendet Skripte oder andere Einstellungen, die die einfache Ansicht ausblendet"
+
+msgid "This routine asks a question, and one is already open here. The game skips it."
+msgstr "Diese Routine fragt etwas, und hier ist schon eine Frage offen. Das Spiel überspringt sie."
+
+msgid "This routine is still used"
+msgstr "Diese Routine wird noch benutzt"
+
+msgid "This routine was removed"
+msgstr "Diese Routine wurde entfernt"
+
+msgid "This routine would run itself. The game skips it."
+msgstr "Diese Routine würde sich selbst ausführen. Das Spiel überspringt sie."
 
 msgid "This tile has a custom shape."
 msgstr "Diese Kachel hat eine eigene Form."
@@ -2860,11 +2931,14 @@ msgstr[1] "Von %d Karten verwendet"
 msgid "Used by 1 character"
 msgstr "Von 1 Figur verwendet"
 
+msgid "Used in"
+msgstr "Benutzt in"
+
 #, javascript-format
 msgid "Used in %d place"
 msgid_plural "Used in %d places"
-msgstr[0] "In %d Stelle benutzt"
-msgstr[1] "In %d Stellen benutzt"
+msgstr[0] "An %d Stelle benutzt"
+msgstr[1] "An %d Stellen benutzt"
 
 msgid "Used up"
 msgstr "Wird verbraucht"
@@ -3042,6 +3116,9 @@ msgstr "Die Wörter bleiben in deinen Spieldateien, aber niemand sieht sie, bis 
 msgid "World"
 msgstr "Welt"
 
+msgid "Write a list of actions once and run it from many places."
+msgstr "Schreib eine Aktionsliste einmal und führe sie an vielen Stellen aus."
+
 msgid "Writes how long each frame took to a file."
 msgstr "Schreibt in eine Datei, wie lange jedes Bild gedauert hat."
 
@@ -3151,6 +3228,12 @@ msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it a
 msgstr "„%s“ wird noch an %d Stelle(n) verwendet (Figuren oder Karten). Löschen samt Bild kann diese beschädigen. Das lässt sich nicht rückgängig machen."
 
 #, javascript-format
+msgid "“%s” is still used in %d place."
+msgid_plural "“%s” is still used in %d places."
+msgstr[0] "„%s“ wird noch an %d Stelle benutzt."
+msgstr[1] "„%s“ wird noch an %d Stellen benutzt."
+
+#, javascript-format
 msgid "“%s” is still used in %d place. See Game › Flags."
 msgid_plural "“%s” is still used in %d places. See Game › Flags."
 msgstr[0] "„%s“ wird noch an %d Stelle benutzt. Siehe Spiel › Flaggen."
@@ -3179,6 +3262,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Missing routine"
+#~ msgstr "Routine fehlt"
 
 #~ msgid "Use “Add action” to script what this event does."
 #~ msgstr "Mit „Aktion hinzufügen“ legst du fest, was dieses Ereignis tut."

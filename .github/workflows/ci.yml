@@ -399,6 +399,9 @@ jobs:
           gjsify workspace @pixelrpg/gjs test 2>&1 | tee gjs-test.log
           test "${PIPESTATUS[0]}" -eq 0
           grep -q '\[phone-chrome\] floor' gjs-test.log
+          # The maker's widget specs (`test.display.mts`) need the same display;
+          # its own test step below has none and skips them.
+          gjsify workspace @pixelrpg/maker-gjs run test:display
 
       - name: Run maker tests (collab transport + session services)
         # The @pixelrpg/maker-gjs suite (18 suites): SessionService

@@ -72,10 +72,10 @@ export default async () => {
       expect(placed.link).toStrictEqual({ action: 'win.focus-placement', target: ['m', 'p1'] })
     })
 
-    await it('names an item in use and a routine, neither linking to a thing of the same id', async () => {
+    await it('links a routine to its page and an item to nothing, never to a thing of the same id', async () => {
       expect(rows[2].usages.map((u) => [u.ownerKind, u.ownerName, u.link])).toStrictEqual([
         ['item', 'Kiste', null],
-        ['routine', 'Refill', null],
+        ['routine', 'Refill', { action: 'win.edit-routine', target: 'chest' }],
       ])
     })
 

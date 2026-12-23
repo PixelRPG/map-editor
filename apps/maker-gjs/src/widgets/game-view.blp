@@ -2,7 +2,7 @@ using Gtk 4.0;
 using Adw 1;
 
 // Game page — a HOME for the game, not a settings column
-// (REDESIGN.md § 4.5). One `Adw.NavigationSplitView`, five sections:
+// (REDESIGN.md § 4.5). One `Adw.NavigationSplitView`, these sections:
 //   • Start   — the title card (the start map as a cover, the name,
 //     "Play from the start" and "Together"), then which map the game
 //     opens on and who the hero is.
@@ -11,6 +11,8 @@ using Adw 1;
 //     registry, so a new system is a registration not a template edit.
 //   • Languages — which languages the game's words are written in, how many
 //     texts each still lacks, and the language a test run speaks.
+//   • Items, Flags, Routines — what the game gives out, remembers and
+//     does in more than one place; rows built in game-view.ts.
 //   • Checkup — what stops the game from working, each row a deep link.
 //     Built in game-view.ts from `buildGameCheckup`.
 //   • About   — author and description; Full view adds the version, the
@@ -156,6 +158,27 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
 
                 Gtk.Label {
                   label: _("Flags");
+                  xalign: 0;
+                  hexpand: true;
+                  ellipsize: end;
+                }
+              };
+            }
+
+            Gtk.ListBoxRow {
+              child: Gtk.Box {
+                spacing: 12;
+                margin-top: 8;
+                margin-bottom: 8;
+                margin-start: 6;
+                margin-end: 6;
+
+                Gtk.Image {
+                  icon-name: "view-list-ordered-symbolic";
+                }
+
+                Gtk.Label {
+                  label: _("Routines");
                   xalign: 0;
                   hexpand: true;
                   ellipsize: end;
@@ -510,6 +533,57 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     title: _("No flags yet");
                     description: _("A flag is something your game remembers. It shows up here once you use one.");
                     visible: false;
+                  }
+                }
+              }
+            };
+          }
+
+          Gtk.StackPage {
+            name: "routines";
+
+            child: Gtk.ScrolledWindow {
+              hscrollbar-policy: never;
+
+              Adw.Clamp {
+                maximum-size: 600;
+                tightening-threshold: 500;
+
+                Gtk.Box {
+                  orientation: vertical;
+                  spacing: 24;
+                  margin-top: 18;
+                  margin-bottom: 24;
+                  margin-start: 12;
+                  margin-end: 12;
+
+                  Gtk.ListBox routines_list {
+                    selection-mode: none;
+
+                    styles [
+                      "boxed-list",
+                    ]
+                  }
+
+                  // Shown instead of the list while the game has no routines.
+                  Adw.StatusPage routines_empty {
+                    icon-name: "view-list-ordered-symbolic";
+                    title: _("No routines yet");
+                    description: _("Write a list of actions once and run it from many places.");
+                    visible: false;
+                  }
+
+                  Gtk.ListBox {
+                    selection-mode: none;
+
+                    styles [
+                      "boxed-list",
+                    ]
+
+                    Adw.ButtonRow add_routine_row {
+                      title: _("New routine…");
+                      start-icon-name: "list-add-symbolic";
+                    }
                   }
                 }
               }
