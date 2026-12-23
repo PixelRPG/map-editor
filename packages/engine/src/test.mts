@@ -103,6 +103,7 @@ import playerOptionsSuite from './services/player-options.spec.js'
 import soundCueSuite from './services/sound-cue.spec.js'
 import footstepSoundSuite from './services/footstep-sound.spec.js'
 import musicPlanSuite from './services/music-plan.spec.js'
+import nameTagSuite from './services/name-tag.spec.js'
 import builtinSoundsSuite from './services/builtin-sounds.spec.js'
 import skipPolicySuite from './services/skip-policy.spec.js'
 import skipOfferSuite from './services/skip-offer.spec.js'
@@ -340,6 +341,7 @@ run({
   soundCueSuite,
   footstepSoundSuite,
   musicPlanSuite,
+  nameTagSuite,
   builtinSoundsSuite,
   skipPolicySuite,
   skipOfferSuite,
