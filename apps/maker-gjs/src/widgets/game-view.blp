@@ -724,6 +724,17 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                         icon-name: "folder-symbolic";
                       }
                     }
+
+                    // What the running game offers, not a setting; the
+                    // text is built in game-view.ts from the project.
+                    Adw.ActionRow player_options_row {
+                      title: _("What players can change");
+                      use-markup: false;
+
+                      styles [
+                        "property",
+                      ]
+                    }
                   }
 
                   // One row per credit, built in game-view.ts; the empty

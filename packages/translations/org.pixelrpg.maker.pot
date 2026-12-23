@@ -2156,6 +2156,14 @@ msgstr ""
 msgid "On %s. Give it a map to lead to."
 msgstr ""
 
+#, javascript-format
+msgid "On a touchscreen also: %s"
+msgstr ""
+
+#, javascript-format
+msgid "On a touchscreen only, under Pause → Options: %s"
+msgstr ""
+
 msgid "On entering the map"
 msgstr ""
 
@@ -3362,6 +3370,10 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
+#, javascript-format
+msgid "Under Pause → Options: %s"
+msgstr ""
+
 msgid "Undo"
 msgstr ""
 
@@ -3550,6 +3562,9 @@ msgid "What it says"
 msgstr ""
 
 msgid "What kind"
+msgstr ""
+
+msgid "What players can change"
 msgstr ""
 
 msgid "What the player sees at the edge of the screen."

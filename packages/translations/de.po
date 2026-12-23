@@ -2156,6 +2156,14 @@ msgstr "Auf %s"
 msgid "On %s. Give it a map to lead to."
 msgstr "Auf %s. Gib ihr eine Karte als Ziel."
 
+#, javascript-format
+msgid "On a touchscreen also: %s"
+msgstr "Auf einem Touchscreen außerdem: %s"
+
+#, javascript-format
+msgid "On a touchscreen only, under Pause → Options: %s"
+msgstr "Nur auf einem Touchscreen, unter Pause → Einstellungen: %s"
+
 msgid "On entering the map"
 msgstr "Beim Betreten der Karte"
 
@@ -3362,6 +3370,10 @@ msgstr "Türkis"
 msgid "Type"
 msgstr "Typ"
 
+#, javascript-format
+msgid "Under Pause → Options: %s"
+msgstr "Unter Pause → Einstellungen: %s"
+
 msgid "Undo"
 msgstr "Rückgängig"
 
@@ -3551,6 +3563,9 @@ msgstr "Was gesagt wird"
 
 msgid "What kind"
 msgstr "Art"
+
+msgid "What players can change"
+msgstr "Was man beim Spielen ändern kann"
 
 msgid "What the player sees at the edge of the screen."
 msgstr "Was am Rand des Bildschirms zu sehen ist."

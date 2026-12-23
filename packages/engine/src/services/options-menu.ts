@@ -1,7 +1,8 @@
+import type { PausePage } from '../game-systems/game-system-spec.ts'
 import { localeLabel } from '../types/data/LocaleNames.ts'
 import { effectiveLanguages, listedLocales, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
-import type { SoundKind } from '../types/data/SoundEntry.ts'
+import type { SoundEntry, SoundKind } from '../types/data/SoundEntry.ts'
 import { withWayBack } from './menu-build.ts'
 import { OPTION_WORDS } from './options-words.ts'
 import { chosenLocale, type PlayerOptionValues } from './player-options.ts'
@@ -32,6 +33,17 @@ export interface OptionsInput {
   readonly sounds?: ReadonlySet<SoundKind>
   /** Somebody plays with the buttons on the screen. */
   readonly touch?: boolean
+}
+
+/**
+ * The kinds of sound that can be heard in a game: those of its sound bank,
+ * where an enabled game system fills the `sound` page.
+ */
+export function audibleSoundKinds(
+  pages: readonly PausePage[] = [],
+  sounds: readonly SoundEntry[] = [],
+): ReadonlySet<SoundKind> {
+  return new Set(pages.includes('sound') ? sounds.map(({ kind }) => kind) : [])
 }
 
 /** The rows of the options page. A row is there only where it does something; none at all = no page. */

@@ -28,7 +28,8 @@ import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './ro
 import { type ItemDraft, type ItemRemoveHost, removeItemWithUndo, saveItemDraft } from './items-edit.ts'
 import { buildGameRulesModel } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
-import type { ProjectStore } from './project-store.ts'
+import { playerOptionsSummary } from './player-options-summary.model.ts'
+import { type ProjectStore, uiLocale } from './project-store.ts'
 
 /**
  * The map data currently in memory. Placements in unloaded maps are not
@@ -181,6 +182,10 @@ export class GameController {
     store.on('ui-changed', () => {
       if (this.store.project) this._rebuild()
     })
+    // What the game can be heard with, and so what a player can change.
+    store.on('sounds-changed', () => {
+      if (this.store.project) this._rebuild()
+    })
     // New, changed or removed items.
     store.on('items-changed', () => {
       if (this.store.project) this._rebuild()
@@ -322,6 +327,7 @@ export class GameController {
       projectResource: resource,
       credits: this.store.credits(),
       languages: languageRows(data, maps),
+      playerOptions: playerOptionsSummary(data, uiLocale()),
       look: {
         skin: data.ui?.skin,
         choices: lookChoices(data.ui?.skin),

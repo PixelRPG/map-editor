@@ -29,6 +29,7 @@ import { openRoutineRow, type RoutineRow } from '../services/game-routines.model
 import type { ItemRow } from '../services/game-items.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
 import type { GameRuleRow, GameRulesModel } from '../services/game-rules-model.ts'
+import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
 import { DEFAULT_GAME_SECTION, GAME_SECTIONS, type GameSection, isGameSection } from '../services/game-section.ts'
 import {
   addCredit,
@@ -115,6 +116,8 @@ export interface GameViewModel {
   credits: readonly CreditEntry[]
   /** The game's languages, default first, each with its count of missing texts. */
   languages: readonly LanguageRow[]
+  /** What a player of the running game can change under Pause → Options. */
+  playerOptions: PlayerOptionsSummary
   /** The look of the in-game windows. */
   look: LookModel
   /** Every flag with the places that read or write it. */
@@ -226,6 +229,7 @@ export class GameView extends ResponsiveEditorView {
   declare _version_row: Adw.EntryRow
   declare _tilesize_row: Adw.SpinRow
   declare _folder_row: Adw.ActionRow
+  declare _player_options_row: Adw.ActionRow
   declare _credits_group: Adw.PreferencesGroup
   declare _add_credit_row: Adw.ButtonRow
   declare _languages_group: Adw.PreferencesGroup
@@ -276,6 +280,7 @@ export class GameView extends ResponsiveEditorView {
           'version_row',
           'tilesize_row',
           'folder_row',
+          'player_options_row',
           'credits_group',
           'add_credit_row',
           'languages_group',
@@ -457,6 +462,9 @@ export class GameView extends ResponsiveEditorView {
     this._description_row.set_text(model?.description ?? '')
     this._tilesize_row.set_value(model?.tileSize ?? 16)
     this._folder_row.set_subtitle(model?.path ?? '—')
+    const playerOptions = model ? playerOptionsSubtitle(model.playerOptions) : ''
+    this._player_options_row.set_subtitle(playerOptions)
+    this._player_options_row.set_visible(playerOptions !== '')
 
     const sensitive = model !== null
     for (const row of [
@@ -1087,6 +1095,15 @@ export class GameView extends ResponsiveEditorView {
     const launcher = new Gtk.FileLauncher({ file: Gio.File.new_for_path(path) })
     launcher.open_containing_folder(this.get_root() as Gtk.Window | null, null, null)
   }
+}
+
+/** The About row's lines: what a player finds, and what only a touchscreen adds. Empty = nothing. */
+function playerOptionsSubtitle({ always, touch }: PlayerOptionsSummary): string {
+  const extra = touch.join(', ')
+  if (always.length === 0) return extra && _('On a touchscreen only, under Pause → Options: %s').replace('%s', extra)
+  const lines = [_('Under Pause → Options: %s').replace('%s', always.join(', '))]
+  if (extra) lines.push(_('On a touchscreen also: %s').replace('%s', extra))
+  return lines.join('\n')
 }
 
 /**
