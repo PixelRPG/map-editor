@@ -5,6 +5,7 @@ import {
   ActiveTerrainComponent,
   ActiveTileComponent,
   ActiveToolComponent,
+  ActiveZoneComponent,
 } from '../components/index.ts'
 import { createEraserPreviewActor, refreshEraserPreview } from '../services/eraser-preview.ts'
 import { createFillPreviewActor, refreshFillPreview } from '../services/fill-preview.ts'
@@ -91,6 +92,7 @@ export class HoverOverlays {
       this.refreshFill()
     })
     SessionState.subscribe(scene, ActiveObjectComponent, () => this.refreshObject())
+    SessionState.subscribe(scene, ActiveZoneComponent, () => this.refresh())
 
     // Map mutations from every path — a local click, undo / redo, a
     // remote peer's op, a layer lock or removal — can change the fill
@@ -134,14 +136,19 @@ export class HoverOverlays {
     this.refreshEraser()
   }
 
+  /** Where the ghosts of tiles and things go: nowhere while the tools work on zones. */
+  private get ghostHover(): PencilPreviewHover | null {
+    return this.scene && SessionState.get(this.scene, ActiveZoneComponent) ? null : this.hover
+  }
+
   private refreshPencil(): void {
     if (!this.pencilActor || !this.scene) return
-    refreshPencilPreview(this.pencilActor, this.scene, this.hover)
+    refreshPencilPreview(this.pencilActor, this.scene, this.ghostHover)
   }
 
   private refreshObject(): void {
     if (!this.objectActor || !this.scene) return
-    refreshObjectPreview(this.objectActor, this.scene, this.hover)
+    refreshObjectPreview(this.objectActor, this.scene, this.ghostHover)
   }
 
   private refreshSelectBorder(): void {
@@ -151,12 +158,12 @@ export class HoverOverlays {
 
   private refreshFill(): void {
     if (!this.fillActor || !this.scene || !this.isLive()) return
-    refreshFillPreview(this.fillActor, this.scene, this.hover)
+    refreshFillPreview(this.fillActor, this.scene, this.ghostHover)
   }
 
   private refreshEraser(): void {
     if (!this.eraserActor || !this.scene || !this.isLive()) return
-    refreshEraserPreview(this.eraserActor, this.scene, this.hover)
+    refreshEraserPreview(this.eraserActor, this.scene, this.ghostHover)
   }
 
   /**

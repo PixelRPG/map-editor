@@ -1,5 +1,5 @@
 import { Actor, Color, Rectangle, type Scene, type TileMap, Vector, vec } from 'excalibur'
-import { ActiveToolComponent, zFor } from '../components/index.ts'
+import { ActiveToolComponent, ActiveZoneComponent, zFor } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -67,20 +67,23 @@ export function createSelectHoverBorderActor(): Actor {
  *
  * - Active tool isn't `'select'` (pencil / eraser / eyedropper
  *   suppress the border so the corresponding tools' own previews
- *   own the overlay slot).
+ *   own the overlay slot). While zones are edited those previews
+ *   are off, and the border marks the cell for every tool.
  *
  * Idempotent — safe to call on every pointer move and on every
  * `ActiveToolComponent` mutation.
  */
 export function refreshSelectHoverBorder(actor: Actor, scene: Scene, hover: SelectHoverBorderContext | null): void {
-  const tool = SessionState.get(scene, ActiveToolComponent)?.tool
-  if (tool !== 'select' || !hover) {
+  const selects = SessionState.get(scene, ActiveToolComponent)?.tool === 'select'
+  if (!hover || (!selects && !SessionState.get(scene, ActiveZoneComponent))) {
     actor.graphics.isVisible = false
     return
   }
 
   const rect = ensureRect(actor, hover.tileMap)
-  rect.strokeColor = Color.fromHex(resolveHoverBorderColor(scene, hover))
+  rect.strokeColor = Color.fromHex(
+    selects ? resolveHoverBorderColor(scene, hover) : EDITOR_CONSTANTS.HOVER_TILE_BORDER_COLOR,
+  )
   actor.pos = new Vector(
     hover.tileMap.pos.x + hover.coords.x * hover.tileMap.tileWidth,
     hover.tileMap.pos.y + hover.coords.y * hover.tileMap.tileHeight,

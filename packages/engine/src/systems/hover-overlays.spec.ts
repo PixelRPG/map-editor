@@ -11,6 +11,7 @@ import { type Actor, type Entity, EventEmitter, type Scene, TileMap } from 'exca
 import { ActiveLayerComponent } from '../components/active-layer.component.ts'
 import { ActiveTileComponent } from '../components/active-tile.component.ts'
 import { ActiveToolComponent, type EditorTool } from '../components/active-tool.component.ts'
+import { ActiveZoneComponent } from '../components/active-zone.component.ts'
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import { TileMapPlaneComponent } from '../components/tilemap-plane.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -41,6 +42,7 @@ interface Fixture {
   overlays: HoverOverlays
   fillActor: Actor
   eraserActor: Actor
+  borderActor: Actor
   layer: { id: string; locked: boolean }
 }
 
@@ -102,6 +104,7 @@ function makeFixture(): Fixture {
     overlays,
     fillActor: actorNamed('fill-region-preview'),
     eraserActor: actorNamed('eraser-preview'),
+    borderActor: actorNamed('select-hover-border'),
     layer,
   }
 }
@@ -291,6 +294,26 @@ export default async () => {
       hover(f, 1, 1)
       expect(previewedFillRegion(f.fillActor)).toBe(null)
       expect(previewedErase(f.eraserActor)).toBe(null)
+    })
+  })
+
+  await describe('overlays while zones are edited', async () => {
+    await it('show the cell and no tile ghost, and change over without the pointer moving', async () => {
+      // The border is a `Rectangle`, which needs a canvas: GJS has one, Node has not.
+      if (typeof document === 'undefined') return
+      const f = makeFixture()
+      arm(f, 'fill', FILL_TILE)
+      hover(f, 0, 0)
+      expect(f.borderActor.graphics.isVisible).toBe(false)
+      SessionState.set(f.scene, new ActiveZoneComponent('pond'))
+      expect(previewedFillRegion(f.fillActor)).toBe(null)
+      expect(f.borderActor.graphics.isVisible).toBe(true)
+      arm(f, 'eraser')
+      expect(previewedErase(f.eraserActor)).toBe(null)
+      expect(f.borderActor.graphics.isVisible).toBe(true)
+      SessionState.unset(f.scene, ActiveZoneComponent)
+      expect(previewedErase(f.eraserActor)).not.toBe(null)
+      expect(f.borderActor.graphics.isVisible).toBe(false)
     })
   })
 }

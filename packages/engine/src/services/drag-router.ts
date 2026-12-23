@@ -43,12 +43,12 @@ export interface DragIntentQuery {
   readonly editing: boolean
   readonly tool: EditorTool
   /**
-   * Whether the layer the stroke would land on is padlocked. A locked
-   * layer pans rather than doing nothing: refusing the edit is right,
-   * refusing the gesture as well would leave the user unable to scroll
-   * a map whose active layer happens to be locked (§7.3).
+   * Whether a stroke could not draw: its layer is padlocked, or zones are
+   * edited and none is armed. Such a drag pans rather than doing nothing:
+   * refusing the edit is right, refusing the gesture as well would leave
+   * the user unable to scroll the map (§7.3).
    */
-  readonly layerLocked: boolean
+  readonly blocked: boolean
 }
 
 /**
@@ -60,6 +60,6 @@ export interface DragIntentQuery {
 export function resolveDragIntent(query: DragIntentQuery): DragIntent {
   if (!query.editing) return 'pan'
   if (!isBrushTool(query.tool)) return 'pan'
-  if (query.layerLocked) return 'pan'
+  if (query.blocked) return 'pan'
   return 'stroke'
 }

@@ -5,6 +5,8 @@ import {
   ActiveTerrainComponent,
   ActiveTileComponent,
   ActiveToolComponent,
+  type ActiveZone,
+  ActiveZoneComponent,
   type EditorTool,
   EditorViewModeComponent,
   PendingArrivalPickComponent,
@@ -22,7 +24,7 @@ import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
 
 /**
  * The editor's per-scene "what am I about to do" state: active tool,
- * armed tile or terrain, armed object brush, target layer, current
+ * armed tile, terrain or zone, armed object brush, target layer, current
  * selection and a placement armed for a one-shot move.
  *
  * All of them live on the active scene's session-singleton so systems read
@@ -50,6 +52,8 @@ export class EditorSession {
   set activeTool(tool: EditorTool) {
     const scene = this.activeScene()
     if (!scene) return
+    // This tool places things, and no other one does.
+    if (tool === 'object') SessionState.unset(scene, ActiveZoneComponent)
     SessionState.set(scene, new ActiveToolComponent(tool))
   }
 
@@ -109,6 +113,7 @@ export class EditorSession {
       SessionState.unset(scene, ActiveTerrainComponent)
       return
     }
+    SessionState.unset(scene, ActiveZoneComponent)
     SessionState.set(scene, new ActiveTerrainComponent(address))
   }
 
@@ -124,7 +129,42 @@ export class EditorSession {
     const scene = this.activeScene()
     if (!scene) return
     SessionState.unset(scene, ActiveTerrainComponent)
+    SessionState.unset(scene, ActiveZoneComponent)
     SessionState.set(scene, component)
+  }
+
+  /**
+   * The zone the tools draw, or `null` while they work on tiles and things.
+   * A `zoneId` of `null` inside is zone editing with none chosen, and that is
+   * also what an id the map does not have becomes.
+   *
+   * Arming a tile, a terrain or a thing ends zone editing. The other way
+   * round the armed tile stays, so it is still there when zone editing ends.
+   */
+  get activeZone(): ActiveZone | null {
+    const scene = this.activeScene()
+    const active = scene && SessionState.get(scene, ActiveZoneComponent)
+    return active ? { zoneId: active.zoneId } : null
+  }
+
+  set activeZone(zone: ActiveZone | null) {
+    const scene = this.activeScene()
+    if (!scene) return
+    if (zone === null) {
+      SessionState.unset(scene, ActiveZoneComponent)
+      return
+    }
+    const known = scene.mapResource?.mapData?.zones?.some(({ id }) => id === zone.zoneId)
+    SessionState.set(scene, new ActiveZoneComponent(known ? zone.zoneId : null))
+  }
+
+  /** Like {@link onSelectionChanged}, for {@link activeZone}: Pick and a delete change it too. */
+  onActiveZoneChanged(cb: (zone: ActiveZone | null) => void): () => void {
+    return rebindOnMapLoaded(this.events, () => {
+      const scene = this.activeScene()
+      if (!scene) return null
+      return SessionState.subscribe(scene, ActiveZoneComponent, () => cb(this.activeZone))
+    })
   }
 
   /** Entity-library definition id the `'object'` tool stamps, or `null`. */
@@ -137,6 +177,7 @@ export class EditorSession {
   set objectBrush(defId: string | null) {
     const scene = this.activeScene()
     if (!scene) return
+    if (defId !== null) SessionState.unset(scene, ActiveZoneComponent)
     SessionState.set(scene, new ActiveObjectComponent(defId))
   }
 

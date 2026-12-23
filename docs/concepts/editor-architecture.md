@@ -52,6 +52,7 @@ Editor-state components, all on the session-singleton entity:
 | `ActiveTileComponent` | `{ spriteSetId, spriteId }` | `SceneEditorView._activeTileId` field (removed — the view reads the component) |
 | `ActiveLayerComponent` | `{ layerId }` | `SceneEditorView._activeLayerId` field (removed — same) |
 | `ActiveObjectComponent` | the armed object brush (entity `defId`) | new with the object tool |
+| `ActiveZoneComponent` | `{ zoneId }`, present while zones are edited (see [below](#zones-under-the-same-tools)) | new (built ECS-first) |
 | `SelectedPlacementsComponent` | selected placement ids | new (built ECS-first) |
 | `UndoStackComponent` | `{ commands: Command[], cursor: number }` | new (built ECS-first) |
 | `EditorModeComponent` | (marker) | see [`runtime-modes.md`](runtime-modes.md) |
@@ -68,7 +69,7 @@ Systems query the singleton instead of accepting state via callbacks:
 
 | System | How it consumes session state |
 |---|---|
-| `TileEditorSystem` | queries `ActiveTool / ActiveTile / ActiveLayer / ActiveObject` components |
+| `TileEditorSystem` | queries `ActiveTool / ActiveTile / ActiveLayer / ActiveObject` components; hands over to `ZoneEditing` while `ActiveZone` is there |
 | `CameraControlSystem` | direct pointer events — camera state isn't editor state |
 | `ObjectSpawnSystem` | walks placements at activate; no session state |
 | `PlayerSystem` | gates runtime behaviour on `RuntimeModeComponent`; spawn resolution prefers `SpawnOverrideComponent` per runtime-modes.md |
@@ -84,6 +85,24 @@ New systems landing as tools / features grow:
 | `MarqueeSelectSystem` | when rect-select tool lands |
 
 > `BucketFillSystem` and `MarqueeSelectSystem` are not currently shipped — they land alongside their respective tools (bucket-fill, rect-select), which are deferred from the shipped `EditorTool` union above.
+
+### Zones under the same tools
+
+There is no zone tool. While `ActiveZoneComponent` is on the singleton, the known tools work on the map's zones (`systems/zone-editing.ts`), and an overlay shows them (`services/zone-overlay.ts`). Its `zoneId` is the zone they draw, or `null` when none is chosen yet.
+
+| Tool | On zones |
+|---|---|
+| Paint | adds cells to the armed zone, and takes them from the zone that had them. With none armed a drag pans |
+| Erase | takes cells out of every zone |
+| Fill | gives the area to the armed zone. The borders of the zones bound it, not the tiles |
+| Pick, long press | arms the zone under the finger |
+| Select | as always |
+
+- **One question, one answer.** Arming a tile, a terrain or a thing removes the component, in the setters of `EditorSession`. The armed tile stays when a zone is armed, so it is back when zone editing ends.
+- **Before the layer.** A zone is on no layer, so the tools ask for zones before they look at the active layer and its lock.
+- **A drag changes the map once, at its end.** Until then only the stroke is drawn. On release it becomes one `zone.paint`, worked out from the map as it is then, so what a peer painted during the drag is in its undo. A second finger drops it.
+- **The map decides what is armed.** After every command, whoever made it, a zone that is gone leaves `zoneId: null`. The stroke is dropped when its zone goes, when a tile is armed and when a test run begins.
+- **Session only.** Which zone is armed is never saved and never sent.
 
 ### In GTK (the view) — what stays
 

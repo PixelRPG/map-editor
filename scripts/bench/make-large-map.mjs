@@ -5,6 +5,7 @@
  * usage: node scripts/bench/make-large-map.mjs [--seed N] [--out DIR]
  *          [--size 256] [--props 2000] [--people 50] [--hostiles 20]
  *          [--fill-ground 1] [--fill-hero 0.35] [--fill-overlay 0.15]
+ *          [--zones 0]
  *          [--no-validate]
  *
  * Prints the path of the written `game-project.json` on stdout (everything
@@ -28,6 +29,8 @@
  * `NpcMovementSystem` walks the ones near the hero; the 20 hostiles use
  * `behaviour: 'patrol'` over their route. Older builds ignore `behavior`, so the
  * same project runs on main and on a branch.
+ *
+ * `--zones` adds that many zones with ragged edges and changes nothing else.
  */
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -50,6 +53,7 @@ function parseArgs(argv) {
     fillGround: 1,
     fillHero: 0.35,
     fillOverlay: 0.15,
+    zones: 0,
     validate: true,
   }
   const numeric = {
@@ -61,6 +65,7 @@ function parseArgs(argv) {
     '--fill-ground': 'fillGround',
     '--fill-hero': 'fillHero',
     '--fill-overlay': 'fillOverlay',
+    '--zones': 'zones',
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -188,6 +193,24 @@ function buildEntityLibrary() {
   ]
 }
 
+/** One zone in each field of a grid. Every row ends somewhere else, so an outline is as long as it gets. */
+function buildZones({ size, zones, seed }) {
+  // Its own numbers, so that the rest of the map stays the same with any count.
+  const rng = makeRng(seed + 1)
+  const across = Math.ceil(Math.sqrt(zones))
+  const field = Math.floor(size / across)
+  return Array.from({ length: zones }, (_, i) => {
+    const left = (i % across) * field
+    const top = Math.floor(i / across) * field
+    const cells = Array.from({ length: field - 2 }, (_, row) => [
+      top + 1 + row,
+      left + 1 + rng.int(field / 4),
+      left + field - 2 - rng.int(field / 4),
+    ])
+    return { id: `zone-${i}`, name: `Zone ${i + 1}`, cells }
+  })
+}
+
 function buildMap(opts, rng) {
   const { size } = opts
   const vocabulary = tileVocabulary()
@@ -269,6 +292,7 @@ function buildMap(opts, rng) {
       },
     ],
     objectPlacements: placements,
+    ...(opts.zones > 0 ? { zones: buildZones(opts) } : {}),
     editorData: { atlasX: 0, atlasY: 0 },
   }
 }
