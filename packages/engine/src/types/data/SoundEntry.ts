@@ -42,11 +42,16 @@ export function isBuiltinSoundPath(path: string): boolean {
   return path.startsWith(BUILTIN_SOUND_PREFIX) && path.length > BUILTIN_SOUND_PREFIX.length
 }
 
-/** True when `path` stays inside the project directory: relative, no `..`, no backslash, no NUL, no drive. */
+/** True when `path` stays inside the project directory: relative, no `..`, no backslash, no drive, no URL. */
 export function isProjectRelativePath(path: unknown): path is string {
   if (typeof path !== 'string' || path.length === 0) return false
-  if (path.includes('\0') || path.includes('\\') || path.startsWith('/') || /^[A-Za-z]:/.test(path)) return false
-  return !path.split('/').includes('..')
+  if (path.includes('\\') || path.startsWith('/')) return false
+  // Control characters: a URL drops tabs and line breaks, so they could hide what the checks below look for.
+  if ([...path].some((ch) => ch < ' ')) return false
+  // A drive letter, or a URL that would be fetched as it stands.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return false
+  // The path ends up in a URL, where `%2e%2e` climbs like `..`.
+  return !path.split('/').some((segment) => /^(\.|%2e){2}$/i.test(segment))
 }
 
 /** Why `path` is not a valid sound path, or `null` when it is. */
