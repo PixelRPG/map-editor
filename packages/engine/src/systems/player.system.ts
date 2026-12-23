@@ -16,6 +16,7 @@ import {
   CollisionComponent,
   emptyPlayerRecord,
   GameSaveStateComponent,
+  GroundEffectComponent,
   LOCAL_PLAYER_ID,
   MoveRouteComponent,
   PlayerActorComponent,
@@ -394,6 +395,9 @@ export class PlayerSystem extends System {
       // teleport, Enter on a focused Play button) is not a press.
       session.actionWasHeld = true
       this.rememberStanding()
+      // Here rather than at the spawn: a run that begins, a door and a
+      // loaded save all come through, and before the first input is read.
+      this.events.emit(EngineEvent.PLAYER_ARRIVED, { tileX: tile.tileX, tileY: tile.tileY })
     }
     session.wasInRuntime = inRuntime
 
@@ -466,8 +470,9 @@ export class PlayerSystem extends System {
     const dy = input.moveY
     const moving = dx !== 0 || dy !== 0
 
-    player.vel.x = dx * pc.speedPxPerSec
-    player.vel.y = dy * pc.speedPxPerSec
+    const speed = pc.speedPxPerSec * (player.get(GroundEffectComponent)?.speedFactor ?? 1)
+    player.vel.x = dx * speed
+    player.vel.y = dy * speed
 
     if (moving) pc.facing = pickFacing(dx, dy, pc.facing)
     this.showRole(player, pc, moving)

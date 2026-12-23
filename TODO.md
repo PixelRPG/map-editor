@@ -75,6 +75,9 @@ Conventions:
 
 ## Engine / runtime
 
+- **A swimming hero looks like a walking one** — `swimming` changes the speed only; the picture should sit lower in the water. *owner: engine*
+- **People and enemies walk over water** — `swimming` slows the hero only; a person who should stay out needs a wall there, which keeps the hero out too. *owner: engine*
+- **Game-system names stay English in the catalogue** — the Game page calls `_()` on `editor.label` / `kidLabel`, but only `swimming` marks its two with `N_()`; the other specs, their templates and component labels do not. *owner: engine + maker*
 - **In-game credits scene** — `GameProjectData.credits` (role / name / licence / http(s) url, edited via `__project/credits.set`) has one reader so far, the editor; the credits scene in the exported game is the second. Open only `http`/`https` urls. *owner: engine + game-browser*
 - **Unused window pictures are never removed** — each picture imported on the Look page stays in the project's `ui/`, because Undo and other people's projects may still name it. A few KB each; clean up when a project is opened alone. *owner: maker*
 - **Pixel art may be soft on a display scale above 1** — `append_scaled_texture` first draws at one pixel per logical unit, so `PixelPicture` draws in device pixels instead. `TileSheet`, `GdkSpritePaintable`, `MapPreview` and the other callers still draw in logical units; not measured there. *owner: gjs*

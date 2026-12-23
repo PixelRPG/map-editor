@@ -143,9 +143,11 @@ function fakeExcalibur() {
   }
 }
 
-export async function open() {
+/** @param prepare changes the maps before the engine builds any of their tiles. */
+export async function open(prepare?: (maps: Record<string, MapData>) => void) {
   const data = makeProject()
   const maps: Record<string, MapData> = { room: map('room'), cave: map('cave') }
+  prepare?.(maps)
   const events = new EventEmitter<EngineEventMap>()
   const excalibur = fakeExcalibur()
   const engine = Object.create(Engine.prototype) as Engine

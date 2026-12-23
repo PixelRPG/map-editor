@@ -2960,6 +2960,9 @@ msgstr ""
 msgid "Surface"
 msgstr ""
 
+msgid "Swimming"
+msgstr ""
+
 msgid "Swing sound"
 msgstr ""
 
@@ -3089,6 +3092,9 @@ msgid "The game starts on this map"
 msgstr ""
 
 msgid "The hero can walk on it"
+msgstr ""
+
+msgid "The hero swims in water"
 msgstr ""
 
 msgid "The languages your game's words are written in."

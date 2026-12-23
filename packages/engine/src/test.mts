@@ -198,6 +198,8 @@ import statsSystemSuite from './systems/stats.system.spec.js'
 import systemLifetimeSuite from './systems/system-lifetime.spec.js'
 import tileEditorSystemSuite from './systems/tile-editor.system.spec.js'
 import walkOnTileSuite from './systems/walk-on-tile.system.spec.js'
+import swimSuite from './systems/swim.system.spec.js'
+import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import depthSortSuite from './services/depth-sort.spec.js'
 import depthSortSystemSuite from './systems/depth-sort.system.spec.js'
 import objectSpawnSystemSuite from './systems/object-spawn.system.spec.js'
@@ -415,6 +417,8 @@ run({
   combatActionSuite,
   tileEditorSystemSuite,
   walkOnTileSuite,
+  swimSuite,
+  swimmingInARunSuite,
   depthSortSuite,
   depthSortSystemSuite,
   objectSpawnSystemSuite,
