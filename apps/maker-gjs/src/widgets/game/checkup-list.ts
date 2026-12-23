@@ -76,6 +76,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         ),
         subtitle: seeInWorld(),
       }
+    case 'hard-to-read':
+      return {
+        title: _('The text is hard to read'),
+        subtitle: _('Its colours are too much like the window behind it.'),
+      }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),
@@ -118,4 +123,11 @@ export function buildCheckupRow(row: CheckupRow, onActivate: (() => void) | null
     actionRow.connect('activated', onActivate)
   }
   return actionRow
+}
+
+/** The row under a finding that puts it right on the spot. */
+export function buildCheckupFixRow(title: string, onActivate: () => void): Adw.ButtonRow {
+  const row = new Adw.ButtonRow({ title })
+  row.connect('activated', onActivate)
+  return row
 }

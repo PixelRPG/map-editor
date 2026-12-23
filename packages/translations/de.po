@@ -1420,6 +1420,9 @@ msgstr "Gegenstand aufheben"
 msgid "Items"
 msgstr "Gegenstände"
 
+msgid "Its colours are too much like the window behind it."
+msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
+
 msgid "Its own speed"
 msgstr "Eigenes Tempo"
 
@@ -2853,6 +2856,12 @@ msgstr "Die Spielfigur"
 msgid "The player picks one and it happens."
 msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
 
+msgid "The text has its default colours again"
+msgstr "Der Text hat wieder seine Standardfarben"
+
+msgid "The text is hard to read"
+msgstr "Der Text ist schwer zu lesen"
+
 msgid "The thing that runs this routine"
 msgstr "Das Ding, das diese Routine aufruft"
 
@@ -3090,6 +3099,9 @@ msgstr "Oben"
 
 msgid "Usage"
 msgstr "Verwendung"
+
+msgid "Use the default colours"
+msgstr "Standardfarben verwenden"
 
 msgid "Use this colour"
 msgstr "Diese Farbe verwenden"
