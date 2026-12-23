@@ -151,6 +151,7 @@ import skipSceneSuite from './systems/skip-scene.spec.js'
 import skinnedTextSuite from './systems/skinned-text.spec.js'
 import hudSuite from './systems/hud.system.spec.js'
 import hudChoicesSuite from './services/hud-choices.spec.js'
+import hudLayoutSuite from './services/hud-layout.spec.js'
 import actionWordSuite from './services/action-word.spec.js'
 import actionPromptSuite from './systems/action-prompt.system.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
@@ -347,6 +348,7 @@ run({
   skinnedTextSuite,
   hudSuite,
   hudChoicesSuite,
+  hudLayoutSuite,
   actionWordSuite,
   actionPromptSuite,
   skipControlSuite,

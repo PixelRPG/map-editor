@@ -1,0 +1,26 @@
+using Gtk 4.0;
+using Adw 1;
+
+// The Look section's rows for the screen: how much of the map a player sees,
+// and what stands on the screen in front of it.
+template $PixelRpgLookScreen : Adw.Bin {
+  child: Gtk.Box {
+    orientation: vertical;
+    spacing: 24;
+
+    Adw.PreferencesGroup picture_group {
+      title: _("Picture");
+    }
+
+    Adw.PreferencesGroup displays_group {
+      title: _("Displays");
+      description: _("What the player sees at the edge of the screen.");
+    }
+
+    Adw.PreferencesGroup reset_group {
+      Adw.ButtonRow reset_row {
+        title: _("Displays as they were at first");
+      }
+    }
+  };
+}

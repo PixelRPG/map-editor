@@ -20,6 +20,7 @@ import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
+import { setCoveredAreas } from '../services/covered-areas.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
@@ -275,6 +276,22 @@ export default async () => {
       const rig = makeRig({ size: null })
       expect(rig.element('picture-border')).toBeUndefined()
       expect(getUiInset(rig.engine).left).toBe(0)
+    })
+  })
+
+  await describe('a fixed picture: below what the host draws over', async () => {
+    await it('takes world, border and text down with it, and up again', async () => {
+      const rig = makeRig({ width: 360, height: 640 })
+      const before = seen(rig)
+      setCoveredAreas(rig.engine, [{ x: 164, y: 12, width: 184, height: 58 }])
+      rig.frame()
+      expect(scenePicture(rig.scene)?.y).toBe(78)
+      expect(seen(rig)).toStrictEqual(before)
+      expect(bars(rig).map(({ rect }) => rect)[0]).toStrictEqual([0, 0, 360, 78])
+      expect(getUiInset(rig.engine).top).toBe(78)
+      setCoveredAreas(rig.engine, [])
+      rig.frame()
+      expect(scenePicture(rig.scene)?.y).toBe(0)
     })
   })
 

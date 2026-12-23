@@ -24,17 +24,22 @@ import {
   usableSkin,
   withSkin,
 } from '../../services/look-page.model.ts'
+import type { LookScreenEdit, LookScreenModel } from '../../services/look-screen.model.ts'
 import {
-  LOOK_FRAMES,
   type LookFrame,
+  type LookScene,
+  lookPreviewSize,
   paintLookPreview,
   paintSkinMap,
   paintSkinSample,
   SKIN_MAP,
   SKIN_SAMPLE,
 } from './look-preview.ts'
+import { LookScreen } from './look-screen.ts'
 import Template from './look-section.blp'
 import { PixelPicture } from './pixel-picture.ts'
+
+GObject.type_ensure(LookScreen.$gtype)
 
 const DOT_PX = 30
 
@@ -47,6 +52,7 @@ export interface LookModel {
   drawn: DrawnSkin
   /** Whether its letters can be read, and which set could be. */
   letters: { hard: boolean; offer: Letters | null }
+  screen: LookScreenModel
 }
 
 /** What can be changed about how an own picture is cut up. */
@@ -151,6 +157,8 @@ class Choice extends Gtk.FlowBoxChild {
 export class LookSection extends Adw.Bin {
   declare _preview: PixelPicture
   declare _frame_toggle: Adw.ToggleGroup
+  declare _scene_toggle: Adw.ToggleGroup
+  declare _screen_rows: LookScreen
   declare _skins_group: Adw.PreferencesGroup
   declare _skins: Gtk.FlowBox
   declare _tints_group: Adw.PreferencesGroup
@@ -177,6 +185,8 @@ export class LookSection extends Adw.Bin {
         InternalChildren: [
           'preview',
           'frame_toggle',
+          'scene_toggle',
+          'screen_rows',
           'skins_group',
           'skins',
           'tints_group',
@@ -224,10 +234,12 @@ export class LookSection extends Adw.Bin {
   private _otherSkin: Choice | null = null
   private _otherTint: { colour: string; choice: Choice } | null = null
   private _model: LookModel | null = null
+  /** What the preview was painted from last, one object for as long as it is the same. */
+  private _painted: { key: string; drawn: DrawnSkin } | null = null
 
   constructor() {
     super()
-    this._preview.update_property([Gtk.AccessibleProperty.LABEL], [_('How the text looks in the game')])
+    this._preview.update_property([Gtk.AccessibleProperty.LABEL], [_('How it looks in the game')])
     for (const id of BUILT_IN_SKIN_IDS) {
       const card = new Choice(skinName(id), new PixelPicture(), () => this.emit('skin-chosen', id), true)
       this._skinCards.set(id, card)
@@ -257,6 +269,11 @@ export class LookSection extends Adw.Bin {
     this._signals.connect(this._skins, 'child-activated', pick)
     this._signals.connect(this._tints, 'child-activated', pick)
     this._signals.connect(this._frame_toggle, 'notify::active-name', () => this._drawPreview())
+    this._signals.connect(this._scene_toggle, 'notify::active-name', () => this._drawPreview())
+    // The text box hides what is at the bottom, so whoever moves a display sees the walk.
+    this._signals.connect(this._screen_rows, 'edited', (_rows: LookScreen, { kind }: LookScreenEdit) => {
+      if (kind !== 'picture') this._scene_toggle.set_active_name('walk')
+    })
     this._signals.connect(this._default_colours_row, 'activated', () => this.emit('default-colours'))
     this._signals.connect(this._use_letters_row, 'activated', () => {
       const offer = this._model?.letters.offer
@@ -282,6 +299,11 @@ export class LookSection extends Adw.Bin {
     super.vfunc_unmap()
   }
 
+  /** The rows for the screen, which say themselves what was picked. */
+  get screenRows(): LookScreen {
+    return this._screen_rows
+  }
+
   setLook(model: LookModel): void {
     this._model = model
     this._drawPreview()
@@ -289,6 +311,7 @@ export class LookSection extends Adw.Bin {
     this._showTints(model.choices)
     this._own_text_group.set_visible(model.choices.ownTextColours)
     this._showOwnPicture(model)
+    this._screen_rows.setScreen(model.screen)
   }
 
   private _addDot(colour: string | null, choice: Choice): void {
@@ -306,16 +329,27 @@ export class LookSection extends Adw.Bin {
 
   private _drawPreview(): void {
     if (!this._model) return
-    const { drawn } = this._model
+    const { drawn, screen } = this._model
     const frame: LookFrame = this._frame_toggle.get_active_name() === 'computer' ? 'computer' : 'phone'
-    const sample = {
-      speaker: _('Mia'),
-      text: _('Look, a cave! Shall we go in?'),
-      answers: [_('Yes, come on!'), _('Not today')],
+    const scene: LookScene = {
+      talking:
+        this._scene_toggle.get_active_name() === 'walk'
+          ? null
+          : {
+              speaker: _('Mia'),
+              text: _('Look, a cave! Shall we go in?'),
+              answers: [_('Yes, come on!'), _('Not today')],
+            },
+      picture: screen.drawn.size,
+      slots: screen.drawn.slots,
+      tileSize: screen.tileSize,
+      prompt: _('Talk'),
     }
-    this._preview.setImage(drawn, {
-      ...LOOK_FRAMES[frame],
-      paint: (ctx, k) => paintLookPreview(ctx, drawn, frame, sample, k),
+    const key = JSON.stringify([frame, scene])
+    if (this._painted?.key !== key || this._painted.drawn !== drawn) this._painted = { key, drawn }
+    this._preview.setImage(this._painted, {
+      ...lookPreviewSize(frame, scene.picture),
+      paint: (ctx, k) => paintLookPreview(ctx, drawn, frame, scene, k),
     })
   }
 

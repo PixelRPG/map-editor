@@ -224,6 +224,12 @@ msgid "%s px"
 msgstr ""
 
 #, javascript-format
+msgid "%s tile visible"
+msgid_plural "%s tiles visible"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%s → nowhere"
 msgstr ""
 
@@ -251,6 +257,9 @@ msgid "A 4×4 block of thin pieces: ends, bends, crossings."
 msgstr ""
 
 msgid "A big block with paths, corners and ends."
+msgstr ""
+
+msgid "A big screen shows more of the map"
 msgstr ""
 
 msgid "A container the player opens to receive an item."
@@ -355,6 +364,12 @@ msgstr ""
 msgid "About"
 msgstr ""
 
+#, javascript-format
+msgid "About %s tile visible"
+msgid_plural "About %s tiles visible"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "About PixelRPG Maker"
 msgstr ""
 
@@ -365,6 +380,9 @@ msgid "Above the hero"
 msgstr ""
 
 msgid "Action button"
+msgstr ""
+
+msgid "Action hint"
 msgstr ""
 
 msgid "Actions"
@@ -500,6 +518,9 @@ msgstr ""
 msgid "Animations"
 msgstr ""
 
+msgid "Another display"
+msgstr ""
+
 msgid "Another thing"
 msgstr ""
 
@@ -597,6 +618,15 @@ msgid "Body"
 msgstr ""
 
 msgid "Bottom half blocks"
+msgstr ""
+
+msgid "Bottom left"
+msgstr ""
+
+msgid "Bottom middle"
+msgstr ""
+
+msgid "Bottom right"
 msgstr ""
 
 msgid "Bottom-left corner blocks"
@@ -772,6 +802,9 @@ msgid "Code or link"
 msgstr ""
 
 msgid "Coin"
+msgstr ""
+
+msgid "Coins"
 msgstr ""
 
 msgid "Collision"
@@ -951,6 +984,12 @@ msgstr ""
 msgid "Dirt"
 msgstr ""
 
+msgid "Displays"
+msgstr ""
+
+msgid "Displays as they were at first"
+msgstr ""
+
 msgid "Do something"
 msgstr ""
 
@@ -1111,6 +1150,9 @@ msgid "Fill"
 msgstr ""
 
 msgid "Fill all hearts"
+msgstr ""
+
+msgid "Fills the screen"
 msgstr ""
 
 msgid "Find brushes"
@@ -1357,6 +1399,9 @@ msgstr ""
 msgid "Heroes"
 msgstr ""
 
+msgid "Hidden"
+msgstr ""
+
 msgid "History"
 msgstr ""
 
@@ -1372,6 +1417,9 @@ msgstr ""
 msgid "How fast it moves"
 msgstr ""
 
+msgid "How it looks in the game"
+msgstr ""
+
 msgid "How long"
 msgstr ""
 
@@ -1382,9 +1430,6 @@ msgid "How many"
 msgstr ""
 
 msgid "How much of each corner stays as you painted it"
-msgstr ""
-
-msgid "How the text looks in the game"
 msgstr ""
 
 msgid "How you appear to the people you build a game with"
@@ -2312,6 +2357,9 @@ msgstr ""
 msgid "Pixels between tiles"
 msgstr ""
 
+msgid "Place"
+msgstr ""
+
 msgid "Place a door on the other map that leads back here."
 msgstr ""
 
@@ -2914,6 +2962,9 @@ msgstr ""
 msgid "Talk"
 msgstr ""
 
+msgid "Tall"
+msgstr ""
+
 msgid "Tap a cell below to inspect it"
 msgstr ""
 
@@ -3227,6 +3278,15 @@ msgstr ""
 msgid "Top half blocks"
 msgstr ""
 
+msgid "Top left"
+msgstr ""
+
+msgid "Top middle"
+msgstr ""
+
+msgid "Top right"
+msgstr ""
+
 msgid "Top-left corner blocks"
 msgstr ""
 
@@ -3461,6 +3521,9 @@ msgstr ""
 msgid "What kind"
 msgstr ""
 
+msgid "What the player sees at the edge of the screen."
+msgstr ""
+
 msgid "What the tile grid is set to when you open a map"
 msgstr ""
 
@@ -3544,6 +3607,9 @@ msgstr ""
 msgid "Windows"
 msgstr ""
 
+msgid "With a fixed size every player sees the same part of the map, with a border around it."
+msgstr ""
+
 msgid "Wood"
 msgstr ""
 
@@ -3593,6 +3659,10 @@ msgstr ""
 
 #, javascript-format
 msgid "Your game has a look that this app does not know. It shows “%s” until you pick one."
+msgstr ""
+
+#, javascript-format
+msgid "Your game has a picture size that this app does not know. It shows “%s” until you pick one."
 msgstr ""
 
 msgid "Your game has its own colour."

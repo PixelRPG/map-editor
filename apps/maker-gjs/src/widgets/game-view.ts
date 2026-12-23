@@ -46,6 +46,8 @@ import { buildCheckupFixRow, buildCheckupRow } from './game/checkup-list.ts'
 import { buildFlagRow } from './game/flags-list.ts'
 import { type ItemDialog, type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
 import type { Letters } from '../services/look-page.model.ts'
+import type { LookScreenEdit } from '../services/look-screen.model.ts'
+import type { LookScreen } from './game/look-screen.ts'
 import { type LookModel, LookSection, type SkinCut } from './game/look-section.ts'
 import { buildItemRow } from './game/items-list.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
@@ -159,6 +161,8 @@ export interface GameViewCallbacks {
   saveSkinTemplate: () => void
   /** Pick a file to draw the windows from. */
   chooseSkinPicture: () => void
+  /** One choice about the picture or a display. */
+  editScreen: (edit: LookScreenEdit) => void
   /** Replace the whole credits list (`__project/credits.set` via the ProjectStore). */
   setCredits: (credits: CreditEntry[]) => void
   /** A credit was removed: show a toast whose Undo runs `undo`. */
@@ -409,6 +413,9 @@ export class GameView extends ResponsiveEditorView {
     )
     this.signals.connect(this._look_section, 'tint-chosen', (_s: LookSection, colour: string) =>
       this._callbacks?.chooseTint(colour || null),
+    )
+    this.signals.connect(this._look_section.screenRows, 'edited', (_s: LookScreen, edit: LookScreenEdit) =>
+      this._callbacks?.editScreen(edit),
     )
     this.signals.connect(this._look_section, 'default-colours', () => this._callbacks?.useDefaultColours())
     this.signals.connect(this._look_section, 'letters-chosen', (_s: LookSection, letters: string) =>

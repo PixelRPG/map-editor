@@ -25,6 +25,7 @@ export declare const GTypeName: "PixelRpgLookSection";
 export declare const InternalChildren: [
   "preview",
   "frame_toggle",
+  "scene_toggle",
   "skins_group",
   "skins",
   "letters_group",
@@ -34,6 +35,7 @@ export declare const InternalChildren: [
   "tints",
   "own_text_group",
   "default_colours_row",
+  "screen_rows",
   "more_row",
   "sheet_map",
   "sheet_legend",
@@ -48,6 +50,7 @@ export declare const InternalChildren: [
 export interface Children {
   _preview: GObject.Object;
   _frame_toggle: Adw.ToggleGroup;
+  _scene_toggle: Adw.ToggleGroup;
   _skins_group: Adw.PreferencesGroup;
   _skins: Gtk.FlowBox;
   _letters_group: Adw.PreferencesGroup;
@@ -57,6 +60,7 @@ export interface Children {
   _tints: Gtk.FlowBox;
   _own_text_group: Adw.PreferencesGroup;
   _default_colours_row: Adw.ButtonRow;
+  _screen_rows: GObject.Object;
   _more_row: Adw.ExpanderRow;
   _sheet_map: GObject.Object;
   _sheet_legend: Gtk.Label;
