@@ -20,7 +20,8 @@ export interface SaveHeader extends Omit<SaveFile, 'record'> {
 export type SaveSlotInfo =
   | { slotId: SaveSlotId; kind: 'empty' }
   | { slotId: SaveSlotId; kind: 'ok'; header: SaveHeader }
-  | { slotId: SaveSlotId; kind: 'damaged'; damage: SaveDamage }
+  /** `older` is the older copy when that one loads: {@link SaveStore.restoreOlder} puts it back. */
+  | { slotId: SaveSlotId; kind: 'damaged'; damage: SaveDamage; older: SaveHeader | null }
 
 /** What became of a write. Anything but `Written` left the slot as it was. */
 export enum SaveWrite {
@@ -50,6 +51,12 @@ export interface SaveStore {
    * answer back as `replace`. It covers that one case and no other.
    */
   write(slotId: SaveSlotId, file: SaveFile, replace?: SaveWrite.HoldsNewer | SaveWrite.HoldsDamaged): Promise<SaveWrite>
+  /**
+   * Put the older copy back into a slot whose own file does not load. That
+   * file stays until the copy is in its place, and the copy stays as well.
+   * `false` when there was nothing to do or it failed; the slot is then as it was.
+   */
+  restoreOlder(slotId: SaveSlotId): Promise<boolean>
   /** Empty a slot, its older copy included, whatever it holds. `false` when that failed. */
   remove(slotId: SaveSlotId): Promise<boolean>
 }
@@ -63,13 +70,26 @@ export function parseSlot(stored: unknown, projectId: string): ParsedSaveFile | 
   return typeof stored === 'string' ? parseSaveFile(stored, projectId) : { damaged: SaveDamage.Unreadable }
 }
 
-/** The card of a slot. Copies the header's own values, so it holds on to nothing of the record. */
-export function slotInfo(slotId: SaveSlotId, content: ParsedSaveFile | null): SaveSlotInfo {
+/** The card of a slot. `readOlder` is asked for a damaged slot only, so the others cost one read. */
+export async function slotInfo(
+  slotId: SaveSlotId,
+  content: ParsedSaveFile | null,
+  readOlder: () => Promise<ParsedSaveFile | null>,
+): Promise<SaveSlotInfo> {
   if (!content) return { slotId, kind: 'empty' }
-  if ('damaged' in content) return { slotId, kind: 'damaged', damage: content.damaged }
-  const { projectId, projectName, savedAt, mapName, playTimeMs, playerId } = content.file
-  const header = { projectId, projectName, savedAt, mapName, playTimeMs, playerId, newer: isNewer(content.file) }
-  return { slotId, kind: 'ok', header }
+  if ('file' in content) return { slotId, kind: 'ok', header: headerOf(content.file) }
+  const older = await readOlder()
+  return {
+    slotId,
+    kind: 'damaged',
+    damage: content.damaged,
+    older: older && 'file' in older ? headerOf(older.file) : null,
+  }
+}
+
+/** Whether the older copy may take the place of what a slot holds: only of a file that does not load. */
+export function mayRestoreOlder(content: ParsedSaveFile | null, older: ParsedSaveFile | null): boolean {
+  return content !== null && 'damaged' in content && older !== null && 'file' in older
 }
 
 /** Why a write must leave the slot alone, or `null` when it may go ahead. */
@@ -90,6 +110,12 @@ export function slotText(file: SaveFile, projectId: string): string | null {
   } catch {
     return null
   }
+}
+
+/** Copies the values one by one, so a card holds on to nothing of the record. */
+function headerOf(file: SaveFile): SaveHeader {
+  const { projectId, projectName, savedAt, mapName, playTimeMs, playerId } = file
+  return { projectId, projectName, savedAt, mapName, playTimeMs, playerId, newer: isNewer(file) }
 }
 
 function isNewer(file: SaveFile): boolean {

@@ -287,15 +287,18 @@ an action list captures in the middle of that list.
 `remove` over the fixed slots `1`, `2`, `3` and `auto`. The host brings it with `Engine.setSaveStore`;
 `engine.saveStore` is `null` on a host that cannot save, which is what a host is that never says anything.
 
-- **`list` gives cards, not saves**: the header, or the damage, per slot. It reads one file at a time and
-  keeps none. A file that is broken, foreign, unreadable or no file at all is one damaged card.
+- **`list` gives cards, not saves**: the header, or the damage, per slot. For a damaged slot it also says
+  whether the older copy loads, with its header. It reads one file at a time and keeps none. A file that is broken, foreign, unreadable or no file at all is one damaged card.
 - **No method rejects.** `write` answers `written`, `failed`, `holds-newer` or `holds-damaged`. Anything but
   `written` left the slot as it was.
 - **A newer build's save and a damaged file are not written over by themselves.** The answer says which of
   the two the slot holds; a caller that means it hands that answer back as `replace`. Permission for one is
   no permission for the other, so a slot that changed in between is still safe. This holds for a loaded newer
   save too: whoever goes on with it says so when saving it again.
-- **The save before is kept** as an older copy. A damaged file never takes its place. `remove` takes both.
+- **The save before is kept** as an older copy. A damaged file never takes its place.
+- **Three ways out of a damaged slot.** `restoreOlder` puts the older copy back; the damaged file stays until
+  the copy is in its place, and only a slot that does not load is touched. `write` with `replace` starts anew
+  there and leaves the older copy where it is. `remove` empties the slot, the older copy included.
 - What is written was read back first, in memory: a file this project could not load is not stored.
 
 | | GJS (`FileSaveStore`, the maker) | Browser (`indexedDbSaveStore`, the engine) |

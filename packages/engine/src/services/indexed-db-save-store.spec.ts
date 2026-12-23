@@ -100,6 +100,27 @@ export default async () => {
         expect(JSON.parse(await raw((saves) => saves.get(['newer', '1', 'older']))).mapName).toBe('Later')
       })
 
+      await it('puts the older copy back into a damaged slot, and nowhere else', async () => {
+        const store = open('older')
+        const older = async () => {
+          const [first] = await store.list()
+          return first.kind === 'damaged' ? (first.older?.mapName ?? null) : first.kind
+        }
+        await store.write('1', save('older', 'Old'))
+        await store.write('1', save('older', 'New'))
+        expect(await store.restoreOlder('1')).toBe(false)
+        expect(await mapIn(store)).toBe('New')
+        await raw((saves) => saves.put('{"cut', ['older', '1']))
+        expect(await older()).toBe('Old')
+        expect(await store.restoreOlder('1')).toBe(true)
+        expect(await mapIn(store)).toBe('Old')
+        await raw((saves) => saves.put('{"cut', ['older', '1', 'older']))
+        await raw((saves) => saves.put('{"cut', ['older', '1']))
+        expect(await older()).toBe(null)
+        expect(await store.restoreOlder('1')).toBe(false)
+        expect(await store.restoreOlder('2')).toBe(false)
+      })
+
       await it('takes writes of two stores in turn, and a read gets one of them whole', async () => {
         const [one, two] = [open('turns'), open('turns')]
         const names = Array.from({ length: 20 }, (_, i) => `map ${i}`)
@@ -144,6 +165,7 @@ export default async () => {
         expect((await store.list()).map(({ kind }) => kind)).toStrictEqual(Array(4).fill('damaged'))
         expect(await store.write('1', save('a', 'Cave'))).toBe(SaveWrite.Failed)
         expect(await store.remove('1')).toBe(false)
+        expect(await store.restoreOlder('1')).toBe(false)
       })
     })
   })

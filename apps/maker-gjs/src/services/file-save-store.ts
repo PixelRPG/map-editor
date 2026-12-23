@@ -1,5 +1,6 @@
 import GLib from '@girs/glib-2.0'
 import {
+  mayRestoreOlder,
   type ParsedSaveFile,
   parseSlot,
   SAVE_SLOT_IDS,
@@ -64,12 +65,15 @@ export class FileSaveStore implements SaveStore {
   async list(): Promise<SaveSlotInfo[]> {
     const slots: SaveSlotInfo[] = []
     // One after the other: only one record is in memory at a time.
-    for (const slotId of SAVE_SLOT_IDS) slots.push(slotInfo(slotId, await this.read(slotId)))
+    for (const slotId of SAVE_SLOT_IDS) {
+      const readOlder = async () => this.parse(await this.stored(this.olderPath(slotId)))
+      slots.push(await slotInfo(slotId, await this.read(slotId), readOlder))
+    }
     return slots
   }
 
   async read(slotId: SaveSlotId): Promise<ParsedSaveFile | null> {
-    return parseSlot(await this.stored(slotId), this.projectId)
+    return this.parse(await this.stored(this.path(slotId)))
   }
 
   async write(slotId: SaveSlotId, file: SaveFile, replace?: SaveWrite): Promise<SaveWrite> {
@@ -77,13 +81,13 @@ export class FileSaveStore implements SaveStore {
     if (text === null) return SaveWrite.Failed
     return this.inTurn(slotId, async () => {
       const path = this.path(slotId)
-      const stored = await this.stored(slotId)
-      const content = parseSlot(stored, this.projectId)
+      const stored = await this.stored(path)
+      const content = this.parse(stored)
       const refusal = writeRefusal(content, replace)
       if (refusal) return refusal
       try {
         // Only a save that loads is worth being the older copy.
-        if (typeof stored === 'string' && content && 'file' in content) await this.put(`${path}.bak`, stored)
+        if (typeof stored === 'string' && content && 'file' in content) await this.put(this.olderPath(slotId), stored)
         await this.put(path, text)
         return SaveWrite.Written
       } catch (error) {
@@ -93,11 +97,25 @@ export class FileSaveStore implements SaveStore {
     })
   }
 
+  async restoreOlder(slotId: SaveSlotId): Promise<boolean> {
+    return this.inTurn(slotId, async () => {
+      const older = await this.stored(this.olderPath(slotId))
+      if (typeof older !== 'string' || !mayRestoreOlder(await this.read(slotId), this.parse(older))) return false
+      try {
+        await this.put(this.path(slotId), older)
+        return true
+      } catch (error) {
+        console.warn(`[save-store] the older copy of slot ${slotId} could not be put back:`, error)
+        return false
+      }
+    })
+  }
+
   async remove(slotId: SaveSlotId): Promise<boolean> {
     return this.inTurn(slotId, async () => {
       try {
         // The older copy first: cut off in between, the save itself is still there.
-        await this.files.remove(`${this.path(slotId)}.bak`)
+        await this.files.remove(this.olderPath(slotId))
         await this.files.remove(this.path(slotId))
         return true
       } catch (error) {
@@ -107,12 +125,16 @@ export class FileSaveStore implements SaveStore {
     })
   }
 
-  /** The text of a slot, `null` for none, `false` for something that is there and cannot be read. */
-  private async stored(slotId: SaveSlotId): Promise<string | null | false> {
+  private parse(stored: string | null | false): ParsedSaveFile | null {
+    return parseSlot(stored, this.projectId)
+  }
+
+  /** The text of a file, `null` for none, `false` for something that is there and cannot be read. */
+  private async stored(path: string): Promise<string | null | false> {
     try {
-      return await this.files.read(this.path(slotId))
+      return await this.files.read(path)
     } catch (error) {
-      console.warn(`[save-store] slot ${slotId} could not be read:`, error)
+      console.warn(`[save-store] ${GLib.path_get_basename(path)} could not be read:`, error)
       return false
     }
   }
@@ -131,6 +153,10 @@ export class FileSaveStore implements SaveStore {
 
   private path(slotId: SaveSlotId): string {
     return GLib.build_filenamev([this.folder, `${slotId}.json`])
+  }
+
+  private olderPath(slotId: SaveSlotId): string {
+    return `${this.path(slotId)}.bak`
   }
 
   private inTurn<T>(slotId: SaveSlotId, task: () => Promise<T>): Promise<T> {
