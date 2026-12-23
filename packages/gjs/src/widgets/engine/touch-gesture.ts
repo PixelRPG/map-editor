@@ -82,6 +82,20 @@ export function stepTwoFinger(
   }
 }
 
+/** How far two fingers spread, or close, for one zoom step of a run. */
+export const PINCH_STEP_RATIO = 1.25
+
+/**
+ * The zoom step a pinch asks for in a run: +1, -1, or 0 while the fingers
+ * have not moved far enough. `scale` and `scaleAtLastStep` are GTK's factors
+ * against the start of the gesture, so one long pinch can ask twice.
+ */
+export function pinchStep(scaleAtLastStep: number, scale: number): number {
+  if (scale >= scaleAtLastStep * PINCH_STEP_RATIO) return 1
+  if (scale > 0 && scale <= scaleAtLastStep / PINCH_STEP_RATIO) return -1
+  return 0
+}
+
 /** Midpoint travel, in screen pixels, below which two fingers were "still". */
 export const TWO_FINGER_SLOP_PX = 8
 /** Relative zoom change below which a pinch did not really pinch (~2%). */

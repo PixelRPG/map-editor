@@ -13,6 +13,7 @@ import {
   beginTwoFinger,
   EMPTY_TAP_STATE,
   moveTapContact,
+  pinchStep,
   pressTapContact,
   releaseTapContact,
   stepTwoFinger,
@@ -68,6 +69,23 @@ export default async () => {
       for (const scale of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
         expect(stepTwoFinger(beginTwoFinger(2, 0, 0), scale, 0, 0, RANGE).zoom).toBe(2)
       }
+    })
+  })
+
+  await describe('pinchStep', async () => {
+    await it('asks once per quarter the fingers spread or close', async () => {
+      expect(pinchStep(1, 1.2)).toBe(0)
+      expect(pinchStep(1, 1.25)).toBe(1)
+      expect(pinchStep(1.25, 1.5)).toBe(0)
+      expect(pinchStep(1.25, 1.6)).toBe(1)
+      expect(pinchStep(1, 0.85)).toBe(0)
+      expect(pinchStep(1, 0.8)).toBe(-1)
+    })
+
+    await it('takes a turned-round pinch as the other direction, and an unusable scale as nothing', async () => {
+      expect(pinchStep(1.25, 1)).toBe(-1)
+      expect(pinchStep(1, 0)).toBe(0)
+      expect(pinchStep(1, Number.NaN)).toBe(0)
     })
   })
 

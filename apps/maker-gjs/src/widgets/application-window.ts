@@ -1227,7 +1227,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       resetAtlasZoom: () => this._atlas_view.resetZoom(),
       fitAtlas: () => this._atlas_view.fitAtlas(),
       stepEngineZoom: (delta) => this._stepZoom(delta),
-      resetEngineZoom: () => void this._applyZoom(1),
+      resetEngineZoom: () => {
+        if (!this._engineCtl.engine?.stepPlayZoom(0)) this._applyZoom(1)
+      },
     })
 
     const { tool, undo, redo } = installEditingActions(group, {
@@ -1322,7 +1324,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
         this._runToasts.clear()
         this._engineCtl.engine?.clearSaveState()
       },
-      applyPlayZoom: () => void this._engineCtl.engine?.applyPlayZoom(),
     })
 
     const { share, assistantPaused } = installSessionActions(group, {
@@ -2127,7 +2128,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
    */
   private _applyZoom(zoom: number): boolean {
     if (!this._engineCtl.applyZoom(zoom)) return false
-    this._scene_editor_view.setZoom(zoom)
+    this._scene_editor_view.setZoom(this._engineCtl.getCameraZoom() ?? zoom)
     return true
   }
 

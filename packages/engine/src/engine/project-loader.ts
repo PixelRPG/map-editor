@@ -1,6 +1,6 @@
 import { type Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
-import { SpawnOverrideComponent } from '../components/index.ts'
+import { PlayCameraComponent, SpawnOverrideComponent } from '../components/index.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -32,7 +32,6 @@ interface LoaderEventMap {
 export interface MapLoadOptions {
   readonly spawnOverride?: { tileX: number; tileY: number; facing?: Facing }
   readonly keepRuntimeMode?: boolean
-  readonly keepZoom?: boolean
 }
 
 /** What the loader needs back from the engine that owns it. */
@@ -210,10 +209,8 @@ export class ProjectLoader {
    * scene initialises — no reliance on event-tick ordering. Used by the
    * teleport flow to position the player at the arrival tile.
    * `options.keepRuntimeMode` carries the play state across the switch
-   * (mode markers are per-scene), so a mid-play teleport stays in play.
-   * `options.keepZoom` carries the camera zoom (cameras are per-scene
-   * and reset to 1 otherwise) — a teleport should not yank the player to
-   * a different zoom level.
+   * (mode markers are per-scene), so a mid-play teleport stays in play,
+   * and with it the player's zoom step and the zoom the editor gets back.
    *
    * Re-entering a previously visited map rebuilds the scene from data
    * (no scene instance is reused) — RPG-Maker-style room reset; save
@@ -224,9 +221,8 @@ export class ProjectLoader {
     if (!resource) {
       throw new Error('Project not loaded')
     }
-    // Capture BEFORE the switch — both read the current scene.
+    // Capture BEFORE the switch — it reads the current scene.
     const carryRuntime = (options?.keepRuntimeMode ?? false) && this.host.isRuntimeMode()
-    const carryZoom = options?.keepZoom ? this.host.excalibur.currentScene?.camera.zoom : undefined
 
     this.logger.info(`Loading map: ${mapId}`)
     const mapResource = await resource.loadMap(mapId)
@@ -242,8 +238,11 @@ export class ProjectLoader {
       const { tileX, tileY, facing } = options.spawnOverride
       SessionState.set(scene, new SpawnOverrideComponent(tileX, tileY, facing))
     }
-    if (carryRuntime) applyRuntimeMode(scene, true)
-    if (carryZoom !== undefined && carryZoom > 0) scene.camera.zoom = carryZoom
+    if (carryRuntime) {
+      applyRuntimeMode(scene, true)
+      const play = SessionState.get(current, PlayCameraComponent)
+      if (play) SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.toK))
+    }
 
     // Map-declared room colour → GL clear colour. A colour *actor* would
     // go through Excalibur's `Rectangle` Raster (2D-canvas rasterise),
@@ -389,7 +388,6 @@ export class ProjectLoader {
     this.loadMap(targetMapId, {
       spawnOverride: { tileX: targetTileX, tileY: targetTileY, facing },
       keepRuntimeMode: true,
-      keepZoom: true,
     }).catch((err) => {
       this.logger.error(`teleport to "${targetMapId}" failed:`, formatError(err))
       this.host.events.emit(EngineEvent.ERROR, {

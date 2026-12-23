@@ -19,6 +19,7 @@ Scenarios (all of them when none are named):
           wholly on screen — every tile of every plane is visible
   paint   a 40-tile stroke through PaintTile
   run     Live Run (`win.play`) with the hero walking (held arrow key)
+  runzoom the same, with the zoom going one step in and out all the time
   atlas   the World page — NOT an Excalibur canvas (GTK ScrolledWindow +
           Fixed), so it has no frames to sample; it is here to record
           exactly that, and to show the editor's engine keeps rendering
@@ -48,6 +49,7 @@ import os
 import statistics
 import subprocess
 import sys
+import threading
 import time
 
 def parse_cli(argv: list[str]):
@@ -90,7 +92,7 @@ if CLI["size"]:
 PROBE = os.path.join(OUT, "frames.jsonl")
 LABEL = f"b{os.getpid():x}"
 
-ALL = ["idle", "pan", "zoom", "zoomout", "paint", "run", "atlas"]
+ALL = ["idle", "pan", "zoom", "zoomout", "paint", "run", "runzoom", "atlas"]
 SCENARIOS = WANTED or ALL
 
 # Same typelib discovery as scripts/smoke/drive.py — the app needs the
@@ -231,6 +233,19 @@ def scenario_run():
     change_state("play", False)
 
 
+def scenario_runzoom():
+    change_state("play", True)
+    must_wait_for(lambda s: s.get("isPlaying") is True, "Live Run to start", 30)
+    walk = threading.Thread(target=gjs, args=("hold-key.js", 0xff53, int(SAMPLE_S * 2000)))
+    walk.start()
+    zoom_in = True
+    while walk.is_alive():
+        activate("zoom-in" if zoom_in else "zoom-out")
+        zoom_in = not zoom_in
+        time.sleep(0.2)
+    change_state("play", False)
+
+
 def scenario_atlas():
     activate("back-to-atlas")
     must_wait_for(lambda s: s.get("view") == "world", "the World page", 20)
@@ -247,6 +262,7 @@ RUNNERS = {
     "zoomout": scenario_zoomout,
     "paint": scenario_paint,
     "run": scenario_run,
+    "runzoom": scenario_runzoom,
     "atlas": scenario_atlas,
 }
 

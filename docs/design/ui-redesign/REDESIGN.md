@@ -547,11 +547,9 @@ A **home page for the game**, not a settings column.
 
 On entering a run the camera snaps to the hero before the first frame, and the map name in the
 pill follows a teleport. The run camera is clamped to the map like the editor's, so no backdrop
-shows behind Stop (`desktop/11`). A run started from "Play from the start" uses the largest
-whole-pixel zoom that still shows at least 15 × 10 tiles; "Play here" keeps the editor's zoom,
-because the point is to see the spot being edited. **Landed** (step 4.3) — with a doubt recorded
-in TODO.md about the last clause: "Play here" started at 800% begins a tile and a half wide, and
-the zoom it wants to keep is probably the wide *Live* Run's, which has no entry point yet.
+shows behind Stop (`desktop/11`). Every run uses the largest whole-pixel zoom that still shows at
+least 15 × 10 tiles; "Play here" keeps the place, not the editor's zoom. Stop brings the editor's
+zoom back. **Landed** (step 4.3; the rules are in `docs/concepts/runtime-modes.md` § The zoom of a run).
 
 ### 4.7 Collaboration and presence
 
@@ -780,7 +778,7 @@ statement of that exception.
 | Tap | apply the armed tool to one tile; Move: select | |
 | One-finger drag | stroke with the armed tool; Move: pan | a stroke commits as one command on release |
 | Two-finger drag | pan | always, with any tool |
-| Pinch | zoom about the pinch centre | `Gtk.GestureZoom` on the engine widget → `Engine.setCameraZoom`; on release the zoom springs to the nearest whole-pixel scale |
+| Pinch | zoom about the pinch centre | `Gtk.GestureZoom` on the engine widget → `Engine.setCameraZoom`; on release the zoom springs to the nearest whole-pixel scale. In a run a pinch asks for the next whole step |
 | Second finger lands during a stroke | the stroke is **cancelled**, not committed | nothing reaches the undo stack or peers |
 | Long press (500 ms) on a tile, paint tools | pick that tile (eyedropper), then stay on Paint | the brush badge pops (scale 1 → 1.15 → 1) |
 | Long press on a placement | select + context menu (`Gtk.PopoverMenu` at the finger) | Edit, Copy, Move, Delete; "Goes to… ›" for doors waits on the §6.2 picker |

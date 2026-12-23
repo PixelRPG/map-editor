@@ -24,6 +24,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Engine, EventEmitter, type Scene, System, SystemType, World } from 'excalibur'
 
+import type { MapResource } from '../resource/MapResource.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { CameraControlSystem } from './camera-control.system.ts'
@@ -67,6 +68,7 @@ function createHarness(): Harness {
   const engine = {
     currentScene: { camera, entities: [] },
     input: { pointers: { primary: pointer } },
+    screen: { events: new EventEmitter() },
   } as unknown as Engine
 
   return {
@@ -76,8 +78,9 @@ function createHarness(): Harness {
     openMap() {
       // `new World(scene)` registers no systems of its own, unlike
       // `new Scene()`, so nothing here needs a screen or a renderer.
-      const world = new World({ engine } as unknown as Scene)
-      world.add(new CameraControlSystem(events))
+      const session = { entities: [] as unknown[], add: (entity: unknown) => session.entities.push(entity) }
+      const world = new World({ engine, ...session } as unknown as Scene)
+      world.add(new CameraControlSystem(events, { mapData: undefined } as unknown as MapResource))
       world.systemManager.initialize()
       return world
     },

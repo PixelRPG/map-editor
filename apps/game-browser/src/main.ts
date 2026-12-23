@@ -1,4 +1,5 @@
 import { Engine, EngineEvent, StorageAudioSettings } from '@pixelrpg/engine'
+import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
 
 /**
@@ -22,6 +23,7 @@ async function main(): Promise<void> {
   window.addEventListener('storage', () => audio.refresh())
   engine.setAudioSettings(audio)
   reportSafeArea(engine)
+  reportReducedMotion(engine)
 
   await engine.initialize()
 

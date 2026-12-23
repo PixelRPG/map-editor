@@ -112,14 +112,14 @@ The session-singleton lives **per scene** — when the user switches maps, the a
 **A teleport is the exception, in both directions.** The rules above describe a switch the *user*
 asks for from the chrome. When the hero walks through a door, `TeleportSystem` emits
 `TELEPORT_REQUESTED`, the engine turns it into `loader.teleport(…)` → `loadMap` with
-`keepRuntimeMode` and `keepZoom`, and the run continues on the destination map — so here
+`keepRuntimeMode`, and the run continues on the destination map — so here
 `RuntimeMode` *is* carried, and the spawn comes from the teleport's target tile rather than a
 `SpawnOverride`. The window learns about it the other way round from usual: the engine announces
 the finished load with `MAP_LOADED`, `EngineController` re-emits it as `map-loaded`, and
 `SceneNavigator.followEngineMap(sceneId)` catches the chrome up — header title, scene pill,
 inspector pages and `_currentSceneId`. That path deliberately does *less* than
 `SceneNavigator.open`: there is no engine to bring up and no page to switch to, and it must not
-reset the zoom readout, since the run carried its zoom across. The window only follows while
+reset the zoom readout, since the run sets its own zoom on the new map. The window only follows while
 `Engine.isRuntimeMode()` holds, so an editor-side load stays the window's own business.
 
 The app-level source of truth lives on `Application` (the GJS `Adw.Application` singleton) — `Application._editorActive: boolean` is the bit that determines whether `EditorMode` is added when constructing each `MapScene`. The maker mutates that bit when the user enters/exits the editor entirely (e.g. closes the project).
@@ -135,7 +135,8 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the follow | a run, by default | the hero's centre, clamped to the map |
 | the focus | a run with a `CameraFocusComponent` for the map on screen | the middle of that tile, or the hero when it names none, clamped to the same bounds |
 | `Engine.panCameraTo` (following another participant) | after the strategies, in a run too | wins the frame it writes; the strategy has the next one |
-| wheel, pinch, `Engine.applyPlayZoom` | any time | the zoom, which the strategy never touches; a position they write is overwritten in the next frame |
+| `CameraControlSystem` | a run | the zoom, before the strategies of the same frame, so the clamp already knows the new view |
+| wheel, pinch, zoom actions | in the editor | zoom and position directly; in a run they only ask for a step |
 
 **The focus is a branch in the follow, not a second camera path.** `CameraFocusComponent { mapId, tileX, tileY, easeMs }` sits on the session singleton. While it is there the follow yields (a focus without a tile is the eased way back to the hero), and in the frame it is removed the follow is back, with nothing to restore. A system takes the camera with one `SessionState.set(scene, new CameraFocusComponent(…))`; a second focus replaces the first and eases on from where the camera is. The clamp applies to the target *before* the ease as well as to the result, otherwise a move towards the map's edge would arrive early and stand still. With reduced motion (the host's `Engine.setReducedMotion`) the ease is a jump. The component has no `ComponentSpec`, so it is never saved and never sent.
 
@@ -148,6 +149,35 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the hero's hit points | `PlayerSystem`, on `ENTITY_DEFEATED` for its own hero. The action run itself goes on, so a later step may take the camera again |
 | the run (Stop) | `PlayerSystem`, which also puts the camera back on the hero: without the strategy nothing else would. `EventActionSystem` leaves the focus for it |
 | the run (Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`, on entering |
+
+### The zoom of a run
+
+In a run one game pixel is always a whole number `k` of device pixels, except for the 200 ms in which the camera goes from one `k` to the next. "Play here" keeps the *place*, not the editor's zoom: a run that began at a ratio of 1.3, or a tile and a half wide at 800 %, would not look like the game.
+
+`PlayCameraComponent` sits on the session singleton for the length of a run:
+
+| Field | Meaning |
+|---|---|
+| `restK`, `minK`, `maxK` | the step this surface and map ask for, and how far the player may go |
+| `toK` | the step the camera is on, or on its way to. `toK - restK` is the player's wish |
+| `fromK`, `elapsedMs` | the running transition; at rest once `elapsedMs` reaches `PLAY_ZOOM_MS` |
+| `editorZoom` | what the editor gets back |
+
+`restK` is the largest step that still shows 15 × 10 tiles, or the one at which a smaller map fills the surface (`playSteps`). The player may go one step either side of it, never below one device pixel and never further out than the whole map.
+
+| Trigger | Change | Who |
+|---|---|---|
+| run start, restart | cut to `restK` | `CameraControlSystem`, on `RuntimeModeComponent` |
+| map change in a run | cut to the new map's `restK`, plus the player's wish as far as it fits | `ProjectLoader` carries the component, `CameraControlSystem` cuts |
+| surface resized, display scale changed | cut, same rule | `CameraControlSystem`, on the screen's events |
+| wheel, pinch (one step per quarter the fingers spread or close), zoom actions, `Engine.stepPlayZoom` | **eased** | `stepPlayCamera` |
+| run stop | cut to `editorZoom` | `CameraControlSystem` |
+
+A transition is interpolated in log space with an ease-out. A new target restarts it from the ratio on screen. Nothing has to finish it early: every way to leave it is one of the cuts above, and a cut always lands on a whole step or on the editor's zoom. With reduced motion (`Engine.setReducedMotion`, fed live by the desktop's animation setting in the maker and by `prefers-reduced-motion` in a page) the eased row is a cut too.
+
+At rest `CameraControlSystem` returns at once and `PlayCameraStrategy` puts the edge of the view on a whole device pixel (`restCameraAxis`). During a transition it clamps the bare position in every frame, so zooming out at the edge of the map never shows what is beside it. In-game UI is laid out in [UI pixels](#in-game-ui-scale-and-placement), which do not know the camera's step, and stays still.
+
+After a stop the zoom is the editor's again but the position stays on the hero, so the spot where the run went wrong is on screen to be fixed.
 
 **Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
 
@@ -206,7 +236,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - The spawn resolution prefers `SpawnOverrideComponent` when present (see `resolveSpawnTile` in `packages/engine/src/systems/player.system.ts`)
 - Entering runtime also takes over the camera (`lockCamera`): `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`, arithmetic in `utils/play-camera.ts`) follows the player and clamps to the map — see [Who writes the camera](#who-writes-the-camera). Excalibur's `limitCameraBounds` is not usable here — it has no case for a map *smaller* than the view, where both of its branches resolve to `left + halfDrawWidth` and park a small interior room against the top-left of the window instead of centring it. `lockCamera` additionally writes `camera.pos` itself, because strategies first run on the camera's next update and the first frame of a run would otherwise be drawn wherever the editor had scrolled to.
 - A scene can point the camera elsewhere (landed, engine half): `packages/engine/src/components/camera-focus.component.ts`, read by `PlayCameraStrategy`, released by the paths listed in [Who writes the camera](#who-writes-the-camera). Specs: `runtime/play-camera.strategy.spec.ts`, `systems/player.system.spec.ts`, `systems/event-action.system.spec.ts`, `systems/camera-look-at.spec.ts`. The authored action that sets it is [`camera-look-at`](action-sequencer.md#camera-look).
-- A run started from `win.play-from-start` also gets a fresh zoom: `Engine.applyPlayZoom()` (arithmetic in `playZoom`, `utils/play-camera.ts`) picks the largest whole-pixel level that still shows at least 15 × 10 tiles, or the level at which a map smaller than that budget fills the window. The host calls it *before* the mode flip, because the camera clamp above reads the zoom to know how much world the view covers. `win.play` ("Play here") and `win.restart` deliberately keep the editor's zoom — see [`REDESIGN.md`](../design/ui-redesign/REDESIGN.md) § 4.6.
+- Every run rests on a whole zoom step, whichever action started it (landed) — see [The zoom of a run](#the-zoom-of-a-run). Code: `components/play-camera.component.ts`, `services/play-camera.ts`, `systems/camera-control.system.ts`, arithmetic in `utils/play-camera.ts`. Specs: `systems/camera-control.system.spec.ts`, `utils/play-camera.spec.ts`.
 - A map the engine loads by itself mid-run (a teleport) pulls the window's chrome after it through `map-loaded` → `SceneNavigator.followEngineMap` — see § Scene-switch behaviour above.
 
 **Phase 4 — Full-Run windowing (planned)**:

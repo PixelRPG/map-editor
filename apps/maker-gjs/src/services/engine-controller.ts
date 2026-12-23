@@ -437,9 +437,10 @@ export class EngineController {
   /**
    * Bump the camera zoom by `delta` (0.2 = +20%), clamped to a
    * reasonable [0.1, 4] range and rounded to one decimal to match the
-   * engine's own scroll-wheel-zoom granularity.
+   * engine's own scroll-wheel-zoom granularity. In a run: one whole step.
    */
   stepZoom(delta: number): void {
+    if (this._engine?.stepPlayZoom(delta)) return
     const current = this.getCameraZoom()
     if (current == null) return
     this.applyZoom(calculateNextZoom(current, delta))
