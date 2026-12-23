@@ -195,7 +195,7 @@ export default async () => {
       // path — the switch, `requires`, the dormant registry — was exercised
       // only by fixtures.
       const switchable = Object.values(BUILT_IN_GAME_SYSTEMS).filter((s) => !s.editor.base)
-      expect(switchable.map((s) => s.id)).toStrictEqual(['combat-action', 'economy', 'audio'])
+      expect(switchable.map((s) => s.id)).toStrictEqual(['combat-action', 'economy', 'swimming', 'audio'])
       for (const spec of switchable) expect(isGameSystemEnabled(spec, {})).toBe(false)
     })
 

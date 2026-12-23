@@ -8,6 +8,7 @@ import { economyGameSystem } from './specs/economy.ts'
 import { gameUiGameSystem } from './specs/game-ui.ts'
 import { inventoryGameSystem } from './specs/inventory.ts'
 import { statsGameSystem } from './specs/stats.ts'
+import { swimmingGameSystem } from './specs/swimming.ts'
 
 /**
  * Built-in game systems, keyed by stable `id` — the same discipline as
@@ -32,6 +33,7 @@ export const BUILT_IN_GAME_SYSTEMS: Record<string, GameSystemSpec> = {
   [gameUiGameSystem.id]: gameUiGameSystem,
   [combatActionGameSystem.id]: combatActionGameSystem,
   [economyGameSystem.id]: economyGameSystem,
+  [swimmingGameSystem.id]: swimmingGameSystem,
   [audioGameSystem.id]: audioGameSystem,
 }
 

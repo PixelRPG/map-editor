@@ -35,6 +35,7 @@ export enum EngineEvent {
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
   PLAYER_TILE_CHANGED = 'player-tile-changed',
   PLAYER_FACING_CHANGED = 'player-facing-changed',
+  PLAYER_ARRIVED = 'player-arrived',
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
   NPC_TILE_CHANGED = 'npc-tile-changed',
   MOVE_ROUTE_FINISHED = 'move-route-finished',
@@ -228,6 +229,13 @@ export interface EngineEventMap {
     previous: { tileX: number; tileY: number } | null
     facing?: Facing
   }
+  /**
+   * Emitted by {@link PlayerSystem} when the hero is put on a tile as a run
+   * begins there: at its start, through a door, from a loaded save. No
+   * `PLAYER_TILE_CHANGED` goes with it, because nobody stepped there, so
+   * whoever cares about the ground underfoot listens to both.
+   */
+  [EngineEvent.PLAYER_ARRIVED]: { tileX: number; tileY: number }
   /** Emitted by {@link PlayerSystem} when the hero looks another way, with or without a step. */
   [EngineEvent.PLAYER_FACING_CHANGED]: { facing: Facing }
   /**

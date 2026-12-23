@@ -14,6 +14,8 @@ const xgettext = xgettextPlugin({
     '../../apps/maker-gjs/src/**/*.{ts,blp}',
     '../../apps/maker-gjs/data/**/*.{desktop.in,xml.in}',
     '../gjs/src/**/*.{ts,blp}',
+    // Only what is marked `N_()` there; the maker's Game page translates it.
+    '../engine/src/game-systems/specs/*.ts',
     '!**/*.spec.ts',
     '!**/*.test.ts',
     '!**/*.d.blp.ts',
