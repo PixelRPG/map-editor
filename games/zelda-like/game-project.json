@@ -356,6 +356,156 @@
       "editorData": {
         "template": "character"
       }
+    },
+    {
+      "id": "snail-coach",
+      "name": "Snail coach",
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "scientist",
+          "spriteId": 0,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 3
+        },
+        {
+          "type": "collision",
+          "blocking": true
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "call-routine-1",
+              "type": "call-routine",
+              "routineId": "snail-race-1b96df43"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "character",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "event",
+      "name": "Snail race scene",
+      "components": [
+        {
+          "type": "trigger",
+          "on": "auto"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-1",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "met-the-snail-coach-683cf2d9",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "show-text-1",
+                  "type": "show-text",
+                  "text": {
+                    "en": "Still in the lead! Sorry, I know I am shouting. It is very exciting.",
+                    "de": "Sie führt immer noch! Entschuldige, dass ich so schreie. Es ist einfach so spannend."
+                  },
+                  "speaker": {
+                    "en": "Snail coach",
+                    "de": "Schneckencoach"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "camera-look-at-1",
+                  "type": "camera-look-at",
+                  "target": "placement",
+                  "targetPlacementId": "obj_62_54_2vwttukpo",
+                  "easeMs": 700,
+                  "holdMs": 0
+                },
+                {
+                  "id": "move-route-1",
+                  "type": "move-route",
+                  "target": "placement",
+                  "targetPlacementId": "obj_62_54_2vwttukpo",
+                  "steps": [
+                    {
+                      "kind": "walk",
+                      "dir": "right",
+                      "tiles": 3
+                    },
+                    {
+                      "kind": "face",
+                      "dir": "down"
+                    }
+                  ]
+                },
+                {
+                  "id": "call-routine-1",
+                  "type": "call-routine",
+                  "routineId": "snail-race-1b96df43"
+                },
+                {
+                  "id": "set-flag-1",
+                  "type": "set-flag",
+                  "flag": "met-the-snail-coach-683cf2d9",
+                  "value": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "event",
+        "icon": "preferences-system-symbolic"
+      }
+    },
+    {
+      "id": "sign",
+      "name": "Snail race sign",
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "kokiri-forest",
+          "spriteId": 402
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "call-routine-1",
+              "type": "call-routine",
+              "routineId": "snail-race-1b96df43"
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "sign",
+        "icon": "view-list-symbolic"
+      }
     }
   ],
   "playerActorId": "link",
@@ -492,6 +642,48 @@
           }
         ]
       }
+    }
+  ],
+  "flags": [
+    {
+      "id": "met-the-snail-coach-683cf2d9",
+      "name": "Met the snail coach",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    }
+  ],
+  "routines": [
+    {
+      "id": "snail-race-1b96df43",
+      "name": "Snail race",
+      "note": "The coach and the sign beside the path say this.",
+      "actions": [
+        {
+          "id": "show-text-1",
+          "type": "show-text",
+          "text": {
+            "en": "Careful, please! My snail is in the middle of a race.",
+            "de": "Vorsicht, bitte! Meine Schnecke ist mitten in einem Rennen."
+          },
+          "speaker": {
+            "en": "Snail coach",
+            "de": "Schneckencoach"
+          }
+        },
+        {
+          "id": "show-text-2",
+          "type": "show-text",
+          "text": {
+            "en": "You cannot see her? Yes. That is how fast she is.",
+            "de": "Du siehst sie nicht? Tja. So schnell ist sie."
+          },
+          "speaker": {
+            "en": "Snail coach",
+            "de": "Schneckencoach"
+          }
+        }
+      ]
     }
   ]
 }

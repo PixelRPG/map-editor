@@ -235,6 +235,8 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 
 `systems/skip-scene.spec.ts` holds the contract: it plays a list and skips the same list at several points and compares the save record, health, gear, positions, facing, solidity, teleports and route ends. It runs over every list in `games/`, over written scenes and over generated ones, and fails when an action type is in none of them.
 
+The two scenes in `games/` are also played whole on their real files in `systems/shipped-scenes.spec.ts`: the opening scene of `zelda-like` (first visit, skip, second visit, Stop, Play, Restart) and the sign of `blank-starter`, which shows a new author one `if`, one routine and one flag.
+
 ### The Skip control
 
 A button in the game, drawn like the text box and right above its place: the word "Skip" and an icon, at least 48 CSS pixels on both sides. It stays in the same spot whether a box is open or not, clears what the box clears (`UiInset`), and what is drawn is what can be hit. `SkipControlSystem` puts it up and takes it down; the picture is made once and again only when the surface changes.
@@ -408,4 +410,4 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/systems/{move-route,state,player}.system.ts` — what they do in a skipped frame; `dialogue.system.ts` closes the box, `audio.system.ts` keeps the footsteps silent
 - `packages/engine/src/systems/skip-control.system.ts`, `components/skip-offer.component.ts` — the control; `services/skip-offer.ts` (when), `skip-layout.ts` (where), `skip-raster.ts` (the picture), `scene-ui.ts` (what it shares with the text box and the question)
 - `apps/maker-gjs/src/services/back-order.ts` — the back step `skip-scene`; `widgets/one-per-press.ts` — a held key is one back
-- Specs: `systems/skip-scene.spec.ts`, `systems/skip-control.system.spec.ts`, `services/skip-{policy,offer,layout}.spec.ts`
+- Specs: `systems/skip-scene.spec.ts`, `systems/shipped-scenes.spec.ts`, `systems/skip-control.system.spec.ts`, `services/skip-{policy,offer,layout}.spec.ts`

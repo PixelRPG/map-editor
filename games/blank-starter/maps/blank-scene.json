@@ -1703,5 +1703,14 @@
         }
       ]
     }
+  ],
+  "objectPlacements": [
+    {
+      "id": "obj_12_7_1dw3jk6sk",
+      "layerId": "layer_0",
+      "tileX": 12,
+      "tileY": 7,
+      "defId": "sign"
+    }
   ]
 }

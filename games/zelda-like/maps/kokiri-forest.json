@@ -125456,6 +125456,27 @@
           "template": "inn"
         }
       }
+    },
+    {
+      "id": "obj_62_54_2vwttukpo",
+      "layerId": "layer_decorations",
+      "tileX": 62,
+      "tileY": 54,
+      "defId": "snail-coach"
+    },
+    {
+      "id": "obj_66_56_73dtb01yq",
+      "layerId": "layer_decorations",
+      "tileX": 66,
+      "tileY": 56,
+      "defId": "sign"
+    },
+    {
+      "id": "obj_61_53_8kvr11wmq",
+      "layerId": "layer_decorations",
+      "tileX": 61,
+      "tileY": 53,
+      "defId": "event"
     }
   ],
   "editorData": {

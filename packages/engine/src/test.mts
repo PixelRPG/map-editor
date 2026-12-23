@@ -143,6 +143,7 @@ import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
 import bagMenuSuite from './services/bag-menu.spec.js'
 import itemUseSuite from './systems/item-use.spec.js'
+import shippedScenesSuite from './systems/shipped-scenes.spec.js'
 import skipSceneSuite from './systems/skip-scene.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
@@ -321,6 +322,7 @@ run({
   economySuite,
   itemPickupSystemSuite,
   dialogueSpeakSuite,
+  shippedScenesSuite,
   skipSceneSuite,
   skipControlSuite,
   runEndSuite,

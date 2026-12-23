@@ -149,7 +149,7 @@ export default async () => {
   })
 
   await describe('shipped games', async () => {
-    await it('name no flags, so migrating them changes nothing', async () => {
+    await it('keep their flags by id already, so migrating them changes nothing', async () => {
       for (const [project, maps] of [
         [blankStarter, [blankScene]],
         [zeldaLike, [kokiri, treeHouse, treeHouseCozy]],
@@ -163,7 +163,6 @@ export default async () => {
           expect(JSON.stringify(copy)).toBe(JSON.stringify(map))
         }
         expect(JSON.stringify(data)).toBe(before)
-        expect(data.flags).toBeUndefined()
       }
     })
   })

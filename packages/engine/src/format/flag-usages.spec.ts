@@ -171,16 +171,16 @@ export default async () => {
       ])
     })
 
-    await it('finds nothing in the shipped games, which name no flags', async () => {
+    await it('finds the one flag of each shipped game', async () => {
       expect(
         findFlagUsages(
           zeldaLike as unknown as GameProjectData,
           [kokiri, treeHouse, treeHouseCozy] as unknown as MapData[],
         ).size,
-      ).toBe(0)
+      ).toBe(1)
       expect(
         findFlagUsages(blankStarter as unknown as GameProjectData, [blankScene] as unknown as MapData[]).size,
-      ).toBe(0)
+      ).toBe(1)
     })
   })
 }
