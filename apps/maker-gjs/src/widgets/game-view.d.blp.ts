@@ -54,6 +54,7 @@ export declare const InternalChildren: [
   "version_row",
   "tilesize_row",
   "folder_row",
+  "player_options_row",
   "credits_group",
   "add_credit_row",
   "content_header",
@@ -92,6 +93,7 @@ export interface Children {
   _version_row: Adw.EntryRow;
   _tilesize_row: Adw.SpinRow;
   _folder_row: Adw.ActionRow;
+  _player_options_row: Adw.ActionRow;
   _credits_group: Adw.PreferencesGroup;
   _add_credit_row: Adw.ButtonRow;
   _content_header: Adw.HeaderBar;

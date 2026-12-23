@@ -190,8 +190,8 @@ import { TypedEmitter } from './typed-emitter.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
 
-/** The UI language code (`de`, `en`) names in the sound pickers are shown in. */
-function uiLocale(): string {
+/** The UI language code (`de`, `en`) the editor shows authored names and the game's words in. */
+export function uiLocale(): string {
   return GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'
 }
 export type { ProjectStoreIo } from './project-store-persistence.ts'

@@ -49,6 +49,7 @@ import participantRosterSuite from './services/participant-roster.spec.js'
 import peerPlacesSuite from './services/peer-places.spec.js'
 import pixelrpgUrlSuite from './services/pixelrpg-url.spec.js'
 import togetherModelSuite from './services/together-model.spec.js'
+import playerOptionsSummarySuite from './services/player-options-summary.model.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
@@ -178,6 +179,7 @@ run({
   participantRosterSuite,
   peerPlacesSuite,
   pixelrpgUrlSuite,
+  playerOptionsSummarySuite,
   projectLoaderSuite,
   projectStoreBroadcastSuite,
   projectStoreEntitiesSuite,

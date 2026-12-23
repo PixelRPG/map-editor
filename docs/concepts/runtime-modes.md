@@ -273,6 +273,8 @@ What a player sets for themselves, on this device: the language, the sound, the 
 | Show noises as words | the project has noises |
 | Side of the buttons | a finger has touched the window |
 
+The maker's Game › About tells the author these rows for their game (`player-options-summary.model.ts`): it asks `optionRows` with a new player's values, without and with a touchscreen, and `audibleSoundKinds` for what can be heard. A new row shows up there by itself.
+
 Picking a language stays on the list and draws every open page in it at once. The day and time on the cards for saving, and in the questions above them, are written anew with it (`SaveMenuSystem.setLocale`). A new game and one that goes on from a save keep every option. A text box that is already open keeps its words until its next text. The music stands still in a pause, so its volume is heard when the run goes on.
 
 There is no row for a smooth zoom, since a run rests on [whole zoom steps](#the-zoom-of-a-run) and moves smoothly between them already, and none for reduced motion, which follows the system.
