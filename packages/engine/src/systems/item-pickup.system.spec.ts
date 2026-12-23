@@ -29,19 +29,23 @@ const mapResource = {
   getSpriteSetResource: () => undefined,
 } as unknown as MapResource
 
-function rig() {
+function rig(itemId = 'key', pickupSound?: string) {
   const events = new EventEmitter<EngineEventMap>()
   const scene = new Scene()
   const store = new GameSaveStateComponent(initialSaveRecord([]))
   SessionState.set(scene, store)
   new InventorySystem(events, ITEMS, 'ana').onInitialize(scene.world, scene)
-  new ItemPickupSystem(events).onInitialize(scene.world, scene)
+  new ItemPickupSystem(events, ITEMS).onInitialize(scene.world, scene)
   const pickup = new Entity()
-  pickup.addComponent(new ItemComponent('key', 1))
+  pickup.addComponent(new ItemComponent(itemId, 1, pickupSound))
   pickup.addComponent(new PlacementIdComponent('pickup-1'))
   scene.world.add(pickup)
   const fire = () => events.emit(EngineEvent.TRIGGER_FIRED, { entityId: pickup.id, by: 'walk-onto' })
-  return { store, fire }
+  const heard: string[] = []
+  events.on(EngineEvent.ITEM_PICKED_UP, ({ itemId: id }) => heard.push(`picked:${id}`))
+  events.on(EngineEvent.ITEM_MISSING, ({ itemId: id }) => heard.push(`missing:${id}`))
+  events.on(EngineEvent.PLAY_SFX_REQUESTED, ({ sound }) => heard.push(`sound:${sound}`))
+  return { store, fire, heard }
 }
 
 export default async () => {
@@ -83,5 +87,17 @@ export default async () => {
       // What Engine.newGame() does.
       expect(build(new GameSaveStateComponent(initialSaveRecord([])))).toBe(true)
     })
+  })
+
+  await describe('a pickup with no item of the project', async () => {
+    for (const itemId of ['', 'gone']) {
+      await it(`goes away, gives nothing and says so for "${itemId}"`, async () => {
+        const { store, fire, heard } = rig(itemId, 'chime')
+        fire()
+        expect(store.record.players.ana?.bag ?? {}).toStrictEqual({})
+        expect(store.record.world.removedThings).toStrictEqual(['pickup-1'])
+        expect(heard).toStrictEqual([`missing:${itemId}`, 'sound:chime'])
+      })
+    }
   })
 }

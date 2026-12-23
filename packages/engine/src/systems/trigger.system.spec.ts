@@ -31,6 +31,8 @@ const DOM_AVAILABLE = typeof document !== 'undefined'
 
 const TICK = 100
 
+// Every letter a thing gives here is an item of the project.
+const ITEMS = ['a', 'b', 'c'].map((id) => ({ id, name: id, kind: 'thing' as const }))
 const give = (itemId: string): ActionData => ({ id: itemId, type: 'give-item', itemId })
 const WAIT: ActionData = { id: 'w', type: 'wait', ms: TICK * 3 }
 const SET_SEEN: ActionData = { id: 's', type: 'set-flag', flag: 'seen', value: true }
@@ -94,7 +96,7 @@ function map(things: Thing[], { running = false, hero = false } = {}) {
     ...(hero ? [new PlayerSystem(mapResource, events)] : []),
     new TriggerSystem(events),
     new TeleportSystem(events),
-    new EventActionSystem(events),
+    new EventActionSystem(events, undefined, undefined, undefined, ITEMS),
     new FlagSystem(events),
   ]
   for (const system of systems) {

@@ -34,6 +34,7 @@ function wire() {
     afterFrame: (then) => void waiting.push(then),
     quitRequested: () => toasts.push('quit'),
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
+    itemMissing: () => toasts.push('missing'),
     equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
     flagSet: () => flagSets++,
     heldChanged: () => held++,
@@ -108,6 +109,11 @@ export default () => {
       const b = wire()
       b.fire('item-picked-up', { itemId: 'gem', qty: 3 })
       expect(b.toasts[0]).toBe('gem×3')
+    })
+    it('tells the window when there was no item to give', () => {
+      const b = wire()
+      b.fire('item-missing', { itemId: '' })
+      expect(b.toasts).toStrictEqual(['missing'])
     })
   })
 }

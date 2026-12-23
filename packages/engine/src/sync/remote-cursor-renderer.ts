@@ -1,6 +1,7 @@
-import { Actor, Circle, Color, Font, GraphicsGroup, type Scene, Text, Vector } from 'excalibur'
+import { Actor, Color, type Scene, Vector } from 'excalibur'
 
 import type { Engine } from '../engine.ts'
+import { NameTagGraphic } from '../services/name-tag-graphic.ts'
 import { createSelectionRing, findPlacementActor } from '../services/selection-highlight.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } from './awareness.ts'
@@ -18,12 +19,9 @@ import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } fr
  * rest, including hi-DPI scaling and the editor view-mode's grid
  * overlay z-order.
  *
- * One {@link Actor} per tracked peer:
- *
- *   - A {@link Circle} graphic (6 px radius, peer's colour) sits
- *     at the cursor position.
- *   - A {@link Text} graphic placed slightly above renders the
- *     display name in the same colour.
+ * One {@link Actor} per tracked peer, drawn by a {@link NameTagGraphic}:
+ * a dot at the cursor position and the display name beside it, both in
+ * screen pixels whatever the zoom.
  *
  * Lifetime:
  *
@@ -110,8 +108,7 @@ export class RemoteCursorRenderer {
     const existing = this.actors.get(peer.peerId)
     if (existing) {
       existing.pos = new Vector(peer.cursor.x, peer.cursor.y)
-      // Colour / name may have changed via `presence` — refresh
-      // the graphics in place.
+      // Colour / name may have changed via `presence`.
       this.applyGraphics(existing, peer)
       return
     }
@@ -127,22 +124,12 @@ export class RemoteCursorRenderer {
   }
 
   private applyGraphics(actor: Actor, peer: AwarenessPeerState): void {
+    const engine = this.engine.excalibur
+    if (!engine) return
     const colour = parseAwarenessColour(peer.info.color)
-    const dot = new Circle({ radius: 6, color: colour })
-    const label = new Text({
-      text: peer.info.displayName,
-      font: new Font({ family: 'Adwaita Sans, sans-serif', size: 11, color: colour }),
-    })
-    // Compose dot + label into a GraphicsGroup so both render
-    // every frame. Label sits slightly above + right of the dot so
-    // it doesn't occlude the click target.
-    const group = new GraphicsGroup({
-      members: [
-        { graphic: dot, offset: Vector.Zero },
-        { graphic: label, offset: new Vector(10, -14) },
-      ],
-    })
-    actor.graphics.use(group)
+    const current = actor.graphics.current
+    if (current instanceof NameTagGraphic) current.setPeer(peer.info.displayName, colour)
+    else actor.graphics.use(new NameTagGraphic(engine, peer.info.displayName, colour))
   }
 
   /**

@@ -2084,6 +2084,9 @@ msgstr ""
 msgid "No hero yet"
 msgstr ""
 
+msgid "No item yet. Choose one."
+msgstr ""
+
 msgid "No map yet"
 msgstr ""
 
