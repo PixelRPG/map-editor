@@ -35,6 +35,8 @@ import { actionCountLabel, slotLabels, summaryText } from './event-action-summar
 import { flagPickerRow } from './flag-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
+import { type RoutineProblem, routineProblem } from './routine-picker.model.ts'
+import { routinePickerRow, routineWarning } from './routine-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
 import {
@@ -100,6 +102,8 @@ const bodyKey = (actionId: string, body: string): string => `${actionId}/${body}
 interface ListContext {
   readonly session: ActionListSession
   refOptions(): ComponentRefOptions
+  /** The routine whose own list this component is, or `null` for a thing's or an item's. */
+  hostRoutine(): string | null
   /**
    * Open the list at `path` as a page; its text rows write in `locale` —
    * the language the list it was opened from is writing in. `focusBack`
@@ -137,6 +141,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** The language every text row of this editor is writing in. */
   private readonly _textLanguage = new TextLanguageState()
   private _rows: Adw.PreferencesRow[] = []
+  /** The action a row in `_rows` shows, so a redraw can put the focus back on it. */
+  private readonly _rowActions = new Map<Adw.PreferencesRow, string>()
   /** The rows that open a body, by {@link bodyKey}; replaced on every rebuild. */
   private readonly _bodyRows = new Map<string, Gtk.Widget>()
   private _addButton: Gtk.Button
@@ -169,6 +175,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** The name of the thing this list belongs to, where the host has one. */
   private _ownerName = ''
+  /** The routine this component's list is the body of; only the editor of the own list holds it. */
+  private _hostRoutine: string | null = null
   /** What an empty own list says. */
   private readonly _emptyText: string | undefined
 
@@ -190,6 +198,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         this.emit('data-changed', JSON.stringify(value)),
       ),
       refOptions: () => this._ownRefOptions,
+      hostRoutine: () => this._hostRoutine,
       open: (path, locale, focusBack) => this._openPage(path, locale, focusBack),
     }
     this._ctx.session.join(this)
@@ -238,6 +247,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._ctx.session.refreshAll()
   }
 
+  /** Say that this list is routine `id`'s own, so the picker can refuse a call that comes back to it. */
+  setRoutineId(id: string): void {
+    if (id === this._hostRoutine) return
+    this._hostRoutine = id
+    this._ctx.session.refreshAll()
+  }
+
   /** Show / hide the header remove (🗑) button. */
   setRemovable(removable: boolean): void {
     this._removeButton.set_visible(removable)
@@ -245,7 +261,46 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** Another editor of this component changed it: draw the list again. */
   refresh(): void {
+    const restoreFocus = this._rememberFocus()
     this._rebuild()
+    restoreFocus()
+  }
+
+  /**
+   * Where the focus is inside this list, as a call that puts it back after a
+   * redraw: the same action's row (or the same place in the list), the same
+   * widget in it and the same cursor. An edit by a peer, or a name changed
+   * elsewhere, must not take the focus from the person typing.
+   */
+  private _rememberFocus(): () => void {
+    const focus = this.get_root()?.get_focus() ?? null
+    const index = focus ? this._rows.findIndex((row) => focus === row || focus.is_ancestor(row)) : -1
+    if (!focus || index < 0) return () => {}
+    const action = this._rowActions.get(this._rows[index])
+    // The child positions leading from the row down to the focused widget.
+    const steps: number[] = []
+    for (let widget: Gtk.Widget = focus; widget !== this._rows[index]; ) {
+      const parent = widget.get_parent()
+      if (!parent) return () => {}
+      let at = 0
+      for (let s = widget.get_prev_sibling(); s; s = s.get_prev_sibling()) at++
+      steps.unshift(at)
+      widget = parent
+    }
+    const cursor = focus instanceof Gtk.Text ? focus.get_position() : null
+
+    return () => {
+      const same = action ? this._rows.find((row) => this._rowActions.get(row) === action) : undefined
+      let widget: Gtk.Widget | null = same ?? this._rows[index] ?? null
+      for (const at of steps) {
+        let child: Gtk.Widget | null = widget?.get_first_child() ?? null
+        for (let i = 0; i < at && child; i++) child = child.get_next_sibling()
+        widget = child
+      }
+      if (!widget) return
+      widget.grab_focus()
+      if (cursor !== null && widget instanceof Gtk.Text) widget.set_position(cursor)
+    }
   }
 
   vfunc_unmap(): void {
@@ -397,6 +452,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._textLanguage.reset()
     for (const row of this._rows) this.remove(row)
     this._rows = []
+    this._rowActions.clear()
     this._bodyRows.clear()
 
     if (this._actions.length === 0) {
@@ -407,7 +463,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._appendRow(add)
     } else {
       const list = this._actions
-      for (let i = 0; i < list.length; i++) this._appendRow(this._buildActionRow(list, i))
+      for (let i = 0; i < list.length; i++) {
+        const row = this._buildActionRow(list, i)
+        this._rowActions.set(row, list[i].id)
+        this._appendRow(row)
+      }
     }
     this._silent = false
   }
@@ -465,6 +525,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true))
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
+    if (action.type === 'call-routine' && this._routineProblem(action.routineId)) {
+      const warning = new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] })
+      warning.update_property([Gtk.AccessibleProperty.LABEL], [_('Skipped by the game')])
+      row.add_suffix(warning)
+    }
 
     const afterEdit = () => {
       if (this._silent) return
@@ -665,16 +730,32 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'stop':
         return [new Adw.ActionRow({ title: _('Nothing after this happens') })]
       case 'call-routine':
-        return [
-          new Adw.ActionRow({
-            title: _('Routine'),
-            subtitle: action.routineId ? this._routineLabel(action.routineId) : _('(None)'),
-            useMarkup: false,
-          }),
-        ]
+        return this._buildCallRows(list, index, action.routineId)
       case 'camera-look-at':
         return [new Adw.ActionRow({ title: _('Camera'), subtitle: this._summary(action), useMarkup: false })]
     }
+  }
+
+  /** The routine picker, and what a run would do with the routine picked when it may not stand here. */
+  private _buildCallRows(list: ActionData[], index: number, routineId: string): Adw.PreferencesRow[] {
+    const picker = routinePickerRow(this._refOptions, routineId, this._place(), this._ctx.hostRoutine(), (id) => {
+      this._patch(list, index, { routineId: id })
+      // Not inside the signal of a row this rebuild destroys.
+      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        this._commit()
+        return GLib.SOURCE_REMOVE
+      })
+    })
+    const problem = this._routineProblem(routineId)
+    if (!problem) return [picker]
+    const warning = new Adw.ActionRow({ title: routineWarning(problem), titleLines: 0, useMarkup: false })
+    warning.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
+    return [picker, warning]
+  }
+
+  private _routineProblem(routineId: string): RoutineProblem | null {
+    const choice = this._refOptions.routines?.find((r) => r.value === routineId)
+    return choice ? routineProblem(choice, this._place(), this._ctx.hostRoutine()) : null
   }
 
   /**
@@ -909,8 +990,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return this._refOptions.flags?.find((f) => f.value === id)?.kind
   }
 
-  private _routineLabel(id: string): string {
-    return this._refOptions.routines?.find((r) => r.value === id)?.label ?? _('Missing routine')
+  private _routineLabel(id: string): string | null {
+    return this._refOptions.routines?.find((r) => r.value === id)?.label ?? null
   }
 
   private _placementLabel(id: string): string {

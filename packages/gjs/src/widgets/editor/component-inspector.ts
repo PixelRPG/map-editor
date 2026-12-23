@@ -27,6 +27,7 @@ import {
 import { localizedEntryRow } from './language-text-row.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
+import type { RoutineChoice } from './routine-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
@@ -42,8 +43,10 @@ export interface ComponentRefOptions {
   flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
   /** The project's items by name; the item pickers list these. */
   items?: ReadonlyArray<{ value: string; label: string }>
-  /** The project's routines by name; an action that runs one shows it. */
-  routines?: ReadonlyArray<{ value: string; label: string }>
+  /** The project's routines by name, with what the routine picker's rules read. */
+  routines?: ReadonlyArray<RoutineChoice>
+  /** Create a routine called `name` and return its id, or `null`. A function, like `createItem`. */
+  createRoutine?: (name: string) => string | null
   /** The things placed on the maps, by name; an action that looks at one shows it. */
   placements?: ReadonlyArray<{ value: string; label: string }>
   /**

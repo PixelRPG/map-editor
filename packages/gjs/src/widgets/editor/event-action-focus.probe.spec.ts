@@ -1,0 +1,28 @@
+/**
+ * An edit that arrives while somebody types in an action list (a peer
+ * renaming a routine, say) redraws the rows. The focus and the cursor must
+ * stay where they were. Needs GTK and a display, like the other probes.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('EventActionListEditor — focus across an outside edit', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./event-action-focus.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: the typed-in row keeps focus and cursor')
+      return
+    }
+
+    await it('keeps the focus and the cursor when the routine names change', async () => {
+      const result = probe.focusAcrossRename()
+      expect(result.redrawn).toBe(true)
+      expect(result.focusedText).toBe('Hello there')
+      expect(result.cursor).toBe(3)
+    })
+  })
+}

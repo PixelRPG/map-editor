@@ -44,6 +44,8 @@ export function summaryText(): SummaryText {
     lookAtThing: (thing) => fill(_('Look at %1$s'), thing),
     lookAtTile: (x, y) => fill(_('Look at tile (%1$s, %2$s)'), x, y),
     lookAtPlayer: () => _('Look at the player'),
+    callNoRoutine: () => _('Run a routine: none chosen'),
+    callMissingRoutine: () => _('Run a routine that was removed'),
   }
 }
 

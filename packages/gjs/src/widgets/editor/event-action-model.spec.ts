@@ -244,15 +244,20 @@ export default async () => {
       expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(false)
     })
 
-    await it('shows a call-routine by the routine’s name, though no chooser offers it yet', async () => {
+    await it('shows a call-routine by the routine’s name, or says that there is none', async () => {
       const id = (value: string) => value
-      const named = (value: string) => (value === 'greet' ? 'Greeting' : 'Missing routine')
+      const named = (value: string) => (value === 'greet' ? 'Greeting' : null)
       const titled = (routineId: string) =>
         actionSummary({ id: 'c', type: 'call-routine', routineId }, id, id, ENGLISH_SUMMARY, id, id, named)
-      expect(['greet', 'gone', ''].map(titled)).toStrictEqual(['Run “Greeting”', 'Run “Missing routine”', 'Run “…”'])
+      expect(['greet', 'gone', ''].map(titled)).toStrictEqual([
+        'Run “Greeting”',
+        'Run a routine that was removed',
+        'Run a routine: none chosen',
+      ])
       expect(isActionData(defaultAction('call-routine', 'c', ''))).toBe(true)
       expect(ACTION_SECTIONS['call-routine']).toBe(ActionSection.Decide)
-      expect(pickableActionTypes(TOP).includes('call-routine')).toBe(false)
+      // A routine may stand anywhere a step may: its own rules are the picker's.
+      expect(pickableActionTypes(TOP).includes('call-routine')).toBe(true)
     })
 
     await it('keeps the bodies when the condition or the number of times changes', async () => {
@@ -320,7 +325,7 @@ export default async () => {
           ],
         ],
         [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait']],
-        [ActionSection.Decide, ['if', 'repeat', 'stop']],
+        [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
       ])
     })
 
