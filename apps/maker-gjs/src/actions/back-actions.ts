@@ -10,6 +10,8 @@ import { addAction } from './action-registry.ts'
 export interface BackActionsContext {
   /** Everything {@link resolveBackStep} reads, sampled at gesture time. */
   backState(): BackState
+  /** Pass over the running scene, while the game offers it. */
+  skipScene(): void
   /** Step 1 — leave the Live Run (`win.play` off). */
   stopRun(): void
   /** Step 2 — collapse the editor's phone sheet to its peek bar. */
@@ -45,6 +47,9 @@ export function installBackActions(
   const performBack = (): BackStep => {
     const step = resolveBackStep(ctx.backState())
     switch (step) {
+      case 'skip-scene':
+        ctx.skipScene()
+        break
       case 'stop-run':
         ctx.stopRun()
         break

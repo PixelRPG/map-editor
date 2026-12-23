@@ -5,6 +5,7 @@ import { BACK_STEPS, type BackState, pushedPageFor, resolveBackStep } from './ba
 /** Nothing to undo: every gesture should fall through. */
 const idle: BackState = {
   running: false,
+  skipOffered: false,
   sidebarOpen: false,
   inMap: false,
   sheetOpen: false,
@@ -22,6 +23,7 @@ export default async () => {
 
     await it('follows the order REDESIGN.md § 3.4 fixes', async () => {
       expect([...BACK_STEPS]).toStrictEqual([
+        'skip-scene',
         'stop-run',
         'close-sidebar',
         'collapse-sheet',
@@ -36,6 +38,11 @@ export default async () => {
       // Everything else is true as well: the run still wins.
       const busy = state({ running: true, inMap: true, sheetOpen: true, hasSelection: true, pushedPage: true })
       expect(resolveBackStep(busy)).toBe('stop-run')
+    })
+
+    await it('presses Skip while the scene shows it, and stops the run with the next back', async () => {
+      expect(resolveBackStep(state({ running: true, skipOffered: true, inMap: true }))).toBe('skip-scene')
+      expect(resolveBackStep(state({ running: true, inMap: true }))).toBe('stop-run')
     })
 
     await it('closes the map sidebar overlay before anything underneath', async () => {

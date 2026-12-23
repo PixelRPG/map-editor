@@ -128,12 +128,14 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
   installBackActions(group, {
     backState: () => ({
       running: false,
+      skipOffered: false,
       sidebarOpen: false,
       inMap: false,
       sheetOpen: false,
       hasSelection: false,
       pushedPage: false,
     }),
+    skipScene: noop,
     stopRun: noop,
     collapseSheet: noop,
     clearSelection: noop,

@@ -19,6 +19,7 @@ import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
 import { NpcMovementSystem } from '../../systems/npc-movement.system.ts'
 import { PlayerSystem } from '../../systems/player.system.ts'
+import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
 import { TeleportSystem } from '../../systems/teleport.system.ts'
@@ -104,6 +105,8 @@ export const coreGameSystem: GameSystemSpec = {
     new DialogueSystem(ctx.events),
     // The rows of an `ask` step; its prompt rides the box above.
     new AskSystem(ctx.events),
+    // After the three above: it offers to skip what they show this frame.
+    new SkipControlSystem(ctx.events, ctx.languages, ctx.locale),
     // FlagSystem writes the store `set-flag` actions target; StateSystem
     // (first in this list) reads it back. They share the session component
     // rather than an event, so no ordering agreement is needed between them.

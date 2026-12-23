@@ -71,6 +71,7 @@ export class InputSystem extends System {
       input.confirmHeld = false
       input.menuY = 0
       input.cancelHeld = false
+      input.skipHeld = false
       return
     }
 
@@ -96,7 +97,10 @@ export class InputSystem extends System {
     // Menus read the pre-lock movement: the lock silences steering, not choosing.
     const keyY = Math.abs(merged.moveY) > 0.5 ? Math.sign(merged.moveY) : 0
     input.menuY = keyY !== 0 ? keyY : pad.menuY
-    input.cancelHeld = (kb ? isCancelPressed(kb) : false) || pad.cancel
+    const escapeHeld = kb ? isCancelPressed(kb) : false
+    input.cancelHeld = escapeHeld || pad.cancel
+    // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
+    input.skipHeld = escapeHeld
   }
 
   private readKeyboard(kb: KeyboardLike): InputIntent {

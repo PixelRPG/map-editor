@@ -28,6 +28,7 @@ import {
   PointerGestureSystem,
   RouteOverlaySystem,
   SelectionHighlightSystem,
+  SkipControlSystem,
   TileEditorSystem,
 } from '../systems/index.ts'
 import type {
@@ -206,7 +207,9 @@ export class MapScene extends Scene {
    */
   setLocale(locale: string | undefined): void {
     for (const system of this.world.systemManager.systems) {
-      if (system instanceof EventActionSystem || system instanceof AudioSystem) system.setLocale(locale)
+      if (system instanceof EventActionSystem || system instanceof AudioSystem || system instanceof SkipControlSystem) {
+        system.setLocale(locale)
+      }
     }
   }
 

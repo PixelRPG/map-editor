@@ -25,6 +25,7 @@ import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { bagMenu } from '../services/bag-menu.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
+import { hasTimeAhead } from '../services/skip-offer.ts'
 import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from '../services/skip-policy.ts'
 import {
   type ActionData,
@@ -137,6 +138,13 @@ function countDown(run: ActionRunComponent, elapsed: number): void {
   if (run.pending?.kind !== 'timer') return
   run.pending.remainingMs -= elapsed
   if (run.pending.remainingMs <= 0) run.pending = null
+}
+
+/** Whether passing over the step `run` has begun to wait for, and what follows, saves the player time. */
+function worthSkipping(run: ActionRunComponent): boolean {
+  if (run.pending?.kind !== 'ack') return true
+  // A question is the player's to answer, and a text goes with one press: only what comes after it counts.
+  return run.pending.token !== ASK_ACK && (run.pending.token !== DIALOGUE_ACK || hasTimeAhead(run))
 }
 
 /** The tile a look names, or why it cannot be looked at. */
@@ -332,10 +340,6 @@ export class EventActionSystem extends System {
         // The box is gone, the time it is read in has still to pass.
         run.pending = pending
       }
-      const focus = this.scene && SessionState.get(this.scene, CameraFocusComponent)
-      if (this.scene && focus) {
-        SessionState.set(this.scene, new CameraFocusComponent(focus.mapId, focus.tileX, focus.tileY, 0))
-      }
     }
   }
 
@@ -347,6 +351,7 @@ export class EventActionSystem extends System {
       run.leaving = true
       if (!run.skipping) continue
       run.skipping = false
+      run.unseenLook = null
       if (run.pending?.kind !== 'ack' || run.pending.token !== DIALOGUE_ACK) continue
       // A text the skip was passing over is not read yet, and its box is gone: take the step again.
       run.pending = null
@@ -379,6 +384,7 @@ export class EventActionSystem extends System {
   /** Walk the run until it waits, ends, or spends this tick's step budget. */
   private advance(entity: Entity, run: ActionRunComponent, elapsed: number): void {
     this.skippedFrames = 0
+    run.elapsedMs += elapsed
     countDown(run, elapsed)
     if (run.pending && !this.passTime(run)) return
 
@@ -415,6 +421,7 @@ export class EventActionSystem extends System {
           break
         case 'waiting':
           if (run.blocking) this.takeControls()
+          run.worthSkipping = worthSkipping(run)
           if (!this.passTime(run)) return
           break
         case 'enter':
@@ -468,9 +475,19 @@ export class EventActionSystem extends System {
   private perform(run: ActionRunComponent, action: ActionData, thing?: string): StepOutcome {
     if (run.skipping) {
       if (isPerceptualAction(action)) return this.passOver(run, action, thing)
-      if (skipPolicyOf(action.type) === 'stops-skip') run.skipping = false
+      if (skipPolicyOf(action.type) === 'stops-skip') this.stopSkipping(run)
     }
     return this.step(run, action, thing)
+  }
+
+  /** The player is needed again, so the camera has to be where the scene has it by now. */
+  private stopSkipping(run: ActionRunComponent): void {
+    run.skipping = false
+    const look = run.unseenLook ?? (this.scene && SessionState.get(this.scene, CameraFocusComponent))
+    run.unseenLook = null
+    if (this.scene && look) {
+      SessionState.set(this.scene, new CameraFocusComponent(look.mapId, look.tileX, look.tileY, 0))
+    }
   }
 
   /** No default on purpose: a new perceptual action has to say here what is left out. */
@@ -690,8 +707,10 @@ export class EventActionSystem extends System {
     // Clamped like `repeat`: the fence against a list another build wrote.
     const easeMs = Math.min(Math.max(action.easeMs ?? CAMERA_EASE_DEFAULT_MS, 0), CAMERA_EASE_MAX_MS)
     const holdMs = Math.min(Math.max(action.holdMs ?? CAMERA_HOLD_DEFAULT_MS, 0), CAMERA_HOLD_MAX_MS)
-    const travelMs = run.skipping ? 0 : easeMs
-    SessionState.set(scene, new CameraFocusComponent(map.id, at?.tileX ?? null, at?.tileY ?? null, travelMs))
+    const focus = new CameraFocusComponent(map.id, at?.tileX ?? null, at?.tileY ?? null, easeMs)
+    // A skip can take several frames: moving the camera would flash each place it passes over.
+    if (run.skipping) run.unseenLook = focus
+    else SessionState.set(scene, focus)
     if (easeMs + holdMs <= 0) return DONE
     run.pending = { kind: 'timer', remainingMs: easeMs + holdMs }
     return WAITING

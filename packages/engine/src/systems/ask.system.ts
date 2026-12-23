@@ -7,9 +7,9 @@ import { type AskFrame, AskGraphic } from '../services/ask-graphic.ts'
 import { type AskLayout, askLayout, hitRow } from '../services/ask-layout.ts'
 import { rasterAskRow } from '../services/ask-raster.ts'
 import { optionsOpen, stepAsk } from '../services/ask-state.ts'
-import { type DialogueGeometry, dialogueGeometry } from '../services/dialogue-layout.ts'
+import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { loadPixelFont, pixelAdvance as advance } from '../services/pixel-font.ts'
-import { getUiInset } from '../services/ui-inset.ts'
+import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -72,8 +72,8 @@ export class AskSystem extends System {
     const box = scene && SessionState.get(scene, DialogueStateComponent)
     if (!scene || !state || !res || !box) return
 
-    const geometry = this.measure(scene)
-    if (geometry && !sameGeometry(geometry, res.geometry)) this.rebuild(scene, state, res, geometry)
+    const geometry = sceneDialogueGeometry(scene)
+    if (geometry && !sameDialogueGeometry(geometry, res.geometry)) this.rebuild(scene, state, res, geometry)
 
     const open = optionsOpen(box)
     res.element.graphics.isVisible = open
@@ -93,7 +93,7 @@ export class AskSystem extends System {
 
     let picked: number | null = null
     if (tap && res.layout) {
-      const ratio = this.pixelRatio(scene)
+      const ratio = scenePixelRatio(scene)
       const row = hitRow(res.layout, tap.x * ratio, tap.y * ratio)
       if (row >= 0) picked = row
     }
@@ -117,7 +117,7 @@ export class AskSystem extends System {
       cancelId,
     )
     SessionState.set(scene, state)
-    const frame: AskFrame = { rows: [], highlight: 0, width: 1, height: 1, ratio: this.pixelRatio(scene) }
+    const frame: AskFrame = { rows: [], highlight: 0, width: 1, height: 1, ratio: scenePixelRatio(scene) }
     const element = new ScreenElement({ name: 'ask-rows', x: 0, y: 0, z: 1001, anchor: vec(0, 0) })
     element.graphics.isVisible = false
     element.graphics.use(new AskGraphic(frame))
@@ -128,7 +128,7 @@ export class AskSystem extends System {
 
   /** Lay the rows out for the current surface and rasterise each look once. */
   private rebuild(scene: Scene, state: AskStateComponent, res: RowsResource, geometry: DialogueGeometry): void {
-    const ratio = this.pixelRatio(scene)
+    const ratio = scenePixelRatio(scene)
     const layout = askLayout(geometry, state.labels, advance)
     res.geometry = geometry
     res.layout = layout
@@ -154,25 +154,4 @@ export class AskSystem extends System {
     }
     SessionState.unset(scene, AskStateComponent)
   }
-
-  private pixelRatio(scene: Scene): number {
-    const ratio = scene.engine?.screen?.pixelRatio
-    return ratio > 0 && Number.isFinite(ratio) ? ratio : 1
-  }
-
-  private measure(scene: Scene): DialogueGeometry | null {
-    const screen = scene.engine?.screen
-    if (!screen) return null
-    const ratio = this.pixelRatio(scene)
-    const viewport = {
-      width: Math.round(screen.resolution.width * ratio),
-      height: Math.round(screen.resolution.height * ratio),
-    }
-    if (!(viewport.width > 0) || !(viewport.height > 0)) return null
-    return dialogueGeometry(viewport, getUiInset(scene.engine).bottom * ratio)
-  }
-}
-
-function sameGeometry(a: DialogueGeometry, b: DialogueGeometry | null): boolean {
-  return !!b && a.k === b.k && a.boxWidth === b.boxWidth && a.originX === b.originX && a.originY === b.originY
 }
