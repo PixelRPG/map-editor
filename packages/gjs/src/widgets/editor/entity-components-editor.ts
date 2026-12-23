@@ -11,6 +11,7 @@ import {
   hiddenSettingsCount,
   isSimpleViewComponent,
   simpleViewRegistry,
+  definitionCanWalk,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
@@ -260,6 +261,7 @@ export class EntityComponentsEditor extends Adw.Bin {
         editor.setData(this._components[index])
       }
       this._silent = false
+      this._refreshOwnerWalks()
       this._refreshMoreRow()
       return
     }
@@ -339,11 +341,15 @@ export class EntityComponentsEditor extends Adw.Bin {
       } catch {
         return
       }
+      this._refreshOwnerWalks()
       this._emitChange()
     }
     const bespokeKey = bespokeEditorKeyFor(spec)
     const editor = bespokeKey ? BESPOKE_EDITORS[bespokeKey]() : this._buildInspector(spec)
-    if (editor instanceof EventActionListEditor) editor.setOwnerName(this._name)
+    if (editor instanceof EventActionListEditor) {
+      editor.setOwnerName(this._name)
+      editor.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
+    }
     editor.setRefOptions(this._refOptions)
     editor.setRemovable(!this._nonRemovableTypes.includes(comp.type))
     editor.setData(comp)
@@ -351,6 +357,14 @@ export class EntityComponentsEditor extends Adw.Bin {
     editor.connect('remove-requested', () => this._removeComponent(index))
     this._editors.set(index, editor)
     return editor
+  }
+
+  /** The action lists warn about a walk their own thing cannot take. */
+  private _refreshOwnerWalks(): void {
+    const walks = definitionCanWalk({ components: this._components, states: this._states })
+    for (const editor of this._editors.values()) {
+      if (editor instanceof EventActionListEditor) editor.setOwnerWalks(walks)
+    }
   }
 
   private _buildInspector(spec: ComponentSpec): ComponentInspector {

@@ -17,7 +17,7 @@ interface MovementData extends ComponentData {
 }
 
 /** Matches the field descriptor's `default` — one number, one place. */
-const DEFAULT_TILES_PER_SEC = 4
+export const DEFAULT_TILES_PER_SEC = 4
 
 export const movementSpec: ComponentSpec = {
   type: 'movement',

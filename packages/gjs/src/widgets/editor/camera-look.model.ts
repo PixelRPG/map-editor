@@ -43,7 +43,8 @@ export function stayChoices(holdMs: number | undefined): {
   return timingChoices(LOOK_STAYS, holdMs, CAMERA_HOLD_DEFAULT_MS)
 }
 
-function timingChoices<K extends string>(
+/** A combo over named timings, with `stored` listed as `other` when it is none of them. */
+export function timingChoices<K extends string>(
   named: Readonly<Record<K, number>>,
   stored: number | undefined,
   whenAbsent: number,

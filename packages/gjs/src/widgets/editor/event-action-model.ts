@@ -83,13 +83,13 @@ export interface SummaryText {
   /** A call of a routine the project no longer has. */
   callMissingRoutine(): string
   /** Somebody walks a number of steps; `who` is one of the two below or a thing's name. */
-  walks(who: string, steps: number): string
+  walks(who: string): string
   /** The thing the list belongs to, at the start of a sentence. */
   thisThing(): string
   /** The player, at the start of a sentence. */
   thePlayer(): string
   /** A walker the maps no longer have. */
-  missingThing(): string
+  walksMissingThing(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -119,10 +119,10 @@ export const ENGLISH_SUMMARY: SummaryText = {
   lookAtPlayer: () => 'Look at the player',
   callNoRoutine: () => 'Run a routine: none chosen',
   callMissingRoutine: () => 'Run a routine that was removed',
-  walks: (who, steps) => `${who} walks: ${steps} ${steps === 1 ? 'step' : 'steps'}`,
+  walks: (who) => `${who} walks`,
   thisThing: () => 'This thing',
   thePlayer: () => 'The player',
-  missingThing: () => 'Missing thing',
+  walksMissingThing: () => 'A thing that was removed walks',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -195,7 +195,12 @@ export function groupBySection(types: readonly ActionData['type'][]): ActionMenu
 }
 
 /** Build a default action of `type` with the given (list-unique) `id`. */
-export function defaultAction(type: ActionData['type'], id: string, firstMapId: string): ActionData {
+export function defaultAction(
+  type: ActionData['type'],
+  id: string,
+  firstMapId: string,
+  ownerWalks?: boolean,
+): ActionData {
   switch (type) {
     case 'show-text':
       return { id, type, text: '' }
@@ -252,7 +257,10 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
       // Gentle, so a new look is one of the speeds the card names.
       return { id, type, target: 'placement', targetPlacementId: '', easeMs: LOOK_SPEEDS.gentle }
     case 'move-route':
-      return { id, type, target: 'placement', targetPlacementId: '', steps: [] }
+      // Whoever has the list, where that is known to walk; else a thing to pick.
+      return ownerWalks
+        ? { id, type, target: 'this', steps: [] }
+        : { id, type, target: 'placement', targetPlacementId: '', steps: [] }
   }
 }
 
@@ -329,12 +337,12 @@ export function actionSummary(
       return name === null ? text.lookAtMissingThing() : text.lookAtThing(name)
     }
     case 'move-route': {
-      if (a.target === 'this') return text.walks(text.thisThing(), a.steps.length)
-      if (a.target === 'player') return text.walks(text.thePlayer(), a.steps.length)
-      return text.walks(
-        a.targetPlacementId ? (placementLabel(a.targetPlacementId) ?? text.missingThing()) : '…',
-        a.steps.length,
-      )
+      // No count: a walk of five tiles is one entry. The way is the row's subtitle.
+      if (a.target === 'this') return text.walks(text.thisThing())
+      if (a.target === 'player') return text.walks(text.thePlayer())
+      if (!a.targetPlacementId) return text.walks('…')
+      const name = placementLabel(a.targetPlacementId)
+      return name === null ? text.walksMissingThing() : text.walks(name)
     }
   }
 }

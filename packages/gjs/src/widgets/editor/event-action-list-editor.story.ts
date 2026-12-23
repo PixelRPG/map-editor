@@ -64,6 +64,23 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'look-3', type: 'camera-look-at', target: 'player', easeMs: 0, holdMs: 1200 },
     { id: 'look-4', type: 'camera-look-at', target: 'placement', targetPlacementId: 'gone' },
   ],
+  // Who walks: this thing, the player, another one, one that was removed.
+  walks: [
+    {
+      id: 'walk-1',
+      type: 'move-route',
+      target: 'this',
+      steps: [
+        { kind: 'walk', dir: 'up', tiles: 2 },
+        { kind: 'walk', dir: 'left', tiles: 1 },
+        { kind: 'face', dir: 'down' },
+        { kind: 'pause', ms: 600 },
+      ],
+    },
+    { id: 'walk-2', type: 'move-route', target: 'player', steps: [], wait: false },
+    { id: 'walk-3', type: 'move-route', target: 'placement', targetPlacementId: 'chest-1', steps: [] },
+    { id: 'walk-4', type: 'move-route', target: 'placement', targetPlacementId: 'gone', steps: [], throughWalls: true },
+  ],
   // Three pages deep: If → Then → Repeat → Each time → Ask → the answer.
   deep: [
     {
@@ -130,6 +147,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'empty', label: 'Empty (no actions)' },
             { value: 'routines', label: 'Routines (picked, none, removed, runs itself)' },
             { value: 'looks', label: 'Camera (thing, place, player, removed thing)' },
+            { value: 'walks', label: 'Walks (open “The way” for the steps page)' },
           ],
         },
       ],
@@ -217,11 +235,25 @@ export class EventActionListEditorLooksStory extends EventActionListEditorStory 
 
 GObject.type_ensure(EventActionListEditorLooksStory.$gtype)
 
+/** The "Make someone walk" card for each walker; "The way" opens the steps page. */
+export class EventActionListEditorWalksStory extends EventActionListEditorStory {
+  static {
+    GObject.registerClass({ GTypeName: 'EventActionListEditorWalksStory' }, EventActionListEditorWalksStory)
+  }
+
+  constructor() {
+    super('Walks', 'walks')
+  }
+}
+
+GObject.type_ensure(EventActionListEditorWalksStory.$gtype)
+
 export const EventActionListEditorStories: StoryModule = {
   stories: [
     EventActionListEditorStory,
     EventActionListEditorDeepStory,
     EventActionListEditorRoutinesStory,
     EventActionListEditorLooksStory,
+    EventActionListEditorWalksStory,
   ],
 }

@@ -1,6 +1,4 @@
 import Adw from '@girs/adw-1'
-import Gdk from '@girs/gdk-4.0'
-import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
@@ -13,6 +11,7 @@ import {
   type FlagKind,
   ITEM_SLOTS,
   type LocalizedText,
+  type MoveRouteTarget,
   REPEAT_MAX_TIMES,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
@@ -29,6 +28,7 @@ import {
   type ActionPath,
   childPath,
   type ListPlace,
+  STEPS_BODY,
 } from './action-list-path.model.ts'
 import { ActionPagesDialog } from './action-pages-dialog.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
@@ -43,6 +43,11 @@ import { routinePickerRow, routineWarning } from './routine-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
 import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
+import { rememberFocus } from './keep-focus.ts'
+import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
+import { type MoveAction, type MoveProblem, moveProblems, setMoveTarget } from './move-route.model.ts'
+import { describeWay } from './move-route-words.ts'
+import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
 import {
   ACTION_ICONS,
@@ -109,6 +114,8 @@ interface ListContext {
   refOptions(): ComponentRefOptions
   /** The routine whose own list this component is, or `null` for a thing's or an item's. */
   hostRoutine(): string | null
+  /** Whether the thing this component belongs to walks; `undefined` where no one thing has it. */
+  ownerWalks(): boolean | undefined
   /**
    * Open the list at `path` as a page; its text rows write in `locale` —
    * the language the list it was opened from is writing in. `focusBack`
@@ -154,7 +161,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** The open "Add action" chooser of this editor's list. */
   private _chooser: Adw.Dialog | null = null
   private _expanded = new Set<string>()
-  private _drag: { list: unknown[]; from: number } | null = null
+  private readonly _drag: DragState = { drag: null }
   private _removeButton: Gtk.Button
   /** Suppresses `data-changed` while (re)building rows from data. */
   private _silent = false
@@ -180,6 +187,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** The name of the thing this list belongs to, where the host has one. */
   private _ownerName = ''
+  /** See {@link ListContext.ownerWalks}; only the editor of the own list holds it. */
+  private _ownerWalks: boolean | undefined
   /** The routine this component's list is the body of; only the editor of the own list holds it. */
   private _hostRoutine: string | null = null
   /** What an empty own list says. */
@@ -204,6 +213,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       ),
       refOptions: () => this._ownRefOptions,
       hostRoutine: () => this._hostRoutine,
+      ownerWalks: () => this._ownerWalks,
       open: (path, locale, focusBack) => this._openPage(path, locale, focusBack),
     }
     this._ctx.session.join(this)
@@ -233,7 +243,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const raw = (data as { actions?: unknown }).actions
     if (!this._ctx.session.replace(Array.isArray(raw) ? (raw as ActionData[]) : [])) return
     // A body that is gone (removed here or by a peer) cannot stay open.
-    this._pages?.prune((path) => this._ctx.session.resolve(path) !== undefined)
+    this._pages?.prune((path) => this._ctx.session.isLive(path))
   }
 
   /** Project-scoped picker options (drives the teleport target-map combo). */
@@ -249,6 +259,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   setOwnerName(name: string): void {
     if (name === this._ownerName) return
     this._ownerName = name
+    this._ctx.session.refreshAll()
+  }
+
+  /** Whether the thing this list belongs to can walk, where the host knows the thing. */
+  setOwnerWalks(walks: boolean): void {
+    if (walks === this._ownerWalks) return
+    this._ownerWalks = walks
     this._ctx.session.refreshAll()
   }
 
@@ -271,41 +288,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     restoreFocus()
   }
 
-  /**
-   * Where the focus is inside this list, as a call that puts it back after a
-   * redraw: the same action's row (or the same place in the list), the same
-   * widget in it and the same cursor. An edit by a peer, or a name changed
-   * elsewhere, must not take the focus from the person typing.
-   */
   private _rememberFocus(): () => void {
-    const focus = this.get_root()?.get_focus() ?? null
-    const index = focus ? this._rows.findIndex((row) => focus === row || focus.is_ancestor(row)) : -1
-    if (!focus || index < 0) return () => {}
-    const action = this._rowActions.get(this._rows[index])
-    // The child positions leading from the row down to the focused widget.
-    const steps: number[] = []
-    for (let widget: Gtk.Widget = focus; widget !== this._rows[index]; ) {
-      const parent = widget.get_parent()
-      if (!parent) return () => {}
-      let at = 0
-      for (let s = widget.get_prev_sibling(); s; s = s.get_prev_sibling()) at++
-      steps.unshift(at)
-      widget = parent
-    }
-    const cursor = focus instanceof Gtk.Text ? focus.get_position() : null
-
-    return () => {
-      const same = action ? this._rows.find((row) => this._rowActions.get(row) === action) : undefined
-      let widget: Gtk.Widget | null = same ?? this._rows[index] ?? null
-      for (const at of steps) {
-        let child: Gtk.Widget | null = widget?.get_first_child() ?? null
-        for (let i = 0; i < at && child; i++) child = child.get_next_sibling()
-        widget = child
-      }
-      if (!widget) return
-      widget.grab_focus()
-      if (cursor !== null && widget instanceof Gtk.Text) widget.set_position(cursor)
-    }
+    return rememberFocus(
+      this,
+      () => this._rows,
+      (row) => this._rowActions.get(row as Adw.PreferencesRow),
+    )
   }
 
   vfunc_unmap(): void {
@@ -342,17 +330,21 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._pages = dialog
       dialog.present(this)
     }
-    const editor = new EventActionListEditor({ title: _('Actions') }, { ctx: this._ctx, path, locale })
+    // What the page holds: the steps of a walk, or another list of actions.
+    const steps = this._ctx.session.resolveSteps(path) ? new MoveStepList(this._ctx.session, path) : null
+    const editor = steps ? null : new EventActionListEditor({ title: _('Actions') }, { ctx: this._ctx, path, locale })
+    const content = (steps ?? editor) as MoveStepList | EventActionListEditor
     // A member of its own, so the header follows every redraw of the list.
     const header: ActionListMember = { refresh: () => this._describePage(page) }
     const page: ActionListPage = new ActionListPage({
       path,
-      content: editor,
+      content,
+      bottomBar: steps?.addBar,
       onDetach: (popped) => {
         if (popped) focusBack()
         // The page's block may be gone (removed by a peer) with its chooser still open.
-        editor._chooser?.force_close()
-        this._ctx.session.leave(editor)
+        editor?._chooser?.force_close()
+        this._ctx.session.leave(content)
         this._ctx.session.leave(header)
       },
     })
@@ -366,6 +358,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       thenBody: _('Then'),
       otherwise: _('Otherwise'),
       eachTime: _('Each time'),
+      theWay: _('The way'),
       answer: (i) => this._answerName(i),
       block: (action) => this._summary(action),
     }
@@ -429,7 +422,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _add(list: ActionData[], type: ActionData['type']): void {
     const firstMapId = this._refOptions.maps?.[0]?.value ?? ''
     const id = makeActionId(type, collectActionIds(this._ctx.session.root))
-    list.push(defaultAction(type, id, firstMapId))
+    list.push(defaultAction(type, id, firstMapId, this._ctx.ownerWalks()))
     this._expanded.add(id)
     this._commit()
   }
@@ -530,6 +523,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true))
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
+    // A closed walk says its way; open, its own row does.
+    const showWay = () => {
+      const held = list[index]
+      if (held.type === 'move-route') row.set_subtitle(row.get_expanded() ? '' : describeWay(held.steps))
+    }
+    row.connect('notify::expanded', showWay)
+    showWay()
     if (this._isSkipped(action)) {
       const warning = new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] })
       warning.update_property([Gtk.AccessibleProperty.LABEL], [_('Skipped by the game')])
@@ -539,6 +539,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const afterEdit = () => {
       if (this._silent) return
       row.set_title(this._summary(list[index]))
+      showWay()
       this._emitChange()
     }
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
@@ -546,40 +547,16 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return row
   }
 
-  /**
-   * The "⋯" menu of an action or answer row: Move up, Move down, Remove.
-   * The menu is the keyboard and phone path to reordering; dragging the
-   * handle is the pointer shortcut for the same move.
-   */
+  /** The "⋯" menu of an action or answer row. */
   private _buildRowMenu(list: unknown[], index: number, removeLabel: string, canRemove: boolean): Gtk.MenuButton {
-    const group = new Gio.SimpleActionGroup()
-    const entries: [string, boolean, () => void][] = [
-      ['move-up', index > 0, () => this._moveIn(list, index, index - 1)],
-      ['move-down', index < list.length - 1, () => this._moveIn(list, index, index + 1)],
-      ['remove', canRemove, () => this._removeAt(list, index)],
-    ]
-    for (const [name, enabled, run] of entries) {
-      const action = new Gio.SimpleAction({ name, enabled })
-      action.connect('activate', run)
-      group.add_action(action)
-    }
-    const menu = Gio.Menu.new()
-    const move = Gio.Menu.new()
-    move.append(_('Move up'), 'row.move-up')
-    move.append(_('Move down'), 'row.move-down')
-    menu.append_section(null, move)
-    const remove = Gio.Menu.new()
-    remove.append(removeLabel, 'row.remove')
-    menu.append_section(null, remove)
-    const button = new Gtk.MenuButton({
-      iconName: 'view-more-symbolic',
-      tooltipText: _('More actions'),
-      cssClasses: ['flat'],
-      valign: Gtk.Align.CENTER,
-      menuModel: menu,
+    return rowMenu({
+      index,
+      length: list.length,
+      removeLabel,
+      canRemove,
+      move: (to) => this._moveIn(list, index, to),
+      remove: () => this._removeAt(list, index),
     })
-    button.insert_action_group('row', group)
-    return button
   }
 
   /** Remove item `index` of `list`; an answer goes through the ask so a cancel choice pointing at it is dropped. */
@@ -600,40 +577,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return index < 0 ? null : { list, index, ask: list[index] as AskAction }
   }
 
-  /** A drag handle prefix plus a drop target on the row: drop moves the dragged item here, within its own list. */
   private _attachReorder(row: Adw.ExpanderRow | Adw.EntryRow, list: unknown[], index: number): void {
-    const handle = new Gtk.Image({ iconName: 'list-drag-handle-symbolic', cssClasses: ['dim-label'] })
-    const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-    source.connect('prepare', () => {
-      this._drag = { list, from: index }
-      const value = new GObject.Value()
-      value.init(GObject.TYPE_INT)
-      value.set_int(index)
-      return Gdk.ContentProvider.new_for_value(value)
-    })
-    source.connect('drag-end', () => {
-      this._drag = null
-    })
-    handle.add_controller(source)
-    row.add_prefix(handle)
-
-    const drop = new Gtk.DropTarget({ actions: Gdk.DragAction.MOVE })
-    drop.set_gtypes([GObject.TYPE_INT])
-    drop.connect('enter', () => {
-      if (this._drag?.list !== list) return 0
-      row.add_css_class('action-drop-active')
-      return Gdk.DragAction.MOVE
-    })
-    drop.connect('leave', () => row.remove_css_class('action-drop-active'))
-    drop.connect('drop', () => {
-      row.remove_css_class('action-drop-active')
-      const drag = this._drag
-      if (!drag || drag.list !== list) return false
-      this._drag = null
-      this._moveIn(list, drag.from, index)
-      return true
-    })
-    row.add_controller(drop)
+    attachReorder(row, this._drag, list, index, (from, to) => this._moveIn(list, from, to))
   }
 
   /** Build the inline editable field rows for one action. */
@@ -739,7 +684,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'camera-look-at':
         return this._buildLookRows(list, index, afterEdit)
       case 'move-route':
-        return [new Adw.ActionRow({ title: _('Way'), subtitle: this._summary(action), useMarkup: false })]
+        return this._buildMoveRows(list, index)
     }
   }
 
@@ -843,6 +788,69 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return rows
   }
 
+  /**
+   * "Make someone walk": who, the way (a page of its own) and the two
+   * switches. A switch writes its field only when the author flips it.
+   */
+  private _buildMoveRows(list: ActionData[], index: number): Adw.PreferencesRow[] {
+    const action = list[index] as MoveAction
+    const targets: { value: MoveRouteTarget; label: string }[] = [
+      { value: 'this', label: _('This thing') },
+      { value: 'player', label: _('The player') },
+      { value: 'placement', label: _('Another thing') },
+    ]
+    const who = comboRow(_('Who walks'), targets, action.target, (value) =>
+      this._replaceLater(action.id, (held) => setMoveTarget(held as MoveAction, value as MoveRouteTarget)),
+    )
+    if (action.target === 'this') {
+      if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that runs this routine'))
+      else if (!this._ctx.session.questions) who.set_subtitle(_('The thing whose list opened the bag'))
+    }
+    const rows: Adw.PreferencesRow[] = [who]
+    if (action.target === 'placement') {
+      const current = action.targetPlacementId ?? ''
+      rows.push(
+        thingPickerRow(this._refOptions, _('Thing'), current, (picked) =>
+          this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+        ).row,
+      )
+    }
+
+    const problems = this._moveProblems(action)
+    const warnings: Record<MoveProblem, string> = {
+      removed: _('Pick another thing, or the game skips this walk.'),
+      'other-map': _('Pick a thing on this map, or the game skips this walk here.'),
+      'thing-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
+      'self-cannot-walk': _('Give this thing “Movement” or choose another walker: it cannot walk.'),
+      'no-steps': _('Open “The way” and add a step, or nobody moves.'),
+    }
+    const warningRows = (wanted: (problem: MoveProblem) => boolean) =>
+      problems.filter(wanted).map((problem) => this._warningRow(warnings[problem]))
+    rows.push(...warningRows((problem) => problem !== 'no-steps'))
+
+    rows.push(
+      this._openRow(bodyKey(action.id, STEPS_BODY), _('The way'), describeWay(action.steps), () =>
+        this._openBody(list[index], STEPS_BODY),
+      ),
+      ...warningRows((problem) => problem === 'no-steps'),
+    )
+    // A switch changes no other row, so nothing is drawn again.
+    const store = (patch: Partial<MoveAction>) => {
+      this._patch(list, index, patch)
+      this._emitChange()
+    }
+    rows.push(
+      switchRow(_('Wait until the walk is over'), action.wait ?? true, (wait) => store({ wait })),
+      switchRow(_('Walk through walls'), action.throughWalls ?? false, (throughWalls) => store({ throughWalls })),
+    )
+    return rows
+  }
+
+  private _moveProblems(action: MoveAction): MoveProblem[] {
+    const { placements, currentMap } = this._refOptions
+    return moveProblems(action, { placements, currentMapId: currentMap?.id, ownerWalks: this._ctx.ownerWalks() })
+  }
+
   /** A combo over named timings; picking one stores its milliseconds, which are never shown. */
   private _timingRow<K extends string>(
     title: string,
@@ -885,6 +893,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Whether a run would pass over this action, as far as the editor can tell. */
   private _isSkipped(action: ActionData): boolean {
     if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
+    if (action.type === 'move-route') return this._moveProblems(action).length > 0
     if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false
     const { placements, currentMap } = this._refOptions
     if (!placements) return false

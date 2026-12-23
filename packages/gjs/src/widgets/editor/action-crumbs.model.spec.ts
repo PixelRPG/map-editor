@@ -8,6 +8,7 @@ const words: CrumbWords = {
   thenBody: 'Then',
   otherwise: 'Otherwise',
   eachTime: 'Each time',
+  theWay: 'The way',
   answer: (index) => `Answer ${index + 1}`,
   block: (action) => (action.type === 'ask' ? `Ask: ${String(action.prompt)}` : action.type),
 }
@@ -33,6 +34,14 @@ const YES: ActionPath = [...EACH, { action: 'ask-1', body: 'o1' }]
 
 export default async () => {
   await describe('action-crumbs.model', async () => {
+    await it('ends a trail at the steps of a walk', async () => {
+      const root: ActionData[] = [{ id: 'walk-1', type: 'move-route', target: 'this', steps: [] }]
+      expect(pageCrumbs(root, [{ action: 'walk-1', body: 'steps' }], 'Guard', words)).toStrictEqual({
+        title: 'The way',
+        segments: ['Guard', 'move-route', 'The way'],
+      })
+    })
+
     await it('names every level from the thing to this page', async () => {
       expect(pageCrumbs(sample('Yes'), YES, 'Sign', words)).toStrictEqual({
         title: 'Yes',

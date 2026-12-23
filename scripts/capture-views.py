@@ -51,6 +51,7 @@ CHOOSER_SHOTS = ["37-add-action-list", "37b-add-action-list-end", "37c-add-actio
 ROUTINE_SHOTS = ["38-routines-empty", "38b-routines-list", "38c-routine-page", "38d-routine-card", "38e-routine-picker"]
 LOOK_SHOTS = ["39-look-card-thing", "39b-look-picker", "39c-look-card-place", "39d-look-card-missing"]
 SKIP_SHOTS = ["40-skip-control", "40b-skip-done"]
+WALK_SHOTS = ["41-walk-card", "41b-walk-steps", "41c-walk-steps-empty", "41d-walk-card-warning"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("checkout")
@@ -61,7 +62,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS + LOOK_SHOTS + SKIP_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS + LOOK_SHOTS + SKIP_SHOTS + WALK_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -1713,6 +1714,92 @@ def capture_skip(tier, w, h):
             p.wait()
 
 
+def walks_project():
+    # A copy of the sample game with one routine per state of the "Make someone
+    # walk" card: a way to walk, no steps yet, a thing that is gone.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="walks-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "game-project.json")
+    with open(path) as f:
+        game = json.load(f)
+    de = args.lang == "de"
+    t = lambda en, d: d if de else en
+    game["languages"] = {"default": args.lang or "en", "others": []}
+    walk = lambda name, target, steps: {"id": name[0], "name": name[1], "actions": [
+        {"id": "walk-1", "type": "move-route", "target": "placement", "targetPlacementId": target, "steps": steps}]}
+    way = [{"kind": "walk", "dir": "up", "tiles": 2}, {"kind": "walk", "dir": "left", "tiles": 1},
+           {"kind": "face", "dir": "down"}, {"kind": "pause", "ms": 600}]
+    game["routines"] = [
+        walk(("way", t("Guard walks home", "Wache geht heim")), "p-npc-forest-child", way),
+        walk(("empty", t("Guard steps aside", "Wache macht Platz")), "p-npc-forest-child", []),
+        walk(("gone", t("Chest moves", "Truhe wandert")), "p-removed", way),
+    ]
+    for entity in game["entityLibrary"]:
+        if entity["id"] == "npc-forest-child":
+            entity["components"].append({"type": "movement", "tilesPerSec": 4})
+    with open(path, "w") as f:
+        json.dump(game, f)
+    return os.path.join(root, "game-project.json")
+
+
+def capture_walks(tier, w, h):
+    # The card of a walk in a routine, the steps page with and without steps,
+    # and the card's warning. WALK_CLICKS = "cardx,cardy;wayx,wayy;emptyx,emptyy"
+    # in window pixels. Run one size per monitor, as for the camera card.
+    mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
+    ox, oy = (mw - w) // 2, (mh - h) // 2
+    lib = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
+
+    def tap(x, y):
+        subprocess.run(["gjs", "-m", lib, "click", str(ox + x), str(oy + y), "wait", "1500"],
+                       capture_output=True, text=True, timeout=60)
+
+    def back():
+        subprocess.run(["gjs", "-m", lib, "key", "0xffe1", "key", "0xff1b", "wait", "1500"],
+                       capture_output=True, text=True, timeout=60)
+
+    card, way, empty = ((180, 355), (180, 520), (180, 520)) if w < 600 else ((570, 350), (640, 520), (640, 520))
+    if os.environ.get("WALK_CLICKS"):
+        card, way, empty = (tuple(int(v) for v in c.split(",")) for c in os.environ["WALK_CLICKS"].split(";"))
+    p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+    try:
+        if not wait(lambda s: s.get("mapped"), 90):
+            sys.exit("app never came up")
+        call("ResizeWindow", str(w), str(h))
+        time.sleep(1.5)
+        call("OpenProject", walks_project())
+        wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+        time.sleep(2)
+        act("mode", "game")
+        act("game-section", "routines")
+        act("dismiss-toasts")
+        first = True
+        for routine, name, row, steps_name in (("way", "41-walk-card", way, "41b-walk-steps"),
+                                               ("empty", None, empty, "41c-walk-steps-empty"),
+                                               ("gone", "41d-walk-card-warning", None, None)):
+            act("edit-routine", routine)
+            time.sleep(1.5)
+            if first:
+                tap(w // 2, 103)  # the first click of a fresh headless session is lost: spend it on the title
+                first = False
+            tap(*card)
+            if name:
+                shot(tier, name)
+            if row:
+                tap(*row)
+                shot(tier, steps_name)
+                back()
+            back()
+    finally:
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
 def pages_project():
     # A copy of the sample game whose welcome sign holds three levels of
     # blocks (an `if` whose "then" repeats a question with an action in one
@@ -2035,3 +2122,7 @@ if ONLY and ONLY & set(LOOK_SHOTS):
 if ONLY and ONLY & set(SKIP_SHOTS):
     for tier, w, h in [("phone-360", 360, 720), ("phone-landscape", 720, 360), ("desktop-1280", 1280, 800)]:
         capture_skip(tier, w, h)
+if ONLY and ONLY & set(WALK_SHOTS):
+    tiers = [("phone-360", 360, 720), ("desktop-1280", 1280, 800)]
+    for tier, w, h in [t for t in tiers if t[0] == os.environ.get("WALK_TIER", t[0])]:
+        capture_walks(tier, w, h)

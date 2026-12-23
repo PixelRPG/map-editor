@@ -97,6 +97,17 @@ export default async () => {
       ])
     })
 
+    await it('says which things a move route can walk', async () => {
+      const at = (id: string, defId: string) => ({ id, defId, tileX: 0, tileY: 0 })
+      const maps = [{ id: 'town', objectPlacements: [at('a', 'guard'), at('b', 'sign'), at('c', 'gone')] }]
+      const library = [
+        { id: 'guard', name: 'Guard', components: [{ type: 'movement' }] },
+        { id: 'sign', name: 'Sign', components: [{ type: 'movement', tilesPerSec: 0 }] },
+      ]
+      const choices = placementChoices(maps as unknown as MapData[], library)
+      expect(choices.map((c) => c.walks)).toStrictEqual([true, false, undefined])
+    })
+
     await it('lists project items by name in the default language', async () => {
       const data = {
         languages: { default: 'de', others: ['en'] },

@@ -1,4 +1,4 @@
-import type { ActionData, ComponentData } from '@pixelrpg/engine'
+import type { ActionData, ComponentData, MoveStep } from '@pixelrpg/engine'
 
 /**
  * GTK-free half of the nested action lists: where a sub-list sits inside
@@ -13,9 +13,15 @@ import type { ActionData, ComponentData } from '@pixelrpg/engine'
 /** One step into a block: the block's action id, and which of its lists. */
 export interface PathStep {
   readonly action: string
-  /** `then` / `otherwise` of an `if`, `actions` of a `repeat`, an answer's id of an `ask`. */
+  /**
+   * `then` / `otherwise` of an `if`, `actions` of a `repeat`, an answer's id of
+   * an `ask`, or {@link STEPS_BODY} of a `move-route`, which ends a path.
+   */
   readonly body: string
 }
+
+/** The body of a `move-route`: its steps, which are no action list. */
+export const STEPS_BODY = 'steps'
 
 /** The steps from the component's own list to a sub-list; `[]` is the component's own. */
 export type ActionPath = readonly PathStep[]
@@ -69,6 +75,15 @@ export function resolveList(root: ActionData[], path: ActionPath, rootQuestions 
   return { list, place: { depth: path.length, questions } }
 }
 
+/** The steps of the walk `path` leads to, or `undefined` when it leads to none. */
+export function resolveSteps(root: ActionData[], path: ActionPath, rootQuestions = true): MoveStep[] | undefined {
+  const last = path[path.length - 1]
+  if (last?.body !== STEPS_BODY) return undefined
+  const parent = resolveList(root, path.slice(0, -1), rootQuestions)
+  const action = parent?.list.find((a) => a.id === last.action)
+  return action?.type === 'move-route' ? action.steps : undefined
+}
+
 /** `path` one step further, into `body` of the block `action`. */
 export function childPath(path: ActionPath, action: string, body: string): ActionPath {
   return [...path, { action, body }]
@@ -113,6 +128,16 @@ export class ActionListSession {
   /** The list at `path` and its place, or `undefined` when the path no longer leads anywhere. */
   resolve(path: ActionPath): ResolvedList | undefined {
     return resolveList(this._root, path, this.questions)
+  }
+
+  /** The steps of the walk at `path`, or `undefined` when there is none there. */
+  resolveSteps(path: ActionPath): MoveStep[] | undefined {
+    return resolveSteps(this._root, path, this.questions)
+  }
+
+  /** Whether a page at `path` still has something to show. */
+  isLive(path: ActionPath): boolean {
+    return this.resolve(path) !== undefined || this.resolveSteps(path) !== undefined
   }
 
   /**
