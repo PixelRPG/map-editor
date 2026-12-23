@@ -7,6 +7,7 @@ import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { StatsSessionComponent } from '../components/stats-session.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { raiseLevel, seededStats } from '../services/stats-block.ts'
 import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -16,10 +17,6 @@ type StatsQuery = Query<typeof StatsComponent>
 
 /** The HUD slot this system writes the hero's hit points to. */
 export const HEALTH_SLOT = 'health'
-/** How much steeper each level's experience requirement gets. */
-const EXP_CURVE = 1.5
-/** Hit points a level-up adds to the live maximum. */
-const MAX_HP_PER_LEVEL = 1
 /** Damage a hit does at minimum, however much armour the target wears. */
 const MIN_DAMAGE = 1
 
@@ -30,14 +27,16 @@ const MIN_DAMAGE = 1
  * Three jobs, in the order they run:
  *
  * 1. **Seed.** Every entity with an authored {@link StatsComponent} gets
- *    a live {@link StatsRuntimeComponent}. Done per tick rather than at
- *    spawn so entities that appear later (a respawned hostile, a
- *    runtime-spawned actor) are covered by the same line of code.
+ *    a live {@link StatsRuntimeComponent}: what is there already when the
+ *    system starts, so remembered hit points have a block with its gear to
+ *    be checked against, and per tick whatever appears later (a respawned
+ *    hostile, a runtime-spawned actor).
  * 2. **Re-seed on Play.** Entering runtime mode restores every live block
  *    from its authored one, so a second Play starts a fresh playthrough
  *    instead of inheriting the last one's wounds. The scene is not
  *    rebuilt between Pause and Play, so without this the hero would keep
- *    the damage taken before the pause.
+ *    the damage taken before the pause. A scene that is built in the
+ *    middle of a run (the far side of a door) is not a start.
  * 3. **Fold events.** `DAMAGE_DEALT` reduces hp (after `defense`), and
  *    reaching zero emits `ENTITY_DEFEATED`. `EXPERIENCE_GAINED` raises
  *    `exp` and emits `LEVEL_UP` for each threshold crossed.
@@ -81,17 +80,23 @@ export class StatsSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.statsQuery = world.queryManager.createQuery([StatsComponent])
-    SessionState.set(scene, new StatsSessionComponent())
+    const session = new StatsSessionComponent()
+    session.wasInRuntime = SessionState.get(scene, RuntimeModeComponent) !== null
+    SessionState.set(scene, session)
 
-    // A swapped or removed hero takes their hit points off the screen.
-    const heroLeft = (entity: Entity) => {
+    // The hero's hit points on the screen follow a hero who is swapped or removed.
+    const heroChanged = (entity: Entity) => {
       if (entity.has(PlayerComponent)) this.showHealth()
     }
     const { entityRemoved$ } = this.statsQuery
-    entityRemoved$.subscribe(heroLeft)
+    entityRemoved$.subscribe(heroChanged)
+    // And a live block that somebody else puts on the hero: that is a restored one.
+    const { entityAdded$ } = world.queryManager.createQuery([PlayerComponent, StatsRuntimeComponent])
+    entityAdded$.subscribe(heroChanged)
 
     this.subscriptions.add(
-      () => entityRemoved$.unsubscribe(heroLeft),
+      () => entityRemoved$.unsubscribe(heroChanged),
+      () => entityAdded$.unsubscribe(heroChanged),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, amount }) => {
         const entity = world.entityManager.getById(targetId)
         if (!entity) return
@@ -135,15 +140,14 @@ export class StatsSystem extends System {
         // and a level swallowed silently is worse than two toasts.
         while (live.exp >= live.expToNext) {
           live.exp -= live.expToNext
-          live.level += 1
-          live.expToNext = Math.max(1, Math.round(live.expToNext * EXP_CURVE))
-          live.maxHp += MAX_HP_PER_LEVEL
+          raiseLevel(live)
           live.hp = live.maxHp
           this.events.emit(EngineEvent.LEVEL_UP, { entityId, level: live.level })
         }
         this.showHealth()
       }),
     )
+    this.seedMissing()
   }
 
   public dispose(): void {
@@ -163,17 +167,22 @@ export class StatsSystem extends System {
     const startingRun = inRuntime && session !== null && !session.wasInRuntime
     if (session) session.wasInRuntime = inRuntime
 
+    this.seedMissing(startingRun)
+  }
+
+  /** Give every stat block without a live one its own; `anew` also starts the live ones over. */
+  private seedMissing(anew = false): void {
     let changed = false
-    for (const entity of this.statsQuery.entities) {
+    for (const entity of this.statsQuery?.entities ?? []) {
       const authored = entity.get(StatsComponent)
       if (!authored) continue
       const live = entity.get(StatsRuntimeComponent)
       if (!live) {
-        entity.addComponent(seededFrom(authored))
+        entity.addComponent(seededStats(authored))
         this.sumGear(entity)
         changed = true
-      } else if (startingRun) {
-        const fresh = seededFrom(authored)
+      } else if (anew) {
+        const fresh = seededStats(authored)
         live.hp = fresh.hp
         live.maxHp = fresh.maxHp
         live.level = fresh.level
@@ -236,19 +245,8 @@ export class StatsSystem extends System {
     if (live) return live
     const authored = entity.get(StatsComponent)
     if (!authored) return null
-    const seeded = seededFrom(authored)
+    const seeded = seededStats(authored)
     entity.addComponent(seeded)
     return seeded
   }
-}
-
-/** A fresh live block matching `authored`, hp clamped into range. */
-function seededFrom(authored: StatsComponent): StatsRuntimeComponent {
-  return new StatsRuntimeComponent(
-    Math.min(authored.hp, authored.maxHp),
-    authored.maxHp,
-    authored.level,
-    authored.exp,
-    authored.expToNext,
-  )
 }

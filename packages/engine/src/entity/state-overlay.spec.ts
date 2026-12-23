@@ -355,6 +355,7 @@ export default async () => {
         bag: { key: 1 },
         gold: 0,
         equipped: {},
+        components: {},
       }
 
       const locked = doorDef()

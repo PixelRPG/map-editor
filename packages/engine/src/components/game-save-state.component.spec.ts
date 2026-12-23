@@ -58,6 +58,7 @@ export default async () => {
         bag: {},
         gold: 0,
         equipped: {},
+        components: {},
       })
       expect(store.players['player-bo']).toStrictEqual({
         mapId: 'tree-house',
@@ -67,6 +68,7 @@ export default async () => {
         bag: {},
         gold: 0,
         equipped: {},
+        components: {},
       })
       // One world flag, read the same by both.
       expect(store.flags['gate-open']).toBe(true)
@@ -142,6 +144,7 @@ export default async () => {
         bag: {},
         gold: 0,
         equipped: {},
+        components: {},
       }
 
       const once = migrateSaveRecord(JSON.parse(JSON.stringify(record)))
@@ -176,6 +179,7 @@ export default async () => {
         bag: {},
         gold: 0,
         equipped: {},
+        components: {},
       })
     })
 
@@ -196,6 +200,36 @@ export default async () => {
       expect(migrated.players.ana.bag).toStrictEqual({ potion: 3 })
       expect(migrated.players.ana.gold).toBe(0)
       expect(migrateSaveRecord({ players: { ana: { gold: 12 } } }).players.ana.gold).toBe(12)
+    })
+
+    await it('takes version 1 to version 2 by adding the two empty containers and nothing else', async () => {
+      const v1 = {
+        schemaVersion: 1,
+        world: { flags: { a: true }, things: { chest: { open: true } }, removedThings: ['pot'] },
+        players: {
+          ana: { mapId: 'm', tileX: 1, tileY: 2, facing: 'up', bag: { key: 1 }, gold: 3, equipped: { hand: 'sword' } },
+        },
+      }
+      const v2 = {
+        schemaVersion: 2,
+        world: { ...v1.world, components: {} },
+        players: { ana: { ...v1.players.ana, components: {} } },
+      }
+      expect(migrateSaveRecord(v1)).toStrictEqual(v2)
+      expect(migrateSaveRecord(migrateSaveRecord(v1))).toStrictEqual(v2)
+    })
+
+    await it('keeps component data of a type it does not know, and drops containers that are none', async () => {
+      const mood = { calm: [1, { deep: null }] }
+      const migrated = migrateSaveRecord({
+        schemaVersion: 3,
+        world: { components: { chest: { mood }, broken: 7 } },
+        players: { ana: { components: { mood, stats: 'junk' } }, ben: { components: [1] } },
+      })
+      expect(migrated.schemaVersion).toBe(3)
+      expect(migrated.world.components).toStrictEqual({ chest: { mood }, broken: {} })
+      expect(migrated.players.ana.components).toStrictEqual({ mood, stats: 'junk' })
+      expect(migrated.players.ben.components).toStrictEqual({})
     })
 
     await it('reads junk as an empty record rather than throwing', async () => {
@@ -231,6 +265,7 @@ export default async () => {
         bag: {},
         gold: 0,
         equipped: {},
+        components: {},
       }
 
       expect(saveSnapshot(record, 'player-ana')).toStrictEqual({
@@ -238,7 +273,16 @@ export default async () => {
         thingFlags: { 'chest-a': { 'chest-open': true } },
         removedThings: ['pot-3'],
         players: {
-          'player-ana': { mapId: 'kokiri-forest', tileX: 4, tileY: 7, facing: 'down', bag: {}, gold: 0, equipped: {} },
+          'player-ana': {
+            mapId: 'kokiri-forest',
+            tileX: 4,
+            tileY: 7,
+            facing: 'down',
+            bag: {},
+            gold: 0,
+            equipped: {},
+            components: {},
+          },
         },
         localPlayerId: 'player-ana',
       })
@@ -249,7 +293,16 @@ export default async () => {
       // out the live record would make every comparison pass.
       const record = initialSaveRecord(FLAGS)
       record.world.things['chest-a'] = { 'chest-open': false }
-      record.players['player-ana'] = { mapId: 'm', tileX: 0, tileY: 0, facing: 'down', bag: {}, gold: 0, equipped: {} }
+      record.players['player-ana'] = {
+        mapId: 'm',
+        tileX: 0,
+        tileY: 0,
+        facing: 'down',
+        bag: {},
+        gold: 0,
+        equipped: {},
+        components: {},
+      }
       const before = saveSnapshot(record, 'player-ana')
 
       record.world.flags['gate-open'] = true

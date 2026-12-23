@@ -1,4 +1,5 @@
-import { StatsComponent } from '../../components/index.ts'
+import { StatsComponent, StatsRuntimeComponent } from '../../components/index.ts'
+import { restoredStats } from '../../services/stats-block.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
 
@@ -74,4 +75,19 @@ export const statsSpec: ComponentSpec = {
     { key: 'expToNext', label: 'Experience to next level', input: 'int', default: DEFAULT_EXP_TO_NEXT, min: 1 },
   ],
   build: (data) => buildStatsComponent(data as StatsData),
+  saved: 'player',
+  save: {
+    read: (entity) => {
+      const live = entity.get(StatsRuntimeComponent)
+      return live ? { hp: live.hp, level: live.level, exp: live.exp } : undefined
+    },
+    apply: (entity, data) => {
+      const authored = entity.get(StatsComponent)
+      if (!authored) return
+      const live = restoredStats(authored, data)
+      // Replaced, not written into: that is what `StatsSystem` hears.
+      entity.removeComponent(StatsRuntimeComponent, true)
+      entity.addComponent(live)
+    },
+  },
 }

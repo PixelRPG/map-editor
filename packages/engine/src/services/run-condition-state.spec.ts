@@ -7,8 +7,26 @@ function record(): GameSaveRecord {
   const out = emptySaveRecord()
   out.world.flags = { open: true, coins: 3 }
   out.world.things['lamp-1'] = { open: false }
-  out.players.ana = { mapId: null, tileX: null, tileY: null, facing: null, bag: { key: 1 }, gold: 7, equipped: {} }
-  out.players.bo = { mapId: null, tileX: null, tileY: null, facing: null, bag: { rope: 2 }, gold: 1, equipped: {} }
+  out.players.ana = {
+    mapId: null,
+    tileX: null,
+    tileY: null,
+    facing: null,
+    bag: { key: 1 },
+    gold: 7,
+    equipped: {},
+    components: {},
+  }
+  out.players.bo = {
+    mapId: null,
+    tileX: null,
+    tileY: null,
+    facing: null,
+    bag: { rope: 2 },
+    gold: 1,
+    equipped: {},
+    components: {},
+  }
   return out
 }
 

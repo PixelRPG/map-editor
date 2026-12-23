@@ -199,8 +199,8 @@ What the player sees at the edge of the screen is a **slot** a game system decla
   value (`GameSystemRuntimeContext.hud`), so an edit shows in the next frame.
 - **`stats` writes `health` for the hero** after a spawn, a hit, a heal, a level-up, a change of gear
   and the start of a run, and clears it when the hero leaves. A hero without a stat block has no
-  hearts. A new map builds its hero anew, so today the hearts are full again behind a door; that ends
-  when live hit points join the save record ([`save-record.md`](save-record.md)).
+  hearts. A door takes hit points, level and experience along
+  ([`save-record.md`](save-record.md) § "Component data").
 - **`economy` writes `gold`**, the local player's purse, whenever the save record changes. That covers
   a new game and a door as well as a purchase. Without `economy` there is no counter, even if actions
   give gold.

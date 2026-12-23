@@ -97,6 +97,8 @@ interface ComponentSpec {
   editor: ComponentEditorMeta                     // label, icon, markerColor, disclosure tier
   build: (data: ComponentData, ctx: SpawnContext) => Component | Component[] | null
   validate?: (data: ComponentData) => string[]    // deep check for `json` fields
+  saved?: 'world' | 'player' | false              // live data goes into the save record (save-record.md)
+  save?: { read(entity): unknown; apply(entity, data: unknown): void }
 }
 ```
 

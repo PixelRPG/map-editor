@@ -197,6 +197,7 @@ export default async () => {
           bag: { glass: 1 },
           gold: 0,
           equipped: {},
+          components: {},
         }
       })
       SessionState.set(bag.scene, store)

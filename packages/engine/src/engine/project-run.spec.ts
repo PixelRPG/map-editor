@@ -12,6 +12,7 @@ import {
   Color,
   type Engine as ExcaliburEngine,
   EventEmitter,
+  InitializeEvent,
   type Loader,
   type Scene,
   type System,
@@ -105,6 +106,18 @@ function makeProject(): GameProjectData {
   } as unknown as GameProjectData
 }
 
+/** What Excalibur's own pointer system reads off a receiver, with nothing in it. */
+const receiver = () => ({
+  update() {},
+  clear() {},
+  currentFramePointerCoords: new Map(),
+  currentFrameDown: [],
+  currentFrameUp: [],
+  currentFrameMove: [],
+  currentFrameCancel: [],
+  currentFrameWheel: [],
+})
+
 /** What `ex.Engine` does for the loader: hold scenes and initialise the one it goes to. */
 function fakeExcalibur() {
   const scenes: Record<string, Scene> = {}
@@ -115,14 +128,20 @@ function fakeExcalibur() {
     backgroundColor: Color.Transparent,
     drawWidth: 96,
     drawHeight: 96,
+    halfDrawWidth: 48,
+    halfDrawHeight: 48,
+    isLoaded: true,
+    clock: { elapsed: () => 0 },
+    lighting: { enabled: false },
     screen: {
       resolution: { width: 96, height: 96 },
+      contentArea: { width: 96, height: 96 },
       pixelRatio: 1,
       events: new EventEmitter(),
       contentAreaOffset: { x: 0, y: 0 },
       applyResolutionAndViewport() {},
     },
-    input: { pointers: Object.assign(new EventEmitter(), { primary: new EventEmitter() }) },
+    input: { pointers: Object.assign(new EventEmitter(), receiver(), { primary: new EventEmitter() }) },
     stats: { currFrame: { actors: {}, physics: {}, graphics: {}, duration: {}, systemDuration: {} } },
     addScene(key: string, scene: Scene) {
       scenes[key] = scene
@@ -134,7 +153,10 @@ function fakeExcalibur() {
     async goToScene(key: string) {
       this.currentSceneName = key
       this.currentScene = scenes[key]
-      scenes[key]?.world.systemManager.initialize()
+      const scene = scenes[key]
+      if (!scene) return
+      scene.world.systemManager.initialize()
+      scene.emit('initialize', new InitializeEvent(this as unknown as ExcaliburEngine, scene))
     },
     async start(loader: Loader) {
       for (const resource of loader.resources) await resource.load()
@@ -184,6 +206,11 @@ async function open() {
     heroes,
     tick() {
       for (const system of systems()) system.onUpdate(16)
+    },
+    /** Whole frames of the scene, the way Excalibur steps it: a pause is decided there. */
+    frame(times = 1) {
+      Object.assign(scene(), { input: { update() {}, pointers: receiver() }, _isInitialized: true })
+      for (let i = 0; i < times; i++) scene().update(excalibur as unknown as ExcaliburEngine, 16)
     },
     /** Run until the things that start by themselves have run, and say what the game then is. */
     observe() {
@@ -503,6 +530,96 @@ export default async () => {
       game.engine.setRuntimeMode(false)
       game.tick()
       expect(prompt()).toBeUndefined()
+    })
+
+    await it('walks through a door with 2 of 5 hearts and still has 2', async () => {
+      const game = await open()
+      const hearts = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
+      const hurt = (amount: number) =>
+        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.heroes()[0].id, amount })
+      const door = (map: string) => game.engine.loadMap(map, { keepRuntimeMode: true })
+      const restart = () => {
+        game.engine.clearSaveState()
+        game.engine.setRuntimeMode(false)
+        game.engine.setRuntimeMode(true)
+        game.observe()
+      }
+      const plain = hero('h1', 2)
+      const components = [...plain.components, { type: 'stats', maxHp: 5, expToNext: 10 }]
+      applyEntityUpsert(game.data, { ...plain, components } as EntityDefinition)
+      applyGameSystemsSet(game.data, { 'combat-action': { enabled: true } })
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      hurt(3)
+
+      await door('cave')
+      // Before the first frame of the new map, and after some.
+      expect(hearts()).toStrictEqual({ filled: 2, total: 5 })
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 2, total: 5 })
+      expect(game.engine.getRuntimeSnapshot()?.players.local.components).toStrictEqual({
+        stats: { hp: 2, level: 1, exp: 0 },
+      })
+      await door('room')
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 2, total: 5 })
+
+      // Growing comes along too, with what follows from it.
+      game.engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: game.heroes()[0].id, amount: 13 })
+      hurt(1)
+      await door('cave')
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 5, total: 6 })
+
+      // A defeat stands the hero up with full hearts, and those are carried.
+      hurt(9)
+      expect(hearts()).toStrictEqual({ filled: 6, total: 6 })
+      await door('room')
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 6, total: 6 })
+
+      hurt(3)
+      restart()
+      expect(hearts()).toStrictEqual({ filled: 5, total: 5 })
+      await door('cave')
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 5, total: 5 })
+
+      // Stop, open another map, play: a new run, whatever the last one ended with.
+      hurt(3)
+      game.engine.setRuntimeMode(false)
+      await game.engine.loadMap('room')
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      expect(hearts()).toStrictEqual({ filled: 5, total: 5 })
+    })
+
+    await it('carries a pause and 2 of 5 hearts through one door', async () => {
+      const game = await open()
+      const hearts = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(HEALTH_SLOT)
+      const hurt = (amount: number) =>
+        game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: game.heroes()[0].id, amount })
+      const paused = () => game.engine.getRuntimeSnapshot()?.paused
+      const plain = hero('h1', 2)
+      const components = [...plain.components, { type: 'stats', maxHp: 5 }]
+      applyEntityUpsert(game.data, { ...plain, components } as EntityDefinition)
+      game.engine.setRuntimeMode(true)
+      game.observe()
+      hurt(3)
+      game.engine.pauseRun()
+
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      expect([paused(), hearts()]).toStrictEqual([true, { filled: 2, total: 5 }])
+      // The one step without time a map entered in a pause gets, then paused frames.
+      for (const times of [1, 3]) {
+        game.frame(times)
+        expect([paused(), hearts()]).toStrictEqual([true, { filled: 2, total: 5 }])
+      }
+      game.engine.resumeRun()
+      game.frame(2)
+      expect([paused(), hearts()]).toStrictEqual([false, { filled: 2, total: 5 }])
+      hurt(1)
+      expect(hearts()).toStrictEqual({ filled: 1, total: 5 })
     })
 
     await it('has no slot of a game system that is off', async () => {

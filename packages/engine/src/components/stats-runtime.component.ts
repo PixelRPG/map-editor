@@ -7,8 +7,9 @@ import { Component } from 'excalibur'
  * Seeded by {@link StatsSystem} from the authored {@link StatsComponent}
  * and re-seeded on every editor → runtime transition, so pressing Play
  * twice starts from full hit points instead of inheriting the last run's
- * wounds. Runtime state, deliberately not persisted — the same rule
- * {@link GameSaveStateComponent} states for the flag store.
+ * wounds. Of the block, `hp`, `level` and `exp` go into the save record
+ * (`statsSpec.save`), which is how they survive a map change; `maxHp` and
+ * `expToNext` follow from the level and the equipped gear.
  *
  * `maxHp` is mirrored here rather than read off the authored block
  * because a level-up raises it, and raising it on the authored component

@@ -37,6 +37,16 @@ export default async () => {
       }
     })
 
+    await it('declares `saved` and `save` together, or neither', async () => {
+      // Half a declaration is data that is written and never comes back.
+      for (const { type, saved, save } of discoverComponentSpecs()) {
+        expect([undefined, false, 'world', 'player']).toContain(saved)
+        expect(`${type}: ${save !== undefined}`).toBe(`${type}: ${Boolean(saved)}`)
+      }
+      const saving = discoverComponentSpecs().filter((spec) => spec.saved)
+      expect(saving.map((spec) => spec.type)).toStrictEqual(['stats'])
+    })
+
     await it('registry keys match each spec.type', async () => {
       for (const [key, spec] of Object.entries(BUILT_IN_COMPONENT_SPECS)) {
         expect(key).toBe(spec.type)
