@@ -43,6 +43,7 @@ export class ObjectsController {
     store.on('languages-changed', () => this.refresh())
     store.on('flags-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
+    store.on('routines-changed', () => this.refresh())
     // The other lens (Cast) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below
     // refresh inline exactly where the old behaviour did).

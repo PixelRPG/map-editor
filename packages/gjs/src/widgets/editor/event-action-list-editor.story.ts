@@ -36,6 +36,7 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
       then: [{ id: 'wait-1', type: 'wait', ms: 500 }],
     },
     { id: 'repeat-1', type: 'repeat', times: 3, actions: [] },
+    { id: 'call-routine-1', type: 'call-routine', routineId: 'greeting' },
     { id: 'stop-1', type: 'stop' },
   ],
   empty: [],
@@ -100,7 +101,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'sign', label: 'Sign (show-text)' },
             { value: 'door', label: 'Door (teleport)' },
             { value: 'ask', label: 'Question (ask with two answers)' },
-            { value: 'blocks', label: 'Blocks (if + repeat + stop)' },
+            { value: 'blocks', label: 'Blocks (if + repeat + routine + stop)' },
             { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
             { value: 'empty', label: 'Empty (no actions)' },
           ],
@@ -117,6 +118,7 @@ export class EventActionListEditorStory extends StoryWidget {
         { value: 'overworld', label: 'Overworld' },
       ],
       flags: [{ value: 'gate', label: 'Gate open', kind: 'yes-no' }],
+      routines: [{ value: 'greeting', label: 'Greeting' }],
     })
     this._editor.setRemovable(true)
     this._editor.setOwnerName('Sign')

@@ -91,7 +91,7 @@ export const coreGameSystem: GameSystemSpec = {
     new DepthSortSystem(ctx.mapResource),
     new TriggerSystem(ctx.events),
     new TeleportSystem(ctx.events),
-    new EventActionSystem(ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId, ctx.items),
+    new EventActionSystem(ctx.events, ctx.languages, ctx.locale, ctx.localPlayerId, ctx.items, ctx.routines),
     // Opens the text box a `show-text` step asks for and closes the step.
     new DialogueSystem(ctx.events),
     // The rows of an `ask` step; its prompt rides the box above.

@@ -1,5 +1,6 @@
 import { Component } from 'excalibur'
 import type { ActionData } from '../types/data/ActionData.ts'
+import type { RoutineDefinition } from '../types/data/routines.ts'
 
 /** Why a run was started — the `by` of the `TRIGGER_FIRED` that began it. */
 export type ActionRunCause = 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
@@ -19,6 +20,8 @@ export interface ActionFrame {
   kind?: FrameKind
   /** Turns left AFTER the current one; only a `repeat` frame carries it. */
   repeatLeft?: number
+  /** The routine this frame walks; only a `routine` frame carries it. The recursion guard reads it. */
+  routineId?: string
 }
 
 /** Why the current step has not finished yet. */
@@ -44,12 +47,21 @@ export class ActionRunComponent extends Component {
    */
   public steps = 0
 
+  /** Calls this run refused and already logged, so a loop around one says it once. */
+  public readonly refusedCalls = new Set<string>()
+
   constructor(
     public frames: ActionFrame[],
     public blocking: boolean,
     public by: ActionRunCause,
     /** The player whose trigger started the run: whose bag and gold its steps change. */
     public playerId: string,
+    /**
+     * The project's routines as they were when the run began. The whole
+     * run reads these, so an edit arriving in between (a collaborator's,
+     * or the author's own) changes the next run and never this one.
+     */
+    public readonly routines: readonly RoutineDefinition[] = [],
   ) {
     super()
   }

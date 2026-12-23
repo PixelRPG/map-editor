@@ -135,6 +135,10 @@ export class GameController {
     store.on('flags-changed', () => {
       if (this.store.project) this._rebuild()
     })
+    // A routine names flags and items, and its name is in their "Used in" lists.
+    store.on('routines-changed', () => {
+      if (this.store.project) this._rebuild()
+    })
     // New, changed or removed items.
     store.on('items-changed', () => {
       if (this.store.project) this._rebuild()

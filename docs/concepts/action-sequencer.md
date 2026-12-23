@@ -18,6 +18,7 @@ interface ActionFrame {
   cursor: number          // index of the step to run next
   kind?: FrameKind        // what pushed it: list | branch | repeat | routine | answer
   repeatLeft?: number     // turns left AFTER this one; only a `repeat` frame carries it
+  routineId?: string      // the routine being walked; only a `routine` frame carries it
 }
 
 class ActionRunComponent extends Component {
@@ -26,6 +27,8 @@ class ActionRunComponent extends Component {
   pending: Pending | null        // why the current step has not finished
   steps: number                  // steps spent, across every tick (see the run budget)
   by: TriggerCause               // the `by` from TRIGGER_FIRED, for debugging
+  routines: RoutineDefinition[]  // the project's routines as they were when the run began
+  refusedCalls: Set<string>      // routine calls already logged as refused, so each is said once
 }
 
 type Pending =
@@ -84,9 +87,27 @@ An `if` row is titled with its condition ("If Gate open is Yes") and holds the s
 
 **What a list may hold is decided by its place.** `resolveList` returns, with the list, its `ListPlace`: the depth (the component's own list is 0) and whether it may ask a question — not inside an answer, whose list runs while the question box is up, and not in an item's use (`questions: false`), which runs from the bag. `pickableActionTypes(place)` and `missingActionReasons(place)` read one rule, so the chooser never offers what it then explains away: `ask` and `open-bag` are missing where no question may be asked, and every block (`if`, `repeat`, `ask`) at `BLOCK_MAX_DEPTH`. Each missing kind shows as one dimmed row at the end of the "Add action" chooser ("No blocks here: 8 levels is the deepest"), never as a silent gap.
 
-**Adding is a chooser dialog in four sections.** The "+" in a list's header presents `presentAddActionDialog` (`add-action-dialog.ts`): one heading per section, one row per type with its icon, the row is the choice. `ACTION_SECTIONS` (`event-action-model.ts`) is a `Record<ActionData['type'], ActionSection>`, so a new action type does not compile until it is placed: *Talk* (`show-text`, `ask`), *Change the game* (flags, counters, items, gold, `heal`, gear, `open-bag`), *Make it happen* (`teleport`, `play-sfx`, `wait`), *Decide* (`if`, `repeat`, `stop`). The order inside a section is the order of `ACTION_TYPES`, so there is no second list of types; `actionMenuSections(place)` groups what `pickableActionTypes(place)` allows and drops a section the place leaves empty. The dimmed "missing" rows are the last group. It is a dialog and not a popover menu because seventeen 48 px entries do not fit a 360×720 window: a menu is cut at the screen edge with no sign that more follows, and one submenu per section costs two taps per action. The dialog scrolls, and it shares its shell (`choice-dialog.ts`) with the components editor's "Add an ability". The chooser belongs to the list's editor: the path is resolved again when a row is tapped, so a refill in between does not misplace the action, and a chooser whose editor or page goes away closes with it.
+**Adding is a chooser dialog in four sections.** The "+" in a list's header presents `presentAddActionDialog` (`add-action-dialog.ts`): one heading per section, one row per type with its icon, the row is the choice. `ACTION_SECTIONS` (`event-action-model.ts`) is a `Record<ActionData['type'], ActionSection>`, so a new action type does not compile until it is placed: *Talk* (`show-text`, `ask`), *Change the game* (flags, counters, items, gold, `heal`, gear, `open-bag`), *Make it happen* (`teleport`, `play-sfx`, `wait`), *Decide* (`if`, `repeat`, `stop`, and `call-routine` once it is offered). The order inside a section is the order of `ACTION_TYPES`, so there is no second list of types; `actionMenuSections(place)` groups what `pickableActionTypes(place)` allows and drops a section the place leaves empty. The dimmed "missing" rows are the last group. It is a dialog and not a popover menu because seventeen 48 px entries do not fit a 360×720 window: a menu is cut at the screen edge with no sign that more follows, and one submenu per section costs two taps per action. The dialog scrolls, and it shares its shell (`choice-dialog.ts`) with the components editor's "Add an ability". The chooser belongs to the list's editor: the path is resolved again when a row is tapped, so a refill in between does not misplace the action, and a chooser whose editor or page goes away closes with it.
 
 **A condition may be saved unfinished.** A new `if` has no flag picked, and the project has to open again in that state. `isActionData` therefore accepts `isDraftCondition` (a complete condition, or one with empty flag / item ids); `evaluateCondition` still answers `false` for it, so such an `if` runs its `otherwise` branch.
+
+## Routines: a list called by name
+
+`call-routine` (`{ routineId }`) enters the list of a project routine (`GameProjectData.routines`) as a frame of kind `routine` and the run carries on after the call when that list is done. The list runs exactly as if it stood at the place of the call: the same player's bag and gold, the same thing for a `scope: 'thing'` flag, the same control lock.
+
+**`stop` inside a routine ends the whole run,** not only the routine. It is the rule `stop` has inside every block, and moving a few actions out into a routine must not change what they do. A routine that should only skip its own rest puts that rest in an `if`.
+
+**A routine never runs inside itself.** A call of a routine that is already on the run's stack is refused, whether it calls itself or comes back through others, and also from inside a block. It is the third fence against a run without an end: `BLOCK_MAX_DEPTH` bounds how deep one list nests, this rule bounds the stack (each routine is on it at most once), and `MAX_STEPS_PER_RUN` ends what is merely long, such as routines that call each other in loops without a ring. Calling the same routine twice in a row, or in a `repeat`, is no recursion.
+
+**A question inside a routine is allowed; the place of the call decides.** An answer's list and an item's use may not ask anything (see [Blocks in the editor](#blocks-in-the-editor)), and neither may a routine called from there. Such a call is refused as a whole when the routine contains an `ask` or an `open-bag` anywhere: in a block, behind a condition, or in a routine it calls. Skipping only the question would run half a scene, such as an inn that takes the gold and never offers the room. `routineMayAsk(routines, id)` (`types/data/routines.ts`) is the pure rule; the sequencer refuses by it, and an editor asks it before offering a routine.
+
+**A refused call is a step that is done.** The run goes on after it, and the reason is logged once per run and routine. The same holds for an unknown or removed routine and for `''`, a call nobody picked a routine for yet: `isActionData` accepts both, so neither makes a project unopenable.
+
+**A run reads the routines it started with.** `EventActionSystem` gets the project's routines through a function (`GameSystemRuntimeContext.routines`) and copies the list once, when a run starts. An edit replaces a routine's definition and never changes it in place, so a run in progress finishes on the old lists, also for a routine it has not entered yet, and the next run reads the new ones without a reload. The same holds when a peer edits or removes a routine.
+
+**Who calls a routine** is `findRoutineUsages(project, maps)` (`format/routine-usages.ts`): every call with its owner, map, placement, state index, the path of blocks down to it and the action's id. `ProjectStore.removeRoutine` refuses while that list is not empty.
+
+In the editor a `call-routine` already in a file shows as a row ("Run “Greeting”") that can be moved and removed. It is not in `ACTION_TYPES`, so the chooser does not offer it yet.
 
 ## The lock is a component on the session singleton
 
@@ -116,6 +137,8 @@ A `teleport` **step** is terminal: it ends the run (and releases the lock) becau
 Nothing to clean up by hand. `Engine.loadMap` builds a fresh `MapScene` with fresh systems, and `retireScene` clears the outgoing world — runs and the lock go with it, because both are components in that world and neither is referenced from anywhere outside it. This is the reason the lock is a *component on the singleton* and not a field on `InputSystem` or a module-level flag: the latter two would survive the map the run belonged to.
 
 Within a scene, releasing the lock uses `SessionState`'s forced removal, so the controls come back in the same tick the run ends rather than one frame later — Excalibur's own `removeComponent` is deferred.
+
+**The camera is released with the controls.** A run may have pointed the camera somewhere (`CameraFocusComponent`, also on the singleton). `EventActionSystem.finish` removes it in the same check that releases the lock, so however a blocking run ends (last step, `stop`, `teleport`, the step limit) the player gets both back together. The other ways the camera returns are listed in [`runtime-modes.md`](runtime-modes.md#who-writes-the-camera).
 
 ## What each peer runs
 
@@ -196,3 +219,11 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/gjs/src/widgets/editor/event-action-summary.ts` — `sectionLabel`; `event-action-list-editor.ts` — `_buildAddButton`
 - `packages/engine/src/types/data/ActionData.ts` — `ACTION_TYPES` is listed in section order
 - Specs: `event-action-model.spec.ts` (every type in one section, stable order, an empty section dropped)
+
+**Phase 7 — Routines, engine half (landed)**: `call-routine` as data and as a step; see [Routines](#routines-a-list-called-by-name). **Planned:** the picker row in the chooser and the Game page's Routines section.
+- `packages/engine/src/types/data/ActionData.ts` — the member; `rawNamedBodies` for a walker that reports a path
+- `packages/engine/src/types/data/routines.ts` — `routineMayAsk`
+- `packages/engine/src/systems/event-action.system.ts` — `callRoutine`, `refuseCall`; `action-run.component.ts` — `routineId`, `routines`, `refusedCalls`
+- `packages/engine/src/format/routine-usages.ts`, `usage-owner.ts` — the usages, and the typed owner flag and item usages share
+- `apps/maker-gjs/src/services/usage-owner.model.ts` — owner name and link in the Game page's "Used in" lists
+- Specs: `systems/call-routine.spec.ts`, `format/routine-usages.spec.ts`, `types/data/routines.spec.ts`

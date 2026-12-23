@@ -1315,7 +1315,7 @@ export default async () => {
       expect(refused.removed === false && refused.reason === 'in-use' ? refused.usage[0] : null).toMatchObject({
         flagId: 'has-key',
         access: 'write',
-        entityId: 'door',
+        owner: { kind: 'thing', id: 'door' },
         mapId: null,
       })
       expect(data.flags).toHaveLength(1)
@@ -1382,6 +1382,26 @@ export default async () => {
       expect(notified).toBe(3)
     })
 
+    await it('refuses to remove a routine something calls, and says where', async () => {
+      const { store, data, io } = makeStore()
+      store.upsertRoutine(rest)
+      store.upsertRoutine({
+        id: 'night',
+        name: 'Night',
+        actions: [{ id: 'c', type: 'call-routine', routineId: 'rest' }],
+      })
+      const writes = io.writes.length
+      const refused = store.removeRoutine('rest')
+      expect(refused.removed).toBe(false)
+      expect('usage' in refused && refused.usage.map((u) => [u.owner.kind, u.owner.id, u.actionId])).toStrictEqual([
+        ['routine', 'night', 'c'],
+      ])
+      expect(io.writes.length).toBe(writes)
+      expect(store.removeRoutine('night').removed).toBe(true)
+      expect(store.removeRoutine('rest').removed).toBe(true)
+      expect(data.routines).toStrictEqual([])
+    })
+
     await it('applies remote routine ops without re-broadcasting and ignores a malformed one', async () => {
       const { store, data } = makeStore()
       const session = makeSession()
@@ -1441,7 +1461,7 @@ export default async () => {
       expect(refused.removed === false && refused.reason === 'in-use' ? refused.usage[0] : null).toMatchObject({
         itemId: 'potion',
         via: 'give-item',
-        entityId: 'chest',
+        owner: { kind: 'thing', id: 'chest' },
         mapId: null,
       })
       expect(data.items).toHaveLength(1)

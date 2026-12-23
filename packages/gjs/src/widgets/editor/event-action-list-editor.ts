@@ -452,6 +452,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       summaryText(),
       (id) => this._itemLabel(id),
       (id) => this._soundLabel(id),
+      (id) => this._routineLabel(id),
     )
   }
 
@@ -662,6 +663,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         ]
       case 'stop':
         return [new Adw.ActionRow({ title: _('Nothing after this happens') })]
+      case 'call-routine':
+        return [
+          new Adw.ActionRow({
+            title: _('Routine'),
+            subtitle: action.routineId ? this._routineLabel(action.routineId) : _('(None)'),
+            useMarkup: false,
+          }),
+        ]
     }
   }
 
@@ -897,7 +906,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return this._refOptions.flags?.find((f) => f.value === id)?.kind
   }
 
-  /** A flag's name; an id the project no longer has reads "Missing flag", never the raw id. */
+  private _routineLabel(id: string): string {
+    return this._refOptions.routines?.find((r) => r.value === id)?.label ?? _('Missing routine')
+  }
+
+  /** An item's name; an id the project no longer has reads "Missing item", never the raw id. */
   private _itemLabel(id: string): string {
     return itemDisplayName(this._refOptions.items ?? [], id, _('Missing item'))
   }

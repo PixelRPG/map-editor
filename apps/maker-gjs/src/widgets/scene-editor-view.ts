@@ -1120,7 +1120,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!project) return
     const data = project.resource.data
     this._pages.selected.setRefOptions({
-      ...buildRefOptions(data?.maps, project.resource.spriteSets, data?.languages, data?.flags, itemChoices(data)),
+      ...buildRefOptions(
+        data?.maps,
+        project.resource.spriteSets,
+        data?.languages,
+        data?.flags,
+        itemChoices(data),
+        data?.routines,
+      ),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
       ...(this.soundOptions?.() ?? {}),
@@ -1129,6 +1136,11 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** The project's item list changed: re-offer it in the item pickers. */
   refreshItemOptions(): void {
+    this._pushRefOptions()
+  }
+
+  /** A routine was made, renamed or removed: the actions that run one show its name. */
+  refreshRoutineOptions(): void {
     this._pushRefOptions()
   }
 

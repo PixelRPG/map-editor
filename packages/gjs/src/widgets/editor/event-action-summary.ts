@@ -38,6 +38,8 @@ export function summaryText(): SummaryText {
     conditionText: conditionText(),
     repeatBlock: (times) => ngettext('Repeat %d time', 'Repeat %d times', times).replace('%d', String(times)),
     stopHere: () => _('Stop here'),
+    // Translators: the title of an action that runs a routine; %1$s is the routine's name.
+    callRoutine: (routine) => fill(_('Run “%1$s”'), routine),
   }
 }
 
@@ -103,5 +105,7 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Repeat')
     case 'stop':
       return _('Stop here')
+    case 'call-routine':
+      return _('Run a routine')
   }
 }

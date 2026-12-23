@@ -10,6 +10,7 @@ import type {
   FlagData,
   ItemDefinition,
   ProjectLanguages,
+  RoutineDefinition,
   SoundEntry,
 } from '../types/data/index.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -73,6 +74,12 @@ export interface GameSystemRuntimeContext {
   readonly flags?: readonly FlagData[]
   /** The project's declared items (`GameProjectData.items`); absent = none. */
   readonly items?: readonly ItemDefinition[]
+  /**
+   * The project's routines as they stand now; absent = none. A function,
+   * unlike `items`: a scene outlives an edit, and the next run after one
+   * has to read the new list.
+   */
+  readonly routines?: () => readonly RoutineDefinition[]
   /** The project's sound bank (`GameProjectData.sounds`); absent = none. */
   readonly sounds?: readonly SoundEntry[]
   /** Plays bank entries; absent on a host with no sound, which keeps the `audio` system silent. */

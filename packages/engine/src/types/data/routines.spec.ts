@@ -5,7 +5,14 @@ import { findFlagUsages } from '../../format/flag-usages.ts'
 import { findItemUsages } from '../../format/item-usages.ts'
 import { projectTexts } from '../../format/project-texts.ts'
 import type { GameProjectData } from './GameProjectData.ts'
-import { newRoutineId, type RoutineDefinition, routineError, routineIdFromName, sanitizeRoutines } from './routines.ts'
+import {
+  newRoutineId,
+  type RoutineDefinition,
+  routineError,
+  routineIdFromName,
+  routineMayAsk,
+  sanitizeRoutines,
+} from './routines.ts'
 
 const step = { id: 'a1', type: 'wait', ms: 100 }
 const greet: RoutineDefinition = {
@@ -71,6 +78,39 @@ export default async () => {
     })
   })
 
+  await describe('call-routine data', async () => {
+    const calls = (id: string, ...ids: unknown[]) =>
+      ({
+        id,
+        name: id,
+        actions: ids.map((routineId, i) => ({ id: `c${i}`, type: 'call-routine', routineId })),
+      }) as RoutineDefinition
+
+    await it('loads a call that is unpicked or names a routine that is gone, not one without an id', async () => {
+      expect(routineError(calls('r', '', 'gone', 'r'))).toBe(null)
+      expect(routineError(calls('r', undefined)) === null).toBe(false)
+    })
+
+    await it('routineMayAsk finds a question in any body and through other routines', async () => {
+      const bag: RoutineDefinition = {
+        id: 'bag',
+        name: 'Bag',
+        actions: [{ id: 'l', type: 'repeat', times: 1, actions: [{ id: 'o', type: 'open-bag' }] }],
+      }
+      const quiet: RoutineDefinition = { id: 'quiet', name: 'Quiet', actions: [{ id: 's', type: 'stop' }] }
+      const list = [bag, quiet, calls('via', 'quiet', 'bag'), calls('ring', 'gnir'), calls('gnir', 'ring', 'quiet')]
+      const may = (id: string) => routineMayAsk(list, id)
+      expect(['bag', 'via', 'quiet', 'ring', 'gone', ''].map(may)).toStrictEqual([
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+      ])
+    })
+  })
+
   await describe('sanitizeRoutines / ids', async () => {
     await it('keeps valid entries, first id wins, only known fields, deep copy', async () => {
       const [out, ...rest] = sanitizeRoutines([{ ...greet, extra: 1 }, { ...greet, name: 'Again' }, { id: 'bad' }])
@@ -111,12 +151,12 @@ export default async () => {
       expect(
         findFlagUsages(data, [])
           .get('met')
-          ?.map((u) => u.entityId),
+          ?.map((u) => u.owner.id),
       ).toStrictEqual(['greet', 'greet'])
       expect(
         findItemUsages(data, [])
           .get('gem')
-          ?.map((u) => u.entityId),
+          ?.map((u) => u.owner.id),
       ).toStrictEqual(['greet'])
       expect(projectTexts(data)).toStrictEqual(['Hello'])
     })

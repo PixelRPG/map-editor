@@ -286,6 +286,7 @@ export class ProjectLoader {
       languages: projectData?.languages,
       flags: projectData?.flags,
       items: projectData?.items,
+      routines: () => projectData?.routines ?? [],
       saveRecord,
       locale: this.host.playLocale(),
       localPlayerId: this.host.localPlayerId(),
