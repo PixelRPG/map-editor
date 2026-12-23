@@ -107,7 +107,6 @@ async function playtest(actions: ActionData[], heldAtStart: Keys[] = []) {
   }
   const touch = (actionHeld: boolean) => {
     const intent = SessionState.get(scene, TouchInputComponent)!
-    intent.active = true
     intent.actionHeld = actionHeld
   }
   const drawn = () =>

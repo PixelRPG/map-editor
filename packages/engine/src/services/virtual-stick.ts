@@ -1,14 +1,9 @@
+import type { UiRect } from './ui-anchor.ts'
+
 /**
- * The virtual joystick's decisions, as pure functions.
- *
- * Touch cannot be injected into the headless harness, so everything
- * that could be *wrong* about the stick — where it may appear, how far
- * the knob travels, which direction a thumb position means — lives here
- * and is pinned in `virtual-stick.spec.ts`. The GTK half
- * (`attachVirtualStick`) only turns gesture callbacks into calls on
- * these, the same split `pinch-zoom.ts` / `touch-gesture.ts` use.
- *
- * REDESIGN § 5.6 is the spec for the numbers.
+ * The on-screen joystick's decisions, as pure functions: where its base may
+ * sit, how far the knob travels, which direction a thumb position means.
+ * Where a thumb summons it is `touch-layout.ts`. All of it in CSS pixels.
  */
 
 /** Diameter of the stick base that appears under the thumb. */
@@ -33,51 +28,29 @@ export const STICK_DEAD_ZONE_PX = 10
 /** How long the stick stays visible after the thumb leaves. */
 export const STICK_HIDE_DELAY_MS = 300
 
-/**
- * The fraction of the canvas, measured from the bottom-left corner, in
- * which a touch summons the stick. The rest of the canvas keeps its
- * normal gestures, so a player can still pan and pinch while playing.
- */
-export const STICK_REGION_WIDTH_FRACTION = 0.55
-export const STICK_REGION_HEIGHT_FRACTION = 0.45
-
-/** A point in widget coordinates. */
+/** A point on the canvas. */
 export interface StickPoint {
   x: number
   y: number
 }
 
 /**
- * True when a press at (`x`, `y`) in a `width`×`height` canvas falls in
- * the lower-left region the stick owns.
- *
- * The region is a fraction rather than a fixed rectangle because the
- * thumb's reach scales with the device: the same 55 % × 45 % corner is
- * comfortable on a 360 px phone and on a tablet, where a fixed box
- * would sit far from the hand.
- */
-export function isInStickRegion(x: number, y: number, width: number, height: number): boolean {
-  if (width <= 0 || height <= 0) return false
-  return x <= width * STICK_REGION_WIDTH_FRACTION && y >= height * (1 - STICK_REGION_HEIGHT_FRACTION)
-}
-
-/**
- * Move a requested stick centre so the whole base stays on screen.
+ * Move a requested stick centre so the whole base stays inside `area`.
  *
  * The stick appears *under the thumb*, and a thumb in the very corner
- * would otherwise put half the base outside the canvas — where the knob
- * is unreadable and the remaining travel is asymmetric, so the hero
- * would walk left more easily than right.
+ * would otherwise put half the base off the screen, where the remaining
+ * travel is asymmetric and the hero walks left more easily than right.
+ * `area` is the region that summons it, so the base covers no button either.
  */
-export function clampStickOrigin(point: StickPoint, width: number, height: number): StickPoint {
+export function clampStickOrigin(point: StickPoint, area: UiRect): StickPoint {
   const radius = STICK_BASE_PX / 2
-  const clampAxis = (value: number, extent: number): number => {
-    // A canvas narrower than the base has no margin to give; centring
+  const clampAxis = (value: number, from: number, extent: number): number => {
+    // An area narrower than the base has no margin to give; centring
     // is the least wrong answer and keeps travel symmetric.
-    if (extent <= STICK_BASE_PX) return extent / 2
-    return Math.min(Math.max(value, radius), extent - radius)
+    if (extent <= STICK_BASE_PX) return from + extent / 2
+    return Math.min(Math.max(value, from + radius), from + extent - radius)
   }
-  return { x: clampAxis(point.x, width), y: clampAxis(point.y, height) }
+  return { x: clampAxis(point.x, area.x, area.width), y: clampAxis(point.y, area.y, area.height) }
 }
 
 /**
@@ -134,38 +107,4 @@ export function stickVector(offset: StickPoint): { moveX: number; moveY: number 
     moveY *= inv
   }
   return { moveX, moveY }
-}
-
-/** Which on-screen buttons are held down right now. */
-export interface StickButtons {
-  action: boolean
-  attack: boolean
-}
-
-/** The stick's own live state, or `null` when no thumb is on it. */
-export interface StickDrag {
-  origin: StickPoint
-  knob: StickPoint
-}
-
-/**
- * Assemble the intent the engine consumes from the stick's state and
- * the buttons.
- *
- * `active` is true whenever either half is engaged, so a player holding
- * only the action button still registers as a live touch producer — and
- * a hidden stick's last vector can never leak into the merge.
- */
-export function touchIntent(
-  drag: StickDrag | null,
-  buttons: StickButtons,
-): { moveX: number; moveY: number; actionHeld: boolean; attackHeld: boolean; active: boolean } {
-  const vector = drag ? stickVector(drag.knob) : { moveX: 0, moveY: 0 }
-  return {
-    moveX: vector.moveX,
-    moveY: vector.moveY,
-    actionHeld: buttons.action,
-    attackHeld: buttons.attack,
-    active: drag !== null || buttons.action || buttons.attack,
-  }
 }

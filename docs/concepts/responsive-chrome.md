@@ -887,12 +887,17 @@ folded out of one `Gtk.Gesture::update` — two fingers that translate
 rigidly never change the scale, so a pan hung off `scale-changed` would
 not fire at all.
 
-On `begin` the gesture takes `Gtk.EventSequenceState.CLAIMED`. GTK then
-cancels the sequence for every other controller, the bridge turns that
-into `pointercancel`, and `PointerGestureSystem` ends the one-finger
-drag instead of feeding more deltas — which is both why a pinch does
-not pan twice per frame and why a second finger cancels whatever one
-finger had started.
+On `begin` the gesture takes `Gtk.EventSequenceState.CLAIMED`, which
+keeps the gestures of the widgets around the canvas off both fingers. It
+does not end the one-finger drag: the bridge reads touch from the raw
+event stream, which a claim does not cut, so a two-finger pan in the
+editor moves the map twice as far as the fingers (measured, `TODO.md`).
+
+In a run the two fingers may be a thumb on the stick and one on a button.
+The engine reads those itself; the host only claims them
+(`control-touch.ts`), or a thumb pushing the stick up would pull the
+phone sheet open. Two- and three-finger taps and the long press belong to
+the editor and do nothing in a run.
 
 In a run a pinch only asks for the next whole zoom step
 ([`runtime-modes.md`](runtime-modes.md#the-zoom-of-a-run)); the rest is the editor's.
@@ -903,11 +908,11 @@ multiplicative. A pinch otherwise lands on an arbitrary fraction, and
 one-pixel seams.
 
 The arithmetic for all three lives in `touch-gesture.ts`, GTK-free and
-unit-tested. **Touch cannot be injected into the headless harness** —
-the capture script drives a pointer, so no screenshot can prove any of
-this. The unit tests are the only proof these decisions get, which is
-why they are a separate pure module rather than inlined in the
-controller.
+unit-tested. The capture script drives a pointer only. Touch can be
+injected into a headless mutter through its RemoteDesktop interface
+(`NotifyTouchDown` / `Motion` / `Up`): the app gets real Wayland touch
+sequences. The very first contact is lost, because the seat only gains a
+touch capability with it.
 
 ---
 
@@ -1232,7 +1237,7 @@ on the scene the load then replaces and vanishes silently.
 | A drag on the sheet picking a multi-tile stamp, and the "Search tiles…" row (REDESIGN § 5.3) | deferred / dropped, tracked in `TODO.md` |
 | The *Layers* page gives every row a "⋯" menu (long-press / right-click too) with Rename · Duplicate · Move up · Move down · Move to plane ▸ · Delete, an "Add a layer" row per section (one row in Simple view), and 44 px eye / lock / "⋯" targets; the Things eye moved to the view menu as "Show Things" (REDESIGN § 6.3 / § 9 step 3.5) | **landed** |
 | An explicit drag handle on a layer row — reorder stays a row-wide drag (REDESIGN § 6.3) | deferred, tracked in `TODO.md` |
-| Virtual joystick + action button for a phone Live Run (REDESIGN § 5.6 / § 9 step 4.1) — overlay children of the *engine* widget, not of the editor chrome; a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |
+| On-screen joystick and buttons of a run, drawn by the engine ([`runtime-modes.md`](runtime-modes.md#on-screen-controls)); a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |
 | A run clears the editing affordances in the wide layout as well and frames the canvas in accent (`stopButton` / `restartButton` / `runBorder`, REDESIGN § 4.6 / § 9 step 4.2); `TileEditorSystem` gates its pointer handlers on `EditorModeComponent`, so a focus-seeking click during a run can no longer paint | **landed** |
 | A wide *Live* Run that keeps the tools while the hero walks (REDESIGN § 4.6) — needs a second entry point and an engine holding both markers | deferred, tracked in `TODO.md` |
 | The world view has no sidebar at any width: `SceneInspector` is deleted and a selection reveals `MapSelectionBar` instead — a floating pill bottom-centre over the canvas at every width, above the phone's view switcher (REDESIGN § 5.4 / § 9 step 5.4) | **landed** |

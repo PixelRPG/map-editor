@@ -17,8 +17,6 @@ import {
   EntityStatesComponent,
   PlacementIdComponent,
   SkipOfferComponent,
-  type TouchIntent,
-  TouchInputComponent,
 } from './components/index.ts'
 import { StatsComponent } from './components/stats.component.ts'
 import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
@@ -60,6 +58,13 @@ import {
   type ViewportInset,
 } from './services/viewport-inset.ts'
 import { followUiSkin } from './services/scene-skin.ts'
+import {
+  holdsTouchControl,
+  isOnTouchControl,
+  noteTouch,
+  raiseTouchControls,
+  watchTouch,
+} from './services/scene-touch.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import type { WalkPreview } from './components/walk-preview.component.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
@@ -225,6 +230,7 @@ export class Engine {
       enableCanvasTransparency: true,
       enableCanvasContextMenu: true,
     })
+    watchTouch(this.excalibur)
 
     const activeScene = () => this.activeMapScene()
     // The loader host is an object literal, so its getter cannot use
@@ -531,8 +537,9 @@ export class Engine {
 
   /**
    * Declare which edges of the canvas in-game UI such as the dialogue box
-   * stays clear of: what host chrome draws over (touch controls, the phone
-   * sheet) and the device's safe area. Host state: never rides the op-log.
+   * stays clear of: what host chrome draws over (the phone sheet) and the
+   * device's safe area. The on-screen controls are the engine's own and are
+   * not part of it. Host state: never rides the op-log.
    */
   setUiInset(inset: Partial<UiInset> | null | undefined): void {
     setUiInset(this.excalibur, inset)
@@ -991,34 +998,32 @@ export class Engine {
   }
 
   /**
-   * Publish what the on-screen touch controls are doing, for
-   * `InputSystem` to merge with the keyboard.
-   *
-   * The host calls this on every stick move and button press, so it
-   * mutates the existing component in place where it can — a
-   * remove/add pair per frame would churn Excalibur's component
-   * lifecycle for data that changes sixty times a second.
-   *
-   * No-op without an active scene: a touch that arrives while no map
-   * is loaded has nothing to steer.
+   * The host saw a finger outside the canvas (on its Play button, say), so
+   * a run shows the on-screen controls from its first frame. A finger on the
+   * canvas is noticed without this.
    */
-  setTouchInput(intent: TouchIntent): void {
+  noteTouch(): void {
+    noteTouch(this.excalibur)
+  }
+
+  /**
+   * Keep the on-screen controls this many CSS pixels above the bottom edge:
+   * the host has a button of its own in their corner. Nothing else moves;
+   * what covers the whole edge is {@link setUiInset}.
+   */
+  raiseTouchControls(bottom: number): void {
+    raiseTouchControls(this.excalibur, bottom)
+  }
+
+  /**
+   * Whether one of these fingers, in CSS pixels of the canvas, is on an
+   * on-screen control. For a host with gestures of its own: such a finger is
+   * not one half of a pinch, wherever a held stick has taken it since.
+   */
+  ownsFingers(points: ReadonlyArray<{ x: number; y: number }>): boolean {
     const scene = this.activeMapScene()
-    if (!scene) return
-    const touch = SessionState.get(scene, TouchInputComponent)
-    if (!touch) {
-      SessionState.set(
-        scene,
-        new TouchInputComponent(intent.moveX, intent.moveY, intent.actionHeld, intent.attackHeld, intent.active),
-      )
-      return
-    }
-    touch.moveX = intent.moveX
-    touch.moveY = intent.moveY
-    touch.actionHeld = intent.actionHeld
-    touch.attackHeld = intent.attackHeld
-    touch.active = intent.active
-    SessionState.notifyMutation(scene, touch)
+    if (!scene) return false
+    return holdsTouchControl(scene) || points.some(({ x, y }) => isOnTouchControl(scene, x, y))
   }
 
   /**

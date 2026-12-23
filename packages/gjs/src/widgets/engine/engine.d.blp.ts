@@ -20,17 +20,9 @@ export declare const GTypeName: "Engine";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: [
-  "canvasContainer",
-  "stickBase",
-  "stickKnob",
-  "actionButton",
-];
+export declare const InternalChildren: ["canvasContainer"];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _canvasContainer: Gtk.Box;
-  _stickBase: Gtk.Box;
-  _stickKnob: Gtk.Box;
-  _actionButton: Gtk.Button;
 }

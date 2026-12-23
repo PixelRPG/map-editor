@@ -153,26 +153,15 @@ export default async () => {
       // gameplay reads.
       const { scene, system, input } = makeInputScene()
       SessionState.set(scene, new RuntimeModeComponent())
-      SessionState.set(scene, new TouchInputComponent(0, -1, true, false, true))
+      SessionState.set(scene, new TouchInputComponent(0, -1, true))
       system.onUpdate(16)
       expect(input()?.moveY).toBe(-1)
       expect(input()?.actionHeld).toBe(true)
     })
 
-    await it('ignores a touch producer that is not on screen', async () => {
-      // `active: false` is a hidden control, not a centred one — stale
-      // vector and all, it must not steer.
-      const { scene, system, input } = makeInputScene()
-      SessionState.set(scene, new RuntimeModeComponent())
-      SessionState.set(scene, new TouchInputComponent(1, 0, true, true, false))
-      system.onUpdate(16)
-      expect(input()?.moveX).toBe(0)
-      expect(input()?.actionHeld).toBe(false)
-    })
-
     await it('stays neutral outside runtime mode even with touch held', async () => {
       const { scene, system, input } = makeInputScene()
-      SessionState.set(scene, new TouchInputComponent(1, 0, true, false, true))
+      SessionState.set(scene, new TouchInputComponent(1, 0, true))
       system.onUpdate(16)
       expect(input()?.moveX).toBe(0)
       expect(input()?.actionHeld).toBe(false)

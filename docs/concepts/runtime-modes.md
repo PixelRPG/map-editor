@@ -244,7 +244,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - Play / Stop wired through `win.play` in `apps/maker-gjs/src/widgets/application-window.ts` → toggles the session markers in the active `MapScene`
 - Reset wired through `win.restart` and `win.play-from-start` (`apps/maker-gjs/src/actions/playtest-actions.ts`) → `Engine.clearSaveState()` then re-enter runtime
 - Editor chrome reacts to `EditorMode` presence in **both** layouts — see [`responsive-chrome.md`](responsive-chrome.md) § Wide ↔ phone for the per-flag table
-- A run on touch gets a second input producer: the engine widget's on-canvas joystick and action button publish a `TouchInputComponent` through `Engine.setTouchInput()`, and `InputSystem` merges it with the keyboard (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing `InputSourceComponent`. Touch wins the movement vector whenever it is non-neutral, the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. The controls follow `setRuntimeMode`, so leaving a run with a thumb down cannot leave the hero walking.
+- A run on touch gets a second input producer: `TouchControlSystem` writes what the thumbs do into `TouchInputComponent`, and `InputSystem` merges it with the keyboard (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing `InputSourceComponent`. Touch wins the movement vector whenever it is non-neutral, the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. See [On-screen controls](#on-screen-controls).
 
 **Phase 3 — `PlayerSystem` spawn-override handling (landed)**:
 - The spawn resolution prefers `SpawnOverrideComponent` when present (see `resolveSpawnTile` in `packages/engine/src/systems/player.system.ts`)
@@ -268,7 +268,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 ## In-game UI: scale and placement
 
-Text, the question rows, the Skip control, the sound captions and the HUD slots are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
+Text, the question rows, the Skip control, the sound captions, the HUD slots and the on-screen controls are drawn in the game canvas, so a browser export has them too. They are laid out in **UI pixels**: one UI pixel is `k` whole device pixels, `k` the largest at which the design still fits the surface (`uiScale`, `utils/pixel-scale.ts`). There are two designs, 640 × 360 and, for a surface taller than wide, 360 × 640 (`UI_DESIGN`); against the wide one alone a phone held upright gets `k = 1` whatever its screen density. A touch target keeps its size in CSS pixels on top of that.
 
 Every line of that text is drawn by `drawPixelText` (`services/pixel-text.ts`) into a line of `PIXEL_LINE_HEIGHT` UI pixels, the font's ascent and descent together. A picture that gives a line this height cuts no letter; there is no second offset to add.
 
@@ -283,6 +283,21 @@ What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.
 - **Pips stay in their half of the screen**, at most ten in a row, so twenty are two even rows on a phone and on a desktop.
 - **Full and empty differ in shape.** A pip icon has an `-empty` twin on the sheet (`PipIcon`), so no count depends on colour.
 
+### On-screen controls
+
+A joystick under one thumb and up to two buttons under the other. The engine draws them and reads them (`TouchControlSystem`), so there is one path for every host.
+
+**Every finger is its own pointer.** Measured with injected touch in both hosts: with one finger holding the stick and another pressing a button, the event bridge on GTK (a real Wayland touch sequence each) and Chrome (`Input.dispatchTouchEvent`) both deliver two pointer ids, and an enemy is hit while the hero walks. A physical touchscreen has not confirmed it yet. An intent reaches the game one tick after the finger, because Excalibur hands out pointer events at the end of a frame.
+
+- **Where they are** is one pure rule, `touchLayout` (`services/touch-layout.ts`), in CSS pixels on whole UI pixels: the most used verb in the corner (64 across, 24 from the side, 32 from the bottom), the second up and inwards along the thumb's arc (56 across, 12 apart). The stick may be summoned in the lower 55 % × 45 % of the other side and ends before the buttons. `handed: 'left'` mirrors it; nothing sets it yet. The drawing, the reading and `PointerGestureSystem`, which takes no tap from a control, ask the same rule through `services/scene-touch.ts`.
+- **Which buttons there are** the game systems declare (`GameSystemSpec.touchButtons`, see [`game-systems.md`](game-systems.md#what-mapscene-composes)). The drawer knows verbs, not combat.
+- **They show from the first real touch on**, anywhere in the window: whoever taps Play with a finger has them at once. The width of the window does not matter, a mouse never brings them, and they stay for the session. While the map is edited there are none.
+- **While `ControlLockComponent` is there they are gone** and every finger is let go of; it has to come down again to count. So they are no part of `UiInset`: the text box uses the bottom edge, and does not jump when they return. The end of a run lets go the same way. A tap goes on in a text wherever it lands.
+- **A button is held while its finger is on it**: sliding off releases it, sliding back presses it again. A tap shorter than a frame counts for one tick. Held, the button has lost its raised edge and its icon sits lower: a shape, not only a colour.
+- **A host with a button of its own in that corner** raises them with `Engine.raiseTouchControls` (the maker's Stop on a wide window), and asks `Engine.ownsFingers` before it takes a finger for a gesture.
+
+Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.
+
 ### The look of the windows
 
 `GameProjectData.ui.skin` (`types/data/ProjectUi.ts`) carries it as data. Everything a run writes on is drawn from it (the table below). `base` names a built-in skin (`BUILT_IN_SKINS`, `services/ui-skin.ts`: `plain`, `paper`, `wood`, `night`), `tint` recolours it, `image` is the project's own sheet in its place, `insets`, `edges` and `palette` refine it. `resolveUiSkin` turns any of that, or nothing, into a complete skin; it is the one place that knows the defaults, for the engine and the editor. `services/skin-sheet.ts` is the one place that knows where each piece and icon sits on the 144 × 40 sheet.
@@ -296,6 +311,8 @@ What they keep off at the edges is one host fact, `UiInset` (`services/ui-inset.
 | Skip | `window` | `text` |
 | sound captions | `plate` | `text` |
 | HUD slots | `plate`, the slot's icon | `text` |
+| touch buttons | `button`, held `button-down`, icons `attack` and `action` | |
+| the stick | `plate`, its knob `button` | |
 
 - **Letters and borders sit on the same grid** of whole UI pixels, so a surface's size is a whole number of them too. Spec: `services/pixel-text.spec.ts`, in every built-in skin.
 - **The selected row is told by a shape**, not by its colour alone: the mark is there in every skin.

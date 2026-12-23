@@ -109,7 +109,7 @@ function fakeExcalibur() {
       contentAreaOffset: { x: 0, y: 0 },
       applyResolutionAndViewport() {},
     },
-    input: { pointers: { primary: new EventEmitter() } },
+    input: { pointers: Object.assign(new EventEmitter(), { primary: new EventEmitter() }) },
     stats: { currFrame: { actors: {}, physics: {}, graphics: {}, duration: {}, systemDuration: {} } },
     addScene(key: string, scene: Scene) {
       scenes[key] = scene

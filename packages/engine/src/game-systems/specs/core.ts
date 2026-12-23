@@ -24,6 +24,7 @@ import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
 import { StateSystem } from '../../systems/state.system.ts'
 import { TeleportSystem } from '../../systems/teleport.system.ts'
+import { TouchControlSystem } from '../../systems/touch-control.system.ts'
 import { TriggerSystem } from '../../systems/trigger.system.ts'
 import { WalkOnTileSystem } from '../../systems/walk-on-tile.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
@@ -64,6 +65,7 @@ export const coreGameSystem: GameSystemSpec = {
     scriptSpec,
     actionsSpec,
   ],
+  touchButtons: [{ verb: 'action', order: 10 }],
   runtime: (ctx) => [
     // Resolves states and rebuilds what they overlay BEFORE the collision
     // systems of the same frame read it (equal priority: insertion order).
@@ -72,6 +74,8 @@ export const coreGameSystem: GameSystemSpec = {
     new CollisionRegionSystem(),
     // Placed things carrying `collision` mark their tile solid for the run.
     new SolidThingSystem(ctx.mapResource, ctx.events),
+    // Before InputSystem, which merges what the thumbs do with the keyboard.
+    new TouchControlSystem(ctx.touchButtons),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(),

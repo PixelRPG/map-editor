@@ -246,10 +246,6 @@ msgstr "1 Frame"
 msgid "1 map"
 msgstr "1 Karte"
 
-msgctxt "virtual gamepad button"
-msgid "A"
-msgstr "A"
-
 msgid "A 4×4 block of thin pieces: ends, bends, crossings."
 msgstr "Ein 4×4-Block aus schmalen Teilen: Enden, Kurven, Kreuzungen."
 
@@ -366,9 +362,6 @@ msgstr "Darüber"
 
 msgid "Above the hero"
 msgstr "Über der Heldin oder dem Helden"
-
-msgid "Action"
-msgstr "Aktion"
 
 msgid "Action button"
 msgstr "Aktionstaste"
@@ -3644,6 +3637,13 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgctxt "virtual gamepad button"
+#~ msgid "A"
+#~ msgstr "A"
+
+#~ msgid "Action"
+#~ msgstr "Aktion"
 
 #~ msgid "Auto (on load)"
 #~ msgstr "Automatisch (beim Laden)"

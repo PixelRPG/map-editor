@@ -3,12 +3,8 @@
  * (host keyboard + on-screen touch controls) become the single
  * `InputSourceComponent` gameplay reads.
  *
- * Pinned here rather than in a GTK test because touch cannot be
- * injected into the headless harness: this is the only place the
- * "whoever is steering wins, buttons OR together" contract can be
- * proven, and the properties it protects (no cancellation, no speed
- * boost) are exactly the ones that would otherwise surface as a vague
- * "the hero feels wrong on my phone".
+ * The properties it protects (no cancellation, no speed boost) would
+ * otherwise surface as a vague "the hero feels wrong on my phone".
  */
 
 import { describe, expect, it } from '@gjsify/unit'

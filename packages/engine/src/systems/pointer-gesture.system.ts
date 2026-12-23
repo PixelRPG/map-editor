@@ -1,6 +1,7 @@
 import { type Engine, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { PointerGestureSessionComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { isOnTouchControl } from '../services/scene-touch.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -51,6 +52,11 @@ const DRAG_THRESHOLD_PX = 5
  * hover (e.g. `TileEditorSystem`'s hover-preview), `pointer.on('wheel')`
  * for zoom, etc. Only the press/release/drag triad is consolidated.
  *
+ * It follows one finger at a time, the first that comes down, whichever
+ * pointer id it has: with a thumb still resting on the glass a tap by the
+ * other one has to turn the page of a text. A press on an on-screen control
+ * of a run belongs to `TouchControlSystem` and is no gesture.
+ *
  * Gesture state lives on {@link PointerGestureSessionComponent} so
  * the system instance is stateless beyond the engine ref captured
  * at `initialize()`.
@@ -73,14 +79,18 @@ export class PointerGestureSystem extends System {
     }
 
     const engine: Engine = scene.engine
-    const pointer = engine.input.pointers.primary
+    const pointers = engine.input.pointers
     const events = this.events
     const sessionFor = () => SessionState.get(scene, PointerGestureSessionComponent)
 
     this.subscriptions.add(
-      pointer.on('down', (event) => {
+      pointers.on('down', (event) => {
         const session = sessionFor()
         if (!session) return
+        const busy = session.pressX !== null && session.pointerId !== event.pointerId
+        if (busy && pointers.isDown(session.pointerId)) return
+        if (isOnTouchControl(scene, event.screenPos.x, event.screenPos.y)) return
+        session.pointerId = event.pointerId
         session.pressX = event.screenPos.x
         session.pressY = event.screenPos.y
         session.lastX = event.screenPos.x
@@ -88,9 +98,9 @@ export class PointerGestureSystem extends System {
         session.dragging = false
       }),
 
-      pointer.on('move', (event) => {
+      pointers.on('move', (event) => {
         const session = sessionFor()
-        if (!session || session.pressX === null || session.pressY === null) return
+        if (session?.pointerId !== event.pointerId || session.pressX === null || session.pressY === null) return
         const x = event.screenPos.x
         const y = event.screenPos.y
         if (!session.dragging) {
@@ -114,9 +124,9 @@ export class PointerGestureSystem extends System {
         session.lastY = y
       }),
 
-      pointer.on('up', (event) => {
+      pointers.on('up', (event) => {
         const session = sessionFor()
-        if (!session) return
+        if (session?.pointerId !== event.pointerId) return
         if (session.dragging) {
           events.emit(EngineEvent.POINTER_DRAG_END, {
             screenPos: { x: event.screenPos.x, y: event.screenPos.y },
@@ -133,19 +143,15 @@ export class PointerGestureSystem extends System {
         resetSession(session)
       }),
 
-      pointer.on('cancel', () => {
+      pointers.on('cancel', (event) => {
         const session = sessionFor()
-        if (!session) return
+        if (session?.pointerId !== event.pointerId) return
         if (session.dragging) {
-          // Excalibur's cancel callback has no typed payload — fall back
-          // to the last-known position so consumers still get a coherent
-          // end position to clean up against.
+          // A cancel says nothing about where; the last-known position
+          // gives consumers a coherent end to clean up against.
           //
           // `cancelled: true` is what a brush stroke reads to tell this
-          // apart from a release (§6.3): the usual way a canvas drag is
-          // cancelled is a second finger landing, where GTK's pinch
-          // gesture claims the touch sequence and every other
-          // controller gets the withdrawal.
+          // apart from a release (§6.3).
           events.emit(EngineEvent.POINTER_DRAG_END, {
             screenPos: { x: session.lastX, y: session.lastY },
             cancelled: true,
@@ -166,6 +172,7 @@ export class PointerGestureSystem extends System {
 }
 
 function resetSession(session: PointerGestureSessionComponent): void {
+  session.pointerId = -1
   session.pressX = null
   session.pressY = null
   session.dragging = false

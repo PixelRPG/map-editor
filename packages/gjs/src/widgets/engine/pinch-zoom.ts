@@ -1,10 +1,11 @@
 import Gtk from '@girs/gtk-4.0'
 import { EDITOR_CONSTANTS, snapZoomToWholePixel, type ZoomRange } from '@pixelrpg/engine'
 
+import { type ControlTouchHost, fingersOf } from './control-touch.ts'
 import { beginTwoFinger, pinchStep, stepTwoFinger, twoFingerDidMove, type TwoFingerState } from './touch-gesture.ts'
 
 /** What the gesture needs from the engine widget that owns it. */
-export interface PinchZoomHost {
+export interface PinchZoomHost extends ControlTouchHost {
   /** Whether a run is on: its camera follows the hero and zooms in whole steps. */
   isPlaying(): boolean
   /** Zoom a run one step in (above 0) or out (below 0). */
@@ -43,8 +44,7 @@ const ZOOM_RANGE: ZoomRange = { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONS
  *
  * The decisions themselves — how a cumulative scale becomes a zoom, how
  * far the midpoint moved, where the spring lands — are in
- * `touch-gesture.ts` and unit-tested there. Touch cannot be injected
- * into the headless harness, so that is where the proof has to live.
+ * `touch-gesture.ts` and unit-tested there.
  */
 export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.GestureZoom {
   const gesture = new Gtk.GestureZoom()
@@ -64,23 +64,20 @@ export function attachPinchZoom(widget: Gtk.Widget, host: PinchZoomHost): Gtk.Ge
   }
 
   gesture.connect('begin', () => {
+    // One thumb steers while the other presses: no pinch, and nobody else's
+    // swipe either (see `control-touch.ts`).
+    if (host.ownsFingers(fingersOf(gesture))) {
+      state = null
+      gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+      return
+    }
     const [centreX, centreY] = centreOf()
     state = beginTwoFinger(host.getCameraZoom() ?? 1, centreX, centreY)
     travel = 0
     steppedAt = host.isPlaying() ? 1 : null
-    // Claim the contacts, or the camera gets driven twice per frame. The
-    // touch stream also reaches `PointerGestureSystem`, whose drag feeds
-    // `CameraControlSystem`'s pan — so a pinch panned AND scaled at once,
-    // and the map visibly jumped between the two results.
-    //
-    // Claiming is the GTK-native way to settle that: GTK cancels the
-    // sequence for every other controller, the event bridge turns that
-    // into `pointercancel`, and `PointerGestureSystem` ends the drag
-    // (`pointer.on('cancel')` → `POINTER_DRAG_END`) instead of feeding
-    // more deltas. No flag has to be threaded from this widget into the
-    // engine package to say "a pinch is in progress". It is also what
-    // makes the second finger CANCEL a one-finger gesture rather than
-    // let it commit (REDESIGN § 5.5).
+    // Keeps the swipes of the widgets around the canvas off both fingers. It
+    // does not end the engine's one-finger drag: the event bridge reads the
+    // raw touch stream, which a claim does not cut (see TODO.md).
     gesture.set_state(Gtk.EventSequenceState.CLAIMED)
   })
 
