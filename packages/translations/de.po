@@ -2937,8 +2937,8 @@ msgstr "Benutzt in"
 #, javascript-format
 msgid "Used in %d place"
 msgid_plural "Used in %d places"
-msgstr[0] "In %d Stelle benutzt"
-msgstr[1] "In %d Stellen benutzt"
+msgstr[0] "An %d Stelle benutzt"
+msgstr[1] "An %d Stellen benutzt"
 
 msgid "Used up"
 msgstr "Wird verbraucht"
