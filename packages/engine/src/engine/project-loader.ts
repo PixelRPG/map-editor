@@ -486,10 +486,11 @@ export class ProjectLoader {
 
   private saveHost(): SaveHost | undefined {
     if (!this.taken) return undefined
-    const { id: projectId, name: projectName } = this.taken
+    const { id: projectId, name: projectName, maps } = this.taken
     return {
       projectId,
       projectName,
+      mapName: (mapId) => maps.find(({ id }) => id === mapId)?.name,
       store: () => this.host.saveStore?.() ?? null,
       isGuest: () => this.host.isGuest?.() ?? false,
     }

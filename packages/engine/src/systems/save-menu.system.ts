@@ -1,0 +1,166 @@
+import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { MenuStateComponent } from '../components/menu-state.component.ts'
+import { SaveCardsComponent } from '../components/save-cards.component.ts'
+import { BACK_ROW, PAUSE_PAGE, SAVE_ROW } from '../services/menu-build.ts'
+import { popMenuPage, pushMenuPage, replaceMenuPage } from '../services/menu-state.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import {
+  cardPage,
+  SAVE_DAMAGED_PAGE,
+  SAVE_OVER_PAGE,
+  SAVE_PAGE,
+  type SaveCardFailure,
+  type SaveChoice,
+  saveChoiceOf,
+  savePage,
+} from '../services/save-menu.ts'
+import type { SaveHost, SaveSlotId } from '../services/save-store.ts'
+import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/**
+ * What the rows of the save pages do, and what the cards show: the slots are
+ * read as the pause menu opens and after every change, never per frame.
+ *
+ * The store answers when it likes. Every answer goes into
+ * {@link SaveCardsComponent} first and reaches a page only if that is still
+ * open; one that was overtaken by a later reading, or comes after the run, is
+ * dropped. `SaveSystem` takes the saves.
+ */
+export class SaveMenuSystem extends System {
+  public readonly systemType = SystemType.Update
+
+  private readonly logger = Logger.getInstance()
+  private readonly subscriptions = new SubscriptionScope()
+  private scene: Scene | null = null
+
+  constructor(
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly languages?: ProjectLanguages,
+    private locale?: string,
+    /** Absent = this game cannot be saved. */
+    private readonly host?: SaveHost,
+  ) {
+    super()
+  }
+
+  /** Switch the language the times on the cards are written in; `undefined` = the project default. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
+    this.show()
+  }
+
+  public onInitialize(world: World, scene: Scene): void {
+    if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
+    SessionState.set(scene, new SaveCardsComponent())
+    this.subscriptions.add(
+      this.events.on(EngineEvent.MENU_OPENED, ({ page }) => {
+        if (page === PAUSE_PAGE) void this.read()
+      }),
+      this.events.on(EngineEvent.MENU_CLOSED, () => {
+        const cards = this.cards()
+        // What the player did not manage is told; the game's own failure stays until it saves again.
+        for (const slotId of cards?.failures.keys() ?? []) if (slotId !== 'auto') cards?.failures.delete(slotId)
+      }),
+      this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => this.pick(page, row)),
+      this.events.on(EngineEvent.SAVE_WRITTEN, ({ slotId }) => this.settle(slotId, null)),
+      this.events.on(EngineEvent.SAVE_FAILED, ({ slotId, reason }) => this.settle(slotId, reason)),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    this.scene = null
+  }
+
+  public onUpdate(): void {}
+
+  private cards(): SaveCardsComponent | null {
+    return this.scene && SessionState.get(this.scene, SaveCardsComponent)
+  }
+
+  private spoken(): string {
+    return this.locale ?? effectiveLanguages(this.languages).default
+  }
+
+  private pick(page: string, row: string): void {
+    const { scene } = this
+    const cards = this.cards()
+    // While a door swaps the maps, both of them hear this.
+    if (!scene || !cards || !SessionState.get(scene, MenuStateComponent)) return
+    if (page === PAUSE_PAGE && row === SAVE_ROW) pushMenuPage(scene, savePage(cards, this.spoken()))
+    if (page !== SAVE_PAGE && page !== SAVE_OVER_PAGE && page !== SAVE_DAMAGED_PAGE) return
+    const choice = saveChoiceOf(row)
+    if (row === BACK_ROW) popMenuPage(scene)
+    else if (page === SAVE_PAGE) this.pickCard(scene, cards, row)
+    else if (choice) {
+      popMenuPage(scene)
+      this.carryOut(cards, choice)
+    }
+  }
+
+  private pickCard(scene: Scene, cards: SaveCardsComponent, row: string): void {
+    const slot = cards.slots?.find(({ slotId }) => slotId === row)
+    if (!slot) return
+    const next = cardPage(slot, this.spoken())
+    if (next) pushMenuPage(scene, next)
+    else this.carryOut(cards, { kind: 'write', slotId: slot.slotId })
+  }
+
+  private carryOut(cards: SaveCardsComponent, choice: SaveChoice): void {
+    const { slotId } = choice
+    cards.busy.add(slotId)
+    cards.failures.delete(slotId)
+    this.show()
+    if (choice.kind === 'older') void this.restoreOlder(slotId)
+    else this.events.emit(EngineEvent.SAVE_REQUESTED, { slotId, ...(choice.replace && { replace: choice.replace }) })
+  }
+
+  private async restoreOlder(slotId: SaveSlotId): Promise<void> {
+    let restored = false
+    try {
+      restored = (await this.host?.store()?.restoreOlder(slotId)) ?? false
+    } catch (error) {
+      this.logger.error(`[SaveMenuSystem] the older copy of slot ${slotId} could not be put back:`, error)
+    }
+    this.settle(slotId, restored ? null : 'older')
+  }
+
+  /** Something was done to a slot. Its card says how that went once the slots are read again. */
+  private settle(slotId: SaveSlotId, failure: SaveCardFailure | null): void {
+    const cards = this.cards()
+    if (!cards) return
+    cards.busy.delete(slotId)
+    if (failure) cards.failures.set(slotId, failure)
+    else cards.failures.delete(slotId)
+    if (this.scene && SessionState.get(this.scene, MenuStateComponent)) void this.read()
+  }
+
+  private async read(): Promise<void> {
+    const { scene, host } = this
+    const cards = this.cards()
+    const store = host?.isGuest() ? null : host?.store()
+    if (!scene || !cards) return
+    if (!store) return this.show()
+    const reading = ++cards.reading
+    let slots: SaveCardsComponent['slots'] = null
+    try {
+      slots = await store.list()
+    } catch (error) {
+      this.logger.error('[SaveMenuSystem] the saves could not be read:', error)
+    }
+    if (this.scene !== scene || !isRuntimeModeActive(scene) || cards.reading !== reading) return
+    cards.slots = slots
+    cards.unreadable = slots === null
+    this.show()
+  }
+
+  /** Draw the save page anew where it is open, also below a question. The cursor stays. */
+  private show(): void {
+    const cards = this.cards()
+    if (this.scene && cards) replaceMenuPage(this.scene, savePage(cards, this.spoken()))
+  }
+}

@@ -101,6 +101,6 @@ export function teamPage(heroes: readonly TeamHero[]): MenuPage {
  * it is in sight however long the page is, and a second press of the key that
  * opened the page uses nothing.
  */
-function withWayBack(id: string, title: LocalizedText, rows: readonly MenuRow[]): MenuPage {
+export function withWayBack(id: string, title: LocalizedText, rows: readonly MenuRow[]): MenuPage {
   return { id, title, rows: [{ id: BACK_ROW, label: MENU_WORDS.back }, ...rows], cursor: 0 }
 }

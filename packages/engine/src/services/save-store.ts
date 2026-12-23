@@ -69,6 +69,8 @@ export interface SaveHost {
   /** The project the run plays. */
   readonly projectId: string
   readonly projectName: string
+  /** What the project calls a map; `undefined` when it does not say. */
+  mapName(mapId: string): string | undefined
   /** `null` = this host cannot save. */
   store(): SaveStore | null
   /** Whether somebody else's game is played here. */

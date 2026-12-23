@@ -3,7 +3,14 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuPage } from '../types/index.ts'
 import { bagPage, type PauseMenuInput, pauseMenu, quitMenu, teamPage } from './menu-build.ts'
 import { menuLayout } from './menu-layout.ts'
-import { healthAndLevel, MENU_WORDS, SAVE_REFUSED, USE_REFUSED } from './menu-words.ts'
+import {
+  healthAndLevel,
+  MENU_WORDS,
+  SAVE_FAILED_WORDS,
+  SAVE_REFUSED,
+  SAVE_SLOT_NAMES,
+  USE_REFUSED,
+} from './menu-words.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SaveRefusal } from './save-refusal.ts'
 
@@ -103,7 +110,9 @@ export default async () => {
   })
 
   await describe('the words of the menus', async () => {
-    const words: LocalizedText[] = [MENU_WORDS, SAVE_REFUSED, USE_REFUSED].flatMap((set) => Object.values(set))
+    const words: LocalizedText[] = [MENU_WORDS, SAVE_REFUSED, USE_REFUSED, SAVE_SLOT_NAMES, SAVE_FAILED_WORDS].flatMap(
+      (set) => Object.values(set),
+    )
     await it('exist in English and German', async () => {
       for (const word of words) expect(typeof word === 'object' && !!word.en && !!word.de).toBe(true)
     })

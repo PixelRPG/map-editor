@@ -1,5 +1,7 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
-import { type HeroRefusal, SaveRefusal } from './save-refusal.ts'
+import type { SaveCardFailure } from './save-menu.ts'
+import { type HeroRefusal, SaveImpossible, SaveRefusal } from './save-refusal.ts'
+import { type SaveSlotId, SaveWrite } from './save-store.ts'
 
 /**
  * Every word of the game's own menus, in the languages the game speaks. Whole
@@ -19,6 +21,21 @@ export const MENU_WORDS = {
   bagEmpty: { en: 'Your bag is empty.', de: 'Dein Beutel ist leer.' },
   /** A hero whose project gives no name. */
   you: { en: 'You', de: 'Du' },
+  oneMoment: { en: 'One moment…', de: 'Einen Moment…' },
+  savesUnreadable: { en: 'The saves could not be read', de: 'Die Spielstände waren nicht zu lesen' },
+  saveEmpty: { en: 'Empty', de: 'Leer' },
+  saveNewer: { en: 'From a newer version of the game', de: 'Aus einer neueren Version des Spiels' },
+  saveDamaged: { en: 'This save is damaged', de: 'Dieser Spielstand ist beschädigt' },
+  saveOfOtherGame: { en: 'This save is from another game', de: 'Dieser Spielstand ist aus einem anderen Spiel' },
+  useOlder: { en: 'Use the older copy', de: 'Die ältere Kopie nehmen' },
+  startAgain: { en: 'Start again here', de: 'Hier neu anfangen' },
+  saveOver: { en: 'Save over it', de: 'Überschreiben' },
+  saveOverQuestion: { en: 'Save over this one?', de: 'Diesen Spielstand überschreiben?' },
+  saveOverNewerQuestion: {
+    en: 'Save over one from a newer version?',
+    de: 'Spielstand aus einer neueren Version überschreiben?',
+  },
+  keepSave: { en: 'Keep it', de: 'Behalten' },
 } as const satisfies Record<string, LocalizedText>
 
 /** Why the game cannot be saved now, under the row that would. */
@@ -46,4 +63,70 @@ export const USE_REFUSED: Readonly<Record<HeroRefusal, LocalizedText>> = {
 /** A hero's hit points and level on one line, after a heart. */
 export function healthAndLevel(hp: number, maxHp: number, level: number): LocalizedText {
   return { en: `${hp}/${maxHp}, Level ${level}`, de: `${hp}/${maxHp}, Stufe ${level}` }
+}
+
+export const SAVE_SLOT_NAMES: Readonly<Record<SaveSlotId, LocalizedText>> = {
+  '1': { en: 'Slot 1', de: 'Platz 1' },
+  '2': { en: 'Slot 2', de: 'Platz 2' },
+  '3': { en: 'Slot 3', de: 'Platz 3' },
+  auto: { en: 'Automatic save', de: 'Automatisch gespeichert' },
+}
+
+const NOT_SAVED: LocalizedText = { en: 'It could not be saved', de: 'Das Speichern hat nicht geklappt' }
+
+/** What went wrong, on the card it went wrong with. */
+export const SAVE_FAILED_WORDS: Readonly<Record<SaveCardFailure, LocalizedText>> = {
+  ...SAVE_REFUSED,
+  [SaveImpossible.NoRun]: NOT_SAVED,
+  [SaveImpossible.NoStore]: NOT_SAVED,
+  [SaveWrite.Failed]: NOT_SAVED,
+  [SaveWrite.HoldsNewer]: {
+    en: 'Not saved: this one is from a newer version',
+    de: 'Nicht gespeichert: Der hier ist aus einer neueren Version',
+  },
+  [SaveWrite.HoldsDamaged]: {
+    en: 'Not saved: this one is damaged',
+    de: 'Nicht gespeichert: Der hier ist beschädigt',
+  },
+  older: { en: 'The older copy could not be put back', de: 'Die ältere Kopie ließ sich nicht zurückholen' },
+}
+
+const MINUTE_MS = 60_000
+
+/** How long was played, in words. */
+export function playTime(ms: number): { en: string; de: string } {
+  const minutes = Math.floor(ms / MINUTE_MS)
+  if (minutes < 1) return { en: 'Less than a minute', de: 'Unter einer Minute' }
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  const en = [counted(hours, 'hour', 'hours'), counted(rest, 'minute', 'minutes')]
+  const de = [counted(hours, 'Stunde', 'Stunden'), counted(rest, 'Minute', 'Minuten')]
+  return { en: en.filter(Boolean).join(' '), de: de.filter(Boolean).join(' ') }
+}
+
+function counted(count: number, one: string, more: string): string {
+  return count === 0 ? '' : `${count} ${count === 1 ? one : more}`
+}
+
+/**
+ * Day and time of a save, the way `locale` and the languages of the menus
+ * write them. `null` for a save that does not say.
+ */
+export function savedTime(savedAt: string | null, locale: string): LocalizedText | null {
+  const date = new Date(savedAt ?? '')
+  if (Number.isNaN(date.getTime())) return null
+  return Object.fromEntries(['en', 'de', locale].map((language) => [language, dayAndTime(date, language)]))
+}
+
+function dayAndTime(date: Date, locale: string): string {
+  const style = { dateStyle: 'medium', timeStyle: 'short' } as const
+  // The pixel font has no narrow space, which some languages put before "PM".
+  const written = (languages: string | undefined) =>
+    new Intl.DateTimeFormat(languages, style).format(date).replace(/[\u2009\u202f]/g, ' ')
+  try {
+    return written(locale)
+  } catch {
+    // A project may name a language in a way `Intl` does not know.
+    return written('en')
+  }
 }

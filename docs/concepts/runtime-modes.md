@@ -174,7 +174,7 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 | Continue | always | ends the pause; cancel (`Escape`, B) picks it too. A tap beside the rows does nothing |
 | Bag | an enabled game system declares the page (`GameSystemSpec.pausePages`, here `inventory`) and the project has items | opens `bagPage` |
 | Team | the same for `stats`, and the hero has hit points | opens `teamPage` |
-| Save | the page is given `save`. Disabled with the reason of its `SaveRefusal` | nothing yet: `MenuSystem` does not give it yet |
+| Save | the host has a store (`Engine.saveStore`). Disabled with the reason of its `SaveRefusal`, for a guest too | opens `savePage` |
 | Quit | the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 
 **Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. "Quit" emits `QUIT_REQUESTED`; the host ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can.
@@ -187,7 +187,20 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 
 **The team** tells of each hero this device plays: name, hit points, level, and what they wear. To be read, so its only button is the way back.
 
-Both pages begin with "Back" as their first row and the cursor on it: it is in sight however long the page is, and a second press of the key that opened the page uses nothing. They are built when they are opened.
+**Saving** has a page of three cards and the autosave (`services/save-menu.ts`). A card tells the map, the time played and the day, in the player's language; the autosave is `kind: 'text'`, because only the game writes it.
+
+| Card | Picking it |
+|---|---|
+| empty | saves at once |
+| filled | asks once (`save-over`), cursor on "Keep it" |
+| from a newer build | the same, and the question says so. Only its answer passes `replace` |
+| damaged, or of another game | opens `save-damaged`: "Use the older copy" with its day where the store has one, "Start again here", "Back" |
+
+- **The card is the answer.** There is no toast: its new day says that it worked, and a failure stands on it, above what the slot still holds, until the next try or the end of the pause.
+- **`SaveMenuSystem` does what these rows do.** It hears `MENU_ROW_PICKED` and asks `SaveSystem` with `SAVE_REQUESTED`. It has nothing to do per frame.
+- **The store answers when it likes.** The slots are read as the pause begins and after each answer. What is known is in `SaveCardsComponent`, and the page is drawn from it anew where it is open, also below a question. A card that is waited for is text with "One moment…" and as many lines as a save has. A reading that a later one overtook, or that comes after the run, is dropped.
+
+The bag, the team and the cards begin with "Back" as their first row and the cursor on it: it is in sight however long the page is, and a second press of the key that opened the page uses nothing. They are built when they are opened.
 
 **A press belongs to one side.** Everything held is let go of as a pause begins and as it ends. A key or controller button that is down at that moment is not heard again until it has come up (`MutedInputComponent`), a finger until it comes down again. Taps, the wheel, `Engine.skipScene` and `Engine.leaveQuestion` do nothing meanwhile.
 
@@ -205,7 +218,7 @@ The game's own screens are pages of rows. One system, `MenuSystem` of the base g
 
 **A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
-**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`). Never saved, never sent. The cursor lives in its page, so going back finds it where it was. A menu ends with the run at the latest.
+**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`). Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one, and keeps its cursor. A menu ends with the run at the latest.
 
 **A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row, or for the page where the rows are not known beforehand, as in the bag. The table holds what the engine does itself (`resumeRun`, the question before quitting, `QUIT_REQUESTED`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
 
@@ -222,7 +235,7 @@ What is down as a menu opens has to come up first. How a press is told from a he
 
 **A frame compares, it does not draw.** The page is laid out and its window drawn when the page, the surface, what covers it, the skin or the language is another one. A row's look (at rest, under the cursor, held down) is drawn the first time it is seen. With no menu open the system returns at once.
 
-Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `services/bag-menu.spec.ts`, `systems/menu.system.spec.ts`; the bag, the team and quitting in `scenes/paused-run.spec.ts`.
+Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `services/bag-menu.spec.ts`, `services/save-menu.spec.ts`, `systems/menu.system.spec.ts`, `systems/save-menu.system.spec.ts`; the bag, the team and quitting in `scenes/paused-run.spec.ts`.
 
 ## Who writes the camera
 

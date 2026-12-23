@@ -1,0 +1,131 @@
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
+import { SaveDamage } from '../format/save-file.ts'
+import { BACK_ROW, withWayBack } from './menu-build.ts'
+import { MENU_WORDS, playTime, SAVE_FAILED_WORDS, SAVE_SLOT_NAMES, savedTime } from './menu-words.ts'
+import type { SaveFailure } from './save-refusal.ts'
+import {
+  SAVE_SLOT_IDS,
+  type SaveHeader,
+  type SaveReplace,
+  type SaveSlotId,
+  type SaveSlotInfo,
+  SaveWrite,
+} from './save-store.ts'
+
+/*
+ * The pages for saving, from what the store says of its slots to plain data.
+ * What their rows do is in `SaveMenuSystem`. Design:
+ * `docs/concepts/runtime-modes.md` § Pause.
+ */
+
+export const SAVE_PAGE = 'save'
+/** Asks before a save is written over. */
+export const SAVE_OVER_PAGE = 'save-over'
+/** What can be done about a save that does not load. */
+export const SAVE_DAMAGED_PAGE = 'save-damaged'
+
+/** `older` = the older copy could not be put back. */
+export type SaveCardFailure = SaveFailure | 'older'
+
+/** What the save page is drawn from. */
+export interface SaveCards {
+  /** `null` until the store has answered. */
+  readonly slots: readonly SaveSlotInfo[] | null
+  readonly unreadable?: boolean
+  readonly busy?: ReadonlySet<SaveSlotId>
+  readonly failures?: ReadonlyMap<SaveSlotId, SaveCardFailure>
+}
+
+/** What picking a row of one of the pages is for. */
+export type SaveChoice =
+  | { kind: 'write'; slotId: SaveSlotId; replace?: SaveReplace }
+  | { kind: 'older'; slotId: SaveSlotId }
+
+const WRITE = 'write-'
+const WRITE_NEWER = 'write-newer-'
+const WRITE_DAMAGED = 'write-damaged-'
+const OLDER = 'older-'
+
+/** As many lines as a filled card has, so the page keeps its size when the answer comes. */
+const WAITING: readonly MenuDetail[] = [{ text: MENU_WORDS.oneMoment }, { text: '\u00a0' }, { text: '\u00a0' }]
+
+/** Three cards to save into and the autosave, which is only there to be read. */
+export function savePage(cards: SaveCards, locale: string): MenuPage {
+  return withWayBack(
+    SAVE_PAGE,
+    MENU_WORDS.save,
+    SAVE_SLOT_IDS.map((slotId) => card(slotId, cards, locale)),
+  )
+}
+
+function card(slotId: SaveSlotId, { slots, unreadable, busy, failures }: SaveCards, locale: string): MenuRow {
+  const row = { id: slotId, label: SAVE_SLOT_NAMES[slotId] }
+  const failure = failures?.get(slotId)
+  const failed = failure ? [{ text: SAVE_FAILED_WORDS[failure] }] : []
+  if (unreadable) return { ...row, kind: 'text', details: [...failed, { text: MENU_WORDS.savesUnreadable }] }
+  const slot = slots?.find((info) => info.slotId === slotId)
+  if (!slot || busy?.has(slotId)) return { ...row, kind: 'text', details: WAITING }
+  const details = [...failed, ...contentOf(slot, locale)]
+  return slotId === 'auto' ? { ...row, kind: 'text', details } : { ...row, details }
+}
+
+function contentOf(slot: SaveSlotInfo, locale: string): MenuDetail[] {
+  if (slot.kind === 'empty') return [{ text: MENU_WORDS.saveEmpty }]
+  if (slot.kind === 'damaged') return [{ text: damageOf(slot.damage) }]
+  const details = headerLines(slot.header, locale)
+  return slot.header.newer ? [...details, { text: MENU_WORDS.saveNewer }] : details
+}
+
+function headerLines({ mapName, savedAt, playTimeMs }: SaveHeader, locale: string): MenuDetail[] {
+  const time = savedTime(savedAt, locale)
+  return [...(mapName ? [{ text: mapName }] : []), { text: playTime(playTimeMs) }, ...(time ? [{ text: time }] : [])]
+}
+
+function damageOf(damage: SaveDamage): LocalizedText {
+  return damage === SaveDamage.OtherGame ? MENU_WORDS.saveOfOtherGame : MENU_WORDS.saveDamaged
+}
+
+/**
+ * The page a card leads to: `null` for an empty one, which is written at once.
+ * The way back is the lowest row and has the cursor, as in the question before
+ * quitting.
+ */
+export function cardPage(slot: SaveSlotInfo, locale: string): MenuPage | null {
+  const { slotId } = slot
+  if (slot.kind === 'empty') return null
+  if (slot.kind === 'damaged') {
+    const older: MenuRow[] = slot.older
+      ? [{ id: `${OLDER}${slotId}`, label: MENU_WORDS.useOlder, details: headerLines(slot.older, locale) }]
+      : []
+    const again = { id: `${WRITE_DAMAGED}${slotId}`, label: MENU_WORDS.startAgain }
+    return question(SAVE_DAMAGED_PAGE, damageOf(slot.damage), [...older, again], MENU_WORDS.back)
+  }
+  const { newer } = slot.header
+  const content: MenuRow = {
+    id: 'content',
+    label: SAVE_SLOT_NAMES[slotId],
+    kind: 'text',
+    details: headerLines(slot.header, locale),
+  }
+  const over = { id: `${newer ? WRITE_NEWER : WRITE}${slotId}`, label: MENU_WORDS.saveOver }
+  const title = newer ? MENU_WORDS.saveOverNewerQuestion : MENU_WORDS.saveOverQuestion
+  return question(SAVE_OVER_PAGE, title, [content, over], MENU_WORDS.keepSave)
+}
+
+function question(id: string, title: LocalizedText, choices: readonly MenuRow[], back: LocalizedText): MenuPage {
+  return { id, title, rows: [...choices, { id: BACK_ROW, label: back }], cursor: choices.length }
+}
+
+/** What the row `id` of a {@link cardPage} is for; `null` for one that changes nothing. */
+export function saveChoiceOf(id: string): SaveChoice | null {
+  const slotOf = (prefix: string) => SAVE_SLOT_IDS.find((slotId) => id === `${prefix}${slotId}`)
+  const plain = slotOf(WRITE)
+  if (plain) return { kind: 'write', slotId: plain }
+  const newer = slotOf(WRITE_NEWER)
+  if (newer) return { kind: 'write', slotId: newer, replace: SaveWrite.HoldsNewer }
+  const damaged = slotOf(WRITE_DAMAGED)
+  if (damaged) return { kind: 'write', slotId: damaged, replace: SaveWrite.HoldsDamaged }
+  const older = slotOf(OLDER)
+  return older ? { kind: 'older', slotId: older } : null
+}

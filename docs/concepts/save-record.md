@@ -336,6 +336,12 @@ nothing to do per frame.
 **Taken when the tick is over.** Every system is done with it then, and two requests for one slot in a tick
 write once. The snapshot is taken at once, the bytes go out behind it.
 
+**The player saves in the pause menu**, on a page of cards: [`runtime-modes.md`](runtime-modes.md) § Pause. It
+never asks for `auto`, and passes `replace` only after the player was asked about that very save.
+
+**The name of the map** in the header is the project's (`SaveHost.mapName`), since a rename changes the project
+and not the file of the map. A map without a name leaves it empty; its id is never shown.
+
 **The game saves by itself** into `auto`, never into a slot the player picks:
 
 - **After a door to another map.** Not for a door inside one map, and not for the first map of a run.
@@ -468,8 +474,8 @@ events and every panel that shows live state reads that one snapshot.
   second player joins a saved world" the same read.
 
 The file format and the store are landed (see [The save file](#the-save-file) and
-[The save store](#the-save-store)), and a run can save itself ([Saving](#saving)). A run can go on from a
-save ([Loading](#loading)). The screens are not built.
+[The save store](#the-save-store)), a run can save itself ([Saving](#saving)) and go on from a save
+([Loading](#loading)). The pause menu has the cards.
 
 ## Phase tracker
 
@@ -485,9 +491,10 @@ save ([Loading](#loading)). The screens are not built.
 | 6c | component data in the record (`ComponentSpec.saved`), live hit points, level and experience first; they survive a map change | **landed** |
 | 7a | The save file format: header, migration chain, reading a damaged file and one a newer build wrote | **landed** |
 | 7b | The save store on both hosts, and the check whether a save may be taken now | **landed** |
-| 7c | Saving in a run: on request, at a rest point, after a door; play time | **landed** (the pause menu does not ask for it yet) |
+| 7c | Saving in a run: on request, at a rest point, after a door; play time | **landed** |
 | 7d | Going on from a save, a new game, saves in memory for a test run | **landed** (no screen asks for it yet) |
-| 7e | The cards, the older copy of a damaged save on its card, the title screen | planned (M8) |
+| 7e | The cards in the pause menu, the older copy of a damaged save on its card | **landed** |
+| 7f | The title screen | planned (M8) |
 | 8 | Host-authoritative replication of `world`; `player.moved` for each player's record | planned (collab phase 6) |
 
 ## The player id
@@ -543,6 +550,7 @@ they have two lifetimes.
   `packages/gjs/src/widgets/editor/game-memory-page.ts` over the pure `game-memory.model.ts`.
 - **Bag, purse and gear writes** — `services/inventory-write.ts`, `engine.ts` `setBagItem` / `setGold` / `setEquipped`;
   the rows are `memoryPlayers` in `game-memory.model.ts`.
+- **The cards** — `services/save-menu.ts`, `systems/save-menu.system.ts`, `components/save-cards.component.ts`, words in `services/menu-words.ts`.
 - **Saving** — `systems/save.system.ts`, `components/save-session.component.ts`, `engine/project-loader.ts` (what a door hands on).
 - **Loading and a new game** — `services/save-load.ts`, `engine/project-loader.ts` (`loadSave`, `newGame`), `scenes/map.scene.ts` (`forgetRun`), `services/memory-save-store.ts`.
 - **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `engine/loading-a-run.spec.ts` (the same with saves in memory), `services/memory-save-store.spec.ts`, `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
