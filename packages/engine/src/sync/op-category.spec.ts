@@ -13,7 +13,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { assertCommandOp, classifyOp, OpCategoryError } from './op-category.ts'
-import { ENTITY_UPSERT_KIND, SPRITESET_ADD_CHUNK_KIND } from './project-operations.ts'
+import { ENTITY_UPSERT_KIND, SPRITESET_ADD_CHUNK_KIND, UI_SET_KIND } from './project-operations.ts'
 import { SNAPSHOT_CHUNK_KIND, SNAPSHOT_REQUEST_KIND } from './session-protocol.ts'
 
 export default async () => {
@@ -23,6 +23,7 @@ export default async () => {
       const peerId = 'host'
       expect(classifyOp({ kind: 'tile.paint', payload: {}, peerId, seq })).toBe('command')
       expect(classifyOp({ kind: ENTITY_UPSERT_KIND, payload: {}, peerId, seq })).toBe('project')
+      expect(classifyOp({ kind: UI_SET_KIND, payload: {}, peerId, seq })).toBe('project')
       expect(classifyOp({ kind: SPRITESET_ADD_CHUNK_KIND, payload: {}, peerId, seq })).toBe('project')
       expect(classifyOp({ kind: SNAPSHOT_REQUEST_KIND, payload: {}, peerId, seq })).toBe('session-protocol')
       expect(classifyOp({ kind: SNAPSHOT_CHUNK_KIND, payload: {}, peerId, seq })).toBe('session-protocol')

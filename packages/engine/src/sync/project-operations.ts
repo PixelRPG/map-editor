@@ -37,15 +37,18 @@ import { languagesError, type ProjectLanguages } from '../types/data/LocalizedTe
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
+import { uiSkinErrors } from '../services/ui-skin.ts'
 import type {
   EntityDefinition,
   GameProjectData,
   MapData,
   MapEditorData,
   MapReference,
+  ProjectUi,
   Properties,
   SpriteSetData,
   SpriteSetReference,
+  UiSkin,
 } from '../types/index.ts'
 import { assertSafeRelativePath } from './snapshot-paths.ts'
 import {
@@ -80,6 +83,7 @@ export const MAP_RENAME_KIND = '__project/map.rename'
 export const MAP_REMOVE_KIND = '__project/map.remove'
 export const STARTUP_SET_KIND = '__project/startup.set'
 export const LANGUAGES_SET_KIND = '__project/languages.set'
+export const UI_SET_KIND = '__project/ui.set'
 
 /**
  * Per-chunk payload budget for a sprite-set transfer (chars of the
@@ -402,6 +406,23 @@ export interface LanguagesSetOp {
   seq: number
 }
 
+/** One section of the project's `ui`, whole. `null` clears it back to the defaults. */
+export type UiSetPayload = { section: 'skin'; value: UiSkin | null }
+
+/**
+ * Peer → peers: one section of the project's `ui` changed. Wholesale and
+ * idempotent like `languages.set`, but per section, so two people editing
+ * different sections do not overwrite each other. The receiver validates it
+ * ({@link applyUiSet}) and ignores a malformed value or a section it does
+ * not know.
+ */
+export interface UiSetOp {
+  kind: typeof UI_SET_KIND
+  payload: UiSetPayload
+  peerId: string
+  seq: number
+}
+
 /**
  * Peer → peers: a flag was created or edited; replace it by id. The
  * receiver validates it ({@link applyFlagUpsert}) and ignores a malformed
@@ -476,6 +497,7 @@ export type ProjectOp =
   | ItemUpsertOp
   | ItemRemoveOp
   | LanguagesSetOp
+  | UiSetOp
   | EntityUpsertOp
   | EntityRemoveOp
   | PlayerSetOp
@@ -744,6 +766,34 @@ export function applyLanguagesSet(data: GameProjectData, languages: unknown): bo
   if (languagesError(languages) !== null) return false
   const l = languages as ProjectLanguages
   data.languages = { default: l.default, others: [...l.others] }
+  return true
+}
+
+/** Build a ui-set envelope (one whole section, `null` to clear it). */
+export function createUiSetOp(args: { peerId: string; seq: number } & UiSetPayload): UiSetOp {
+  return {
+    kind: UI_SET_KIND,
+    payload: { section: args.section, value: args.value },
+    peerId: args.peerId,
+    seq: args.seq,
+  }
+}
+
+/**
+ * Replace or clear one section of the project's `ui` IN PLACE. Idempotent.
+ * An unknown section or a malformed value is rejected: nothing changes and
+ * `false` is returned. The other sections stay as they are, and a `ui` left
+ * without any is removed, so clearing brings back the file as it was.
+ */
+export function applyUiSet(data: GameProjectData, payload: unknown): boolean {
+  const { section, value } = (payload ?? {}) as { section?: unknown; value?: unknown }
+  if (section !== 'skin') return false
+  if (value !== null && uiSkinErrors(value).length > 0) return false
+  const ui: ProjectUi = typeof data.ui === 'object' && !Array.isArray(data.ui) ? { ...data.ui } : {}
+  if (value === null) delete ui.skin
+  else ui.skin = JSON.parse(JSON.stringify(value)) as UiSkin
+  if (Object.keys(ui).length > 0) data.ui = ui
+  else delete data.ui
   return true
 }
 
