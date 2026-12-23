@@ -1528,10 +1528,9 @@ CRUMB_ONE, CRUMB_TWO = 23, 40
 def capture_pages(tier, w, h):
     # Block bodies open as pages: the list with its open `if`, the "then"
     # page, an answer's page three levels down, and an item's use page.
-    # The window is resized from the default 1280x800, which mutter keeps
-    # centred on its old top-left unless the new height would leave the monitor.
     mw, mh = (int(v) for v in os.environ.get("HEADLESS_RUN_SIZE", "1920x1200").split("x"))
-    ox, oy = (mw - 1280) // 2, min((mh - 800) // 2, mh - h)
+    # mutter re-centres the resized window on the monitor.
+    ox, oy = (mw - w) // 2, (mh - h) // 2
     lib = os.path.join(os.environ["HEADLESS_RUN_LIB"], "headless-input.js")
 
     def tap(*points):

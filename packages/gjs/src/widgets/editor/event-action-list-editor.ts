@@ -93,15 +93,19 @@ export interface EventActionListEditorSignals extends Adw.PreferencesGroup.Signa
   'remove-requested': () => void
 }
 
+/** Names one body of one block within a list. */
+const bodyKey = (actionId: string, body: string): string => `${actionId}/${body}`
+
 /** What the editors of one component share: the value, the project's options and the way into a body. */
 interface ListContext {
   readonly session: ActionListSession
   refOptions(): ComponentRefOptions
   /**
    * Open the list at `path` as a page; its text rows write in `locale` —
-   * the language the list it was opened from is writing in.
+   * the language the list it was opened from is writing in. `focusBack`
+   * puts the focus on the row that opened it, once the page is popped.
    */
-  open(path: ActionPath, locale: string): void
+  open(path: ActionPath, locale: string, focusBack: () => void): void
 }
 
 /**
@@ -133,6 +137,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** The language every text row of this editor is writing in. */
   private readonly _textLanguage = new TextLanguageState()
   private _rows: Adw.PreferencesRow[] = []
+  /** The rows that open a body, by {@link bodyKey}; replaced on every rebuild. */
+  private readonly _bodyRows = new Map<string, Gtk.Widget>()
   private _addButton: Gtk.Button
   /** The open "Add action" chooser of this editor's list. */
   private _chooser: Adw.Dialog | null = null
@@ -184,7 +190,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         this.emit('data-changed', JSON.stringify(value)),
       ),
       refOptions: () => this._ownRefOptions,
-      open: (path, locale) => this._openPage(path, locale),
+      open: (path, locale, focusBack) => this._openPage(path, locale, focusBack),
     }
     this._ctx.session.join(this)
     this._textLanguage.setLanguages(this._refOptions.languages)
@@ -267,7 +273,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /** Push the list at `path` as a page; the first one opens the dialog. */
-  private _openPage(path: ActionPath, locale: string): void {
+  private _openPage(path: ActionPath, locale: string, focusBack: () => void): void {
     if (!this._pages) {
       const dialog = new ActionPagesDialog()
       dialog.connect('closed', () => {
@@ -282,7 +288,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const page: ActionListPage = new ActionListPage({
       path,
       content: editor,
-      onDetach: () => {
+      onDetach: (popped) => {
+        if (popped) focusBack()
         // The page's block may be gone (removed by a peer) with its chooser still open.
         editor._chooser?.force_close()
         this._ctx.session.leave(editor)
@@ -309,7 +316,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** Open body `body` of the block `action` as a page. */
   private _openBody(action: ActionData, body: string): void {
-    this._ctx.open(childPath(this._path, action.id, body), this._textLanguage.locale)
+    const key = bodyKey(action.id, body)
+    // Looked up when the page goes: an edit on it rebuilds these rows.
+    this._ctx.open(childPath(this._path, action.id, body), this._textLanguage.locale, () => {
+      this._bodyRows.get(key)?.grab_focus()
+    })
   }
 
   /** The "+" in the header: opens the chooser for this editor's own list. */
@@ -386,6 +397,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._textLanguage.reset()
     for (const row of this._rows) this.remove(row)
     this._rows = []
+    this._bodyRows.clear()
 
     if (this._actions.length === 0) {
       // The sentence, then the same chooser as the header's "+", where the eye already is.
@@ -696,7 +708,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     ])
     const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body, count }) => {
       const title = titles.get(body) ?? body
-      return this._openRow(title, actionCountLabel(count), () => this._openBody(list[index], body))
+      return this._openRow(bodyKey(action.id, body), title, actionCountLabel(count), () =>
+        this._openBody(list[index], body),
+      )
     })
     if (action.type === 'if' && action.otherwise === undefined) {
       const add = new Adw.ButtonRow({ title: _('Otherwise…'), startIconName: 'list-add-symbolic' })
@@ -711,8 +725,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /** A 48 px row that opens a list as a page: one tap, the arrow says it leads somewhere. */
-  private _openRow(title: string, subtitle: string, open: () => void): Adw.ActionRow {
+  private _openRow(key: string, title: string, subtitle: string, open: () => void): Adw.ActionRow {
     const row = new Adw.ActionRow({ title, subtitle, activatable: true, useMarkup: false })
+    this._bodyRows.set(key, row)
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
     row.connect('activated', open)
     return row
@@ -787,7 +802,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._attachReorder(label, ask().options, i)
       rows.push(label)
       rows.push(
-        this._openRow(_('Then'), actionCountLabel(option.actions.length), () => this._openBody(ask(), option.id)),
+        this._openRow(bodyKey(ask().id, option.id), _('Then'), actionCountLabel(option.actions.length), () =>
+          this._openBody(ask(), option.id),
+        ),
       )
     })
 

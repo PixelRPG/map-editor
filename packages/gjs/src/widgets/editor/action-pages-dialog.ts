@@ -1,6 +1,5 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
-import Gtk from '@girs/gtk-4.0'
 import type { ActionPath } from './action-list-path.model.ts'
 import type { ActionListPage } from './action-list-page.ts'
 
@@ -11,7 +10,10 @@ const CONTENT_HEIGHT = 640
  * Where the bodies of one action list open: a dialog holding a
  * navigation view. The first body tapped is its first page, every body
  * opened from a page is pushed on top, and back pops one level — at the
- * first page back closes the dialog. On a phone libadwaita presents it as
+ * first page back closes the dialog. `Esc` is the navigation view's own
+ * (`pop-on-escape`) on a pushed page and the dialog's on the first; both
+ * rely on the focus being inside the shown page, which
+ * {@link ActionListPage} sees to. On a phone libadwaita presents it as
  * a bottom sheet over the whole width, on a desktop as a floating dialog:
  * the same pages, the same one tap in and one gesture out at every size.
  *
@@ -30,20 +32,10 @@ export class ActionPagesDialog extends Adw.Dialog {
   constructor() {
     super({ contentWidth: CONTENT_WIDTH, contentHeight: CONTENT_HEIGHT })
     this.set_child(this._view)
-    this._view.connect('popped', (_v: Adw.NavigationView, page: Adw.NavigationPage) => this._detach(page))
+    this._view.connect('popped', (_v: Adw.NavigationView, page: Adw.NavigationPage) => this._detach(page, true))
     this.connect('closed', () => {
-      for (const page of this._pages()) this._detach(page)
+      for (const page of this._pages()) this._detach(page, false)
     })
-    // Escape on a pushed page is "back one level", like the header's
-    // back button; only on the first page does it close the dialog.
-    const shortcuts = new Gtk.ShortcutController()
-    shortcuts.add_shortcut(
-      new Gtk.Shortcut({
-        trigger: Gtk.ShortcutTrigger.parse_string('Escape'),
-        action: Gtk.CallbackAction.new(() => this._pages().length > 1 && this._view.pop()),
-      }),
-    )
-    this._view.add_controller(shortcuts)
   }
 
   /** Show `page` on top: the first page of the dialog, or one level deeper. */
@@ -75,8 +67,8 @@ export class ActionPagesDialog extends Adw.Dialog {
     return pages
   }
 
-  private _detach(page: Adw.NavigationPage): void {
-    ;(page as ActionListPage).detach()
+  private _detach(page: Adw.NavigationPage, popped: boolean): void {
+    ;(page as ActionListPage).detach(popped)
   }
 }
 
