@@ -3,7 +3,7 @@
  * respawn — the loop a player actually experiences, driven through the
  * same event bus the shipped systems use.
  *
- * The rig deliberately assembles the five ECS systems in the order the
+ * The rig deliberately assembles the four ECS systems in the order the
  * game system registers them, because that order is load-bearing:
  * `MeleeAttackSystem` advances the clock the rest read, and
  * `KnockbackSystem` re-asserts velocity after the movement writers.
@@ -14,7 +14,7 @@ import { Actor, EventEmitter, Scene, vec } from 'excalibur'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
-import { HudHeartComponent } from '../components/hud-heart.component.ts'
+import { HudStateComponent } from '../components/hud-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { ItemComponent } from '../components/item.component.ts'
@@ -42,10 +42,9 @@ import { swingBox } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DefeatSystem } from './defeat.system.ts'
 import { HostileAiSystem } from './hostile-ai.system.ts'
-import { HEART_POINTS, HudSystem } from './hud.system.ts'
 import { KnockbackSystem } from './knockback.system.ts'
 import { MeleeAttackSystem } from './melee-attack.system.ts'
-import { StatsSystem } from './stats.system.ts'
+import { HEALTH_SLOT, StatsSystem } from './stats.system.ts'
 
 const TILE = 16
 
@@ -157,7 +156,6 @@ function rig(options: RigOptions = {}) {
     new HostileAiSystem(mapResource, events),
     new KnockbackSystem(mapResource, events),
     new DefeatSystem(mapResource, events, entityLibrary as unknown as EntityDefinition[]),
-    ...(DOM_AVAILABLE ? [new HudSystem()] : []),
   ]
   for (const system of systems) system.onInitialize(scene.world, scene)
 
@@ -186,7 +184,7 @@ function rig(options: RigOptions = {}) {
     tick()
   }
   const session = () => SessionState.get(scene, CombatSessionComponent)
-  const hearts = () => [...scene.entities].filter((e) => e.get(HudHeartComponent))
+  const hearts = () => SessionState.get(scene, HudStateComponent)?.values.get(HEALTH_SLOT)
   const drops = () => [...scene.entities].filter((e) => e.get(ItemComponent))
   const hostiles = () => [...scene.entities].filter((e) => e.get(PlacementIdComponent)?.id === 'slime-1')
 
@@ -535,51 +533,14 @@ export default async () => {
     })
   })
 
-  await describe('combat-action — the heart row', async () => {
-    await it('draws one heart per point of the hero maximum', async () => {
-      if (!DOM_AVAILABLE) return
-      const { hearts, tick } = rig({ heroMaxHp: 4 })
-      tick()
-      expect(hearts().length).toBe(4)
-    })
-
-    await it('is empty while the map is being edited', async () => {
-      if (!DOM_AVAILABLE) return
-      const { scene, hearts, tick } = rig({ heroMaxHp: 3 })
-      tick()
-      SessionState.unset(scene, RuntimeModeComponent)
-      tick()
-      for (const heart of hearts()) expect((heart as Actor).graphics.isVisible).toBe(false)
-    })
-
-    await it('grows the row when a level-up raises the maximum', async () => {
-      if (!DOM_AVAILABLE) return
+  await describe('combat-action — the hearts it costs', async () => {
+    await it('shows a revived hero with every heart', async () => {
       const { hero, events, hearts, tick } = rig({ heroMaxHp: 3 })
       tick()
-      expect(hearts().length).toBe(3)
-      events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: hero.id, amount: 100 })
-      tick()
-      expect(hearts().length > 3).toBe(true)
-    })
-  })
-
-  await describe('combat-action — the HUD raster', async () => {
-    await it('describes the heart on whole pixels', async () => {
-      // Excalibur sizes a Polygon's raster from its points
-      // (`width = maxX - minX`). Fractional points therefore ask for a
-      // bitmap 20.7 pixels wide, which under GJS throws inside
-      // `getImageData` mid-frame and kills the render loop — the game
-      // stops drawing because of the health bar. Caught only by running
-      // it, so it is pinned here rather than left to the next reader.
-      for (const point of HEART_POINTS) {
-        expect(Number.isInteger(point.x)).toBe(true)
-        expect(Number.isInteger(point.y)).toBe(true)
-      }
-      const width = Math.max(0, ...HEART_POINTS.map((p) => p.x)) - Math.min(...HEART_POINTS.map((p) => p.x))
-      const height = Math.max(0, ...HEART_POINTS.map((p) => p.y)) - Math.min(...HEART_POINTS.map((p) => p.y))
-      expect(Number.isInteger(width)).toBe(true)
-      expect(Number.isInteger(height)).toBe(true)
-      expect(width > 0 && height > 0).toBe(true)
+      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 1 })
+      expect(hearts()).toStrictEqual({ filled: 2, total: 3 })
+      events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 99 })
+      expect(hearts()).toStrictEqual({ filled: 3, total: 3 })
     })
   })
 

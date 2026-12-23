@@ -187,7 +187,9 @@ export class MapScene extends Scene {
 
   private addGameSystems(): void {
     const options = this.options
-    for (const spec of options.gameSystems ?? []) {
+    const specs = options.gameSystems ?? []
+    const hudSlots = specs.flatMap((spec) => spec.hud ?? [])
+    for (const spec of specs) {
       const ctx = {
         events: this.engineEvents,
         mapResource: this.mapResource,
@@ -205,6 +207,7 @@ export class MapScene extends Scene {
         localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
         playerCharacter: options.playerCharacter,
         playerSpriteSet: options.playerSpriteSet,
+        hudSlots,
       }
       this.gameSystems.push(...spec.runtime(ctx))
     }

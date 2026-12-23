@@ -4,7 +4,6 @@ import { invulnerableSpec } from '../../entity/specs/invulnerable.ts'
 import { weaponSpec } from '../../entity/specs/weapon.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
-import { HudSystem } from '../../systems/hud.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
@@ -12,12 +11,12 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
 /**
  * `combat-action` — realtime fighting, the Zelda / Secret of Mana shape:
  * swing a sword at what is in front of you, get pushed back when
- * something hits you, and watch a heart row while it happens.
+ * something hits you, and lose hearts while it happens (`stats` shows them).
  *
  * **The first switchable game system**, and therefore the first proof the
  * frame carries weight beyond its base layer: everything below is a
  * registration, not a refactor. Turning it on adds four components to the
- * inspector, two templates to the New-object chooser and five ECS systems
+ * inspector, two templates to the New-object chooser and four ECS systems
  * to the scene; turning it off leaves every one of those components on
  * disk, inert and read-only.
  *
@@ -32,8 +31,7 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
  * **System order is load-bearing.** `MeleeAttackSystem` runs first
  * because it advances the shared combat clock every later system reads;
  * `KnockbackSystem` runs after both movement writers so its pushback
- * survives the velocity they set each tick; `HudSystem` runs last so it
- * draws the hit points the same frame's damage produced.
+ * survives the velocity they set each tick.
  */
 export const combatActionGameSystem: GameSystemSpec = {
   id: 'combat-action',
@@ -81,6 +79,5 @@ export const combatActionGameSystem: GameSystemSpec = {
     new HostileAiSystem(ctx.mapResource, ctx.events),
     new KnockbackSystem(ctx.mapResource, ctx.events),
     new DefeatSystem(ctx.mapResource, ctx.events, ctx.entityLibrary, ctx.componentRegistry),
-    new HudSystem(),
   ],
 }

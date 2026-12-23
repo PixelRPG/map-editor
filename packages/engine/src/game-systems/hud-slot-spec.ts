@@ -1,0 +1,29 @@
+import type { SkinIcon } from '../services/skin-sheet.ts'
+import type { UiAnchor } from '../services/ui-anchor.ts'
+
+/** Where a slot can hang. Slots stack away from the edge, so the middle of the screen is none. */
+export type HudAnchor = Exclude<UiAnchor, 'left' | 'center' | 'right'>
+
+/** Icons that come with an empty twin, so full and empty differ in shape and not in colour alone. */
+export type PipIcon = { [I in SkinIcon]: `${I}-empty` extends SkinIcon ? I : never }[SkinIcon]
+
+interface HudSlotBase {
+  /** Stable id, unique across all game systems. */
+  readonly id: string
+  readonly anchor: HudAnchor
+  /** Slots at one anchor stack in ascending order, the lowest nearest the edge. */
+  readonly order: number
+}
+
+/**
+ * One thing a game system shows at the edge of the screen. Data only: the
+ * system writes the value with `setHudSlot`, `HudSystem` draws it.
+ */
+export type HudSlotSpec = HudSlotBase &
+  (
+    | { /** So many of a total, one icon each. */ readonly kind: 'pips'; readonly icon: PipIcon }
+    | {
+        /** An icon and a number, or an icon and one short line. */ readonly kind: 'counter' | 'prompt'
+        readonly icon: SkinIcon
+      }
+  )

@@ -1,5 +1,5 @@
 import { statsSpec } from '../../entity/specs/stats.ts'
-import { StatsSystem } from '../../systems/stats.system.ts'
+import { HEALTH_SLOT, StatsSystem } from '../../systems/stats.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 
 /**
@@ -32,5 +32,6 @@ export const statsGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [statsSpec],
+  hud: [{ id: HEALTH_SLOT, kind: 'pips', icon: 'heart', anchor: 'top-left', order: 0 }],
   runtime: (ctx) => [new StatsSystem(ctx.events, ctx.items, ctx.localPlayerId)],
 }

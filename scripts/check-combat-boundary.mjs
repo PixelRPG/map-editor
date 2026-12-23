@@ -34,7 +34,6 @@ const COMBAT_MODULES = [
   'components/invulnerable.component.ts',
   'components/invulnerable-until.component.ts',
   'components/knockback.component.ts',
-  'components/hud-heart.component.ts',
   'components/hostile.component.ts',
   'components/hostile-runtime.component.ts',
   'systems/melee-attack.system.ts',
@@ -54,8 +53,6 @@ const ALLOWED_CONSUMERS = [`${SRC}game-systems/specs/combat-action.ts`, `${SRC}s
 const ALLOW_MARKER = 'combat-boundary-ok'
 
 const EXPECTED_EXEMPTIONS = {
-  [`${SRC}systems/hud.system.ts`]:
-    '2026-12-06: draws the heart row from the combat session and the hero; removed when the heart row moves onto HUD slots',
   [`${SRC}systems/npc-movement.system.ts`]:
     '2026-12-06: leaves hostile walkers to HostileAiSystem via HostileComponent; removed when walkers are claimed by a neutral marker',
 }

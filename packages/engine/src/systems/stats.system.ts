@@ -6,6 +6,7 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { StatsSessionComponent } from '../components/stats-session.component.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
 import { gearModifiers, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -13,6 +14,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type StatsQuery = Query<typeof StatsComponent>
 
+/** The HUD slot this system writes the hero's hit points to. */
+export const HEALTH_SLOT = 'health'
 /** How much steeper each level's experience requirement gets. */
 const EXP_CURVE = 1.5
 /** Hit points a level-up adds to the live maximum. */
@@ -43,6 +46,9 @@ const MIN_DAMAGE = 1
  *    seeded) the modifiers of the EQUIPPED items — never the bag — are
  *    summed into {@link StatsComponent.gear}. A `maxHp` rise lifts the
  *    live maximum and never refills `hp`; a fall clamps `hp` into range.
+ *
+ * 5. **Show the hero's hit points.** Whatever moves `hp` or `maxHp` is followed
+ *    by a write of the `health` HUD slot; a hero without stats has none.
  *
  * What it deliberately does NOT do is decide what a defeat *means* — no
  * drop, no respawn, no game over. Those are `combat-action`'s rules, and
@@ -77,7 +83,15 @@ export class StatsSystem extends System {
     this.statsQuery = world.queryManager.createQuery([StatsComponent])
     SessionState.set(scene, new StatsSessionComponent())
 
+    // A swapped or removed hero takes their hit points off the screen.
+    const heroLeft = (entity: Entity) => {
+      if (entity.has(PlayerComponent)) this.showHealth()
+    }
+    const { entityRemoved$ } = this.statsQuery
+    entityRemoved$.subscribe(heroLeft)
+
     this.subscriptions.add(
+      () => entityRemoved$.unsubscribe(heroLeft),
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, amount }) => {
         const entity = world.entityManager.getById(targetId)
         if (!entity) return
@@ -88,6 +102,8 @@ export class StatsSystem extends System {
         const dealt = Math.max(MIN_DAMAGE, Math.floor(amount) - defense)
         live.hp = Math.max(0, live.hp - dealt)
         if (live.hp === 0) this.events.emit(EngineEvent.ENTITY_DEFEATED, { entityId: targetId })
+        // After the event: whoever hears it may have put the hero back on their feet.
+        this.showHealth()
       }),
 
       // A potion's heal: the hero gets hit points back, never past the maximum.
@@ -98,12 +114,14 @@ export class StatsSystem extends System {
           if (!live || live.hp <= 0) continue
           live.hp = amount === 'full' ? live.maxHp : Math.min(live.maxHp, live.hp + Math.floor(amount))
         }
+        this.showHealth()
       }),
 
       this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId }) => {
         for (const entity of this.statsQuery?.entities ?? []) {
           if (entity.has(PlayerComponent) && this.playerIdOf(entity) === playerId) this.sumGear(entity)
         }
+        this.showHealth()
       }),
 
       this.events.on(EngineEvent.EXPERIENCE_GAINED, ({ entityId, amount }) => {
@@ -123,12 +141,15 @@ export class StatsSystem extends System {
           live.hp = live.maxHp
           this.events.emit(EngineEvent.LEVEL_UP, { entityId, level: live.level })
         }
+        this.showHealth()
       }),
     )
   }
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    // Whoever comes after starts from an empty slot, or there is nobody to fill it.
+    if (this.scene) setHudSlot(this.scene, HEALTH_SLOT, null)
     this.scene = null
     this.statsQuery = null
   }
@@ -142,6 +163,7 @@ export class StatsSystem extends System {
     const startingRun = inRuntime && session !== null && !session.wasInRuntime
     if (session) session.wasInRuntime = inRuntime
 
+    let changed = false
     for (const entity of this.statsQuery.entities) {
       const authored = entity.get(StatsComponent)
       if (!authored) continue
@@ -149,6 +171,7 @@ export class StatsSystem extends System {
       if (!live) {
         entity.addComponent(seededFrom(authored))
         this.sumGear(entity)
+        changed = true
       } else if (startingRun) {
         const fresh = seededFrom(authored)
         live.hp = fresh.hp
@@ -158,8 +181,17 @@ export class StatsSystem extends System {
         live.expToNext = fresh.expToNext
         authored.gear.maxHp = 0
         this.sumGear(entity)
+        changed = true
       }
     }
+    if (changed) this.showHealth()
+  }
+
+  private showHealth(): void {
+    if (!this.scene) return
+    const hero = this.statsQuery?.entities.find((entity) => entity.has(PlayerComponent))
+    const live = hero?.get(StatsRuntimeComponent)
+    setHudSlot(this.scene, HEALTH_SLOT, live ? { filled: live.hp, total: live.maxHp } : null)
   }
 
   private playerIdOf(entity: Entity): string {

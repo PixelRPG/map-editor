@@ -15,6 +15,7 @@ import type {
 } from '../types/data/index.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
+import type { HudSlotSpec } from './hud-slot-spec.ts'
 
 /**
  * Game systems — the switchable bundles a project is built out of.
@@ -96,6 +97,8 @@ export interface GameSystemRuntimeContext {
   readonly playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */
   readonly playerSpriteSet?: SpriteSetResource
+  /** What every enabled system declares in {@link GameSystemSpec.hud}; absent = nothing to show. */
+  readonly hudSlots?: readonly HudSlotSpec[]
 }
 
 /**
@@ -188,6 +191,11 @@ export interface GameSystemSpec {
   components: readonly ComponentSpec[]
   /** Editor templates the "New object" chooser offers while this system is on. */
   templates?: readonly EntityTemplate[]
+  /**
+   * What this system shows at the edge of the screen while it is on. It writes
+   * the values with `setHudSlot`; `core`'s `HudSystem` draws them.
+   */
+  hud?: readonly HudSlotSpec[]
   /** ECS systems appended to `MapScene` (after the editor systems) while this system is on. */
   runtime: (ctx: GameSystemRuntimeContext) => System[]
 }

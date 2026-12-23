@@ -94,6 +94,11 @@ export default async () => {
       }
     })
 
+    await it('no two HUD slots share an id', async () => {
+      const ids = Object.values(BUILT_IN_GAME_SYSTEMS).flatMap((system) => (system.hud ?? []).map((slot) => slot.id))
+      expect(ids).toStrictEqual([...new Set(ids)])
+    })
+
     await it('requires closes over registered ids', async () => {
       for (const system of Object.values(BUILT_IN_GAME_SYSTEMS)) {
         for (const required of system.requires ?? []) {
