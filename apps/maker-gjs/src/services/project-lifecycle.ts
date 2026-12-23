@@ -10,6 +10,8 @@ import { findBlankTemplate, findTemplateById } from './templates.ts'
 
 /** What opening and closing a project needs from the window. */
 export interface ProjectLifecycleContext {
+  /** Write the open project's unsaved map edits. */
+  saveEdits(): void
   /** Modal parent for the file pickers. */
   getWindow(): Gtk.Window
   showToast(message: string): void
@@ -95,8 +97,12 @@ export class ProjectLifecycle {
    */
   async load(projectPath: string, options: { openStartMap?: boolean } = {}): Promise<void> {
     this.ctx.showToast(_('Loading project…'))
+    // Before reading: this may be the project that is open right now.
+    this.ctx.saveEdits()
     try {
       const project = await loadProjectAsAtlas(projectPath)
+      // Again for edits made while it loaded: from here on the old project is gone.
+      this.ctx.saveEdits()
       this.ctx.setShareEnabled(true)
       this.ctx.adoptProject(project)
       this.ctx.setProject(project)

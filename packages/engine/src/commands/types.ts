@@ -113,6 +113,12 @@ export interface Operation<K extends string = string, P = unknown> {
   localId?: string
   direction?: 'apply' | 'revert'
   origin?: string
+  /**
+   * The map the command edited. A command acts on the open scene and maps
+   * share layer ids, so without this a peer standing on another map would
+   * apply — and save — the edit there. Absent = sent by an older peer.
+   */
+  mapId?: string
 }
 
 /**

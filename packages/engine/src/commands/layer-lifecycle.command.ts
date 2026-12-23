@@ -41,10 +41,13 @@ export class AddLayerCommand implements Command<AddLayerPayload> {
     if (!layers) return
     if (layers.some((l) => l.id === this.payload.layer.id)) return
     const { index } = this.payload
+    // A copy: the map's own layer is renamed and saved into later, and this
+    // payload is the undo step that has to stay what it was.
+    const layer = { ...this.payload.layer }
     if (index === undefined || index < 0 || index > layers.length) {
-      layers.push(this.payload.layer)
+      layers.push(layer)
     } else {
-      layers.splice(index, 0, this.payload.layer)
+      layers.splice(index, 0, layer)
     }
   }
 

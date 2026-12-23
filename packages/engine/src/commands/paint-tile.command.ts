@@ -2,7 +2,7 @@ import type { Scene } from 'excalibur'
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { addSpriteToTileForLayer, removeSpritesFromTileForLayer } from '../services/layer.manager.ts'
-import { setSpritesAt } from '../services/map-editor-shadow.service.ts'
+import { setSpritesAt, type TileSprite } from '../services/map-editor-shadow.service.ts'
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
 import type { Command, CommandFootprint } from './types.ts'
@@ -22,7 +22,7 @@ export interface PaintTilePayload {
    * apply time. Used by `revert` to restore the prior state. `[]`
    * means the tile was empty before this paint.
    */
-  previousSprites: Array<{ spriteSetId: string; spriteId: number; animationId?: string }>
+  previousSprites: TileSprite[]
 }
 
 /**
@@ -184,7 +184,10 @@ export function sameCellSprites(a: CellSprites, b: CellSprites): boolean {
       other !== undefined &&
       sprite.spriteSetId === other.spriteSetId &&
       sprite.spriteId === other.spriteId &&
-      sprite.animationId === other.animationId
+      sprite.animationId === other.animationId &&
+      sprite.solid === other.solid &&
+      sprite.properties === other.properties &&
+      sprite.colliders === other.colliders
     )
   })
 }

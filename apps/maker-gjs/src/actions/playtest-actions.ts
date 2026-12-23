@@ -4,8 +4,8 @@ import { addAction } from './action-registry.ts'
 
 /** What the playtest toggle needs from the window. */
 export interface PlaytestActionsContext {
-  /** Best-effort save before runtime so a crash mid-playtest can't lose work. */
-  persistCurrentMap(): void
+  /** Write unsaved edits before runtime so a crash mid-playtest can't lose work. */
+  saveEdits(): void
   /** Swap `EditorModeComponent` ↔ `RuntimeModeComponent` on the active scene. */
   setRuntimeMode(playing: boolean): void
   /** Swap the FloatingPlay pill's icon + label. */
@@ -44,7 +44,7 @@ export function installPlaytestActions(
   play.connect('change-state', (action, value) => {
     action.set_state(value!)
     const isPlaying = value!.get_boolean()
-    if (isPlaying) ctx.persistCurrentMap()
+    if (isPlaying) ctx.saveEdits()
     ctx.setRuntimeMode(isPlaying)
     ctx.setViewPlaying(isPlaying)
   })

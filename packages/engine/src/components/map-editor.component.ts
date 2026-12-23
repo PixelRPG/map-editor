@@ -1,12 +1,17 @@
 import { Component } from 'excalibur'
+import type { SpriteDataBase } from '../types/data/SpriteDataBase.ts'
 
 /**
  * One sprite on one tile of the editor shadow. Order within a cell is
  * NOT stored here: the renderer sorts a cell's refs by the position of
  * `layerId` in `MapData.layers` (`services/layer-order.ts`), so the
  * shadow's insertion order never has to agree with the file.
+ *
+ * It carries everything the file says about the tile (the
+ * `SpriteDataBase` overrides too): the shadow is what gets saved, so a
+ * field missing here would be deleted from every map that is edited.
  */
-export interface TileSpriteRef {
+export interface TileSpriteRef extends SpriteDataBase {
   spriteSetId: string
   spriteId: number
   animationId?: string

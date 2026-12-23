@@ -1,6 +1,6 @@
 import type { CellSprites, PaintCellsPayload } from '../commands/paint-tile.command.ts'
 import { PaintCellsCommand, sameCellSprites } from '../commands/paint-tile.command.ts'
-import type { MapEditorComponent, TileSpriteRef } from '../components/map-editor.component.ts'
+import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import {
   TERRAIN_MASK_FULL,
@@ -11,7 +11,7 @@ import {
 } from '../resource/terrain.ts'
 import type { TerrainAddress, TerrainBounds } from '../resource/terrain.ts'
 import type { SpriteSetData, TerrainData } from '../types/data/index.ts'
-import { getSpritesAt } from './map-editor-shadow.service.ts'
+import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 
 /**
  * The terrain planner — the ONE place that decides which sprite every
@@ -51,7 +51,7 @@ export type TerrainPaintIntent =
 export type { TerrainAddress }
 
 /** A sprite as it sits in a cell — the shadow ref without its layer. */
-export type TileSpriteSlot = Omit<TileSpriteRef, 'layerId'>
+export type TileSpriteSlot = TileSprite
 
 /**
  * Terrain lookup for the sprite sets a map uses.
@@ -128,18 +128,6 @@ function cellKey(x: number, y: number): string {
 }
 
 /**
- * The shadow's ref as a payload slot. `animationId` is OMITTED rather
- * than set to `undefined` when there is none: the slot is compared
- * field by field and serialised onto the wire, so an absent key and an
- * explicit `undefined` must not be two ways to say the same thing — and
- * a revert has to restore the ref in exactly the shape it found it.
- */
-function toSlot(ref: TileSpriteRef): TileSpriteSlot {
-  if (!ref.animationId) return { spriteSetId: ref.spriteSetId, spriteId: ref.spriteId }
-  return { spriteSetId: ref.spriteSetId, spriteId: ref.spriteId, animationId: ref.animationId }
-}
-
-/**
  * Plan a terrain-aware edit.
  *
  * Two passes, and the order is the point. Pass one applies the intents
@@ -159,7 +147,7 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
   const read = (x: number, y: number): CellSprites => {
     const existing = scratch.get(cellKey(x, y))
     if (existing) return existing
-    return getSpritesAt(editor, x, y, layerId).map(toSlot)
+    return getSpritesAt(editor, x, y, layerId).map(copyTileSprite)
   }
   const write = (x: number, y: number, sprites: CellSprites): void => {
     scratch.set(cellKey(x, y), sprites)
@@ -255,7 +243,7 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
   for (const key of scratch.keys()) {
     const [x, y] = key.split(',').map(Number)
     if (x === undefined || y === undefined) continue
-    const previousSprites = getSpritesAt(editor, x, y, layerId).map(toSlot)
+    const previousSprites = getSpritesAt(editor, x, y, layerId).map(copyTileSprite)
     const sprites = scratch.get(key) ?? []
     if (sameCellSprites(previousSprites, sprites)) continue
     cells.push({ tileX: x, tileY: y, sprites, previousSprites })

@@ -11,6 +11,7 @@ function wire() {
   let flagSets = 0
   let held = 0
   let placements = 0
+  const edited: string[] = []
   const noop = () => {}
   wireEngineEvents(engine, {
     showToast: noop,
@@ -24,6 +25,7 @@ function wire() {
     arrivalPicked: noop,
     setLayerFlag: noop,
     refreshLayers: noop,
+    mapEdited: (mapId) => edited.push(mapId),
     placementsChanged: () => placements++,
     mapLoaded: noop,
     pointerInput: noop,
@@ -39,6 +41,7 @@ function wire() {
     flagSets: () => flagSets,
     held: () => held,
     placements: () => placements,
+    edited,
   }
 }
 
@@ -70,6 +73,11 @@ export default () => {
       const b = wire()
       b.fire('placements-changed', undefined)
       expect(b.placements()).toBe(1)
+    })
+    it('tells the window which map was edited', () => {
+      const b = wire()
+      b.fire('map-edited', { mapId: 'forest' })
+      expect(b.edited).toStrictEqual(['forest'])
     })
     it('tells the window when the text box closes', () => {
       const b = wire()

@@ -17,7 +17,6 @@ import {
   makeTileStamp,
   type SlotId,
   type MapData,
-  type ObjectPlacement,
   placementOverridesFrom,
   resolvePlacementDefinition,
   type SpriteDataSet,
@@ -109,8 +108,6 @@ GObject.type_ensure(RightInspector.$gtype)
  * rather than replacing it at run time.
  */
 export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
-  'persist-requested': () => void
-  'object-removed': () => void
   'layer-deleted': (layerName: string) => void
   'pick-cancelled': () => void
   'follow-stopped': () => void
@@ -176,7 +173,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _recentBrushKeys: string[] = []
   /**
    * The LIVE `MapData` of the open map — the very object the engine
-   * mutates in place (see {@link _persistMapData}), not a snapshot. The
+   * mutates in place and the host writes to disk, not a snapshot. The
    * Selected page is built from it on demand, so a placement the user
    * just duplicated, moved or edited is described correctly without a
    * re-populate. A snapshot is what used to clear the page after a Copy:
@@ -257,15 +254,6 @@ export class SceneEditorView extends ResponsiveEditorView {
           // no passthrough properties needed here.
         },
         Signals: {
-          // Fired when the active map's `MapData` was mutated in
-          // place (e.g. user toggled a layer's visibility or lock
-          // flag) and should be serialised back to disk. The host
-          // listens because it tracks the project + scene paths
-          // needed by `MapFormat.serialize` + `writeTextFile`.
-          'persist-requested': { param_types: [] },
-          // A placement was removed via the Selected page — the host
-          // refreshes the inspector's placement list.
-          'object-removed': { param_types: [] },
           // A layer was deleted from its row menu, carrying the name it
           // had. The host owns the toast surface and raises the "Undo"
           // that stands in for the confirmation dialog.
@@ -666,7 +654,6 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _removePlacement(placementId: string): void {
     if (!this._engine?.excalibur?.removeObject(placementId)) return
     this._syncSelectedObjectProps(null)
-    this.emit('object-removed')
   }
 
   /** Push the selected placement into the Selected page (`null` shows its empty state). */
@@ -739,10 +726,6 @@ export class SceneEditorView extends ResponsiveEditorView {
     }
     const overrides = placementOverridesFrom(base, edited)
     if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides)) return false
-    // The engine loads its own copy of the map, so the edit has not
-    // reached the one the page reads and the host writes to disk.
-    if (overrides) placement.overrides = overrides
-    else delete placement.overrides
     // The page shows the name and the kind; a committed rename has to
     // reach them, and the engine has already mutated the live map data.
     // An edit typed into the page must not rebuild the page: the rows
@@ -753,7 +736,6 @@ export class SceneEditorView extends ResponsiveEditorView {
     } else {
       this._syncSelectedObjectProps(placementId)
     }
-    this._persistMapData()
     return true
   }
 
@@ -830,10 +812,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * it, which the flow reports rather than works around.
    */
   placeInlineObject(definition: EntityDefinition, tile: Tile): boolean {
-    const placementId = this._engine?.excalibur?.placeInlineObjectAt(definition, null, tile.x, tile.y) ?? null
-    if (!placementId) return false
-    this._persistMapData()
-    return true
+    return !!this._engine?.excalibur?.placeInlineObjectAt(definition, null, tile.x, tile.y)
   }
 
   /**
@@ -862,7 +841,6 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!copyId) return
     this._engine?.setSelectedPlacements([copyId])
     this._syncSelectedObjectProps(copyId)
-    this._persistMapData()
   }
 
   /**
@@ -879,28 +857,16 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /**
    * A placement the engine moved (the tap that consumed the arming, or
-   * an undo/redo of one). Refresh the page's position row and persist.
+   * an undo/redo of one). Refresh the page's position row.
    */
   placementMoved(placementId: string): void {
     this._syncSelectedObjectProps(placementId)
-    this._persistMapData()
   }
 
-  /**
-   * Copy the engine's live version of the selected placement into the
-   * page's own copy of the map after an undo or redo, which only ever
-   * ran on the engine's copy. Then refresh the page and persist.
-   */
-  resyncSelectedPlacement(): void {
+  /** Show the selected placement as an undo or redo left it. */
+  refreshSelectedPlacement(): void {
     const id = this._engine?.excalibur?.getSelectedPlacements()[0]
-    const list = this._mapData?.objectPlacements
-    if (!id || !list) return
-    const live = this._engine?.excalibur?.getPlacement(id)
-    const at = list.findIndex((p) => p.id === id)
-    if (!live || at < 0) return
-    list[at] = structuredClone(live)
-    this._syncSelectedObjectProps(id)
-    this._persistMapData()
+    if (id) this._syncSelectedObjectProps(id)
   }
 
   /** Whether the phone sheet is expanded over the canvas — back step 2. */
@@ -1130,7 +1096,10 @@ export class SceneEditorView extends ResponsiveEditorView {
         data?.flags,
         itemChoices(data),
         data?.routines,
-        placementChoices(this._mapsAsShown(project), data?.entityLibrary ?? []),
+        placementChoices(
+          [...project.resource.maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])),
+          data?.entityLibrary ?? [],
+        ),
       ),
       ...this._currentMapOption(),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
@@ -1138,25 +1107,6 @@ export class SceneEditorView extends ResponsiveEditorView {
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
       ...(this.soundOptions?.() ?? {}),
     })
-  }
-
-  /**
-   * The project's maps, the open one with the things the engine holds now: it
-   * loads its own copy, so a place or a peer's edit need not reach the project's.
-   */
-  private _mapsAsShown(project: LoadedProject): MapData[] {
-    const open = this._openEngineMap()
-    return [...project.resource.maps.values()].flatMap(({ mapData }) => {
-      if (!mapData) return []
-      return mapData.id === open?.id ? [{ ...mapData, objectPlacements: open.placements }] : [mapData]
-    })
-  }
-
-  private _openEngineMap(): { id: string; placements: ObjectPlacement[] } | null {
-    const engine = this._engine?.excalibur
-    const id = this._mapData?.id
-    if (!id || engine?.currentMapId !== id) return null
-    return { id, placements: [...engine.getPlacements()] }
   }
 
   /** The map the Selected page's lists are on, where one is open. */
@@ -1636,8 +1586,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * back in the row and in the brush caption.
    */
   private _renameLayer(layerId: string, name: string): void {
-    if (!this._engine?.renameLayer(layerId, name)) return
-    this._persistMapData()
+    this._engine?.renameLayer(layerId, name)
   }
 
   /**
@@ -1651,8 +1600,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!layer) return
     const name = _('%s copy').replace('%s', layer.name)
     const id = uniqueIdFrom(name, new Set(this._layers.map((l) => l.id)), 'layer')
-    if (!this._engine?.duplicateLayer(layerId, { id, name })) return
-    this._persistMapData()
+    this._engine?.duplicateLayer(layerId, { id, name })
   }
 
   /**
@@ -1675,21 +1623,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       const next = this._layers[this._layers.length - 1]
       if (next) this._setActiveLayer(next.id)
     }
-    this._persistMapData()
     this.emit('layer-deleted', layer.name)
-  }
-
-  /**
-   * Mark the active map's `MapData` as dirty + ask the host to
-   * persist. The engine widget owns the live `MapResource` whose
-   * `mapData` was just mutated in place (by `setLayerVisible` /
-   * `setLayerLocked`); the host has the project + scene paths
-   * needed for `MapFormat.serialize` + `writeTextFile` and already
-   * runs the same flow for atlas positions, so emitting a signal
-   * keeps file I/O out of this widget.
-   */
-  private _persistMapData(): void {
-    this.emit('persist-requested')
   }
 
   /**
@@ -1745,7 +1679,6 @@ export class SceneEditorView extends ResponsiveEditorView {
       setLayerVisible: (layerId, visible) => this._engine?.setLayerVisible(layerId, visible),
       setLayerLocked: (layerId, locked) => this._engine?.setLayerLocked(layerId, locked),
       moveLayer: (layerId, plane, index) => this._moveLayer(layerId, plane, index),
-      persistMapData: () => this._persistMapData(),
       renameLayer: (layerId, name) => this._renameLayer(layerId, name),
       duplicateLayer: (layerId) => this._duplicateLayer(layerId),
       deleteLayer: (layerId) => this._deleteLayer(layerId),

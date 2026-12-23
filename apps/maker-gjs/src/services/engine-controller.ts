@@ -1,4 +1,4 @@
-import { EngineEvent, type EngineEventMap } from '@pixelrpg/engine'
+import { EngineEvent, type EngineEventMap, type MapData } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 import { SerialQueue } from './serial-queue.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -96,6 +96,12 @@ export interface EngineControllerEvents {
   /** A thing was placed, changed or removed on the map, on any path. */
   'placements-changed': undefined
   /**
+   * A command changed the map: a stroke, a placed thing, a layer — done,
+   * undone or redone here, or applied for a peer. Fired after the change
+   * is in, so the host can save it. Nothing a test run does gets here.
+   */
+  'map-edited': { mapId: string }
+  /**
    * Fired once per pointer tile-transition over the active map — drives
    * the floating-zoom OSD's coord readout (the `12, 7` label).
    */
@@ -162,6 +168,7 @@ export const ENGINE_HOOKS = [
   'layer-flag',
   'layer-list',
   'placements',
+  'map-edits',
   'pointer-tile',
   'map-loaded',
   'runtime-effects',
@@ -230,10 +237,14 @@ export class EngineController {
    *   `new Engine()`-ed inline so this controller stays free of a value
    *   import from `@pixelrpg/gjs` — that keeps it (and its hook wiring)
    *   unit-testable off the GTK stack.
+   * @param projectMapData the open project's data of one map. The engine
+   *   edits that object itself, so the project and the canvas are never
+   *   two versions of the same map.
    */
   constructor(
     private readonly slot: EngineSlot,
     private readonly createEngine: () => Engine,
+    private readonly projectMapData: (mapId: string) => MapData | undefined,
   ) {}
 
   /** The currently-active engine, or `null` if disposed. */
@@ -299,7 +310,7 @@ export class EngineController {
       }
 
       if (this._projectPath !== projectPath) {
-        await engine.loadProject(projectPath)
+        await engine.loadProject(projectPath, { mapData: this.projectMapData })
         this._projectPath = projectPath
         // `loadProject` activates the project's `startup.initialMapId`
         // by itself. Record which map that was instead of assuming
@@ -355,6 +366,7 @@ export class EngineController {
     this._attachLayerFlagHook()
     this._attachLayerListHook()
     this._attachPlacementsHook()
+    this._attachMapEditsHook()
     this._attachPointerTileHook()
     this._attachMapLoadedHook()
     this._attachRuntimeEffectHooks()
@@ -545,6 +557,21 @@ export class EngineController {
         engine.events.on(EngineEvent.PLACEMENTS_CHANGED, () => {
           this._events.emit('placements-changed', undefined)
         }),
+      )
+      return true
+    })
+  }
+
+  private _attachMapEditsHook(): void {
+    this._attachOnce('map-edits', (engine) => {
+      const report = () => {
+        const mapId = engine.currentMapId
+        if (mapId) this._events.emit('map-edited', { mapId })
+      }
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.COMMAND_EXECUTED, report),
+        engine.events.on(EngineEvent.COMMAND_REVERTED, report),
+        engine.events.on(EngineEvent.REMOTE_COMMAND_APPLIED, report),
       )
       return true
     })

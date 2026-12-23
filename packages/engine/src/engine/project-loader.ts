@@ -179,6 +179,7 @@ export class ProjectLoader {
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
       preloadAllMaps: options?.preloadAllMaps ?? false,
+      mapData: options?.mapData,
     })
 
     const loader = new Loader([this.resource])

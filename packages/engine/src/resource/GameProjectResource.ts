@@ -34,6 +34,7 @@ export class GameProjectResource {
   public itemsMigrated = false
   private readonly preloadAllSpriteSets: boolean = true
   private readonly customInitialMapId?: string
+  private readonly hostMapData: GameProjectResourceOptions['mapData']
 
   /**
    * Store of all maps and sprite sets
@@ -79,6 +80,7 @@ export class GameProjectResource {
     this.preloadAllMaps = options?.preloadAllMaps ?? this.preloadAllMaps
     this.preloadAllSpriteSets = options?.preloadAllSpriteSets ?? this.preloadAllSpriteSets
     this.customInitialMapId = options?.initialMapId
+    this.hostMapData = options?.mapData
 
     this.logger.debug(`GameProjectResource created with path: ${path}`)
   }
@@ -167,6 +169,7 @@ export class GameProjectResource {
       const resource = new MapResource(fullPath, {
         headless: this.headless,
         preloadedSpriteSets: this.spriteSetResources,
+        mapData: this.hostMapData?.(mapId),
       })
 
       await resource.load()

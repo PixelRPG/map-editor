@@ -8,6 +8,7 @@ import { SessionController } from './session-controller.ts'
 import type { PeerSessionEventMap } from './types.ts'
 
 interface MockEngine {
+  currentMapId: string | null
   events: ExEventEmitter<{
     'command-executed': { command: Command; origin?: string }
     'command-reverted': { command: Command; origin?: string }
@@ -32,6 +33,7 @@ function makeMockEngine(): MockEngine {
   const appliedOrigins: Array<string | undefined> = []
   const revertedOrigins: Array<string | undefined> = []
   return {
+    currentMapId: 'forest',
     events: new ExEventEmitter(),
     applyRemoteCommand(command, origin) {
       applied.push(command)
@@ -110,6 +112,27 @@ export default async () => {
       // Host-initiated: NO origin field at all (matches pre-origin
       // peers; absent = "the sending peer's own user did this").
       expect('origin' in op).toBe(false)
+    })
+
+    await it('names the map an op edited, and skips one for a map that is not open here', async () => {
+      const engine = makeMockEngine()
+      const session = makeMockSession()
+      new SessionController({
+        engine: engine as unknown as Engine,
+        session: session as unknown as PeerSession,
+        peerId: 'alice',
+        registry: FAKE_REGISTRY,
+      })
+      engine.events.emit('command-executed', { command: new FakeCommand({ value: 7 }) })
+      expect((session.sent[0] as Operation).mapId).toBe('forest')
+
+      const op = { kind: FakeCommand.KIND, payload: { value: 1 }, peerId: 'bob', seq: 0 }
+      await muteWarn(() => session.events.emit('op-received', { op: { ...op, mapId: 'cave' } }))
+      expect(engine.applied).toHaveLength(0)
+      session.events.emit('op-received', { op: { ...op, mapId: 'forest' } })
+      // An older peer does not say which map.
+      session.events.emit('op-received', { op })
+      expect(engine.applied).toHaveLength(2)
     })
 
     await it('stamps `origin` onto the outgoing Operation while keeping peerId/seq the host’s (assistant-initiated)', async () => {

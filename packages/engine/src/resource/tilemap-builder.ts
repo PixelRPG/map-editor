@@ -4,7 +4,7 @@ import type { TileSpriteRef } from '../components/map-editor.component.ts'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import { makeChunkGrid } from '../services/tile-chunks.ts'
 import { TileMapPlaneComponent, zFor } from '../components/tilemap-plane.component.ts'
-import { shadowCoordKey } from '../services/map-editor-shadow.service.ts'
+import { copyTileSprite, shadowCoordKey } from '../services/map-editor-shadow.service.ts'
 import type { LayerData, LayerPlane, MapData } from '../types/index.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES } from '../types/data/LayerData.ts'
 import { PlaneTileMap } from './plane-tile-map.ts'
@@ -153,12 +153,7 @@ function collectLayer(
 
     const key = shadowCoordKey(spriteData.x, spriteData.y)
     const existingRefs = initialSprites.get(key) ?? []
-    existingRefs.push({
-      spriteSetId: spriteData.spriteSetId,
-      spriteId: spriteData.spriteId,
-      animationId: spriteData.animationId,
-      layerId: layer.id,
-    })
+    existingRefs.push({ ...copyTileSprite(spriteData), layerId: layer.id })
     initialSprites.set(key, existingRefs)
   }
 }

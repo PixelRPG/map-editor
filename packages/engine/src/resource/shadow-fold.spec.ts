@@ -77,6 +77,14 @@ export default async () => {
       ])
     })
 
+    await it('carries what the file says about a single tile: blocking, properties, shapes', async () => {
+      const own = { solid: true, properties: { sound: 'grass' }, colliders: [] }
+      const shadow: ShadowSprites = { '0,0': [{ spriteSetId: 'tiles', spriteId: 1, layerId: 'ground', ...own }] }
+      expect(foldShadowToLayerSprites([shadow]).get('ground')).toStrictEqual([
+        { x: 0, y: 0, spriteSetId: 'tiles', spriteId: 1, ...own },
+      ])
+    })
+
     await it('returns an empty map for an empty shadow', async () => {
       expect(foldShadowToLayerSprites([]).size).toBe(0)
       expect(foldShadowToLayerSprites([{}]).size).toBe(0)

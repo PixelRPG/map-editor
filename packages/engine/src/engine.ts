@@ -1,6 +1,7 @@
 import { type Actor, Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger, Vector } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
+  DragIntentComponent,
   type EditorTool,
   type EditorViewFlags,
   DialogueStateComponent,
@@ -766,6 +767,15 @@ export class Engine {
   /** Read the `locked` flag on a layer. `false` for an unknown id / no scene. */
   isLayerLocked(layerId: string): boolean {
     return this.layers.isLocked(layerId)
+  }
+
+  /**
+   * Whether a brush stroke is being drawn right now. Its tiles are on the
+   * canvas but may still be taken back (a second finger), so a save waits.
+   */
+  isStroking(): boolean {
+    const scene = this.activeMapScene()
+    return scene !== null && SessionState.get(scene, DragIntentComponent)?.intent === 'stroke'
   }
 
   // ──────────────────────────────────────────────────────────────

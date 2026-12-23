@@ -1,4 +1,5 @@
 import type { SpriteSetResource } from '../../resource/SpriteSetResource'
+import type { MapData } from '../data/index.ts'
 import type { ResourceOptions } from '../ResourceOptions'
 
 export interface MapResourceOptions extends ResourceOptions {
@@ -16,4 +17,7 @@ export interface MapResourceOptions extends ResourceOptions {
    * sprite sets upfront.
    */
   preloadedSpriteSets?: Map<string, SpriteSetResource>
+
+  /** Already-loaded map data to use instead of reading the file. Shared, not copied. */
+  mapData?: MapData
 }
