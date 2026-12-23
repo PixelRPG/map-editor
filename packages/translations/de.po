@@ -1313,6 +1313,9 @@ msgstr "Für Profis"
 msgid "For sale"
 msgstr "Zu verkaufen"
 
+msgid "Forest"
+msgstr "Wald"
+
 msgid "Found brushes"
 msgstr "Gefundene Pinsel"
 
@@ -1868,6 +1871,9 @@ msgstr "Karten"
 msgid "Margin"
 msgstr "Rand"
 
+msgid "Mark areas of the map"
+msgstr "Bereiche der Karte markieren"
+
 msgid "Mark which part of each sprite blocks movement. The same box applies to every sprite."
 msgstr "Markiere, welcher Teil jedes Sprites die Bewegung blockiert. Dieselbe Box gilt für jeden Sprite."
 
@@ -2025,6 +2031,12 @@ msgstr "Neues Ding"
 msgid "New tiles"
 msgstr "Neue Kacheln"
 
+msgid "New zone"
+msgstr "Neue Zone"
+
+msgid "New zone…"
+msgstr "Neue Zone …"
+
 msgid "New…"
 msgstr "Neu…"
 
@@ -2137,6 +2149,9 @@ msgstr "Noch keine Kacheln"
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um Karten zu malen."
 
+msgid "No zones yet. Mark an area of the map and give it a name."
+msgstr "Noch keine Zonen. Markiere einen Bereich der Karte und gib ihm einen Namen."
+
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
 
@@ -2169,6 +2184,9 @@ msgstr "Noch nicht gewählt"
 
 msgid "Not configured"
 msgstr "Nicht konfiguriert"
+
+msgid "Not painted yet"
+msgstr "Noch nicht gemalt"
 
 msgid "Not ready to join yet — try again in a moment."
 msgstr "Beitritt noch nicht möglich — versuch es gleich nochmal."
@@ -3845,6 +3863,9 @@ msgstr "Was passiert, wenn du es benutzt"
 msgid "What is it?"
 msgstr "Was ist das?"
 
+msgid "What is this area called?"
+msgstr "Wie heißt dieser Bereich?"
+
 msgid "What it does"
 msgstr "Was es bewirkt"
 
@@ -4036,6 +4057,13 @@ msgstr "Dein Name"
 
 msgid "Your own picture keeps its colours."
 msgstr "Dein eigenes Bild behält seine Farben."
+
+#, javascript-format
+msgid "Zone: %s"
+msgstr "Zone: %s"
+
+msgid "Zones"
+msgstr "Zonen"
 
 msgid "Zoom"
 msgstr "Zoom"

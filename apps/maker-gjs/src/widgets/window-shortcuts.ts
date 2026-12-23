@@ -1,5 +1,6 @@
 import Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { takenFromGame, WINDOW_SHORTCUTS } from '../actions/accels.ts'
@@ -24,6 +25,7 @@ export interface WindowShortcutsHost {
  * reports whether it did anything, so an unused key travels on.
  */
 export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcutsHost): void {
+  dropHiddenFocus(window)
   const back = onePerPress(window, [Gdk.KEY_Escape, Gdk.KEY_Left], () => host.performBack())
   const gameHasFocus = (): boolean => {
     const game = host.game()
@@ -68,4 +70,20 @@ export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcuts
   mouseBack.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
   mouseBack.connect('pressed', () => void host.performBack())
   window.add_controller(mouseBack)
+}
+
+/**
+ * A panel that comes back after a test run can give the focus to a widget that
+ * is not shown, and then no key below reaches the window. Looked at once GTK is
+ * done moving it.
+ */
+function dropHiddenFocus(window: Gtk.Window): void {
+  const hidden = () => window.get_focus()?.get_mapped() === false
+  window.connect('notify::focus-widget', () => {
+    if (!hidden()) return
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      if (hidden()) window.set_focus(null)
+      return GLib.SOURCE_REMOVE
+    })
+  })
 }

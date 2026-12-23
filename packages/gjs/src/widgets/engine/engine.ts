@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { WebGLBridge } from '@gjsify/webgl'
 import {
+  type ActiveZone,
   type EditorTool,
   type EditorViewFlags,
   EMPTY_VIEWPORT_INSET,
@@ -246,6 +247,29 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.setObjectBrush` — the library entity id the object tool stamps. */
   public setObjectBrush(defId: string | null): void {
     this._excalibur?.setObjectBrush(defId)
+  }
+
+  /** Forward to `Engine.setActiveZone` — the tools draw zones while one is set. */
+  public setActiveZone(zone: ActiveZone | null): void {
+    this._excalibur?.setActiveZone(zone)
+  }
+
+  /** Forward to `Engine.getActiveZone`. */
+  public getActiveZone(): ActiveZone | null {
+    return this._excalibur?.getActiveZone() ?? null
+  }
+
+  /** Forward to `Engine.onActiveZoneChanged`; `false` while the engine is not up. */
+  public onActiveZoneChanged(cb: (zone: ActiveZone | null) => void): boolean {
+    if (!this._excalibur) return false
+    const dispose = this._excalibur.onActiveZoneChanged(cb)
+    this._excaliburSubscriptions.push({ close: dispose })
+    return true
+  }
+
+  /** Forward to `Engine.addZone` — one undoable `EditZoneCommand`. */
+  public addZone(name: string): string | null {
+    return this._excalibur?.addZone(name) ?? null
   }
 
   /** Forward to `Engine.setActiveLayer` — sets the layer used for tile painting. */

@@ -28,6 +28,7 @@ import { EditOperations } from './engine/edit-operations.ts'
 import { EditorSession } from './engine/editor-session.ts'
 import type { PlacementOverrides } from './entity/placement-overrides.ts'
 import { LayerOperations } from './engine/layer-operations.ts'
+import { ZoneOperations } from './engine/zone-operations.ts'
 import {
   observePointerTile,
   observePointerWorld,
@@ -191,6 +192,7 @@ export class Engine {
   private readonly viewMode: ViewModeController
   private readonly history: CommandHistory
   private readonly layers: LayerOperations
+  private readonly zones: ZoneOperations
   private readonly edits: EditOperations
   /** Unsubscribe for the receive-side edit flash; `null` once stopped. */
   private detachPeerEditFlash: (() => void) | null = null
@@ -311,6 +313,7 @@ export class Engine {
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
     this.history = new CommandHistory(activeScene, this.events)
     this.layers = new LayerOperations(activeScene, (command, origin) => this.executeCommand(command, origin))
+    this.zones = new ZoneOperations(activeScene, (command, origin) => this.executeCommand(command, origin))
     this.edits = new EditOperations({
       activeScene,
       session: this.session,
@@ -466,6 +469,11 @@ export class Engine {
   /** Called at once and on every change, also when Pick or a delete made it. */
   onActiveZoneChanged(cb: (zone: ActiveZone | null) => void): () => void {
     return this.session.onActiveZoneChanged(cb)
+  }
+
+  /** Make an empty zone on the open map — see {@link ZoneOperations.add}. */
+  addZone(name: string): string | null {
+    return this.zones.add(name)
   }
 
   /** Set the active layer for tile painting. Matches a `LayerData.id`. */

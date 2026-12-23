@@ -61,13 +61,18 @@ template $PixelRpgBrushPage : Adw.Bin {
         label: _("Things");
         tooltip: _("Place a person, a chest, a door");
       }
+
+      Adw.Toggle {
+        name: "zones";
+        label: _("Zones");
+        tooltip: _("Mark areas of the map");
+      }
     }
 
     // Not homogeneous vertically: a two-row Things grid must not reserve
     // the height of a 32-row tileset, which on a phone sheet would be
     // the whole page.
     Gtk.Stack mode_stack {
-      visible-child-name: bind mode_toggle.active-name;
       vhomogeneous: false;
       transition-type: crossfade;
       transition-duration: 120;
@@ -224,6 +229,20 @@ template $PixelRpgBrushPage : Adw.Bin {
               styles ["dim-label"]
             }
           };
+        };
+      }
+
+      Gtk.StackPage {
+        name: "zones";
+
+        child: Gtk.ScrolledWindow zones_scroller {
+          hscrollbar-policy: never;
+          vscrollbar-policy: automatic;
+          propagate-natural-height: true;
+          max-content-height: 460;
+          vexpand: true;
+
+          child: $PixelRpgZoneList zone_list {};
         };
       }
     }

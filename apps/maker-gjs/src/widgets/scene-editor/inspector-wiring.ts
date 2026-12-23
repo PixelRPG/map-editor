@@ -1,5 +1,5 @@
 import type { LayerPlane } from '@pixelrpg/engine'
-import type { BrushPage, LayersPage, SelectedPage, SheetStampPick } from '@pixelrpg/gjs'
+import type { BrushMode, BrushPage, LayersPage, SelectedPage, SheetStampPick } from '@pixelrpg/gjs'
 
 /**
  * Inspector → top-bar + engine wiring, one function per page.
@@ -34,6 +34,10 @@ export interface BrushPageWiring {
    */
   setActiveTerrain(terrainId: string): void
   selectPlane(plane: LayerPlane): void
+  /** Tiles, Things or Zones: the last one starts zone editing, the others end it. */
+  selectMode(mode: BrushMode): void
+  chooseZone(zoneId: string): void
+  createZone(): void
   /** The "choose a layer" row leads to the Layers page, wherever it is hosted. */
   openLayersPage(): void
   /**
@@ -74,6 +78,9 @@ export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
   })
   page.connect('plane-selected', (_p: BrushPage, plane: string) => ctx.selectPlane(plane as LayerPlane))
   page.connect('layers-requested', () => ctx.openLayersPage())
+  page.connect('mode-selected', (_p: BrushPage, mode: string) => ctx.selectMode(mode as BrushMode))
+  page.connect('zone-selected', (_p: BrushPage, zoneId: string) => ctx.chooseZone(zoneId))
+  page.connect('new-zone-requested', () => ctx.createZone())
 }
 
 /** What the Layers page's toggles drive. */

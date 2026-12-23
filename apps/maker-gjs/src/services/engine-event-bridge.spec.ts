@@ -27,6 +27,7 @@ function wire() {
     setLayerFlag: noop,
     refreshLayers: noop,
     mapEdited: (mapId) => edited.push(mapId),
+    activeZoneChanged: () => {},
     placementsChanged: () => placements++,
     mapLoaded: noop,
     pointerInput: noop,

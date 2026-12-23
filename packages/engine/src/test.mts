@@ -228,6 +228,7 @@ import windowRasterSuite from './services/window-raster.spec.js'
 import zoneCellsSuite from './services/zone-cells.spec.js'
 import rectangleUploadSuite from './engine/rectangle-upload.plugin.spec.js'
 import zoneEditingSuite from './systems/zone-editing.spec.js'
+import zoneOperationsSuite from './engine/zone-operations.spec.js'
 import sceneSkinSuite from './services/scene-skin.spec.js'
 import uiSkinSuite from './services/ui-skin.spec.js'
 import uiScreenSuite from './services/ui-screen.spec.js'
@@ -457,6 +458,7 @@ run({
   windowRasterSuite,
   zoneCellsSuite,
   zoneEditingSuite,
+  zoneOperationsSuite,
   rectangleUploadSuite,
   sceneSkinSuite,
   uiSkinSuite,

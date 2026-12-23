@@ -15,6 +15,8 @@ import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
 import { TilePalette } from './tile-palette.ts'
 import { TileSheet } from './tile-sheet.ts'
 import type { SheetGrid, SheetSpan, SheetStampPick } from './tile-sheet.geometry.ts'
+import { ZoneList } from './zone-list.ts'
+import type { ZoneRow } from './zone-list.model.ts'
 
 import Template from './brush-page.blp'
 
@@ -23,6 +25,7 @@ GObject.type_ensure(StarterPackShelf.$gtype)
 GObject.type_ensure(TileSheet.$gtype)
 GObject.type_ensure(DepthGlyph.$gtype)
 GObject.type_ensure(TerrainThumbnail.$gtype)
+GObject.type_ensure(ZoneList.$gtype)
 
 /** One placeable library object shown in the page's Things grid. */
 export interface ObjectBrushDescriptor {
@@ -67,6 +70,9 @@ export interface TerrainChipDescriptor {
 /** The three planes, top of the world first — the order the Layers page shows. */
 const CHIP_PLANES: readonly LayerPlane[] = ['overlay', 'hero', 'ground'] as const
 
+/** What the page offers: tiles, things, or the map's zones. */
+export type BrushMode = 'tiles' | 'things' | 'zones'
+
 /** The child-legible name of each plane. The long form is the tooltip. */
 const PLANE_CAPTIONS: Record<LayerPlane, { short: () => string; long: () => string }> = {
   ground: { short: () => _('Below'), long: () => _('Below the hero') },
@@ -94,6 +100,9 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'tileset-selected': (spriteSetId: string) => void
   'terrain-selected': (terrainId: string) => void
   'layers-requested': () => void
+  'mode-selected': (mode: BrushMode) => void
+  'zone-selected': (zoneId: string) => void
+  'new-zone-requested': () => void
   'starter-pack-selected': (packId: string) => void
 }
 
@@ -117,7 +126,10 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
 export class BrushPage extends Adw.Bin {
   declare _plane_chips: Adw.ToggleGroup
   declare _layers_button: Gtk.Button
+  declare _layer_row: Gtk.Box
   declare _mode_toggle: Adw.ToggleGroup
+  declare _mode_stack: Gtk.Stack
+  declare _zone_list: ZoneList
   declare _tileset_row: Gtk.Box
   declare _tileset_chips: Adw.ToggleGroup
   declare _terrain_row: Gtk.ScrolledWindow
@@ -139,6 +151,8 @@ export class BrushPage extends Adw.Bin {
   private _tilesetEcho = false
   /** And for the terrain chips, which the host clears whenever a tile is picked. */
   private _terrainEcho = false
+  /** And for the mode, which the host writes when the engine starts or ends zone editing. */
+  private _modeEcho = false
   /** How many brushes the loaded tileset has — the row hides at zero. */
   private _terrainCount = 0
   /** Whether a sheet is loaded at all; the chip row cannot outlive it. */
@@ -154,8 +168,11 @@ export class BrushPage extends Adw.Bin {
         Template,
         InternalChildren: [
           'plane_chips',
+          'layer_row',
           'layers_button',
           'mode_toggle',
+          'mode_stack',
+          'zone_list',
           'tileset_row',
           'tileset_chips',
           'terrain_row',
@@ -194,6 +211,10 @@ export class BrushPage extends Adw.Bin {
           'terrain-selected': { param_types: [GObject.TYPE_STRING] },
           // "Layers…" — the host opens the full list.
           'layers-requested': { param_types: [] },
+          // Tiles, Things or Zones was tapped — the host starts or ends zone editing.
+          'mode-selected': { param_types: [GObject.TYPE_STRING] },
+          'zone-selected': { param_types: [GObject.TYPE_STRING] },
+          'new-zone-requested': { param_types: [] },
           // A starter-pack card was tapped — the host adds the pack.
           'starter-pack-selected': { param_types: [GObject.TYPE_STRING] },
         },
@@ -209,6 +230,12 @@ export class BrushPage extends Adw.Bin {
   constructor() {
     super()
     this._buildPlaneChips()
+    // Not under `_signals`: the host writes the mode while the page is unmapped too.
+    this._mode_toggle.connect('notify::active-name', () => {
+      this._showMode()
+      if (!this._modeEcho) this.emit('mode-selected', this.mode)
+    })
+    this._showMode()
   }
 
   vfunc_map(): void {
@@ -239,6 +266,10 @@ export class BrushPage extends Adw.Bin {
       if (name) this.emit('terrain-selected', name)
     })
     this._signals.connect(this._layers_button, 'clicked', () => this.emit('layers-requested'))
+    this._signals.connect(this._zone_list, 'zone-selected', (_l: ZoneList, id: string) =>
+      this.emit('zone-selected', id),
+    )
+    this._signals.connect(this._zone_list, 'new-zone-requested', () => this.emit('new-zone-requested'))
     for (const shelf of [this._starter_shelf, this._empty_shelf]) {
       this._signals.connect(shelf, 'pack-selected', (_s: StarterPackShelf, id: string) =>
         this.emit('starter-pack-selected', id),
@@ -249,6 +280,37 @@ export class BrushPage extends Adw.Bin {
   vfunc_unmap(): void {
     this._signals.disconnectAll()
     super.vfunc_unmap()
+  }
+
+  get mode(): BrushMode {
+    return (this._mode_toggle.get_active_name() as BrushMode | null) ?? 'tiles'
+  }
+
+  /** Show what the host says the next stroke is about, without emitting `mode-selected`. */
+  set mode(value: BrushMode) {
+    this._modeEcho = true
+    try {
+      this._mode_toggle.set_active_name(value)
+    } finally {
+      this._modeEcho = false
+    }
+  }
+
+  setZones(zones: readonly ZoneRow[]): void {
+    this._zone_list.setZones(zones)
+  }
+
+  /** Move the keyboard to the list of zones. */
+  focusZones(): void {
+    this._zone_list.focusList()
+  }
+
+  /** A zone is on no plane and no layer, so its page shows neither. */
+  private _showMode(): void {
+    const mode = this.mode
+    this._mode_stack.set_visible_child_name(mode)
+    this._plane_chips.set_visible(mode !== 'zones')
+    this._layer_row.set_visible(mode !== 'zones')
   }
 
   get layerName(): string {
@@ -440,7 +502,7 @@ export class BrushPage extends Adw.Bin {
       return
     }
     this._object_palette.selectTile(idx)
-    this._mode_toggle.set_active_name('things')
+    this.mode = 'things'
   }
 
   /**

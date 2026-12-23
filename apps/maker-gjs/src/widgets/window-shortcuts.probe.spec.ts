@@ -31,5 +31,9 @@ export default async () => {
       expect(probe.press('b', { phase: 'capture', focus: 'game', running: true })).toStrictEqual([])
       expect(probe.press('Escape', { phase: 'capture', focus: 'game', running: true })).toStrictEqual(['back'])
     })
+
+    await it('takes the focus off a widget that is not shown, so keys arrive again', async () => {
+      expect(probe.focusAfterHidden()).toStrictEqual({ taken: true, left: false })
+    })
   })
 }

@@ -52,6 +52,7 @@ ROUTINE_SHOTS = ["38-routines-empty", "38b-routines-list", "38c-routine-page", "
 LOOK_SHOTS = ["39-look-card-thing", "39b-look-picker", "39c-look-card-place", "39d-look-card-missing"]
 SKIP_SHOTS = ["40-skip-control", "40b-skip-done"]
 WALK_SHOTS = ["41-walk-card", "41b-walk-steps", "41c-walk-steps-empty", "41d-walk-card-warning"]
+ZONE_SHOTS = ["42-zones-empty", "42b-zones-page"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("checkout")
@@ -62,7 +63,7 @@ ap.add_argument("--only")
 args = ap.parse_args()
 CO, OUT = args.checkout, args.outdir
 ONLY = set(args.only.split(",")) if args.only else None
-ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS + LOOK_SHOTS + SKIP_SHOTS + WALK_SHOTS
+ALL_SHOTS = TIER_SHOTS + TERRAIN_SHOTS + CREDIT_SHOTS + SHELF_SHOTS + LIVE_SHOTS + GFX_SHOTS + ADDGFX_SHOTS + NEWMAP_SHOTS + DEPTH_SHOTS + NEWGAME_SHOTS + LANG_SHOTS + FLAG_SHOTS + COND_SHOTS + USAGE_SHOTS + MEMORY_SHOTS + BEHAVIOUR_SHOTS + ITEM_SHOTS + ECONOMY_SHOTS + SOUND_SHOTS + PICKER_SHOTS + MUSIC_SHOTS + BLOCK_SHOTS + PAGE_SHOTS + CHOOSER_SHOTS + ROUTINE_SHOTS + LOOK_SHOTS + SKIP_SHOTS + WALK_SHOTS + ZONE_SHOTS
 if ONLY and ONLY - set(ALL_SHOTS):
     ap.error("unknown shot id(s) %s; valid: %s" % (", ".join(sorted(ONLY - set(ALL_SHOTS))), ", ".join(ALL_SHOTS)))
 if args.lang:
@@ -2017,7 +2018,66 @@ def capture_add_chooser(tier, w, h):
             p.wait()
 
 
+def zones_project():
+    # A copy of the sample game with two painted zones on its first map.
+    import shutil, tempfile
+    root = os.path.join(tempfile.mkdtemp(prefix="zones-"), "game")
+    shutil.copytree(os.path.join(CO, "games/zelda-like"), root)
+    path = os.path.join(root, "maps", "kokiri-forest.json")
+    with open(path) as f:
+        mp = json.load(f)
+    de = args.lang == "de"
+
+    def blocks(which):
+        # Squares of eight tiles all over the map, so every size of window
+        # shows both zones wherever its camera stands.
+        return [[row, col, min(col + 7, mp["columns"] - 1)]
+                for row in range(mp["rows"]) for col in range(0, mp["columns"], 8)
+                if (row // 8 + col // 8) % 3 == which]
+
+    mp["zones"] = [
+        {"id": "zone-village", "name": "Dorf" if de else "Village", "cells": blocks(0)},
+        {"id": "zone-pond", "name": "Teich" if de else "Pond", "cells": blocks(1)},
+    ]
+    with open(path, "w") as f:
+        json.dump(mp, f)
+    return os.path.join(root, "game-project.json")
+
+
+def capture_zones(tier, w, h):
+    # The Zones page of a map without zones, then with two and one of them armed.
+    for name, project, armed in (("42-zones-empty", PROJECT, ""), ("42b-zones-page", zones_project(), "zone-village")):
+        if ONLY and name not in ONLY:
+            continue
+        p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
+        try:
+            if not wait(lambda s: s.get("mapped"), 90):
+                sys.exit("app never came up")
+            call("ResizeWindow", str(w), str(h))
+            time.sleep(1.5)
+            call("OpenProject", project)
+            wait(lambda s: len(s.get("sceneIds", [])) > 0, 60)
+            time.sleep(2)
+            act("open-scene-by-id", "kokiri-forest")
+            wait(lambda s: s.get("engineReady") and s.get("activeLayer"), 60)
+            for _ in range(3):
+                act("dismiss-coach-mark")
+            act("dismiss-toasts")
+            act("sheet-page", "brush")
+            act("edit-zones", armed)
+            shot(tier, name)
+        finally:
+            p.terminate()
+            try:
+                p.wait(10)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
+
+
 for tier, w, h in TIERS:
+    if not ONLY or ONLY & set(ZONE_SHOTS):
+        capture_zones(tier, w, h)
     if not ONLY or ONLY & set(TIER_SHOTS):
         capture_tier(tier, w, h)
     if not ONLY or ONLY & set(TERRAIN_SHOTS):

@@ -51,6 +51,7 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
   'pick-cancelled': () => void
   'follow-stopped': () => void
   'covered-areas-changed': () => void
+  'sheet-page-changed': () => void
 }
 
 /**
@@ -208,6 +209,8 @@ export class SceneEditor extends Adw.Bin {
           'follow-stopped': { param_types: [] },
           /** {@link coveredAreas} is another list now. */
           'covered-areas-changed': { param_types: [] },
+          /** The sheet shows another page. */
+          'sheet-page-changed': { param_types: [] },
         },
         InternalChildren: [
           'ladder',
@@ -320,6 +323,7 @@ export class SceneEditor extends Adw.Bin {
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
     this._sheet_stack.connect('notify::visible-child', () => this._sheet_scroller.get_vadjustment().set_value(0))
+    this._sheet_stack.connect('notify::visible-child', () => this.emit('sheet-page-changed'))
     this._badge_slot_top.set_child(this._badge)
     this._tools_slot_top.set_child(this._toolGroup)
     this._roster_slot.set_child(this._rosterChip)

@@ -63,6 +63,8 @@ export interface PhoneChromeReport {
    */
   terrainRowHeightPx: number
   parts: WidthReport[]
+  /** Least width of Tiles · Things · Zones in German, the longest words the app ships. */
+  germanModeTogglePx: number
   recent: {
     /** Natural width of one swatch button — CSS and `RECENT_BUTTON_PX` must agree. */
     buttonPx: number
@@ -212,7 +214,15 @@ export function probePhoneChrome(): PhoneChromeReport {
       const b = boundsIn(button, strip)
       return b !== null && b.get_x() >= 0 && b.get_x() + b.get_width() <= stripBounds.get_width()
     })
+  for (const [name, label] of Object.entries({ tiles: 'Kacheln', things: 'Dinge', zones: 'Zonen' })) {
+    const toggle = page._mode_toggle.get_toggle_by_name(name)
+    if (!toggle) throw new Error(`no ${name} toggle on the Brush page`)
+    toggle.label = label
+  }
+  const germanModeTogglePx = page._mode_toggle.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+
   const result: PhoneChromeReport = {
+    germanModeTogglePx,
     floorPx,
     sheetMinPx: editor._bottom_sheet.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
     sheetAllocPx: editor._bottom_sheet.get_width(),

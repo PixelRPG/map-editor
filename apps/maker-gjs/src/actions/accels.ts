@@ -50,6 +50,8 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   ['win.set-tool::eraser', ['e']],
   ['win.set-tool::eyedropper', ['i']],
   ['win.set-tool::object', ['o']],
+  // The Zones page, with the keyboard on it: the canvas keeps Tab.
+  ['win.edit-zones::', ['z']],
   // Zoom, now that the readout is transient and the +/- buttons are gone.
   ['win.zoom-in', ['plus', 'equal']],
   ['win.zoom-out', ['minus']],
@@ -94,6 +96,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.set-tool::eraser', title: N_('Erase') },
       { action: 'win.set-tool::eyedropper', title: N_('Pick') },
       { action: 'win.set-tool::object', title: N_('Place object') },
+      { action: 'win.edit-zones::', title: N_('Zones') },
     ],
   },
   {
