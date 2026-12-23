@@ -110,6 +110,7 @@ import touchLayoutSuite from './services/touch-layout.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
 import optionsMenuSuite from './services/options-menu.spec.js'
 import playedOptionsSuite from './engine/options-in-a-run.spec.js'
+import playedMusicSuite from './engine/music-in-a-run.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
 import saveMenuSuite from './services/save-menu.spec.js'
 import titleConfigSuite from './services/title-config.spec.js'
@@ -343,6 +344,7 @@ run({
   saveMenuSuite,
   optionsMenuSuite,
   playedOptionsSuite,
+  playedMusicSuite,
   titleConfigSuite,
   titleMenuSuite,
   pausedRunSuite,

@@ -1,7 +1,8 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import { addCells, removeCells, sharedCells, unzonedCells } from '../services/zone-cells.ts'
-import type { MapData, MapMusic, ZoneData, ZoneInfo, ZoneRun } from '../types/data/index.ts'
+import type { MapData, ZoneData, ZoneInfo, ZoneRun } from '../types/data/index.ts'
+import { sameMusic } from '../types/data/MapData.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { zoneCellsError, zoneInfoError } from '../types/data/ZoneData.ts'
 import type { Command } from './types.ts'
@@ -182,10 +183,6 @@ function buildZone(id: string, { name, music }: ZoneInfo, cells: ZoneRun[]): Zon
   if (!music) return { id, name, cells }
   const { soundId, volume } = music
   return { id, name, music: volume === undefined ? { soundId } : { soundId, volume }, cells }
-}
-
-function sameMusic(a: MapMusic | undefined, b: MapMusic | undefined): boolean {
-  return a?.soundId === b?.soundId && a?.volume === b?.volume
 }
 
 /**

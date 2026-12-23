@@ -3,9 +3,10 @@ import { ActionRunComponent } from '../components/action-run.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
-import { MUSIC_CROSSFADE_MS, planMusic } from '../services/music-plan.ts'
-import type { MapMusic } from '../types/data/MapData.ts'
+import { MUSIC_CROSSFADE_MS, musicAt, planMusic } from '../services/music-plan.ts'
+import { type MapData, type MapMusic, sameMusic } from '../types/data/MapData.ts'
 import {
   createFootstepVoice,
   FOOTSTEP_VOLUME,
@@ -23,12 +24,13 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
+/** How long the hero stays before the music follows: a crossfade, because a third sound inside of one would cut the first off. */
+const MUSIC_STAY_MS = MUSIC_CROSSFADE_MS
+
 /** Where the system learns about its map, and how motion-sensitive the person is. */
 export interface AudioSystemOptions {
-  /** The map this system's scene shows; a `MAP_LOADED` for another map is not ours. */
-  mapId?: string
-  /** The map's music now (read at each change, so an edit during a run is heard on the next door). */
-  music?: () => MapMusic | null | undefined
+  /** The map of this scene as it is now: what somebody edits during a run is heard from the hero's next step on. */
+  map?: () => Pick<MapData, 'music' | 'zones'>
   /** True when animations are unwanted: a crossfade becomes a cut. */
   reducedMotion?: () => boolean
   /** The project's authored-text languages; a sound's caption is its bank `name` in the run language. */
@@ -47,9 +49,12 @@ export interface AudioSystemOptions {
  * `WalkOnTileSystem`, which reads `PLAYER_TILE_CHANGED` — so only the hero
  * steps; NPC footsteps need a per-entity tile event (TODO.md).
  *
- * Music: on `MAP_LOADED` (and when a run starts on the map already on screen)
- * `planMusic` compares what plays with this map's music — keep, start, stop or
- * crossfade. Leaving the run stops it; the editor stays silent.
+ * Music: `musicAt` says what belongs to the hero's tile, the music of a zone or
+ * the map's, and `planMusic` compares that with what plays — keep, start, stop
+ * or crossfade. An arrival (`PLAYER_ARRIVED`: a run that begins, a door, a
+ * loaded save) is answered at once, a step after {@link MUSIC_STAY_MS}, and not
+ * at all if the hero is back by then. Leaving the run stops the music; the
+ * editor stays silent.
  *
  * A pause holds the music, and it goes on where it stood.
  *
@@ -72,6 +77,14 @@ export class AudioSystem extends System {
   private runs: Query<typeof ActionRunComponent> | null = null
   private wasRuntime = false
   private musicPending = false
+  /** Where the hero of this scene stands; `null` before it arrived. */
+  private tile: TileCoord | null = null
+  /** What was last asked for. A device that cannot play it is not asked again at every step. */
+  private wanted: MapMusic | null = null
+  /** What the hero's tile asks for instead while {@link stayMs} runs. */
+  private next: MapMusic | null = null
+  /** How much longer the hero has to stay; 0 or less = nothing is waited for. */
+  private stayMs = 0
   private readonly cue = new SoundCueTracker()
   private cueView: SoundCueView | null = null
   private locale: string | undefined
@@ -106,9 +119,12 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
-      this.events.on(EngineEvent.MAP_LOADED, ({ mapId }) => {
-        if (this.options.mapId === undefined || mapId === this.options.mapId) this.changeMusic()
+      this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => {
+        this.tile = tile
+        this.stayMs = 0
+        this.musicPending = true
       }),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.stepMusic(tile)),
     )
   }
 
@@ -121,15 +137,15 @@ export class AudioSystem extends System {
     this.runs = null
   }
 
-  /** Reactive, but for the run flipping on or off: music follows that edge. */
+  /** Reactive, but for the end of a run, which ends the music, and the time a hero stays somewhere. */
   public onUpdate(elapsed: number): void {
     this.updateCue(elapsed)
     if (!this.audio?.startMusic || !this.scene) return
     const runtime = SessionState.get(this.scene, RuntimeModeComponent) !== null
     if (runtime !== this.wasRuntime) {
       this.wasRuntime = runtime
-      if (runtime) this.musicPending = true
-      else {
+      if (!runtime) {
+        this.stayMs = 0
         this.musicPending = false
         this.cue.clear()
         this.cueView?.hide()
@@ -137,9 +153,13 @@ export class AudioSystem extends System {
         this.logger.info('[AudioSystem] music: stop (run ended)')
       }
     }
+    if (this.stayMs > 0) {
+      this.stayMs -= elapsed
+      if (this.stayMs <= 0) this.musicPending = true
+    }
     if (this.musicPending && (this.audio.isReady ?? true)) {
       this.musicPending = false
-      this.changeMusic()
+      this.changeMusic(this.scene, this.audio)
     }
   }
 
@@ -171,20 +191,31 @@ export class AudioSystem extends System {
     this.cue.show(entry.id, text)
   }
 
-  /** Compare what plays with this map's music and do the one thing that makes them agree. */
-  private changeMusic(): void {
-    const audio = this.audio
-    if (!audio?.startMusic || !this.scene) return
-    if (!SessionState.get(this.scene, RuntimeModeComponent)) return
-    if (!(audio.isReady ?? true)) {
-      this.musicPending = true
-      return
+  /** The hero entered `tile`: wait whether it stays with that music, or stop waiting. */
+  private stepMusic(tile: TileCoord): void {
+    this.tile = tile
+    // The answer that is due looks at the tile itself.
+    if (this.musicPending) return
+    const next = this.musicOn(tile)
+    if (sameMusic(next, this.wanted)) this.stayMs = 0
+    else if (this.stayMs <= 0 || !sameMusic(next, this.next)) {
+      this.next = next
+      this.stayMs = MUSIC_STAY_MS
     }
-    // Handled here, so the run edge in onUpdate does not plan the same thing twice.
-    this.wasRuntime = true
-    this.musicPending = false
+  }
+
+  private musicOn(tile: TileCoord | null): MapMusic | null {
+    const map = this.options.map?.()
+    return map ? musicAt(map, tile, (soundId) => this.lookup(soundId) !== undefined) : null
+  }
+
+  /** Compare what plays with the music of the hero's tile and do the one thing that makes them agree. */
+  private changeMusic(scene: Scene, audio: AudioPlayer): void {
+    // The last hit can fall on the way through a door; then no music begins behind it.
+    if (SessionState.get(scene, GameOverStateComponent)) return
     const current = audio.currentMusic?.() ?? null
-    const next = this.options.music?.() ?? null
+    const next = this.musicOn(this.tile)
+    this.wanted = next
     const step = planMusic(current, next)
     this.logger.info(`[AudioSystem] music: ${step} (${current?.soundId ?? '-'} -> ${next?.soundId ?? '-'})`)
     if (step === 'keep') {

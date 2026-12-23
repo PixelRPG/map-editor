@@ -72,9 +72,6 @@ const FOREST: SoundEntry = {
 const BIRDS: SoundEntry = { ...FOREST, id: 'birds' } as SoundEntry
 
 function musicRig(first: MapMusic | null, reduced = false) {
-  const events = new EventEmitter<EngineEventMap>()
-  const scene = new Scene()
-  SessionState.set(scene, new RuntimeModeComponent())
   const log: string[] = []
   let playing: MapMusic | null = null
   let held = false
@@ -95,23 +92,21 @@ function musicRig(first: MapMusic | null, reduced = false) {
       held = next
     },
   } as AudioPlayer
-  let music = first
-  const system = new AudioSystem(events, [FOREST, BIRDS], backend, {
-    mapId: 'm',
-    music: () => music,
-    reducedMotion: () => reduced,
-  })
-  system.onInitialize(scene.world, scene)
-  system.onUpdate(0)
-  return {
-    log,
-    system,
-    scene,
-    enter: (next: MapMusic | null) => {
-      music = next
-      events.emit(EngineEvent.MAP_LOADED, { mapId: 'm' })
-    },
+  /** Every map has a scene and systems of its own. */
+  const enter = (music: MapMusic | null) => {
+    const scene = new Scene()
+    SessionState.set(scene, new RuntimeModeComponent())
+    const events = new EventEmitter<EngineEventMap>()
+    const system = new AudioSystem(events, [FOREST, BIRDS], backend, {
+      map: () => ({ music: music ?? undefined }),
+      reducedMotion: () => reduced,
+    })
+    system.onInitialize(scene.world, scene)
+    events.emit(EngineEvent.PLAYER_ARRIVED, { tileX: 0, tileY: 0 })
+    system.onUpdate(0)
+    return { scene, system }
   }
+  return { log, enter, ...enter(first) }
 }
 
 export default async () => {
@@ -148,7 +143,7 @@ export default async () => {
       expect(r.log[1]).toBe('start birds 0')
     })
 
-    await it('ignores a MAP_LOADED of another map and stops when the run ends', async () => {
+    await it('stops when the run ends', async () => {
       const r = musicRig({ soundId: 'forest' })
       SessionState.unset(r.scene, RuntimeModeComponent)
       r.system.onUpdate(0)

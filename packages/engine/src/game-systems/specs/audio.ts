@@ -10,7 +10,8 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
  * against the project's sound bank (`GameProjectData.sounds`).
  *
  * Music: a map's `music` (bank sound id) plays while the map is on screen; a
- * door to a room with the same sound keeps it, another sound crossfades.
+ * door to a room with the same sound keeps it, another sound crossfades. The
+ * music of a zone (`ZoneData.music`) plays instead while the hero is in it.
  *
  * Switchable and dormant when off: a `play-sfx` action stays in the data and
  * nothing is heard. It requires nothing — with `combat-action` off there is
@@ -27,8 +28,7 @@ export const audioGameSystem: GameSystemSpec = {
   pausePages: ['sound'],
   runtime: (ctx) => [
     new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {
-      mapId: ctx.mapResource.mapData.id,
-      music: () => ctx.mapResource.mapData.music,
+      map: () => ctx.mapResource.mapData,
       reducedMotion: ctx.reducedMotion,
       languages: ctx.languages,
       locale: ctx.locale,

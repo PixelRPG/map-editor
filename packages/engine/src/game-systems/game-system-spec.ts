@@ -169,10 +169,8 @@ export interface EntityTemplate {
  * Deliberately absent for now, each because nothing would render or run
  * it yet: a `config` field list (needs the generated row builder the
  * inspector's is being extracted into), per-map `mapFields` (needs the
- * map Props surface), extra Excalibur `scenes` (needs `combat-turn`),
- * `starter` packs (need a switchable system to seed for) and
- * `regionKinds` (regions are deferred with the two systems that want
- * them). Each is a registration away once its consumer exists — see
+ * map Props surface), extra Excalibur `scenes` (needs `combat-turn`) and
+ * `starter` packs (need a switchable system to seed for). Each is a registration away once its consumer exists — see
  * `docs/concepts/game-systems.md` § Reach. The per-project settings BAG
  * (`GameProjectData.gameSystems[id].config`) does exist and is plumbed
  * end to end, so a value written by a newer build round-trips and
