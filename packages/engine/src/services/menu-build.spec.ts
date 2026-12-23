@@ -1,9 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuPage } from '../types/index.ts'
-import { type PauseMenuInput, pauseMenu, quitMenu } from './menu-build.ts'
+import { bagPage, type PauseMenuInput, pauseMenu, quitMenu, teamPage } from './menu-build.ts'
 import { menuLayout } from './menu-layout.ts'
-import { MENU_WORDS, SAVE_REFUSED } from './menu-words.ts'
+import { healthAndLevel, MENU_WORDS, SAVE_REFUSED, USE_REFUSED } from './menu-words.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SaveRefusal } from './save-refusal.ts'
 
@@ -16,6 +16,10 @@ export default async () => {
       [undefined, ['continue']],
       [{ quit: false }, ['continue']],
       [{ quit: true }, ['continue', 'quit']],
+      [{ bag: false, team: false }, ['continue']],
+      [{ bag: true }, ['continue', 'bag']],
+      [{ team: true, quit: true }, ['continue', 'team', 'quit']],
+      [{ bag: true, team: true, save: { refusal: null }, quit: true }, ['continue', 'bag', 'team', 'save', 'quit']],
       [{ save: { refusal: null } }, ['continue', 'save']],
       [{ save: { refusal: null }, quit: true }, ['continue', 'save', 'quit']],
       [{ save: { refusal: SaveRefusal.Busy }, quit: true }, ['continue', 'save', 'quit']],
@@ -36,6 +40,54 @@ export default async () => {
     })
   })
 
+  await describe('the page of the bag', async () => {
+    const things = [
+      { id: 'bag-potion', label: 'Potion', kind: 'use' },
+      { id: 'bag-off-stick', label: 'Take off Stick', kind: 'gear' },
+      { id: 'bag-keep-shell', label: 'Shell', kind: 'keep' },
+    ] as const
+
+    await it('begins on the way back, and has a button only where there is something to do', async () => {
+      const page = bagPage(things, null)
+      expect(ids(page)).toStrictEqual(['back', 'bag-potion', 'bag-off-stick', 'bag-keep-shell'])
+      expect([page.cursor, 'cancel' in page]).toStrictEqual([0, false])
+      expect(page.rows.map(({ kind }) => kind)).toStrictEqual([undefined, undefined, undefined, 'text'])
+      expect(page.rows.some(({ disabled }) => disabled)).toBe(false)
+    })
+
+    await it('says under each of those why it has to wait', async () => {
+      for (const refusal of [SaveRefusal.Busy, SaveRefusal.Defeated] as const) {
+        const reason = USE_REFUSED[refusal]
+        const { rows } = bagPage(things, refusal)
+        expect(rows.map(({ disabled }) => disabled)).toStrictEqual([undefined, reason, reason, undefined])
+      }
+    })
+
+    await it('says that the bag is empty', async () => {
+      const { rows } = bagPage([], SaveRefusal.Busy)
+      expect(rows.slice(1)).toStrictEqual([{ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' }])
+    })
+  })
+
+  await describe('the page of the team', async () => {
+    await it('tells of each hero, and leaves out what there is not', async () => {
+      const { rows, cursor } = teamPage([
+        { name: 'Ana', stats: { hp: 3, maxHp: 8, level: 2 }, worn: 'Spear' },
+        { name: '', worn: null },
+      ])
+      expect(cursor).toBe(0)
+      expect(rows.slice(1)).toStrictEqual([
+        {
+          id: 'hero-0',
+          label: 'Ana',
+          kind: 'text',
+          details: [{ icon: 'heart', text: healthAndLevel(3, 8, 2) }, { text: 'Spear' }],
+        },
+        { id: 'hero-1', label: MENU_WORDS.you, kind: 'text', details: [] },
+      ])
+    })
+  })
+
   await describe('the question before the run ends', async () => {
     await it('begins on the way back, which a cancel picks too', async () => {
       const page = quitMenu()
@@ -51,7 +103,7 @@ export default async () => {
   })
 
   await describe('the words of the menus', async () => {
-    const words: LocalizedText[] = [...Object.values(MENU_WORDS), ...Object.values(SAVE_REFUSED)]
+    const words: LocalizedText[] = [MENU_WORDS, SAVE_REFUSED, USE_REFUSED].flatMap((set) => Object.values(set))
     await it('exist in English and German', async () => {
       for (const word of words) expect(typeof word === 'object' && !!word.en && !!word.de).toBe(true)
     })
@@ -61,7 +113,10 @@ export default async () => {
         { width: 360, height: 640 },
         { width: 320, height: 180 },
       ]) {
-        for (const reason of Object.values(SAVE_REFUSED) as { en: string; de: string }[]) {
+        for (const reason of [...Object.values(SAVE_REFUSED), ...Object.values(USE_REFUSED)] as {
+          en: string
+          de: string
+        }[]) {
           for (const lang of ['en', 'de'] as const) {
             const page = {
               title: MENU_WORDS.paused[lang],

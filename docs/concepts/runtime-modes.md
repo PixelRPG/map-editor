@@ -159,6 +159,7 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 
 | On screen | Exported game | Maker's test run |
 |---|---|---|
+| paused, on a page above the pause page | one page back | one page back |
 | paused | go on | go on |
 | Skip | skip the scene | skip the scene |
 | a question with a way out | leave it; nothing while its text is still being written | leave it |
@@ -171,10 +172,22 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 | Row | There when | Does |
 |---|---|---|
 | Continue | always | ends the pause; cancel (`Escape`, B) picks it too. A tap beside the rows does nothing |
+| Bag | an enabled game system declares the page (`GameSystemSpec.pausePages`, here `inventory`) and the project has items | opens `bagPage` |
+| Team | the same for `stats`, and the hero has hit points | opens `teamPage` |
 | Save | the page is given `save`. Disabled with the reason of its `SaveRefusal` | nothing yet: `MenuSystem` does not give it yet |
 | Quit | the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 
 **Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. "Quit" emits `QUIT_REQUESTED`; the host ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can.
+
+**The bag** has a row for everything the player carries, with how many. It is the same list as the question of an author's `open-bag` (`services/bag-menu.ts`: one source, `bagRows` for the page and `bagMenu` for the question), and only shows more: things with nothing to do are text between the buttons. `open-bag` stays a question in the text box, because an author asks it in the middle of a scene. Picking a row emits `BAG_ROW_PICKED`, and `EventActionSystem` runs on the hero what the answer of the question would run.
+
+- An item is **used in the game, not in the pause**: the run goes on first and plays the item's list, so it is seen and heard.
+- Gear is put on or taken off **at once**, since that takes no time. The page stays open on its row, with the new words.
+- While an action list holds the game up, or the hero has no hit points left, every one of these rows is disabled with the reason (`heroRefusal`, which a save asks too). `EventActionSystem` refuses a second list by itself as well.
+
+**The team** tells of each hero this device plays: name, hit points, level, and what they wear. To be read, so its only button is the way back.
+
+Both pages begin with "Back" as their first row and the cursor on it: it is in sight however long the page is, and a second press of the key that opened the page uses nothing. They are built when they are opened.
 
 **A press belongs to one side.** Everything held is let go of as a pause begins and as it ends. A key or controller button that is down at that moment is not heard again until it has come up (`MutedInputComponent`), a finger until it comes down again. Taps, the wheel, `Engine.skipScene` and `Engine.leaveQuestion` do nothing meanwhile.
 
@@ -190,17 +203,17 @@ Specs: `scenes/paused-run.spec.ts`, `services/touch-layout.spec.ts`, `engine/pro
 
 The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands; the pause is the first page.
 
-**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
+**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
-**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`). Never saved, never sent. The cursor lives in its page, so going back finds it where it was. A menu ends with the run at the latest.
+**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`). Never saved, never sent. The cursor lives in its page, so going back finds it where it was. A menu ends with the run at the latest.
 
-**A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row. The table holds what the engine does itself (`resumeRun`, the question before quitting, `QUIT_REQUESTED`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
+**A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row, or for the page where the rows are not known beforehand, as in the bag. The table holds what the engine does itself (`resumeRun`, the question before quitting, `QUIT_REQUESTED`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
 
 | | |
 |---|---|
 | up, down | one row per press, around both ends |
 | confirm, or a press and release on a row by finger or mouse | picks the row; a disabled one takes the cursor and nothing else |
-| cancel | picks the row the page names in `cancel`; a page that names none leads back to the one below, and the lowest stays |
+| cancel, or a host's back gesture (`Engine.leaveMenu`) | picks the row the page names in `cancel`; a page that names none leads back to the one below, and the lowest stays |
 | finger or wheel on a page longer than the screen | moves whole rows. A finger that has moved them picks nothing, and the cursor stays in sight |
 
 What is down as a menu opens has to come up first. How a press is told from a held key is shared with the answers of a question (`services/menu-press.ts`), and nothing else is: a question is an author's, inside a scene and above its text box, and `AskSystem` keeps it.
@@ -209,7 +222,7 @@ What is down as a menu opens has to come up first. How a press is told from a he
 
 **A frame compares, it does not draw.** The page is laid out and its window drawn when the page, the surface, what covers it, the skin or the language is another one. A row's look (at rest, under the cursor, held down) is drawn the first time it is seen. With no menu open the system returns at once.
 
-Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `systems/menu.system.spec.ts`; quitting in `scenes/paused-run.spec.ts`.
+Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `services/bag-menu.spec.ts`, `systems/menu.system.spec.ts`; the bag, the team and quitting in `scenes/paused-run.spec.ts`.
 
 ## Who writes the camera
 

@@ -9,7 +9,7 @@ import { type Engine, EventEmitter, Keys, PointerType, Scene, type ScreenElement
 import { MenuInputComponent, MenuStateComponent } from '../components/index.ts'
 import { setCoveredAreas } from '../services/covered-areas.ts'
 import { setPictureSize } from '../services/game-picture.ts'
-import { closeMenu, openMenu, popMenuPage, pushMenuPage, topMenuPage } from '../services/menu-state.ts'
+import { closeMenu, openMenu, popMenuPage, pushMenuPage, replaceMenuPage, topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { setUiSkin } from '../services/scene-skin.ts'
@@ -79,6 +79,7 @@ async function game() {
   return {
     scene,
     engine,
+    events,
     screen,
     menu,
     reads,
@@ -166,6 +167,21 @@ export default async () => {
       expect(g.heard).toStrictEqual(['opened a'])
     })
 
+    await it('stands on a row that is there to be read, which is no button', async () => {
+      const g = await game()
+      const text = page('notes', 2)
+      openMenu(g.scene, { ...text, rows: text.rows.map((row, i) => (i === 1 ? { ...row, kind: 'text' } : row)) })
+      g.frame()
+      g.tap(Keys.Down)
+      expect(g.cursor()).toBe(1)
+      g.tap(Keys.Enter)
+      const spot = g.middleOf('notes-r1')
+      g.send('down', spot)
+      g.frame()
+      g.send('up', spot)
+      expect(g.heard).toStrictEqual(['opened notes'])
+    })
+
     await it('takes no key that was down as the menu opened', async () => {
       const g = await game()
       g.frame()
@@ -200,6 +216,42 @@ export default async () => {
       g.tap(Keys.Escape)
       expect(popMenuPage(g.scene)).toBe(false)
       expect(g.heard).toStrictEqual(['opened a'])
+    })
+
+    await it('go back with the gesture of a host as with the cancel key', async () => {
+      const g = await game()
+      const back = () => {
+        g.events.emit(EngineEvent.MENU_LEAVE_REQUESTED, {})
+        g.frame()
+      }
+      back()
+      openMenu(g.scene, page('low', 2, { cancel: 'r1' }))
+      pushMenuPage(g.scene, page('high', 2))
+      back()
+      expect(g.heard).toStrictEqual(['opened low'])
+      back()
+      expect(g.heard).toStrictEqual(['opened low', 'picked low/r1'])
+    })
+
+    await it('stay where they were when the page is replaced, cursor and rows', async () => {
+      const g = await game()
+      expect(replaceMenuPage(g.scene, page('long', 30))).toBe(false)
+      openMenu(g.scene, page('low', 2))
+      pushMenuPage(g.scene, page('long', 30))
+      g.frame()
+      for (let i = 0; i < 20; i++) g.tap(Keys.Down)
+      g.tap(Keys.Up)
+      const before = g.visible()
+      expect(before[0] !== 'r0').toBe(true)
+      replaceMenuPage(g.scene, page('long', 30))
+      g.frame()
+      expect([g.cursor(), g.visible()]).toStrictEqual([19, before])
+      replaceMenuPage(g.scene, page('long', 5))
+      g.frame()
+      expect(g.cursor()).toBe(4)
+      g.tap(Keys.Escape)
+      expect(g.visible()).toStrictEqual(['r0', 'r1'])
+      expect(g.heard).toStrictEqual(['opened low'])
     })
 
     await it('pick the row a cancel stands for, when the page names one', async () => {

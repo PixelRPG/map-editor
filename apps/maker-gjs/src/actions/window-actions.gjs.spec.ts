@@ -137,7 +137,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
       hasSelection: false,
       pushedPage: false,
     }),
-    resumeRun: noop,
+    leaveMenu: noop,
     skipScene: noop,
     leaveQuestion: noop,
     stopRun: noop,

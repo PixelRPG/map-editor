@@ -21,6 +21,15 @@ export function pushMenuPage(scene: Scene, page: MenuPage): boolean {
   return true
 }
 
+/** Put `page` in place of the one on top, with the cursor where it was. `false` where no menu is open. */
+export function replaceMenuPage(scene: Scene, page: MenuPage): boolean {
+  const menu = SessionState.get(scene, MenuStateComponent)
+  if (!menu) return false
+  page.cursor = Math.min(topMenuPage(menu).cursor, page.rows.length - 1)
+  restack(scene, menu, [...menu.stack.slice(0, -1), page])
+  return true
+}
+
 /** Back to the page below, on the row it was left on. `false` on the lowest page. */
 export function popMenuPage(scene: Scene): boolean {
   const menu = SessionState.get(scene, MenuStateComponent)

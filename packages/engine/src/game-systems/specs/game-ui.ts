@@ -19,7 +19,12 @@ export const gameUiGameSystem: GameSystemSpec = {
   },
   components: [],
   runtime: (ctx) => [
-    new MenuSystem(ctx.events, ctx.languages, ctx.locale),
+    new MenuSystem(ctx.events, ctx.languages, ctx.locale, {
+      pages: ctx.pausePages,
+      items: ctx.items,
+      localPlayerId: ctx.localPlayerId,
+      heroName: ctx.playerCharacter?.name,
+    }),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
   ],
 }

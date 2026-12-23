@@ -39,6 +39,9 @@ import type { TouchButtonSpec } from '../services/touch-layout.ts'
  */
 export const GAME_SYSTEM_CAPABILITIES = ['combat'] as const
 
+/** The pages a pause can lead to. `MenuSystem` builds them; a game system says that it has something to show there. */
+export type PausePage = 'bag' | 'team'
+
 /** How a game system presents itself in the editor. */
 export interface GameSystemEditorMeta {
   /** Display label (a gettext msgid; the widget translates it). */
@@ -106,6 +109,8 @@ export interface GameSystemRuntimeContext {
   readonly hudSlots?: readonly HudSlotSpec[]
   /** What every enabled system declares in {@link GameSystemSpec.touchButtons}. */
   readonly touchButtons?: readonly TouchButtonSpec[]
+  /** What every enabled system declares in {@link GameSystemSpec.pausePages}. */
+  readonly pausePages?: readonly PausePage[]
   /** The project's `ui.hud` as it is now. Asked for, because an edit during a run counts at once. */
   readonly hud?: () => UiHud | undefined
 }
@@ -207,6 +212,8 @@ export interface GameSystemSpec {
   hud?: readonly HudSlotSpec[]
   /** The on-screen button this system gives a player without a keyboard; `core` draws it and reads it. */
   touchButtons?: readonly TouchButtonSpec[]
+  /** The pages of the pause menu this system fills. A row leads there while there is something on it. */
+  pausePages?: readonly PausePage[]
   /** ECS systems appended to `MapScene` (after the editor systems) while this system is on. */
   runtime: (ctx: GameSystemRuntimeContext) => System[]
 }

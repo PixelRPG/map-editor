@@ -1,22 +1,27 @@
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
 import { ASK_MAX_OPTIONS, type ActionData } from '../types/data/ActionData.ts'
-import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
+import {
+  effectiveLanguages,
+  type LocalizedText,
+  type ProjectLanguages,
+  resolveText,
+} from '../types/data/LocalizedText.ts'
 import { canConsume, gearSlot, type ItemDefinition } from '../types/data/items.ts'
 import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
+import { MENU_WORDS } from './menu-words.ts'
 import { pagedAsk } from './paged-ask.ts'
 
 /**
- * The bag as a question: `open-bag` runs this, and a pause button or menu
- * can call the same function. It makes ordinary actions (an `ask`, or a
- * `show-text` for an empty bag), so using an item rides the sequencer's
- * frame stack and no second effect vocabulary exists.
+ * What a bag holds and what can be done with it, shown in two places:
+ * {@link bagMenu} is the question of an author's `open-bag`, {@link bagRows}
+ * the page of the pause menu. The question stays a question in the text box,
+ * because an author asks it in the middle of a scene, which goes on after it.
+ *
+ * Both make ordinary actions, so using an item rides the sequencer's frame
+ * stack and no second effect vocabulary exists.
  */
 
-const TEXT = {
-  title: { en: 'Your bag', de: 'Dein Beutel' },
-  empty: { en: 'Your bag is empty.', de: 'Dein Beutel ist leer.' },
-  nothing: { en: 'Nothing yet', de: 'Noch nichts' },
-} as const satisfies Record<string, LocalizedText>
+const NOTHING: LocalizedText = { en: 'Nothing yet', de: 'Noch nichts' }
 
 /** What a gear answer says, per slot, and what the header says about each slot in use. `{name}` is the item's name. */
 const GEAR_TEXT = {
@@ -41,6 +46,13 @@ function gearText(locale: string): (typeof GEAR_TEXT)[keyof typeof GEAR_TEXT] {
 
 /** Answers of a page that lists items and leads on: one answer is spent on "More…". */
 export const BAG_PAGE_SIZE = ASK_MAX_OPTIONS - 1
+
+/** What of a project a bag is read with. */
+export interface BagProject {
+  readonly items?: readonly ItemDefinition[]
+  /** The default is the language of a name that is not there in the player's. */
+  readonly languages?: ProjectLanguages
+}
 
 /** One item the player holds and can use. */
 export interface UsableBagItem {
@@ -85,7 +97,7 @@ export function equippedRows(
   return ITEM_SLOTS.map((slot) => {
     const id = player?.equipped[slot]
     const item = id === undefined ? undefined : items.find((i) => i.id === id)
-    if (!player || !item || (player.bag[item.id] ?? 0) < 1) return { slot, itemId: null, name: TEXT.nothing }
+    if (!player || !item || (player.bag[item.id] ?? 0) < 1) return { slot, itemId: null, name: NOTHING }
     return { slot, itemId: item.id, name: item.name }
   })
 }
@@ -121,63 +133,58 @@ function fillName(template: string, name: string): string {
   return template.replace('{name}', name)
 }
 
-/** One answer of the bag: an item to use, or gear to take up or put down. */
-type BagEntry =
-  | { kind: 'use'; entry: UsableBagItem }
-  | { kind: 'hold'; item: ItemDefinition; slot: SlotId }
-  | { kind: 'release'; item: ItemDefinition; slot: SlotId }
+/** One thing in the bag: an item to use, gear to take up or put down, or something that is only carried. */
+type BagEntry = UsableBagItem &
+  ({ kind: 'use' } | { kind: 'keep' } | { kind: 'hold'; slot: SlotId } | { kind: 'release'; slot: SlotId })
 
-function entryId(entry: BagEntry, idPrefix: string): string {
-  if (entry.kind === 'use') return `${idPrefix}-${entry.entry.item.id}`
-  return `${idPrefix}-${entry.kind === 'hold' ? 'hold' : 'off'}-${entry.item.id}`
+const ID_PART = { use: '', hold: 'hold-', release: 'off-', keep: 'keep-' } as const
+
+function entryId({ kind, item }: BagEntry, idPrefix: string): string {
+  return `${idPrefix}-${ID_PART[kind]}${item.id}`
 }
 
-function entryLabel(entry: BagEntry): LocalizedText {
-  if (entry.kind === 'use') {
-    const { item, qty } = entry.entry
-    return qty <= 1 ? item.name : suffixed(item.name, ` ×${qty}`)
-  }
-  const name = entry.item.name
+function entryLabel(entry: BagEntry, fallback: string): LocalizedText {
+  const { item, qty } = entry
+  const name = qty <= 1 ? item.name : suffixed(item.name, ` ×${qty}`)
+  if (entry.kind === 'use' || entry.kind === 'keep') return name
   const locales = localesOf([name])
   return Object.fromEntries(
     locales.map((locale) => {
       const text = gearText(locale)
       const template = entry.kind === 'release' ? text.off : text.verb[entry.slot]
-      return [locale, fillName(template, resolveText(name, locale, 'en'))]
+      return [locale, fillName(template, resolveText(name, locale, fallback))]
     }),
   )
 }
 
 function entryActions(entry: BagEntry, idPrefix: string): ActionData[] {
-  if (entry.kind === 'use') return useActions(entry.entry.item, idPrefix)
+  if (entry.kind === 'keep') return []
+  if (entry.kind === 'use') return useActions(entry.item, idPrefix)
   if (entry.kind === 'hold') return [{ id: `${idPrefix}-equip-${entry.item.id}`, type: 'equip', itemId: entry.item.id }]
   return [{ id: `${idPrefix}-unequip-${entry.slot}`, type: 'unequip', slot: entry.slot }]
 }
 
-function page(entries: readonly BagEntry[], n: number, idPrefix: string, prompt: LocalizedText): ActionData {
-  return pagedAsk(
-    {
-      entries,
-      prompt,
-      idPrefix,
-      optionOf: (entry) => ({
-        id: entryId(entry, idPrefix),
-        label: entryLabel(entry),
-        actions: entryActions(entry, idPrefix),
-      }),
-    },
-    n,
-  )
+function page(entries: readonly BagEntry[], idPrefix: string, prompt: LocalizedText, fallback: string): ActionData {
+  return pagedAsk({
+    entries,
+    prompt,
+    idPrefix,
+    optionOf: (entry) => ({
+      id: entryId(entry, idPrefix),
+      label: entryLabel(entry, fallback),
+      actions: entryActions(entry, idPrefix),
+    }),
+  })
 }
 
 /** What the player is using, as a sentence in each language; the plain title when nothing is. */
-function header(rows: readonly EquippedRow[]): LocalizedText {
+function header(rows: readonly EquippedRow[], fallback: string): LocalizedText {
   const worn = rows.filter((row) => row.itemId !== null)
-  if (worn.length === 0) return TEXT.title
+  if (worn.length === 0) return MENU_WORDS.yourBag
   return Object.fromEntries(
     localesOf(worn.map((row) => row.name)).map((locale) => {
       const text = gearText(locale)
-      const parts = worn.map((row) => fillName(text.using[row.slot], resolveText(row.name, locale, 'en')))
+      const parts = worn.map((row) => fillName(text.using[row.slot], resolveText(row.name, locale, fallback)))
       const list =
         locale.split('-')[0] === 'de'
           ? parts.join(', ')
@@ -189,19 +196,17 @@ function header(rows: readonly EquippedRow[]): LocalizedText {
   )
 }
 
-/** Gear first-come in project order: take up what the bag holds, put down what is in use. Usable items follow as ever. */
-function bagEntries(
-  items: readonly ItemDefinition[],
-  bag: Readonly<Record<string, number>>,
-  equipped: Readonly<Partial<Record<SlotId, string>>>,
-): BagEntry[] {
+/** Everything in the bag in project order: gear to take up or put down, things to use, and the rest. */
+function bagEntries(project: BagProject, record: Pick<GameSaveRecord, 'players'>, playerId: string): BagEntry[] {
+  const { bag, equipped } = record.players[playerId] ?? { bag: {}, equipped: {} }
   const out: BagEntry[] = []
-  for (const item of items) {
+  for (const item of project.items ?? []) {
     const qty = bag[item.id] ?? 0
     if (qty < 1) continue
     const slot = gearSlot(item)
-    if (slot !== null) out.push({ kind: equipped[slot] === item.id ? 'release' : 'hold', item, slot })
-    if (item.use !== undefined) out.push({ kind: 'use', entry: { item, qty } })
+    if (slot !== null) out.push({ kind: equipped[slot] === item.id ? 'release' : 'hold', item, qty, slot })
+    if (item.use !== undefined) out.push({ kind: 'use', item, qty })
+    else if (slot === null) out.push({ kind: 'keep', item, qty })
   }
   return out
 }
@@ -216,13 +221,55 @@ function bagEntries(
  * do gets a friendly line instead of an empty question.
  */
 export function bagMenu(
-  project: { items?: readonly ItemDefinition[] },
+  project: BagProject,
   record: Pick<GameSaveRecord, 'players'>,
   playerId: string,
   idPrefix = 'bag',
 ): ActionData[] {
-  const player = record.players[playerId]
-  const entries = bagEntries(project.items ?? [], player?.bag ?? {}, player?.equipped ?? {})
-  if (entries.length === 0) return [{ id: `${idPrefix}-empty`, type: 'show-text', text: TEXT.empty }]
-  return [page(entries, 0, idPrefix, header(equippedRows(record, playerId, project)))]
+  const fallback = effectiveLanguages(project.languages).default
+  const entries = bagEntries(project, record, playerId).filter(({ kind }) => kind !== 'keep')
+  if (entries.length === 0) return [{ id: `${idPrefix}-empty`, type: 'show-text', text: MENU_WORDS.bagEmpty }]
+  return [page(entries, idPrefix, header(equippedRows(record, playerId, project), fallback), fallback)]
+}
+
+/** One line of the bag as a page. */
+export interface BagRow {
+  readonly id: string
+  readonly label: LocalizedText
+  /** `use` plays the item's list, `gear` changes what is worn, `keep` is only carried. */
+  readonly kind: 'use' | 'gear' | 'keep'
+}
+
+/** Everything `playerId` carries, in the words and the order of {@link bagMenu}, with what has nothing to do as well. */
+export function bagRows(project: BagProject, record: Pick<GameSaveRecord, 'players'>, playerId: string): BagRow[] {
+  const fallback = effectiveLanguages(project.languages).default
+  return bagEntries(project, record, playerId).map((entry) => {
+    const idle = entryActions(entry, 'bag').length === 0
+    const kind = idle ? 'keep' : entry.kind === 'use' ? 'use' : 'gear'
+    return { id: entryId(entry, 'bag'), label: entryLabel(entry, fallback), kind }
+  })
+}
+
+/** What picking the row `id` of {@link bagRows} runs; nothing when the bag no longer has it. */
+export function bagRowActions(
+  project: BagProject,
+  record: Pick<GameSaveRecord, 'players'>,
+  playerId: string,
+  id: string,
+): ActionData[] {
+  const picked = bagEntries(project, record, playerId).find((entry) => entryId(entry, 'bag') === id)
+  return picked ? entryActions(picked, 'bag') : []
+}
+
+/** What `playerId` wears and holds, as one line of names; `null` for nothing. */
+export function wornNames(
+  project: BagProject,
+  record: Pick<GameSaveRecord, 'players'>,
+  playerId: string,
+): LocalizedText | null {
+  const names = equippedRows(record, playerId, project).flatMap(({ itemId, name }) => (itemId === null ? [] : [name]))
+  if (names.length === 0) return null
+  const fallback = effectiveLanguages(project.languages).default
+  const line = (locale: string) => names.map((name) => resolveText(name, locale, fallback)).join(', ')
+  return Object.fromEntries(localesOf(names).map((locale) => [locale, line(locale)]))
 }

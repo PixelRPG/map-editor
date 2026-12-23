@@ -241,6 +241,7 @@ export class MapScene extends Scene {
     const specs = options.gameSystems ?? []
     const hudSlots = specs.flatMap((spec) => spec.hud ?? [])
     const touchButtons = specs.flatMap((spec) => spec.touchButtons ?? [])
+    const pausePages = specs.flatMap((spec) => spec.pausePages ?? [])
     for (const spec of specs) {
       const ctx = {
         events: this.engineEvents,
@@ -262,6 +263,7 @@ export class MapScene extends Scene {
         playerSpriteSet: options.playerSpriteSet,
         hudSlots,
         touchButtons,
+        pausePages,
         hud: options.hud,
       }
       this.gameSystems.push(...spec.runtime(ctx))

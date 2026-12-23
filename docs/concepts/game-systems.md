@@ -24,6 +24,7 @@ interface GameSystemSpec {
   components: readonly ComponentSpec[]    // exactly one owner per component type
   templates?: readonly EntityTemplate[]
   hud?: readonly HudSlotSpec[]            // what it shows at the edge of the screen
+  pausePages?: readonly PausePage[]       // the pages of the pause menu it fills
   runtime: (ctx: GameSystemRuntimeContext) => System[]
 }
 ```
@@ -80,6 +81,8 @@ Two layers, in this order:
 `GameSystemRuntimeContext` carries the project's **effective** `componentRegistry` alongside the map resource and the entity library. A system that spawns entities of its own at runtime — a dropped item, a respawned enemy, the hero itself — must build them through that and never through `BUILT_IN_COMPONENT_SPECS`, or a switched-off system's components would come back to life on a respawn while staying dormant everywhere else.
 
 A system that gives the player something to press declares its on-screen button: `touchButtons: [{ verb: 'attack', order: 0 }]`. `MapScene` collects them from the effective systems and hands them on in the context; `core` draws and reads them and imports no other system. `order` is the rank, the lowest rests under the thumb; `registry.spec.ts` allows two in all, each its own verb and rank. A new verb needs an icon of that name on the skin sheet and a line in `TouchControlSystem`.
+
+A system that fills a page of the pause menu names it: `pausePages: ['bag']`. The context hands all of them on, and `MenuSystem`, which builds the pages, shows a row for each that has something on it ([runtime-modes.md § Pause](runtime-modes.md#pause)).
 
 ## Off means dormant, never destructive
 
@@ -305,7 +308,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `NpcMovementSystem` — `npc-route.behavior` (`still` / `wander` / `route` / `follow`), arrival-driven, host-simulated, still outside 20 tiles of every player | **landed**, in `core` |
 | Move routes, runtime half: `MoveRouteSystem`, `startMoveRoute`, `MOVE_ROUTE_FINISHED`, the `MoveStep` type and its validator (see [Who moves an actor](#who-moves-an-actor)) | **landed**, in `core`; the authored action, its editor and the map overlay are planned |
 | Author-facing choice — "What it does" (`BehaviourChoiceGroup`: four radio rows) on the Things detail and the new-thing dialog's name page; the detail's component editor hides `npc-route.behavior` so the field has one control. `RouteOverlaySystem` draws the stops and legs of the selected person's route in edit mode (built when the selection or route changes, nothing per frame, gone in a run) | **landed**, editor-side (tapping stops onto the map: not built) |
-| `inventory` bag — `players[id].bag` / `.gold` in the save record, `InventoryComponent` (the player id key only) on the player actor, `InventorySystem` as the single writer, `INVENTORY_CHANGED` / `GOLD_CHANGED`, the `take-item` and `change-gold` actions, item `use`, `heal` and `open-bag` | **landed** |
+| `inventory` bag — `players[id].bag` / `.gold` in the save record, `InventoryComponent` (the player id key only) on the player actor, `InventorySystem` as the single writer, `INVENTORY_CHANGED` / `GOLD_CHANGED`, the `take-item` and `change-gold` actions, item `use`, `heal` and `open-bag`; the [bag page of the pause menu](runtime-modes.md#pause) | **landed** |
 | `has-item` reading the bag (union view, `qty`) | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |

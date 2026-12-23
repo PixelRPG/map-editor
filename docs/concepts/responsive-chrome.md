@@ -1043,6 +1043,7 @@ it returns. The precedence is REDESIGN § 3.4's:
 
 | Step | When | Performed by |
 |---|---|---|
+| `leave-menu` | the running game is paused | `ctx.leaveMenu()`: one page back in its menu, and on with the run from the first |
 | `skip-scene` | the running game shows its Skip control | `ctx.skipScene()` |
 | `leave-question` | the running game asks a question that has a way out | `ctx.leaveQuestion()` |
 | `stop-run` | a Live Run is playing | `ctx.stopRun()` |

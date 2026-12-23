@@ -21,25 +21,30 @@ import {
   ActionRunComponent,
   AskStateComponent,
   DialogueStateComponent,
+  GameSaveStateComponent,
   InputSourceComponent,
+  MenuStateComponent,
   MoveRouteComponent,
   PlacementIdComponent,
   PlayCameraComponent,
   PlayerComponent,
   SkipOfferComponent,
+  StatsRuntimeComponent,
 } from '../components/index.ts'
+import { LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { BUILT_IN_GAME_SYSTEMS } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setCanQuit } from '../services/host-quit.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { noteTouch, pauseButtonRect, sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimedUi, scenePicture } from '../services/scene-ui.ts'
 import { GOLD_SLOT } from '../systems/economy.system.ts'
-import type { ActionData, EntityDefinition, MapData } from '../types/data/index.ts'
+import type { ActionData, EntityDefinition, ItemDefinition, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { MapScene } from './map.scene.ts'
@@ -74,7 +79,26 @@ const ask = (cancelOptionId?: string): ActionData => ({
   cancelOptionId,
 })
 
-async function game(actions: ActionData[] = []) {
+const STATS = { type: 'stats', maxHp: 8, hp: 3, attack: 1, defense: 0, level: 2 }
+const ITEMS: ItemDefinition[] = [
+  { id: 'shell', name: 'Shell', kind: 'thing' },
+  { id: 'stick', name: 'Stick', kind: 'gear', slot: 'hand' },
+  { id: 'spear', name: 'Spear', kind: 'gear', slot: 'hand' },
+  {
+    id: 'potion',
+    name: 'Potion',
+    kind: 'thing',
+    use: { consumed: true, actions: [{ id: 'h', type: 'heal', amount: 2 }, wait(200), text('Glug')] },
+  },
+]
+
+interface Project {
+  readonly items?: readonly ItemDefinition[]
+  /** What the hero is made of besides a look. */
+  readonly hero?: readonly unknown[]
+}
+
+async function game(actions: ActionData[] = [], { items, hero: components = [] }: Project = {}) {
   await loadPixelFont()
   const keys = new Set<Keys>()
   const buttons = new Set<Buttons>()
@@ -147,8 +171,14 @@ async function game(actions: ActionData[] = []) {
   const entityLibrary = [
     { id: 'sign', name: 'sign', components: [{ type: 'actions', actions }] },
     { id: 'start', name: 'start', components: [{ type: 'spawn-point', spawnId: 'player' }] },
+    { id: 'ana', name: 'Ana', components },
   ] as unknown as EntityDefinition[]
-  const scene = new MapScene(resource, events, { entityLibrary, gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS) })
+  const scene = new MapScene(resource, events, {
+    entityLibrary,
+    items,
+    playerCharacter: { id: 'ana', name: 'Ana', kind: 'hero', spriteSetId: 'none' },
+    gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS),
+  })
   scene.engine = engine
   Object.assign(scene, { input: { update() {}, pointers: receiver() }, _isInitialized: true })
   scene.world.systemManager.initialize()
@@ -268,6 +298,33 @@ async function quittable(actions: ActionData[] = [], before = 3) {
   pauseRun(g.scene)
   g.frame()
   return g
+}
+
+/** A paused run of a hero with a bag, and the names of what is on screen. */
+async function carrying(bag: Record<string, number>, { actions = [] as ActionData[], before = 3 } = {}) {
+  const g = await game(actions, { items: ITEMS, hero: [STATS] })
+  for (const [itemId, qty] of Object.entries(bag)) {
+    g.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, playerId: LOCAL_PLAYER_ID })
+  }
+  if (actions.length > 0) g.start()
+  g.frame(before)
+  pauseRun(g.scene)
+  g.frame()
+  const page = () => topMenuPage(SessionState.get(g.scene, MenuStateComponent)!)
+  const mine = () => SessionState.get(g.scene, GameSaveStateComponent)!.record.players[LOCAL_PLAYER_ID]
+  return {
+    ...g,
+    page,
+    mine,
+    hp: () => g.hero().get(StatsRuntimeComponent)?.hp,
+    ids: () => page().rows.map(({ id }) => id),
+    /** Move the cursor to the row and confirm. */
+    pick(id: string) {
+      const to = page().rows.findIndex((row) => row.id === id)
+      while (page().cursor !== to) g.tap(page().cursor < to ? Keys.Down : Keys.Up)
+      g.tap(Keys.Enter)
+    },
+  }
 }
 
 /** From the pause to the question. */
@@ -676,6 +733,106 @@ export default async () => {
         const play = SessionState.get(scene, PlayCameraComponent)!
         Object.assign(play, { fromK: play.toK + 1, elapsedMs: 0 })
       }))
+  })
+
+  await describe('the bag in a pause', async () => {
+    await it('is there for a project with things to carry, and the team for a hero with hit points', async () => {
+      const rows = async (project: Project) => {
+        const g = await game([], project)
+        pauseRun(g.scene)
+        return topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).rows.map(({ id }) => id)
+      }
+      expect(await rows({})).toStrictEqual(['continue'])
+      expect(await rows({ items: [] })).toStrictEqual(['continue'])
+      expect(await rows({ items: ITEMS })).toStrictEqual(['continue', 'bag'])
+      expect(await rows({ hero: [STATS] })).toStrictEqual(['continue', 'team'])
+      expect(await rows({ items: ITEMS, hero: [STATS] })).toStrictEqual(['continue', 'bag', 'team'])
+    })
+
+    await it('leads back to its row, by its first row and by cancel', async () => {
+      const g = await carrying({})
+      for (const back of [Keys.Enter, Keys.Escape]) {
+        g.pick('bag')
+        expect([g.page().id, ...g.ids()]).toStrictEqual(['bag', 'back', 'empty'])
+        g.tap(back)
+        expect([g.page().id, g.page().cursor, g.paused()]).toStrictEqual(['pause', 1, true])
+      }
+    })
+
+    await it('goes on with the run to play what an item does, once, and takes one', async () => {
+      const g = await carrying({ potion: 2, shell: 1 })
+      g.pick('bag')
+      expect(g.ids()).toStrictEqual(['back', 'bag-keep-shell', 'bag-potion'])
+      g.pick('bag-keep-shell')
+      expect([g.paused(), g.hp()]).toStrictEqual([true, 3])
+      g.pick('bag-potion')
+      expect([g.paused(), g.hp(), g.mine().bag.potion]).toStrictEqual([false, 5, 2])
+      expect(g.named('bag-window')).toBe(undefined)
+      g.frame(40)
+      expect(g.box()?.pages[0][0]).toBe('Glug')
+      g.tap(Keys.Enter)
+      g.frame(3)
+      expect([g.box(), g.hp(), g.mine().bag.potion]).toStrictEqual([null, 5, 1])
+      expect(g.actionPresses.length).toBe(0)
+    })
+
+    for (const pointerType of [PointerType.Touch, PointerType.Mouse]) {
+      await it(`uses an item with a ${pointerType}, which closes no text of it`, async () => {
+        const g = await carrying({ potion: 1 })
+        const press = (name: string) => {
+          const { x, y } = g.middleOf(name)
+          g.send('down', x, y, pointerType)
+          g.frame()
+          g.send('up', x, y, pointerType)
+          g.frame()
+        }
+        press('pause-bag')
+        press('bag-bag-potion')
+        g.frame(20)
+        expect([g.paused(), g.hp(), g.taps.length]).toStrictEqual([false, 5, 0])
+        expect(g.box()?.pages[0][0]).toBe('Glug')
+      })
+    }
+
+    await it('starts nothing in the middle of a text, by a disabled row or around it', async () => {
+      const g = await carrying({ potion: 1, stick: 1 }, { actions: [text()], before: 5 })
+      g.pick('bag')
+      expect(g.page().rows.map(({ disabled }) => disabled !== undefined)).toStrictEqual([false, true, true])
+      g.pick('bag-potion')
+      expect([g.page().id, g.paused()]).toStrictEqual(['bag', true])
+      g.events.emit(EngineEvent.BAG_ROW_PICKED, { row: 'bag-potion', playerId: LOCAL_PLAYER_ID })
+      expect([g.hp(), g.mine().bag.potion]).toStrictEqual([3, 1])
+      expect(g.hero().has(ActionRunComponent)).toBe(false)
+    })
+
+    await it('puts gear on and takes it off at once, and stays open on that row', async () => {
+      const g = await carrying({ stick: 1, spear: 1 })
+      expect(g.mine().equipped).toStrictEqual({ hand: 'stick' })
+      g.pick('bag')
+      expect(g.ids()).toStrictEqual(['back', 'bag-off-stick', 'bag-hold-spear'])
+      g.pick('bag-hold-spear')
+      expect(g.ids()).toStrictEqual(['back', 'bag-hold-stick', 'bag-off-spear'])
+      expect([g.page().cursor, g.paused(), g.mine().equipped.hand]).toStrictEqual([2, true, 'spear'])
+      g.tap(Keys.Enter)
+      expect([g.page().cursor, g.mine().equipped.hand]).toStrictEqual([2, undefined])
+      expect(g.hero().has(ActionRunComponent)).toBe(false)
+      g.tap(Keys.Escape)
+      expect([g.page().id, g.page().cursor]).toStrictEqual(['pause', 1])
+    })
+
+    await it('and the team tell how the hero is now, with no button but the way back', async () => {
+      const g = await carrying({ stick: 1 })
+      g.pick('team')
+      const [back, hero, ...more] = g.page().rows
+      expect([back.id, back.kind, hero.kind, more.length]).toStrictEqual(['back', undefined, 'text', 0])
+      expect([hero.label, hero.details?.length]).toStrictEqual(['Ana', 2])
+      expect(JSON.stringify(hero.details?.[0])).toContain('3/8')
+      expect(JSON.stringify(hero.details?.[1])).toContain('Stick')
+      g.pick('hero-0')
+      expect(g.page().id).toBe('team')
+      g.pick('back')
+      expect([g.page().id, g.page().cursor]).toStrictEqual(['pause', 2])
+    })
   })
 
   await describe('a pause in a fixed picture', async () => {

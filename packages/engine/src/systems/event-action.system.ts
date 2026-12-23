@@ -22,7 +22,7 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
-import { bagMenu } from '../services/bag-menu.ts'
+import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { startMoveRoute } from '../services/move-route.ts'
@@ -229,6 +229,13 @@ export class EventActionSystem extends System {
     )
 
     this.subscriptions.add(
+      this.events.on(EngineEvent.BAG_ROW_PICKED, ({ row, playerId }) => {
+        const record = SessionState.get(scene, GameSaveStateComponent)?.record
+        const hero = this.heroOf(playerId)
+        const actions = record ? bagRowActions(this.bagProject(), record, playerId, row) : []
+        // The run of the pause menu's bag is the hero's own: no thing in the world offered it.
+        if (typeof hero !== 'string' && actions.length > 0) this.start(hero, actions, 'bag', playerId)
+      }),
       this.events.on(EngineEvent.DIALOGUE_CLOSED, () => this.acknowledge(DIALOGUE_ACK)),
       this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ routeId }) => this.acknowledge(moveRouteAck(routeId))),
       this.events.on(EngineEvent.SKIP_REQUESTED, () => this.skipScene()),
@@ -281,6 +288,10 @@ export class EventActionSystem extends System {
     ])
     entity.addComponent(run)
     this.advance(entity, run, 0)
+  }
+
+  private bagProject(): BagProject {
+    return { items: this.items, languages: this.languages }
   }
 
   /** What a step waited for has happened: its run goes on with the next update. */
@@ -579,7 +590,7 @@ export class EventActionSystem extends System {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
         // The generated list is entered like an `ask` answer's: the run carries on after it.
         const record = store?.record ?? { players: {} }
-        return { kind: 'enter', actions: bagMenu({ items: this.items }, record, run.playerId) }
+        return { kind: 'enter', actions: bagMenu(this.bagProject(), record, run.playerId) }
       }
       case 'if': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined

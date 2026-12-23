@@ -1363,7 +1363,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
           game: this._game_view.hasPushedPage(),
         }),
       }),
-      resumeRun: () => this._engineCtl.engine?.resumeRun(),
+      leaveMenu: () => this._engineCtl.engine?.leaveMenu(),
       skipScene: () => this._engineCtl.engine?.skipScene(),
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
       stopRun: () => this._stopRun(),

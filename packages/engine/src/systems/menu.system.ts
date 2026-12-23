@@ -1,12 +1,20 @@
 import { type EventEmitter, type PointerEvent, type Scene, System, SystemType, type World } from 'excalibur'
+import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MenuInputComponent } from '../components/menu-input.component.ts'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
+import type { PausePage } from '../game-systems/game-system-spec.ts'
+import { type BagProject, bagRows, wornNames } from '../services/bag-menu.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { canQuit } from '../services/host-quit.ts'
 import {
+  BACK_ROW,
+  BAG_PAGE,
+  BAG_ROW,
+  bagPage,
   CONTINUE_ROW,
   KEEP_PLAYING_ROW,
   PAUSE_PAGE,
@@ -14,11 +22,16 @@ import {
   QUIT_PAGE,
   QUIT_ROW,
   quitMenu,
+  TEAM_PAGE,
+  TEAM_ROW,
+  type TeamHero,
+  teamPage,
 } from '../services/menu-build.ts'
 import { menuFirstDragged, menuFirstFor, menuRowsShown } from '../services/menu-layout.ts'
 import { menuPresses, wrapRow } from '../services/menu-press.ts'
-import { closeMenu, openMenu, popMenuPage, pushMenuPage, topMenuPage } from '../services/menu-state.ts'
+import { closeMenu, openMenu, popMenuPage, pushMenuPage, replaceMenuPage, topMenuPage } from '../services/menu-state.ts'
 import {
+  canPickRow,
   type MenuDrawnFor,
   type DrawnMenu,
   drawMenu,
@@ -31,6 +44,8 @@ import {
 } from '../services/menu-view.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { resumeRun } from '../services/run-pause.ts'
+import { heroRefusal } from '../services/save-refusal.ts'
+import { isHeroOf } from '../services/save-snapshot.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
 import { onRect } from '../services/touch-layout.ts'
@@ -40,12 +55,33 @@ import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-/** What a row does, by page and row. Whoever can do more hears `MENU_ROW_PICKED`. */
-const EFFECTS: Readonly<Record<string, (scene: Scene, events: EventEmitter<EngineEventMap>) => void>> = {
-  [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: (scene) => resumeRun(scene),
-  [`${PAUSE_PAGE}/${QUIT_ROW}`]: (scene) => pushMenuPage(scene, quitMenu()),
-  [`${QUIT_PAGE}/${QUIT_ROW}`]: (_scene, events) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
-  [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: (scene) => resumeRun(scene),
+/** What the pages tell of a game. */
+export interface MenuGame extends BagProject {
+  /** The pages its game systems fill. */
+  readonly pages?: readonly PausePage[]
+  readonly localPlayerId?: string
+  readonly heroName?: string
+}
+
+/** What a row can do its work with. */
+interface MenuContext {
+  readonly scene: Scene
+  readonly events: EventEmitter<EngineEventMap>
+  readonly game: MenuGame
+  readonly playerId: string
+}
+
+/** What a row does, by page and row, or by page for all the rows it does not name. Whoever can do more hears `MENU_ROW_PICKED`. */
+const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => void>> = {
+  [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
+  [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
+  [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) => pushMenuPage(context.scene, teamPage(heroesOf(context))),
+  [`${PAUSE_PAGE}/${QUIT_ROW}`]: ({ scene }) => pushMenuPage(scene, quitMenu()),
+  [`${BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
+  [BAG_PAGE]: pickFromBag,
+  [`${TEAM_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
+  [`${QUIT_PAGE}/${QUIT_ROW}`]: ({ events }) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
+  [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: ({ scene }) => resumeRun(scene),
 }
 
 interface OpenMenu {
@@ -80,6 +116,7 @@ export class MenuSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly languages?: ProjectLanguages,
     private locale?: string,
+    private readonly game: MenuGame = {},
   ) {
     super()
   }
@@ -97,11 +134,15 @@ export class MenuSystem extends System {
     this.subscriptions.add(
       SessionState.subscribe(scene, MenuStateComponent, (state) => this.follow(scene, state)),
       SessionState.subscribe(scene, PausedComponent, (paused) => {
-        if (paused) openMenu(scene, pauseMenu({ quit: canQuit(scene.engine) }))
+        if (paused) openMenu(scene, this.pausePage(scene))
         else closeMenu(scene, PAUSE_PAGE)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (!mode) closeMenu(scene)
+      }),
+      this.events.on(EngineEvent.MENU_LEAVE_REQUESTED, () => {
+        const menu = menus.get(scene)
+        if (menu) this.cancel(scene, topMenuPage(menu.state))
       }),
       pointers.on('down', (event) => press(scene, event)),
       pointers.on('move', (event) => drag(scene, event)),
@@ -142,6 +183,20 @@ export class MenuSystem extends System {
     else if (cancel) this.cancel(scene, page)
   }
 
+  private context(scene: Scene): MenuContext {
+    const { events, languages, game } = this
+    return { scene, events, game: { ...game, languages }, playerId: game.localPlayerId ?? LOCAL_PLAYER_ID }
+  }
+
+  private pausePage(scene: Scene): MenuPage {
+    const { pages = [], items = [] } = this.game
+    return pauseMenu({
+      bag: pages.includes('bag') && items.length > 0,
+      team: pages.includes('team') && heroesOf(this.context(scene)).some(({ stats }) => stats),
+      quit: canQuit(scene.engine),
+    })
+  }
+
   /** The menu opened, closed or got another page. */
   private follow(scene: Scene, state: MenuStateComponent | null): void {
     const last = menus.get(scene)
@@ -178,14 +233,15 @@ export class MenuSystem extends System {
     this.pick(scene, held.row)
   }
 
-  /** A row that is disabled has said why, under its label. */
+  /** A row that is disabled has said why, under its label, and one to be read has said everything. */
   private pick(scene: Scene, index: number): void {
     const menu = menus.get(scene)
     const page = menu && topMenuPage(menu.state)
     const row = page?.rows[index]
-    if (!page || !row || row.disabled !== undefined) return
+    if (!page || !row || !canPickRow(row)) return
     this.events.emit(EngineEvent.MENU_ROW_PICKED, { page: page.id, row: row.id })
-    EFFECTS[`${page.id}/${row.id}`]?.(scene, this.events)
+    const effect = EFFECTS[`${page.id}/${row.id}`] ?? EFFECTS[page.id]
+    effect?.(this.context(scene), row.id)
   }
 
   private cancel(scene: Scene, page: MenuPage): void {
@@ -216,10 +272,39 @@ export class MenuSystem extends System {
     if (last && sameMenuDrawing(last.drawnFor, wanted)) return
     if (last) eraseMenu(last)
     menu.drawn = drawMenu(scene, wanted)
-    const first = last?.drawnFor.page === wanted.page ? last.first : 0
+    const first = last?.drawnFor.page.id === wanted.page.id ? last.first : 0
     menu.drawn.first = menuFirstFor(menu.drawn.layout, first, wanted.page.cursor)
     showRows(menu)
   }
+}
+
+function recordOf(scene: Scene) {
+  return SessionState.get(scene, GameSaveStateComponent)?.record ?? { players: {} }
+}
+
+function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
+  return bagPage(bagRows(game, recordOf(scene), playerId), heroRefusal(scene, playerId))
+}
+
+/**
+ * What an item does is to be seen and heard, so the game goes on first and
+ * plays it. Gear changes at once and takes no time: the player stays in the
+ * bag, which has the new words, and can put on the next thing.
+ */
+function pickFromBag(context: MenuContext, row: string): void {
+  const { scene, events, game, playerId } = context
+  const plays = bagRows(game, recordOf(scene), playerId).some(({ id, kind }) => id === row && kind === 'use')
+  if (plays) resumeRun(scene)
+  events.emit(EngineEvent.BAG_ROW_PICKED, { row, playerId })
+  if (!plays) replaceMenuPage(scene, bagOf(context))
+}
+
+/** The heroes this device plays. */
+function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
+  const worn = wornNames(game, recordOf(scene), playerId)
+  return scene.world.entities
+    .filter((entity) => isHeroOf(entity, playerId))
+    .map((hero) => ({ name: game.heroName, stats: hero.get(StatsRuntimeComponent), worn }))
 }
 
 function press(scene: Scene, event: PointerEvent): void {
