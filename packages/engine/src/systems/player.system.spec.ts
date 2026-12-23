@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, CollisionSystem, type Engine, EventEmitter, MotionSystem, Scene } from 'excalibur'
+import { Actor, CollisionSystem, type Engine, EventEmitter, MotionSystem, Scene, vec } from 'excalibur'
 
 import {
   CameraFocusComponent,
@@ -17,6 +17,7 @@ import {
   initialSaveRecord,
   LOCAL_PLAYER_ID,
   PlayerComponent,
+  PlayerSessionComponent,
   SpawnOverrideComponent,
   TileTransformComponent,
 } from '../components/index.ts'
@@ -88,15 +89,15 @@ interface Rig {
   events: EventEmitter<EngineEventMap>
 }
 
-/** A scene with the game's own order of systems, the hero spawned on `(tileX, ROW)` by the real system. */
-function makeRig(tileX: number, record = initialSaveRecord([])): Rig {
+/** A scene with the game's own order of systems, the hero spawned on `(tileX, ROW)` by the real system; `null` leaves the place to it. */
+function makeRig(tileX: number | null, record = initialSaveRecord([])): Rig {
   const mapResource = makeMap()
   const scene = new Scene()
   scene.engine = VIEW
   const events = new EventEmitter<EngineEventMap>()
   const store = new GameSaveStateComponent(record)
   SessionState.set(scene, store)
-  SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
+  if (tileX !== null) SessionState.set(scene, new SpawnOverrideComponent(tileX, ROW))
   const input = new InputSourceComponent()
   SessionState.set(scene, input)
   scene.world.add(new CollisionRegionSystem())
@@ -183,6 +184,31 @@ export default async () => {
         expect(tile.x).toBe(2)
         expect(tile.y).toBe(ROW)
       }
+    })
+  })
+
+  await describe('PlayerSystem on a map without a spawn point', async () => {
+    const startAt = (x: number, y: number) => {
+      const { scene } = makeRig(null)
+      applyRuntimeMode(scene, false)
+      tick(scene)
+      scene.camera.pos = vec(x, y)
+      applyRuntimeMode(scene, true)
+      tick(scene)
+      const session = SessionState.get(scene, PlayerSessionComponent)
+      return { x: session?.lastTileX, y: session?.lastTileY }
+    }
+
+    await it('starts the hero where the author looks', async () => {
+      if (!DOM_AVAILABLE) return
+      expect(startAt(2 * TILE + 3, 5)).toStrictEqual({ x: 2, y: 0 })
+    })
+
+    await it('starts the hero in the middle when the view is beside the map', async () => {
+      if (!DOM_AVAILABLE) return
+      // A map smaller than the window opens in its corner.
+      expect(startAt(640, 400)).toStrictEqual({ x: 4, y: 1 })
+      expect(startAt(-1, 5)).toStrictEqual({ x: 4, y: 1 })
     })
   })
 
