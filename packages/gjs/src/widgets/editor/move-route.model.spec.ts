@@ -20,7 +20,7 @@ const WORDS: WayWords = {
   more: (count) => `${count} more`,
 }
 
-const walk = (dir: 'up' | 'left', tiles = 1): MoveStep => ({ kind: 'walk', dir, tiles })
+const walk = (dir: 'up' | 'down' | 'left', tiles = 1): MoveStep => ({ kind: 'walk', dir, tiles })
 
 const action = (patch: Partial<MoveAction> = {}): MoveAction => ({
   id: 'w',
