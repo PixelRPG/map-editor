@@ -81,6 +81,12 @@ export interface EngineEventBridgeContext {
   equipmentChanged(itemId: string | null, auto: boolean): void
   /** The in-game text box closed. */
   dialogueClosed(): void
+  /**
+   * Run `then` once GTK has drawn the frame it is in. The engine steps inside
+   * the canvas's `render`, where a widget that becomes visible would be
+   * drawn before it was laid out.
+   */
+  afterFrame(then: () => void): void
   /** The player quit from the pause menu: end the run as Stop does. */
   quitRequested(): void
   /** A flag changed during a run — the shared live state re-reads. */
@@ -123,7 +129,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('gold-changed', () => ctx.heldChanged())
   engine.on('flag-set', () => ctx.flagSet())
   engine.on('dialogue-closed', () => ctx.dialogueClosed())
-  engine.on('quit-requested', () => ctx.quitRequested())
+  engine.on('quit-requested', () => ctx.afterFrame(() => ctx.quitRequested()))
   engine.on('save-slots-read', () => ctx.savesChanged())
   engine.on('pointer-input', () => ctx.pointerInput())
 }
