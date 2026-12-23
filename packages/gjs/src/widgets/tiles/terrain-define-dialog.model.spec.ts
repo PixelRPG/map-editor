@@ -2,6 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import { TerrainPreset } from '@pixelrpg/engine'
 
 import {
+  brushesChangedBy,
+  brushSurface,
   assignPiece,
   cellsUsingPiece,
   clampToSheet,
@@ -319,6 +321,36 @@ export default async () => {
     await it('ignores a sprite id that is not one', async () => {
       expect(toggleTerrainMember([4], -1).join(' ')).toBe('4')
       expect(toggleTerrainMember([4], 1.5).join(' ')).toBe('4')
+    })
+  })
+
+  await describe("what a brush's tiles are", async () => {
+    const tags: Record<number, string | null> = { 0: 'water', 1: 'water', 2: null, 3: 'lava' }
+    const surfaceOf = (id: number) => tags[id]
+
+    await it('names the one surface every tile carries, "None" included', async () => {
+      expect(brushSurface([0, 1], surfaceOf)).toStrictEqual({ mixed: false, value: 'water' })
+      expect(brushSurface([2], surfaceOf)).toStrictEqual({ mixed: false, value: null })
+    })
+
+    await it('skips a tile the set does not describe', async () => {
+      expect(brushSurface([0, 99], surfaceOf)).toStrictEqual({ mixed: false, value: 'water' })
+    })
+
+    await it('is mixed where the tiles disagree, also with an untagged one', async () => {
+      expect(brushSurface([0, 2], surfaceOf)).toStrictEqual({ mixed: true })
+    })
+
+    await it('does not pass a value no picker lists off as "None"', async () => {
+      expect(brushSurface([3], surfaceOf)).toStrictEqual({ mixed: true })
+    })
+
+    await it('names the other brushes an answer would change, and no others', async () => {
+      const shore = { id: 'shore', name: 'Shore', tiles: {}, members: [1] }
+      const apart = { id: 'apart', name: 'Apart', tiles: {}, members: [2] }
+
+      expect(brushesChangedBy([0, 1], 'sand', [shore, apart], surfaceOf)).toStrictEqual([shore])
+      expect(brushesChangedBy([0, 1], 'water', [shore, apart], surfaceOf)).toStrictEqual([])
     })
   })
 }

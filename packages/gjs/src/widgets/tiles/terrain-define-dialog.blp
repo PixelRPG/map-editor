@@ -147,6 +147,7 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
           }
         }
 
+        // The page scrolls only where the form and the sheet do not both fit.
         content: Adw.BreakpointBin {
           width-request: 1;
           height-request: 1;
@@ -161,86 +162,99 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
             }
           }
 
-          child: Gtk.Box place_box {
-            orientation: vertical;
-            spacing: 16;
-            margin-top: 12;
-            margin-bottom: 12;
-            margin-start: 12;
-            margin-end: 12;
+          child: Gtk.ScrolledWindow {
+            hscrollbar-policy: never;
 
-            Gtk.Box form_column {
+            child: Gtk.Box place_box {
               orientation: vertical;
-              spacing: 12;
-              hexpand: true;
+              spacing: 16;
+              margin-top: 12;
+              margin-bottom: 12;
+              margin-start: 12;
+              margin-end: 12;
 
-              // The whole feedback loop: a block one row off does not
-              // make a subtly wrong table, it makes visible rubble.
-              $PixelRpgTerrainSample sample {
-                halign: center;
+              Gtk.Box form_column {
+                orientation: vertical;
+                spacing: 12;
                 hexpand: true;
-              }
 
-              Gtk.Label hint_label {
-                label: _("Tap a tile to move the block there.");
-                wrap: true;
-                xalign: 0;
-                styles ["caption", "dim-label"]
-              }
-
-              // One toggle per part of the preset — shown only where a
-              // preset has more than one, which is what makes "the
-              // corners sit a row lower" fixable.
-              Adw.ToggleGroup part_group {
-                visible: false;
-                homogeneous: true;
-                can-shrink: true;
-              }
-
-              Gtk.ListBox {
-                selection-mode: none;
-                styles ["boxed-list"]
-
-                Adw.EntryRow name_row {
-                  title: _("Name");
+                // The whole feedback loop: a block one row off does not
+                // make a subtly wrong table, it makes visible rubble.
+                $PixelRpgTerrainSample sample {
+                  halign: center;
+                  hexpand: true;
                 }
 
-                Adw.SwitchRow walk_row {
-                  title: _("The hero can walk on it");
-                  active: true;
+                Gtk.Label hint_label {
+                  label: _("Tap a tile to move the block there.");
+                  wrap: true;
+                  xalign: 0;
+                  styles ["caption", "dim-label"]
                 }
 
-                // Full view only: the block is right for almost every
-                // sheet, and an author who has not met a wrong piece
-                // yet has no use for a page about one.
-                Adw.ActionRow fixup_row {
-                  title: _("Fix single pieces");
-                  subtitle: _("Tap a piece that looks wrong and pick another tile.");
-                  activatable: true;
+                // One toggle per part of the preset — shown only where a
+                // preset has more than one, which is what makes "the
+                // corners sit a row lower" fixable.
+                Adw.ToggleGroup part_group {
                   visible: false;
+                  homogeneous: true;
+                  can-shrink: true;
+                }
 
-                  [suffix]
-                  Gtk.Image {
-                    icon-name: "go-next-symbolic";
-                    styles ["dim-label"]
+                Gtk.ListBox {
+                  selection-mode: none;
+                  styles ["boxed-list"]
+
+                  Adw.EntryRow name_row {
+                    title: _("Name");
+                  }
+
+                  Adw.SwitchRow walk_row {
+                    title: _("The hero can walk on it");
+                    active: true;
+                  }
+
+                  // Filled in code: "Different" is an entry only while the
+                  // tiles disagree.
+                  Adw.ComboRow surface_row {
+                    title: _("What is it?");
+                    use-markup: false;
+                  }
+
+                  // Full view only: the block is right for almost every
+                  // sheet, and an author who has not met a wrong piece
+                  // yet has no use for a page about one.
+                  Adw.ActionRow fixup_row {
+                    title: _("Fix single pieces");
+                    subtitle: _("Tap a piece that looks wrong and pick another tile.");
+                    activatable: true;
+                    visible: false;
+
+                    [suffix]
+                    Gtk.Image {
+                      icon-name: "go-next-symbolic";
+                      styles ["dim-label"]
+                    }
                   }
                 }
               }
-            }
 
-            // Scrolled rather than clamped: the sheet is drawn at a
-            // whole-pixel upscale and panned, never squeezed.
-            Gtk.ScrolledWindow sheet_scroller {
-              hexpand: true;
-              vexpand: true;
-              hscrollbar-policy: automatic;
-              vscrollbar-policy: automatic;
+              // Scrolled rather than clamped: the sheet is drawn at a
+              // whole-pixel upscale and panned, never squeezed.
+              Gtk.ScrolledWindow sheet_scroller {
+                // Two rows of tiles stay reachable under a tall form.
+                height-request: 144;
+                hexpand: true;
+                vexpand: true;
+                hscrollbar-policy: automatic;
+                vscrollbar-policy: automatic;
 
-              child: $PixelRpgTileSheet sheet {
-                halign: center;
-                valign: center;
-              };
-            }
+                child: $PixelRpgTileSheet sheet {
+                  halign: center;
+                  valign: center;
+                };
+              }
+            };
           };
         };
       };
@@ -335,74 +349,86 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
             }
           }
 
-          child: Gtk.Box fixup_box {
-            orientation: vertical;
-            spacing: 16;
-            margin-top: 12;
-            margin-bottom: 12;
-            margin-start: 12;
-            margin-end: 12;
+          child: Gtk.ScrolledWindow {
+            hscrollbar-policy: never;
 
-            Gtk.Box fixup_column {
+            child: Gtk.Box fixup_box {
               orientation: vertical;
-              spacing: 12;
-              hexpand: true;
+              spacing: 16;
+              margin-top: 12;
+              margin-bottom: 12;
+              margin-start: 12;
+              margin-end: 12;
 
-              $PixelRpgTerrainSample fixup_sample {
-                halign: center;
+              Gtk.Box fixup_column {
+                orientation: vertical;
+                spacing: 12;
                 hexpand: true;
-              }
 
-              Gtk.Label fixup_hint {
-                label: _("Tap a piece that looks wrong, then tap the tile it should be.");
-                wrap: true;
-                xalign: 0;
-                styles ["caption", "dim-label"]
-              }
-
-              // Two things are edited here with the same gesture, so
-              // which one a tap on the sheet does has to be on screen.
-              Adw.ToggleGroup fixup_mode {
-                homogeneous: true;
-                can-shrink: true;
-
-                Adw.Toggle {
-                  name: "pieces";
-                  label: _("Pieces");
+                $PixelRpgTerrainSample fixup_sample {
+                  halign: center;
+                  hexpand: true;
                 }
 
-                Adw.Toggle {
-                  name: "members";
-                  label: _("Also counts as this");
+                Gtk.Label fixup_hint {
+                  label: _("Tap a piece that looks wrong, then tap the tile it should be.");
+                  wrap: true;
+                  xalign: 0;
+                  styles ["caption", "dim-label"]
+                }
+
+                // Two things are edited here with the same gesture, so
+                // which one a tap on the sheet does has to be on screen.
+                Adw.ToggleGroup fixup_mode {
+                  homogeneous: true;
+                  can-shrink: true;
+
+                  Adw.Toggle {
+                    name: "pieces";
+                    label: _("Pieces");
+                  }
+
+                  Adw.Toggle {
+                    name: "members";
+                    label: _("Also counts as this");
+                  }
+                }
+
+                // A mirror of the place page's Name row, shown ONLY for
+                // "Tile by tile", which lands here without passing that
+                // page — the entry there stays the one store, so the two
+                // can never hold different names. "What is it?" is mirrored
+                // for the same reason.
+                Gtk.ListBox fixup_name_list {
+                  selection-mode: none;
+                  visible: false;
+                  styles ["boxed-list"]
+
+                  Adw.EntryRow fixup_name_row {
+                    title: _("Name");
+                  }
+
+                  Adw.ComboRow fixup_surface_row {
+                    title: _("What is it?");
+                    use-markup: false;
+                  }
                 }
               }
 
-              // A mirror of the place page's Name row, shown ONLY for
-              // "Tile by tile", which lands here without passing that
-              // page — the entry there stays the one store, so the two
-              // can never hold different names.
-              Gtk.ListBox fixup_name_list {
-                selection-mode: none;
-                visible: false;
-                styles ["boxed-list"]
+              Gtk.ScrolledWindow fixup_scroller {
+                // Two rows of tiles stay reachable under a tall form.
+                height-request: 144;
+                hexpand: true;
+                vexpand: true;
+                hscrollbar-policy: automatic;
+                vscrollbar-policy: automatic;
 
-                Adw.EntryRow fixup_name_row {
-                  title: _("Name");
-                }
+                child: $PixelRpgTileSheet fixup_sheet {
+                  halign: center;
+                  valign: center;
+                };
               }
-            }
-
-            Gtk.ScrolledWindow fixup_scroller {
-              hexpand: true;
-              vexpand: true;
-              hscrollbar-policy: automatic;
-              vscrollbar-policy: automatic;
-
-              child: $PixelRpgTileSheet fixup_sheet {
-                halign: center;
-                valign: center;
-              };
-            }
+            };
           };
         };
       };

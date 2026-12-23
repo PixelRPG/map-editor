@@ -508,6 +508,12 @@ msgstr "Alle davon"
 msgid "All sounds"
 msgstr "Alle Klänge"
 
+#, javascript-format
+msgid "Also changes tiles of the brush %s"
+msgid_plural "Also changes tiles of the brushes %s"
+msgstr[0] "Ändert auch Kacheln des Pinsels %s"
+msgstr[1] "Ändert auch Kacheln der Pinsel %s"
+
 msgid "Also counts as this"
 msgstr "Zählt auch als dieser"
 
@@ -995,6 +1001,9 @@ msgstr "Details"
 msgid "Dialogue"
 msgstr "Dialog"
 
+msgid "Different"
+msgstr "Gemischt"
+
 msgid "Dim other layers"
 msgstr "Andere Ebenen abdunkeln"
 
@@ -1227,6 +1236,9 @@ msgstr "Folgt einer Route"
 
 msgid "Follows the player"
 msgstr "Folgt der Spielfigur"
+
+msgid "For every tile of this brush"
+msgstr "Für jede Kachel dieses Pinsels"
 
 msgid "For experts"
 msgstr "Für Profis"
@@ -1520,9 +1532,6 @@ msgstr "In einer Hand"
 
 msgid "In front"
 msgstr "Davor"
-
-msgid "Influences footstep sounds + encounter tables."
-msgstr "Beeinflusst Schrittgeräusche und Begegnungstabellen."
 
 #. What kind of thing this is: the library entry it instantiates,
 #. or — for a placement carrying its own definition — a word for
@@ -2377,6 +2386,9 @@ msgstr "Wähle Frames aus dem Sprite-Sheet, um eine eigene Animation zu bauen"
 msgid "Pick how the boxes with text look."
 msgstr "Such dir aus, wie die Kästen mit Text aussehen."
 
+msgid "Pick one for all tiles"
+msgstr "Wähle eins für alle"
+
 msgid "Pick your brush here"
 msgstr "Hier wählst du deinen Pinsel"
 
@@ -3151,6 +3163,9 @@ msgstr "Das Spiel beginnt auf dieser Karte"
 msgid "The hero can walk on it"
 msgstr "Die Heldenfigur kann darauf laufen"
 
+msgid "The hero cannot go in"
+msgstr "Die Heldenfigur kommt nicht hinein"
+
 msgid "The hero swims in water"
 msgstr "Die Heldenfigur schwimmt im Wasser"
 
@@ -3183,6 +3198,9 @@ msgstr "Die Spielfigur"
 
 msgid "The player picks one and it happens."
 msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
+
+msgid "The sound of steps, and which tiles are water."
+msgstr "Schrittgeräusch, und was Wasser ist."
 
 msgid "The text has its default colours again"
 msgstr "Der Text hat wieder seine Standardfarben"
@@ -3624,6 +3642,9 @@ msgstr "Wie sieht es aus?"
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
+msgid "What is it?"
+msgstr "Was ist das?"
+
 msgid "What it does"
 msgstr "Was es bewirkt"
 
@@ -3924,6 +3945,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Influences footstep sounds + encounter tables."
+#~ msgstr "Beeinflusst Schrittgeräusche und Begegnungstabellen."
 
 #~ msgctxt "virtual gamepad button"
 #~ msgid "A"

@@ -14,7 +14,7 @@ import {
   terrainSpriteIds,
   terrainTilesForPreset,
 } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import { readSheetAlpha, type SheetAlpha } from '../editor/sheet-alpha.ts'
 import { terrainLabel } from '../editor/terrain-label.ts'
@@ -25,6 +25,8 @@ import { scrollRectIntoView } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import {
   assignPiece,
+  brushesChangedBy,
+  brushSurface,
   cellsUsingPiece,
   type FixupCell,
   fixupCells,
@@ -43,9 +45,11 @@ import {
   partSpans,
   setActivePart,
   startPlacement,
+  type SurfaceReader,
   terrainIdFor,
   toggleTerrainMember,
 } from './terrain-define-dialog.model.ts'
+import { SURFACE_KEYS, type SurfaceKey } from './surface-choices.ts'
 import { TerrainPresetSilhouette } from './terrain-preset-silhouette.ts'
 
 import Template from './terrain-define-dialog.blp'
@@ -58,6 +62,8 @@ export interface TerrainDialogSheet {
   readonly paintable: (spriteId: number) => Gdk.Paintable | null
   /** Whether the set marks this sprite as a wall — the walk switch's initial answer. */
   readonly isSolid?: (spriteId: number) => boolean
+  /** What the set says this sprite is — the "What is it?" row's initial answer. */
+  readonly surfaceOf?: SurfaceReader
   /**
    * The tile the sample is drawn ON. Without one an overlay brush's
    * shores would show the dialog's background through them.
@@ -80,6 +86,12 @@ export interface TerrainDraft {
   readonly spriteIds: number[]
   /** The switch's answer: the hero can walk on it. */
   readonly walkable: boolean
+  /**
+   * The "What is it?" answer and the tiles it is for — the block's and the
+   * "Also counts as this" ones. Absent unless the author picked, so saving
+   * a brush never rewrites what its tiles already say.
+   */
+  readonly surface?: { readonly spriteIds: number[]; readonly value: string | null }
 }
 
 export interface TerrainDefineDialogSignals extends Adw.Dialog.SignalSignatures {
@@ -109,6 +121,18 @@ const PRESET_COPY: Record<string, () => { title: string; subtitle: string }> = {
     subtitle: _('A wide 8×6 block with every edge and corner.'),
   }),
 }
+
+/** The "What is it?" answers, in {@link SURFACE_KEYS} order. */
+const surfaceLabels = (): string[] => [
+  _('None'),
+  _('Grass'),
+  _('Dirt'),
+  _('Stone'),
+  _('Wood'),
+  _('Water'),
+  _('Sand'),
+  _('Snow'),
+]
 
 /** What each part of a preset is called in the part selector. */
 const PART_LABELS: Record<string, () => string> = {
@@ -146,6 +170,8 @@ export class TerrainDefineDialog extends Adw.Dialog {
   declare _part_group: Adw.ToggleGroup
   declare _name_row: Adw.EntryRow
   declare _walk_row: Adw.SwitchRow
+  declare _surface_row: Adw.ComboRow
+  declare _fixup_surface_row: Adw.ComboRow
   declare _sheet: TileSheet
   declare _fixup_row: Adw.ActionRow
   declare _fixup_page: Adw.NavigationPage
@@ -177,6 +203,9 @@ export class TerrainDefineDialog extends Adw.Dialog {
   private _presetRows: Gtk.Widget[] = []
   private _partEcho = false
   private _nameEcho = false
+  private _surfaceEcho = false
+  /** The author's "What is it?" answer; `undefined` until they give one. */
+  private _surfacePick: SurfaceKey | undefined
   /**
    * Pieces the author assigned by hand, mask → sprite id, laid OVER
    * whatever the frames produce (§5.3).
@@ -217,6 +246,8 @@ export class TerrainDefineDialog extends Adw.Dialog {
           'part_group',
           'name_row',
           'walk_row',
+          'surface_row',
+          'fixup_surface_row',
           'sheet',
           'fixup_row',
           'fixup_page',
@@ -267,6 +298,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._fixes = {}
     this._members = []
     this._fixupCell = null
+    this._surfacePick = undefined
     this._sheet.setSheet(sheet?.texture ?? null, sheet?.grid ?? null)
     this._fixup_sheet.setSheet(sheet?.texture ?? null, sheet?.grid ?? null)
     this._buildBrushList()
@@ -335,6 +367,10 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._signals.connect(this._sheet, 'tile-selected', (_sheet, index: number) => this._tapped(index))
     this._signals.connect(this._part_group, 'notify::active-name', () => this._partChanged())
     this._signals.connect(this._name_row, 'changed', () => this._nameChanged())
+    this._signals.connect(this._walk_row, 'notify::active', () => this._syncSurface())
+    for (const row of [this._surface_row, this._fixup_surface_row]) {
+      this._signals.connect(row, 'notify::selected', () => this._surfacePicked(row))
+    }
     this._signals.connect(this._fixup_row, 'activated', () => this._openFixupPage())
     this._signals.connect(this._fixup_create_button, 'clicked', () => this._save())
     this._signals.connect(this._fixup_name_row, 'changed', () => this._fixupNameChanged())
@@ -551,6 +587,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
       ),
     )
     this._walk_row.set_active(true)
+    this._surfacePick = undefined
     this._create_button.set_label(_('Create'))
     this._fixup_create_button.set_label(_('Create'))
   }
@@ -571,6 +608,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._fixupCell = null
     this._setName(terrain.name || terrain.id)
     this._walk_row.set_active(this._walkableNow(terrain))
+    this._surfacePick = undefined
     this._create_button.set_label(_('Save'))
     this._fixup_create_button.set_label(_('Save'))
 
@@ -720,6 +758,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._sheet.setFrames(placementFrames(placement, sheet.grid))
     this._sample.setTiles(this._sampleTiles(tiles), this._floorPaintable(used), sheet.grid.tileWidth)
     this._syncCreateButton()
+    this._syncSurface()
   }
 
   /**
@@ -768,6 +807,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     this._fixup_sheet.setFrames(this._fixupFrames(cells))
     this._fixup_hint.set_label(this._fixupHint(cells))
     this._syncCreateButton()
+    this._syncSurface()
   }
 
   /** Is the sheet editing "Also counts as this" rather than a piece? */
@@ -988,13 +1028,8 @@ export class TerrainDefineDialog extends Adw.Dialog {
     else delete terrain.layout
     if (this._members.length > 0) terrain.members = [...this._members]
     else delete terrain.members
-    // The table's own tiles plus, where a block was placed, the blank
-    // cells inside it: a hole in the arrangement is still part of the
-    // brush as far as the sheet goes.
     const tableIds = [...new Set(Object.values(tiles))].sort((a, b) => a - b)
-    const covered = placement
-      ? [...new Set([...placementSpriteIds(placement, sheet.grid), ...tableIds])].sort((a, b) => a - b)
-      : tableIds
+    const covered = this._coveredIds()
     const overlay = this._deriveOverlay(
       placement ? [...new Set([...placementTableSpriteIds(placement, sheet.grid), ...tableIds])] : tableIds,
     )
@@ -1004,8 +1039,78 @@ export class TerrainDefineDialog extends Adw.Dialog {
       terrain,
       spriteIds: covered,
       walkable: this._walk_row.get_active(),
+      ...(this._surfacePick === undefined
+        ? {}
+        : { surface: { spriteIds: this._surfaceIds(), value: this._surfacePick } }),
     })
     this.close()
+  }
+
+  /**
+   * The table's own tiles plus, where a block was placed, the blank cells
+   * inside it: a hole in the arrangement is still part of the brush as
+   * far as the sheet goes.
+   */
+  private _coveredIds(): number[] {
+    const sheet = this._sheetInfo
+    if (!sheet) return []
+    const block = this._placement ? placementSpriteIds(this._placement, sheet.grid) : []
+    return [...new Set([...block, ...Object.values(this._draftTiles())])].sort((a, b) => a - b)
+  }
+
+  /** The brush's tiles for "What is it?": those that count as this ground are it too. */
+  private _surfaceIds(): number[] {
+    return [...new Set([...this._coveredIds(), ...this._members])].sort((a, b) => a - b)
+  }
+
+  private _surfacePicked(row: Adw.ComboRow): void {
+    if (this._surfaceEcho) return
+    // "Different" sits before the answers while the tiles disagree, and
+    // picking it again takes the answer back.
+    const offset = (row.model?.get_n_items() ?? 0) - SURFACE_KEYS.length
+    this._surfacePick = SURFACE_KEYS[row.selected - offset]
+    this._syncSurface()
+  }
+
+  /** Both "What is it?" rows from the tiles, the answer and the walk switch. */
+  private _syncSurface(): void {
+    const surfaceOf = this._sheetInfo?.surfaceOf ?? (() => undefined)
+    const ids = this._surfaceIds()
+    const now = brushSurface(ids, surfaceOf)
+    const offset = now.mixed ? 1 : 0
+    const pick = this._surfacePick
+    const shown = pick !== undefined ? pick : 'value' in now ? now.value : undefined
+    const lines: string[] = []
+    if (pick !== undefined) {
+      const others = this._terrains.filter((terrain) => terrain.id !== this._editing?.id)
+      const changed = brushesChangedBy(ids, pick, others, surfaceOf)
+      if (changed.length > 0) {
+        const names = changed.map((terrain) => terrainLabel(terrain.name || terrain.id)).join(', ')
+        lines.push(
+          ngettext(
+            'Also changes tiles of the brush %s',
+            'Also changes tiles of the brushes %s',
+            changed.length,
+          ).replace('%s', () => names),
+        )
+      }
+    }
+    if (shown === 'water' && !this._walk_row.active) lines.push(_('The hero cannot go in'))
+    else if (shown === undefined) lines.push(_('Pick one for all tiles'))
+    const subtitle = lines.join('\n') || _('For every tile of this brush')
+
+    this._surfaceEcho = true
+    try {
+      for (const row of [this._surface_row, this._fixup_surface_row]) {
+        if (row.model?.get_n_items() !== SURFACE_KEYS.length + offset) {
+          row.model = Gtk.StringList.new([...(now.mixed ? [_('Different')] : []), ...surfaceLabels()])
+        }
+        row.selected = shown === undefined ? 0 : SURFACE_KEYS.indexOf(shown) + offset
+        row.subtitle = subtitle
+      }
+    } finally {
+      this._surfaceEcho = false
+    }
   }
 
   /**
