@@ -124,7 +124,7 @@ export class ObjectsController {
   private _seedEntity(id: string, template: EntityTemplate, name?: string): EntityDefinition {
     return {
       id,
-      name: name ?? template.label,
+      name: name ?? _(template.label),
       components: template.components.map((c) => ({ ...c })),
       ...(template.states ? { states: structuredClone(template.states) } : {}),
       editorData: {

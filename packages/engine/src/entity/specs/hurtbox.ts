@@ -1,5 +1,6 @@
 import { HurtboxComponent } from '../../components/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * Hurtbox — can be hit.
@@ -11,7 +12,7 @@ import type { ComponentSpec } from '../component-spec.ts'
 export const hurtboxSpec: ComponentSpec = {
   type: 'hurtbox',
   system: 'combat-action',
-  editor: { label: 'Can be hit', icon: 'dialog-warning-symbolic', basic: true },
+  editor: { label: N_('Can be hit'), icon: 'dialog-warning-symbolic', basic: true },
   fields: [],
   build: () => new HurtboxComponent(),
 }

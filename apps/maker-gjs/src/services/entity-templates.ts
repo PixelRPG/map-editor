@@ -1,4 +1,4 @@
-import { effectiveGameSystems, type EntityTemplate, type FlagData, type GameProjectData } from '@pixelrpg/engine'
+import { N_, effectiveGameSystems, type EntityTemplate, type FlagData, type GameProjectData } from '@pixelrpg/engine'
 
 /**
  * Editor templates — the friendly "what kind of thing is this" front
@@ -13,9 +13,6 @@ import { effectiveGameSystems, type EntityTemplate, type FlagData, type GameProj
  * `docs/concepts/game-systems.md`.
  */
 export type { EntityTemplate }
-
-/** Marks a msgid for extraction; the dialogs translate it when they render a template. */
-const N_ = (msgid: string): string => msgid
 
 /** One memory per placed chest / door: two of them from one template open separately. */
 const CHEST_OPEN_FLAG: FlagData = {

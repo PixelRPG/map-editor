@@ -30,6 +30,7 @@ import { TouchControlSystem } from '../../systems/touch-control.system.ts'
 import { TriggerSystem } from '../../systems/trigger.system.ts'
 import { WalkOnTileSystem } from '../../systems/walk-on-tile.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * `core` — what every game has: something that looks like something,
@@ -49,8 +50,8 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
 export const coreGameSystem: GameSystemSpec = {
   id: 'core',
   editor: {
-    label: 'Core',
-    kidLabel: 'The basics every game has',
+    label: N_('Core'),
+    kidLabel: N_('The basics every game has'),
     icon: 'applications-system-symbolic',
     base: true,
   },

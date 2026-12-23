@@ -1,6 +1,7 @@
 import { ItemComponent } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /** Item — pickup granting an inventory item (mirrors `ItemProperties`). */
 interface ItemData extends ComponentData {
@@ -13,11 +14,11 @@ interface ItemData extends ComponentData {
 export const itemSpec: ComponentSpec = {
   type: 'item',
   system: 'inventory',
-  editor: { label: 'Item pickup', icon: 'package-x-generic-symbolic', markerColor: '#ffcc33', basic: true },
+  editor: { label: N_('Item pickup'), icon: 'package-x-generic-symbolic', markerColor: '#ffcc33', basic: true },
   fields: [
-    { key: 'itemId', label: 'Item', input: 'item', required: true, basic: true },
-    { key: 'qty', label: 'Quantity', input: 'int', basic: true, default: 1, min: 1 },
-    { key: 'pickupSound', label: 'Pickup sound', input: 'sound' },
+    { key: 'itemId', label: N_('Item'), input: 'item', required: true, basic: true },
+    { key: 'qty', label: N_('Quantity'), input: 'int', basic: true, default: 1, min: 1 },
+    { key: 'pickupSound', label: N_('Pickup sound'), input: 'sound' },
   ],
   build: (data) => {
     const d = data as ItemData

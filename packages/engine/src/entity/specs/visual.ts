@@ -2,6 +2,7 @@ import { SpriteRefComponent } from '../../components/index.ts'
 import { depthModeOf } from '../../services/depth-sort.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * Visual — the entity's look. v1 carries a flat sprite reference
@@ -21,21 +22,21 @@ interface VisualData extends ComponentData {
 export const visualSpec: ComponentSpec = {
   type: 'visual',
   system: 'core',
-  editor: { label: 'Appearance', icon: 'image-x-generic-symbolic', basic: true },
+  editor: { label: N_('Appearance'), icon: 'image-x-generic-symbolic', basic: true },
   fields: [
-    { key: 'spriteSetId', label: 'Appearance', input: 'appearance-ref', required: true, basic: true },
-    { key: 'spriteId', label: 'Sprite index', input: 'int', basic: true, default: 0, min: 0 },
-    { key: 'animationId', label: 'Animation', input: 'text' },
+    { key: 'spriteSetId', label: N_('Appearance'), input: 'appearance-ref', required: true, basic: true },
+    { key: 'spriteId', label: N_('Sprite index'), input: 'int', basic: true, default: 0, min: 0 },
+    { key: 'animationId', label: N_('Animation'), input: 'text' },
     {
       key: 'depth',
-      label: 'Where it is drawn',
+      label: N_('Where it is drawn'),
       input: 'select',
       basic: true,
       default: 'sorted',
       options: [
-        { value: 'sorted', label: 'By position', icon: 'depth-sorted-symbolic' },
-        { value: 'behind', label: 'Behind', icon: 'depth-behind-symbolic' },
-        { value: 'in-front', label: 'In front', icon: 'depth-in-front-symbolic' },
+        { value: 'sorted', label: N_('By position'), icon: 'depth-sorted-symbolic' },
+        { value: 'behind', label: N_('Behind'), icon: 'depth-behind-symbolic' },
+        { value: 'in-front', label: N_('In front'), icon: 'depth-in-front-symbolic' },
       ],
     },
   ],

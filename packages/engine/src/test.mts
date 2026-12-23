@@ -54,6 +54,7 @@ import routineOperationsSuite from './sync/routine-operations.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import mapZonesValidationSuite from './format/map-zones-validation.spec.js'
+import gameSystemsCatalogueSuite from './game-systems/catalogue.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
 import mapEditsSuite from './resource/map-edits.spec.js'
@@ -256,6 +257,7 @@ run({
   gameSaveStateSuite,
   objectPlacementCommandSuite,
   entityRegistrySuite,
+  gameSystemsCatalogueSuite,
   gameSystemsRegistrySuite,
   actionsSpecSuite,
   conditionSuite,

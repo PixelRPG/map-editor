@@ -16,7 +16,7 @@ export function conditionText(): ConditionText {
     flagIsText: (flag, value) => fill(_('%1$s is “%2$s”'), flag, value),
     counter: (flag, op, value) => fill(_('%1$s %2$s %3$s'), flag, op, value),
     hasItem: (item) => fill(_('Has item %1$s'), item),
-    // Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Rupee").
+    // Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Coin").
     hasItems: (item, qty) => fill(_('Has %2$s × %1$s'), item, qty),
     all: (parts) => parts.join(_(' and ')),
     any: (parts) => parts.join(_(' or ')),

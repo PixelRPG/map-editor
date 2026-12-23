@@ -4,6 +4,7 @@ import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
 import { TitleSystem } from '../../systems/title.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * `game-ui` — the game's own screens: pages of rows a player picks from. The
@@ -15,8 +16,8 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
 export const gameUiGameSystem: GameSystemSpec = {
   id: 'game-ui',
   editor: {
-    label: 'Game menus',
-    kidLabel: 'Pausing the game and going on',
+    label: N_('Game menus'),
+    kidLabel: N_('Pausing the game and going on'),
     icon: 'open-menu-symbolic',
     base: true,
   },

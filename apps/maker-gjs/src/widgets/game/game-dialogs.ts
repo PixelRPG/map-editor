@@ -192,7 +192,7 @@ export function confirmRuleSwitchOff(
   onDecided: (confirmed: boolean) => void,
 ): void {
   const dialog = new Adw.AlertDialog({
-    heading: _('Turn off %s?').replace('%s', rule.label),
+    heading: _('Turn off %s?').replace('%s', _(rule.label)),
     body: `${describeDormantUsage(rule)} ${_('Nothing is deleted — their settings stay, and start working again the moment you turn this back on.')}`,
   })
   dialog.add_response('cancel', _('Cancel'))

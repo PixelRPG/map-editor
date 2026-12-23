@@ -1,4 +1,4 @@
-import type { EntityDefinition } from '@pixelrpg/engine'
+import { type EntityDefinition, N_ } from '@pixelrpg/engine'
 
 /**
  * How the Library's Things page groups the entity library: by
@@ -16,7 +16,7 @@ import type { EntityDefinition } from '@pixelrpg/engine'
 export interface ThingGroup {
   /** The raw category key, or `OBJECTS_CATEGORY` for the uncategorised group. */
   readonly key: string
-  /** The group heading, already a UI word. */
+  /** The group heading: a msgid for the known groups. */
   readonly label: string
   readonly things: readonly EntityDefinition[]
 }
@@ -31,9 +31,9 @@ export const OBJECTS_CATEGORY = 'object'
  * migrated project's) comes after, alphabetically, capitalised.
  */
 const KNOWN_GROUPS: ReadonlyArray<readonly [key: string, label: string]> = [
-  [OBJECTS_CATEGORY, 'Objects'],
-  ['hero', 'Heroes'],
-  ['npc', 'NPCs'],
+  [OBJECTS_CATEGORY, N_('Objects')],
+  ['hero', N_('Heroes')],
+  ['npc', N_('NPCs')],
 ]
 
 /** The category an entity groups under. */

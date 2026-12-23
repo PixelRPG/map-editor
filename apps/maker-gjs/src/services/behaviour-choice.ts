@@ -1,4 +1,4 @@
-import type { ComponentData, EntityDefinition, NpcBehavior } from '@pixelrpg/engine'
+import { N_, type ComponentData, type EntityDefinition, type NpcBehavior } from '@pixelrpg/engine'
 import { NPC_BEHAVIORS } from '@pixelrpg/engine'
 
 /**
@@ -10,9 +10,6 @@ import { NPC_BEHAVIORS } from '@pixelrpg/engine'
  * controls. Pure on purpose: the widget only renders {@link BEHAVIOUR_CHOICES}
  * and reports a pick, everything that decides lives here with its spec.
  */
-
-/** Marks a msgid for extraction; the widget translates it when it renders a row. */
-const N_ = (msgid: string): string => msgid
 
 /** One of the four things a person can do, in the words a child reads. */
 export interface BehaviourChoice {

@@ -1,6 +1,7 @@
 import { ShopComponent, type ShopStockEntry } from '../../components/shop.component.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 interface ShopData extends ComponentData {
   type: 'shop'
@@ -15,8 +16,8 @@ interface ShopData extends ComponentData {
 export const shopSpec: ComponentSpec = {
   type: 'shop',
   system: 'economy',
-  editor: { label: 'Shop', icon: 'starred-symbolic', markerColor: '#ffaa33', basic: true },
-  fields: [{ key: 'stock', label: 'For sale', input: 'json', basic: true, default: [] }],
+  editor: { label: N_('Shop'), icon: 'starred-symbolic', markerColor: '#ffaa33', basic: true },
+  fields: [{ key: 'stock', label: N_('For sale'), input: 'json', basic: true, default: [] }],
   validate: (data) => {
     const stock = (data as { stock?: unknown }).stock
     if (!Array.isArray(stock)) return ['stock must be a list']

@@ -1,6 +1,7 @@
 import { WeaponComponent } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /** Weapon — what the entity swings, and how far. */
 export interface WeaponData extends ComponentData {
@@ -30,30 +31,38 @@ export function buildWeaponComponent(data: WeaponData): WeaponComponent {
 export const weaponSpec: ComponentSpec = {
   type: 'weapon',
   system: 'combat-action',
-  editor: { label: 'Weapon', icon: 'edit-cut-symbolic', markerColor: '#ff9955', basic: true },
+  editor: { label: N_('Weapon'), icon: 'edit-cut-symbolic', markerColor: '#ff9955', basic: true },
   fields: [
-    { key: 'damage', label: 'Damage', input: 'int', basic: true, default: DEFAULTS.damage, min: 0, max: 99 },
+    { key: 'damage', label: N_('Damage'), input: 'int', basic: true, default: DEFAULTS.damage, min: 0, max: 99 },
     {
       key: 'reachTiles',
-      label: 'Reach (tiles)',
+      label: N_('Reach (tiles)'),
       input: 'int',
       basic: true,
       default: DEFAULTS.reachTiles,
       min: 1,
       max: 3,
     },
-    { key: 'swingMs', label: 'Swing time (ms)', input: 'int', default: DEFAULTS.swingMs, min: 0, max: 5000, step: 50 },
+    {
+      key: 'swingMs',
+      label: N_('Swing time (ms)'),
+      input: 'int',
+      default: DEFAULTS.swingMs,
+      min: 0,
+      max: 5000,
+      step: 50,
+    },
     {
       key: 'knockbackTiles',
-      label: 'Knockback (tiles)',
+      label: N_('Knockback (tiles)'),
       input: 'float',
       default: DEFAULTS.knockbackTiles,
       min: 0,
       max: 2,
       step: 0.1,
     },
-    { key: 'animation', label: 'Swing animation', input: 'text' },
-    { key: 'sound', label: 'Swing sound', input: 'sound' },
+    { key: 'animation', label: N_('Swing animation'), input: 'text' },
+    { key: 'sound', label: N_('Swing sound'), input: 'sound' },
   ],
   build: (data) => buildWeaponComponent(data as WeaponData),
 }

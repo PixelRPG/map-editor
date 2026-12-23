@@ -869,7 +869,9 @@ export class GameView extends ResponsiveEditorView {
     row.add_prefix(new Gtk.Image({ iconName: rule.icon }))
 
     if (rule.alsoEnables.length > 0) {
-      row.add_row(new Adw.ActionRow({ title: _('Also turns on'), subtitle: rule.alsoEnables.join(', ') }))
+      row.add_row(
+        new Adw.ActionRow({ title: _('Also turns on'), subtitle: rule.alsoEnables.map((name) => _(name)).join(', ') }),
+      )
     }
     row.add_row(new Adw.ActionRow({ title: _('Used by'), subtitle: describeUsage(rule) }))
 
@@ -1122,7 +1124,8 @@ function ruleSubtitle(rule: GameRuleRow): string {
         : _('Adds: %s').replace('%s', names),
     )
   }
-  if (rule.neededBy.length > 0) lines.push(_('Needed by %s').replace('%s', rule.neededBy.join(', ')))
+  if (rule.neededBy.length > 0)
+    lines.push(_('Needed by %s').replace('%s', rule.neededBy.map((name) => _(name)).join(', ')))
   return lines.join('\n')
 }
 

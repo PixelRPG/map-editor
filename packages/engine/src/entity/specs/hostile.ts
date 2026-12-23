@@ -1,6 +1,7 @@
 import { HostileComponent, type HostileBehaviour } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /** Hostile — an entity that fights the player. */
 export interface HostileData extends ComponentData {
@@ -47,23 +48,23 @@ export function buildHostileComponent(data: HostileData): HostileComponent {
 export const hostileSpec: ComponentSpec = {
   type: 'hostile',
   system: 'combat-action',
-  editor: { label: 'Enemy', icon: 'face-angry-symbolic', markerColor: '#dd4444', basic: true },
+  editor: { label: N_('Enemy'), icon: 'face-angry-symbolic', markerColor: '#dd4444', basic: true },
   fields: [
     {
       key: 'behaviour',
-      label: 'Behaviour',
+      label: N_('Behaviour'),
       input: 'select',
       basic: true,
       default: DEFAULTS.behaviour,
       options: [
-        { value: 'stationary', label: 'Stays put' },
-        { value: 'patrol', label: 'Walks its route' },
-        { value: 'chase', label: 'Chases the player' },
+        { value: 'stationary', label: N_('Stays put') },
+        { value: 'patrol', label: N_('Walks its route') },
+        { value: 'chase', label: N_('Chases the player') },
       ],
     },
     {
       key: 'aggroTiles',
-      label: 'Notices within (tiles)',
+      label: N_('Notices within (tiles)'),
       input: 'int',
       basic: true,
       default: DEFAULTS.aggroTiles,
@@ -72,7 +73,7 @@ export const hostileSpec: ComponentSpec = {
     },
     {
       key: 'contactDamage',
-      label: 'Touch damage',
+      label: N_('Touch damage'),
       input: 'int',
       basic: true,
       default: DEFAULTS.contactDamage,
@@ -81,7 +82,7 @@ export const hostileSpec: ComponentSpec = {
     },
     {
       key: 'attackEveryMs',
-      label: 'Attack interval (ms)',
+      label: N_('Attack interval (ms)'),
       input: 'int',
       default: DEFAULTS.attackEveryMs,
       min: 0,
@@ -89,18 +90,18 @@ export const hostileSpec: ComponentSpec = {
       step: 100,
     },
     // The id of a project item, picked by name like `item.itemId`.
-    { key: 'dropItemId', label: 'Drops item', input: 'item' },
+    { key: 'dropItemId', label: N_('Drops item'), input: 'item' },
     {
       key: 'dropChance',
-      label: 'Drop chance',
+      label: N_('Drop chance'),
       input: 'float',
       default: DEFAULTS.dropChance,
       min: 0,
       max: 1,
       step: 0.05,
     },
-    { key: 'respawn', label: 'Comes back', input: 'bool', default: DEFAULTS.respawn },
-    { key: 'expReward', label: 'Experience reward', input: 'int', default: DEFAULTS.expReward, min: 0, max: 999 },
+    { key: 'respawn', label: N_('Comes back'), input: 'bool', default: DEFAULTS.respawn },
+    { key: 'expReward', label: N_('Experience reward'), input: 'int', default: DEFAULTS.expReward, min: 0, max: 999 },
   ],
   build: (data) => buildHostileComponent(data as HostileData),
 }

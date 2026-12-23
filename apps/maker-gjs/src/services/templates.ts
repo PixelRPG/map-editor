@@ -1,8 +1,6 @@
+import { N_ } from '@pixelrpg/engine'
 import GLib from '@girs/glib-2.0'
 import { PREFIX } from '../constants.ts'
-
-/** Identity marker: the card translates `name` at the use site. */
-const N_ = (msgid: string): string => msgid
 
 /**
  * Descriptor for a starter template surfaced in the welcome view.

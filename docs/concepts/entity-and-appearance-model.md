@@ -21,7 +21,7 @@ The engine we shipped was an exploratory prototype (by design). What carries ove
 
 ## The model
 
-Prior art, deliberately: **flecs prefabs / Minecraft-Bedrock component bags** (explicit component lists on data-driven definitions), **the classic RPG editor database** (templates as the approachable authoring surface), **classic event pages, modernised** (declarative states), on the existing **Excalibur ECS** runtime (Overwatch-style data/logic split).
+Prior art, deliberately: **flecs prefabs / data-driven component bags** (explicit component lists on data-driven definitions), **the classic RPG editor database** (templates as the approachable authoring surface), **classic event pages, modernised** (declarative states), on the existing **Excalibur ECS** runtime (strict data/logic split).
 
 ```
 Layer 0   Sprite Sheet        raw image + grid (conceptual — stays embedded in the asset file)

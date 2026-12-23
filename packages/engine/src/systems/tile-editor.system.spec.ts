@@ -146,7 +146,7 @@ export default async () => {
     })
 
     await it('keeps them open in a Live Run, where both markers are present', async () => {
-      // The Mario-Maker promise: paint while the hero walks. No entry
+      // The edit-while-playing promise: paint while the hero walks. No entry
       // point offers it yet, so this pins the gate's behaviour for the
       // one that will rather than leaving it to be rediscovered.
       const scene = makeFakeScene()

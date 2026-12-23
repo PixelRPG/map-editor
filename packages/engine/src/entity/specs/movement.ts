@@ -1,6 +1,7 @@
 import { MovementComponent } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * Movement — grid-movement speed in tiles/second.
@@ -22,11 +23,11 @@ export const DEFAULT_TILES_PER_SEC = 4
 export const movementSpec: ComponentSpec = {
   type: 'movement',
   system: 'core',
-  editor: { label: 'Movement', icon: 'find-location-symbolic', basic: true },
+  editor: { label: N_('Movement'), icon: 'find-location-symbolic', basic: true },
   fields: [
     {
       key: 'tilesPerSec',
-      label: 'Speed (tiles/second)',
+      label: N_('Speed (tiles/second)'),
       input: 'float',
       basic: true,
       default: DEFAULT_TILES_PER_SEC,

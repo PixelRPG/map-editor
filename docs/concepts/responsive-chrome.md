@@ -714,7 +714,7 @@ back at Stop, resizing the engine for a decoration. It is the one
 full-size layer the "no chrome layer over the canvas" rule allows,
 because it has nothing to click.
 
-§4.6's wide *Live* Run — the Mario-Maker move, where the tools stay
+§4.6's wide *Live* Run — the edit-while-playing move, where the tools stay
 because both markers are present — needs a second entry point and an
 engine that adds the runtime marker instead of swapping it. Neither
 exists yet; `TileEditorSystem.isEditingLive()` is already written for

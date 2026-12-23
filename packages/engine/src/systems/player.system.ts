@@ -90,7 +90,7 @@ const FOOT_COLLIDER_MAX_WIDTH = 12
  * - **Mode transitions** are continuous: the actor's position
  *   persists between Pause → Play → Pause so re-entering runtime
  *   feels seamless. The next Play after the user pans the camera
- *   relocates the actor to the new view (Mario-Maker "play from
+ *   relocates the actor to the new view (the "play from
  *   here" default).
  */
 export class PlayerSystem extends System {

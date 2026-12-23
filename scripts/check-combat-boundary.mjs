@@ -5,7 +5,7 @@
  * Standing rule: nothing outside the `combat-action` game system imports
  * combat. `stats` and `inventory` are base systems that later systems
  * (`combat-turn`, `economy`) reuse; if a base file reaches into the realtime
- * combat set, a second combat provider inherits Zelda's rules and the
+ * combat set, a second combat provider inherits the realtime rules and the
  * `provides: 'combat'` switch stops meaning anything.
  *
  * Fails (exit 1) when a source file outside `COMBAT_MODULES` plus

@@ -283,6 +283,9 @@ msgstr ""
 msgid "A container the player opens to receive an item."
 msgstr ""
 
+msgid "A creature that chases the player and hurts on contact."
+msgstr ""
+
 msgid "A door goes nowhere"
 msgstr ""
 
@@ -352,6 +355,9 @@ msgstr ""
 msgid "A square patch and four corner pieces."
 msgstr ""
 
+msgid "A sword or tool to pick up. Make it Gear for the hand, and holding it adds to attack."
+msgstr ""
+
 msgid "A thing"
 msgstr ""
 
@@ -400,9 +406,15 @@ msgstr ""
 msgid "Action button"
 msgstr ""
 
+msgid "Action combat"
+msgstr ""
+
 msgid "Action hint"
 msgstr ""
 
+#. `basic` on a `json` field means "render through the bespoke list
+#. editor" — Simple view never shows raw JSON; the widget package
+#. asserts every basic json field has such an editor.
 msgid "Actions"
 msgstr ""
 
@@ -567,6 +579,9 @@ msgstr ""
 msgid "Area with corners"
 msgstr ""
 
+msgid "Arrive facing"
+msgstr ""
+
 msgid "Ask a question"
 msgstr ""
 
@@ -582,6 +597,17 @@ msgstr ""
 
 #, javascript-format
 msgid "At tile %s, %s"
+msgstr ""
+
+msgid "Atlas label"
+msgstr ""
+
+#. The four numbers a child knows from any RPG are Simple view; the
+#. progression internals below stay Full view.
+msgid "Attack"
+msgstr ""
+
+msgid "Attack interval (ms)"
 msgstr ""
 
 msgid "Author"
@@ -609,6 +635,12 @@ msgid "Bag"
 msgstr ""
 
 msgid "Basics"
+msgstr ""
+
+msgid "Behavior"
+msgstr ""
+
+msgid "Behaviour"
 msgstr ""
 
 msgid "Behind"
@@ -674,7 +706,13 @@ msgstr ""
 msgid "Button"
 msgstr ""
 
+msgid "Buying, selling and resting"
+msgstr ""
+
 msgid "By position"
+msgstr ""
+
+msgid "Can be hit"
 msgstr ""
 
 msgid "Can the hero walk here?"
@@ -743,6 +781,9 @@ msgid "Characters"
 msgstr ""
 
 msgid "Charm"
+msgstr ""
+
+msgid "Chases the player"
 msgstr ""
 
 msgid "Checks for it"
@@ -850,6 +891,9 @@ msgstr ""
 msgid "Columns"
 msgstr ""
 
+msgid "Comes back"
+msgstr ""
+
 #, javascript-format
 msgid "Comes from %s"
 msgstr ""
@@ -880,6 +924,9 @@ msgid "Copy of %s"
 msgstr ""
 
 msgid "Copy the invite link"
+msgstr ""
+
+msgid "Core"
 msgstr ""
 
 msgid "Corner size"
@@ -944,7 +991,16 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
+msgid "Custom data"
+msgstr ""
+
+msgid "Damage"
+msgstr ""
+
 msgid "Dark"
+msgstr ""
+
+msgid "Data (JSON)"
 msgstr ""
 
 msgid "Decide"
@@ -960,6 +1016,9 @@ msgid "Default order"
 msgstr ""
 
 msgid "Default tile size"
+msgstr ""
+
+msgid "Defense"
 msgstr ""
 
 msgid "Defines the look + the available animations."
@@ -1068,6 +1127,9 @@ msgstr ""
 msgid "Drawn from"
 msgstr ""
 
+msgid "Drop chance"
+msgstr ""
+
 msgid "Drops it"
 msgstr ""
 
@@ -1075,6 +1137,7 @@ msgstr ""
 msgid "Drops it, on %s"
 msgstr ""
 
+#. The id of a project item, picked by name like `item.itemId`.
 msgid "Drops item"
 msgstr ""
 
@@ -1126,6 +1189,9 @@ msgstr ""
 msgid "Empty heart"
 msgstr ""
 
+msgid "Enemy"
+msgstr ""
+
 msgid "Equip"
 msgstr ""
 
@@ -1161,6 +1227,15 @@ msgstr ""
 msgid "Everything a game needs is here."
 msgstr ""
 
+msgid "Experience"
+msgstr ""
+
+msgid "Experience reward"
+msgstr ""
+
+msgid "Experience to next level"
+msgstr ""
+
 msgid "Experimental tile-based map editor"
 msgstr ""
 
@@ -1174,6 +1249,9 @@ msgid "Failed to load project"
 msgstr ""
 
 msgid "Fight"
+msgstr ""
+
+msgid "Fighting enemies while you walk around"
 msgstr ""
 
 msgid "Fill"
@@ -1280,6 +1358,9 @@ msgstr ""
 msgid "Game memory"
 msgstr ""
 
+msgid "Game menus"
+msgstr ""
+
 msgid "Gear"
 msgstr ""
 
@@ -1343,6 +1424,9 @@ msgstr ""
 msgid "Good first game"
 msgstr ""
 
+msgid "Grace period"
+msgstr ""
+
 msgid "Graphics"
 msgstr ""
 
@@ -1372,10 +1456,13 @@ msgstr ""
 msgid "Ground brushes"
 msgstr ""
 
+msgid "HP"
+msgstr ""
+
 msgid "Hand"
 msgstr ""
 
-#. Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Rupee").
+#. Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Coin").
 #, javascript-format
 msgid "Has %2$s × %1$s"
 msgstr ""
@@ -1415,6 +1502,9 @@ msgid "Heart"
 msgstr ""
 
 msgid "Hearts"
+msgstr ""
+
+msgid "Hearts, strength and growing stronger"
 msgstr ""
 
 msgid "Height"
@@ -1534,6 +1624,9 @@ msgstr ""
 msgid "In front"
 msgstr ""
 
+msgid "Initial facing"
+msgstr ""
+
 #. What kind of thing this is: the library entry it instantiates,
 #. or — for a placement carrying its own definition — a word for
 #. "this one is not in the library".
@@ -1545,6 +1638,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Into slot %s"
+msgstr ""
+
+msgid "Inventory"
 msgstr ""
 
 msgid "Invite"
@@ -1639,6 +1735,9 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
+msgid "Knockback (tiles)"
+msgstr ""
+
 msgid "Languages"
 msgstr ""
 
@@ -1680,6 +1779,9 @@ msgid "Let people on the same network find your shared project without a code"
 msgstr ""
 
 msgid "Let the assistant build alongside you"
+msgstr ""
+
+msgid "Level"
 msgstr ""
 
 msgid "Library"
@@ -1799,6 +1901,9 @@ msgstr ""
 msgid "Marks your cursor and your name for everyone else"
 msgstr ""
 
+msgid "Max HP"
+msgstr ""
+
 msgid "Measure frame times"
 msgstr ""
 
@@ -1881,6 +1986,9 @@ msgid "Mute"
 msgstr ""
 
 msgid "NPC"
+msgstr ""
+
+msgid "NPC route"
 msgstr ""
 
 msgid "NPC · placed on maps"
@@ -2056,6 +2164,9 @@ msgstr ""
 msgid "Nobody yet"
 msgstr ""
 
+msgid "Noises when things happen"
+msgstr ""
+
 msgid "None"
 msgstr ""
 
@@ -2163,6 +2274,9 @@ msgstr ""
 msgid "Nothing yet"
 msgstr ""
 
+msgid "Notices within (tiles)"
+msgstr ""
+
 msgid "Now tap the tile this piece should use."
 msgstr ""
 
@@ -2189,6 +2303,9 @@ msgid "OK"
 msgstr ""
 
 msgid "Object"
+msgstr ""
+
+msgid "Objects"
 msgstr ""
 
 msgid "Offset X"
@@ -2326,6 +2443,9 @@ msgstr ""
 msgid "Paper"
 msgstr ""
 
+msgid "Parameters (JSON)"
+msgstr ""
+
 msgid "Part of every game."
 msgstr ""
 
@@ -2348,6 +2468,9 @@ msgid "Pause — show idle pose for the active direction"
 msgstr ""
 
 msgid "Paused"
+msgstr ""
+
+msgid "Pausing the game and going on"
 msgstr ""
 
 msgid "People"
@@ -2393,6 +2516,9 @@ msgid "Pick your brush here"
 msgstr ""
 
 msgid "Pick your colour"
+msgstr ""
+
+msgid "Picking things up"
 msgstr ""
 
 msgid "Pickup sound"
@@ -2553,6 +2679,9 @@ msgid "Quick and close"
 msgstr ""
 
 msgid "Quit"
+msgstr ""
+
+msgid "Reach (tiles)"
 msgstr ""
 
 msgid "Ready to play"
@@ -2755,6 +2884,11 @@ msgstr ""
 msgid "Script"
 msgstr ""
 
+#. Full view only, like the component: a basic field inside a
+#. non-basic component would be a row Simple view could never reach.
+msgid "Script id"
+msgstr ""
+
 msgid "Search"
 msgstr ""
 
@@ -2817,6 +2951,9 @@ msgid "Share “%s” and a friend can edit it with you."
 msgstr ""
 
 msgid "Shop"
+msgstr ""
+
+msgid "Shops and inns"
 msgstr ""
 
 msgid "Shorter"
@@ -2934,6 +3071,9 @@ msgstr ""
 msgid "Spacing"
 msgstr ""
 
+msgid "Spawn id"
+msgstr ""
+
 msgid "Spawn point"
 msgstr ""
 
@@ -2947,6 +3087,12 @@ msgid "Speaker (optional)"
 msgstr ""
 
 msgid "Speed"
+msgstr ""
+
+msgid "Speed (tiles/second)"
+msgstr ""
+
+msgid "Sprite index"
 msgstr ""
 
 msgid "Sprite larger than the image"
@@ -2987,6 +3133,12 @@ msgstr ""
 
 #. Translators: shown above the list of a thing's states.
 msgid "States are checked from top to bottom. The first one whose condition holds is used."
+msgstr ""
+
+msgid "Stats"
+msgstr ""
+
+msgid "Stays put"
 msgstr ""
 
 msgid "Steady"
@@ -3032,7 +3184,13 @@ msgstr ""
 msgid "Swimming"
 msgstr ""
 
+msgid "Swing animation"
+msgstr ""
+
 msgid "Swing sound"
+msgstr ""
+
+msgid "Swing time (ms)"
 msgstr ""
 
 msgid "Switched off in Game › Rules"
@@ -3101,6 +3259,12 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
+msgid "Target X"
+msgstr ""
+
+msgid "Target Y"
+msgstr ""
+
 msgid "Target map"
 msgstr ""
 
@@ -3142,6 +3306,9 @@ msgid "That one cannot move there."
 msgstr ""
 
 msgid "The answer picked when the player backs out."
+msgstr ""
+
+msgid "The basics every game has"
 msgstr ""
 
 msgid "The camera comes back by itself when the scene ends."
@@ -3416,6 +3583,9 @@ msgstr ""
 msgid "Top-right corner blocks"
 msgstr ""
 
+msgid "Touch damage"
+msgstr ""
+
 msgid "Trigger"
 msgstr ""
 
@@ -3475,6 +3645,9 @@ msgid "Unequip %1$s"
 msgstr ""
 
 msgid "Unknown"
+msgstr ""
+
+msgid "Untouchable after a hit (ms)"
 msgstr ""
 
 msgid "Up"
@@ -3618,13 +3791,25 @@ msgstr ""
 msgid "Walks around"
 msgstr ""
 
+msgid "Walks its route"
+msgstr ""
+
 msgid "Walks the same way again and again."
 msgstr ""
 
 msgid "Wall — the whole tile blocks"
 msgstr ""
 
+msgid "Wanders around"
+msgstr ""
+
 msgid "Water"
+msgstr ""
+
+msgid "Waypoints"
+msgstr ""
+
+msgid "Weapon"
 msgstr ""
 
 msgid "Wearing"

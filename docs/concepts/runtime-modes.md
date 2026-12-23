@@ -2,7 +2,7 @@
 
 > Status: tracked in the [phase tracker](#where-this-is-implemented) — the single source of truth for what's landed vs planned. (Naming note: the spawn-override marker shipped as `SpawnOverrideComponent`; early drafts called it `GhostSpawnComponent`.)
 
-The maker is **both** an editor and a runtime host. Three orthogonal modes — *editor active*, *runtime active*, *ghost spawn override* — compose to produce the user-visible "play modes". Inspired by Super Mario Maker's "edit ⇄ play seamlessly at the cursor's current tile" workflow.
+The maker is **both** an editor and a runtime host. Three orthogonal modes — *editor active*, *runtime active*, *ghost spawn override* — compose to produce the user-visible "play modes". The aim is to switch between edit and play seamlessly at the cursor's current tile.
 
 The composition rule is the load-bearing idea: modes are **ECS marker components on a session-singleton entity**. Systems gate themselves on those markers. No mode dispatcher, no state machine — just composition.
 
@@ -10,7 +10,7 @@ The session-singleton is the same entity described in [`editor-architecture.md`]
 
 ## Why this exists
 
-In a traditional editor, "test the game" means closing the editor, launching the game build, navigating back to the map you were just on, and walking to the position you were editing. Mario Maker proved that closing the loop — *play right where you are, right now* — collapses the iteration time from minutes to seconds and is the single biggest UX win in level-design tools.
+In a traditional editor, "test the game" means closing the editor, launching the game build, navigating back to the map you were just on, and walking to the position you were editing. Closing the loop — *play right where you are, right now* — collapses the iteration time from minutes to seconds and is the single biggest UX win in level-design tools.
 
 We want the same: the user is editing a tile in `kokiri-forest` at `(15, 9)`, hits Play, and the engine *immediately* renders the player there in runtime mode. Walk a few tiles, find the bug, hit Stop, fix the tile, hit Play again. No window switch, no project reload.
 
@@ -29,7 +29,7 @@ Combinations are first-class. Each user-facing button picks a marker set:
 | Button / action | Markers active | Result |
 |---|---|---|
 | Default (open editor) | `EditorMode` | Pure editor — tools work, nothing moves, triggers are visualised but don't execute |
-| **Play here** ("Live Run") | `EditorMode` + `RuntimeMode` + `SpawnOverride{tileX, tileY = camera focus}` | The current scene starts playing from where the user is editing. The user can keep painting tiles while the player walks around them. Mario-Maker move. **No shipped button produces this marker set yet** — `win.play` spawns at the map's spawn point, at the camera focus only where there is none, and swaps the markers rather than adding to them, so it is a Test run. The gates are written for it (`TileEditorSystem.isEditingLive()` passes when both markers are present); what is missing is a second entry point. |
+| **Play here** ("Live Run") | `EditorMode` + `RuntimeMode` + `SpawnOverride{tileX, tileY = camera focus}` | The current scene starts playing from where the user is editing. The user can keep painting tiles while the player walks around them. **No shipped button produces this marker set yet** — `win.play` spawns at the map's spawn point, at the camera focus only where there is none, and swaps the markers rather than adding to them, so it is a Test run. The gates are written for it (`TileEditorSystem.isEditingLive()` passes when both markers are present); what is missing is a second entry point. |
 | **Test run** (no edit) | `RuntimeMode` + `SpawnOverride` | Same in-editor window, but the editing affordances are hidden and the inspector is put away — clean run-through. Opening it during the run offers Selected and Game memory (Brush and Layers are gone); the state cards on Selected mark the state the engine resolved with an "active now" badge, read from `LiveStateService` like the memory page. **This is what `win.play` does in both layouts:** phone hides the bottom bar and the Play FAB and turns the context pill into Stop · Restart; wide drops the editing pill, the tool group, undo/redo and the inspector, keeps ↺ Restart in the context pill, turns the FAB into Stop and frames the canvas in accent. Stop, or a back such as Esc → drops the runtime marker, back to editor. While the game offers to skip a scene, a back skips the scene and the run goes on; Stop always stops. |
 | **Launch full game** | (new window) `RuntimeMode` only | Game launches in a dedicated window with the project's real `startup.initialMapId` + spawn-point placement. No editor chrome. This is what shipping looks like. **The window does not exist yet**; the only real run today is `apps/game-browser`, see [The title page](#the-title-page). |
 
@@ -91,7 +91,7 @@ Transitions are user-driven and atomic. The maker UI owns them; the engine expos
 | Click "Test run" | Remove `EditorMode`, add `RuntimeMode` + `SpawnOverride` | Editor chrome hides, no painting; same window |
 | Click "Launch game" | (new window opens, fresh session with `RuntimeMode` only) | Separate process / `Gtk.ApplicationWindow` with the engine fullscreen |
 
-Crucially: re-entering edit after live-run **doesn't undo gameplay state changes**. If the user opened a chest in live mode (`ItemPickupSystem` removed the entity), the chest stays gone for that session. To get a "fresh" runtime, the user removes + re-adds the `RuntimeMode` marker, which triggers a scene reload from the map data — that's the equivalent of Mario Maker's "reset" button.
+Crucially: re-entering edit after live-run **doesn't undo gameplay state changes**. If the user opened a chest in live mode (`ItemPickupSystem` removed the entity), the chest stays gone for that session. To get a "fresh" runtime, the user removes + re-adds the `RuntimeMode` marker, which triggers a scene reload from the map data — a "reset" button for the level.
 
 ### A run takes the project as it is when it starts
 
@@ -122,7 +122,7 @@ The action button fires on a fresh press only. A button already down as a run be
 The session-singleton lives **per scene** — when the user switches maps, the active scene's world (and its singleton) is destroyed, the new scene constructs a fresh one. Mode markers don't auto-carry. The maker reconstructs them on every scene-activate from an app-level source of truth:
 
 - `EditorMode` is restored automatically (the user is still "in the editor" — that's a window-level state, not scene-level).
-- `RuntimeMode` is **not** restored. Switching scenes from inside Live Run drops you back into pure-editor on the new scene. If the user wants to play again, they hit "Play here" again on the new scene. Matches Mario-Maker behaviour where leaving a course always returns to edit mode.
+- `RuntimeMode` is **not** restored. Switching scenes from inside Live Run drops you back into pure-editor on the new scene. If the user wants to play again, they hit "Play here" again on the new scene. Leaving a map this way always returns to edit mode.
 - `SpawnOverride` is not restored. The ghost was anchored to the previous scene's camera focus; on the new scene it makes no sense.
 
 **A teleport is the exception, in both directions.** The rules above describe a switch the *user*

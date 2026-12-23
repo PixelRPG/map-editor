@@ -9,7 +9,7 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'set-flag-1', type: 'set-flag', flag: 'chest-opened', value: true },
     { id: 'play-sfx-1', type: 'play-sfx', sound: 'chime' },
   ],
-  sign: [{ id: 'show-text-1', type: 'show-text', text: 'Kokiri Village — no Deku allowed.', speaker: 'Sign' }],
+  sign: [{ id: 'show-text-1', type: 'show-text', text: 'Welcome to the village.', speaker: 'Sign' }],
   door: [{ id: 'teleport-1', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9, facing: 'down' }],
   ask: [
     {

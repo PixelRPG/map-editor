@@ -36,7 +36,7 @@ export interface ConditionText {
   counter(flag: string, op: CounterOperator, value: number): string
   /** An item held: "Has item Key". */
   hasItem(item: string): string
-  /** Several of an item held: "Has 3 × Rupee". */
+  /** Several of an item held: "Has 3 × Coin". */
   hasItems(item: string, qty: number): string
   all(parts: string[]): string
   any(parts: string[]): string

@@ -3,6 +3,7 @@ import { EquipmentSystem } from '../../systems/equipment.system.ts'
 import { InventorySystem } from '../../systems/inventory.system.ts'
 import { ItemPickupSystem } from '../../systems/item-pickup.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
+import { N_ } from '../../utils/i18n.ts'
 
 /**
  * `inventory` — things the player can pick up.
@@ -22,8 +23,8 @@ import type { GameSystemSpec } from '../game-system-spec.ts'
 export const inventoryGameSystem: GameSystemSpec = {
   id: 'inventory',
   editor: {
-    label: 'Inventory',
-    kidLabel: 'Picking things up',
+    label: N_('Inventory'),
+    kidLabel: N_('Picking things up'),
     icon: 'package-x-generic-symbolic',
     base: true,
   },
