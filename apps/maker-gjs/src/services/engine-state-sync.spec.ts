@@ -14,6 +14,7 @@ function createRecorder() {
   const calls: Array<[string, ...unknown[]]> = []
   const view: EditorViewStateSink = {
     setActiveTool: (tool: EditorTool) => void calls.push(['setActiveTool', tool]),
+    setObjectBrush: (defId: string | null) => void calls.push(['setObjectBrush', defId]),
     setObjectsVisible: (visible: boolean) => void calls.push(['setObjectsVisible', visible]),
     setShowGrid: (showGrid: boolean) => void calls.push(['setShowGrid', showGrid]),
     setDimInactiveLayers: (dim: boolean) => void calls.push(['setDimInactiveLayers', dim]),
@@ -29,6 +30,7 @@ function createRecorder() {
 
 const FULL_STATE: EditorUiState = {
   tool: 'eraser',
+  objectBrush: 'chest',
   objectsVisible: false,
   showGrid: true,
   dimInactiveLayers: true,
@@ -60,6 +62,7 @@ export default async () => {
       syncEngineState(view, assistant, FULL_STATE)
       expect(calls).toStrictEqual([
         ['setActiveTool', 'eraser'],
+        ['setObjectBrush', 'chest'],
         ['setObjectsVisible', false],
         ['setShowGrid', true],
         ['setDimInactiveLayers', true],

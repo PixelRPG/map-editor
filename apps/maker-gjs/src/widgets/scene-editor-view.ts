@@ -1469,6 +1469,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     return this._engine?.excalibur?.getActiveLayer() ?? null
   }
 
+  get armedObjectBrush(): string | null {
+    return this._armedObjectId
+  }
+
   /** The active layer id, for hosts that create relative to it (a new layer lands in its plane). */
   get activeLayerId(): string | null {
     return this._activeLayerId

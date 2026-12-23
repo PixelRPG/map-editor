@@ -951,7 +951,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     // A layer was deleted from its row menu. Scene state, so Undo is the
     // regular undo stack (the library's deletes restore a snapshot).
     this.signals.connect(this._scene_editor_view, 'layer-deleted', (_v: unknown, name: string) => {
-      this._showUndoToast(_('Deleted “%s”').replace('%s', name), () => this.activate_action('win.undo', null))
+      this._showUndoToast(_('Deleted “%s”').replace('%s', name), () => this.activateAction('win', 'undo'))
     })
 
     // The § 6.2 flow's two window-bound ends: the question (from the
@@ -1353,7 +1353,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       presentNewAnimation: (sheetId) => library.castView.presentNewAnimationForSheet(sheetId),
       currentSceneId: () => this._scenes.currentSceneId,
       openScene: (sceneId) => this._scenes.open(sceneId),
-      armObjectBrush: (defId) => this.activate_action('win.set-object-brush', GLib.Variant.new_string(defId)),
+      armObjectBrush: (defId) => this.activateAction('win', 'set-object-brush', defId),
       showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
       deleteCharacter: (id) => library.castView.deleteCharacter(id),
     })
@@ -1383,7 +1383,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
       deleteThing: (id) => library.objectsView.deleteThing(id),
       currentSceneId: () => this._scenes.currentSceneId,
       openScene: (sceneId) => this._scenes.open(sceneId),
-      armObjectBrush: (defId) => this.activate_action('win.set-object-brush', GLib.Variant.new_string(defId)),
+      armObjectBrush: (defId) => this.activateAction('win', 'set-object-brush', defId),
     })
 
     const { renameMap, duplicateMap, deleteMap, startMap } = installMapActions(group, {
@@ -1922,6 +1922,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     if (!widget || !ex || !actions) return
     syncEngineState(widget, ex, {
       tool: stringState(actions.tool) as EditorTool | null,
+      objectBrush: this._scene_editor_view.armedObjectBrush,
       objectsVisible: booleanState(actions.objects, true),
       showGrid: booleanState(actions.grid, false),
       dimInactiveLayers: booleanState(actions.transparency, false),
@@ -2419,6 +2420,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
    * Activate an action by scope + name, optionally with a parameter.
    * The parameter `GLib.Variant` is built from the action's declared
    * parameter type, so a plain JS value is enough.
+   *
+   * Also how the window reaches its own actions: `this.activate_action`
+   * is the `Gio.ActionGroup` method here, which silently finds no `win.…`
+   * name.
    */
   activateAction(scope: ActionScope, name: string, value?: unknown): void {
     const group = requireActionGroup(this._actionGroup(scope), scope, name)

@@ -7,8 +7,9 @@ import type { AssistantStateSnapshot } from './assistant-state.service.ts'
  *
  * The maker disposes the engine on every scene-editor exit and recreates
  * it on re-entry, so per-engine fields (assistant pause, view flags,
- * active tool, follow state) reset to their defaults each time. The
- * durable owners are the stateful `win.*` GActions + the window's
+ * active tool, object brush, follow state) reset to their defaults each
+ * time. The durable owners are the stateful `win.*` GActions, the scene
+ * editor view (armed object brush) and the window's
  * `AssistantStateService`; this module is the ONE place that lists what
  * must be re-pushed — a newly added stateful toggle that consumers expect
  * to survive scene re-entry belongs here (and in the spec).
@@ -23,6 +24,7 @@ import type { AssistantStateSnapshot } from './assistant-state.service.ts'
 /** View-flag + tool surface of the gjs `Engine` widget (structural). */
 export interface EditorViewStateSink {
   setActiveTool(tool: EditorTool): void
+  setObjectBrush(defId: string | null): void
   setObjectsVisible(visible: boolean): void
   setShowGrid(showGrid: boolean): void
   setDimInactiveLayers(dimInactiveLayers: boolean): void
@@ -40,6 +42,8 @@ export interface AssistantEngineSink {
 export interface EditorUiState {
   /** `win.set-tool` state, or `null` when the action isn't installed yet. */
   tool: EditorTool | null
+  /** What the view shows as armed: "Place on map" arms it before the engine it is for exists. */
+  objectBrush: string | null
   /** `win.toggle-objects` state. */
   objectsVisible: boolean
   /** `win.toggle-grid` state. */
@@ -76,6 +80,7 @@ export const RESYNCED_WIN_ACTIONS = [
  */
 export function syncEngineState(view: EditorViewStateSink, assistant: AssistantEngineSink, state: EditorUiState): void {
   if (state.tool) view.setActiveTool(state.tool)
+  view.setObjectBrush(state.objectBrush)
   view.setObjectsVisible(state.objectsVisible)
   view.setShowGrid(state.showGrid)
   view.setDimInactiveLayers(state.dimInactiveLayers)
