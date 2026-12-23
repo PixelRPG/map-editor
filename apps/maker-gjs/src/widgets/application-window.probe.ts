@@ -11,7 +11,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 
-import { AudioSettingsService } from '../services/audio-settings.service.ts'
+import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
 import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
@@ -60,7 +60,7 @@ function openWindow() {
     new CollabIdentityService(),
     new CoachMarksService(),
     undefined,
-    new AudioSettingsService(),
+    new PlayerOptionsService(),
   )
   const internals = window as unknown as Internals
   const ran: string[] = []

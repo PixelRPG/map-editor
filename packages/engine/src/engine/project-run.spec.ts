@@ -316,6 +316,7 @@ export default async () => {
       expect(input.moveX).toBe(1)
       expect((game.heroes()[0] as Actor).pos.x).toBe(at)
       expect(prompt()).toBe('Read')
+      game.data.languages = { default: 'en', others: ['de'] }
       game.engine.setPlayLocale('de')
       game.tick()
       expect(prompt()).toBe('Lesen')

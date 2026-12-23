@@ -6,7 +6,7 @@ import { isRuntimeModeActive } from './runtime-mode.ts'
 import { getCoveredAreas } from './covered-areas.ts'
 import { isRunPaused } from './run-pause.ts'
 import { deviceSurface, scenePicture, scenePixelRatio } from './scene-ui.ts'
-import { type TouchLayout, touchControlAt, touchLayout } from './touch-layout.ts'
+import { type TouchHand, type TouchLayout, touchControlAt, touchLayout } from './touch-layout.ts'
 import type { UiRect } from './ui-anchor.ts'
 import { getHostInset, type UiInset } from './ui-inset.ts'
 
@@ -16,6 +16,18 @@ const touched = new WeakSet<ExcaliburEngine>()
 /** A finger was used: from now on a run shows its controls. */
 export function noteTouch(engine: ExcaliburEngine): void {
   touched.add(engine)
+}
+
+/** Whether anybody has touched the screen, so that a run has its controls on it. */
+export function touchInUse(engine: ExcaliburEngine): boolean {
+  return touched.has(engine)
+}
+
+const hands = new WeakMap<ExcaliburEngine, TouchHand>()
+
+/** The hand on the buttons, from the player's options. Kept here because every frame asks. */
+export function setTouchHand(engine: ExcaliburEngine, hand: TouchHand): void {
+  hands.set(engine, hand)
 }
 
 /** Notice the first finger on `engine`'s canvas, whatever it is there for. */
@@ -32,6 +44,7 @@ interface LaidOut {
   readonly inset: UiInset
   readonly covered: readonly UiRect[]
   readonly picture: UiRect | null
+  readonly handed: TouchHand | undefined
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
@@ -67,6 +80,7 @@ function layOut(scene: Scene): LaidOut | null {
   const inset = getHostInset(engine)
   const covered = getCoveredAreas(engine)
   const picture = scenePicture(scene)
+  const handed = hands.get(engine)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
@@ -74,15 +88,16 @@ function layOut(scene: Scene): LaidOut | null {
     last.ratio === ratio &&
     last.inset === inset &&
     last.covered === covered &&
-    last.picture === picture
+    last.picture === picture &&
+    last.handed === handed
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
     if (!surface) return null
-    const request = { ...surface, covered, picture, verbs: controls.verbs }
+    const request = { ...surface, covered, picture, handed, verbs: controls.verbs }
     const free = touchLayout(request)
     const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
-    last = { width, height, ratio, inset, covered, picture, free, locked }
+    last = { width, height, ratio, inset, covered, picture, handed, free, locked }
     layouts.set(scene, last)
   }
   return last

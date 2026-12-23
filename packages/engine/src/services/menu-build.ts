@@ -2,6 +2,7 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { BagRow } from './bag-menu.ts'
 import { healthAndLevel, MENU_WORDS, SAVE_REFUSED, USE_REFUSED } from './menu-words.ts'
+import { OPTION_WORDS } from './options-words.ts'
 import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
 
 /*
@@ -14,6 +15,7 @@ export const CONTINUE_ROW = 'continue'
 export const BAG_ROW = 'bag'
 export const TEAM_ROW = 'team'
 export const SAVE_ROW = 'save'
+export const OPTIONS_ROW = 'options'
 export const QUIT_ROW = 'quit'
 
 export const QUIT_PAGE = 'quit'
@@ -31,6 +33,8 @@ export interface PauseMenuInput {
   readonly team?: boolean
   /** Saving works here; `refusal` says why not at this moment. */
   readonly save?: { readonly refusal: SaveRefusal | null }
+  /** There is something to choose. */
+  readonly options?: boolean
   /** The host has somewhere to go to when the run ends. */
   readonly quit?: boolean
 }
@@ -39,7 +43,7 @@ export interface PauseMenuInput {
  * What a paused run shows. Built once per pause: what it depends on stands
  * still with the game.
  */
-export function pauseMenu({ bag, team, save, quit }: PauseMenuInput = {}): MenuPage {
+export function pauseMenu({ bag, team, save, options, quit }: PauseMenuInput = {}): MenuPage {
   const rows: MenuRow[] = [{ id: CONTINUE_ROW, label: MENU_WORDS.continue }]
   if (bag) rows.push({ id: BAG_ROW, label: MENU_WORDS.bag })
   if (team) rows.push({ id: TEAM_ROW, label: MENU_WORDS.team })
@@ -47,6 +51,7 @@ export function pauseMenu({ bag, team, save, quit }: PauseMenuInput = {}): MenuP
     const disabled = save.refusal ? SAVE_REFUSED[save.refusal] : undefined
     rows.push({ id: SAVE_ROW, label: MENU_WORDS.save, ...(disabled && { disabled }) })
   }
+  if (options) rows.push({ id: OPTIONS_ROW, label: OPTION_WORDS.options })
   if (quit) rows.push({ id: QUIT_ROW, label: MENU_WORDS.quit })
   return { id: PAUSE_PAGE, title: MENU_WORDS.paused, rows, cancel: CONTINUE_ROW, cursor: 0 }
 }

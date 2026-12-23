@@ -96,7 +96,7 @@ import saveStoreSuite from './services/save-store.spec.js'
 import saveSnapshotSuite from './services/save-snapshot.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
 import audioMixSuite from './services/audio-mix.spec.js'
-import audioSettingsSuite from './services/audio-settings.spec.js'
+import playerOptionsSuite from './services/player-options.spec.js'
 import soundCueSuite from './services/sound-cue.spec.js'
 import footstepSoundSuite from './services/footstep-sound.spec.js'
 import musicPlanSuite from './services/music-plan.spec.js'
@@ -106,6 +106,8 @@ import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
+import optionsMenuSuite from './services/options-menu.spec.js'
+import playedOptionsSuite from './engine/options-in-a-run.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
 import saveMenuSuite from './services/save-menu.spec.js'
 import pausedRunSuite from './scenes/paused-run.spec.js'
@@ -315,7 +317,7 @@ run({
   saveSnapshotSuite,
   audioServiceSuite,
   audioMixSuite,
-  audioSettingsSuite,
+  playerOptionsSuite,
   soundCueSuite,
   footstepSoundSuite,
   musicPlanSuite,
@@ -327,6 +329,8 @@ run({
   menuBuildSuite,
   menuLayoutSuite,
   saveMenuSuite,
+  optionsMenuSuite,
+  playedOptionsSuite,
   pausedRunSuite,
   virtualStickSuite,
   soundBankSuite,

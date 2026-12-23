@@ -80,18 +80,19 @@ export function withoutButtons(
   return { connected: pad.connected, isButtonHeld: (button) => !muted.has(button) && pad.isButtonHeld(button) }
 }
 
-/** What a controller says to a menu: d-pad up/down, A confirms, B cancels, start pauses. */
+/** What a controller says to a menu: the d-pad moves, A confirms, B cancels, start pauses. */
 export function readGamepadMenu(pad: GamepadLike | null | undefined): {
+  menuX: number
   menuY: number
   confirm: boolean
   cancel: boolean
   pause: boolean
 } {
-  if (!pad || pad.connected === false) return { menuY: 0, confirm: false, cancel: false, pause: false }
-  const up = pad.isButtonHeld(Buttons.DpadUp)
-  const down = pad.isButtonHeld(Buttons.DpadDown)
+  if (!pad || pad.connected === false) return { menuX: 0, menuY: 0, confirm: false, cancel: false, pause: false }
+  const axis = (back: Buttons, forth: Buttons) => Number(pad.isButtonHeld(forth)) - Number(pad.isButtonHeld(back))
   return {
-    menuY: up === down ? 0 : up ? -1 : 1,
+    menuX: axis(Buttons.DpadLeft, Buttons.DpadRight),
+    menuY: axis(Buttons.DpadUp, Buttons.DpadDown),
     confirm: pad.isButtonHeld(Buttons.Face1),
     cancel: pad.isButtonHeld(Buttons.Face2),
     pause: pad.isButtonHeld(Buttons.Start),

@@ -68,7 +68,8 @@ function mapOption(data: MapData): StartMapOption {
 /** The window's side of removing a credit: a toast whose Undo runs `undo`. */
 export interface CreditRemoveHost {
   reportCreditRemoved(name: string, undo: () => void): void
-  /** "Test in": the language a test run speaks (`undefined` = the project default). */
+  /** "Test in": the language a run speaks (`undefined` = the project default). */
+  testLocale(): string | undefined
   setTestLocale(locale: string | undefined): void
   /** A flag was removed: a toast whose Undo runs `undo`. */
   reportFlagRemoved(name: string, undo: () => void): void
@@ -117,6 +118,7 @@ export class GameController {
       setLanguages: (languages) => {
         this.store.setLanguages(languages)
       },
+      testLocale: () => host.testLocale(),
       setTestLocale: (locale) => host.setTestLocale(locale),
       removeFlag: (flagId) => this._removeFlag(flagId, host),
       saveItem: (draft, itemId) => this._saveItem(draft, itemId),

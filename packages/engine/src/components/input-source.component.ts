@@ -51,6 +51,8 @@ export class InputSourceComponent extends Component {
     public skipHeld = false,
     /** What only ever means pause: the button on screen and a controller's start button. */
     public pauseHeld = false,
+    /** Left/right for a menu, like `menuY`: -1 left, 1 right. */
+    public menuX = 0,
   ) {
     super()
   }

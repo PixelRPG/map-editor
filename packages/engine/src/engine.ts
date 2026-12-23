@@ -39,7 +39,6 @@ import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assistant-presence.ts'
-import type { AudioSettings } from './services/audio-settings.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
 import type { SaveFile } from './format/save-file.ts'
 import type { SaveLoadFailure } from './services/save-load.ts'
@@ -47,6 +46,13 @@ import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { setPictureSize } from './services/game-picture.ts'
+import {
+  chosenLocale,
+  type PlayerOptions,
+  playerOptions,
+  setPlayerOptions,
+  StoragePlayerOptions,
+} from './services/player-options.ts'
 import { stepPlayCamera } from './services/play-camera.ts'
 import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
@@ -64,7 +70,7 @@ import {
   type ViewportInset,
 } from './services/viewport-inset.ts'
 import { followUiSkin } from './services/scene-skin.ts'
-import { holdsTouchControl, isOnTouchControl, noteTouch, watchTouch } from './services/scene-touch.ts'
+import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -262,11 +268,11 @@ export class Engine {
       },
       setStatus: (status) => this.setStatus(status),
       isRuntimeMode: () => this.isRuntimeMode(),
-      playLocale: () => this._playLocale,
+      playLocale: () => this.playLocale,
       localPlayerId: () => this._localPlayerId,
       soundAssetRoot: () => this._soundAssetRoot,
       reducedMotion: () => this._reducedMotion,
-      audioSettings: () => this._audioSettings,
+      audioSettings: () => playerOptions(this.excalibur),
       saveStore: () => this.saveStore,
       isGuest: () => this._isGuest,
     })
@@ -305,6 +311,7 @@ export class Engine {
       this.loader.teleport(targetMapId, targetTileX, targetTileY, facing),
     )
     followUiSkin(this.excalibur, this.events, () => this.gameProjectResource)
+    this.setPlayerOptions(undefined)
   }
 
   async initialize(): Promise<void> {
@@ -344,6 +351,8 @@ export class Engine {
     this.assistant.dispose()
     this.detachPeerEditFlash?.()
     this.detachPeerEditFlash = null
+    this.stopOptions?.()
+    this.stopOptions = null
     this.loader.disposeAudio()
     this.excalibur.stop()
     this.setStatus(EngineStatus.READY)
@@ -980,17 +989,40 @@ export class Engine {
     return true
   }
 
-  /** The language test runs show text in; session state, `undefined` = the project default. */
-  private _playLocale: string | undefined
+  private stopOptions: (() => void) | null = null
 
   /**
-   * Choose the language of test runs ("Test in"). Applies to the map on
-   * screen at once and to every map entered afterwards; never written to
-   * the project.
+   * The options of the person at this device (`PlayerOptions`), from the
+   * host's own store. The options page of the game writes them. A change
+   * applies at once, whoever made it, and lasts over maps and runs. A host
+   * that gives none has them in memory.
+   */
+  setPlayerOptions(options: PlayerOptions | undefined): void {
+    this.stopOptions?.()
+    const next = options ?? new StoragePlayerOptions()
+    setPlayerOptions(this.excalibur, next)
+    this.stopOptions = next.onChanged(() => this.applyPlayerOptions())
+    this.applyPlayerOptions()
+  }
+
+  private applyPlayerOptions(): void {
+    setTouchHand(this.excalibur, playerOptions(this.excalibur).handed)
+    this.activeMapScene()?.setLocale(this.playLocale)
+    this.events.emit(EngineEvent.PLAYER_OPTIONS_CHANGED, {})
+  }
+
+  /** The language runs show text in; `undefined` = the project's default. */
+  get playLocale(): string | undefined {
+    return chosenLocale(playerOptions(this.excalibur), this.gameProjectResource?.data?.languages)
+  }
+
+  /**
+   * Choose the language of runs, as the options page of the game does: it is
+   * one of the player's options. `undefined` = the default of each project.
+   * One the project does not have is kept, and its default is shown.
    */
   setPlayLocale(locale: string | undefined): void {
-    this._playLocale = locale
-    this.activeMapScene()?.setLocale(locale)
+    playerOptions(this.excalibur).set({ gameLanguage: locale ?? '' })
   }
 
   /**
@@ -1025,17 +1057,6 @@ export class Engine {
    */
   setSoundAssetRoot(root: string | undefined): void {
     this._soundAssetRoot = root
-  }
-
-  private _audioSettings: AudioSettings | undefined
-
-  /**
-   * The person's volume, mute and caption wishes, from the host's device config
-   * (GSettings in the maker, `localStorage` in a page). Read by the next run's
-   * sound; a change to the object applies live to a run in progress.
-   */
-  setAudioSettings(settings: AudioSettings | undefined): void {
-    this._audioSettings = settings
   }
 
   private _openSaveStore: OpenSaveStore | null = null

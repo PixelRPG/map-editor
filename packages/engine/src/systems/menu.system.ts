@@ -17,6 +17,7 @@ import {
   bagPage,
   CONTINUE_ROW,
   KEEP_PLAYING_ROW,
+  OPTIONS_ROW,
   PAUSE_PAGE,
   pauseMenu,
   QUIT_PAGE,
@@ -29,7 +30,15 @@ import {
 } from '../services/menu-build.ts'
 import { menuFirstDragged, menuFirstFor, menuRowsShown } from '../services/menu-layout.ts'
 import { menuPresses, wrapRow } from '../services/menu-press.ts'
-import { closeMenu, openMenu, popMenuPage, pushMenuPage, replaceMenuPage, topMenuPage } from '../services/menu-state.ts'
+import {
+  closeMenu,
+  openMenu,
+  popMenuPage,
+  pushMenuPage,
+  rebuildMenuPages,
+  replaceMenuPage,
+  topMenuPage,
+} from '../services/menu-state.ts'
 import {
   canPickRow,
   type MenuDrawnFor,
@@ -38,20 +47,35 @@ import {
   eraseMenu,
   menuPoint,
   menuRowAt,
+  menuStepAt,
   sameMenuDrawing,
   scrollMenu,
   showMenuRows,
 } from '../services/menu-view.ts'
+import {
+  LANGUAGE_PAGE,
+  LANGUAGE_ROW,
+  languageOfRow,
+  languagePage,
+  OPTIONS_PAGE,
+  optionRows,
+  type OptionsInput,
+  optionsPage,
+  steppedOption,
+} from '../services/options-menu.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
+import { playerOptions } from '../services/player-options.ts'
 import { resumeRun } from '../services/run-pause.ts'
 import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
 import type { SaveHost } from '../services/save-store.ts'
+import { touchInUse } from '../services/scene-touch.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
 import { onRect } from '../services/touch-layout.ts'
 import { getUiInset } from '../services/ui-inset.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
+import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -60,6 +84,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 export interface MenuGame extends BagProject {
   /** The pages its game systems fill. */
   readonly pages?: readonly PausePage[]
+  readonly sounds?: readonly SoundEntry[]
   readonly localPlayerId?: string
   readonly heroName?: string
   /** Absent = it cannot be saved. */
@@ -79,12 +104,31 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
   [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
   [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) => pushMenuPage(context.scene, teamPage(heroesOf(context))),
+  [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   [`${PAUSE_PAGE}/${QUIT_ROW}`]: ({ scene }) => pushMenuPage(scene, quitMenu()),
   [`${BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [BAG_PAGE]: pickFromBag,
   [`${TEAM_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
+  [`${OPTIONS_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
+  [`${OPTIONS_PAGE}/${LANGUAGE_ROW}`]: (context) => pushMenuPage(context.scene, languagesOf(context)),
+  [`${LANGUAGE_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
+  [LANGUAGE_PAGE]: ({ scene }, row) => playerOptions(scene.engine).set(languageOfRow(row) ?? {}),
   [`${QUIT_PAGE}/${QUIT_ROW}`]: ({ events }) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
   [`${QUIT_PAGE}/${KEEP_PLAYING_ROW}`]: ({ scene }) => resumeRun(scene),
+}
+
+/** What a press to the left (-1) or right (1) does on a row with a `value`, by page. */
+const STEPS: Readonly<Record<string, (context: MenuContext, row: string, by: -1 | 1) => void>> = {
+  [OPTIONS_PAGE]: ({ scene }, row, by) => {
+    const options = playerOptions(scene.engine)
+    options.set(steppedOption(options, row, by) ?? {})
+  },
+}
+
+/** The pages that show the player's options, and so are built again with every change of them. */
+const OPTION_PAGES: Readonly<Record<string, (context: MenuContext) => MenuPage>> = {
+  [OPTIONS_PAGE]: (context) => optionsPage(optionsOf(context)),
+  [LANGUAGE_PAGE]: languagesOf,
 }
 
 interface OpenMenu {
@@ -102,7 +146,8 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * picked row, for every menu a game has. With no menu open it does nothing.
  *
  * Up and down move the cursor around the ends, confirm picks its row, cancel
- * does what the page says, and a row is picked by a press and release on it.
+ * does what the page says, left and right change the value of a row that has
+ * one, and a row is picked by a press and release on it.
  * On a page longer than the screen a finger, the wheel or the cursor moves the
  * rows. It hears the pointers itself: a tap of `PointerGestureSystem` would
  * reach the game, and there is none during a pause.
@@ -147,6 +192,9 @@ export class MenuSystem extends System {
         const menu = menus.get(scene)
         if (menu) this.cancel(scene, topMenuPage(menu.state))
       }),
+      this.events.on(EngineEvent.PLAYER_OPTIONS_CHANGED, () =>
+        rebuildMenuPages(scene, ({ id }) => OPTION_PAGES[id]?.(this.context(scene)) ?? null),
+      ),
       pointers.on('down', (event) => press(scene, event)),
       pointers.on('move', (event) => drag(scene, event)),
       pointers.on('up', (event) => this.lift(scene, event)),
@@ -182,7 +230,11 @@ export class MenuSystem extends System {
     const page = topMenuPage(menu.state)
     if (move !== 0) moveCursor(scene, menu, wrapRow(page.cursor, move, page.rows.length))
     showRows(menu)
-    if (confirm) this.pick(scene, page.cursor)
+    const side = Math.sign(source?.menuX ?? 0)
+    const by = side === menu.input.sideWas ? 0 : side
+    menu.input.sideWas = side
+    if (by !== 0 && move === 0) this.step(scene, page.cursor, by < 0 ? -1 : 1)
+    else if (confirm) this.pick(scene, page.cursor)
     else if (cancel) this.cancel(scene, page)
   }
 
@@ -197,6 +249,7 @@ export class MenuSystem extends System {
       bag: pages.includes('bag') && items.length > 0,
       team: pages.includes('team') && heroesOf(this.context(scene)).some(({ stats }) => stats),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
+      options: optionRows(optionsOf(this.context(scene))).length > 0,
       quit: canQuit(scene.engine),
     })
   }
@@ -219,7 +272,9 @@ export class MenuSystem extends System {
       return
     }
     const input = new MenuInputComponent()
-    input.menuWas = Math.sign(SessionState.get(scene, InputSourceComponent)?.menuY ?? 0)
+    const source = SessionState.get(scene, InputSourceComponent)
+    input.menuWas = Math.sign(source?.menuY ?? 0)
+    input.sideWas = Math.sign(source?.menuX ?? 0)
     const menu: OpenMenu = { state, input, revision: state.revision, drawn: null }
     menus.set(scene, menu)
     SessionState.set(scene, input)
@@ -234,7 +289,17 @@ export class MenuSystem extends System {
     menu.input.press = null
     if (held.row === null || held.scrolled || menuRowAt(menu.drawn, event) !== held.row) return
     moveCursor(scene, menu, held.row)
-    this.pick(scene, held.row)
+    const { value } = topMenuPage(menu.state).rows[held.row]
+    if (value) this.step(scene, held.row, menuStepAt(menu.drawn, value, menuPoint(menu.drawn, event).x))
+    else this.pick(scene, held.row)
+  }
+
+  /** Change the value of a row by one, to the left or right. */
+  private step(scene: Scene, index: number, by: -1 | 1): void {
+    const menu = menus.get(scene)
+    const page = menu && topMenuPage(menu.state)
+    const row = page?.rows[index]
+    if (page && row?.value && canPickRow(row)) STEPS[page.id]?.(this.context(scene), row.id, by)
   }
 
   /** A row that is disabled has said why, under its label, and one to be read has said everything. */
@@ -243,6 +308,11 @@ export class MenuSystem extends System {
     const page = menu && topMenuPage(menu.state)
     const row = page?.rows[index]
     if (!page || !row || !canPickRow(row)) return
+    if (row.value) {
+      // A word goes on to the next one; for a level a confirm says neither more nor less.
+      if ('text' in row.value) this.step(scene, index, 1)
+      return
+    }
     this.events.emit(EngineEvent.MENU_ROW_PICKED, { page: page.id, row: row.id })
     const effect = EFFECTS[`${page.id}/${row.id}`] ?? EFFECTS[page.id]
     effect?.(this.context(scene), row.id)
@@ -301,6 +371,19 @@ function pickFromBag(context: MenuContext, row: string): void {
   if (plays) resumeRun(scene)
   events.emit(EngineEvent.BAG_ROW_PICKED, { row, playerId })
   if (!plays) replaceMenuPage(scene, bagOf(context))
+}
+
+function optionsOf({ scene, game: { languages, sounds = [], pages } }: MenuContext): OptionsInput {
+  return {
+    options: playerOptions(scene.engine),
+    languages,
+    sounds: new Set(pages?.includes('sound') ? sounds.map(({ kind }) => kind) : []),
+    touch: touchInUse(scene.engine),
+  }
+}
+
+function languagesOf({ scene, game: { languages } }: MenuContext): MenuPage {
+  return languagePage(playerOptions(scene.engine), languages)
 }
 
 /** The heroes this device plays. */

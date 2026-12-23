@@ -1,6 +1,10 @@
 import {
+  MENU_BLOCK_GAP,
+  MENU_BLOCK_SIZE,
   MENU_ICON_GAP,
   MENU_PADDING,
+  MENU_STEP_ARROW,
+  MENU_STEP_GAP,
   type MenuLayout,
   type MenuLine,
   menuLineWidth,
@@ -111,8 +115,53 @@ function drawCentred(
   lines.forEach((line, i) => {
     const x = Math.floor((width - menuLineWidth(line, advance)) / 2)
     const y = top + i * PIXEL_LINE_HEIGHT
+    if (line.value) {
+      drawValue(ctx, line.value, x, y, menuLineWidth(line, advance), k)
+      return
+    }
     const icon = line.icon && skinWindow(drawn, line.icon, { width: SKIN_ICON_SIZE, height: SKIN_ICON_SIZE }, k)
     if (icon) ctx.drawImage(icon, Math.round(x * k), Math.round(y * k))
     drawPixelText(ctx, line.text, line.icon ? x + SKIN_ICON_SIZE + MENU_ICON_GAP : x, y, k)
   })
+}
+
+/**
+ * A value between its two arrows. An arrow is there only where it leads
+ * somewhere. A block that counts is filled, the others are frames, so the
+ * step is told by shape.
+ */
+function drawValue(
+  ctx: CanvasRenderingContext2D,
+  value: NonNullable<MenuLine['value']>,
+  left: number,
+  top: number,
+  width: number,
+  k: number,
+): void {
+  const fill = (x: number, y: number, w: number, h: number) =>
+    ctx.fillRect(Math.round(x * k), Math.round(y * k), w * k, h * k)
+  const arrow = MENU_STEP_ARROW
+  const middle = Math.floor(top + (PIXEL_LINE_HEIGHT - arrow.height) / 2)
+  for (let i = 0; i < arrow.width; i++) {
+    const y = middle + arrow.width - 1 - i
+    if ('text' in value || value.level > 0) fill(left + i, y, 1, 2 * i + 1)
+    if ('text' in value || value.level < value.of) fill(left + width - 1 - i, y, 1, 2 * i + 1)
+  }
+  const x = left + arrow.width + MENU_STEP_GAP
+  if ('text' in value) {
+    drawPixelText(ctx, value.text, x, top, k)
+    return
+  }
+  const size = MENU_BLOCK_SIZE
+  const y = Math.floor(top + (PIXEL_LINE_HEIGHT - size) / 2)
+  for (let i = 0; i < value.of; i++) {
+    const at = x + i * (size + MENU_BLOCK_GAP)
+    if (i < value.level) fill(at, y, size, size)
+    else {
+      fill(at, y, size, 1)
+      fill(at, y + size - 1, size, 1)
+      fill(at, y + 1, 1, size - 2)
+      fill(at + size - 1, y + 1, 1, size - 2)
+    }
+  }
 }

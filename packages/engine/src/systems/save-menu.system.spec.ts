@@ -8,8 +8,9 @@ import { MenuStateComponent, SaveCardsComponent } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { SaveDamage } from '../format/save-file.ts'
-import { MENU_WORDS, SAVE_FAILED_WORDS } from '../services/menu-words.ts'
+import { MENU_WORDS, SAVE_FAILED_WORDS, savedTime } from '../services/menu-words.ts'
 import { popMenuPage, topMenuPage } from '../services/menu-state.ts'
+import { playerOptions } from '../services/player-options.ts'
 import type { SaveCardFailure } from '../services/save-menu.ts'
 import {
   type SaveHeader,
@@ -20,12 +21,14 @@ import {
   SaveWrite,
 } from '../services/save-store.ts'
 import { resolveText } from '../types/data/LocalizedText.ts'
+import type { MenuRow } from '../types/MenuPage.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** Everything that was answered has reached the page. */
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
+const inTimeOf = (locale: string) => resolveText(savedTime(OLD.savedAt, locale) ?? '', locale, 'en')
 const headerOf = ({ record: _, ...header }: SaveFile): SaveHeader => ({ ...header, newer: false })
 const OLD: SaveHeader = {
   projectId: 'p',
@@ -294,6 +297,39 @@ export default async () => {
       await settled()
       await g.pick('save')
       expect(g.card('1')).toStrictEqual([MENU_WORDS.saveEmpty.en])
+    })
+  })
+
+  await describe('another language while the pages are open', async () => {
+    // Neither of the two the words are written in, so it is only there if the page was built for it.
+    const inFrench = (rows: readonly MenuRow[] = []) =>
+      rows.flatMap(({ details = [] }) => details).filter(({ text }) => typeof text === 'object' && text.fr)
+    const french = inTimeOf('fr')
+
+    for (const [slot, question] of [
+      ['2', 'save-over'],
+      ['3', 'save-damaged'],
+    ]) {
+      await it(`writes the times of "${question}" and of the cards below in it at once`, async () => {
+        const g = await paused()
+        g.data.languages = { default: 'en', others: ['de', 'fr'] }
+        await g.pick('save')
+        await g.pick(slot)
+        const cards = () => g.menu()?.stack.find(({ id }) => id === 'save')?.rows
+        expect([inFrench(g.page().rows).length, inFrench(cards()).length]).toStrictEqual([0, 0])
+        g.engine.setPlayLocale('fr')
+        expect(inFrench(g.page().rows).map(({ text }) => resolveText(text, 'fr', 'en'))).toStrictEqual([french])
+        expect(inFrench(cards()).map(({ text }) => resolveText(text, 'fr', 'en'))).toStrictEqual([french, french])
+        expect([g.page().id, g.cursorRow(), g.store.calls.join()]).toStrictEqual([question, 'back', 'list'])
+      })
+    }
+
+    await it('draws nothing anew for an option that is not the language', async () => {
+      const g = await paused()
+      await g.pick('save')
+      const { revision } = g.menu() as MenuStateComponent
+      playerOptions(g.engine.excalibur).set({ volumeMaster: 0.2 })
+      expect(g.menu()?.revision).toBe(revision)
     })
   })
 

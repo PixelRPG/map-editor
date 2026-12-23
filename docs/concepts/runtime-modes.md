@@ -175,6 +175,7 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 | Bag | an enabled game system declares the page (`GameSystemSpec.pausePages`, here `inventory`) and the project has items | opens `bagPage` |
 | Team | the same for `stats`, and the hero has hit points | opens `teamPage` |
 | Save | the host has a store (`Engine.saveStore`). Disabled with the reason of its `SaveRefusal`, for a guest too | opens `savePage` |
+| Options | something can be set here: another language, a sound of the project, or the side of the buttons | opens [`optionsPage`](#options) |
 | Quit | the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 
 **Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. "Quit" emits `QUIT_REQUESTED`; the host ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can.
@@ -200,7 +201,7 @@ In the maker `Escape` is "back", which has to lead out of the run, so a pause be
 - **`SaveMenuSystem` does what these rows do.** It hears `MENU_ROW_PICKED` and asks `SaveSystem` with `SAVE_REQUESTED`. It has nothing to do per frame.
 - **The store answers when it likes.** The slots are read as the pause begins and after each answer. What is known is in `SaveCardsComponent`, and the page is drawn from it anew where it is open, also below a question. A card that is waited for is text with "One moment…" and as many lines as a save has. A reading that a later one overtook, or that comes after the run, is dropped.
 
-The bag, the team and the cards begin with "Back" as their first row and the cursor on it: it is in sight however long the page is, and a second press of the key that opened the page uses nothing. They are built when they are opened.
+The bag, the team, the cards and the options begin with "Back" as their first row and the cursor on it: it is in sight however long the page is, and a second press of the key that opened the page uses nothing. They are built when they are opened, and the options again whenever one of them changes.
 
 **A press belongs to one side.** Everything held is let go of as a pause begins and as it ends. A key or controller button that is down at that moment is not heard again until it has come up (`MutedInputComponent`), a finger until it comes down again. Taps, the wheel, `Engine.skipScene` and `Engine.leaveQuestion` do nothing meanwhile.
 
@@ -216,9 +217,9 @@ Specs: `scenes/paused-run.spec.ts`, `services/touch-layout.spec.ts`, `engine/pro
 
 The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands; the pause is the first page.
 
-**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
+**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `value` is what a row is set to: a level in steps, or a word; the arrow on a side is drawn only where that side leads somewhere. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
-**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`). Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one, and keeps its cursor. A menu ends with the run at the latest.
+**The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`); `rebuildMenuPages` builds pages anew wherever they lie in the stack and keeps the cursor on its row. Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one, and keeps its cursor. A menu ends with the run at the latest.
 
 **A row is an id, its effect is found by it.** `MENU_ROW_PICKED { page, row }` goes out first, then `MenuSystem` does what its table says for that page and row, or for the page where the rows are not known beforehand, as in the bag. The table holds what the engine does itself (`resumeRun`, the question before quitting, `QUIT_REQUESTED`); anything more hears the event. `MENU_OPENED` and `MENU_CLOSED` name the lowest page, and a page put on it or taken off is neither.
 
@@ -226,6 +227,7 @@ The game's own screens are pages of rows. One system, `MenuSystem` of the base g
 |---|---|
 | up, down | one row per press, around both ends |
 | confirm, or a press and release on a row by finger or mouse | picks the row; a disabled one takes the cursor and nothing else |
+| left, right (key, stick or d-pad), or a press on the left or right half of the row | steps a row with a `value`. A level stops at both ends; a word goes to the other one. Confirm turns a word over and does nothing to a level |
 | cancel, or a host's back gesture (`Engine.leaveMenu`) | picks the row the page names in `cancel`; a page that names none leads back to the one below, and the lowest stays |
 | finger or wheel on a page longer than the screen | moves whole rows. A finger that has moved them picks nothing, and the cursor stays in sight |
 
@@ -235,7 +237,43 @@ What is down as a menu opens has to come up first. How a press is told from a he
 
 **A frame compares, it does not draw.** The page is laid out and its window drawn when the page, the surface, what covers it, the skin or the language is another one. A row's look (at rest, under the cursor, held down) is drawn the first time it is seen. With no menu open the system returns at once.
 
-Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `services/bag-menu.spec.ts`, `services/save-menu.spec.ts`, `systems/menu.system.spec.ts`, `systems/save-menu.system.spec.ts`; the bag, the team and quitting in `scenes/paused-run.spec.ts`.
+Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `services/bag-menu.spec.ts`, `services/save-menu.spec.ts`, `systems/menu.system.spec.ts`, `systems/save-menu.system.spec.ts`; the bag, the team and quitting in `scenes/paused-run.spec.ts`; the options in the specs named below.
+
+## Options
+
+What a player sets for themselves, on this device: the language, the sound, the side of the touch buttons. **Never project data, never in a save, never sent to a peer.** A save can be read on a device that is set another way, and two people in one session each hear and read their own.
+
+**One object, given by the host.** `PlayerOptions` (`services/player-options.ts`) has the values, `set` and `onChanged`; the host brings it with `Engine.setPlayerOptions`, as it brings the save store. Who changes a value does not matter: the page in the game, the maker's Preferences or `gsettings` all go through the same object, and the engine applies what it hears and emits `PLAYER_OPTIONS_CHANGED`.
+
+| Host | Kept in |
+|---|---|
+| maker | GSettings, `PlayerOptionsService` |
+| browser game | `localStorage`, `StoragePlayerOptions`; in memory where the browser denies it |
+| none given | in memory, for as long as the engine lives |
+
+| Value | |
+|---|---|
+| `gameLanguage` | a language code, empty for the project's default. One value for all games, like the volume: it says what this person reads. A game without that language shows its default (`chosenLocale`) and the choice stays for the next game |
+| `master`, `music`, `effects`, `muted`, `cueVisible` | the gains, and the word shown for a noise |
+| `handed` | the hand with the buttons, see [On-screen controls](#on-screen-controls) |
+
+"Test in" of the maker's Languages page is the same value as the language in the game, so there are not two answers to which language a run is in.
+
+**The page** (`services/options-menu.ts`, words in `services/options-words.ts`) shows only rows that do something here:
+
+| Row | There when |
+|---|---|
+| Language | the project has more than one. Leads to a list of them by their own names; the chosen one and the game's own are marked |
+| Sound on or off | the project has sound |
+| Volume, music, noises, in five steps | the sound is on, and the project has that kind |
+| Show noises as words | the project has noises |
+| Side of the buttons | a finger has touched the window |
+
+Picking a language stays on the list and draws every open page in it at once. The day and time on the cards for saving, and in the questions above them, are written anew with it (`SaveMenuSystem.setLocale`). A new game and one that goes on from a save keep every option. A text box that is already open keeps its words until its next text. The music stands still in a pause, so its volume is heard when the run goes on.
+
+There is no row for a smooth zoom, since a run rests on [whole zoom steps](#the-zoom-of-a-run) and moves smoothly between them already, and none for reduced motion, which follows the system.
+
+Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engine/options-in-a-run.spec.ts`.
 
 ## Who writes the camera
 
@@ -418,7 +456,7 @@ A joystick under one thumb and up to two buttons under the other. The engine dra
 
 **Every finger is its own pointer.** Measured with injected touch in both hosts: with one finger holding the stick and another pressing a button, the event bridge on GTK (a real Wayland touch sequence each) and Chrome (`Input.dispatchTouchEvent`) both deliver two pointer ids, and an enemy is hit while the hero walks. A physical touchscreen has not confirmed it yet. An intent reaches the game one tick after the finger, because Excalibur hands out pointer events at the end of a frame.
 
-- **Where they are** is one pure rule, `touchLayout` (`services/touch-layout.ts`), in CSS pixels on whole UI pixels: the most used verb in the corner (64 across, 24 from the side, 32 from the bottom), the second up and inwards along the thumb's arc (56 across, 12 apart). The stick may be summoned in the lower 55 % × 45 % of the other side and ends before the buttons. `handed: 'left'` mirrors it; nothing sets it yet. The drawing, the reading and `PointerGestureSystem`, which takes no tap from a control, ask the same rule through `services/scene-touch.ts`.
+- **Where they are** is one pure rule, `touchLayout` (`services/touch-layout.ts`), in CSS pixels on whole UI pixels: the most used verb in the corner (64 across, 24 from the side, 32 from the bottom), the second up and inwards along the thumb's arc (56 across, 12 apart). The stick may be summoned in the lower 55 % × 45 % of the other side and ends before the buttons. `handed: 'left'` mirrors it; the player sets it in the [options](#options). The drawing, the reading and `PointerGestureSystem`, which takes no tap from a control, ask the same rule through `services/scene-touch.ts`.
 - **Which buttons there are** the game systems declare (`GameSystemSpec.touchButtons`, see [`game-systems.md`](game-systems.md#what-mapscene-composes)). The drawer knows verbs, not combat.
 - **They show from the first real touch on**, anywhere in the window: whoever taps Play with a finger has them at once. The width of the window does not matter, a mouse never brings them, and they stay for the session. While the map is edited there are none.
 - **While `ControlLockComponent` is there they are gone**, all but the [pause button](#pause), and every finger is let go of; it has to come down again to count. So they are no part of `UiInset`: the text box uses the bottom edge, and does not jump when they return. The end of a run lets go the same way. A tap goes on in a text wherever it lands.

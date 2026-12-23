@@ -1,6 +1,13 @@
 import type Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
-import { AUDIO_SETTING_DEFAULTS, type AudioSettings, clampUnit } from '@pixelrpg/engine'
+import {
+  clampUnit,
+  isTouchHand,
+  PLAYER_OPTION_DEFAULTS,
+  type PlayerOptions,
+  type PlayerOptionValues,
+  type TouchHand,
+} from '@pixelrpg/engine'
 
 const KEYS = {
   volumeMaster: 'volume-master',
@@ -8,25 +15,26 @@ const KEYS = {
   volumeEffects: 'volume-effects',
   muted: 'audio-muted',
   cueVisible: 'sound-cue-visible',
-} as const
+  gameLanguage: 'game-language',
+  handed: 'handed',
+} as const satisfies Record<keyof PlayerOptionValues, string>
 
 /**
- * Owns the sound wishes of the person at the keyboard — master, music and
- * effects volume, mute, and the visible sound caption (GSettings keys
- * `volume-master`, `volume-music`, `volume-effects`, `audio-muted`,
- * `sound-cue-visible`). Device config, never project data. Falls back to
- * non-persistent in-memory values when the schema is unavailable (with a
- * warning). Same shape as `EditorDefaultsService`.
+ * Owns how the person at this device plays: master, music and effects volume,
+ * mute, the visible sound caption, the language of games and the hand on the
+ * on-screen buttons (GSettings keys, see {@link KEYS}). Device config, never
+ * project data. Falls back to non-persistent in-memory values when the schema
+ * is unavailable (with a warning). Same shape as `EditorDefaultsService`.
  *
- * It is also the engine's `AudioSettings`: the engine reads the getters and
- * listens through `onChanged`, so an external write (dconf, a Preferences
- * slider) reaches a run in progress without a restart.
+ * It is the engine's `PlayerOptions`: the options page of a running game
+ * writes through {@link set}, Preferences and "Test in" write here too, and
+ * whoever changes one, the others follow through `onChanged`.
  */
-export class AudioSettingsService extends GObject.Object implements AudioSettings {
+export class PlayerOptionsService extends GObject.Object implements PlayerOptions {
   static {
     GObject.registerClass(
       {
-        GTypeName: 'AudioSettingsService',
+        GTypeName: 'PlayerOptionsService',
         Properties: {
           'volume-master': GObject.ParamSpec.double(
             'volume-master',
@@ -35,7 +43,7 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
             GObject.ParamFlags.READWRITE,
             0,
             1,
-            AUDIO_SETTING_DEFAULTS.volumeMaster,
+            PLAYER_OPTION_DEFAULTS.volumeMaster,
           ),
           'volume-music': GObject.ParamSpec.double(
             'volume-music',
@@ -44,7 +52,7 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
             GObject.ParamFlags.READWRITE,
             0,
             1,
-            AUDIO_SETTING_DEFAULTS.volumeMusic,
+            PLAYER_OPTION_DEFAULTS.volumeMusic,
           ),
           'volume-effects': GObject.ParamSpec.double(
             'volume-effects',
@@ -53,31 +61,31 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
             GObject.ParamFlags.READWRITE,
             0,
             1,
-            AUDIO_SETTING_DEFAULTS.volumeEffects,
+            PLAYER_OPTION_DEFAULTS.volumeEffects,
           ),
           muted: GObject.ParamSpec.boolean(
             'muted',
             'Muted',
             'Whether all sound is silenced',
             GObject.ParamFlags.READWRITE,
-            AUDIO_SETTING_DEFAULTS.muted,
+            PLAYER_OPTION_DEFAULTS.muted,
           ),
           'cue-visible': GObject.ParamSpec.boolean(
             'cue-visible',
             'Sound captions',
             'Whether every played sound shows a caption',
             GObject.ParamFlags.READWRITE,
-            AUDIO_SETTING_DEFAULTS.cueVisible,
+            PLAYER_OPTION_DEFAULTS.cueVisible,
           ),
         },
       },
-      AudioSettingsService,
+      PlayerOptionsService,
     )
   }
 
   private settings: Gio.Settings | null = null
   private readonly listeners = new Set<() => void>()
-  private fallback = { ...AUDIO_SETTING_DEFAULTS }
+  private fallback: { -readonly [K in keyof PlayerOptionValues]: PlayerOptionValues[K] } = { ...PLAYER_OPTION_DEFAULTS }
 
   /** Call once from Application startup with the app's shared `Gio.Settings` (or `null`). */
   init(settings: Gio.Settings | null): void {
@@ -85,7 +93,7 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
     if (settings) {
       settings.connect('changed', (_s: Gio.Settings, key: string) => this.changed(key))
     } else {
-      console.warn('[AudioSettingsService] GSettings schema not found — sound settings will not persist')
+      console.warn('[PlayerOptionsService] GSettings schema not found — player options will not persist')
     }
     this.notifyAll()
   }
@@ -133,9 +141,37 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
     this.writeFlag(KEYS.cueVisible, 'cueVisible', 'cue-visible', value)
   }
 
+  /** Empty = never chosen. */
+  get gameLanguage(): string {
+    return this.settings ? this.settings.get_string(KEYS.gameLanguage) : this.fallback.gameLanguage
+  }
+
+  get handed(): TouchHand {
+    const raw = this.settings ? this.settings.get_string(KEYS.handed) : this.fallback.handed
+    return isTouchHand(raw) ? raw : PLAYER_OPTION_DEFAULTS.handed
+  }
+
+  /** Call `listener` for each value that is another one now, before this returns. */
+  set(values: Partial<PlayerOptionValues>): void {
+    const { gameLanguage, handed, ...sound } = values
+    Object.assign(this, sound)
+    if (gameLanguage !== undefined) this.writeText('gameLanguage', gameLanguage)
+    if (handed !== undefined) this.writeText('handed', handed)
+  }
+
+  private writeText<K extends 'gameLanguage' | 'handed'>(field: K, value: PlayerOptionValues[K]): void {
+    if (value === this[field]) return
+    if (this.settings) {
+      this.settings.set_string(KEYS[field], value)
+      return
+    }
+    this.fallback = { ...this.fallback, [field]: value }
+    this.fire()
+  }
+
   private readUnit(key: string, field: 'volumeMaster' | 'volumeMusic' | 'volumeEffects'): number {
     const raw = this.settings ? this.settings.get_double(key) : this.fallback[field]
-    return clampUnit(raw, AUDIO_SETTING_DEFAULTS[field])
+    return clampUnit(raw, PLAYER_OPTION_DEFAULTS[field])
   }
 
   private writeUnit(
@@ -144,7 +180,7 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
     property: string,
     value: number,
   ): void {
-    const next = clampUnit(value, AUDIO_SETTING_DEFAULTS[field])
+    const next = clampUnit(value, PLAYER_OPTION_DEFAULTS[field])
     if (next === this.readUnit(key, field)) return
     if (this.settings) {
       this.settings.set_double(key, next)
@@ -187,6 +223,9 @@ export class AudioSettingsService extends GObject.Object implements AudioSetting
         break
       case KEYS.cueVisible:
         this.notify('cue-visible')
+        break
+      case KEYS.gameLanguage:
+      case KEYS.handed:
         break
       default:
         return

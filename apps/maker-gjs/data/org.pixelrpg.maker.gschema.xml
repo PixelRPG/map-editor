@@ -9,6 +9,10 @@
     <value nick="simple" value="0"/>
     <value nick="full" value="1"/>
   </enum>
+  <enum id="org.pixelrpg.maker.TouchHand">
+    <value nick="right" value="0"/>
+    <value nick="left" value="1"/>
+  </enum>
   <schema id="org.pixelrpg.maker" path="/org/pixelrpg/maker/">
     <key name="theme" enum="org.pixelrpg.maker.Theme">
       <default>'default'</default>
@@ -155,6 +159,27 @@
         game, so a sound is never the only way to know something
         happened. A fact about the person at the keyboard: it follows
         them across projects and is never shared with collaborators.
+      </description>
+    </key>
+    <key name="game-language" type="s">
+      <default>''</default>
+      <summary>The language games are played in</summary>
+      <description>
+        A locale code such as "de", for every game on this device: it says
+        what the person reads. Empty means never chosen, and each game
+        speaks its own default. A game without this language speaks its
+        default too, and the choice is kept for the next one. Set on the
+        options page of a running game and by "Test in". Never part of a
+        project and never shared with collaborators.
+      </description>
+    </key>
+    <key name="handed" enum="org.pixelrpg.maker.TouchHand">
+      <default>'right'</default>
+      <summary>The hand on the on-screen buttons</summary>
+      <description>
+        Where a running game puts its touch buttons; the stick is on the
+        other side. A fact about the person at the device: never part of a
+        project and never shared with collaborators.
       </description>
     </key>
   </schema>

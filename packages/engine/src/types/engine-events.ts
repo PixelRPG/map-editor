@@ -68,6 +68,7 @@ export enum EngineEvent {
   MENU_CLOSED = 'menu-closed',
   MENU_LEAVE_REQUESTED = 'menu-leave-requested',
   QUIT_REQUESTED = 'quit-requested',
+  PLAYER_OPTIONS_CHANGED = 'player-options-changed',
   SAVE_REQUESTED = 'save-requested',
   SAVE_POINT_REACHED = 'save-point-reached',
   SAVE_WRITTEN = 'save-written',
@@ -449,6 +450,8 @@ export interface EngineEventMap {
    * owning placement, exactly as for {@link EngineEvent.FLAG_SET}.
    */
   [EngineEvent.COUNTER_CHANGED]: { flag: string; amount: number; thing?: string }
+  /** The person changed one of their options (`PlayerOptions`), in the game or in the host. The new ones are in force. */
+  [EngineEvent.PLAYER_OPTIONS_CHANGED]: Record<string, never>
   /**
    * Somebody wants the game saved in this slot. `SaveSystem` answers with
    * `SAVE_WRITTEN` or `SAVE_FAILED`. `replace` is the answer of an earlier try

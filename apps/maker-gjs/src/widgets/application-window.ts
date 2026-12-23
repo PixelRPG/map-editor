@@ -6,8 +6,8 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import {
   type AgentMapData,
-  type AudioSettings,
   ASSISTANT_PEER_ID,
+  chosenLocale,
   type AwarenessPlace,
   buildAgentMapData,
   createMapEditorDataOp,
@@ -53,6 +53,7 @@ import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { DoorTargetFlow } from '../services/door-target-flow.ts'
+import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
@@ -331,12 +332,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     },
     () => {
       const engine = new Engine()
-      // A test language chosen before the engine existed still applies.
-      engine.setPlayLocale(this._testLocale)
       // Who a test run saves as. Fixed for the window's lifetime, so
-      // unlike the locale it never has to be re-applied later.
+      // unlike the options it never has to be re-applied later.
       engine.setLocalPlayerId(this._playerId)
-      engine.setAudioSettings(this._audioSettings)
+      engine.setPlayerOptions(this._playerOptions)
       engine.setCanQuit(true)
       // Where the engine package's `assets/sounds` live, for `builtin:` sounds.
       engine.setSoundAssetRoot(`${PREFIX}/../../packages/engine`)
@@ -345,8 +344,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
   )
-  /** "Test in" choice; session state, re-applied to each new engine. */
-  private _testLocale: string | undefined
+  /** The language runs speak; `undefined` = the project's default. */
+  private _playLocale(): string | undefined {
+    return chosenLocale(this._playerOptions, this._loadedProject?.resource.data?.languages)
+  }
   // Map-file persistence (serialise MapData → source JSON, atlas
   // editor-data writes). Injected accessors read this window's live state;
   // the op plumbing for editor-data changes stays here (collab is the
@@ -671,12 +672,13 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
      * from GSettings. `undefined` leaves the engine on its own default.
      * See `docs/concepts/save-record.md`.
      */
-    private readonly _playerId?: string,
-    /** Volume, mute and caption wishes (device config); absent = the engine's defaults. */
-    private readonly _audioSettings?: AudioSettings,
+    private readonly _playerId: string | undefined,
+    /** How the person here plays (device config); every engine and the sound previews follow it. */
+    private readonly _playerOptions: PlayerOptionsService,
   ) {
     super({ application })
-    this._projectStore.setAudioSettings(this._audioSettings)
+    this._projectStore.setAudioSettings(this._playerOptions)
+    this._scene_editor_view.playLocale = () => this._playLocale()
     this._installActions()
     this._attachShellSwitchers()
     this._shareSidebarState()
@@ -2085,7 +2087,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     (itemId, qty, held) => {
       const data = this._loadedProject?.resource.data
       const fallback = effectiveLanguages(data?.languages).default
-      const name = declaredItemName(data?.items, itemId, this._testLocale ?? fallback, fallback)
+      const name = declaredItemName(data?.items, itemId, this._playLocale() ?? fallback, fallback)
       this._showRunToast(held ? itemHeldToastText(name, itemId) : itemToastText(name, itemId, qty))
     },
     (flush) =>
@@ -2125,11 +2127,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._showUndoToast(_('Deleted “%s”').replace('%s', name), undo)
   }
 
-  /** {@link CreditRemoveHost} — "Test in": the engine's test runs speak this language from now on. */
+  /** {@link CreditRemoveHost} — "Test in". */
+  testLocale(): string | undefined {
+    return this._playLocale()
+  }
+
+  /** {@link CreditRemoveHost} — "Test in": the same choice as the player's on the options page of the game. */
   setTestLocale(locale: string | undefined): void {
-    this._testLocale = locale
-    this._scene_editor_view.testLocale = locale
-    this._engineCtl.engine?.setPlayLocale(locale)
+    this._playerOptions.set({ gameLanguage: locale ?? '' })
   }
 
   /** {@link CreditRemoveHost} — a credit was removed; Undo writes the previous list back. */

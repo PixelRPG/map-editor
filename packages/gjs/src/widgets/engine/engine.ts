@@ -4,7 +4,6 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { WebGLBridge } from '@gjsify/webgl'
 import {
-  type AudioSettings,
   type EditorTool,
   type EditorViewFlags,
   EMPTY_VIEWPORT_INSET,
@@ -16,6 +15,7 @@ import {
   type LayerData,
   type LayerPlane,
   type MissingPicture,
+  type PlayerOptions,
   normalizeViewportInset,
   type OpenSaveStore,
   type ProjectLoadOptions,
@@ -466,15 +466,15 @@ export class Engine extends Adw.Bin {
   }
 
   /** Kept here because the Excalibur engine is created lazily, after the host chose. */
-  private _playLocale: string | undefined
+  private _playerOptions: PlayerOptions | undefined
 
-  /** Forward to `Engine.setPlayLocale` — the language of test runs. */
-  public setPlayLocale(locale: string | undefined): void {
-    this._playLocale = locale
-    this._excalibur?.setPlayLocale(locale)
+  /** Forward to `Engine.setPlayerOptions` — how the person here plays. */
+  public setPlayerOptions(options: PlayerOptions | undefined): void {
+    this._playerOptions = options
+    this._excalibur?.setPlayerOptions(options)
   }
 
-  /** Kept here for the same reason as {@link _playLocale}: the engine is created lazily. */
+  /** Kept here for the same reason as {@link _playerOptions}: the engine is created lazily. */
   private _localPlayerId: string | undefined
 
   /** Forward to `Engine.setLocalPlayerId` — who the person here is in the save record. */
@@ -483,22 +483,13 @@ export class Engine extends Adw.Bin {
     this._excalibur?.setLocalPlayerId(playerId)
   }
 
-  /** Kept here for the same reason as {@link _playLocale}: the engine is created lazily. */
+  /** Kept here for the same reason as {@link _playerOptions}: the engine is created lazily. */
   private _soundAssetRoot: string | undefined
 
   /** Forward to `Engine.setSoundAssetRoot` — where `builtin:` sounds are found. */
   public setSoundAssetRoot(root: string | undefined): void {
     this._soundAssetRoot = root
     this._excalibur?.setSoundAssetRoot(root)
-  }
-
-  /** Kept here for the same reason as {@link _playLocale}: the engine is created lazily. */
-  private _audioSettings: AudioSettings | undefined
-
-  /** Forward to `Engine.setAudioSettings` — the person's volume, mute and caption wishes. */
-  public setAudioSettings(settings: AudioSettings | undefined): void {
-    this._audioSettings = settings
-    this._excalibur?.setAudioSettings(settings)
   }
 
   /** Forward to `Engine.setFlag` — the Game memory panel's write. */
@@ -924,10 +915,9 @@ export class Engine extends Adw.Bin {
         const engine = new ExcaliburEngine(canvas)
         this._excaliburSubscriptions.push(...forwardEngineEvents(engine, this))
         this._excalibur = engine
-        engine.setPlayLocale(this._playLocale)
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
-        engine.setAudioSettings(this._audioSettings)
+        engine.setPlayerOptions(this._playerOptions)
         engine.setSaveStore(this._openSaveStore)
         this._followAnimationSetting()
         this._pushInsets()

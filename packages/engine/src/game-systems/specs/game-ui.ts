@@ -23,6 +23,7 @@ export const gameUiGameSystem: GameSystemSpec = {
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {
       pages: ctx.pausePages,
       items: ctx.items,
+      sounds: ctx.sounds,
       localPlayerId: ctx.localPlayerId,
       heroName: ctx.playerCharacter?.name,
       saves: ctx.saves,
