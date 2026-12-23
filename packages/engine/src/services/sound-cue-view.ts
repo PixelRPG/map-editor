@@ -1,8 +1,10 @@
 import { type ExcaliburGraphicsContext, Graphic, type Scene, ScreenElement, vec } from 'excalibur'
 import { uiScale } from '../utils/pixel-scale.ts'
-import { DIALOGUE_DESIGN, DIALOGUE_FONT_SIZE } from './dialogue-layout.ts'
+import { DIALOGUE_FONT_SIZE } from './dialogue-layout.ts'
 import { DIALOGUE_FONT_FAMILY } from './dialogue-raster.ts'
 import { pixelAdvance } from './pixel-font.ts'
+import { sceneSurface } from './scene-ui.ts'
+import { placeUi, uiSafeArea } from './ui-anchor.ts'
 import { CUE_MAX, type CueItem, cueAlpha } from './sound-cue.ts'
 
 /** Row height, padding, gap and screen margin, in UI pixels (one UI pixel = `k` device pixels). */
@@ -84,17 +86,16 @@ export class SoundCueView {
       if (this.frame) this.frame.rows = []
       return
     }
-    const screen = this.scene.engine?.screen
-    if (!screen) return
-    const ratio = screen.pixelRatio > 0 && Number.isFinite(screen.pixelRatio) ? screen.pixelRatio : 1
-    const viewport = {
-      width: Math.round(screen.resolution.width * ratio),
-      height: Math.round(screen.resolution.height * ratio),
-    }
-    if (!(viewport.width > 0) || !(viewport.height > 0)) return
-    const k = uiScale(viewport, DIALOGUE_DESIGN)
+    const surface = sceneSurface(this.scene)
+    if (!surface) return
+    const { viewport, inset, ratio } = surface
+    const k = uiScale(viewport)
     const key = `${k}:${viewport.width}:${ratio}`
-    if (key !== this.key || !this.element || !this.frame) this.build(key, k, viewport.width, ratio)
+    if (key !== this.key || !this.element || !this.frame) this.build(key, k, ratio)
+    const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
+    const stack = { width: MAX_WIDTH, height: CUE_MAX * ROW_HEIGHT + (CUE_MAX - 1) * GAP }
+    const at = placeUi('top-left', stack, { x: MARGIN, y: MARGIN }, safe)
+    ;(this.element as ScreenElement).pos = vec((originX + at.x * k) / ratio, (originY + at.y * k) / ratio)
     const frame = this.frame as CueFrame
     const rows: Row[] = []
     for (const item of items) {
@@ -115,7 +116,7 @@ export class SoundCueView {
     this.cache.clear()
   }
 
-  private build(key: string, k: number, viewportWidth: number, ratio: number): void {
+  private build(key: string, k: number, ratio: number): void {
     this.key = key
     this.cache.clear()
     this.element?.kill()
@@ -128,7 +129,6 @@ export class SoundCueView {
     }
     const element = new ScreenElement({ name: 'sound-cue', x: 0, y: 0, z: 1001, anchor: vec(0, 0) })
     element.graphics.use(new CueGraphic(frame))
-    element.pos = vec((MARGIN * k) / ratio, (MARGIN * k) / ratio)
     this.scene.add(element)
     this.element = element
     this.frame = frame

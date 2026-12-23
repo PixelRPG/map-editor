@@ -27,7 +27,7 @@ export interface SkipLayout {
 /**
  * The Skip control sits on the text box's top right corner, whether a box
  * is open or not: it stays put for the whole scene. There it clears what
- * the box clears (the on-screen buttons, by the bottom inset), the corners
+ * the box clears (the on-screen buttons and the device's edges), the corners
  * at the top (hearts, the host's own buttons) and the joystick's corner at
  * the bottom left. `ratio` = device pixels per CSS pixel. Pure.
  */
@@ -48,7 +48,7 @@ export function skipLayout(
     label,
     k,
     x: Math.max(0, geometry.originX + geometry.boxWidth * k - width),
-    y: Math.max(0, geometry.originY - SKIP_GAP * k - height),
+    y: Math.max(geometry.safeTop, geometry.originY - SKIP_GAP * k - height),
     width,
     height,
   }

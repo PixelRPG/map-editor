@@ -1,24 +1,31 @@
 import type { Engine as ExcaliburEngine } from 'excalibur'
 
 /**
- * Canvas edges that host chrome draws over the game view — the phone's
- * on-screen controls and bottom sheet. Unlike {@link ViewportInset} this
- * never moves the camera: it only keeps in-game UI (the dialogue box)
- * clear of what covers the picture. CSS pixels, as the host measures them.
+ * Canvas edges that in-game UI must stay clear of: host chrome drawn over
+ * the game view (the phone's on-screen controls and bottom sheet) and a
+ * device's own safe area. Unlike {@link ViewportInset} this never moves the
+ * camera. CSS pixels, as the host measures them.
  */
 export interface UiInset {
+  readonly top: number
+  readonly right: number
   readonly bottom: number
+  readonly left: number
 }
 
-export const EMPTY_UI_INSET: UiInset = { bottom: 0 }
+export const EMPTY_UI_INSET: UiInset = { top: 0, right: 0, bottom: 0, left: 0 }
 
 const insets = new WeakMap<ExcaliburEngine, UiInset>()
 
-/** Reject NaN / negative / non-finite values at the boundary. */
+/** Reject NaN / negative / non-finite values at the boundary; a side left out is 0. */
 export function normalizeUiInset(inset: Partial<UiInset> | null | undefined): UiInset {
-  const bottom = inset?.bottom
-  if (typeof bottom !== 'number' || !Number.isFinite(bottom) || bottom <= 0) return EMPTY_UI_INSET
-  return { bottom }
+  const side = (value: number | undefined): number =>
+    typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
+  const top = side(inset?.top)
+  const right = side(inset?.right)
+  const bottom = side(inset?.bottom)
+  const left = side(inset?.left)
+  return top || right || bottom || left ? { top, right, bottom, left } : EMPTY_UI_INSET
 }
 
 export function setUiInset(engine: ExcaliburEngine, inset: Partial<UiInset> | null | undefined): void {

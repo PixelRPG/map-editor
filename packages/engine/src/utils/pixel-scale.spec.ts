@@ -1,6 +1,15 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { deviceViewport, letterbox, pixelScale, pixelScaleOfZoom, uiScale, zoomForPixelScale } from './pixel-scale.ts'
+import {
+  deviceViewport,
+  letterbox,
+  pixelScale,
+  pixelScaleOfZoom,
+  UI_DESIGN,
+  uiDesignFor,
+  uiScale,
+  zoomForPixelScale,
+} from './pixel-scale.ts'
 
 // 15 × 10 tiles of 16 px: the smallest window a run promises.
 const BUDGET = { width: 240, height: 160 }
@@ -85,9 +94,20 @@ export default async () => {
   })
 
   await describe('uiScale', async () => {
-    await it('follows the same rule against the size the UI was laid out for', async () => {
-      expect(uiScale(deviceViewport(DESKTOP, 1.5), { width: 320, height: 180 })).toBe(9)
-      expect(uiScale({ width: 200, height: 100 }, { width: 320, height: 180 })).toBe(1)
+    await it('lays a tall surface out against the tall design', async () => {
+      expect(uiDesignFor({ width: 1080, height: 2340 })).toBe(UI_DESIGN.portrait)
+      expect(uiDesignFor({ width: 2340, height: 1080 })).toBe(UI_DESIGN.landscape)
+      expect(uiDesignFor({ width: 600, height: 600 })).toBe(UI_DESIGN.landscape)
+    })
+
+    await it('gives a dense phone the same scale either way up', async () => {
+      expect(uiScale(deviceViewport({ width: 360, height: 780 }, 3))).toBe(3)
+      expect(uiScale(deviceViewport({ width: 780, height: 360 }, 3))).toBe(3)
+    })
+
+    await it('never goes below one device pixel per UI pixel', async () => {
+      expect(uiScale({ width: 200, height: 100 })).toBe(1)
+      expect(uiScale({ width: 100, height: 200 })).toBe(1)
     })
   })
 

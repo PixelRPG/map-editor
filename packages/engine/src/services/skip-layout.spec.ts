@@ -33,7 +33,7 @@ export default async () => {
         for (const label of Object.values(SKIP_LABEL)) {
           await it(`${label} on a ${name} at ${ratio}x`, async () => {
             const viewport = { width: Math.round(width * ratio), height: Math.round(height * ratio) }
-            const box = dialogueGeometry(viewport, (touch ? ACTION_BUTTON : 0) * ratio)
+            const box = dialogueGeometry(viewport, { bottom: (touch ? ACTION_BUTTON : 0) * ratio })
             const at = skipLayout(box, label, ratio, pixelAdvance)
             expect(at.width >= SKIP_MIN_TARGET * ratio).toBe(true)
             expect(at.height >= SKIP_MIN_TARGET * ratio).toBe(true)

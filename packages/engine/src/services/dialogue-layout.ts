@@ -1,5 +1,7 @@
 import type { Extent } from '../utils/play-camera.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
+import { placeUi, uiSafeArea } from './ui-anchor.ts'
+import type { UiInset } from './ui-inset.ts'
 
 /**
  * Where the text box sits and how big it is, in UI pixels (one UI pixel
@@ -7,8 +9,6 @@ import { uiScale } from '../utils/pixel-scale.ts'
  * display scale). Pure: the viewport goes in, rectangles come out.
  */
 
-/** The size the box is laid out for; `k` is the largest whole fit. */
-export const DIALOGUE_DESIGN: Extent = { width: 640, height: 360 }
 export const DIALOGUE_FONT_SIZE = 12
 export const DIALOGUE_LINE_HEIGHT = 16
 export const DIALOGUE_LINES = 3
@@ -33,23 +33,30 @@ export interface DialogueGeometry {
   /** Top-left of the speaker tab (the whole picture) in DEVICE pixels. */
   readonly originX: number
   readonly originY: number
+  /** Device pixels from the top edge that nothing above the box may reach into. */
+  readonly safeTop: number
 }
 
 /**
- * The box for a drawing surface of `viewport` device pixels. `bottomInset`
- * is the part of the bottom edge host chrome covers (device pixels) — the
- * box stays above it.
+ * The box for a drawing surface of `viewport` device pixels. `inset` is what
+ * the box keeps off at each edge (device pixels).
  */
-export function dialogueGeometry(viewport: Extent, bottomInset = 0): DialogueGeometry {
-  const k = uiScale(viewport, DIALOGUE_DESIGN)
-  const uiWidth = Math.floor(viewport.width / k)
-  const boxWidth = Math.max(MIN_WIDTH, Math.min(DIALOGUE_MAX_WIDTH, uiWidth - 2 * DIALOGUE_MARGIN))
+export function dialogueGeometry(viewport: Extent, inset: Partial<UiInset> = {}): DialogueGeometry {
+  const k = uiScale(viewport)
+  const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
+  const boxWidth = Math.max(MIN_WIDTH, Math.min(DIALOGUE_MAX_WIDTH, safe.width - 2 * DIALOGUE_MARGIN))
   const boxHeight = DIALOGUE_LINES * DIALOGUE_LINE_HEIGHT + 2 * DIALOGUE_PADDING_Y
-  const inset = Math.max(0, Math.round(bottomInset))
-  const originX = Math.max(0, Math.floor((viewport.width - boxWidth * k) / 2))
-  const bottom = Math.max(0, viewport.height - inset - DIALOGUE_BOTTOM_MARGIN * k)
-  const originY = Math.max(0, bottom - (boxHeight + DIALOGUE_TAB_HEIGHT) * k)
-  return { k, boxWidth, boxHeight, textWidth: boxWidth - 2 * DIALOGUE_PADDING_X, originX, originY }
+  const picture = { width: boxWidth, height: boxHeight + DIALOGUE_TAB_HEIGHT }
+  const at = placeUi('bottom', picture, { x: 0, y: DIALOGUE_BOTTOM_MARGIN }, safe)
+  return {
+    k,
+    boxWidth,
+    boxHeight,
+    textWidth: boxWidth - 2 * DIALOGUE_PADDING_X,
+    originX: originX + at.x * k,
+    originY: originY + at.y * k,
+    safeTop: originY + safe.y * k,
+  }
 }
 
 /**

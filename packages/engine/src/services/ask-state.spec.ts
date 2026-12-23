@@ -67,7 +67,7 @@ export default async () => {
 
     await it('stacks four long German rows above the box on a 400x880 phone, clear of the inset', async () => {
       const inset = 200
-      const g = dialogueGeometry({ width: 400, height: 880 }, inset)
+      const g = dialogueGeometry({ width: 400, height: 880 }, { bottom: inset })
       const l = askLayout(g, labels, advance)
       expect(l.fits).toBe(true)
       expect(l.rows.length).toBe(4)
@@ -80,14 +80,14 @@ export default async () => {
     })
 
     await it('keeps rows from overlapping and tall enough to tap', async () => {
-      const g = dialogueGeometry({ width: 1920, height: 1200 }, 0)
+      const g = dialogueGeometry({ width: 1920, height: 1200 })
       const l = askLayout(g, ['A', 'B', 'C'], advance)
       for (let i = 1; i < l.rows.length; i++) expect(l.rows[i].y >= l.rows[i - 1].y + l.rows[i - 1].height).toBe(true)
       expect(l.rows[0].height).toBeGreaterThan(27 * g.k)
     })
 
     await it('hit-tests a tap onto its row and nothing outside', async () => {
-      const g = dialogueGeometry({ width: 1920, height: 1200 }, 0)
+      const g = dialogueGeometry({ width: 1920, height: 1200 })
       const l = askLayout(g, ['A', 'B', 'C'], advance)
       for (const row of l.rows) expect(hitRow(l, row.x + row.width / 2, row.y + row.height / 2)).toBe(row.index)
       expect(hitRow(l, l.x - 1, l.y + 1)).toBe(-1)

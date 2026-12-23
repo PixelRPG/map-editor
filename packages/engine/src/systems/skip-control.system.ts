@@ -14,12 +14,12 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SkipOfferComponent } from '../components/skip-offer.component.ts'
 import { AskGraphic } from '../services/ask-graphic.ts'
+import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { pixelAdvance as advance, loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
-import { sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
+import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { hitSkip, SKIP_LABEL, type SkipLayout, skipLayout } from '../services/skip-layout.ts'
 import { SKIP_OFFER_DELAY_MS } from '../services/skip-offer.ts'
 import { rasterSkip } from '../services/skip-raster.ts'
-import { getUiInset } from '../services/ui-inset.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -29,7 +29,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 interface ControlResource {
   readonly element: ScreenElement
   layout: SkipLayout
-  readonly drawnFor: { width: number; height: number; ratio: number; bottom: number }
+  drawnFor: { geometry: DialogueGeometry; ratio: number } | null
 }
 
 const resources = new WeakMap<Scene, ControlResource>()
@@ -131,13 +131,13 @@ export class SkipControlSystem extends System {
 
   private open(scene: Scene): void {
     if (!pixelFontReady()) return
-    const layout = this.measure(scene)
-    if (!layout) return
+    const geometry = sceneDialogueGeometry(scene)
+    if (!geometry) return
     const element = new ScreenElement({ name: 'skip-control', x: 0, y: 0, z: 1001, anchor: vec(0, 0) })
     scene.add(element)
-    const control = { element, layout, drawnFor: { width: 0, height: 0, ratio: 0, bottom: 0 } }
+    const control: ControlResource = { element, layout: this.measure(scene, geometry), drawnFor: null }
     resources.set(scene, control)
-    this.draw(scene, control)
+    this.draw(scene, control, geometry)
     SessionState.set(scene, new SkipOfferComponent())
   }
 
@@ -147,45 +147,31 @@ export class SkipControlSystem extends System {
     SessionState.unset(scene, SkipOfferComponent)
   }
 
-  /** Lay the control out again when the surface is not the one it was drawn for. */
+  /** Lay the control out again when the box it sits on has moved or the display scale changed. */
   private fit(scene: Scene): void {
     const control = resources.get(scene)
-    if (!control) return
-    const { width, height } = scene.engine.screen.resolution
-    const { drawnFor } = control
-    if (
-      width === drawnFor.width &&
-      height === drawnFor.height &&
-      scenePixelRatio(scene) === drawnFor.ratio &&
-      getUiInset(scene.engine).bottom === drawnFor.bottom
-    ) {
-      return
-    }
-    const layout = this.measure(scene)
-    if (!layout) return
-    control.layout = layout
-    this.draw(scene, control)
+    const geometry = sceneDialogueGeometry(scene)
+    if (!control || !geometry) return
+    const drawn = control.drawnFor
+    if (drawn && drawn.ratio === scenePixelRatio(scene) && sameDialogueGeometry(drawn.geometry, geometry)) return
+    control.layout = this.measure(scene, geometry)
+    this.draw(scene, control, geometry)
   }
 
-  private measure(scene: Scene): SkipLayout | null {
-    const geometry = sceneDialogueGeometry(scene)
-    if (!geometry) return null
+  private measure(scene: Scene, geometry: DialogueGeometry): SkipLayout {
     const fallback = effectiveLanguages(this.languages).default
     const label = resolveText(SKIP_LABEL, this.locale ?? fallback, fallback)
     return skipLayout(geometry, label, scenePixelRatio(scene), advance)
   }
 
-  private draw(scene: Scene, control: ControlResource): void {
-    const { element, layout, drawnFor } = control
+  private draw(scene: Scene, control: ControlResource, geometry: DialogueGeometry): void {
+    const { element, layout } = control
     const { width, height } = layout
     const ratio = scenePixelRatio(scene)
     const image = rasterSkip(layout)
     const row = { idle: image, highlighted: image, y: 0, width, height }
     element.graphics.use(new AskGraphic({ rows: [row], highlight: 0, width, height, ratio }))
     element.pos = vec(layout.x / ratio, layout.y / ratio)
-    drawnFor.width = scene.engine.screen.resolution.width
-    drawnFor.height = scene.engine.screen.resolution.height
-    drawnFor.ratio = ratio
-    drawnFor.bottom = getUiInset(scene.engine).bottom
+    control.drawnFor = { geometry, ratio }
   }
 }

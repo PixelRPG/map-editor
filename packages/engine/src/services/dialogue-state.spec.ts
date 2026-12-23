@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { createAdvanceFn } from './font-metrics.ts'
 import { FUSION_PIXEL_12_METRICS } from './fusion-pixel-12-metrics.ts'
 import { layoutText } from './text-layout.ts'
-import { DIALOGUE_BOTTOM_MARGIN, DIALOGUE_DESIGN, dialogueGeometry, revealWidths } from './dialogue-layout.ts'
+import { DIALOGUE_BOTTOM_MARGIN, DIALOGUE_MARGIN, dialogueGeometry, revealWidths } from './dialogue-layout.ts'
 import {
   advanceReveal,
   confirmDialogue,
@@ -89,7 +89,13 @@ export default async () => {
         expect(g.originX >= 0).toBe(true)
         expect(g.originY + (g.boxHeight + 14) * g.k <= h).toBe(true)
       }
-      expect(dialogueGeometry({ width: 1920, height: 1200 }).k).toBe(Math.floor(1200 / DIALOGUE_DESIGN.height))
+      expect(dialogueGeometry({ width: 1920, height: 1200 }).k).toBe(3)
+    })
+
+    await it('is as readable on a dense phone held upright', async () => {
+      const g = dialogueGeometry({ width: 1080, height: 2340 })
+      expect(g.k).toBe(3)
+      expect(g.boxWidth).toBe(360 - 2 * DIALOGUE_MARGIN)
     })
 
     await it('wraps every page to the inner width that is drawn, on a phone too', async () => {
@@ -101,7 +107,7 @@ export default async () => {
         [400, 880, 88],
         [1920, 1200, 0],
       ]) {
-        const g = dialogueGeometry({ width: w, height: h }, inset)
+        const g = dialogueGeometry({ width: w, height: h }, { bottom: inset })
         const pages = layoutText(text, { maxWidth: g.textWidth, advance })
         for (const page of pages) {
           for (const line of page.lines) {
@@ -121,9 +127,15 @@ export default async () => {
 
     await it('sits on the bottom safe area, above the inset', async () => {
       const plain = dialogueGeometry({ width: 1920, height: 1200 })
-      const lifted = dialogueGeometry({ width: 1920, height: 1200 }, 200)
-      expect(lifted.originY < plain.originY).toBe(true)
-      expect(plain.originY - lifted.originY).toBe(200)
+      const lifted = dialogueGeometry({ width: 1920, height: 1200 }, { bottom: 201 })
+      expect(plain.originY - lifted.originY).toBe(201)
+    })
+
+    await it('keeps off the sides and the top a device reserves', async () => {
+      const g = dialogueGeometry({ width: 2340, height: 1080 }, { left: 141, right: 63, top: 90 })
+      expect(g.originX >= 141).toBe(true)
+      expect(g.originX + g.boxWidth * g.k <= 2340 - 63).toBe(true)
+      expect(g.safeTop).toBe(90)
     })
 
     await it('keeps a whole-pixel gap under the box', async () => {

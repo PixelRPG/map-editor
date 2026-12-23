@@ -14,6 +14,7 @@ import {
 import { HudHeartComponent } from '../components/hud-heart.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
+import { getUiInset } from '../services/ui-inset.ts'
 // combat-boundary-ok: 2026-12-06, removed when the heart row moves onto HUD slots
 import { combatSession, findPlayerActor } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -74,10 +75,12 @@ export class HudSystem extends System {
       session.renderedMaxHp = stats.maxHp
     }
 
+    const { top, left } = getUiInset(scene.engine)
     for (const heart of this.heartQuery.entities) {
       const index = heart.get(HudHeartComponent)?.index ?? 0
       const element = heart as ScreenElement
       element.graphics.isVisible = true
+      element.pos.setTo(left + MARGIN + index * (HEART_SIZE + HEART_GAP), top + MARGIN)
       element.graphics.use(index < stats.hp ? fullHeart() : emptyHeart())
     }
   }
@@ -88,8 +91,6 @@ export class HudSystem extends System {
     for (let index = 0; index < count; index += 1) {
       const element = new ScreenElement({
         name: `hud-heart-${index}`,
-        x: MARGIN + index * (HEART_SIZE + HEART_GAP),
-        y: MARGIN,
         width: HEART_SIZE,
         height: HEART_SIZE,
       })
