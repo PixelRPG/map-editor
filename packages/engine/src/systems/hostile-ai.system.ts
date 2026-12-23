@@ -8,6 +8,7 @@ import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -37,6 +38,8 @@ const WAYPOINT_ARRIVE_TILES = 0.25
  * - `chase` — walks at the player once inside `aggroTiles`, and stands
  *   still outside it.
  *
+ * Every distance is from feet to feet (`services/actor-tile.ts`).
+ *
  * Gated on `RuntimeModeComponent` the way `PlayerSystem` is: enemies must
  * be inert while the map is being edited, or placing one would start a
  * fight in the editor.
@@ -49,6 +52,10 @@ export class HostileAiSystem extends System {
 
   private scene: Scene | null = null
   private hostileQuery: HostileQuery | null = null
+  /** Scratch, so measuring allocates nothing. */
+  private readonly feet: FootPoint = { x: 0, y: 0 }
+  private readonly playerFeet: FootPoint = { x: 0, y: 0 }
+  private readonly waypoint: FootPoint = { x: 0, y: 0 }
 
   constructor(
     private readonly mapResource: MapResource,
@@ -69,6 +76,7 @@ export class HostileAiSystem extends System {
     if (!SessionState.get(scene, RuntimeModeComponent)) return
 
     const player = findPlayerActor(scene)
+    if (player) actorFoot(player, this.playerFeet)
     const session = combatSession(scene)
     const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
@@ -77,9 +85,10 @@ export class HostileAiSystem extends System {
       const actor = entity as Actor
       if (!hostile || !actor.pos || !actor.vel) continue
 
+      actorFoot(actor, this.feet)
       const runtime = entity.get(HostileRuntimeComponent) ?? seedRuntime(actor, tileWidth)
       // A scene is walking it: it still hurts to touch, but it does not steer.
-      if (!entity.has(MoveRouteComponent)) this.steer(actor, hostile, runtime, player, tileWidth)
+      if (!entity.has(MoveRouteComponent)) this.steer(actor, hostile, runtime, player !== null, tileWidth)
       if (player) this.tryContactHit(actor, hostile, runtime, player, session.nowMs, tileWidth)
     }
   }
@@ -89,7 +98,7 @@ export class HostileAiSystem extends System {
     actor: Actor,
     hostile: HostileComponent,
     runtime: HostileRuntimeComponent,
-    player: Actor | null,
+    hasPlayer: boolean,
     tileWidth: number,
   ): void {
     if (hostile.behaviour === 'stationary') {
@@ -101,8 +110,8 @@ export class HostileAiSystem extends System {
     const target =
       hostile.behaviour === 'patrol'
         ? this.nextWaypoint(actor, runtime)
-        : player && distance(actor, player) <= hostile.aggroTiles * tileWidth
-          ? { x: player.pos.x, y: player.pos.y }
+        : hasPlayer && distance(this.feet, this.playerFeet) <= hostile.aggroTiles * tileWidth
+          ? this.playerFeet
           : null
 
     if (!target) {
@@ -111,8 +120,8 @@ export class HostileAiSystem extends System {
       return
     }
 
-    const dx = target.x - actor.pos.x
-    const dy = target.y - actor.pos.y
+    const dx = target.x - this.feet.x
+    const dy = target.y - this.feet.y
     const len = Math.hypot(dx, dy)
     if (len < 0.001) {
       actor.vel.x = 0
@@ -128,7 +137,7 @@ export class HostileAiSystem extends System {
    * it has arrived. `null` when the route is empty — a `patrol` hostile
    * with no route stands still rather than walking to the origin.
    */
-  private nextWaypoint(actor: Actor, runtime: HostileRuntimeComponent): { x: number; y: number } | null {
+  private nextWaypoint(actor: Actor, runtime: HostileRuntimeComponent): FootPoint | null {
     const waypoints = actor.get(NpcRouteComponent)?.waypoints ?? []
     if (waypoints.length === 0) return null
 
@@ -136,11 +145,10 @@ export class HostileAiSystem extends System {
     const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const index = runtime.waypointIndex % waypoints.length
     const waypoint = waypoints[index]
-    const target = {
-      x: waypoint.tileX * tileWidth + tileWidth / 2,
-      y: waypoint.tileY * tileHeight + tileHeight / 2,
-    }
-    if (Math.hypot(target.x - actor.pos.x, target.y - actor.pos.y) <= WAYPOINT_ARRIVE_TILES * tileWidth) {
+    const target = this.waypoint
+    target.x = waypoint.tileX * tileWidth + tileWidth / 2
+    target.y = waypoint.tileY * tileHeight + tileHeight / 2
+    if (distance(this.feet, target) <= WAYPOINT_ARRIVE_TILES * tileWidth) {
       runtime.waypointIndex = (index + 1) % waypoints.length
     }
     return target
@@ -160,7 +168,7 @@ export class HostileAiSystem extends System {
     // presence-as-data rule a swing obeys, read from the other side.
     if (!player.get(HurtboxComponent)) return
     if (nowMs < runtime.nextAttackAtMs) return
-    if (distance(actor, player) > CONTACT_TILES * tileWidth) return
+    if (distance(this.feet, this.playerFeet) > CONTACT_TILES * tileWidth) return
     if (isInvulnerable(player, nowMs)) return
 
     runtime.nextAttackAtMs = nowMs + hostile.attackEveryMs
@@ -169,9 +177,9 @@ export class HostileAiSystem extends System {
   }
 }
 
-/** Pixel distance between two actors' centres. */
-function distance(a: Actor, b: Actor): number {
-  return Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y)
+/** Pixel distance between two foot points. */
+function distance(a: FootPoint, b: FootPoint): number {
+  return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
 /** Attach the live AI block, resolving the speed from `movement` once. */

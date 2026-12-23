@@ -4,6 +4,7 @@ import { InvulnerableComponent } from '../components/invulnerable.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { actorFoot } from '../services/actor-tile.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import { combatSession } from '../utils/combat.ts'
@@ -25,8 +26,8 @@ const KNOCKBACK_MS = 140
  * than to whoever swung — which is why they live in one system instead of
  * being duplicated into every damage source:
  *
- * 1. **Pushback.** The target is shoved along the source → target axis
- *    for {@link KNOCKBACK_MS}. It is re-asserted every tick from
+ * 1. **Pushback.** The target is shoved along the source → target axis,
+ *    feet to feet, for {@link KNOCKBACK_MS}. It is re-asserted every tick from
  *    {@link KnockbackComponent} rather than applied as a single impulse,
  *    because `PlayerSystem` and `HostileAiSystem` both overwrite their
  *    actor's velocity each frame — a one-shot impulse would be gone
@@ -83,8 +84,10 @@ export class KnockbackSystem extends System {
           : CONTACT_KNOCKBACK_TILES
         if (tiles <= 0) return
 
-        const dx = target.pos.x - source.pos.x
-        const dy = target.pos.y - source.pos.y
+        const from = actorFoot(source)
+        const to = actorFoot(target)
+        const dx = to.x - from.x
+        const dy = to.y - from.y
         const len = Math.hypot(dx, dy)
         // Perfectly overlapping actors have no axis to be pushed along;
         // skipping is better than picking an arbitrary direction.

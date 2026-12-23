@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { actorSpawnPosition, actorTile, footOffsetY } from './actor-tile.ts'
+import { Actor } from 'excalibur'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import { actorFoot, actorSpawnPosition, actorTile, footOffsetY } from './actor-tile.ts'
 
 const TW = 16
 const TH = 16
@@ -19,6 +21,15 @@ export default async () => {
       const tile = actorTile(at.x, at.y, off, TW, TH)
       expect(tile.tileX).toBe(68)
       expect(tile.tileY).toBe(60)
+    })
+
+    await it('reads the point a hero stands on, and the position of a thing that has no foot offset', async () => {
+      const hero = new Actor({ ...actorSpawnPosition(3, 4, footOffsetY(32), TW, TH), width: 16, height: 32 })
+      hero.addComponent(new PlayerActorComponent({}, 'down', 96, 'idle-down', footOffsetY(32)))
+      expect(actorFoot(hero)).toStrictEqual({ x: 3 * TW + 8, y: 4 * TH + 8 })
+      const out = { x: 0, y: 0 }
+      expect(actorFoot(new Actor({ x: 5, y: 6, width: 16, height: 32 }), out)).toBe(out)
+      expect(out).toStrictEqual({ x: 5, y: 6 })
     })
 
     await it('does not drift when saved at rest and respawned, again and again', async () => {

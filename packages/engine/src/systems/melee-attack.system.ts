@@ -7,6 +7,7 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { boxContains, combatSession, findPlayerActor, isInvulnerable, swingBox } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -16,7 +17,8 @@ type HurtboxQuery = Query<typeof HurtboxComponent>
 
 /**
  * The hero's swing: reads the attack button, sweeps a box in front of the
- * player, and emits `DAMAGE_DEALT` for every hurtbox it clips.
+ * player, and emits `DAMAGE_DEALT` for every hurtbox it clips. The box
+ * starts at the hero's feet and looks for the targets' feet.
  *
  * **Input comes from {@link InputSourceComponent}, never the keyboard**
  * (transport rule 3) — the button's rising edge is detected against
@@ -38,6 +40,8 @@ export class MeleeAttackSystem extends System {
 
   private scene: Scene | null = null
   private hurtboxQuery: HurtboxQuery | null = null
+  /** Scratch, so measuring allocates nothing. */
+  private readonly feet: FootPoint = { x: 0, y: 0 }
 
   constructor(
     private readonly mapResource: MapResource,
@@ -88,7 +92,8 @@ export class MeleeAttackSystem extends System {
     const facing = player.get(PlayerActorComponent)?.facing ?? 'down'
     const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const box = swingBox(player.pos.x, player.pos.y, facing, reachTiles, tileWidth, tileHeight)
+    const from = actorFoot(player, this.feet)
+    const box = swingBox(from.x, from.y, facing, reachTiles, tileWidth, tileHeight)
 
     this.events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: player.id, sound: weapon.sound })
 
@@ -97,7 +102,9 @@ export class MeleeAttackSystem extends System {
     for (const target of this.hurtboxQuery?.entities ?? []) {
       if (target.id === player.id) continue // a swing never hits its own owner
       const actor = target as Actor
-      if (!actor.pos || !boxContains(box, actor.pos.x, actor.pos.y)) continue
+      if (!actor.pos) continue
+      const at = actorFoot(actor, this.feet)
+      if (!boxContains(box, at.x, at.y)) continue
       if (isInvulnerable(target, nowMs)) continue
       this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount, sourceId: player.id })
     }
