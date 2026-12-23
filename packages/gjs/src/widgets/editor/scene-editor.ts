@@ -22,6 +22,7 @@ import type { PageSlots } from './editor-pages.ts'
 import { FloatingPlay } from './floating-play.ts'
 import { RecentTiles } from './recent-tiles.ts'
 import { RosterChip } from './roster-chip.ts'
+import { RunFocus } from './run-focus.ts'
 import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
@@ -151,6 +152,8 @@ export class SceneEditor extends Adw.Bin {
   private _cursorText = ''
   private _coveredAreas: readonly UiRect[] = []
   private _signals = new SignalScope()
+  /** Gives the keys to the game for as long as {@link setPlaying} says so. */
+  private readonly _runFocus = new RunFocus(() => this._engineWidget)
 
   /** The widgets `setLayout` moves, plus the surfaces they move between. */
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
@@ -382,6 +385,7 @@ export class SceneEditor extends Adw.Bin {
       this._engine_holder.append(widget)
       this._engineWidget = widget
     }
+    this._runFocus.recheck()
   }
 
   get brushBadge(): BrushBadge {
@@ -620,6 +624,8 @@ export class SceneEditor extends Adw.Bin {
    * to the runtime: the canvas grows to the full window and the context
    * pill becomes Stop · Restart, because during a Live Run the finger is
    * the joystick, not a brush.
+   *
+   * `true` again is a run that began anew (Restart).
    */
   setPlaying(playing: boolean): void {
     this._playing = playing
@@ -630,6 +636,14 @@ export class SceneEditor extends Adw.Bin {
     // is enough: `bottomBar` then takes the peek bar away too.
     if (playing) this.collapseSheet()
     this._applyVisibility()
+    if (playing) this._runFocus.begin(this._window())
+    else this._runFocus.end()
+  }
+
+  /** The window the editor is shown in; `null` while it is not. */
+  private _window(): Gtk.Window | null {
+    const root = this.get_mapped() ? this.get_root() : null
+    return root instanceof Gtk.Window ? root : null
   }
 
   /**
@@ -857,6 +871,7 @@ export class SceneEditor extends Adw.Bin {
     const surface = this.get_native()?.get_surface()
     if (surface) this._signals.connect(surface, 'layout', () => this._onLayout())
     this._onLayout()
+    if (this._playing) this._runFocus.watch(this._window())
   }
 
   private _onLayout(): void {
@@ -877,6 +892,7 @@ export class SceneEditor extends Adw.Bin {
       this._placementMenu.unparent()
     }
     this._signals.disconnectAll()
+    this._runFocus.end()
     super.vfunc_unmap()
     this._updateCoveredAreas()
   }

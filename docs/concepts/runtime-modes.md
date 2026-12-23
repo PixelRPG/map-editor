@@ -211,6 +211,8 @@ The bag, the team, the cards and the options begin with "Back" as their first ro
 
 **The button** is 48 CSS pixels at the top right of the safe area, for either hand, and part of `touchLayout`. It is there whenever the touch controls are in use, also while `ControlLockComponent` hides the others. Where the host's toolbar would push it onto the text of a low fixed picture, it goes below the picture; the window gives way to the toolbar too. It keeps off what the host covers (`Engine.setCoveredAreas`, the maker's run toolbar) and claims its place (`claimUi`), so the HUD slots stack under it, and go on doing so while it hides behind the window.
 
+**The keyboard belongs to the game** while a run is on in the maker. `RunFocus` (`packages/gjs/src/widgets/editor/run-focus.ts`) watches the focus of the window and not the single buttons, so a click on any of them, a menu or panel that closes, Restart and a window that comes back all give it back to the canvas. The focus stays elsewhere in three cases: in a dialog or an open menu, in a text that can be edited, and on a widget somebody went to with the keyboard, which Enter and Space then press. `Tab` leads out of the game, which reads that key nowhere.
+
 **Sound:** the [music](#the-music-of-a-run) stands still and goes on where it stood, and the wait at the border of a zone stands still with it. A short effect that has begun rings out.
 
 **Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.

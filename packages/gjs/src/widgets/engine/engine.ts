@@ -968,6 +968,11 @@ export class Engine extends Adw.Bin {
     })
   }
 
+  /** The canvas is what takes keys; the widgets around it only hold it. */
+  vfunc_grab_focus(): boolean {
+    return this._widget?.grab_focus() ?? false
+  }
+
   // Engine teardown is hooked at TWO points to cover the two paths a
   // widget can leave the tree:
   //
