@@ -47,6 +47,8 @@ import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { type BackStep, pushedPageFor } from '../services/back-order.ts'
+import { chooseSkinFile, explainSkinFile, saveSkinTemplate } from '../services/project-dialogs.ts'
+import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { DoorTargetFlow } from '../services/door-target-flow.ts'
@@ -2089,6 +2091,20 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     // Trying out colours is many taps: only the last one keeps its toast.
     this._lookToast?.dismiss()
     this._lookToast = this._showUndoToast(_('Changed the look'), undo)
+  }
+
+  chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void {
+    chooseSkinFile(this, onChosen)
+  }
+
+  saveSkinTemplate(png: Uint8Array): void {
+    saveSkinTemplate(this, png, (ok) =>
+      this._showToast(ok ? _('Saved the template') : _('Could not save the template')),
+    )
+  }
+
+  reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void {
+    explainSkinFile(this, problem, saveTemplate)
   }
 
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */

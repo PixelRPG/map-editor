@@ -35,6 +35,8 @@
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import { MapFormat } from '../format/MapFormat.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
+import { isSkinFilePath, receivedSkinFile } from '../services/skin-file.ts'
+import { resolveUiSkin } from '../services/ui-skin.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/index.ts'
 import { base64ToBytes } from '../utils/base64.ts'
 import type { SnapshotOpWatermark } from './pre-attach-op-buffer.ts'
@@ -89,6 +91,11 @@ export interface ProjectSnapshot {
     images?: Array<{ path: string; base64: string }>
   }>
   /**
+   * The project's own window picture, base64, for the place `project.ui.skin`
+   * names. Optional: most projects have none, and older hosts do not send it.
+   */
+  skinPicture?: string
+  /**
    * Host's command-op seq watermark, read synchronously at capture
    * START (before any state is serialised). The joiner skips buffered
    * pre-attach ops from `peerId` with `seq < nextSeq` — their effects
@@ -115,6 +122,7 @@ export function serializeProjectSnapshot(snapshot: ProjectSnapshot): string {
     project: snapshot.project,
     maps: snapshot.maps,
     spriteSets: snapshot.spriteSets,
+    ...(snapshot.skinPicture ? { skinPicture: snapshot.skinPicture } : {}),
     ...(snapshot.opWatermark ? { opWatermark: snapshot.opWatermark } : {}),
   })
 }
@@ -310,6 +318,17 @@ export async function applyProjectSnapshot(
   const projectPath = joinPath(targetDir, snapshot.projectFilename)
   assertStaysInside(targetDir, projectPath, 'projectFilename')
   await writeFile(projectPath, GameProjectFormat.serialize(snapshot.project))
+
+  if (snapshot.skinPicture !== undefined && writeBinaryFile) {
+    const path = resolveUiSkin(snapshot.project.ui?.skin).image?.path
+    const bytes = receivedSkinFile(snapshot.skinPicture)
+    // Without it the windows are drawn from the base picture: no reason to refuse the whole project.
+    if (bytes && isSkinFilePath(path)) {
+      const picturePath = joinPath(targetDir, path)
+      assertStaysInside(targetDir, picturePath, 'skinPicture')
+      await writeBinaryFile(picturePath, bytes)
+    } else console.warn('[project-snapshot] left out a window picture that cannot be used')
+  }
 
   for (const entry of snapshot.maps) {
     const mapPath = joinPath(targetDir, entry.path)

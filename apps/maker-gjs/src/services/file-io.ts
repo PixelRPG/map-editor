@@ -104,6 +104,10 @@ export function readBinaryFile(path: string): Uint8Array | null {
   }
 }
 
+export function fileExists(path: string): boolean {
+  return Gio.File.new_for_path(path).query_exists(null)
+}
+
 /**
  * Delete a file at an absolute path. Returns `true` when the file was
  * removed OR was already absent (a missing file is the desired

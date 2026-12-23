@@ -55,6 +55,12 @@ import {
   effectiveLanguages,
   GAME_SYSTEMS_SET_KIND,
   LANGUAGES_SET_KIND,
+  type ImageReference,
+  isSkinFile,
+  isSkinFilePath,
+  receivedSkinFile,
+  resolveUiSkin,
+  type SkinPicturePayload,
   UI_SET_KIND,
   type UiSetPayload,
   type ProjectLanguages,
@@ -101,6 +107,7 @@ import {
 import {
   bindProjectSinks,
   broadcastCredits,
+  broadcastSkinPicture,
   broadcastSounds,
   broadcastEntityRemove,
   broadcastEntityUpsert,
@@ -157,11 +164,14 @@ import {
   isPlainFilename,
   type MapPaths,
   mapPaths,
+  newSkinPicturePath,
+  projectFile,
   type ProjectStoreIo,
   type SpriteSetPaths,
   spriteSetPaths,
   writeMapData,
   writeProjectData,
+  writeSkinPicture,
   writeSpriteSetDescriptor,
 } from './project-store-persistence.ts'
 import {
@@ -332,6 +342,7 @@ export class ProjectStore {
             spriteSetAdd: (payload) => this.applyRemoteSpriteSetAdd(payload),
             spriteSetUpdate: (payload) => this.applyRemoteSpriteSetUpdate(payload),
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
+            skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
           }
         : null,
     )
@@ -364,11 +375,49 @@ export class ProjectStore {
    */
   setUi(edit: UiSetPayload): boolean {
     const data = this.data
+    const pictureBefore = resolveUiSkin(data?.ui?.skin).image?.path
     if (!data || !applyUiSet(data, edit)) return false
     this._persistProject()
+    const picture = resolveUiSkin(data.ui?.skin).image?.path
+    // Also when an undo brings it back: somebody who joined in between never got it.
+    if (picture && picture !== pictureBefore) this._sendSkinPicture(picture)
     broadcastUi(this._session, edit)
     this._events.emit('ui-changed', edit)
     return true
+  }
+
+  /**
+   * Copy a picture for the windows into the project, `bytes` being checked
+   * already. Nothing is drawn from it until {@link setUi} names it. Files are
+   * never removed: Undo and other people's projects may still name them.
+   */
+  addSkinPicture(bytes: Uint8Array): ImageReference | null {
+    const resource = this.resource
+    if (!resource) return null
+    const path = newSkinPicturePath(bytes)
+    if (writeSkinPicture(this.io, resource.path, path, bytes)) return { id: 'windows', type: 'image', path }
+    this._events.emit('notice', { kind: 'image-copy-failed' })
+    return null
+  }
+
+  /** Store the window picture a peer sent ahead of its `ui.set`. Checked like a local one, and never over another file. */
+  applyRemoteSkinPicture(payload: SkinPicturePayload): void {
+    const resource = this.resource
+    const bytes = receivedSkinFile(payload?.imageBase64)
+    if (!resource || !bytes || !isSkinFilePath(payload.path)) {
+      console.warn('[ProjectStore] Rejected a window picture from a peer')
+      return
+    }
+    if (!writeSkinPicture(this.io, resource.path, payload.path, bytes)) {
+      console.warn('[ProjectStore] Failed to store the window picture from a peer:', payload.path)
+    }
+  }
+
+  private _sendSkinPicture(path: string): void {
+    const resource = this.resource
+    if (!this._session || !resource || !isSkinFilePath(path)) return
+    const bytes = this.io.readBinary(projectFile(resource.path, path))
+    if (bytes && isSkinFile(bytes)) broadcastSkinPicture(this._session, path, GLib.base64_encode(bytes))
   }
 
   // ────────────────────────────────────────────────────────────

@@ -28,6 +28,7 @@ import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
 import skinCheckSuite from './services/skin-check.spec.js'
+import skinImportSuite from './services/skin-import.spec.js'
 import gameFlagsModelSuite from './services/game-flags.model.spec.js'
 import gameRulesModelSuite from './services/game-rules-model.spec.js'
 import gvariantSuite from './services/gvariant.spec.js'
@@ -146,6 +147,7 @@ run({
   gameCheckupModelSuite,
   lookPageModelSuite,
   skinCheckSuite,
+  skinImportSuite,
   gameFlagsModelSuite,
   gameRulesModelSuite,
   gvariantSuite,

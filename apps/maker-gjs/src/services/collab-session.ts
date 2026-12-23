@@ -5,6 +5,7 @@ import type {
   ProjectOp,
   ProjectSnapshot,
   SignallingTransport,
+  SkinPicturePayload,
   SpriteSetAddPayload,
   SpriteSetUpdatePayload,
 } from '@pixelrpg/engine'
@@ -12,6 +13,7 @@ import {
   AwarenessManager,
   captureProjectSnapshot,
   chunkMapCreate,
+  chunkSkinPicture,
   chunkSpriteSetAdd,
   chunkSpriteSetUpdate,
   MapCreateReassembler,
@@ -171,11 +173,19 @@ export class CollabSession {
   set onMapCreateReceived(fn: ((payload: MapCreatePayload) => void) | null) {
     this.mapCreates.set(fn)
   }
+  /** Sink for the picture a peer draws the windows from, as {@link onSpriteSetAddReceived}. */
+  get onSkinPictureReceived(): ((payload: SkinPicturePayload) => void) | null {
+    return this.skinPictures.get()
+  }
+  set onSkinPictureReceived(fn: ((payload: SkinPicturePayload) => void) | null) {
+    this.skinPictures.set(fn)
+  }
 
   private readonly projectOps = new SinkBuffer<ProjectOp>()
   private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>()
   private readonly spriteSetUpdates = new SinkBuffer<SpriteSetUpdatePayload>()
   private readonly mapCreates = new SinkBuffer<MapCreatePayload>()
+  private readonly skinPictures = new SinkBuffer<SkinPicturePayload>()
   private closed = false
   private engine: Engine | null = null
   private readonly peerId: string
@@ -199,6 +209,7 @@ export class CollabSession {
   private readonly spriteSetReassembler = new SpriteSetAddReassembler()
   private readonly spriteSetUpdateReassembler = new OpChunkReassembler<SpriteSetUpdatePayload>()
   private readonly mapCreateReassembler = new MapCreateReassembler()
+  private readonly skinPictureReassembler = new OpChunkReassembler<SkinPicturePayload>()
   private readonly subscriptions: Array<() => void> = []
 
   constructor(opts: CollabSessionOptions) {
@@ -310,6 +321,11 @@ export class CollabSession {
       case 'map-create': {
         const payload = this.mapCreateReassembler.accept(route.op)
         if (payload) this.mapCreates.deliver(payload)
+        return
+      }
+      case 'skin-picture': {
+        const payload = this.skinPictureReassembler.accept(route.op)
+        if (payload) this.skinPictures.deliver(payload)
         return
       }
       case 'project':
@@ -543,6 +559,15 @@ export class CollabSession {
     }
   }
 
+  /** Send peers the picture the windows are drawn from, chunked like a sprite-set add. No-op once closed. */
+  sendSkinPicture(payload: SkinPicturePayload): void {
+    if (this.closed) return
+    const transferId = this.stamper.nextTransferId('w')
+    for (const chunk of chunkSkinPicture({ transferId, payload })) {
+      this.peer.sendOp(this.stamper.stamp(chunk))
+    }
+  }
+
   /** Whether `attachEngine` has been called yet. */
   hasEngine(): boolean {
     return this.engine !== null
@@ -578,9 +603,11 @@ export class CollabSession {
     this.spriteSetAdds.clear()
     this.spriteSetUpdates.clear()
     this.mapCreates.clear()
+    this.skinPictures.clear()
     this.spriteSetReassembler.clear()
     this.spriteSetUpdateReassembler.clear()
     this.mapCreateReassembler.clear()
+    this.skinPictureReassembler.clear()
     this.cursorRenderer?.close()
     this.cursorRenderer = null
     this.snapshotExchange.dispose()

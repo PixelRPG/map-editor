@@ -1,4 +1,6 @@
 import type { Engine } from '../engine.ts'
+import { isSkinFile, isSkinFilePath } from '../services/skin-file.ts'
+import { resolveUiSkin } from '../services/ui-skin.ts'
 import { bytesToBase64 } from '../utils/base64.ts'
 import { loadBinaryFile } from '../utils/file.ts'
 import { isAbsoluteOrUrl, joinPaths } from '../utils/url.ts'
@@ -52,13 +54,29 @@ export async function captureProjectSnapshot(engine: Engine): Promise<ProjectSna
     spriteSets.push(await captureSpriteSet(resource, ref))
   }
 
+  const skinPicture = await captureSkinPicture(resource)
   return {
     version: PROJECT_SNAPSHOT_VERSION,
     projectFilename: 'game-project.json',
     project,
     maps,
     spriteSets,
+    ...(skinPicture ? { skinPicture } : {}),
   }
+}
+
+/** The project's own window picture, or nothing when a run cannot draw from it here either. */
+async function captureSkinPicture(resource: NonNullable<Engine['gameProjectResource']>): Promise<string | null> {
+  const path = resolveUiSkin(resource.data.ui?.skin).image?.path
+  if (!isSkinFilePath(path)) return null
+  try {
+    const bytes = await loadBinaryFile(resource.resolvePath(path))
+    if (isSkinFile(bytes)) return bytesToBase64(bytes)
+    console.warn(`[snapshot-capture] "${path}" is no window picture and stays here`)
+  } catch (err) {
+    console.warn(`[snapshot-capture] window picture "${path}" cannot be read:`, err)
+  }
+  return null
 }
 
 /**

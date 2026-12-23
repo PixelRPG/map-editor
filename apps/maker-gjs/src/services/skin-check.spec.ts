@@ -1,7 +1,15 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type GameProjectData, paintBaseSkin, resolveUiSkin, type UiSkin } from '@pixelrpg/engine'
+import {
+  BUILT_IN_SKIN_IDS,
+  type GameProjectData,
+  paintBaseSkin,
+  resolveUiSkin,
+  SKIN_SHEET_SIZE,
+  type UiSkin,
+} from '@pixelrpg/engine'
 
-import { hardToReadOn, SkinCheck } from './skin-check.ts'
+import { withLetters } from './look-page.model.ts'
+import { hardToReadOn, lettersOn, SkinCheck } from './skin-check.ts'
 
 const hard = (skin: UiSkin) => hardToReadOn(paintBaseSkin(resolveUiSkin(skin)), skin)
 const resource = (skin: UiSkin) => ({
@@ -29,6 +37,32 @@ export default async () => {
     await it('leaves out a colour that is not drawn', async () => {
       expect(hard({ base: 'plain', palette: { text: 'nonsense' } })).toBe(false)
       expect(hard({ base: 'plain', palette: { shadow: '#15192b' } })).toBe(false)
+    })
+  })
+
+  await describe('lettersOn', async () => {
+    const on = (sheet: string, skin: UiSkin) =>
+      lettersOn({ skin: resolveUiSkin(skin), picture: paintBaseSkin(resolveUiSkin({ base: sheet })) })
+
+    await it('finds nothing wrong with a skin and its own letters', async () => {
+      for (const base of BUILT_IN_SKIN_IDS) expect(on(base, { base })).toStrictEqual({ hard: false, offer: null })
+    })
+
+    await it('offers the set that can be read on the picture', async () => {
+      expect(on('paper', { base: 'plain' })).toStrictEqual({ hard: true, offer: 'dark' })
+      expect(on('wood', { base: 'paper' })).toStrictEqual({ hard: true, offer: 'light' })
+      for (const [sheet, letters] of [
+        ['paper', 'dark'],
+        ['wood', 'light'],
+      ] as const) {
+        expect(on(sheet, withLetters({ base: 'night' }, letters)).hard).toBe(false)
+      }
+    })
+
+    await it('offers nothing when neither set can be read', async () => {
+      const { width, height } = SKIN_SHEET_SIZE
+      const picture = { width, height, data: new Uint8ClampedArray(width * height * 4).fill(128) }
+      expect(lettersOn({ skin: resolveUiSkin(undefined), picture })).toStrictEqual({ hard: true, offer: null })
     })
   })
 

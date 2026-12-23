@@ -5,6 +5,7 @@ import {
   localeLabel,
   type GameProjectData,
   type MapData,
+  type UiSkin,
   missingTextCount,
 } from '@pixelrpg/engine'
 import type Gdk from '@girs/gdk-4.0'
@@ -15,8 +16,9 @@ import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
 import { editSkin } from './look-edit.ts'
-import { lookChoices, withDefaultColours, withSkin, withTint } from './look-page.model.ts'
-import { SkinCheck } from './skin-check.ts'
+import { lookChoices, withDefaultColours, withLetters, withPicture, withSkin, withTint } from './look-page.model.ts'
+import { lettersOn, SkinCheck } from './skin-check.ts'
+import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
@@ -72,6 +74,12 @@ export interface CreditRemoveHost {
   reportDefaultColours(undo: () => void): void
   /** The windows have another look: a toast whose Undo runs `undo`. */
   reportLookChanged(undo: () => void): void
+  /** Let the user pick a file for the windows; `null` when it cannot be read. */
+  chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void
+  /** Let the user save the picture to paint on. */
+  saveSkinTemplate(png: Uint8Array): void
+  /** The picked file does not fit: say why and offer the template again. */
+  reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void
   /** A flag was kept because `count` places still name it. */
   reportFlagInUse(name: string, count: number): void
 }
@@ -95,18 +103,12 @@ export class GameController {
       },
       setHero: (characterId) => this.store.setPlayerActor(characterId, 'cast'),
       useDefaultColours: () => editSkin(this.store, withDefaultColours, (undo) => host.reportDefaultColours(undo)),
-      chooseSkin: (id) =>
-        editSkin(
-          this.store,
-          (skin) => withSkin(skin, id),
-          (undo) => host.reportLookChanged(undo),
-        ),
-      chooseTint: (colour) =>
-        editSkin(
-          this.store,
-          (skin) => withTint(skin, colour),
-          (undo) => host.reportLookChanged(undo),
-        ),
+      chooseSkin: (id) => this._changeLook(host, (skin) => withSkin(skin, id)),
+      chooseTint: (colour) => this._changeLook(host, (skin) => withTint(skin, colour)),
+      chooseLetters: (letters) => this._changeLook(host, (skin) => withLetters(skin, letters)),
+      setSkinCut: (cut) => this._changeLook(host, (skin) => ({ ...skin, ...cut })),
+      saveSkinTemplate: () => this._saveSkinTemplate(host),
+      chooseSkinPicture: () => host.chooseSkinFile((bytes) => this._useSkinPicture(host, bytes)),
       setCredits: (credits) => this.store.setCredits(credits),
       reportCreditRemoved: (name, undo) => host.reportCreditRemoved(name, undo),
       setLanguages: (languages) => {
@@ -178,6 +180,25 @@ export class GameController {
     store.on('items-changed', () => {
       if (this.store.project) this._rebuild()
     })
+  }
+
+  private _changeLook(host: GameHost, change: (skin: UiSkin) => UiSkin): void {
+    editSkin(this.store, change, (undo) => host.reportLookChanged(undo))
+  }
+
+  private _saveSkinTemplate(host: GameHost): void {
+    const resource = this.store.resource
+    if (resource) host.saveSkinTemplate(skinTemplate(this.skinCheck.drawnSkin(resource).picture))
+  }
+
+  private _useSkinPicture(host: GameHost, bytes: Uint8Array | null): void {
+    const png = bytes ? importSkinFile(bytes) : ({ kind: 'no-picture' } as const)
+    if (!(png instanceof Uint8Array)) {
+      host.reportSkinFileProblem(png, () => this._saveSkinTemplate(host))
+      return
+    }
+    const image = this.store.addSkinPicture(png)
+    if (image) this._changeLook(host, (skin) => withPicture(skin, image))
   }
 
   private _defaultLocale(): string {
@@ -266,6 +287,7 @@ export class GameController {
     const startMapId = this.store.startMapId()
     const heroId = data.playerActorId ?? null
 
+    const drawn = this.skinCheck.drawnSkin(resource)
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -289,7 +311,7 @@ export class GameController {
       projectResource: resource,
       credits: this.store.credits(),
       languages: languageRows(data, maps),
-      look: { skin: data.ui?.skin, choices: lookChoices(data.ui?.skin), drawn: this.skinCheck.drawnSkin(resource) },
+      look: { skin: data.ui?.skin, choices: lookChoices(data.ui?.skin), drawn, letters: lettersOn(drawn) },
       flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       routines: buildRoutineRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),

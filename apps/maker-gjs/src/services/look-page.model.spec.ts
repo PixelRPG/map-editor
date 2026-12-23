@@ -1,7 +1,15 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { BUILT_IN_SKIN_IDS, type UiSkin, uiSkinErrors } from '@pixelrpg/engine'
 
-import { LOOK_TINTS, lookChoices, usableSkin, withDefaultColours, withSkin, withTint } from './look-page.model.ts'
+import {
+  LOOK_TINTS,
+  lookChoices,
+  usableSkin,
+  withDefaultColours,
+  withPicture,
+  withSkin,
+  withTint,
+} from './look-page.model.ts'
 
 const image = { id: 'sheet', path: 'ui/sheet.png', type: 'image' as const }
 
@@ -11,6 +19,7 @@ export default async () => {
       expect(lookChoices(undefined)).toStrictEqual({
         base: { kind: 'built-in', id: 'plain' },
         tint: { kind: 'none', colour: null },
+        cut: null,
         ownTextColours: false,
       })
     })
@@ -53,11 +62,19 @@ export default async () => {
       expect(withDefaultColours(everything)).toStrictEqual(noPalette)
     })
 
+    await it('starts an own picture without a colour and says how it is cut up', async () => {
+      const { tint: _tint, ...noTint } = everything
+      const own = withPicture(everything, image)
+      expect(own).toStrictEqual({ ...noTint, image })
+      expect(lookChoices(own).cut).toStrictEqual({ insets: 6, edges: 'stretch' })
+      expect(lookChoices(withPicture({ base: 'plain' }, image)).cut).toStrictEqual({ insets: 8, edges: 'tile' })
+      expect(lookChoices(everything).cut).toBeNull()
+    })
+
     await it('puts a skin in the place of an own picture and what belonged to it', async () => {
       expect(withSkin({ ...everything, image }, 'wood')).toStrictEqual({
         base: 'wood',
         tint: '#123456',
-        palette: { text: '#000000' },
         sparkle: 3,
       } as never)
     })

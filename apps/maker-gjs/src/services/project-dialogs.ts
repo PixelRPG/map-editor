@@ -1,6 +1,10 @@
+import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { SKIN_SHEET_SIZE } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { readBinaryFile, writeBinaryFile } from './file-io.ts'
+import type { SkinFileProblem } from './skin-import.ts'
 
 /**
  * `Gtk.FileDialog` reports a user-cancelled dialog by throwing; only a
@@ -36,4 +40,63 @@ export function chooseProjectFile(parent: Gtk.Window, onChosen: (path: string) =
       warnUnlessDismissed('Open dialog failed', error)
     }
   })
+}
+
+/** Pick a PNG for the windows of the game. `onChosen` gets the bytes, or nothing when the file cannot be read. */
+export function chooseSkinFile(parent: Gtk.Window, onChosen: (bytes: Uint8Array | null) => void): void {
+  const dialog = new Gtk.FileDialog({ title: _('Choose a picture'), modal: true })
+  const filter = new Gtk.FileFilter()
+  filter.set_name(_('Pictures (PNG)'))
+  filter.add_mime_type('image/png')
+  const filters = new Gio.ListStore({ item_type: Gtk.FileFilter.$gtype })
+  filters.append(filter)
+  dialog.set_filters(filters)
+  dialog.open(parent, null, (_d, result) => {
+    try {
+      const path = dialog.open_finish(result)?.get_path()
+      if (path) onChosen(readBinaryFile(path))
+    } catch (error) {
+      warnUnlessDismissed('Choosing a picture failed', error)
+    }
+  })
+}
+
+/** Save the picture to paint on. `onSaved` tells whether it was written. */
+export function saveSkinTemplate(parent: Gtk.Window, bytes: Uint8Array, onSaved: (ok: boolean) => void): void {
+  const dialog = new Gtk.FileDialog({ title: _('Save the template'), modal: true, initialName: `${_('windows')}.png` })
+  dialog.save(parent, null, (_d, result) => {
+    try {
+      const path = dialog.save_finish(result)?.get_path()
+      if (path) onSaved(writeBinaryFile(path, bytes))
+    } catch (error) {
+      warnUnlessDismissed('Saving the template failed', error)
+    }
+  })
+}
+
+/** Say why a picked file cannot be drawn from, with the template as the way out. */
+export function explainSkinFile(parent: Gtk.Widget, problem: SkinFileProblem, onTemplate: () => void): void {
+  const { width, height } = SKIN_SHEET_SIZE
+  const dialog = new Adw.AlertDialog(
+    problem.kind === 'wrong-size'
+      ? {
+          heading: _('This picture does not fit'),
+          body: _('It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits.')
+            .replace('%s', `${problem.width} × ${problem.height}`)
+            .replace('%t', `${width} × ${height}`),
+        }
+      : {
+          heading: _('This file does not work here'),
+          body: _('It has to be a PNG file. The template is one: save it and paint on it.'),
+        },
+  )
+  dialog.add_response('close', _('Close'))
+  dialog.add_response('template', _('Save the template'))
+  dialog.set_response_appearance('template', Adw.ResponseAppearance.SUGGESTED)
+  dialog.set_default_response('template')
+  dialog.set_close_response('close')
+  dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
+    if (response === 'template') onTemplate()
+  })
+  dialog.present(parent)
 }

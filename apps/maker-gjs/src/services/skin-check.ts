@@ -6,9 +6,13 @@ import {
   type ResolvedUiSkin,
   resolveUiSkin,
   type SkinPicture,
+  type SkinPiece,
   textContrast,
+  type UiPalette,
   type UiSkin,
 } from '@pixelrpg/engine'
+
+import { LETTERS, type Letters } from './look-page.model.ts'
 
 /** Below this contrast text is hard to read (WCAG, level AA). */
 const MIN_CONTRAST = 4.5
@@ -26,6 +30,29 @@ export function hardToReadOn(picture: SkinPicture, skin: UiSkin | undefined): bo
       skin?.palette?.[key] === resolved.palette[key] &&
       textContrast(picture, 'window', resolved.insets, resolved.palette[key]) < MIN_CONTRAST,
   )
+}
+
+/** What is written, or marked, in which colour on which piece. */
+const WRITTEN: readonly [SkinPiece, keyof UiPalette][] = [
+  ['window', 'text'],
+  ['window', 'dim'],
+  ['window', 'accent'],
+  ['plate', 'text'],
+  ['tab', 'shadow'],
+  ['cursor', 'shadow'],
+]
+
+const readable = (picture: SkinPicture, insets: number, palette: UiPalette) =>
+  WRITTEN.every(([piece, key]) => textContrast(picture, piece, insets, palette[key]) >= MIN_CONTRAST)
+
+/**
+ * Whether the letters can be read on everything `drawn` puts under them. If
+ * not, `offer` is the set that can be, or `null` when neither can.
+ */
+export function lettersOn({ skin, picture }: DrawnSkin): { hard: boolean; offer: Letters | null } {
+  if (readable(picture, skin.insets, skin.palette)) return { hard: false, offer: null }
+  const offer = (['dark', 'light'] as const).find((letters) => readable(picture, skin.insets, LETTERS[letters]))
+  return { hard: true, offer: offer ?? null }
 }
 
 /**

@@ -88,6 +88,7 @@ export const MAP_REMOVE_KIND = '__project/map.remove'
 export const STARTUP_SET_KIND = '__project/startup.set'
 export const LANGUAGES_SET_KIND = '__project/languages.set'
 export const UI_SET_KIND = '__project/ui.set'
+export const SKIN_PICTURE_CHUNK_KIND = '__project/ui.skin-picture.chunk'
 
 /**
  * Per-chunk payload budget for a sprite-set transfer (chars of the
@@ -275,6 +276,23 @@ export interface SpriteSetAddChunkOp {
  */
 export interface SpriteSetUpdatePayload {
   data: SpriteSetData
+}
+
+/**
+ * A project's own window picture. It goes ahead of the `ui.set` that names
+ * `path`, so the receiver has the file when it is asked to draw from it.
+ */
+export interface SkinPicturePayload {
+  path: string
+  imageBase64: string
+}
+
+/** Peer → peers: one chunk of a JSON-serialised {@link SkinPicturePayload}, reassembled by `transferId`. */
+export interface SkinPictureChunkOp {
+  kind: typeof SKIN_PICTURE_CHUNK_KIND
+  payload: ChunkBody
+  peerId: string
+  seq: number
 }
 
 /**
@@ -505,6 +523,7 @@ export type ProjectOp =
   | ItemRemoveOp
   | LanguagesSetOp
   | UiSetOp
+  | SkinPictureChunkOp
   | EntityUpsertOp
   | EntityRemoveOp
   | PlayerSetOp
@@ -1156,6 +1175,14 @@ export function chunkSpriteSetUpdate(args: {
   payload: SpriteSetUpdatePayload
 }): Array<Omit<SpriteSetUpdateChunkOp, 'peerId' | 'seq'>> {
   return buildChunks(SPRITESET_UPDATE_CHUNK_KIND, args.transferId, JSON.stringify(args.payload))
+}
+
+/** Slice a {@link SkinPicturePayload} into ordered chunk-op bodies. See {@link buildChunks}. */
+export function chunkSkinPicture(args: {
+  transferId: string
+  payload: SkinPicturePayload
+}): Array<Omit<SkinPictureChunkOp, 'peerId' | 'seq'>> {
+  return buildChunks(SKIN_PICTURE_CHUNK_KIND, args.transferId, JSON.stringify(args.payload))
 }
 
 /**
