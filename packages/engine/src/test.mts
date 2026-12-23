@@ -107,6 +107,7 @@ import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
+import saveMenuSuite from './services/save-menu.spec.js'
 import pausedRunSuite from './scenes/paused-run.spec.js'
 import virtualStickSuite from './services/virtual-stick.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
@@ -170,6 +171,7 @@ import actionPromptSuite from './systems/action-prompt.system.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
 import touchControlSuite from './systems/touch-control.system.spec.js'
 import menuSystemSuite from './systems/menu.system.spec.js'
+import saveMenuSystemSuite from './systems/save-menu.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
 import economySuite from './systems/economy.spec.js'
@@ -324,6 +326,7 @@ run({
   touchLayoutSuite,
   menuBuildSuite,
   menuLayoutSuite,
+  saveMenuSuite,
   pausedRunSuite,
   virtualStickSuite,
   soundBankSuite,
@@ -381,6 +384,7 @@ run({
   skipControlSuite,
   touchControlSuite,
   menuSystemSuite,
+  saveMenuSystemSuite,
   runEndSuite,
   triggerSystemSuite,
   hoverOverlaysSuite,

@@ -21,12 +21,17 @@ export function pushMenuPage(scene: Scene, page: MenuPage): boolean {
   return true
 }
 
-/** Put `page` in place of the one on top, with the cursor where it was. `false` where no menu is open. */
+/**
+ * Put `page` in place of the one with the same id, also below another one,
+ * with the cursor where it was. `false` where that page is not open.
+ */
 export function replaceMenuPage(scene: Scene, page: MenuPage): boolean {
   const menu = SessionState.get(scene, MenuStateComponent)
-  if (!menu) return false
-  page.cursor = Math.min(topMenuPage(menu).cursor, page.rows.length - 1)
-  restack(scene, menu, [...menu.stack.slice(0, -1), page])
+  const last = menu?.stack.find(({ id }) => id === page.id)
+  if (!menu || !last) return false
+  page.cursor = Math.min(last.cursor, page.rows.length - 1)
+  const stack = menu.stack.map((open) => (open === last ? page : open))
+  restack(scene, menu, stack)
   return true
 }
 

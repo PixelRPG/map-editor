@@ -44,8 +44,9 @@ import {
 } from '../services/menu-view.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { resumeRun } from '../services/run-pause.ts'
-import { heroRefusal } from '../services/save-refusal.ts'
+import { heroRefusal, saveRefusal } from '../services/save-refusal.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
+import type { SaveHost } from '../services/save-store.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
 import { onRect } from '../services/touch-layout.ts'
@@ -61,6 +62,8 @@ export interface MenuGame extends BagProject {
   readonly pages?: readonly PausePage[]
   readonly localPlayerId?: string
   readonly heroName?: string
+  /** Absent = it cannot be saved. */
+  readonly saves?: SaveHost
 }
 
 /** What a row can do its work with. */
@@ -189,10 +192,11 @@ export class MenuSystem extends System {
   }
 
   private pausePage(scene: Scene): MenuPage {
-    const { pages = [], items = [] } = this.game
+    const { pages = [], items = [], saves, localPlayerId } = this.game
     return pauseMenu({
       bag: pages.includes('bag') && items.length > 0,
       team: pages.includes('team') && heroesOf(this.context(scene)).some(({ stats }) => stats),
+      save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       quit: canQuit(scene.engine),
     })
   }

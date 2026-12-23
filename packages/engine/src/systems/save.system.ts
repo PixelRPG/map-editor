@@ -154,7 +154,8 @@ export class SaveSystem extends System {
       projectId: host.projectId,
       projectName: host.projectName,
       savedAt,
-      mapName: map?.name || map?.id || '',
+      // A rename changes the project and not the file of the map.
+      mapName: (map && (host.mapName(map.id) || map.name)) || '',
       playTimeMs: Math.round(session.playTimeMs),
       playerId: this.localPlayerId,
       record: captureSnapshot(scene, this.registry, this.localPlayerId),

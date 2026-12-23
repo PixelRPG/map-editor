@@ -249,8 +249,12 @@ export default async () => {
       replaceMenuPage(g.scene, page('long', 5))
       g.frame()
       expect(g.cursor()).toBe(4)
+      expect(replaceMenuPage(g.scene, page('other', 5))).toBe(false)
+      replaceMenuPage(g.scene, page('low', 4))
+      g.frame()
+      expect(g.visible()).toHaveLength(5)
       g.tap(Keys.Escape)
-      expect(g.visible()).toStrictEqual(['r0', 'r1'])
+      expect(g.visible()).toStrictEqual(['r0', 'r1', 'r2', 'r3'])
       expect(g.heard).toStrictEqual(['opened low'])
     })
 

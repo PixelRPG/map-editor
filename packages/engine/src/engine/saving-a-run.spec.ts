@@ -100,13 +100,34 @@ export default async () => {
       expect(header).toStrictEqual({
         projectId: 'p',
         projectName: 'P',
-        mapName: 'room',
+        mapName: 'Room',
         playTimeMs: 0,
         playerId: 'local',
       })
       expect(Number.isNaN(Date.parse(savedAt ?? ''))).toBe(false)
       expect(record).toStrictEqual(captureSnapshot(game.scene(), game.scene().componentRegistry, 'local'))
       expect(record.players.local.components).toStrictEqual({ stats: { hp: 3, level: 1, exp: 0 } })
+    })
+
+    await it('names the map as the project does, never by its id', async () => {
+      const game = await play()
+      const written = async () => {
+        game.request('1')
+        await settled()
+        return game.written.at(-1)?.file.mapName
+      }
+      const start = async (inProject: string | undefined, inFile: string | undefined) => {
+        Object.assign(game.data.maps[0], { name: inProject })
+        Object.assign(game.maps.room, { name: inFile })
+        game.engine.setRuntimeMode(false)
+        await game.engine.loadMap('room')
+        game.engine.setRuntimeMode(true)
+        game.tick()
+        return written()
+      }
+      expect(await start('The hall', 'room')).toBe('The hall')
+      expect(await start(undefined, 'Old hall')).toBe('Old hall')
+      expect(await start(undefined, undefined)).toBe('')
     })
 
     await it('writes once for two requests in a tick, with the permission either of them had', async () => {
@@ -200,8 +221,8 @@ export default async () => {
 
     await it('saves once on the other side when the list ends in a door, also one on the same map', async () => {
       for (const [target, mapName] of [
-        ['cave', 'cave'],
-        ['room', 'room'],
+        ['cave', 'Cave'],
+        ['room', 'Room'],
       ]) {
         const game = await play()
         game.start([SAVE, count(2), teleport(target)])
@@ -224,7 +245,7 @@ export default async () => {
       expect(game.written).toHaveLength(0)
       game.engine.events.emit(EngineEvent.ERROR, { message: 'Teleport to "gone" failed' })
       await settled()
-      expect(game.written.map(({ file }) => file.mapName)).toStrictEqual(['room'])
+      expect(game.written.map(({ file }) => file.mapName)).toStrictEqual(['Room'])
     })
 
     await it('is not lost when a door is entered while the list still runs', async () => {
@@ -232,7 +253,7 @@ export default async () => {
       game.start([SAVE, TEXT])
       await game.door('cave')
       await settled()
-      expect(game.written.map(({ slotId, file }) => [slotId, file.mapName])).toStrictEqual([['auto', 'cave']])
+      expect(game.written.map(({ slotId, file }) => [slotId, file.mapName])).toStrictEqual([['auto', 'Cave']])
     })
 
     await it('ends with the run', async () => {
