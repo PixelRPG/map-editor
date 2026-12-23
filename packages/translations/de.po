@@ -172,6 +172,12 @@ msgid "%d people in this session"
 msgstr "%d Personen in dieser Sitzung"
 
 #, javascript-format
+msgid "%d picture did not load"
+msgid_plural "%d pictures did not load"
+msgstr[0] "%d Bild lädt nicht"
+msgstr[1] "%d Bilder laden nicht"
+
+#, javascript-format
 msgid "%d placed"
 msgid_plural "%d placed"
 msgstr[0] "%d platziert"
@@ -1544,6 +1550,10 @@ msgstr "Gegenstände"
 
 msgid "Its colours are too much like the window behind it."
 msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
+
+#, javascript-format
+msgid "Its file is “%s”. What you build with it is kept."
+msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
 
 msgid "Its own speed"
 msgstr "Eigenes Tempo"
@@ -3079,6 +3089,15 @@ msgstr "Die Karte, auf der die Heldenfigur aufwacht."
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"
 
+msgid "The picture is back"
+msgid_plural "The pictures are back"
+msgstr[0] "Das Bild ist wieder da"
+msgstr[1] "Die Bilder sind wieder da"
+
+#, javascript-format
+msgid "The picture “%s” did not load"
+msgstr "Das Bild „%s“ lädt nicht"
+
 msgid "The player"
 msgstr "Die Spielfigur"
 
@@ -3295,6 +3314,9 @@ msgstr "Eckblöcke oben rechts"
 
 msgid "Trigger"
 msgstr "Auslöser"
+
+msgid "Try again"
+msgstr "Neu laden"
 
 msgid "Turn"
 msgstr "Drehen"
@@ -3526,6 +3548,9 @@ msgstr "Was am Rand des Bildschirms zu sehen ist."
 
 msgid "What the tile grid is set to when you open a map"
 msgstr "Wie das Kachelraster beim Öffnen einer Karte eingestellt ist"
+
+msgid "What you build with it is kept."
+msgstr "Was du damit baust, bleibt erhalten."
 
 msgid "When"
 msgstr "Wenn"

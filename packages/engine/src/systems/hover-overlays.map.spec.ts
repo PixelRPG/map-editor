@@ -61,11 +61,9 @@ interface Fixture {
   layer: { locked?: boolean }
 }
 
-/** A sprite index with `span` truthy entries — all `findSpriteInfoForTileId` reads of a sprite set. */
-function spriteTable(span: number): { sprites: Record<number, object> } {
-  const sprites: Record<number, object> = {}
-  for (let i = 0; i < span; i++) sprites[i] = {}
-  return { sprites }
+/** A sprite set that defines `count` tiles — all `findSpriteInfoForTileId` reads of one. */
+function spriteTable(count: number): { data: { sprites: Array<{ id: number; col: number; row: number }> } } {
+  return { data: { sprites: Array.from({ length: count }, (_, id) => ({ id, col: id, row: 0 })) } }
 }
 
 /**

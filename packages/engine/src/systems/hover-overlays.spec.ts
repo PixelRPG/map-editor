@@ -71,7 +71,8 @@ function makeFixture(): Fixture {
       objectPlacements: [],
     },
     getFirstLayerId: () => LAYER,
-    getAllSpriteSetResources: () => new Map([['tiles', { sprites: { 0: {}, 1: {}, 2: {}, 3: {} } }]]),
+    getAllSpriteSetResources: () =>
+      new Map([['tiles', { data: { sprites: [0, 1, 2, 3].map((id) => ({ id, col: id, row: 0 })) } }]]),
     // The pencil ghost asks for the armed tile's sprite; none resolves here, so it stays hidden.
     getSpriteSetResource: () => null,
     // biome-ignore lint/suspicious/noExplicitAny: stub mirrors only what the preview + click read

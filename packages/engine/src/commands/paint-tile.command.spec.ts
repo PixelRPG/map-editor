@@ -54,8 +54,17 @@ interface PlaneFixture {
  * One sprite set `terrain` with `firstGid: 1` and local sprites 0+1,
  * so global tile ids 1 and 2 are paintable.
  */
-function makePlaneScene(): PlaneFixture {
-  const spriteSet = { sprites: { 0: makeFakeSprite(), 1: makeFakeSprite() }, animations: {} }
+function makePlaneScene(sprites: Record<number, unknown> = { 0: makeFakeSprite(), 1: makeFakeSprite() }): PlaneFixture {
+  const spriteSet = {
+    sprites,
+    animations: {},
+    data: {
+      sprites: [
+        { id: 0, col: 0, row: 0 },
+        { id: 1, col: 1, row: 0 },
+      ],
+    },
+  }
   const mapResource = {
     mapData: {
       layers: [
@@ -150,6 +159,17 @@ async function muteWarn<T>(fn: () => Promise<T> | T): Promise<T> {
 }
 
 export default async () => {
+  await describe('painting from a set whose picture did not load', async () => {
+    await it('keeps the tile, and undo takes it back', async () => {
+      // No picture means no graphics at all, while the set still names its tiles.
+      const fixture = makePlaneScene({})
+      const command = paint(fixture, 'ground-layer', 1, 1, 2)
+      expect(refsAt(fixture.ground, 1, 1, 'ground-layer')).toStrictEqual(['terrain#1'])
+      command.revert(fixture.scene)
+      expect(refsAt(fixture.ground, 1, 1, 'ground-layer')).toStrictEqual([])
+    })
+  })
+
   await describe('PaintTileCommand.apply — plane routing', async () => {
     await it('writes a hero-layer paint to the hero tilemap, not the first (ground) one', async () => {
       const fixture = makePlaneScene()

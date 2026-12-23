@@ -9,13 +9,16 @@ import { isValidTileId } from './sprite.validator.ts'
  * than `Math.max(...ids)`, which would spread every id as a call arg and
  * RangeError on a very large sprite set.
  */
-export function getSpriteGidSpan(spriteSetResource: SpriteIndex): number {
-  const ids = Object.keys(spriteSetResource.sprites).map((id) => Number.parseInt(id, 10))
-  return ids.length > 0 ? ids.reduce((max, id) => (id > max ? id : max), 0) + 1 : 0
+export function getSpriteGidSpan(spriteSetResource: Pick<SpriteIndex, 'data'>): number {
+  return spriteSetResource.data.sprites.reduce((span, { id }) => (id >= span ? id + 1 : span), 0)
 }
 
-function spriteExists(spriteSetResource: SpriteIndex, spriteId: number): boolean {
-  return !!spriteSetResource.sprites[spriteId]
+/**
+ * Asks the definitions, never the loaded graphics: a set whose picture did
+ * not load has none, and a tile painted from it would be dropped in silence.
+ */
+function spriteExists(spriteSetResource: Pick<SpriteIndex, 'data'>, spriteId: number): boolean {
+  return spriteSetResource.data.sprites.some(({ id }) => id === spriteId)
 }
 
 interface SpriteSetReferenceLike {

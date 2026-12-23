@@ -310,6 +310,7 @@ export class GameController {
         maps: mapOptions,
         doors: collectAtlasTeleports(maps, data.entityLibrary ?? []),
         characterIds: characters.map((c) => c.id),
+        missingPictures: resource.missingPictures(),
         hardToRead: this.skinCheck.hardToRead(resource),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,

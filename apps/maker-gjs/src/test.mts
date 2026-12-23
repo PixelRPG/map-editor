@@ -25,6 +25,7 @@ import runToastNameSuite from './services/run-toast-name.spec.js'
 import serialQueueSuite from './services/serial-queue.spec.js'
 import sceneNavigatorSuite from './services/scene-navigator.spec.js'
 import engineStateSyncSuite from './services/engine-state-sync.spec.js'
+import missingPicturesSuite from './services/missing-pictures.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
 import lookScreenSuite from './services/look-screen.spec.js'
@@ -145,6 +146,7 @@ run({
   entityTemplatesSuite,
   behaviourChoiceSuite,
   entityVisualsSuite,
+  missingPicturesSuite,
   gameCheckupModelSuite,
   lookPageModelSuite,
   lookScreenSuite,

@@ -1,0 +1,82 @@
+import { describe, expect, it } from '@gjsify/unit'
+import type { ImageSource } from 'excalibur'
+import type { SpriteSetData } from '../types/index.ts'
+import { GameProjectResource } from './GameProjectResource.ts'
+import { SpriteSetResource } from './SpriteSetResource.ts'
+
+const DATA: SpriteSetData = {
+  version: '1.0.0',
+  id: 'water',
+  name: 'Water',
+  image: { id: 'water-image', path: 'pictures/water.png', type: 'image' },
+  spriteWidth: 16,
+  spriteHeight: 16,
+  columns: 2,
+  rows: 1,
+  sprites: [
+    { id: 0, col: 0, row: 0 },
+    { id: 1, col: 1, row: 0 },
+  ],
+}
+
+/** As much of a loaded picture as cutting sprites out of it asks for; Node has no `Image`. */
+const PICTURE = { ready: new Promise(() => {}), width: 32, height: 16 } as unknown as ImageSource
+
+/** A set whose picture fails until `file.good` says otherwise. The decoder itself is not under test. */
+function setWithFile(file: { good: boolean }, data = DATA): SpriteSetResource {
+  const set = new SpriteSetResource('/game/spritesets/water.json', { inlineData: data })
+  Object.assign(set, {
+    loadImage: async () => {
+      if (!file.good) throw new Error('not a picture')
+      return PICTURE
+    },
+  })
+  return set
+}
+
+export default async () => {
+  await describe('a sprite set whose picture did not load', async () => {
+    await it('says so, and keeps what it knows about its tiles', async () => {
+      const set = setWithFile({ good: false })
+      await set.load()
+      expect(set.pictureMissing).toBe(true)
+      expect(set.data.sprites.length).toBe(2)
+      expect(Object.keys(set.sprites).length).toBe(0)
+    })
+
+    await it('gets its sprites in the same object when the picture loads later', async () => {
+      const file = { good: false }
+      const set = setWithFile(file)
+      await set.load()
+      expect(await set.retryPicture()).toBe(false)
+      file.good = true
+      expect(await set.retryPicture()).toBe(true)
+      expect(set.pictureMissing).toBe(false)
+      expect(Object.keys(set.sprites)).toStrictEqual(['0', '1'])
+    })
+
+    await it('is fine without a picture when it names none', async () => {
+      const { image: _none, ...bare } = DATA
+      const set = setWithFile({ good: false }, bare as SpriteSetData)
+      await set.load()
+      expect(set.pictureMissing).toBe(false)
+    })
+  })
+
+  await describe('GameProjectResource.missingPictures', async () => {
+    await it('names the set and its file, and only while the picture is missing', async () => {
+      const file = { good: false }
+      const project = new GameProjectResource('/game/game-project.json')
+      const [broken, fine] = [setWithFile(file), setWithFile({ good: true })]
+      await broken.load()
+      await fine.load()
+      project.spriteSets.set('water', broken).set('grass', fine)
+
+      expect(project.missingPictures()).toStrictEqual([{ spriteSetId: 'water', name: 'Water', file: 'water.png' }])
+      expect(await project.retryMissingPictures()).toBe(false)
+      file.good = true
+      expect(await project.retryMissingPictures()).toBe(true)
+      expect(project.missingPictures()).toStrictEqual([])
+    })
+  })
+}

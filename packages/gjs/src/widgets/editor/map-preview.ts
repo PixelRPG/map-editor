@@ -188,7 +188,9 @@ export class MapPreview extends Gtk.Widget {
         this.queue_draw()
         return
       }
-      this._cacheKeyBase = `map:${resource.path}:${mapData.id}:${fingerprintMapData(mapData)}`
+      // A bake without a picture must not outlive the picture's return.
+      const missing = resource.missingPictures().map((picture) => picture.spriteSetId)
+      this._cacheKeyBase = `map:${resource.path}:${mapData.id}:${fingerprintMapData(mapData)}:${missing}`
       const cacheKey = this._cacheKey()
       const cached = cacheKey ? MapPreview._cache.get(cacheKey) : undefined
       if (cached) {

@@ -85,6 +85,23 @@ export default async () => {
       expect(kinds(buildGameCheckup({ ...healthy, playerActorId: '' }))).toStrictEqual(['no-hero'])
     })
 
+    await it('names every picture that did not load', async () => {
+      const rows = buildGameCheckup({
+        ...healthy,
+        missingPictures: [
+          { spriteSetId: 'water', name: 'Water', file: 'water.png' },
+          { spriteSetId: 'grass', name: 'Grass', file: '' },
+        ],
+      })
+      expect(rows.map((row) => row.id)).toStrictEqual(['picture-missing:water', 'picture-missing:grass'])
+      expect(rows[0].severity).toBe('problem')
+      expect(factOf(rows, 'picture-missing')).toStrictEqual({
+        kind: 'picture-missing',
+        name: 'Water',
+        file: 'water.png',
+      })
+    })
+
     await it('reports text that is hard to read, with nowhere to go for it', async () => {
       const rows = buildGameCheckup({ ...healthy, hardToRead: true })
       expect(kinds(rows)).toStrictEqual(['hard-to-read'])

@@ -15,6 +15,7 @@ import {
   formatError,
   type LayerData,
   type LayerPlane,
+  type MissingPicture,
   normalizeViewportInset,
   type ProjectLoadOptions,
   type TerrainAddress,
@@ -401,6 +402,16 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.resumeRun`. */
   public resumeRun(): void {
     this._excalibur?.resumeRun()
+  }
+
+  /** Forward to `Engine.missingPictures`. */
+  public missingPictures(): MissingPicture[] {
+    return this._excalibur?.missingPictures() ?? []
+  }
+
+  /** Forward to `Engine.retryMissingPictures`. */
+  public async retryMissingPictures(): Promise<boolean> {
+    return (await this._excalibur?.retryMissingPictures()) ?? false
   }
 
   /** Forward to `Engine.skipScene`. */

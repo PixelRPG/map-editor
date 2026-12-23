@@ -84,6 +84,16 @@ export default async () => {
       expect(result).toBeNull()
     })
 
+    await it('knows the tiles of a set whose picture did not load', async () => {
+      const broken = { ...makeSpriteIndex([0, 1, 2]), sprites: {} }
+      const mapResource = makeMapResource({
+        spriteSetResources: new Map([['terrain', broken]]),
+        spriteSetRefs: [{ id: 'terrain', firstGid: 1 }],
+      })
+      expect(findSpriteInfoForTileId(mapResource, 3)).toStrictEqual({ spriteSetId: 'terrain', spriteId: 2 })
+      expect(await muteWarn(() => findSpriteInfoForTileId(mapResource, 4))).toBeNull()
+    })
+
     await it('skips sprite-set references without a numeric firstGid', async () => {
       const set = makeSpriteIndex([0, 1])
       const mapResource = makeMapResource({

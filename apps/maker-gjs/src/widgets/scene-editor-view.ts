@@ -1078,13 +1078,13 @@ export class SceneEditorView extends ResponsiveEditorView {
 
     await this._populateObjects(project, mapData)
 
-    // Pick the first sprite set referenced by *this map* — that's the
+    // Pick the first sprite set with a picture referenced by *this map* — that's the
     // one whose `firstGid` we need to offset against. Fall back to the
     // project-level list if the map doesn't pin a set.
-    const mapSpriteSetRef = mapData.spriteSets?.[0]
-    const firstSet = mapSpriteSetRef ?? project.resource.data?.spriteSets?.[0]
-    await this._populateTilesets(project, mapData)
+    const loaded = await this._populateTilesets(project, mapData)
     this._refreshStarterShelf(project, mapData)
+    const mapSpriteSetRef = mapData.spriteSets?.find(({ id }) => loaded.has(id))
+    const firstSet = mapSpriteSetRef ?? project.resource.data?.spriteSets?.find(({ id }) => loaded.has(id))
     if (firstSet) {
       await this.loadTileset(project, firstSet.id, mapSpriteSetRef?.firstGid ?? 1)
     } else {
@@ -1188,14 +1188,16 @@ export class SceneEditorView extends ResponsiveEditorView {
    * references has to appear here even when its sheet fails to load —
    * except that a chip without a sheet has nothing to show, so an
    * unloadable set is dropped rather than offered as a dead end.
+   * Answers the ids of the sets that do have a sheet.
    */
-  private async _populateTilesets(project: LoadedProject, mapData: MapData): Promise<void> {
+  private async _populateTilesets(project: LoadedProject, mapData: MapData): Promise<ReadonlySet<string>> {
     const refs = mapData.spriteSets ?? project.resource.data?.spriteSets ?? []
     const chips: TilesetChipDescriptor[] = []
     for (const ref of refs) {
       const engineSet = await project.resource.getSpriteSet(ref.id).catch(() => null)
       if (!engineSet) continue
-      const gdkSet = await GdkSpriteSetResource.fromEngineResource(engineSet)
+      const gdkSet = await GdkSpriteSetResource.fromEngineResource(engineSet).catch(() => null)
+      if (!gdkSet) continue
       chips.push({
         id: ref.id,
         name: engineSet.data?.name ?? ref.id,
@@ -1203,6 +1205,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       })
     }
     this._pages.brush.setTilesets(chips, null)
+    return new Set(chips.map(({ id }) => id))
   }
 
   /**

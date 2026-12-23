@@ -71,6 +71,8 @@ Conventions:
 - **Engine-init segfault — ROOT CAUSE FIXED (`ready` → `gjs exited with code null`)** — a core-dump backtrace pinned the crash to `gtk_css_style_snapshot_outline` in a render tick, NOT libepoxy: the synchronous `widget.grab_focus()` in the engine's `onReady` queued a focus-outline redraw that, under the un-paced render ticks of a freshly-created GLArea (headless / D-Bus-driven `open-scene`, where the window isn't getting steady frame callbacks), crashed GTK. Fix: idle-schedule the focus grab (`engine.ts` `onReady`). Reproduced 100% via MCP `open_scene` before the fix; survives reliably after. Any residual rare GL/libepoxy race would still want the **offscreen-GL** work, but the reproducible crash is gone. *owner: gjs (fixed)*
 - **Block body pages — follow-ups** — every block body (`if` then/otherwise, `repeat`, an `ask` answer) opens as a page in `ActionPagesDialog` ([`docs/concepts/action-sequencer.md`](docs/concepts/action-sequencer.md) § Blocks in the editor). Still open: cut / paste of actions between bodies. *owner: gjs*
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
+- **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
+- **A sprite set whose JSON is broken** still fails the whole project with only "Failed to load project"; it should name the file, as a missing picture does.
 
 ## Engine / runtime
 

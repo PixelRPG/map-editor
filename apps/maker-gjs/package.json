@@ -47,6 +47,7 @@
     "@girs/graphene-1.0": "^5.4.0",
     "@girs/gsk-4.0": "^5.4.0",
     "@girs/gtk-4.0": "^5.4.0",
+    "@girs/pango-1.0": "^5.4.0",
     "@gjsify/canvas2d": "0.64.66",
     "@gjsify/devtools": "0.64.66",
     "@gjsify/dom-elements": "0.64.66",
