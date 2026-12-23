@@ -2,7 +2,8 @@ import { ImageSource } from 'excalibur'
 import { toFetchUrl } from '../utils/file.ts'
 import { pixelsOf } from './baked-chunks.ts'
 import type { SkinArt } from './skin-art.ts'
-import { SKIN_PIECE_SIZE, SKIN_SHEET_SIZE } from './skin-sheet.ts'
+import { SKIN_PIECE_SIZE, SKIN_SHEET_SIZE, type SkinPiece, skinPieceRect } from './skin-sheet.ts'
+import { builtInSkinArt, type ResolvedUiSkin } from './ui-skin.ts'
 
 /** The pixels of a skin sheet, RGBA. */
 export interface SkinPicture {
@@ -47,6 +48,21 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
+/** The worst contrast text in `hex` has against any visible pixel of a piece's centre. */
+export function textContrast(picture: SkinPicture, piece: SkinPiece, insets: number, hex: string): number {
+  const colour = rgbOf(hex)
+  const { x, y, width, height } = skinPieceRect(piece)
+  let worst = 21
+  for (let row = y + insets; row < y + height - insets; row++) {
+    for (let column = x + insets; column < x + width - insets; column++) {
+      const i = (row * picture.width + column) * 4
+      const [r, g, b, alpha] = picture.data.subarray(i, i + 4)
+      if (alpha > 0) worst = Math.min(worst, contrastRatio(colour, [r, g, b]))
+    }
+  }
+  return worst
+}
+
 /**
  * Recolour the window pieces: each pixel takes the tint's colour and keeps its
  * own luminance. Contrast is a matter of luminance alone, so text that reads on
@@ -68,6 +84,12 @@ export function tintSkin(picture: SkinPicture, tint: string): SkinPicture {
     })
   }
   return { ...picture, data }
+}
+
+/** The picture of the built-in skin that `skin` is based on, in its tint. */
+export function paintBaseSkin({ base, tint }: Pick<ResolvedUiSkin, 'base' | 'tint'>): SkinPicture {
+  const picture = paintSkinArt(builtInSkinArt(base))
+  return tint ? tintSkin(picture, tint) : picture
 }
 
 /** Load a project's own sheet. Rejects with what is wrong with it. */

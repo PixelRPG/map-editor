@@ -39,7 +39,8 @@ export function skipLayout(
   advance: (char: string) => number,
 ): SkipLayout {
   const { k } = geometry
-  const target = Math.ceil(SKIP_MIN_TARGET * ratio)
+  // A window is a whole number of UI pixels.
+  const target = Math.ceil((SKIP_MIN_TARGET * ratio) / k) * k
   let text = 0
   for (const char of label) text += advance(char)
   const content = Math.ceil(text) + SKIP_ICON_GAP + SKIP_ICON_WIDTH + 2 * SKIP_PADDING_X

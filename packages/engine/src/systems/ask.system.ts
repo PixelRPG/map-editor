@@ -9,6 +9,7 @@ import { rasterAskRow } from '../services/ask-raster.ts'
 import { optionsOpen, stepAsk } from '../services/ask-state.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { loadPixelFont, pixelAdvance as advance } from '../services/pixel-font.ts'
+import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -19,6 +20,8 @@ interface RowsResource {
   readonly frame: AskFrame
   geometry: DialogueGeometry | null
   layout: AskLayout | null
+  /** The skin the rows are drawn in. */
+  drawn: DrawnSkin | null
   /** A tap that landed on a row, waiting for the next tick. */
   tap: { x: number; y: number } | null
 }
@@ -74,7 +77,9 @@ export class AskSystem extends System {
     if (!scene || !state || !res || !box) return
 
     const geometry = sceneDialogueGeometry(scene)
-    if (geometry && !sameDialogueGeometry(geometry, res.geometry)) this.rebuild(scene, state, res, geometry)
+    if (geometry && !(sameDialogueGeometry(geometry, res.geometry) && res.drawn === sceneSkin(scene))) {
+      this.rebuild(scene, state, res, geometry)
+    }
 
     const open = optionsOpen(box)
     res.element.graphics.isVisible = open
@@ -135,7 +140,7 @@ export class AskSystem extends System {
     element.graphics.isVisible = false
     element.graphics.use(new AskGraphic(frame))
     scene.add(element)
-    resources.set(scene, { element, frame, geometry: null, layout: null, tap: null })
+    resources.set(scene, { element, frame, geometry: null, layout: null, drawn: null, tap: null })
     this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: prompt, hold: true })
   }
 
@@ -145,12 +150,13 @@ export class AskSystem extends System {
     const layout = askLayout(geometry, state.labels, advance)
     res.geometry = geometry
     res.layout = layout
+    res.drawn = sceneSkin(scene)
     res.frame.ratio = ratio
     res.frame.width = layout.width
     res.frame.height = layout.height
     res.frame.rows = layout.rows.map((row) => ({
-      idle: rasterAskRow(row, geometry.k, false),
-      highlighted: rasterAskRow(row, geometry.k, true),
+      idle: rasterAskRow(scene, row, geometry.k, false),
+      highlighted: rasterAskRow(scene, row, geometry.k, true),
       y: row.y - layout.y,
       width: row.width,
       height: row.height,

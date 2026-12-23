@@ -2,6 +2,7 @@ import { type ExcaliburGraphicsContext, Graphic, type Scene, ScreenElement, vec 
 import { uiScale } from '../utils/pixel-scale.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
+import { type DrawnSkin, sceneSkin, windowSurface } from './scene-skin.ts'
 import { sceneSurface } from './scene-ui.ts'
 import { placeUi, uiSafeArea } from './ui-anchor.ts'
 import { CUE_MAX, type CueItem, cueAlpha } from './sound-cue.ts'
@@ -12,10 +13,6 @@ const PAD_X = 6
 const GAP = 2
 const MARGIN = 8
 const MAX_WIDTH = 160
-
-const PANEL = '#15192b'
-const BORDER = '#f2e8cf'
-const TEXT = '#fff8e6'
 
 interface Row {
   canvas: HTMLCanvasElement
@@ -68,13 +65,14 @@ class CueGraphic extends Graphic {
 
 /**
  * The sound captions in the game canvas, top-left (the run toolbar owns the top-right). Text is rasterised once
- * per distinct caption and surface size; a frame only re-points at cached
+ * per distinct caption, surface size and skin; a frame only re-points at cached
  * canvases and sets their opacity.
  */
 export class SoundCueView {
   private element: ScreenElement | null = null
   private frame: CueFrame | null = null
   private key = ''
+  private drawn: DrawnSkin | null = null
   private readonly cache = new Map<string, HTMLCanvasElement | null>()
 
   constructor(private readonly scene: Scene) {}
@@ -91,6 +89,9 @@ export class SoundCueView {
     const k = uiScale(viewport)
     const key = `${k}:${viewport.width}:${ratio}`
     if (key !== this.key || !this.element || !this.frame) this.build(key, k, ratio)
+    const drawn = sceneSkin(this.scene)
+    if (drawn !== this.drawn) this.cache.clear()
+    this.drawn = drawn
     const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
     const stack = { width: MAX_WIDTH, height: CUE_MAX * ROW_HEIGHT + (CUE_MAX - 1) * GAP }
     const at = placeUi('top-left', stack, { x: MARGIN, y: MARGIN }, safe)
@@ -136,28 +137,22 @@ export class SoundCueView {
   private raster(text: string, k: number): HTMLCanvasElement | null {
     const cached = this.cache.get(text)
     if (cached !== undefined) return cached
-    const canvas = rasterCue(text, k)
+    const canvas = rasterCue(this.scene, text, k)
     this.cache.set(text, canvas)
     return canvas
   }
 }
 
 /** One caption drawn once. Exported for its spec. */
-export function rasterCue(text: string, k: number): HTMLCanvasElement | null {
+export function rasterCue(scene: Scene, text: string, k: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null
   let advance = 0
   for (const ch of text) advance += pixelAdvance(ch)
   const width = Math.min(MAX_WIDTH, Math.ceil(advance) + 2 * PAD_X)
-  const canvas = document.createElement('canvas') as HTMLCanvasElement
-  canvas.width = Math.max(1, width * k)
-  canvas.height = ROW_HEIGHT * k
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
-  ctx.fillStyle = BORDER
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.fillStyle = PANEL
-  ctx.fillRect(k, k, canvas.width - 2 * k, canvas.height - 2 * k)
-  ctx.fillStyle = TEXT
+  const surface = windowSurface(scene, 'plate', { width: width * k, height: ROW_HEIGHT * k }, k)
+  if (!surface) return null
+  const { canvas, ctx } = surface
+  ctx.fillStyle = sceneSkin(scene).skin.palette.text
   drawPixelText(ctx, text, PAD_X, (ROW_HEIGHT - PIXEL_LINE_HEIGHT) / 2, k, width - 2 * PAD_X)
   return canvas
 }

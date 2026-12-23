@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import Gtk from '@girs/gtk-4.0'
+import type Gtk from '@girs/gtk-4.0'
 import {
   type AgentMapData,
   type AudioSettings,
@@ -2074,6 +2074,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
   reportFlagRemoved(name: string, undo: () => void): void {
     this._showUndoToast(_('Removed flag “%s”').replace('%s', name), undo)
+  }
+
+  /** {@link CreditRemoveHost} — the text colours are the default ones again; Undo brings the own ones back. */
+  reportDefaultColours(undo: () => void): void {
+    this._showUndoToast(_('The text has its default colours again'), undo)
   }
 
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */

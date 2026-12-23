@@ -1,10 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { contrastRatio, paintSkinArt, type SkinPicture, tintSkin } from './skin-picture.ts'
+import { contrastRatio, paintSkinArt, type SkinPicture, textContrast, tintSkin } from './skin-picture.ts'
 import { SKIN_PIECE_SIZE, SKIN_PIECES, SKIN_SHEET_SIZE, type SkinPiece, skinPieceRect } from './skin-sheet.ts'
 import { BUILT_IN_SKIN_IDS, builtInSkinArt, resolveUiSkin } from './ui-skin.ts'
-
-type Rgb = [number, number, number]
 
 const TINTS = ['#d9572b', '#3f8fd0', '#2c2a4a', '#ffff00', '#000000', '#ffffff']
 
@@ -25,12 +23,8 @@ const shape = (picture: SkinPicture, piece: SkinPiece) =>
     .map(([, , , alpha]) => (alpha ? '#' : '.'))
     .join('')
 
-/** The worst contrast `hex` has against any pixel of the piece's centre. */
-function contrastOn(picture: SkinPicture, piece: SkinPiece, hex: string): number {
-  const colour = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as Rgb
-  const { insets } = resolveUiSkin(undefined)
-  return Math.min(...pixelsIn(picture, piece, insets).map(([r, g, b]) => contrastRatio(colour, [r, g, b])))
-}
+const contrastOn = (picture: SkinPicture, piece: SkinPiece, hex: string) =>
+  textContrast(picture, piece, resolveUiSkin(undefined).insets, hex)
 
 export default async () => {
   await describe('contrastRatio', async () => {

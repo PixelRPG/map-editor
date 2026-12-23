@@ -14,6 +14,7 @@ import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
+import { SkinCheck, useDefaultColours } from './skin-check.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
@@ -65,6 +66,8 @@ export interface CreditRemoveHost {
   setTestLocale(locale: string | undefined): void
   /** A flag was removed: a toast whose Undo runs `undo`. */
   reportFlagRemoved(name: string, undo: () => void): void
+  /** The project's own text colours were dropped: a toast whose Undo runs `undo`. */
+  reportDefaultColours(undo: () => void): void
   /** A flag was kept because `count` places still name it. */
   reportFlagInUse(name: string, count: number): void
 }
@@ -73,6 +76,8 @@ export interface CreditRemoveHost {
 export type GameHost = CreditRemoveHost & ItemRemoveHost & RoutineRemoveHost
 
 export class GameController {
+  private readonly skinCheck = new SkinCheck(() => this._rebuild())
+
   constructor(
     private readonly view: GameView,
     private readonly store: ProjectStore,
@@ -85,6 +90,7 @@ export class GameController {
         this.store.setStartMap(mapId)
       },
       setHero: (characterId) => this.store.setPlayerActor(characterId, 'cast'),
+      useDefaultColours: () => useDefaultColours(this.store, host),
       setCredits: (credits) => this.store.setCredits(credits),
       reportCreditRemoved: (name, undo) => host.reportCreditRemoved(name, undo),
       setLanguages: (languages) => {
@@ -146,6 +152,10 @@ export class GameController {
     })
     // A routine names flags and items, and its name is in their "Used in" lists.
     store.on('routines-changed', () => {
+      if (this.store.project) this._rebuild()
+    })
+    // The checkup reads the text colours.
+    store.on('ui-changed', () => {
       if (this.store.project) this._rebuild()
     })
     // New, changed or removed items.
@@ -217,6 +227,7 @@ export class GameController {
    * to keep the missing-text counts current.
    */
   refresh(): void {
+    this.skinCheck.forget()
     if (this.store.project) this._rebuild()
   }
 
@@ -253,6 +264,7 @@ export class GameController {
         maps: mapOptions,
         doors: collectAtlasTeleports(maps, data.entityLibrary ?? []),
         characterIds: characters.map((c) => c.id),
+        hardToRead: this.skinCheck.hardToRead(resource),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,

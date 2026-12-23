@@ -1437,6 +1437,9 @@ msgstr ""
 msgid "Items"
 msgstr ""
 
+msgid "Its colours are too much like the window behind it."
+msgstr ""
+
 msgid "Its own speed"
 msgstr ""
 
@@ -2880,6 +2883,12 @@ msgstr ""
 msgid "The player picks one and it happens."
 msgstr ""
 
+msgid "The text has its default colours again"
+msgstr ""
+
+msgid "The text is hard to read"
+msgstr ""
+
 msgid "The thing that runs this routine"
 msgstr ""
 
@@ -3119,6 +3128,9 @@ msgid "Up"
 msgstr ""
 
 msgid "Usage"
+msgstr ""
+
+msgid "Use the default colours"
 msgstr ""
 
 msgid "Use this colour"

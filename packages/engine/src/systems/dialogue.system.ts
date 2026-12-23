@@ -16,11 +16,14 @@ import {
   advanceReveal,
   confirmDialogue,
   type DialogueData,
+  isPageRevealed,
   takeConfirm,
   visibleChars,
 } from '../services/dialogue-state.ts'
 import { loadPixelFont, pixelAdvance as advance, pixelFontReady } from '../services/pixel-font.ts'
 import { layoutText } from '../services/text-layout.ts'
+import { SKIN_ICON_SIZE } from '../services/skin-sheet.ts'
+import { type DrawnSkin, sceneSkin, sceneWindow } from '../services/scene-skin.ts'
 import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -35,6 +38,8 @@ interface BoxResource {
   readonly element: ScreenElement
   readonly frame: DialogueFrame
   geometry: DialogueGeometry
+  /** The skin the box is drawn in. */
+  drawn: DrawnSkin
   pageRaster: Map<number, HTMLCanvasElement | null>
   speaker: string | null
 }
@@ -113,7 +118,9 @@ export class DialogueSystem extends System {
     if (!scene || !state || !box) return
 
     const geometry = sceneDialogueGeometry(scene)
-    if (geometry && !sameDialogueGeometry(geometry, box.geometry)) this.rebuild(scene, box, state, geometry)
+    if (geometry && !(sameDialogueGeometry(geometry, box.geometry) && box.drawn === sceneSkin(scene))) {
+      this.rebuild(scene, box, geometry)
+    }
 
     const data = state as unknown as DialogueData
     const held = SessionState.get(scene, InputSourceComponent)?.confirmHeld ?? false
@@ -126,7 +133,7 @@ export class DialogueSystem extends System {
       }
     }
     advanceReveal(data, elapsedMs, this.reducedMotion())
-    this.present(box, state)
+    this.present(scene, box, state)
   }
 
   private open(text: string, speaker: string | null, hold = false): void {
@@ -164,20 +171,25 @@ export class DialogueSystem extends System {
       lineHeight: PIXEL_LINE_HEIGHT * geometry.k,
       textLeft: DIALOGUE_PADDING_X * geometry.k,
       clip: [],
+      more: null,
+      moreShown: false,
+      moreLeft: 0,
+      moreTop: 0,
       ratio,
     }
     const element = new ScreenElement({ name: 'dialogue-box', x: 0, y: 0, z: 1000, anchor: vec(0, 0) })
     element.graphics.use(new DialogueGraphic(frame))
     scene.add(element)
-    const box: BoxResource = { element, frame, geometry, pageRaster: new Map(), speaker }
+    const box: BoxResource = { element, frame, geometry, drawn: sceneSkin(scene), pageRaster: new Map(), speaker }
     resources.set(scene, box)
-    this.rebuild(scene, box, state, geometry)
-    this.present(box, state)
+    this.rebuild(scene, box, geometry)
+    this.present(scene, box, state)
   }
 
-  /** (Re)draw the frame and drop cached pages — the surface changed. */
-  private rebuild(scene: Scene, box: BoxResource, state: DialogueStateComponent, geometry: DialogueGeometry): void {
+  /** (Re)draw the frame and drop cached pages: the surface or the skin changed. */
+  private rebuild(scene: Scene, box: BoxResource, geometry: DialogueGeometry): void {
     box.geometry = geometry
+    box.drawn = sceneSkin(scene)
     box.pageRaster.clear()
     const ratio = scenePixelRatio(scene)
     box.frame.ratio = ratio
@@ -186,20 +198,23 @@ export class DialogueSystem extends System {
     box.frame.textTop = (DIALOGUE_TAB_HEIGHT + DIALOGUE_PADDING_Y) * geometry.k
     box.frame.lineHeight = PIXEL_LINE_HEIGHT * geometry.k
     box.frame.textLeft = DIALOGUE_PADDING_X * geometry.k
-    box.frame.frame = rasterFrame(geometry, box.speaker, advance)
+    box.frame.frame = rasterFrame(scene, geometry, box.speaker, advance)
+    box.frame.more = sceneWindow(scene, 'more', { width: SKIN_ICON_SIZE, height: SKIN_ICON_SIZE }, geometry.k)
+    box.frame.moreLeft = (geometry.boxWidth - DIALOGUE_PADDING_X - SKIN_ICON_SIZE) * geometry.k
+    box.frame.moreTop = (DIALOGUE_TAB_HEIGHT + geometry.boxHeight - SKIN_ICON_SIZE / 2) * geometry.k
     box.element.graphics.use(new DialogueGraphic(box.frame))
     box.element.pos = vec(geometry.originX / ratio, geometry.originY / ratio)
-    void state
   }
 
   /** Point the box at the current page and clip it to what is revealed. */
-  private present(box: BoxResource, state: DialogueStateComponent): void {
+  private present(scene: Scene, box: BoxResource, state: DialogueStateComponent): void {
     if (!box.pageRaster.has(state.page)) {
-      box.pageRaster.set(state.page, rasterPage(box.geometry, state.pages[state.page] ?? []))
+      box.pageRaster.set(state.page, rasterPage(scene, box.geometry, state.pages[state.page] ?? []))
     }
     box.frame.text = box.pageRaster.get(state.page) ?? null
     const widths = revealWidths(state.pages[state.page] ?? [], visibleChars(state as unknown as DialogueData), advance)
     box.frame.clip = widths.map((w) => w * box.geometry.k)
+    box.frame.moreShown = isPageRevealed(state as unknown as DialogueData) && state.page < state.pages.length - 1
   }
 
   private close(scene: Scene): void {

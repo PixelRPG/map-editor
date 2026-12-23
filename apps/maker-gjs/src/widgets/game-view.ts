@@ -41,7 +41,7 @@ import {
   safeCreditUrl,
 } from '../services/credits-edit.ts'
 import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/languages-edit.ts'
-import { buildCheckupRow } from './game/checkup-list.ts'
+import { buildCheckupFixRow, buildCheckupRow } from './game/checkup-list.ts'
 import { buildFlagRow } from './game/flags-list.ts'
 import { type ItemDialog, type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
 import { buildItemRow } from './game/items-list.ts'
@@ -138,6 +138,8 @@ export interface GameViewCallbacks {
   setStartMap: (mapId: string) => void
   /** Make one character the hero. */
   setHero: (characterId: string) => void
+  /** Drop the project's own text colours; the window shows a toast with Undo. */
+  useDefaultColours: () => void
   /** Replace the whole credits list (`__project/credits.set` via the ProjectStore). */
   setCredits: (credits: CreditEntry[]) => void
   /** A credit was removed: show a toast whose Undo runs `undo`. */
@@ -491,6 +493,11 @@ export class GameView extends ResponsiveEditorView {
     }
     for (const row of rows) {
       this._checkup_list.append(buildCheckupRow(row, this._checkupActivation(row)))
+      if (row.fact.kind === 'hard-to-read') {
+        this._checkup_list.append(
+          buildCheckupFixRow(_('Use the default colours'), () => this._callbacks?.useDefaultColours()),
+        )
+      }
     }
     this._checkup_list.set_visible(rows.length > 0)
     this._checkup_clear.set_visible(rows.length === 0)

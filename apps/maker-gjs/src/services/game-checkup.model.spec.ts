@@ -85,6 +85,13 @@ export default async () => {
       expect(kinds(buildGameCheckup({ ...healthy, playerActorId: '' }))).toStrictEqual(['no-hero'])
     })
 
+    await it('reports text that is hard to read, with nowhere to go for it', async () => {
+      const rows = buildGameCheckup({ ...healthy, hardToRead: true })
+      expect(kinds(rows)).toStrictEqual(['hard-to-read'])
+      expect(rows[0].severity).toBe('problem')
+      expect(rows[0].link).toBe(null)
+    })
+
     await it('reports a start map the project does not have', async () => {
       const rows = buildGameCheckup({ ...healthy, startMapId: 'dungeon' })
       // "forest" is now reachable through the house door, "house"
