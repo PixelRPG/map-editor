@@ -39,6 +39,13 @@ msgstr "%1$s ist Ja"
 msgid "%1$s is “%2$s”"
 msgstr "%1$s ist „%2$s“"
 
+#. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
+#, javascript-format
+msgid "%1$s walks: %2$s step"
+msgid_plural "%1$s walks: %2$s steps"
+msgstr[0] "%1$s läuft: %2$s Schritt"
+msgstr[1] "%1$s läuft: %2$s Schritte"
+
 #, javascript-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
@@ -1504,6 +1511,9 @@ msgstr "Zum Standard machen"
 msgid "Make it happen"
 msgstr "Etwas bewirken"
 
+msgid "Make someone walk"
+msgstr "Jemanden laufen lassen"
+
 msgid "Make the things your game gives out"
 msgstr "Mach die Dinge, die dein Spiel verteilt"
 
@@ -2724,6 +2734,9 @@ msgstr "Die Sprachen, in denen die Wörter deines Spiels geschrieben sind."
 msgid "The map the hero wakes up on."
 msgstr "Die Karte, auf der die Heldenfigur aufwacht."
 
+msgid "The player"
+msgstr "Die Spielfigur"
+
 msgid "The player picks one and it happens."
 msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
 
@@ -2807,6 +2820,9 @@ msgstr "Diese Routine wurde entfernt"
 
 msgid "This routine would run itself. The game skips it."
 msgstr "Diese Routine würde sich selbst ausführen. Das Spiel überspringt sie."
+
+msgid "This thing"
+msgstr "Dieses Ding"
 
 msgid "This tile has a custom shape."
 msgstr "Diese Kachel hat eine eigene Form."
@@ -3005,6 +3021,9 @@ msgstr "Wand — die ganze Kachel blockiert"
 
 msgid "Water"
 msgstr "Wasser"
+
+msgid "Way"
+msgstr "Weg"
 
 msgid "Wearing"
 msgstr "Das trägst du"

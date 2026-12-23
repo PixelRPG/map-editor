@@ -131,6 +131,7 @@ import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import actionBlocksSuite from './systems/action-blocks.spec.js'
 import callRoutineSuite from './systems/call-routine.spec.js'
 import cameraLookAtSuite from './systems/camera-look-at.spec.js'
+import moveRouteActionSuite from './systems/move-route-action.spec.js'
 import runConditionStateSuite from './services/run-condition-state.spec.js'
 import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
@@ -291,6 +292,7 @@ run({
   actionBlocksSuite,
   callRoutineSuite,
   cameraLookAtSuite,
+  moveRouteActionSuite,
   runConditionStateSuite,
   equipmentSystemSuite,
   inventorySystemSuite,

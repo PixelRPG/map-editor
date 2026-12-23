@@ -1,5 +1,6 @@
 import { type Condition, isDraftCondition } from './Condition.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
+import { type MoveStep, moveStepsError } from './move-route.ts'
 import { isSlotId, type SlotId } from './slots.ts'
 
 /**
@@ -75,6 +76,27 @@ export type ActionData =
       /** How long the list waits once it is there; absent = {@link CAMERA_HOLD_DEFAULT_MS}. */
       holdMs?: number
     }
+  /**
+   * Makes somebody walk. With no target picked yet (`''`) or no steps it
+   * loads and does nothing.
+   */
+  | {
+      id: string
+      type: 'move-route'
+      target: MoveRouteTarget
+      /** Who walks when `target` is `'placement'`, on the map the run is on. */
+      targetPlacementId?: string
+      steps: MoveStep[]
+      /** Whether the list waits until the walk is over; absent = it does. */
+      wait?: boolean
+      /** Walk through walls, things and people; absent = they are in the way. */
+      throughWalls?: boolean
+    }
+
+/** Who a `move-route` walks: the thing whose list runs, the player who started it, or another thing. */
+export type MoveRouteTarget = 'this' | 'player' | 'placement'
+
+export const MOVE_ROUTE_TARGETS: readonly MoveRouteTarget[] = ['this', 'player', 'placement']
 
 /** What a `camera-look-at` points at: a thing on the map, a tile, or the hero again. */
 export type CameraLookTarget = 'placement' | 'tile' | 'player'
@@ -290,6 +312,15 @@ export function isActionData(value: unknown): value is ActionData {
         (a.tileY === undefined || Number.isInteger(a.tileY)) &&
         isOptionalMs(a.easeMs, CAMERA_EASE_MAX_MS) &&
         isOptionalMs(a.holdMs, CAMERA_HOLD_MAX_MS)
+      )
+    case 'move-route':
+      // The target may still be unpicked and the steps empty; the sequencer skips both.
+      return (
+        MOVE_ROUTE_TARGETS.includes(a.target as MoveRouteTarget) &&
+        (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string') &&
+        moveStepsError(a.steps) === null &&
+        (a.wait === undefined || typeof a.wait === 'boolean') &&
+        (a.throughWalls === undefined || typeof a.throughWalls === 'boolean')
       )
     default:
       return false

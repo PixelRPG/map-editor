@@ -244,6 +244,39 @@ export default async () => {
       expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(false)
     })
 
+    await it('shows a move route by who walks and how many steps, though no chooser offers it yet', async () => {
+      const id = (value: string) => value
+      const titled = (action: ActionData) =>
+        actionSummary(action, id, id, ENGLISH_SUMMARY, id, id, id, (value) =>
+          value === 'guard-1' ? 'Chest guard' : 'Missing thing',
+        )
+      const walk = (fields: Partial<Extract<ActionData, { type: 'move-route' }>>): ActionData => ({
+        id: 'm',
+        type: 'move-route',
+        target: 'placement',
+        steps: Array.from({ length: 4 }, () => ({ kind: 'walk', dir: 'up', tiles: 1 }) as const),
+        ...fields,
+      })
+      expect(
+        [
+          walk({ targetPlacementId: 'guard-1' }),
+          walk({ targetPlacementId: 'gone' }),
+          walk({ target: 'this', steps: [{ kind: 'face', dir: 'up' }] }),
+          walk({ target: 'player' }),
+          defaultAction('move-route', 'm', ''),
+        ].map(titled),
+      ).toStrictEqual([
+        'Chest guard walks: 4 steps',
+        'Missing thing walks: 4 steps',
+        'This thing walks: 1 step',
+        'The player walks: 4 steps',
+        '… walks: 0 steps',
+      ])
+      expect(isActionData(defaultAction('move-route', 'm', ''))).toBe(true)
+      expect(ACTION_SECTIONS['move-route']).toBe(ActionSection.MakeItHappen)
+      expect(pickableActionTypes(TOP).includes('move-route')).toBe(false)
+    })
+
     await it('shows a call-routine by the routine’s name, or says that there is none', async () => {
       const id = (value: string) => value
       const named = (value: string) => (value === 'greet' ? 'Greeting' : null)

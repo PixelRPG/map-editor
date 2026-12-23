@@ -142,7 +142,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 `KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards.
 
-**A move route is the claim itself.** `startMoveRoute(scene, actor, steps, { throughWalls })` (`services/move-route.ts`) attaches `MoveRouteComponent`, and taking it off gives the actor back. The steps are `MoveStep` (`types/data/move-route.ts`): walk 1 to 20 tiles, face a direction, pause. The component has no `ComponentSpec`, so it is never saved and never sent. Nothing authored starts a route yet; the action that does is planned.
+**A move route is the claim itself.** `startMoveRoute(scene, actor, steps, { throughWalls })` (`services/move-route.ts`) attaches `MoveRouteComponent`, and taking it off gives the actor back. The steps are `MoveStep` (`types/data/move-route.ts`): walk 1 to 20 tiles, face a direction, pause. The component has no `ComponentSpec`, so it is never saved and never sent. The authored way to start one is the [`move-route`](action-sequencer.md#move-route) action.
 
 - **Tile by tile.** Each tile is checked before it is claimed. A wall, a solid thing or a tile a player stands on ends the *step*, and the route goes on with the next one. With `throughWalls` only the edge of the map does.
 - **Each tile and each pause is a timer**, and the velocity is what brings the actor to the tile's centre in that time. A shove cannot keep a route from ending, and the tiles it takes depend neither on the frame rate nor on where inside its tile the actor stood. They follow from the steps, the start tile, the map and who stands in the way, which every peer has. No random number, no clock.

@@ -28,7 +28,7 @@ class ActionRunComponent extends Component {
   steps: number                  // steps spent, across every tick (see the run budget)
   by: TriggerCause               // the `by` from TRIGGER_FIRED, for debugging
   routines: RoutineDefinition[]  // the project's routines as they were when the run began
-  refusedCalls: Set<string>      // routine calls already logged as refused, so each is said once
+  skipped: Set<string>           // what was logged about skipped steps, so each reason is said once
 }
 
 type Pending =
@@ -138,6 +138,32 @@ Nothing else refers to a look's target: placement ids survive a map copy, and a 
 
 In the editor a look already in a file shows as a row ("Look at Chest") that can be moved and removed. It is not in `ACTION_TYPES`, so the chooser does not offer it yet.
 
+## Move route
+
+`move-route` makes somebody walk:
+
+```ts
+{ id, type: 'move-route', target: 'this' | 'player' | 'placement',
+  targetPlacementId?,
+  steps: MoveStep[],   // walk 1 to 20 tiles, face, pause (types/data/move-route.ts)
+  wait?,               // absent = true: the list goes on when the walk is over
+  throughWalls? }      // absent = false
+```
+
+The step hands the actor to `startMoveRoute`; how a route walks, what stops it and who yields to it is in [`game-systems.md`](game-systems.md#who-moves-an-actor).
+
+- **Waiting** is the `ack` token `move-route:<routeId>`, released by `MOVE_ROUTE_FINISHED`. The token names the route and not the actor, because a replaced route and a route on the map being left end on the same event bus. The end never comes before `startMoveRoute` has returned, so the token is always set in time. `MoveRouteSystem` runs before the sequencer: the list goes on in the frame the walk ends. Any end releases it, whatever its `reason`; a blocked or cut walk does not stop the scene.
+- **Without waiting** the step is `done` at once, so two people can walk together. Such a walk goes on after the last step, a `stop` or a defeat. Stop, Restart and leaving the map end it.
+- **`this`** is the thing the run is attached to, the same one a `scope: 'thing'` flag is filed under. In a routine that is the thing that called it, in an item's use the thing whose list opened the bag. A sign cannot walk, so there the step is skipped.
+- **`player`** is the hero of the player whose trigger started the run (`run.playerId`), never everyone. A second hero needs a second list.
+- **`placement`** is looked up on the map the run is on, like a camera look.
+- **The later walk wins.** An actor has one route. A second one, from the same list or from anywhere else, replaces the first after the tile the actor is on its way to, and a run that waited for the first goes on. So two walks of one person in a row need `wait`, or only the second is seen.
+- **Skipped without waiting** and logged once per run and reason: nothing picked, no steps, a thing that is not on the map, one that cannot walk (no `movement`, or speed 0), a player without a hero here, a route that did not start. The drafts among these load, so they never make a project unopenable. A bad step is refused at load.
+- **The hero under the lock.** The lock silences the controls, not the walk, and it is still there when the walk is over. A hero whose route nobody waits for cannot be steered either until it ends. A walk-on trigger on the way fires as always, but its action list is dropped while this run blocks; doors and pickups work.
+- **Several players:** see [What each peer runs](#what-each-peer-runs).
+
+In the editor a move route already in a file shows as a row ("Chest guard walks: 4 steps") that can be moved and removed. It is not in `ACTION_TYPES`, so the chooser does not offer it yet.
+
 ## The lock is a component on the session singleton
 
 `ControlLockComponent` lives on the `session-state` singleton while a blocking run is active. `InputSystem` reads it in the same place it already reads `RuntimeModeComponent` and publishes `NEUTRAL` instead of the merged intent. One reader, one hook point, no new path through the input merge.
@@ -169,11 +195,15 @@ Within a scene, releasing the lock uses `SessionState`'s forced removal, so the 
 
 **The camera is released with the controls.** A run may have pointed the camera somewhere (`CameraFocusComponent`, also on the singleton). `EventActionSystem.finish` removes it in the same check that releases the lock, so however a blocking run ends (last step, `stop`, `teleport`, the step limit) the player gets both back together. The other ways the camera returns are listed in [`runtime-modes.md`](runtime-modes.md#who-writes-the-camera).
 
+**A thing that leaves the world takes its run along:** picked up, defeated, or removed by somebody editing. The rest of its list does not happen. The sequencer hears the removal and gives the controls and the camera back, because no later step will.
+
 ## What each peer runs
 
 Per [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md), a trigger arrives as an ordered op, so every peer derives the same run from the same input. Neither component goes on the wire: replicating derived state would create a second source of truth for a thing each peer can compute, and the sequencer is deterministic given the list and the ops.
 
 The lock is **local to the peer whose player triggered the run**. In split-screen, the player who talked to the shopkeeper loses their controls; the other player keeps walking, and the world — including combat — keeps running for both. A lock broadcast to every peer would turn one player's conversation into everyone's freeze.
+
+**Today no part of a run is on the wire:** no trigger, no position, no walk. Each participant's test run is their own, so a routed hero has exactly one writer, the `MoveRouteSystem` of that run. A `move-route` adds no op. What follows once positions are sent is in [`collaboration-and-multiplayer.md`](collaboration-and-multiplayer.md#game-operation-vocabulary).
 
 ## Cost when idle
 
@@ -254,16 +284,22 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 **Phase 8 — Routines, editor surface (landed)**: the Game page's Routines section, the routine page and the picker row; see [In the editor](#in-the-editor).
 - `packages/engine/src/types/data/ActionData.ts` — the member; `rawNamedBodies` for a walker that reports a path
 - `packages/engine/src/types/data/routines.ts` — `routineMayAsk`, `routinesRunBy`
-- `packages/engine/src/systems/event-action.system.ts` — `callRoutine`, `refuseCall`; `action-run.component.ts` — `routineId`, `routines`, `refusedCalls`
+- `packages/engine/src/systems/event-action.system.ts` — `callRoutine`, `refuseCall`; `action-run.component.ts` — `routineId`, `routines`, `skipped`
 - `packages/gjs/src/widgets/editor/routine-picker-row.ts`, `routine-picker.model.ts`, `choice-picker-row.ts` — the card's picker
 - `apps/maker-gjs/src/widgets/game/routine-dialog.ts`, `routines-list.ts`, `services/game-routines.model.ts` — the Game page
 - `packages/engine/src/format/routine-usages.ts`, `usage-owner.ts` — the usages, and the typed owner flag and item usages share
 - `apps/maker-gjs/src/services/usage-owner.model.ts` — owner name and link in the Game page's "Used in" lists
 - Specs: `systems/call-routine.spec.ts`, `format/routine-usages.spec.ts`, `types/data/routines.spec.ts`
 
-**Phase 8 — Camera look, engine half (landed)**: `camera-look-at` as data and as a step; see [Camera look](#camera-look). **Planned:** the editor card with its target picker, and the chooser row.
+**Phase 9 — Camera look, engine half (landed)**: `camera-look-at` as data and as a step; see [Camera look](#camera-look). **Planned:** the editor card with its target picker, and the chooser row.
 - `packages/engine/src/types/data/ActionData.ts` — the member, `CameraLookTarget`, the `CAMERA_*` defaults and bounds
-- `packages/engine/src/systems/event-action.system.ts` — `lookAt`, `placementTile`, `skipLook`; `action-run.component.ts` — `skippedLooks`
+- `packages/engine/src/systems/event-action.system.ts` — `lookAt`, `placementTile`, `skip`
 - `packages/engine/src/components/camera-focus.component.ts`, `runtime/play-camera.strategy.ts` — the focus on the hero
 - `apps/maker-gjs/src/services/project-store-entities.ts` — `placementChoices`, the names a look's row shows
 - Specs: `systems/camera-look-at.spec.ts`, `runtime/play-camera.strategy.spec.ts`, `entity/specs/actions.spec.ts`
+
+**Phase 10 — Move route, engine half (landed)**: `move-route` as data and as a step; see [Move route](#move-route). **Planned:** the editor card with its step list, the chooser row and the way drawn on the map.
+- `packages/engine/src/types/data/ActionData.ts` — the member, `MoveRouteTarget`; the steps are `types/data/move-route.ts`
+- `packages/engine/src/systems/event-action.system.ts` — `walk`, `walker`, `moveRouteAck`, `acknowledge`; `onRunGone` for a run whose thing left the world
+- `packages/engine/src/services/move-route.ts`, `systems/move-route.system.ts` — the walk itself
+- Specs: `systems/move-route-action.spec.ts`, `entity/specs/actions.spec.ts`

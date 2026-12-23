@@ -733,6 +733,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         return this._buildCallRows(list, index, action.routineId)
       case 'camera-look-at':
         return [new Adw.ActionRow({ title: _('Camera'), subtitle: this._summary(action), useMarkup: false })]
+      case 'move-route':
+        return [new Adw.ActionRow({ title: _('Way'), subtitle: this._summary(action), useMarkup: false })]
     }
   }
 
