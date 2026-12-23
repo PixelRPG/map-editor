@@ -21,6 +21,7 @@ import { runConditionState } from '../services/run-condition-state.ts'
 import { type ActionData, type AskOption, MAX_STEPS_PER_RUN, REPEAT_MAX_TIMES } from '../types/data/ActionData.ts'
 import { evaluateCondition } from '../types/data/Condition.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
+import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -39,6 +40,8 @@ export type StepOutcome =
       frameKind?: FrameKind
       /** Turns the pushed frame takes after its first; only a `repeat` sets it. */
       repeatLeft?: number
+      /** The routine whose list this is; only a `call-routine` sets it. */
+      routineId?: string
     }
   | { kind: 'end' }
 
@@ -131,6 +134,8 @@ export class EventActionSystem extends System {
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
     /** The project's declared items; `open-bag` lists the usable ones. */
     private readonly items: readonly ItemDefinition[] = [],
+    /** The project's routines as they stand now; read once per run, when it starts. */
+    private readonly routines: () => readonly RoutineDefinition[] = () => [],
   ) {
     super()
   }
@@ -211,7 +216,10 @@ export class EventActionSystem extends System {
       this.logger.debug(`[EventActionSystem] dropped re-trigger (${by}) while a run is active`)
       return
     }
-    const run = new ActionRunComponent([{ actions, cursor: 0, kind: 'list', repeatLeft: 0 }], true, by, playerId)
+    const run = new ActionRunComponent([{ actions, cursor: 0, kind: 'list', repeatLeft: 0 }], true, by, playerId, [
+      // A copy: the project's array is edited in place, by id.
+      ...this.routines(),
+    ])
     entity.addComponent(run)
     this.advance(entity, run, 0)
   }
@@ -274,6 +282,7 @@ export class EventActionSystem extends System {
             cursor: 0,
             kind: outcome.frameKind ?? 'list',
             repeatLeft: outcome.repeatLeft ?? 0,
+            ...(outcome.routineId === undefined ? {} : { routineId: outcome.routineId }),
           })
           break
         case 'end':
@@ -422,8 +431,39 @@ export class EventActionSystem extends System {
       }
       case 'stop':
         // Every frame goes, not just this one: "stop here" is about the
-        // scene the player is watching, not about the block it sits in.
+        // scene the player is watching, not about the block or the
+        // routine it sits in.
         return END
+      case 'call-routine':
+        return this.callRoutine(run, action.routineId)
     }
+  }
+
+  /**
+   * Enter a routine's list, or refuse the call: log why once per run and
+   * treat the step as done, so a mistake in one routine never strands the
+   * scene around it.
+   */
+  private callRoutine(run: ActionRunComponent, routineId: string): StepOutcome {
+    const routine = run.routines.find((r) => r.id === routineId)
+    if (!routine) return this.refuseCall(run, routineId, 'the project has no such routine')
+    if (run.frames.some((frame) => frame.routineId === routineId)) {
+      return this.refuseCall(run, routineId, 'it is already running, and a routine cannot call itself')
+    }
+    // All or nothing: skipping only the question would run half a scene,
+    // such as an inn that takes the gold and never offers the room.
+    if (run.frames.some((frame) => frame.kind === 'answer') && routineMayAsk(run.routines, routineId)) {
+      return this.refuseCall(run, routineId, 'it asks a question, which an answer or an item in use may not')
+    }
+    if (routine.actions.length === 0) return DONE
+    return { kind: 'enter', actions: routine.actions, frameKind: 'routine', routineId }
+  }
+
+  private refuseCall(run: ActionRunComponent, routineId: string, why: string): StepOutcome {
+    if (!run.refusedCalls.has(routineId)) {
+      run.refusedCalls.add(routineId)
+      this.logger.warn(`[EventActionSystem] skipped the call of routine "${routineId}": ${why}`)
+    }
+    return DONE
   }
 }

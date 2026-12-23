@@ -9,7 +9,7 @@ import {
   resolveText,
 } from '@pixelrpg/engine'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import { type UsageOwnerRow, usageOwnerLookup } from './usage-owner.model.ts'
 
 /**
  * The Game page's Items section as facts: one row per item with every
@@ -18,15 +18,10 @@ import type { CheckupLink } from './game-checkup.model.ts'
  */
 
 /** One place an item is used, with where a tap goes. */
-export interface ItemUsageRow {
+export interface ItemUsageRow extends UsageOwnerRow {
   /** Unique within its item (a thing can name one item twice). */
   readonly key: string
   readonly via: ItemUsageVia
-  /** The thing's name (a placement's own name wins over its definition's). */
-  readonly thingName: string
-  /** The map it stands on, or `null` for a library thing not placed here. */
-  readonly mapName: string | null
-  readonly link: CheckupLink | null
 }
 
 /** One item and its usages. */
@@ -45,7 +40,7 @@ export interface ItemRow {
 }
 
 export interface ItemsModelInput {
-  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'languages'>
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'languages'>
   readonly maps: readonly MapData[]
   /** Ids of library entries that are characters: their tap opens the Cast. */
   readonly characterIds: readonly string[]
@@ -53,12 +48,10 @@ export interface ItemsModelInput {
 
 /** Every item in project order, each with the places that name it. */
 export function buildItemRows(input: ItemsModelInput): ItemRow[] {
-  const { project, maps, characterIds } = input
+  const { project, maps } = input
   const locale = effectiveLanguages(project.languages).default
   const usages = findItemUsages(project, maps)
-  const defs = new Map((project.entityLibrary ?? []).map((d) => [d.id, d]))
-  const mapById = new Map(maps.map((m) => [m.id, m]))
-  const characters = new Set(characterIds)
+  const ownerOf = usageOwnerLookup(input)
 
   return (project.items ?? []).map((item) => ({
     id: item.id,
@@ -71,21 +64,13 @@ export function buildItemRows(input: ItemsModelInput): ItemRow[] {
     swing: item.swing,
     modifiers: item.modifiers,
     usages: (usages.get(item.id) ?? []).map((u, i) => {
-      const map = u.mapId ? mapById.get(u.mapId) : undefined
-      const placement = map?.objectPlacements?.find((p) => p.id === u.placementId)
-      const def = defs.get(u.entityId)
-      const link: CheckupLink | null =
-        u.mapId && u.placementId
-          ? { action: 'win.focus-placement', target: [u.mapId, u.placementId] }
-          : defs.has(u.entityId)
-            ? { action: characters.has(u.entityId) ? 'win.open-character' : 'win.open-object', target: u.entityId }
-            : null
+      const owner = ownerOf(u)
       return {
-        key: `${u.mapId ?? ''}/${u.placementId ?? u.entityId}/${u.stateIndex ?? ''}/${u.actionIndex ?? ''}/${u.via}/${i}`,
+        key: `${u.mapId ?? ''}/${u.placementId ?? `${u.owner.kind}:${u.owner.id}`}/${u.stateIndex ?? ''}/${u.actionIndex ?? ''}/${u.via}/${i}`,
         via: u.via,
-        thingName: placement?.overrides?.name?.trim() || def?.name || u.entityId,
-        mapName: map ? map.name?.trim() || map.id : null,
-        link,
+        ...owner,
+        // The item is a row of this very list: a tap would lead nowhere new.
+        link: owner.ownerKind === 'item' ? null : owner.link,
       }
     }),
   }))

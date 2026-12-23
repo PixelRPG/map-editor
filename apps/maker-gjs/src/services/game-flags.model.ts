@@ -1,7 +1,7 @@
 import { type FlagAccess, type FlagData, type FlagKind, type MapData, findFlagUsages } from '@pixelrpg/engine'
 import type { GameProjectData } from '@pixelrpg/engine'
 
-import type { CheckupLink } from './game-checkup.model.ts'
+import { type UsageOwnerRow, usageOwnerLookup } from './usage-owner.model.ts'
 
 /**
  * The Game page's Flags section as facts: one row per flag with every
@@ -10,15 +10,10 @@ import type { CheckupLink } from './game-checkup.model.ts'
  */
 
 /** One place a flag is used, with where a tap goes. */
-export interface FlagUsageRow {
+export interface FlagUsageRow extends UsageOwnerRow {
   /** Unique within its flag (a flag can be used twice by one thing). */
   readonly key: string
   readonly access: FlagAccess
-  /** The thing's name (a placement's own name wins over its definition's). */
-  readonly thingName: string
-  /** The map it stands on, or `null` for a library thing not placed here. */
-  readonly mapName: string | null
-  readonly link: CheckupLink | null
 }
 
 /** One flag and its usages. */
@@ -30,7 +25,7 @@ export interface FlagRow {
 }
 
 export interface FlagsModelInput {
-  readonly project: Pick<GameProjectData, 'entityLibrary' | 'flags'>
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'flags' | 'items' | 'routines' | 'languages'>
   readonly maps: readonly MapData[]
   /** Ids of library entries that are characters: their tap opens the Cast. */
   readonly characterIds: readonly string[]
@@ -38,11 +33,9 @@ export interface FlagsModelInput {
 
 /** Every flag, named flags first by their order in the project; unnamed ids a project still uses follow. */
 export function buildFlagRows(input: FlagsModelInput): FlagRow[] {
-  const { project, maps, characterIds } = input
+  const { project, maps } = input
   const usages = findFlagUsages(project, maps)
-  const defs = new Map((project.entityLibrary ?? []).map((d) => [d.id, d]))
-  const mapById = new Map(maps.map((m) => [m.id, m]))
-  const characters = new Set(characterIds)
+  const ownerOf = usageOwnerLookup(input)
 
   const rowFor = (flag: Pick<FlagData, 'id' | 'name' | 'kind'>): FlagRow => {
     const list = usages.get(flag.id) ?? []
@@ -50,25 +43,11 @@ export function buildFlagRows(input: FlagsModelInput): FlagRow[] {
       id: flag.id,
       name: flag.name,
       kind: flag.kind,
-      usages: list.map((u, i) => {
-        const map = u.mapId ? mapById.get(u.mapId) : undefined
-        const placement = map?.objectPlacements?.find((p) => p.id === u.placementId)
-        const def = defs.get(u.entityId)
-        const thingName = placement?.overrides?.name?.trim() || def?.name || u.entityId
-        const link: CheckupLink | null =
-          u.mapId && u.placementId
-            ? { action: 'win.focus-placement', target: [u.mapId, u.placementId] }
-            : defs.has(u.entityId)
-              ? { action: characters.has(u.entityId) ? 'win.open-character' : 'win.open-object', target: u.entityId }
-              : null
-        return {
-          key: `${u.mapId ?? ''}/${u.placementId ?? u.entityId}/${u.stateIndex ?? ''}/${u.actionIndex ?? ''}/${u.access}/${i}`,
-          access: u.access,
-          thingName,
-          mapName: map ? map.name?.trim() || map.id : null,
-          link,
-        }
-      }),
+      usages: list.map((u, i) => ({
+        key: `${u.mapId ?? ''}/${u.placementId ?? `${u.owner.kind}:${u.owner.id}`}/${u.stateIndex ?? ''}/${u.actionIndex ?? ''}/${u.access}/${i}`,
+        access: u.access,
+        ...ownerOf(u),
+      })),
     }
   }
 

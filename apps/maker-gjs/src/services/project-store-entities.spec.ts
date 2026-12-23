@@ -59,7 +59,13 @@ export default async () => {
     })
 
     await it('yields empty lists with no project loaded', async () => {
-      expect(buildRefOptions(undefined, undefined)).toStrictEqual({ maps: [], appearances: [], flags: [], items: [] })
+      expect(buildRefOptions(undefined, undefined)).toStrictEqual({
+        maps: [],
+        appearances: [],
+        flags: [],
+        items: [],
+        routines: [],
+      })
     })
 
     await it('lists project items by name in the default language', async () => {

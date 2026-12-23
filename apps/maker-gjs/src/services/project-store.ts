@@ -45,6 +45,7 @@ import {
   type FlagKind,
   type FlagScope,
   findFlagUsages,
+  findRoutineUsages,
   type CreditEntry,
   effectiveComponentRegistry,
   projectHasSimpleViewHiddenContent,
@@ -384,6 +385,7 @@ export class ProjectStore {
         undefined,
         this.flags(),
         itemChoices(resource?.data),
+        this.routines(),
       ),
       languages: this.languages(),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
@@ -742,11 +744,17 @@ export class ProjectStore {
     return { routine: stored, previous: previous ? { ...previous } : null }
   }
 
-  /** Remove a routine: persist + broadcast a `__project/routine.remove` + notify. */
+  /**
+   * Remove a routine: persist + broadcast a `__project/routine.remove` +
+   * notify. A routine something still calls is REFUSED, and the result
+   * says where.
+   */
   removeRoutine(routineId: string): RoutineRemoveResult {
     const data = this.data
     const previous = data?.routines?.find((r) => r.id === routineId)
     if (!data || !previous) return { removed: false, reason: 'unknown' }
+    const usage = findRoutineUsages(data, this.mapDatas()).get(routineId) ?? []
+    if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
     applyRoutineRemove(data, routineId)
     this._persistProject()
     broadcastRoutineRemove(this._session, routineId)

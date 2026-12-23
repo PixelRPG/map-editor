@@ -47,15 +47,18 @@ export function buildRefOptions(
   languages?: ProjectLanguages,
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
   items?: readonly RefOption[],
+  routines?: readonly { id: string; name: string }[],
 ): {
   maps: RefOption[]
   appearances: RefOption[]
   languages?: ProjectLanguages
   flags: FlagOption[]
   items: RefOption[]
+  routines: RefOption[]
 } {
   return {
     items: [...(items ?? [])],
+    routines: (routines ?? []).map((r) => ({ value: r.id, label: r.name })),
     ...(languages ? { languages } : {}),
     flags: (flags ?? []).map((f) => ({ value: f.id, label: f.name, ...(f.kind ? { kind: f.kind } : {}) })),
     maps: (maps ?? []).map((m) => ({ value: m.id, label: m.name ?? m.id })),

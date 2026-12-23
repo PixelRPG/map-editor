@@ -78,7 +78,9 @@ function thingFlagsOf(
     (def) =>
       def.scope === 'thing' &&
       (usages.get(def.id) ?? []).some(
-        (u) => u.placementId === placement.id || (u.placementId === null && u.entityId === placement.defId),
+        (u) =>
+          u.placementId === placement.id ||
+          (u.placementId === null && u.owner.kind === 'thing' && u.owner.id === placement.defId),
       ),
   )
 }

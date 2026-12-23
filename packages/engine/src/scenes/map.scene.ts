@@ -37,6 +37,7 @@ import type {
   FlagData,
   ItemDefinition,
   ProjectLanguages,
+  RoutineDefinition,
   SoundEntry,
 } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -56,6 +57,8 @@ export interface MapSceneOptions {
   flags?: readonly FlagData[]
   /** The project's declared items (`GameProjectData.items`); a bag refuses any other id. */
   items?: readonly ItemDefinition[]
+  /** The project's routines as they stand now; read when an action run starts, so an edit reaches the next one. */
+  routines?: () => readonly RoutineDefinition[]
   /**
    * The playthrough's save record. Absent = a fresh one from the flags'
    * `initial` values. A map switch passes the old scene's record so the
@@ -172,6 +175,7 @@ export class MapScene extends Scene {
         languages: options.languages,
         flags: this.flags,
         items: options.items,
+        routines: options.routines,
         locale: options.locale,
         localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
         playerCharacter: options.playerCharacter,

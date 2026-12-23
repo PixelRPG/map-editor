@@ -210,6 +210,17 @@ export default async () => {
       expect(titled({ id: 's', type: 'stop' })).toBe('Stop here')
     })
 
+    await it('shows a call-routine by the routine’s name, though no chooser offers it yet', async () => {
+      const id = (value: string) => value
+      const named = (value: string) => (value === 'greet' ? 'Greeting' : 'Missing routine')
+      const titled = (routineId: string) =>
+        actionSummary({ id: 'c', type: 'call-routine', routineId }, id, id, ENGLISH_SUMMARY, id, id, named)
+      expect(['greet', 'gone', ''].map(titled)).toStrictEqual(['Run “Greeting”', 'Run “Missing routine”', 'Run “…”'])
+      expect(isActionData(defaultAction('call-routine', 'c', ''))).toBe(true)
+      expect(ACTION_SECTIONS['call-routine']).toBe(ActionSection.Decide)
+      expect(pickableActionTypes(TOP).includes('call-routine')).toBe(false)
+    })
+
     await it('keeps the bodies when the condition or the number of times changes', async () => {
       const inner: ActionData = { id: 'wait-1', type: 'wait', ms: 1 }
       const block = {

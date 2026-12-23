@@ -39,7 +39,7 @@ function fakeStore(items: ItemDefinition[], used: string[] = []): ItemStore & { 
               via: 'give-item',
               mapId: null,
               placementId: null,
-              entityId: 'chest',
+              owner: { kind: 'thing', id: 'chest' },
               stateIndex: null,
               actionIndex: 0,
             },

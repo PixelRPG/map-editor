@@ -69,6 +69,8 @@ export interface SummaryText {
   repeatBlock(times: number): string
   /** The step that ends the scene. */
   stopHere(): string
+  /** A call of a routine, by its name. */
+  callRoutine(routine: string): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -91,6 +93,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   conditionText: ENGLISH_CONDITION_TEXT,
   repeatBlock: (times) => `Repeat ${times} ${times === 1 ? 'time' : 'times'}`,
   stopHere: () => 'Stop here',
+  callRoutine: (routine) => `Run “${routine}”`,
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -112,6 +115,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   if: 'checkbox-checked-symbolic',
   repeat: 'view-refresh-symbolic',
   stop: 'media-playback-stop-symbolic',
+  'call-routine': 'media-playback-start-symbolic',
 }
 
 /** The headings of the "Add action" chooser, in the order they are shown. */
@@ -141,6 +145,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   if: ActionSection.Decide,
   repeat: ActionSection.Decide,
   stop: ActionSection.Decide,
+  'call-routine': ActionSection.Decide,
 }
 
 /** One heading of the chooser with the types under it. */
@@ -208,6 +213,8 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
       return { id, type, times: 2, actions: [] }
     case 'stop':
       return { id, type }
+    case 'call-routine':
+      return { id, type, routineId: '' }
   }
 }
 
@@ -224,6 +231,7 @@ export function actionSummary(
   text: SummaryText = ENGLISH_SUMMARY,
   itemLabel: (id: string) => string = (id) => id,
   soundLabel: (id: string) => string = (id) => id,
+  routineLabel: (id: string) => string = (id) => id,
 ): string {
   switch (a.type) {
     case 'show-text': {
@@ -265,6 +273,8 @@ export function actionSummary(
       return text.repeatBlock(a.times)
     case 'stop':
       return text.stopHere()
+    case 'call-routine':
+      return text.callRoutine(a.routineId ? routineLabel(a.routineId) : '…')
   }
 }
 

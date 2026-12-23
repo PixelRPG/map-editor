@@ -51,6 +51,12 @@ export type ActionData =
     }
   | { id: string; type: 'repeat'; times: number; actions: ActionData[] }
   | { id: string; type: 'stop' }
+  /**
+   * Runs a routine of the project (`GameProjectData.routines`) here and
+   * carries on after it. `''` is a call nobody picked a routine for yet:
+   * it loads and does nothing.
+   */
+  | { id: string; type: 'call-routine'; routineId: string }
 
 /** One answer of an `ask`: the row's label and the list that runs when it is picked. */
 export interface AskOption {
@@ -108,6 +114,14 @@ export function blockBodies(action: ActionData): ActionData[][] {
   }
 }
 
+/** One nested list of a raw action, by the name a path gives it. */
+export interface RawBlockBody {
+  /** `then` / `otherwise` of an `if`, `actions` of a `repeat`, an answer's id of an `ask`. */
+  body: string
+  /** The list as read; may be anything. */
+  list: unknown
+}
+
 /**
  * Every nested list of a RAW action, as read from a project file that may
  * hold anything. {@link blockBodies} is for data that has already passed
@@ -118,16 +132,27 @@ export function blockBodies(action: ActionData): ActionData[][] {
  * are — every caller already checks.
  */
 export function rawBlockBodies(value: unknown): unknown[] {
+  return rawNamedBodies(value).map(({ list }) => list)
+}
+
+/** {@link rawBlockBodies} with the name of each body, for a walker that reports a path. */
+export function rawNamedBodies(value: unknown): RawBlockBody[] {
   if (value == null || typeof value !== 'object') return []
   const a = value as Record<string, unknown>
   switch (a.type) {
     case 'if':
-      return [a.then, a.otherwise]
+      return [
+        { body: 'then', list: a.then },
+        { body: 'otherwise', list: a.otherwise },
+      ]
     case 'repeat':
-      return [a.actions]
+      return [{ body: 'actions', list: a.actions }]
     case 'ask':
       return Array.isArray(a.options)
-        ? a.options.map((option) => (option as { actions?: unknown } | null)?.actions)
+        ? a.options.map((raw: { id?: unknown; actions?: unknown } | null) => ({
+            body: typeof raw?.id === 'string' ? raw.id : '',
+            list: raw?.actions,
+          }))
         : []
     default:
       return []
@@ -144,7 +169,9 @@ export function rawBlockCondition(value: unknown): unknown {
 /**
  * All action `type` discriminants the editor's "Add action" menu offers,
  * in the order it lists them (the editor groups them into sections but
- * keeps this order inside each one).
+ * keeps this order inside each one). `call-routine` is not here yet: the
+ * editor cannot make or pick a routine, so offering it would be a row
+ * that can never be filled in.
  */
 export const ACTION_TYPES: readonly ActionData['type'][] = [
   'show-text',
@@ -220,6 +247,10 @@ export function isActionData(value: unknown): value is ActionData {
       return isRepeatTimes(a.times) && isActionList(a.actions)
     case 'stop':
       return true
+    case 'call-routine':
+      // Any text, like an item id: an unpicked or removed routine must not
+      // make the project unopenable, and the sequencer skips both.
+      return typeof a.routineId === 'string'
     default:
       return false
   }

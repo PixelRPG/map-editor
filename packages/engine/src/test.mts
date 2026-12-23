@@ -41,6 +41,7 @@ import entityValidateSuite from './entity/validate.spec.js'
 import characterAnimationsSuite from './format/character-animations.spec.js'
 import creditsValidationSuite from './format/credits-validation.spec.js'
 import flagUsagesSuite from './format/flag-usages.spec.js'
+import routineUsagesSuite from './format/routine-usages.spec.js'
 import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
@@ -128,6 +129,7 @@ import inventoryWriteSuite from './services/inventory-write.spec.js'
 import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import actionBlocksSuite from './systems/action-blocks.spec.js'
+import callRoutineSuite from './systems/call-routine.spec.js'
 import runConditionStateSuite from './services/run-condition-state.spec.js'
 import equipmentSystemSuite from './systems/equipment.system.spec.js'
 import inventorySystemSuite from './systems/inventory.system.spec.js'
@@ -202,6 +204,7 @@ run({
   entitySpawnPlacementSuite,
   creditsValidationSuite,
   flagUsagesSuite,
+  routineUsagesSuite,
   migrateFlagsSuite,
   flagOperationsSuite,
   itemUsagesSuite,
@@ -285,6 +288,7 @@ run({
   inventoryWriteSuite,
   eventActionSystemSuite,
   actionBlocksSuite,
+  callRoutineSuite,
   runConditionStateSuite,
   equipmentSystemSuite,
   inventorySystemSuite,

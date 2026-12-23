@@ -740,6 +740,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     this._scene_editor_view.soundOptions = soundOptions
     this._atlas_view.soundOptions = soundOptions
     this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
+    this._projectStore.on('routines-changed', () => this._scene_editor_view.refreshRoutineOptions())
     this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
     // The Library's honesty banner is derived from content, so recompute

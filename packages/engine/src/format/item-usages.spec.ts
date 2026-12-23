@@ -77,7 +77,9 @@ export default async () => {
         ],
       } as unknown as GameProjectData
       const usages = findItemUsages(data, [])
-      expect(usages.get('vial')!.map((u) => [u.via, u.entityId])).toStrictEqual([['give-item', 'elixir']])
+      expect(usages.get('vial')!.map((u) => [u.via, u.owner])).toStrictEqual([
+        ['give-item', { kind: 'item', id: 'elixir' }],
+      ])
     })
 
     await it('names every way an item id is written, with state and action index', async () => {
@@ -91,7 +93,11 @@ export default async () => {
         ['give-item', null, 0],
         ['has-item', 0, null],
       ])
-      expect(usages.get('key')![0]).toMatchObject({ mapId: null, placementId: null, entityId: 'chest' })
+      expect(usages.get('key')![0]).toMatchObject({
+        mapId: null,
+        placementId: null,
+        owner: { kind: 'thing', id: 'chest' },
+      })
     })
 
     await it('counts a take-item action as a usage', async () => {
@@ -136,12 +142,12 @@ export default async () => {
           via: 'give-item',
           mapId: 'm',
           placementId: 'sign',
-          entityId: 'chest',
+          owner: { kind: 'thing', id: 'chest' },
           stateIndex: null,
           actionIndex: 0,
         },
       ])
-      expect(usages.get('berry')!.map((u) => [u.mapId, u.placementId, u.entityId])).toStrictEqual([
+      expect(usages.get('berry')!.map((u) => [u.mapId, u.placementId, u.owner.id])).toStrictEqual([
         [null, null, 'chest'],
         ['m', 'foe', 'foe-def'],
       ])

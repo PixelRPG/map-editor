@@ -2,6 +2,7 @@ import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/dat
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import { placementOwner, type UsageOwner } from './usage-owner.ts'
 
 /**
  * "Where is this flag used?" — one pure pass over a project that lists
@@ -25,8 +26,8 @@ export interface FlagUsage {
   mapId: string | null
   /** The placement; `null` for a library definition. */
   placementId: string | null
-  /** The library entry, a placement's `defId` or inline definition, or the routine that names it. */
-  entityId: string
+  /** The thing, item or routine whose data names it. */
+  owner: UsageOwner
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
   /**
@@ -100,16 +101,16 @@ function walkDefinition(def: EntityDefinition | undefined, emit: Emit): void {
 
 /**
  * Every flag usage in the project, grouped by flag id (in the order found:
- * library definitions first, then each map's placements). Flags nothing
+ * library definitions, items in use, routines, then each map's placements). Flags nothing
  * names are absent from the result.
  */
 export function findFlagUsages(
-  data: Pick<GameProjectData, 'entityLibrary' | 'routines'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
 ): Map<string, FlagUsage[]> {
   const out = new Map<string, FlagUsage[]>()
   const collector =
-    (mapId: string | null, placementId: string | null, entityId: string): Emit =>
+    (mapId: string | null, placementId: string | null, owner: UsageOwner): Emit =>
     (flagId, access, via, stateIndex, actionIndex) => {
       if (flagId.length === 0) return
       const list = out.get(flagId) ?? []
@@ -119,21 +120,23 @@ export function findFlagUsages(
         via,
         mapId,
         placementId,
-        entityId,
+        owner,
         stateIndex,
         actionIndex,
       })
       out.set(flagId, list)
     }
 
-  for (const def of data.entityLibrary ?? []) walkDefinition(def, collector(null, null, def.id))
+  for (const def of data.entityLibrary ?? []) walkDefinition(def, collector(null, null, { kind: 'thing', id: def.id }))
+  for (const item of data.items ?? []) {
+    walkActions(item?.use?.actions, null, collector(null, null, { kind: 'item', id: item.id }), null)
+  }
   for (const routine of data.routines ?? []) {
-    walkActions(routine?.actions, null, collector(null, null, routine.id), null)
+    walkActions(routine?.actions, null, collector(null, null, { kind: 'routine', id: routine.id }), null)
   }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
-      const entityId = placement.defId ?? placement.inline?.id ?? placement.id
-      const emit = collector(map.id, placement.id, entityId)
+      const emit = collector(map.id, placement.id, placementOwner(placement))
       walkDefinition(placement.inline, emit)
       walkComponents(placement.overrides?.components, null, emit)
     }

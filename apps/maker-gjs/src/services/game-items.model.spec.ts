@@ -8,7 +8,14 @@ const project = {
   items: [
     { id: 'potion', name: { de: 'Trank', en: 'Potion' }, kind: 'thing', price: 5 },
     { id: 'key', name: 'Key', kind: 'key' },
+    {
+      id: 'chest',
+      name: { de: 'Kiste', en: 'Box' },
+      kind: 'thing',
+      use: { actions: [{ id: 'u', type: 'give-item', itemId: 'chest' }] },
+    },
   ],
+  routines: [{ id: 'chest', name: 'Refill', actions: [{ id: 'r', type: 'give-item', itemId: 'chest' }] }],
   entityLibrary: [
     {
       id: 'chest',
@@ -41,7 +48,7 @@ export default async () => {
     const rows = buildItemRows({ project, maps, characterIds: ['hero'] })
 
     await it('lists the items in project order, named in the default language', async () => {
-      expect(rows.map((r) => r.id)).toStrictEqual(['potion', 'key'])
+      expect(rows.map((r) => r.id)).toStrictEqual(['potion', 'key', 'chest'])
       expect(rows[0].name).toBe('Trank')
       expect(rows[0].price).toBe(5)
       expect(rows[1].price).toBe(null)
@@ -53,7 +60,7 @@ export default async () => {
 
     await it('says how each place names the item and where a tap goes', async () => {
       const gives = rows[0].usages.find((u) => u.via === 'give-item' && u.mapName === null)!
-      expect(gives.thingName).toBe('Chest')
+      expect(gives.ownerName).toBe('Chest')
       expect(gives.link).toStrictEqual({ action: 'win.open-object', target: 'chest' })
       const drop = rows[0].usages.find((u) => u.via === 'hostile-drop')!
       expect(drop.link).toStrictEqual({ action: 'win.open-character', target: 'hero' })
@@ -61,8 +68,15 @@ export default async () => {
 
     await it('names a placed thing by its own name and links to the placement', async () => {
       const placed = rows[0].usages.find((u) => u.mapName === 'Forest')!
-      expect(placed.thingName).toBe('Big chest')
+      expect(placed.ownerName).toBe('Big chest')
       expect(placed.link).toStrictEqual({ action: 'win.focus-placement', target: ['m', 'p1'] })
+    })
+
+    await it('names an item in use and a routine, neither linking to a thing of the same id', async () => {
+      expect(rows[2].usages.map((u) => [u.ownerKind, u.ownerName, u.link])).toStrictEqual([
+        ['item', 'Kiste', null],
+        ['routine', 'Refill', null],
+      ])
     })
 
     await it('gives every usage its own key', async () => {

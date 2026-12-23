@@ -1,4 +1,4 @@
-import type { ActionData } from './ActionData.ts'
+import { type ActionData, blockBodies } from './ActionData.ts'
 import { actionListErrors } from './action-list.ts'
 import { isStableId, stableIdFromName, unusedId } from './stable-id.ts'
 
@@ -57,4 +57,30 @@ export function routineIdFromName(name: string): string {
 /** A new id for a routine called `name` that no entry of `list` uses. */
 export function newRoutineId(list: readonly RoutineDefinition[], name: string): string {
   return unusedId(list, routineIdFromName(name.trim() || 'routine'))
+}
+
+/**
+ * Whether running `routineId` can put a question on the screen: an `ask`
+ * or an `open-bag` anywhere in it, or in a routine it calls. A place that
+ * may not ask (an answer, an item's use) may not call such a routine
+ * either; the sequencer refuses the call by this very function, so an
+ * editor that asks it first never offers what a run would skip.
+ *
+ * It reads the lists, not a run, so an `ask` behind a condition counts.
+ * An unknown routine asks nothing, and a ring of calls is walked once.
+ */
+export function routineMayAsk(routines: readonly RoutineDefinition[], routineId: string): boolean {
+  const seen = new Set<string>()
+  const listMayAsk = (list: readonly ActionData[]): boolean =>
+    list.some((action) => {
+      if (action.type === 'ask' || action.type === 'open-bag') return true
+      if (action.type === 'call-routine') return mayAsk(action.routineId)
+      return blockBodies(action).some(listMayAsk)
+    })
+  const mayAsk = (id: string): boolean => {
+    if (seen.has(id)) return false
+    seen.add(id)
+    return listMayAsk(routines.find((r) => r.id === id)?.actions ?? [])
+  }
+  return mayAsk(routineId)
 }

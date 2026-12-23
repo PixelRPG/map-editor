@@ -1531,6 +1531,9 @@ msgstr ""
 msgid "Missing map “%s”"
 msgstr ""
 
+msgid "Missing routine"
+msgstr ""
+
 msgid "Missing sound"
 msgstr ""
 
@@ -2231,10 +2234,26 @@ msgstr ""
 msgid "Roofs, treetops, bridges you walk under"
 msgstr ""
 
+msgid "Routine"
+msgstr ""
+
+#. Translators: a routine is a named list of actions; %s is its name.
+#, javascript-format
+msgid "Routine “%s”"
+msgstr ""
+
 msgid "Rows"
 msgstr ""
 
 msgid "Rules"
+msgstr ""
+
+msgid "Run a routine"
+msgstr ""
+
+#. Translators: the title of an action that runs a routine; %1$s is the routine's name.
+#, javascript-format
+msgid "Run “%1$s”"
 msgstr ""
 
 msgid "Sand"
@@ -2830,6 +2849,11 @@ msgid "Used up"
 msgstr ""
 
 msgid "Uses the item’s own price"
+msgstr ""
+
+#. Translators: what happens when the player uses an item; %s is the item's name.
+#, javascript-format
+msgid "Using “%s”"
 msgstr ""
 
 msgid "Value"

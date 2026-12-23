@@ -1,0 +1,69 @@
+import { effectiveLanguages, type GameProjectData, type MapData, resolveText, type UsageOwner } from '@pixelrpg/engine'
+
+import type { CheckupLink } from './game-checkup.model.ts'
+
+/** Who names a flag or an item, as its "Used in" row shows it. String-free; `widgets/game/usage-title.ts` owns the words. */
+export interface UsageOwnerRow {
+  readonly ownerKind: UsageOwner['kind']
+  /** The owner's own name (a placement's name wins over its definition's). */
+  readonly ownerName: string
+  /** The map the thing stands on, or `null` for a library thing, an item or a routine. */
+  readonly mapName: string | null
+  /** Where a tap goes; `null` when no page shows the owner. */
+  readonly link: CheckupLink | null
+}
+
+/** The part of a flag or item usage that says where it is. */
+export interface UsagePlace {
+  readonly mapId: string | null
+  readonly placementId: string | null
+  readonly owner: UsageOwner
+}
+
+export interface UsageOwnersInput {
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'languages'>
+  readonly maps: readonly MapData[]
+  /** Ids of library entries that are characters: their tap opens the Cast. */
+  readonly characterIds: readonly string[]
+}
+
+/** A lookup from a usage to its owner's name and link; build it once per list. */
+export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) => UsageOwnerRow {
+  const { project, maps, characterIds } = input
+  const locale = effectiveLanguages(project.languages).default
+  const defs = new Map((project.entityLibrary ?? []).map((d) => [d.id, d]))
+  const items = new Map((project.items ?? []).map((i) => [i.id, i]))
+  const routines = new Map((project.routines ?? []).map((r) => [r.id, r]))
+  const mapById = new Map(maps.map((m) => [m.id, m]))
+  const characters = new Set(characterIds)
+
+  return ({ mapId, placementId, owner }) => {
+    const { kind, id } = owner
+    if (kind === 'item') {
+      const item = items.get(id)
+      return {
+        ownerKind: kind,
+        ownerName: item ? resolveText(item.name, locale, locale) : id,
+        mapName: null,
+        link: { action: 'win.game-section', target: 'items' },
+      }
+    }
+    if (kind === 'routine') {
+      return { ownerKind: kind, ownerName: routines.get(id)?.name ?? id, mapName: null, link: null }
+    }
+    const map = mapId ? mapById.get(mapId) : undefined
+    const placement = map?.objectPlacements?.find((p) => p.id === placementId)
+    const link: CheckupLink | null =
+      mapId && placementId
+        ? { action: 'win.focus-placement', target: [mapId, placementId] }
+        : defs.has(id)
+          ? { action: characters.has(id) ? 'win.open-character' : 'win.open-object', target: id }
+          : null
+    return {
+      ownerKind: kind,
+      ownerName: placement?.overrides?.name?.trim() || placement?.inline?.name || defs.get(id)?.name || id,
+      mapName: map ? map.name?.trim() || map.id : null,
+      link,
+    }
+  }
+}

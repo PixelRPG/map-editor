@@ -4,6 +4,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { FlagRow, FlagUsageRow } from '../../services/game-flags.model.ts'
+import { usageTitle } from './usage-title.ts'
 
 /** "Used in 3 places" / "Not used yet" — the count shown in the flag's row. */
 export function flagUsageSummary(count: number): string {
@@ -21,7 +22,7 @@ function usageRow(usage: FlagUsageRow, onOpen: (link: CheckupLink) => void): Adw
       ? _('Checks it')
       : _('Changes it')
   const row = new Adw.ActionRow({
-    title: usage.thingName,
+    title: usageTitle(usage),
     subtitle,
     useMarkup: false,
     titleLines: 1,

@@ -3,11 +3,17 @@ import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { buildFlagRows } from './game-flags.model.ts'
 
+const write = (flag: string) => ({ id: 'w', type: 'set-flag', flag, value: true })
+
 const project = {
   flags: [
     { id: 'key', name: 'Has key', kind: 'yes-no' },
     { id: 'idle', name: 'Idle', kind: 'yes-no' },
+    { id: 'spare', name: 'Spare', kind: 'yes-no' },
   ],
+  items: [{ id: 'lamp', name: { en: 'Lamp', de: 'Lampe' }, kind: 'thing', use: { actions: [write('idle')] } }],
+  // Shares its id with the library's door on purpose.
+  routines: [{ id: 'door', name: 'Open up', actions: [write('idle')] }],
   entityLibrary: [
     {
       id: 'door',
@@ -55,23 +61,31 @@ export default async () => {
   await describe('buildFlagRows', async () => {
     await it('keeps named flags first and appends unnamed used ids', async () => {
       const rows = buildFlagRows({ project, maps, characterIds: ['hero'] })
-      expect(rows.map((r) => r.id)).toStrictEqual(['key', 'idle', 'ghost'])
+      expect(rows.map((r) => r.id)).toStrictEqual(['key', 'idle', 'spare', 'ghost'])
     })
 
     await it('leaves an unused flag with no usages', async () => {
       const rows = buildFlagRows({ project, maps, characterIds: ['hero'] })
-      expect(rows[1].usages.length).toBe(0)
+      expect(rows[2].usages.length).toBe(0)
+    })
+
+    await it('names an item in use and a routine as what they are, never as a thing of the same id', async () => {
+      const idle = buildFlagRows({ project, maps, characterIds: ['hero'] })[1].usages
+      expect(idle.map((u) => [u.ownerKind, u.ownerName, u.mapName, u.link])).toStrictEqual([
+        ['item', 'Lamp', null, { action: 'win.game-section', target: 'items' }],
+        ['routine', 'Open up', null, null],
+      ])
     })
 
     await it('names placements by override and links by kind', async () => {
       const key = buildFlagRows({ project, maps, characterIds: ['hero'] })[0].usages
       const placed = key.find((u) => u.access === 'write' && u.mapName === 'Forest')!
-      expect(placed.thingName).toBe('Front door')
+      expect(placed.ownerName).toBe('Front door')
       expect(placed.link).toStrictEqual({
         action: 'win.focus-placement',
         target: ['m', 'p1'],
       })
-      const lib = key.find((u) => u.thingName === 'Hero')!
+      const lib = key.find((u) => u.ownerName === 'Hero')!
       expect(lib.access).toBe('read')
       expect(lib.link).toStrictEqual({
         action: 'win.open-character',
@@ -81,7 +95,7 @@ export default async () => {
         project,
         maps: [],
         characterIds: ['hero'],
-      })[0].usages.find((u) => u.thingName === 'Door')!
+      })[0].usages.find((u) => u.ownerName === 'Door')!
       expect(obj.link).toStrictEqual({
         action: 'win.open-object',
         target: 'door',
