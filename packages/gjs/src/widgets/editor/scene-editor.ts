@@ -4,6 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
+import type { UiRect } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { BADGE_SIZES } from './brush-badge.geometry.ts'
@@ -25,6 +26,7 @@ import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
 import { ZoomOsd } from './zoom-osd.ts'
+import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './scene-editor.blp'
 
@@ -47,6 +49,7 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
   'detent-changed': (detent: SheetDetent) => void
   'pick-cancelled': () => void
   'follow-stopped': () => void
+  'covered-areas-changed': () => void
 }
 
 /**
@@ -146,6 +149,8 @@ export class SceneEditor extends Adw.Bin {
   private _brushLabel = ''
   private _mapName = ''
   private _cursorText = ''
+  private _coveredAreas: readonly UiRect[] = []
+  private _signals = new SignalScope()
 
   /** The widgets `setLayout` moves, plus the surfaces they move between. */
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
@@ -198,6 +203,8 @@ export class SceneEditor extends Adw.Bin {
            * it.
            */
           'follow-stopped': { param_types: [] },
+          /** {@link coveredAreas} is another list now. */
+          'covered-areas-changed': { param_types: [] },
         },
         InternalChildren: [
           'ladder',
@@ -472,11 +479,21 @@ export class SceneEditor extends Adw.Bin {
     return this._floating_play
   }
 
-  /** How far the Play / Stop button reaches up from the bottom edge; 0 where there is none. */
-  get playButtonReach(): number {
-    if (!this._floating_play.get_visible()) return 0
-    const [, natural] = this._floating_play.measure(Gtk.Orientation.VERTICAL, -1)
-    return natural
+  /** Where the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
+  get coveredAreas(): readonly UiRect[] {
+    return this._coveredAreas
+  }
+
+  private _updateCoveredAreas(): void {
+    const shown = this.get_mapped() ? [this._context_handle, this._floating_play] : []
+    const areas = shown.flatMap((widget): UiRect[] => {
+      const [known, bounds] = widget.compute_bounds(this._engine_holder)
+      if (!known || !widget.get_visible() || bounds.get_width() <= 0) return []
+      return [{ x: bounds.get_x(), y: bounds.get_y(), width: bounds.get_width(), height: bounds.get_height() }]
+    })
+    if (JSON.stringify(areas) === JSON.stringify(this._coveredAreas)) return
+    this._coveredAreas = areas
+    this.emit('covered-areas-changed')
   }
 
   /**
@@ -841,6 +858,12 @@ export class SceneEditor extends Adw.Bin {
     // The root is only reachable once this widget is in a window, so the
     // class is (re-)applied here rather than only from `setLayout`.
     this._applyToastClearance()
+    // A pill that comes, goes or grows asks for a new layout, so this sees all of it. GTK
+    // laid the window out in its own handler before. `vfunc_size_allocate` would not do:
+    // `Adw.Bin` has a layout manager, so GTK never calls it.
+    const surface = this.get_native()?.get_surface()
+    if (surface) this._signals.connect(surface, 'layout', () => this._updateCoveredAreas())
+    this._updateCoveredAreas()
   }
 
   vfunc_unmap(): void {
@@ -855,7 +878,9 @@ export class SceneEditor extends Adw.Bin {
       this._placementMenu.popdown()
       this._placementMenu.unparent()
     }
+    this._signals.disconnectAll()
     super.vfunc_unmap()
+    this._updateCoveredAreas()
   }
 
   /**

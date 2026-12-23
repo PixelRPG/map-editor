@@ -19,6 +19,7 @@ import {
   type ProjectLoadOptions,
   type TerrainAddress,
   type TileStamp,
+  type UiRect,
   type ViewportInset,
 } from '@pixelrpg/engine'
 import { Color, EventEmitter, type Subscription, Vector } from 'excalibur'
@@ -379,12 +380,12 @@ export class Engine extends Adw.Bin {
     return this._playing
   }
 
-  private _touchRaise = 0
+  private _coveredAreas: readonly UiRect[] = []
 
-  /** Forward to `Engine.raiseTouchControls`; kept here because the engine is created lazily. */
-  public raiseTouchControls(bottom: number): void {
-    this._touchRaise = bottom
-    this._excalibur?.raiseTouchControls(bottom)
+  /** Forward to `Engine.setCoveredAreas`; kept here because the engine is created lazily. */
+  public setCoveredAreas(rects: readonly UiRect[]): void {
+    this._coveredAreas = rects
+    this._excalibur?.setCoveredAreas(rects)
   }
 
   /** {@link ControlTouchHost.ownsFingers}. */
@@ -884,7 +885,7 @@ export class Engine extends Adw.Bin {
         this._followAnimationSetting()
         this._pushInsets()
         if (this._touchSeen) engine.noteTouch()
-        engine.raiseTouchControls(this._touchRaise)
+        engine.setCoveredAreas(this._coveredAreas)
         await engine.initialize()
         // Frame measurement, off unless PIXELRPG_FRAME_PROBE names a file.
         // After `initialize()` so the clock is running and `stats` is populated.

@@ -1,7 +1,7 @@
 import { uiScale } from '../utils/pixel-scale.ts'
 import type { Extent } from '../utils/play-camera.ts'
 import { SKIN_ICON_SIZE } from './skin-sheet.ts'
-import { placeUi, type UiRect, uiSafeArea } from './ui-anchor.ts'
+import { placeUi, toUiRect, type UiRect, uiSafeArea } from './ui-anchor.ts'
 import type { UiInset } from './ui-inset.ts'
 
 /**
@@ -42,6 +42,8 @@ export interface TouchLayoutRequest {
   readonly viewport: Extent
   /** What the host or the device covers at each edge, in device pixels. */
   readonly inset?: Partial<UiInset>
+  /** What the host draws over, in CSS pixels. The buttons go above whatever is in their corner. */
+  readonly covered?: readonly UiRect[]
   /** Device pixels per CSS pixel. */
   readonly ratio: number
   /** The verb used most first; there is room for two. */
@@ -70,10 +72,13 @@ export interface TouchLayout {
 export function touchLayout(request: TouchLayoutRequest): TouchLayout {
   const { viewport, ratio, verbs, handed = 'right', locked = false } = request
   const k = uiScale(viewport)
-  const { safe, originX, originY } = uiSafeArea(viewport, k, request.inset)
+  const area = uiSafeArea(viewport, k, request.inset)
+  const { safe, originX, originY } = area
   const ui = (css: number) => Math.ceil((css * ratio) / k)
+  /** Everything is laid out for the right hand; this swaps the sides for the left one. */
+  const sided = (rect: UiRect): number => (handed === 'left' ? 2 * safe.x + safe.width - rect.x - rect.width : rect.x)
   const toCss = (rect: UiRect): UiRect => ({
-    x: (originX + (handed === 'left' ? 2 * safe.x + safe.width - rect.x - rect.width : rect.x) * k) / ratio,
+    x: (originX + sided(rect) * k) / ratio,
     y: (originY + rect.y * k) / ratio,
     width: (rect.width * k) / ratio,
     height: (rect.height * k) / ratio,
@@ -81,23 +86,38 @@ export function touchLayout(request: TouchLayoutRequest): TouchLayout {
 
   // A button of the resting size is twice as wide as its icon.
   const grain = Math.max(1, Math.round(ui(TOUCH_BUTTON_SIZES[0]) / (2 * SKIN_ICON_SIZE)))
-  const placed: UiRect[] = []
-  const buttons: TouchButtonRect[] = []
   // Diagonally apart, corner to corner, so the thumb rolls from one to the other.
   const step = Math.ceil(ui(TOUCH_BUTTON_GAP) / Math.SQRT2)
-  let fromSide = ui(TOUCH_SIDE_MARGIN)
-  let fromBottom = ui(TOUCH_BOTTOM_MARGIN)
-  for (const [i, css] of locked ? [] : TOUCH_BUTTON_SIZES.entries()) {
-    const verb = verbs[i]
-    if (!verb) break
-    const size = Math.ceil(ui(css) / grain) * grain
-    const rect = placeUi('bottom-right', { width: size, height: size }, { x: fromSide, y: fromBottom }, safe, placed)
-    placed.push(rect)
-    buttons.push({ ...toCss(rect), verb })
-    fromSide += size + step
-    fromBottom += size + step
+  const sizes = TOUCH_BUTTON_SIZES.slice(0, locked ? 0 : verbs.length).map((css) => Math.ceil(ui(css) / grain) * grain)
+  const covered = (request.covered ?? []).map((css) => {
+    const rect = toUiRect(css, area, k, ratio)
+    return { ...rect, x: sided(rect) }
+  })
+  let lift = 0
+  let placed = arrange()
+  // Each pass clears at least one more covered area, or was the last.
+  for (const _ of covered) {
+    const inTheWay = covered.filter((rect) => placed.some((button) => reachesUnder(rect, button)))
+    const next = Math.max(lift, ...inTheWay.map((rect) => safe.y + safe.height - rect.y))
+    if (next === lift) break
+    lift = next
+    placed = arrange()
   }
+  const buttons = placed.map((rect, i) => ({ ...toCss(rect), verb: verbs[i] }))
   return { stick: locked ? null : stickRegion(), buttons, scale: grain * k, ratio }
+
+  /** The buttons over a bottom edge that is `lift` higher in their corner. */
+  function arrange(): UiRect[] {
+    const rects: UiRect[] = []
+    let fromSide = ui(TOUCH_SIDE_MARGIN)
+    let fromBottom = ui(TOUCH_BOTTOM_MARGIN) + lift
+    for (const size of sizes) {
+      rects.push(placeUi('bottom-right', { width: size, height: size }, { x: fromSide, y: fromBottom }, safe, rects))
+      fromSide += size + step
+      fromBottom += size + step
+    }
+    return rects
+  }
 
   function stickRegion(): UiRect | null {
     const height = Math.ceil(safe.height * STICK_REGION.height)
@@ -106,6 +126,11 @@ export function touchLayout(request: TouchLayoutRequest): TouchLayout {
     if (width <= 0 || height <= 0) return null
     return toCss({ x: safe.x, y: safe.y + safe.height - height, width, height })
   }
+}
+
+/** Whether `rect` lies on `button` or below it. */
+function reachesUnder(rect: UiRect, button: UiRect): boolean {
+  return rect.x < button.x + button.width && button.x < rect.x + rect.width && rect.y + rect.height > button.y
 }
 
 /** Whether the point (x, y) is on `rect`. */

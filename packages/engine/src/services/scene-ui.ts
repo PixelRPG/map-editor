@@ -1,9 +1,10 @@
 import type { Scene } from 'excalibur'
 import type { Extent } from '../utils/play-camera.ts'
-import { deviceViewport, type UiViewport } from '../utils/pixel-scale.ts'
+import { deviceViewport, type UiViewport, uiScale } from '../utils/pixel-scale.ts'
+import { getCoveredAreas } from './covered-areas.ts'
 import { type DialogueGeometry, dialogueGeometry } from './dialogue-layout.ts'
 import { enginePicture, enginePixelRatio, type GamePicture } from './game-picture.ts'
-import type { UiRect } from './ui-anchor.ts'
+import { toUiRect, type UiRect, uiSafeArea } from './ui-anchor.ts'
 import { EMPTY_UI_INSET, getHostInset, type UiInset } from './ui-inset.ts'
 
 /** Device pixels per logical pixel of the surface `scene` is drawn on; 1 where nobody says. */
@@ -68,7 +69,7 @@ export function sameDialogueGeometry(a: DialogueGeometry, b: DialogueGeometry | 
 const NOTHING: readonly UiRect[] = []
 const occupied = new WeakMap<Scene, readonly UiRect[]>()
 
-/** What stands on the screen of a run all the time, in UI pixels. Whatever comes and goes keeps off it. */
+/** The ground of the HUD slots, in UI pixels. */
 export function occupiedUi(scene: Scene): readonly UiRect[] {
   return occupied.get(scene) ?? NOTHING
 }
@@ -78,22 +79,51 @@ export function setOccupiedUi(scene: Scene, rects: readonly UiRect[]): void {
   occupied.set(scene, rects)
 }
 
-const NONE_KEPT: ReadonlyMap<string, UiRect> = new Map()
-const kept = new WeakMap<Scene, ReadonlyMap<string, UiRect>>()
+/** Between the slots and what they keep off, in UI pixels. */
+const GAP = 2
+const withGap = ({ x, y, width, height }: UiRect): UiRect => ({
+  x: x - GAP,
+  y: y - GAP,
+  width: width + 2 * GAP,
+  height: height + 2 * GAP,
+})
 
-/**
- * Keep the HUD slots off `rect`, in CSS pixels like a touch control's, until the same
- * `owner` gives another one or `null`. For something that is on the screen of a run
- * and is no slot itself. The next frame moves the slots.
- */
-export function keepUiFree(scene: Scene, owner: string, rect: UiRect | null): void {
-  const next = new Map(kept.get(scene))
-  if (rect) next.set(owner, rect)
-  else if (!next.delete(owner)) return
-  kept.set(scene, next)
+/** The host's `setCoveredAreas` in UI pixels, with a gap around each. What a thing that claims its place keeps off. */
+export function coveredUi(scene: Scene): readonly UiRect[] {
+  const areas = getCoveredAreas(scene.engine)
+  const surface = areas.length > 0 && sceneSurface(scene)
+  if (!surface) return NOTHING
+  const { viewport, inset, ratio } = surface
+  const k = uiScale(viewport)
+  const area = uiSafeArea(viewport, k, inset)
+  return areas.map((rect) => withGap(toUiRect(rect, area, k, ratio)))
 }
 
-/** The rectangles of {@link keepUiFree}, the same object until one changes. */
-export function keptFreeUi(scene: Scene): ReadonlyMap<string, UiRect> {
-  return kept.get(scene) ?? NONE_KEPT
+const NO_CLAIMS: ReadonlyMap<string, UiRect> = new Map()
+const claims = new WeakMap<Scene, ReadonlyMap<string, UiRect>>()
+
+/**
+ * Take `rect` (UI pixels, as `placeUi` gives it) for something the engine draws over a run
+ * and that is no HUD slot. The slots make room in the next frame, until the same `owner`
+ * claims another place or `null`. Place it off {@link coveredUi}, not off
+ * {@link reservedUi}: the slots go around it, not it around them.
+ */
+export function claimUi(scene: Scene, owner: string, rect: UiRect | null): void {
+  const next = new Map(claims.get(scene))
+  if (rect) next.set(owner, withGap(rect))
+  else if (!next.delete(owner)) return
+  claims.set(scene, next)
+}
+
+/** The places of {@link claimUi} with a gap around each, the same object until one changes. */
+export function claimedUi(scene: Scene): ReadonlyMap<string, UiRect> {
+  return claims.get(scene) ?? NO_CLAIMS
+}
+
+/**
+ * Everything taken now, in UI pixels: what the host covers, what is claimed and the HUD
+ * slots. For what comes and goes and may hang anywhere, such as a caption.
+ */
+export function reservedUi(scene: Scene): readonly UiRect[] {
+  return [...coveredUi(scene), ...claimedUi(scene).values(), ...occupiedUi(scene)]
 }

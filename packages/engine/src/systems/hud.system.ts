@@ -12,21 +12,34 @@ import {
 import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { HudAnchor, HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
+import { getCoveredAreas } from '../services/covered-areas.ts'
 import { chosenHudSlots } from '../services/hud-choices.ts'
 import { type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
-import { keptFreeUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
-import { placeUi, type UiRect, type UiSafeArea, uiSafeArea } from '../services/ui-anchor.ts'
+import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
+import {
+  overlaps,
+  placeUi,
+  toUiRect,
+  type UiOffset,
+  type UiRect,
+  type UiSafeArea,
+  uiSafeArea,
+} from '../services/ui-anchor.ts'
 import { getUiInset, type UiInset } from '../services/ui-inset.ts'
 import type { UiHud } from '../types/data/ProjectUi.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
+import type { Extent } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** Distance to the edge of the safe area and between two slots, in UI pixels. */
 const MARGIN = 8
 const GAP = 2
+/** One row of pips with its plate, and the narrowest row worth squeezing in beside something. */
+const PIP_ROW = 24
+const PIP_ROOM = 88
 /** Drawn values kept, because a prompt shows the same few words again and again. */
 const MAX_PICTURES = 16
 
@@ -40,8 +53,9 @@ interface HudScreen {
   readonly font: boolean
   /** The on-screen buttons a slot keeps off, in CSS pixels. */
   readonly buttons: readonly UiRect[]
-  /** What else asked for its ground, in CSS pixels. */
-  readonly kept: ReadonlyMap<string, UiRect>
+  /** What the host covers and what the engine draws beside the slots. */
+  readonly covered: readonly UiRect[]
+  readonly claimed: ReadonlyMap<string, UiRect>
 }
 
 /** A value drawn once, with the graphic that holds its texture. */
@@ -94,7 +108,7 @@ class HudGraphic extends Graphic {
  * about what a value means.
  *
  * A slot is drawn when its owner wrote a value not drawn lately, all of them when the
- * screen, its safe area, the skin, the font, the ground kept free or the project's `ui.hud` changed,
+ * screen, its safe area, the skin, the font, what is covered or claimed or the project's `ui.hud` changed,
  * and otherwise a frame only compares. On screen during a run only.
  */
 export class HudSystem extends System {
@@ -151,11 +165,13 @@ export class HudSystem extends System {
     const area = uiSafeArea(viewport, k, inset)
     const hud = settled && before ? before : this.arrange(scene, before)
 
+    const fixed = [...coveredUi(scene), ...claimedUi(scene).values()]
+    const taken = [...fixed, ...hud.screen.buttons.map((button) => buttonColumn(button, area, k, ratio))]
+
     for (const slot of hud.shown) {
       if (settled && !state.dirty.has(slot.id)) continue
       const value = state.values.get(slot.id)
-      // Pips keep to their half of the screen: the other corner has slots too.
-      const room = (slot.kind === 'pips' ? Math.floor(area.safe.width / 2) : area.safe.width - MARGIN) - MARGIN
+      const room = slot.kind === 'pips' ? pipRoom(slot.anchor, area.safe, taken) : area.safe.width - 2 * MARGIN
       if (value === undefined) {
         show(scene, hud, slot.id, null)
         continue
@@ -165,19 +181,14 @@ export class HudSystem extends System {
     }
     state.dirty.clear()
 
-    const { buttons, kept } = hud.screen
-    const taken = [
-      ...buttons.map((button) => toTheEdge(ground(button, area, k, ratio), area)),
-      ...[...kept.values()].map((rect) => ground(rect, area, k, ratio)),
-    ]
     const depth = new Map<HudAnchor, number>()
     // A stack counts as one block, so nothing squeezes in beside its shorter slots.
     const blocks = new Map<HudAnchor, UiRect>()
     for (const { id, anchor } of hud.shown) {
       const drawn = hud.slots.get(id)
       if (!drawn) continue
-      const y = depth.get(anchor) ?? MARGIN
       const x = anchor === 'top' || anchor === 'bottom' ? 0 : MARGIN
+      const y = clearOf(fixed, anchor, drawn.picture, { x, y: depth.get(anchor) ?? MARGIN }, area.safe)
       const at = placeUi(anchor, drawn.picture, { x, y }, area.safe, taken)
       drawn.element.pos = vec((area.originX + at.x * k) / ratio, (area.originY + at.y * k) / ratio)
       taken.push(at)
@@ -264,18 +275,44 @@ function buttonsOf(scene: Scene, seen: readonly UiRect[]): readonly UiRect[] {
   return layout?.buttons.length ? layout.buttons : seen
 }
 
-/** A rectangle of CSS pixels in UI pixels, with a gap around it. */
-function ground(rect: UiRect, { originX, originY }: UiSafeArea, k: number, ratio: number): UiRect {
-  const x = Math.floor((rect.x * ratio - originX) / k) - GAP
-  const y = Math.floor((rect.y * ratio - originY) / k) - GAP
-  const right = Math.ceil(((rect.x + rect.width) * ratio - originX) / k) + GAP
-  const bottom = Math.ceil(((rect.y + rect.height) * ratio - originY) / k) + GAP
-  return { x, y, width: right - x, height: bottom - y }
+/** The ground of a button in UI pixels, down to the edge because a thumb rests there. */
+function buttonColumn(button: UiRect, area: UiSafeArea, k: number, ratio: number): UiRect {
+  const { x, y, width } = toUiRect(button, area, k, ratio)
+  const { safe } = area
+  return { x: x - GAP, y: y - GAP, width: width + 2 * GAP, height: safe.y + safe.height - y + GAP }
 }
 
-/** Down to the bottom edge: a thumb rests below its button, and a host may have one of its own there. */
-function toTheEdge(rect: UiRect, { safe }: UiSafeArea): UiRect {
-  return { ...rect, height: Math.max(rect.height, safe.y + safe.height - rect.y) }
+/**
+ * How far from its edge a slot starts, past everything `fixed` in its way. It moves along
+ * its stack first: a slot at the top right hangs under a toolbar there, not beside it.
+ */
+function clearOf(fixed: readonly UiRect[], anchor: HudAnchor, size: Extent, offset: UiOffset, safe: UiRect): number {
+  let y = offset.y
+  for (const _ of fixed) {
+    const at = placeUi(anchor, size, { x: offset.x, y }, safe)
+    const hit = fixed.find((rect) => overlaps(rect, at))
+    if (!hit) break
+    y = anchor.startsWith('top') ? hit.y + hit.height - safe.y : safe.y + safe.height - hit.y
+  }
+  return y
+}
+
+/**
+ * How wide a row of pips may be. It keeps to its half of the screen, because the other
+ * corner has slots too, and wraps earlier beside something in its way. Where that leaves
+ * no row worth having, `placeUi` moves the slot instead.
+ */
+function pipRoom(anchor: HudAnchor, safe: UiRect, taken: readonly UiRect[]): number {
+  const half = Math.floor(safe.width / 2) - MARGIN
+  if (anchor === 'top' || anchor === 'bottom') return half
+  const y = anchor.startsWith('top') ? safe.y + MARGIN : safe.y + safe.height - MARGIN - PIP_ROW
+  const beside = taken
+    .filter((rect) => rect.y < y + PIP_ROW && rect.y + rect.height > y)
+    .map((rect) =>
+      anchor.endsWith('left') ? rect.x - safe.x - MARGIN : safe.x + safe.width - MARGIN - rect.x - rect.width,
+    )
+    .filter((room) => room >= PIP_ROOM)
+  return Math.min(half, ...beside)
 }
 
 function screenOf(scene: Scene, before?: HudScreen): HudScreen {
@@ -289,7 +326,8 @@ function screenOf(scene: Scene, before?: HudScreen): HudScreen {
     skin: sceneSkin(scene),
     font: pixelFontReady(),
     buttons: buttonsOf(scene, before?.buttons ?? NO_BUTTONS),
-    kept: keptFreeUi(scene),
+    covered: getCoveredAreas(scene.engine),
+    claimed: claimedUi(scene),
   }
 }
 
@@ -304,6 +342,7 @@ function sameScreen(scene: Scene, seen: HudScreen): boolean {
     seen.skin === sceneSkin(scene) &&
     seen.font === pixelFontReady() &&
     seen.buttons === buttonsOf(scene, seen.buttons) &&
-    seen.kept === keptFreeUi(scene)
+    seen.covered === getCoveredAreas(scene.engine) &&
+    seen.claimed === claimedUi(scene)
   )
 }

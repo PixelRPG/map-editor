@@ -62,6 +62,15 @@ export function uiSafeArea(viewport: UiViewport, k: number, inset: Partial<UiIns
   }
 }
 
+/** A rectangle of CSS pixels (`ratio` device pixels each) in UI pixels, rounded outwards. */
+export function toUiRect(rect: UiRect, { originX, originY }: UiSafeArea, k: number, ratio: number): UiRect {
+  const x = Math.floor((rect.x * ratio - originX) / k)
+  const y = Math.floor((rect.y * ratio - originY) / k)
+  const right = Math.ceil(((rect.x + rect.width) * ratio - originX) / k)
+  const bottom = Math.ceil(((rect.y + rect.height) * ratio - originY) / k)
+  return { x, y, width: right - x, height: bottom - y }
+}
+
 /**
  * The rectangle for something `size` large hung on `anchor`. `offset` points
  * inwards from an anchored edge; on a centred axis it shifts right / down.
@@ -121,6 +130,7 @@ export function placeUi(
   return best
 }
 
-function overlaps(a: UiRect, b: UiRect): boolean {
+/** Whether two rectangles share ground; touching edges do not. */
+export function overlaps(a: UiRect, b: UiRect): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }
