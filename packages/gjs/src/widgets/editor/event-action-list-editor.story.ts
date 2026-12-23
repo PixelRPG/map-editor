@@ -38,6 +38,15 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'repeat-1', type: 'repeat', times: 3, actions: [] },
     { id: 'call-routine-1', type: 'call-routine', routineId: 'greeting' },
     { id: 'camera-look-at-1', type: 'camera-look-at', target: 'placement', targetPlacementId: 'chest-1' },
+    {
+      id: 'move-route-1',
+      type: 'move-route',
+      target: 'this',
+      steps: [
+        { kind: 'walk', dir: 'left', tiles: 2 },
+        { kind: 'face', dir: 'down' },
+      ],
+    },
     { id: 'stop-1', type: 'stop' },
   ],
   empty: [],

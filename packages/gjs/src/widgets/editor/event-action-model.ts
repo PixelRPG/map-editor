@@ -79,6 +79,12 @@ export interface SummaryText {
   callNoRoutine(): string
   /** A call of a routine the project no longer has. */
   callMissingRoutine(): string
+  /** Somebody walks a number of steps; `who` is one of the two below or a thing's name. */
+  walks(who: string, steps: number): string
+  /** The thing the list belongs to, at the start of a sentence. */
+  thisThing(): string
+  /** The player, at the start of a sentence. */
+  thePlayer(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -107,6 +113,9 @@ export const ENGLISH_SUMMARY: SummaryText = {
   lookAtPlayer: () => 'Look at the player',
   callNoRoutine: () => 'Run a routine: none chosen',
   callMissingRoutine: () => 'Run a routine that was removed',
+  walks: (who, steps) => `${who} walks: ${steps} ${steps === 1 ? 'step' : 'steps'}`,
+  thisThing: () => 'This thing',
+  thePlayer: () => 'The player',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -130,6 +139,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   stop: 'media-playback-stop-symbolic',
   'call-routine': 'media-playback-start-symbolic',
   'camera-look-at': 'find-location-symbolic',
+  'move-route': 'route-symbolic',
 }
 
 /** The headings of the "Add action" chooser, in the order they are shown. */
@@ -157,6 +167,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   'play-sfx': ActionSection.MakeItHappen,
   wait: ActionSection.MakeItHappen,
   'camera-look-at': ActionSection.MakeItHappen,
+  'move-route': ActionSection.MakeItHappen,
   if: ActionSection.Decide,
   repeat: ActionSection.Decide,
   stop: ActionSection.Decide,
@@ -232,6 +243,8 @@ export function defaultAction(type: ActionData['type'], id: string, firstMapId: 
       return { id, type, routineId: '' }
     case 'camera-look-at':
       return { id, type, target: 'placement', targetPlacementId: '' }
+    case 'move-route':
+      return { id, type, target: 'placement', targetPlacementId: '', steps: [] }
   }
 }
 
@@ -305,6 +318,11 @@ export function actionSummary(
       return text.lookAtThing(
         a.target === 'placement' && a.targetPlacementId ? placementLabel(a.targetPlacementId) : '…',
       )
+    case 'move-route': {
+      if (a.target === 'this') return text.walks(text.thisThing(), a.steps.length)
+      if (a.target === 'player') return text.walks(text.thePlayer(), a.steps.length)
+      return text.walks(a.targetPlacementId ? placementLabel(a.targetPlacementId) : '…', a.steps.length)
+    }
   }
 }
 

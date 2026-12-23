@@ -15,10 +15,14 @@ import { CameraFocusComponent } from '../components/camera-focus.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
+import { InventoryComponent } from '../components/inventory.component.ts'
+import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { bagMenu } from '../services/bag-menu.ts'
+import { startMoveRoute } from '../services/move-route.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
 import {
   type ActionData,
@@ -42,6 +46,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 type RunQuery = Query<typeof ActionRunComponent>
 
 type CameraLookAction = Extract<ActionData, { type: 'camera-look-at' }>
+type MoveRouteAction = Extract<ActionData, { type: 'move-route' }>
 
 /** What one step reports back to the sequencer. */
 export type StepOutcome =
@@ -64,6 +69,15 @@ export const DIALOGUE_ACK = 'dialogue'
 
 /** The `ack` token of an `ask` step that waits for an answer. */
 export const ASK_ACK = 'ask'
+
+/**
+ * The `ack` token of a step that waits for one move route. It names the
+ * route and not the actor: a route that was replaced ends as well, and so
+ * does one on the map that is being left.
+ */
+export function moveRouteAck(routeId: number): string {
+  return `move-route:${routeId}`
+}
 
 const DONE: StepOutcome = { kind: 'done' }
 const WAITING: StepOutcome = { kind: 'waiting' }
@@ -141,6 +155,11 @@ export class EventActionSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   private runs: RunQuery | null = null
   private scene: Scene | null = null
+  /** A thing that leaves the world takes its run along; nobody else would give back what the run took. */
+  private readonly onRunGone = (entity: Entity): void => {
+    // `entity.scene` is cleared before the queries hear about a despawn.
+    if (!entity.scene) this.release()
+  }
   /** The options each waiting `ask` run offered; the answer carries only an id. */
   private readonly asked = new WeakMap<ActionRunComponent, readonly AskOption[]>()
 
@@ -174,6 +193,7 @@ export class EventActionSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
+    this.runs.entityRemoved$.subscribe(this.onRunGone)
     // Stop and Restart end every run. Heard rather than polled: a restart
     // leaves and re-enters within one tick.
     this.subscriptions.add(
@@ -196,12 +216,8 @@ export class EventActionSystem extends System {
     )
 
     this.subscriptions.add(
-      this.events.on(EngineEvent.DIALOGUE_CLOSED, () => {
-        for (const entity of this.runs?.entities ?? []) {
-          const run = entity.get(ActionRunComponent)
-          if (run?.pending?.kind === 'ack' && run.pending.token === DIALOGUE_ACK) run.pending = null
-        }
-      }),
+      this.events.on(EngineEvent.DIALOGUE_CLOSED, () => this.acknowledge(DIALOGUE_ACK)),
+      this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ routeId }) => this.acknowledge(moveRouteAck(routeId))),
     )
 
     this.subscriptions.add(
@@ -224,6 +240,7 @@ export class EventActionSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    this.runs?.entityRemoved$.unsubscribe(this.onRunGone)
   }
 
   public onUpdate(elapsed: number): void {
@@ -247,6 +264,14 @@ export class EventActionSystem extends System {
     ])
     entity.addComponent(run)
     this.advance(entity, run, 0)
+  }
+
+  /** What a step waited for has happened: its run goes on with the next update. */
+  private acknowledge(token: string): void {
+    for (const entity of this.runs?.entities ?? []) {
+      const run = entity.get(ActionRunComponent)
+      if (run?.pending?.kind === 'ack' && run.pending.token === token) run.pending = null
+    }
   }
 
   private blockingRunActive(): boolean {
@@ -320,9 +345,15 @@ export class EventActionSystem extends System {
 
   private finish(entity: Entity): void {
     entity.removeComponent(ActionRunComponent, true)
+    this.release()
+  }
+
+  /**
+   * What a scene took from the player comes back together, however the run
+   * ended: the controls, and the camera.
+   */
+  private release(): void {
     if (this.blockingRunActive() || !this.scene) return
-    // What a scene took from the player comes back together, however the run
-    // ended: the controls, and the camera.
     SessionState.unset(this.scene, ControlLockComponent)
     SessionState.unset(this.scene, CameraFocusComponent)
   }
@@ -463,7 +494,63 @@ export class EventActionSystem extends System {
         return this.callRoutine(run, action.routineId)
       case 'camera-look-at':
         return this.lookAt(run, action)
+      case 'move-route':
+        return this.walk(run, action)
     }
+  }
+
+  /**
+   * Make somebody walk, and wait for it unless the action says not to. A
+   * route that starts always reports its end, so the wait is over at some
+   * point; one that does not start is skipped, because nothing would ever
+   * report it.
+   */
+  private walk(run: ActionRunComponent, action: MoveRouteAction): StepOutcome {
+    const actor = this.walker(run, action)
+    if (typeof actor === 'string') return this.skip(run, 'a walk', actor)
+    if (action.steps.length === 0) return this.skip(run, 'a walk', 'it has no steps')
+    const routeId = this.scene
+      ? startMoveRoute(this.scene, actor, action.steps, { throughWalls: action.throughWalls })
+      : null
+    if (routeId === null) return this.skip(run, 'a walk', 'it could not start')
+    if (action.wait === false) return DONE
+    // The route's end never comes before the call above has returned.
+    run.pending = { kind: 'ack', token: moveRouteAck(routeId) }
+    return WAITING
+  }
+
+  /** Who a `move-route` walks, or why nobody does. */
+  private walker(run: ActionRunComponent, action: MoveRouteAction): Entity | string {
+    const found =
+      action.target === 'placement'
+        ? this.placed(action.targetPlacementId)
+        : action.target === 'player'
+          ? this.heroOf(run.playerId)
+          : (run.owner ?? 'the thing is gone')
+    if (typeof found === 'string') return found
+    if ((found.get(MovementComponent)?.tilesPerSec ?? 0) > 0) return found
+    return `"${found.get(PlacementIdComponent)?.id ?? action.target}" cannot walk`
+  }
+
+  /** The hero this player steers here, never somebody else's. */
+  private heroOf(playerId: string): Entity | string {
+    const hero = this.scene?.world.entityManager.entities.find(
+      (entity) =>
+        entity.isActive &&
+        entity.has(PlayerComponent) &&
+        (entity.get(InventoryComponent)?.playerId ?? this.localPlayerId) === playerId,
+    )
+    return hero ?? `player "${playerId}" has no hero on this map`
+  }
+
+  /** The live thing with this placement id on the map of the run, or why there is none. */
+  private placed(id: string | undefined): Entity | string {
+    if (!id) return 'no thing is picked'
+    // A picked-up or defeated thing is inactive before the world drops it.
+    const thing = this.scene?.world.entityManager.entities.find(
+      (entity) => entity.isActive && entity.get(PlacementIdComponent)?.id === id,
+    )
+    return thing ?? `"${id}" is not on this map`
   }
 
   /**
@@ -475,11 +562,12 @@ export class EventActionSystem extends System {
   private lookAt(run: ActionRunComponent, action: CameraLookAction): StepOutcome {
     const scene = this.scene
     const map = this.map()
-    if (!scene || !map) return this.skipLook(run, 'the scene has no map')
+    if (!scene || !map) return this.skip(run, 'a camera look', 'the scene has no map')
     let at: TileCoord | null = null
     if (action.target !== 'player') {
-      const found = action.target === 'tile' ? tileTarget(action, map) : this.placementTile(action, map)
-      if (typeof found === 'string') return this.skipLook(run, found)
+      const found =
+        action.target === 'tile' ? tileTarget(action, map) : this.placementTile(action.targetPlacementId, map)
+      if (typeof found === 'string') return this.skip(run, 'a camera look', found)
       at = found
     }
     // Clamped like `repeat`: the fence against a list another build wrote.
@@ -492,22 +580,20 @@ export class EventActionSystem extends System {
   }
 
   /** The tile a thing stands on NOW (it may have walked), or why there is none. */
-  private placementTile(action: CameraLookAction, map: MapData): TileCoord | string {
-    const id = action.targetPlacementId
-    if (!id) return 'no thing is picked'
-    // A picked-up or defeated thing is inactive before the world drops it.
-    const thing = this.scene?.world.entityManager.entities.find(
-      (entity) => entity.isActive && entity.get(PlacementIdComponent)?.id === id,
-    )
+  private placementTile(id: string | undefined, map: MapData): TileCoord | string {
+    const thing = this.placed(id)
+    if (typeof thing === 'string') return thing
     if (!(thing instanceof Actor)) return `"${id}" is not on this map`
     // A placement's position is the middle of its cell, so no foot offset.
     return actorTile(thing.pos.x, thing.pos.y, 0, map.tileWidth, map.tileHeight)
   }
 
-  private skipLook(run: ActionRunComponent, why: string): StepOutcome {
-    if (!run.skippedLooks.has(why)) {
-      run.skippedLooks.add(why)
-      this.logger.warn(`[EventActionSystem] skipped a camera look: ${why}`)
+  /** A step that cannot do anything is done; each reason is logged once per run, however often a loop comes by. */
+  private skip(run: ActionRunComponent, what: string, why: string): StepOutcome {
+    const message = `skipped ${what}: ${why}`
+    if (!run.skipped.has(message)) {
+      run.skipped.add(message)
+      this.logger.warn(`[EventActionSystem] ${message}`)
     }
     return DONE
   }
@@ -533,10 +619,6 @@ export class EventActionSystem extends System {
   }
 
   private refuseCall(run: ActionRunComponent, routineId: string, why: string): StepOutcome {
-    if (!run.refusedCalls.has(routineId)) {
-      run.refusedCalls.add(routineId)
-      this.logger.warn(`[EventActionSystem] skipped the call of routine "${routineId}": ${why}`)
-    }
-    return DONE
+    return this.skip(run, `the call of routine "${routineId}"`, why)
   }
 }

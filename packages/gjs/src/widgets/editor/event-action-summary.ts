@@ -46,6 +46,11 @@ export function summaryText(): SummaryText {
     lookAtPlayer: () => _('Look at the player'),
     callNoRoutine: () => _('Run a routine: none chosen'),
     callMissingRoutine: () => _('Run a routine that was removed'),
+    walks: (who, steps) =>
+      // Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
+      fill(ngettext('%1$s walks: %2$s step', '%1$s walks: %2$s steps', steps), who, steps),
+    thisThing: () => _('This thing'),
+    thePlayer: () => _('The player'),
   }
 }
 
@@ -115,5 +120,7 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Run a routine')
     case 'camera-look-at':
       return _('Look at something')
+    case 'move-route':
+      return _('Make someone walk')
   }
 }

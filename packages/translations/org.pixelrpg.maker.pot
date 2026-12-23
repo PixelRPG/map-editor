@@ -40,6 +40,13 @@ msgstr ""
 msgid "%1$s is “%2$s”"
 msgstr ""
 
+#. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
+#, javascript-format
+msgid "%1$s walks: %2$s step"
+msgid_plural "%1$s walks: %2$s steps"
+msgstr[0] ""
+msgstr[1] ""
+
 #, javascript-format
 msgid "%1$s → %2$s"
 msgstr ""
@@ -1505,6 +1512,9 @@ msgstr ""
 msgid "Make it happen"
 msgstr ""
 
+msgid "Make someone walk"
+msgstr ""
+
 msgid "Make the things your game gives out"
 msgstr ""
 
@@ -2724,6 +2734,9 @@ msgstr ""
 msgid "The map the hero wakes up on."
 msgstr ""
 
+msgid "The player"
+msgstr ""
+
 msgid "The player picks one and it happens."
 msgstr ""
 
@@ -2806,6 +2819,9 @@ msgid "This routine was removed"
 msgstr ""
 
 msgid "This routine would run itself. The game skips it."
+msgstr ""
+
+msgid "This thing"
 msgstr ""
 
 msgid "This tile has a custom shape."
@@ -3004,6 +3020,9 @@ msgid "Wall — the whole tile blocks"
 msgstr ""
 
 msgid "Water"
+msgstr ""
+
+msgid "Way"
 msgstr ""
 
 msgid "Wearing"

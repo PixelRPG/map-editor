@@ -191,6 +191,32 @@ export default async () => {
       }
     })
 
+    await it('move-route: a draft loads, a bad step or target does not', async () => {
+      const route = { id: 'a', type: 'move-route', target: 'this', steps: [] }
+      const step = { kind: 'walk', dir: 'left', tiles: 2 }
+      for (const fine of [
+        route,
+        { ...route, target: 'placement' },
+        { ...route, target: 'placement', targetPlacementId: '' },
+        { ...route, target: 'player', steps: [step, { kind: 'face', dir: 'up' }, { kind: 'pause', ms: 0 }] },
+        { ...route, wait: false, throughWalls: true },
+      ]) {
+        expect(isActionData(fine)).toBe(true)
+      }
+      for (const wrong of [
+        { ...route, target: 'everyone' },
+        { ...route, target: undefined },
+        { ...route, targetPlacementId: 4 },
+        { ...route, steps: undefined },
+        { ...route, steps: [step, { ...step, tiles: 0 }] },
+        { ...route, steps: [{ ...step, dir: 'north' }] },
+        { ...route, wait: 'yes' },
+        { ...route, throughWalls: 1 },
+      ]) {
+        expect(isActionData(wrong)).toBe(false)
+      }
+    })
+
     await it('equip and unequip: an item id, or one of the known slots', async () => {
       expect(isActionData({ id: 'a', type: 'equip', itemId: 'sword' })).toBe(true)
       expect(isActionData({ id: 'a', type: 'equip', itemId: 'sword', playerId: 'ben' })).toBe(true)

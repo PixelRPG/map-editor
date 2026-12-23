@@ -244,6 +244,8 @@ The host **runs the simulation** locally. Non-host peers send `input.frame` ops;
 
 **People walking** (`NpcMovementSystem`) add nothing to this vocabulary. A person's walk is a pure function of its placement id, a step counter, the map and where the players stand, and only the host simulates it, so what a peer sees is the movement it already receives. No new op, no new wire field. A move route (`MoveRouteSystem`) is the same kind of thing: a function of its steps, the start tile, the map and who stands in the way — see [`game-systems.md`](game-systems.md#who-moves-an-actor).
 
+**A hero on a move route** must keep one writer when `player.moved` lands (phase 6). Today nothing of a run is sent, so there is no conflict. With a host that simulates, the host walks the hero and its `player.moved` is the only position a peer takes; a peer that also derived the walk, or whose prediction ran on from its own input, would be the second writer. So the prediction has to stop for a hero that carries a `MoveRouteComponent` on the host, which means the host must say that a route runs.
+
 For non-host peers, "playing the game" is essentially watching a stream of ops + sending input ops back. Their local engine applies the broadcasts to mirror the host's state.
 
 ### Client-side prediction for game ops
