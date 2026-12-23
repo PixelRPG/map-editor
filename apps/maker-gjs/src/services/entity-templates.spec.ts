@@ -35,7 +35,9 @@ export default async () => {
       expect(all).toStrictEqual(ENTITY_TEMPLATES.map((t) => t.id))
       // Blank ("add components yourself") is the expert's front door.
       expect(simple.includes('custom')).toBe(false)
-      expect(all.length - simple.length).toBe(1)
+      expect(all.length - simple.length).toBe(2)
+      // One "walk here" spot is enough for a beginner.
+      expect(simple.includes('event')).toBe(false)
     })
   })
 

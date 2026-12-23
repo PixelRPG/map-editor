@@ -1,5 +1,5 @@
 import { gettext as _ } from 'gettext'
-import { type EntityDefinition, isCharacterEntity, type NpcBehavior } from '@pixelrpg/engine'
+import { type EntityDefinition, type GameProjectData, isCharacterEntity, type NpcBehavior } from '@pixelrpg/engine'
 import { type ComponentRefOptions, loadPictureSheet } from '@pixelrpg/gjs'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import {
@@ -8,9 +8,18 @@ import {
   type EntityDeleteHost,
   restoreEntityDeletion,
 } from './entity-deletion.ts'
-import { asBehaviour, withBehaviour } from './behaviour-choice.ts'
-import { entityTemplatesFor, type EntityTemplate, findEntityTemplate } from './entity-templates.ts'
-import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
+import { asBehaviour } from './behaviour-choice.ts'
+import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
+import { createThing, thingPicture } from './new-thing.ts'
+import type { ProjectStore } from './project-store.ts'
+import { loadStarterPacks } from './starter-pack-catalog.ts'
+import type { StarterPack } from './starter-packs.ts'
+
+/** Says what creating a thing changed besides the library. */
+export interface NewThingHost {
+  /** A game system was switched on for the new thing; `undo` takes both back. */
+  reportSystemTurnedOn(label: string, undo: () => void): void
+}
 
 /**
  * The **Objects lens** — the GENERAL view over the {@link ProjectStore}'s
@@ -29,7 +38,7 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost,
+    private readonly host: EntityDeleteHost & NewThingHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, name: string, behaviour: string) =>
@@ -45,6 +54,7 @@ export class ObjectsController {
     store.on('flags-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
     store.on('routines-changed', () => this.refresh())
+    store.on('game-systems-changed', () => this.refresh())
     // The other lens (Cast) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below
     // refresh inline exactly where the old behaviour did).
@@ -77,7 +87,7 @@ export class ObjectsController {
     // The project's EFFECTIVE registry: a component whose game system is
     // off must not be offered in the Add menu even though the spec exists.
     this.view.setComponentRegistry(this.store.componentRegistry())
-    this.view.setTemplates(entityTemplatesFor(this.store.data))
+    this.view.setTemplates(this._templates(this.store.data))
     this.view.setObjects(this._objects())
   }
 
@@ -105,34 +115,30 @@ export class ObjectsController {
    * dialog's name page; absent, the template's own default stands.
    */
   createFromTemplate(templateId: string, name?: string, behaviour?: NpcBehavior): void {
-    const data = this.store.data
-    if (!data) return
-    const template = findEntityTemplate(templateId, this.store.data)
-    if (!template) return
-    const id = uniqueIdFrom(template.label, new Set((data.entityLibrary ?? []).map((e) => e.id)), 'object')
-    for (const flag of template.flags ?? []) {
-      if (!this.store.flags().some((f) => f.id === flag.id)) this.store.upsertFlag({ ...flag, name: _(flag.name) })
-    }
-    const seeded = this._seedEntity(id, template, name)
-    const entity = behaviour ? withBehaviour(seeded, behaviour) : seeded
-    this.store.upsertEntity(entity, 'objects')
+    const created = createThing(this.store, this._packs(), templateId, _, name, behaviour)
+    if (!created) return
     this.refresh()
-    this.view.focusNewObject(id)
+    this.view.focusNewObject(created.id)
+    if (!created.turnedOn) return
+    this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), () => {
+      created.undo()
+      this.refresh()
+    })
   }
 
-  /** Build a fresh entity from a template (deep-copied components). */
-  private _seedEntity(id: string, template: EntityTemplate, name?: string): EntityDefinition {
-    return {
-      id,
-      name: name ?? _(template.label),
-      components: template.components.map((c) => ({ ...c })),
-      ...(template.states ? { states: structuredClone(template.states) } : {}),
-      editorData: {
-        template: template.id,
-        icon: template.icon,
-        ...(template.category ? { category: template.category } : {}),
-      },
-    }
+  private _packs(): StarterPack[] {
+    return loadStarterPacks().map((entry) => entry.pack)
+  }
+
+  /** The chooser's templates, each with the picture a new thing would get. */
+  private _templates(data: GameProjectData): OfferedTemplate[] {
+    const packs = this._packs()
+    return offeredTemplates(data).map((template) => {
+      const picture = thingPicture(packs, data, template.id)
+      return picture
+        ? { ...template, picture: { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] } }
+        : template
+    })
   }
 
   private _renameObject(id: string, name: string): void {

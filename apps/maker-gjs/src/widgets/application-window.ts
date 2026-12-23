@@ -60,6 +60,7 @@ import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import type { AnimationClearHost, EntityDeleteHost } from '../services/entity-deletion.ts'
+import type { NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
@@ -245,7 +246,10 @@ export type { SessionSnapshot }
  * template, the toast surface, the shared sidebar properties, and the
  * public surface the `org.pixelrpg.maker.Control` D-Bus interface drives.
  */
-export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDeleteHost, AnimationClearHost {
+export class ApplicationWindow
+  extends Adw.ApplicationWindow
+  implements EntityDeleteHost, AnimationClearHost, NewThingHost
+{
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
   declare _library_view: LibraryView
@@ -2135,6 +2139,16 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
    */
   reportEntityDeleted(name: string, undo: () => void): void {
     this._showUndoToast(_('Deleted “%s”').replace('%s', name), undo)
+  }
+
+  /** {@link NewThingHost} — picking a thing switched its game system on. */
+  reportSystemTurnedOn(label: string, undo: () => void): void {
+    // Translators: %s is the name of a part of the game, such as "Shops and inns".
+    const text = _('Turned on: %s').replace('%s', label)
+    // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
+    this._showUndoToast(text, undo).set_custom_title(
+      new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }),
+    )
   }
 
   /** {@link CreditRemoveHost} — "Test in". */

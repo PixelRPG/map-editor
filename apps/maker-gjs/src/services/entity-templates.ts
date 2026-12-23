@@ -1,4 +1,12 @@
-import { N_, effectiveGameSystems, type EntityTemplate, type FlagData, type GameProjectData } from '@pixelrpg/engine'
+import {
+  BUILT_IN_GAME_SYSTEMS,
+  type EntityTemplate,
+  effectiveGameSystems,
+  type FlagData,
+  type GameProjectData,
+  type GameSystemSpec,
+  N_,
+} from '@pixelrpg/engine'
 
 /**
  * Editor templates — the friendly "what kind of thing is this" front
@@ -13,6 +21,17 @@ import { N_, effectiveGameSystems, type EntityTemplate, type FlagData, type Game
  * `docs/concepts/game-systems.md`.
  */
 export type { EntityTemplate }
+
+/** A template as the chooser shows it for one project. */
+export type OfferedTemplate = EntityTemplate & {
+  /** Set while the owning game system is off: picking the template switches it on. */
+  turnsOn?: GameSystemSpec
+  /** The sprite a new thing of this kind starts with, when the project has one that fits. */
+  picture?: { spriteSetId: string; spriteId: number }
+}
+
+/** Game systems whose templates are offered while they are off, so a beginner learns they exist. */
+const OFFERED_WHILE_OFF = ['economy']
 
 /** One memory per placed chest / door: two of them from one template open separately. */
 const CHEST_OPEN_FLAG: FlagData = {
@@ -56,7 +75,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'item',
     label: N_('Item'),
     icon: 'starred-symbolic',
-    description: N_('A pickup the player collects by walking onto it.'),
+    description: N_('Your hero picks it up by walking onto it.'),
     components: [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'item', itemId: '', qty: 1 },
@@ -67,7 +86,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'teleport',
     label: N_('Teleport'),
     icon: 'mail-forward-symbolic',
-    description: N_('A pad that moves the player to another map / tile.'),
+    description: N_('Step on it and your hero is somewhere else.'),
     components: [
       { type: 'trigger', on: 'walk-onto' },
       { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
@@ -77,14 +96,16 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'event',
     label: N_('Event'),
     icon: 'preferences-system-symbolic',
-    description: N_('A trigger zone that fires a script (no sprite by default).'),
+    description: N_('A hidden spot that waits for your hero.'),
     components: [{ type: 'trigger', on: 'walk-onto' }],
+    // "Trigger" does the same, with a list of actions to fill.
+    fullViewOnly: true,
   },
   {
     id: 'chest',
     label: N_('Chest'),
     icon: 'package-x-generic-symbolic',
-    description: N_('A container the player opens to receive an item.'),
+    description: N_('Your hero opens it and finds something inside.'),
     components: [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'collision' },
@@ -117,7 +138,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'sign',
     label: N_('Sign'),
     icon: 'view-list-symbolic',
-    description: N_('A signpost that shows a line of text when read.'),
+    description: N_('Your hero reads what you wrote on it.'),
     components: [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'collision' },
@@ -129,7 +150,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'door',
     label: N_('Door'),
     icon: 'go-next-symbolic',
-    description: N_('A door the player opens to travel to another map.'),
+    description: N_('Your hero goes through it to another place.'),
     components: [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'collision' },
@@ -163,7 +184,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'trigger',
     label: N_('Trigger'),
     icon: 'media-playback-start-symbolic',
-    description: N_('An invisible zone that runs an action list on entry.'),
+    description: N_('Something happens when your hero walks here.'),
     components: [
       { type: 'trigger', on: 'walk-onto' },
       { type: 'actions', actions: [] },
@@ -173,14 +194,14 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'spawn-point',
     label: N_('Spawn point'),
     icon: 'go-home-symbolic',
-    description: N_('Marks where the player (or an NPC) enters a map.'),
+    description: N_('Where your hero starts on a map.'),
     components: [{ type: 'spawn-point', spawnId: 'player' }],
   },
   {
     id: 'custom',
     label: N_('Blank'),
     icon: 'view-grid-symbolic',
-    description: N_('An empty entity — add components yourself.'),
+    description: N_('Empty. You choose what it can do.'),
     components: [],
     fullViewOnly: true,
   },
@@ -200,19 +221,32 @@ export function entityTemplatesFor(project?: Pick<GameProjectData, 'gameSystems'
 }
 
 /**
+ * What the chooser lists: {@link entityTemplatesFor}, then, last, the
+ * templates of the {@link OFFERED_WHILE_OFF} systems that are still off.
+ */
+export function offeredTemplates(project?: Pick<GameProjectData, 'gameSystems'> | null): OfferedTemplate[] {
+  const on = new Set(effectiveGameSystems(project).map((system) => system.id))
+  const off = OFFERED_WHILE_OFF.filter((id) => !on.has(id)).flatMap((id) => {
+    const system = BUILT_IN_GAME_SYSTEMS[id]
+    return (system.templates ?? []).map((template) => ({ ...template, turnsOn: system }))
+  })
+  return [...entityTemplatesFor(project), ...off]
+}
+
+/**
  * The templates one view tier offers: Full view every one, Simple view
  * all but the `fullViewOnly` ones. `entity-templates.spec.ts` pins that
  * every Simple-view template seeds only Simple-view components with
  * nothing hidden, so a child never meets the count row on a fresh object.
  */
-export function templatesForView(templates: readonly EntityTemplate[], fullView: boolean): EntityTemplate[] {
+export function templatesForView<T extends EntityTemplate>(templates: readonly T[], fullView: boolean): T[] {
   return fullView ? [...templates] : templates.filter((template) => template.fullViewOnly !== true)
 }
 
-/** Look a template up by id, across the built-ins and `project`'s systems. */
+/** Look a template up by id, among everything the chooser offers `project`. */
 export function findEntityTemplate(
   id: string,
   project?: Pick<GameProjectData, 'gameSystems'> | null,
-): EntityTemplate | undefined {
-  return entityTemplatesFor(project).find((t) => t.id === id)
+): OfferedTemplate | undefined {
+  return offeredTemplates(project).find((t) => t.id === id)
 }

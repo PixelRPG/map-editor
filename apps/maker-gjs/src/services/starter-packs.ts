@@ -25,7 +25,12 @@ export interface StarterPack {
   license: string
   /** Written to the project's credits when the pack is added. */
   credit: CreditEntry
+  /** Which of its sprites fit a new thing, by template id. */
+  pictures: Readonly<Record<string, ThingPictureIds>>
 }
+
+/** The thing's sprite, then the sprite of its `open` state where it has one. */
+export type ThingPictureIds = readonly [shut: number, open?: number]
 
 /** What a card offers, given what the project and the open map already hold. */
 export type StarterPackState =
@@ -64,6 +69,17 @@ function parseCredit(raw: unknown): CreditEntry | null {
   return entry
 }
 
+function parsePictures(raw: unknown): StarterPack['pictures'] {
+  const pictures: Record<string, ThingPictureIds> = {}
+  if (typeof raw !== 'object' || raw === null) return pictures
+  for (const [templateId, ids] of Object.entries(raw)) {
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2) continue
+    if (!ids.every((id) => Number.isInteger(id) && id >= 0)) continue
+    pictures[templateId] = ids as unknown as ThingPictureIds
+  }
+  return pictures
+}
+
 /** A path that stays inside `games/`: relative, no `..`, no backslash. */
 function isContainedPath(path: string): boolean {
   return path.length > 0 && !path.startsWith('/') && !path.includes('\\') && !path.split('/').includes('..')
@@ -89,7 +105,7 @@ export function parseStarterPacks(json: unknown): StarterPack[] {
     const credit = parseCredit(r.credit)
     if (!PACK_ID.test(id) || seen.has(id) || !name || !license || !credit || !isContainedPath(spriteSet)) continue
     seen.add(id)
-    packs.push({ id, name, spriteSet, license, credit })
+    packs.push({ id, name, spriteSet, license, credit, pictures: parsePictures(r.pictures) })
   }
   return packs
 }

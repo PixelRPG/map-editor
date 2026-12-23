@@ -2,8 +2,9 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { NpcBehavior } from '@pixelrpg/engine'
+import type { ComponentRefOptions } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import type { EntityTemplate } from '../../services/entity-templates.ts'
+import type { OfferedTemplate } from '../../services/entity-templates.ts'
 import { behaviourOf, offersBehaviour } from '../../services/behaviour-choice.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
@@ -26,17 +27,19 @@ const DIALOG_HEIGHT = 480
 /** What the dialog needs to know about the project it creates into. */
 export interface NewThingOptions {
   /** The project's effective templates, already filtered for the tier. */
-  readonly templates: readonly EntityTemplate[]
+  readonly templates: readonly OfferedTemplate[]
   /** Every name the entity library already holds — one namespace. */
   readonly existingNames: readonly string[]
+  /** Loads the sheet a template's picture is on. */
+  readonly pictureSheet?: ComponentRefOptions['pictureSheet']
 }
 
 /**
  * Present the two-page new-thing dialog. `onCreate` fires once, with the
  * template the person picked and the name they settled on.
  *
- * The grid is flat rather than grouped per game system: `EntityTemplate`
- * carries no owning-system id, so grouping would mean guessing.
+ * The grid is flat rather than grouped per game system; a template whose
+ * system is off says so on its own card.
  */
 export function presentNewThingDialog(
   parent: Gtk.Widget,
@@ -52,7 +55,7 @@ export function presentNewThingDialog(
   dialog.set_child(navigation)
 
   navigation.add(
-    templatePage(options.templates, (template) => {
+    templatePage(options, (template) => {
       // Built fresh per pick, so going Back and choosing another
       // template re-derives the suggested name instead of showing the
       // first template's.
@@ -69,10 +72,7 @@ export function presentNewThingDialog(
 }
 
 /** Page one: every offered template as a card. */
-function templatePage(
-  templates: readonly EntityTemplate[],
-  onPick: (template: EntityTemplate) => void,
-): Adw.NavigationPage {
+function templatePage(options: NewThingOptions, onPick: (template: OfferedTemplate) => void): Adw.NavigationPage {
   const grid = new Gtk.FlowBox({
     selectionMode: Gtk.SelectionMode.NONE,
     minChildrenPerLine: 2,
@@ -85,12 +85,12 @@ function templatePage(
     marginStart: 12,
     marginEnd: 12,
   })
-  for (const template of templates) {
+  for (const template of options.templates) {
     // Characters are created on the Characters chip, with their own
     // dialog — offering the template here would make two front doors to
     // one thing.
     if (template.id === 'character') continue
-    grid.append(templateCard(template, () => onPick(template)))
+    grid.append(templateCard(template, options.pictureSheet, () => onPick(template)))
   }
 
   const scroller = new Gtk.ScrolledWindow({ hscrollbarPolicy: Gtk.PolicyType.NEVER, child: grid, vexpand: true })
@@ -104,7 +104,11 @@ function templatePage(
  * holding a vertical box), so the two places that offer "start from a
  * template" look like one idea.
  */
-function templateCard(template: EntityTemplate, onClick: () => void): Gtk.Button {
+function templateCard(
+  template: OfferedTemplate,
+  pictureSheet: NewThingOptions['pictureSheet'],
+  onClick: () => void,
+): Gtk.Button {
   const button = new Gtk.Button({ cssClasses: ['card'] })
   const box = new Gtk.Box({
     orientation: Gtk.Orientation.VERTICAL,
@@ -114,7 +118,7 @@ function templateCard(template: EntityTemplate, onClick: () => void): Gtk.Button
     marginStart: 12,
     marginEnd: 12,
   })
-  box.append(new Gtk.Image({ iconName: template.icon, pixelSize: 32, halign: Gtk.Align.START }))
+  box.append(templateImage(template, pictureSheet))
   // The template data keeps its msgids literal English (the
   // `thing-categories.ts` precedent); they are translated at the widget.
   box.append(new Gtk.Label({ label: _(template.label), halign: Gtk.Align.START, cssClasses: ['heading'] }))
@@ -127,14 +131,39 @@ function templateCard(template: EntityTemplate, onClick: () => void): Gtk.Button
       cssClasses: ['caption', 'dim-label'],
     }),
   )
+  if (template.turnsOn) {
+    box.append(
+      new Gtk.Label({
+        // Translators: %s is the name of a part of the game, such as "Shops and inns".
+        label: _('Turns on: %s').replace('%s', _(template.turnsOn.editor.label)),
+        halign: Gtk.Align.START,
+        xalign: 0,
+        wrap: true,
+        cssClasses: ['caption', 'accent'],
+      }),
+    )
+  }
   button.set_child(box)
   button.connect('clicked', onClick)
   return button
 }
 
+/** The picture a new thing would get, or the template's icon until and unless there is one. */
+function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions['pictureSheet']): Gtk.Image {
+  const image = new Gtk.Image({ iconName: template.icon, pixelSize: 32, halign: Gtk.Align.START })
+  const picture = template.picture
+  if (picture) {
+    void pictureSheet?.(picture.spriteSetId).then((sheet) => {
+      const sprite = sheet?.getSprite(picture.spriteId)
+      if (sprite) image.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
+    })
+  }
+  return image
+}
+
 /** Page two: the name, opening on the suggestion for that template. */
 function namePage(
-  template: EntityTemplate,
+  template: OfferedTemplate,
   existingNames: readonly string[],
   onCreate: (name: string, behaviour?: NpcBehavior) => void,
 ): Adw.NavigationPage {

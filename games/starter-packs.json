@@ -5,6 +5,14 @@
       "name": "Roguelike",
       "spriteSet": "blank-starter/spritesets/roguelike.json",
       "license": "CC0",
+      "pictures": {
+        "chest": [608, 665],
+        "door": [32, 94],
+        "sign": [19],
+        "item": [682],
+        "shop": [240],
+        "inn": [243]
+      },
       "credit": {
         "id": "roguelike-pack",
         "role": "art",

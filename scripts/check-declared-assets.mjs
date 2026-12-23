@@ -338,6 +338,23 @@ for (const dir of listWorkspacePackageDirs(ROOT)) {
   }
 }
 
+/**
+ * Fourth pass: every sprite a starter pack offers as a thing's picture must
+ * exist in the pack's sprite set, or a new chest is silently invisible.
+ */
+const packsFile = join(ROOT, 'games/starter-packs.json')
+for (const pack of JSON.parse(readFileSync(packsFile, 'utf8')).packs ?? []) {
+  const set = JSON.parse(readFileSync(join(ROOT, 'games', pack.spriteSet), 'utf8'))
+  const ids = new Set(set.sprites.map((sprite) => sprite.id))
+  for (const [templateId, pictures] of Object.entries(pack.pictures ?? {})) {
+    for (const id of pictures) {
+      if (ids.has(id)) continue
+      console.error(`✗ [games/starter-packs.json] ${pack.id}.pictures.${templateId} → ${id} is not in the sprite set`)
+      failures++
+    }
+  }
+}
+
 if (failures > 0) {
   console.error(`\n${failures} declared asset path(s) missing. Fix the path or the file.`)
   process.exit(1)
