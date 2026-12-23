@@ -1,0 +1,641 @@
+/**
+ * A paused run stands still as a whole and goes on where it stood. The real
+ * scene with every game system there is, stepped by its own `update`; only the
+ * canvas, the clock and the devices are stood in for.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+import {
+  type Actor,
+  Buttons,
+  type Engine,
+  EventEmitter,
+  Keys,
+  PointerType,
+  type ScreenElement,
+  System,
+  SystemType,
+} from 'excalibur'
+
+import {
+  ActionRunComponent,
+  AskStateComponent,
+  DialogueStateComponent,
+  InputSourceComponent,
+  MoveRouteComponent,
+  PlacementIdComponent,
+  PlayCameraComponent,
+  PlayerComponent,
+  SkipOfferComponent,
+} from '../components/index.ts'
+import { BUILT_IN_GAME_SYSTEMS } from '../game-systems/registry.ts'
+import { MapResource } from '../resource/MapResource.ts'
+import { setPictureSize } from '../services/game-picture.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
+import { loadPixelFont } from '../services/pixel-font.ts'
+import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { noteTouch, pauseButtonRect, sceneTouchLayout } from '../services/scene-touch.ts'
+import { claimedUi, scenePicture } from '../services/scene-ui.ts'
+import { GOLD_SLOT } from '../systems/economy.system.ts'
+import type { ActionData, EntityDefinition, MapData } from '../types/data/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { MapScene } from './map.scene.ts'
+import { stepsWhilePaused } from './paused-step.ts'
+
+/** The windows and the hero's picture need a canvas; the Node leg has none, so it skips. */
+const DOM_AVAILABLE = typeof document !== 'undefined'
+const FRAME = 20
+const PAUSE_FRAMES = 40
+const LONG = Array.from({ length: 80 }, () => 'word').join(' ')
+
+const text = (words = LONG): ActionData => ({ id: 't', type: 'show-text', text: words })
+const wait = (ms: number): ActionData => ({ id: 'w', type: 'wait', ms })
+const walk = {
+  id: 'm',
+  type: 'move-route',
+  target: 'player',
+  steps: [
+    { kind: 'walk', dir: 'right', tiles: 3 },
+    { kind: 'walk', dir: 'down', tiles: 2 },
+  ],
+} as ActionData
+const look = { id: 'l', type: 'camera-look-at', target: 'tile', tileX: 30, tileY: 30, easeMs: 800 } as ActionData
+const ask = (cancelOptionId?: string): ActionData => ({
+  id: 'q',
+  type: 'ask',
+  prompt: 'Sure?',
+  options: [
+    { id: 'yes', label: 'Yes', actions: [] },
+    { id: 'no', label: 'No', actions: [] },
+  ],
+  cancelOptionId,
+})
+
+async function game(actions: ActionData[] = []) {
+  await loadPixelFont()
+  const keys = new Set<Keys>()
+  const buttons = new Set<Buttons>()
+  const fingers = new Set<number>()
+  /** What Excalibur's own pointer system reads off a receiver, with nothing in it. */
+  const receiver = () => ({
+    update() {},
+    clear() {},
+    currentFramePointerCoords: new Map(),
+    currentFrameDown: [],
+    currentFrameUp: [],
+    currentFrameMove: [],
+    currentFrameCancel: [],
+    currentFrameWheel: [],
+  })
+  const pointers = Object.assign(new EventEmitter(), receiver(), {
+    primary: new EventEmitter(),
+    isDown: (id: number) => fingers.has(id),
+    isDragging: () => false,
+  })
+  const screen = {
+    resolution: { width: 360, height: 640 },
+    contentArea: { width: 360, height: 640 },
+    contentAreaOffset: { x: 0, y: 0 },
+    pixelRatio: 1,
+    events: new EventEmitter(),
+  }
+  const engine: Engine = {
+    get drawWidth() {
+      return screen.resolution.width / scene.camera.zoom
+    },
+    get drawHeight() {
+      return screen.resolution.height / scene.camera.zoom
+    },
+    get halfDrawWidth() {
+      return engine.drawWidth / 2
+    },
+    get halfDrawHeight() {
+      return engine.drawHeight / 2
+    },
+    isLoaded: true,
+    clock: { elapsed: () => 0 },
+    lighting: { enabled: false },
+    stats: { currFrame: { actors: {}, physics: {}, graphics: {}, duration: {}, systemDuration: {} } },
+    screen,
+    input: {
+      pointers,
+      keyboard: { isHeld: (key: Keys) => keys.has(key), getKeys: () => [...keys] },
+      gamepads: { at: () => ({ isButtonHeld: (button: Buttons) => buttons.has(button) }) },
+    },
+  } as unknown as Engine
+  const map = {
+    id: 'room',
+    name: 'room',
+    version: '1.0.0',
+    columns: 40,
+    rows: 40,
+    tileWidth: 16,
+    tileHeight: 16,
+    spriteSets: [],
+    objectPlacements: [
+      { id: 'sign', layerId: 'ground', tileX: 8, tileY: 8, defId: 'sign' },
+      { id: 'start', layerId: 'ground', tileX: 4, tileY: 4, defId: 'start' },
+    ],
+    layers: [{ id: 'ground', name: 'Ground', visible: true, plane: 'ground', sprites: [] }],
+  } as unknown as MapData
+  const resource = new MapResource('room.json', { headless: true })
+  Object.assign(resource as unknown as Record<string, unknown>, { _mapData: map, spriteSetResources: new Map() })
+  const events = new EventEmitter<EngineEventMap>()
+  const entityLibrary = [
+    { id: 'sign', name: 'sign', components: [{ type: 'actions', actions }] },
+    { id: 'start', name: 'start', components: [{ type: 'spawn-point', spawnId: 'player' }] },
+  ] as unknown as EntityDefinition[]
+  const scene = new MapScene(resource, events, { entityLibrary, gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS) })
+  scene.engine = engine
+  Object.assign(scene, { input: { update() {}, pointers: receiver() }, _isInitialized: true })
+  scene.world.systemManager.initialize()
+  applyRuntimeMode(scene, true)
+
+  const taps: unknown[] = []
+  events.on(EngineEvent.POINTER_TAP, (tap) => void taps.push(tap))
+  const actionPresses: unknown[] = []
+  events.on(EngineEvent.PLAYER_ACTION_PRESSED, (press) => void actionPresses.push(press))
+  const answers: string[] = []
+  events.on(EngineEvent.ASK_ANSWERED, ({ optionId }) => void answers.push(optionId))
+  const skips: unknown[] = []
+  events.on(EngineEvent.SKIP_REQUESTED, () => void skips.push(1))
+
+  const frame = (times = 1) => {
+    for (let i = 0; i < times; i++) scene.update(engine, FRAME)
+  }
+  const named = (name: string) =>
+    scene.world.entities.find((e) => e.name === name && e.isActive) as ScreenElement | undefined
+  const hero = () => scene.world.entities.find((e) => e.has(PlayerComponent)) as Actor
+  const sign = () => scene.world.entities.find((e) => e.get(PlacementIdComponent)?.id === 'sign')
+  const send = (type: string, x: number, y: number, pointerType = PointerType.Touch, pointerId = 1) => {
+    if (type === 'down') fingers.add(pointerId)
+    else if (type !== 'move') fingers.delete(pointerId)
+    pointers.emit(type, { pointerId, pointerType, screenPos: { x, y } } as never)
+  }
+  const middleOf = (name: string) => {
+    const { pos, graphics } = named(name)!
+    return { x: pos.x + graphics.localBounds.width / 2, y: pos.y + graphics.localBounds.height / 2 }
+  }
+  frame(2)
+  return {
+    scene,
+    engine,
+    screen,
+    keys,
+    buttons,
+    taps,
+    actionPresses,
+    answers,
+    skips,
+    frame,
+    named,
+    hero,
+    send,
+    middleOf,
+    paused: () => isRunPaused(scene),
+    box: () => SessionState.get(scene, DialogueStateComponent),
+    /** One press of a key or a controller button, down for two frames and up again. */
+    tap(what: Keys | { button: Buttons }) {
+      const press = typeof what === 'object' ? () => buttons.add(what.button) : () => keys.add(what)
+      press()
+      frame(2)
+      keys.clear()
+      buttons.clear()
+      frame(2)
+    },
+    start() {
+      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: sign()!.id, by: 'action-button' })
+      frame()
+    },
+    /** What the game is now, down to the pixel. */
+    state() {
+      const run = sign()?.get(ActionRunComponent)
+      const route = hero().get(MoveRouteComponent)
+      const box = SessionState.get(scene, DialogueStateComponent)
+      const play = SessionState.get(scene, PlayCameraComponent)
+      return JSON.stringify([
+        [hero().pos.x, hero().pos.y, hero().vel.x, hero().vel.y],
+        [scene.camera.pos.x, scene.camera.pos.y, scene.camera.zoom, play?.elapsedMs],
+        run && [run.elapsedMs, run.steps, JSON.stringify(run.pending)?.replace(/:\d+/, '')],
+        route && [route.legMs, route.walking],
+        box && [box.page, box.revealed],
+        SessionState.get(scene, AskStateComponent)?.highlight,
+      ])
+    },
+  }
+}
+
+type Game = Awaited<ReturnType<typeof game>>
+
+/** A pause after `before` frames changes nothing about what the game is on any frame after it. */
+async function goesOnWhereItStood(actions: ActionData[], before: number, after: number, prepare?: (g: Game) => void) {
+  const [plain, interrupted] = [await game(actions), await game(actions)]
+  for (const g of [plain, interrupted]) {
+    if (actions.length > 0) g.start()
+    prepare?.(g)
+    g.frame(before)
+  }
+  const stood = interrupted.state()
+  expect(stood).toBe(plain.state())
+  expect(pauseRun(interrupted.scene)).toBe(true)
+  interrupted.frame(PAUSE_FRAMES)
+  expect(interrupted.state()).toBe(stood)
+  expect(resumeRun(interrupted.scene)).toBe(true)
+  let moved = false
+  for (let i = 0; i < after; i++) {
+    plain.frame()
+    interrupted.frame()
+    expect(interrupted.state()).toBe(plain.state())
+    moved ||= interrupted.state() !== stood
+  }
+  expect(moved).toBe(true)
+}
+
+/** The systems that may do anything in a pause. A line here is a decision: see `paused-step.ts`. */
+const STEPPED = [
+  'AskSystem',
+  'CameraControlSystem',
+  'DialogueSystem',
+  'HudSystem',
+  'InputSystem',
+  'PauseWindowSystem',
+  'PictureBorderSystem',
+  'RunPauseSystem',
+  'SkipControlSystem',
+  'TouchControlSystem',
+]
+
+export default async () => {
+  if (!DOM_AVAILABLE) return
+
+  await describe('the gate of a pause', async () => {
+    await it('steps no system but the listed ones, whichever game system brings it', async () => {
+      const { scene, frame } = await game()
+      class NewSystem extends System {
+        public readonly systemType = SystemType.Update
+        public steps = 0
+        public onUpdate(): void {
+          this.steps++
+        }
+      }
+      const added = new NewSystem()
+      scene.world.add(added)
+      const stepped = new Set<string>()
+      const all = scene.world.systemManager.systems.filter((system) => system.systemType === SystemType.Update)
+      for (const system of all) {
+        const update = system.onUpdate.bind(system)
+        system.onUpdate = (elapsedMs: number) => {
+          stepped.add(system.constructor.name)
+          update(elapsedMs)
+        }
+      }
+      frame()
+      expect(stepped.size).toBe(new Set(all.map((system) => system.constructor.name)).size)
+      expect(added.steps).toBe(1)
+
+      pauseRun(scene)
+      stepped.clear()
+      frame(3)
+      expect(added.steps).toBe(1)
+      expect([...stepped].filter((name) => !STEPPED.includes(name))).toStrictEqual([])
+      const listed = all.filter(stepsWhilePaused).map((system) => system.constructor.name)
+      expect(listed.sort()).toStrictEqual(STEPPED)
+      resumeRun(scene)
+      frame()
+      expect(added.steps).toBe(2)
+    })
+
+    await it('draws on, with no time for the pictures', async () => {
+      const { scene } = await game()
+      const drawn: number[] = []
+      scene.world.update = (_type, elapsedMs) => void drawn.push(elapsedMs)
+      const ctx = {} as never
+      scene.draw(ctx, FRAME)
+      pauseRun(scene)
+      scene.draw(ctx, FRAME)
+      expect(drawn).toStrictEqual([FRAME, 0])
+    })
+
+    await it('lets a map entered during a pause stand up first', async () => {
+      const { scene, frame } = await game()
+      scene.renewGameSystems()
+      pauseRun(scene)
+      const added: number[] = []
+      class Probe extends System {
+        public readonly systemType = SystemType.Update
+        public onUpdate(elapsedMs: number): void {
+          added.push(elapsedMs)
+        }
+      }
+      scene.world.add(new Probe())
+      frame(4)
+      expect(added).toStrictEqual([0])
+    })
+
+    await it('needs a run, and ends with it', async () => {
+      const { scene, frame, named } = await game()
+      expect(resumeRun(scene)).toBe(false)
+      pauseRun(scene)
+      frame()
+      expect(pauseRun(scene)).toBe(false)
+      expect(named('pause-window') !== undefined).toBe(true)
+      applyRuntimeMode(scene, false)
+      expect(isRunPaused(scene)).toBe(false)
+      frame()
+      expect(named('pause-window')).toBe(undefined)
+      expect(pauseRun(scene)).toBe(false)
+      applyRuntimeMode(scene, true)
+      expect(isRunPaused(scene)).toBe(false)
+    })
+  })
+
+  await describe('a paused run goes on where it stood', async () => {
+    await it('in the middle of a text', () => goesOnWhereItStood([text()], 5, 30))
+    await it('in a wait', () => goesOnWhereItStood([wait(600), text('Hello')], 10, 40))
+    await it('on a walked route', () => goesOnWhereItStood([walk, text('Hello')], 9, 120))
+    await it('while the camera eases', () => goesOnWhereItStood([look, text('Hello')], 9, 60))
+    await it('while the zoom eases', () =>
+      goesOnWhereItStood([], 2, 30, ({ scene }) => {
+        const play = SessionState.get(scene, PlayCameraComponent)!
+        Object.assign(play, { fromK: play.toK + 1, elapsedMs: 0 })
+      }))
+    await it('while the hero is steered, once the key is pressed again', async () => {
+      const g = await game()
+      g.keys.add(Keys.Right)
+      g.frame(5)
+      expect(g.hero().vel.x > 0).toBe(true)
+      pauseRun(g.scene)
+      const { x } = g.hero().pos
+      g.frame(PAUSE_FRAMES)
+      expect(g.hero().pos.x).toBe(x)
+      resumeRun(g.scene)
+      // The step he was in the middle of, and no further.
+      g.frame()
+      const stood = g.hero().pos.x
+      expect(stood - x < 2).toBe(true)
+      g.frame(3)
+      expect(g.hero().pos.x).toBe(stood)
+      g.keys.clear()
+      g.frame()
+      g.keys.add(Keys.Right)
+      g.frame(3)
+      expect(g.hero().pos.x > x).toBe(true)
+    })
+  })
+
+  await describe('Escape and the other ways into a pause', async () => {
+    await it('pauses while the hero walks about and during a text', async () => {
+      const walking = await game()
+      walking.tap(Keys.Escape)
+      expect(walking.paused()).toBe(true)
+
+      const reading = await game([text()])
+      reading.start()
+      reading.tap(Keys.Escape)
+      expect(reading.paused()).toBe(true)
+    })
+
+    await it('takes one press for one step: Skip first, the pause with the next', async () => {
+      const g = await game([wait(5000), text(), text()])
+      g.start()
+      g.frame(100)
+      expect(SessionState.get(g.scene, SkipOfferComponent) !== null).toBe(true)
+      g.keys.add(Keys.Escape)
+      g.frame(5)
+      expect([g.skips.length, g.paused()]).toStrictEqual([1, false])
+      g.keys.clear()
+      g.frame(2)
+      g.tap(Keys.Escape)
+      expect([g.skips.length, g.paused()]).toStrictEqual([1, true])
+    })
+
+    await it('leaves a question that has a way out, and pauses at one that has none', async () => {
+      const leavable = await game([ask('no')])
+      leavable.start()
+      leavable.frame(30)
+      leavable.tap(Keys.Escape)
+      expect([leavable.answers, leavable.paused()]).toStrictEqual([['no'], false])
+
+      const strict = await game([ask()])
+      strict.start()
+      strict.frame(30)
+      strict.tap(Keys.Escape)
+      expect([strict.answers, strict.paused()]).toStrictEqual([[], true])
+    })
+
+    await it('pauses with the start button whatever is on screen, and goes on with it', async () => {
+      const g = await game([ask('no')])
+      g.start()
+      g.frame(30)
+      g.tap({ button: Buttons.Start })
+      expect([g.paused(), g.answers]).toStrictEqual([true, []])
+      g.tap({ button: Buttons.Start })
+      expect([g.paused(), g.answers]).toStrictEqual([false, []])
+    })
+
+    await it('ignores an Escape that was down before the run', async () => {
+      const g = await game()
+      applyRuntimeMode(g.scene, false)
+      g.keys.add(Keys.Escape)
+      applyRuntimeMode(g.scene, true)
+      g.frame(3)
+      expect(g.paused()).toBe(false)
+    })
+  })
+
+  await describe('the pause window', async () => {
+    for (const [name, press] of [
+      ['Enter', Keys.Enter],
+      ['Space', Keys.Space],
+      ['Escape', Keys.Escape],
+      ["the controller's A", { button: Buttons.Face1 }],
+      ["the controller's B", { button: Buttons.Face2 }],
+    ] as const) {
+      await it(`goes on with ${name}, and the game hears nothing of it`, async () => {
+        const g = await game([text()])
+        g.start()
+        g.frame(3)
+        pauseRun(g.scene)
+        g.frame()
+        const { revealed } = g.box()!
+        if (typeof press === 'object') g.buttons.add(press.button)
+        else g.keys.add(press)
+        g.frame()
+        expect(g.paused()).toBe(false)
+        expect(g.named('pause-window')).toBe(undefined)
+        // Still down: neither the text nor the hero takes it for a press of theirs.
+        g.frame(2)
+        const box = g.box()!
+        expect([box.page, box.revealed < revealed + 10]).toStrictEqual([0, true])
+        expect(SessionState.get(g.scene, InputSourceComponent)?.confirmHeld).toBe(false)
+        g.keys.clear()
+        g.buttons.clear()
+        g.frame()
+        const typed = g.box()!.revealed
+        g.tap(Keys.Enter)
+        expect([g.box()!.page, g.box()!.revealed > typed + 40]).toStrictEqual([0, true])
+      })
+    }
+
+    await it('does not close with a key that was already down', async () => {
+      const g = await game()
+      g.keys.add(Keys.Enter)
+      g.frame(2)
+      const { length } = g.actionPresses
+      pauseRun(g.scene)
+      g.frame(5)
+      expect(g.paused()).toBe(true)
+      g.keys.clear()
+      g.frame()
+      g.keys.add(Keys.Enter)
+      g.frame(4)
+      expect([g.paused(), g.actionPresses.length]).toStrictEqual([false, length])
+    })
+
+    for (const pointerType of [PointerType.Touch, PointerType.Mouse]) {
+      await it(`goes on with a ${pointerType} that lands and leaves on the button, not with any other`, async () => {
+        const g = await game([text()])
+        g.start()
+        pauseRun(g.scene)
+        g.frame()
+        const { x, y } = g.middleOf('pause-continue')
+        g.send('down', 20, 20, pointerType)
+        g.send('up', x, y, pointerType)
+        g.send('down', x, y, pointerType)
+        g.send('move', 20, 20, pointerType)
+        g.send('up', 20, 20, pointerType)
+        g.frame()
+        expect(g.paused()).toBe(true)
+        g.send('down', x, y, pointerType)
+        g.send('up', x, y, pointerType)
+        expect(g.paused()).toBe(false)
+        g.frame(2)
+        expect([g.taps.length, g.box()!.page]).toStrictEqual([0, 0])
+        expect(g.box()!.revealed < 10).toBe(true)
+      })
+    }
+
+    await it('leaves a question alone', async () => {
+      const g = await game([ask('no')])
+      g.start()
+      g.frame(30)
+      pauseRun(g.scene)
+      g.frame()
+      g.tap(Keys.Down)
+      expect(SessionState.get(g.scene, AskStateComponent)?.highlight).toBe(0)
+      g.tap(Keys.Escape)
+      expect([g.paused(), g.answers]).toStrictEqual([false, []])
+    })
+
+    await it('moves with the surface, and so does the text box behind it', async () => {
+      const g = await game([text()])
+      g.start()
+      pauseRun(g.scene)
+      g.frame()
+      const [window, box] = [g.named('pause-window')!.pos.clone(), g.named('dialogue-box')!.pos.clone()]
+      Object.assign(g.screen, { resolution: { width: 640, height: 360 }, contentArea: { width: 640, height: 360 } })
+      g.frame()
+      expect(g.named('pause-window')!.pos.x - window.x).toBe(140)
+      expect(g.named('dialogue-box')!.pos.y < box.y).toBe(true)
+      expect(g.box()!.page).toBe(0)
+    })
+  })
+
+  await describe('a pause in a fixed picture', async () => {
+    await it('has its window in the picture, and both follow the surface', async () => {
+      const g = await game()
+      setPictureSize(g.engine, { width: 320, height: 180 })
+      g.frame(2)
+      pauseRun(g.scene)
+      g.frame()
+      const fits = () => {
+        const [picture, at] = [scenePicture(g.scene)!, g.named('pause-window')!]
+        const { width, height } = at.graphics.localBounds
+        expect(at.pos.x >= picture.x && at.pos.x + width <= picture.x + picture.width).toBe(true)
+        expect(at.pos.y >= picture.y && at.pos.y + height <= picture.y + picture.height).toBe(true)
+        expect(Math.abs(2 * at.pos.y + height - 2 * picture.y - picture.height) <= 4).toBe(true)
+        // The camera shows the picture's 320 game pixels, whatever the surface.
+        expect(picture.width / g.scene.camera.zoom).toBe(320)
+        expect(g.named('picture-border') !== undefined).toBe(true)
+      }
+      fits()
+      const border = g.named('picture-border')
+      Object.assign(g.screen, { resolution: { width: 1280, height: 800 }, contentArea: { width: 1280, height: 800 } })
+      g.frame()
+      fits()
+      expect(g.named('picture-border') !== border).toBe(true)
+    })
+  })
+
+  await describe('the pause button on screen', async () => {
+    await it('is there during a text, pauses, and is gone while the window is', async () => {
+      const g = await game([text()])
+      noteTouch(g.engine)
+      g.start()
+      g.frame()
+      const seen = () => ['touch-action', 'touch-pause'].filter((name) => g.named(name)?.graphics.isVisible)
+      expect(seen()).toStrictEqual(['touch-pause'])
+      const { x, y } = g.middleOf('touch-pause')
+      const reserved = pauseButtonRect(g.scene)
+      const claimed = claimedUi(g.scene)
+      expect(claimed.size).toBe(1)
+      g.send('down', x, y)
+      g.send('up', x, y)
+      g.frame()
+      expect([g.paused(), g.taps.length]).toStrictEqual([true, 0])
+      g.frame()
+      expect(seen()).toStrictEqual([])
+      expect(sceneTouchLayout(g.scene)).toBe(null)
+      // Whatever keeps off the button stays where it is.
+      expect(pauseButtonRect(g.scene) === reserved && claimedUi(g.scene) === claimed).toBe(true)
+      resumeRun(g.scene)
+      g.frame()
+      expect(seen()).toStrictEqual(['touch-pause'])
+      applyRuntimeMode(g.scene, false)
+      g.frame()
+      expect(claimedUi(g.scene).size).toBe(0)
+    })
+
+    await it('has the gold of the HUD beside it, never under it, a pause or not', async () => {
+      const g = await game()
+      setHudSlot(g.scene, GOLD_SLOT, 1234)
+      g.frame()
+      const overlap = () => {
+        const gold = g.named(`hud-${GOLD_SLOT}`)!
+        const [a, b] = [gold.graphics.localBounds, pauseButtonRect(g.scene)!]
+        return (
+          gold.pos.x < b.x + b.width &&
+          b.x < gold.pos.x + a.width &&
+          gold.pos.y < b.y + b.height &&
+          b.y < gold.pos.y + a.height
+        )
+      }
+      noteTouch(g.engine)
+      g.frame(2)
+      expect(overlap()).toBe(false)
+      const { x, y } = g.named(`hud-${GOLD_SLOT}`)!.pos
+      pauseRun(g.scene)
+      g.frame(3)
+      const after = g.named(`hud-${GOLD_SLOT}`)!.pos
+      expect([after.x, after.y]).toStrictEqual([x, y])
+    })
+
+    await it('takes a finger off the stick', async () => {
+      const g = await game()
+      noteTouch(g.engine)
+      g.frame()
+      g.send('down', 70, 560, PointerType.Touch, 0)
+      g.send('move', 110, 560, PointerType.Touch, 0)
+      g.frame(2)
+      expect(g.hero().vel.x > 0).toBe(true)
+      pauseRun(g.scene)
+      g.frame()
+      resumeRun(g.scene)
+      g.send('move', 111, 560, PointerType.Touch, 0)
+      g.frame(2)
+      expect(g.hero().vel.x).toBe(0)
+    })
+  })
+}

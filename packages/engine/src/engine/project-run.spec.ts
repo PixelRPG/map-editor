@@ -7,7 +7,15 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, Color, type Engine as ExcaliburEngine, EventEmitter, type Loader, type Scene } from 'excalibur'
+import {
+  type Actor,
+  Color,
+  type Engine as ExcaliburEngine,
+  EventEmitter,
+  type Loader,
+  type Scene,
+  type System,
+} from 'excalibur'
 
 import { PlaceObjectCommand } from '../commands/index.ts'
 import {
@@ -36,6 +44,7 @@ import {
   applyUiSet,
 } from '../sync/project-operations.ts'
 import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
+import { CameraControlSystem } from '../systems/camera-control.system.ts'
 import { GOLD_SLOT } from '../systems/economy.system.ts'
 import { HEALTH_SLOT } from '../systems/stats.system.ts'
 import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
@@ -207,6 +216,7 @@ async function open() {
   }
 }
 
+const isCameraControl = (system: System) => system instanceof CameraControlSystem
 const OLD = { text: 'old', count: 1, fresh: undefined, speed: 32, pear: false, combat: false }
 const NEW = { text: 'new', count: 5, fresh: true, speed: 64, pear: true, combat: true }
 
@@ -251,6 +261,47 @@ export default async () => {
       game.engine.setRuntimeMode(false)
       game.engine.setRuntimeMode(true)
       expect(game.observe()).toStrictEqual(NEW)
+    })
+
+    await it('stays paused through a door, and lets go with Stop and with Restart', async () => {
+      const game = await open()
+      game.engine.setRuntimeMode(true)
+      expect(game.engine.pauseRun()).toBe(true)
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      expect(game.engine.getRuntimeSnapshot()?.paused).toBe(true)
+      expect(game.heroes()).toHaveLength(1)
+      expect(game.engine.resumeRun()).toBe(true)
+      expect(game.engine.getRuntimeSnapshot()?.paused).toBe(false)
+
+      game.engine.pauseRun()
+      game.engine.setRuntimeMode(false)
+      expect(game.engine.getRuntimeSnapshot()?.paused).toBe(false)
+      expect(game.engine.pauseRun()).toBe(false)
+
+      game.engine.setRuntimeMode(true)
+      game.engine.pauseRun()
+      game.engine.setRuntimeMode(false)
+      game.engine.setRuntimeMode(true)
+      expect(game.engine.getRuntimeSnapshot()?.paused).toBe(false)
+    })
+
+    await it('lets a host change nothing about a paused run', async () => {
+      const game = await open()
+      const asked: string[] = []
+      game.engine.events.on(EngineEvent.SKIP_REQUESTED, () => void asked.push('skip'))
+      game.engine.events.on(EngineEvent.ASK_LEAVE_REQUESTED, () => void asked.push('leave'))
+      game.engine.setRuntimeMode(true)
+      game.engine.pauseRun()
+      const { zoom } = game.scene().camera
+      game.engine.skipScene()
+      game.engine.leaveQuestion()
+      expect(game.engine.stepPlayZoom(1)).toBe(true)
+      game.engine.resumeRun()
+      for (let i = 0; i < 30; i++) game.scene().world.systemManager.systems.find(isCameraControl)?.onUpdate(16)
+      expect([asked.length, game.scene().camera.zoom]).toStrictEqual([0, zoom])
+      expect(game.engine.ownsFingers([{ x: 1, y: 1 }])).toBe(false)
+      game.engine.pauseRun()
+      expect(game.engine.ownsFingers([{ x: 1, y: 1 }])).toBe(true)
     })
 
     await it('restarts with one hero, back on the spawn point', async () => {

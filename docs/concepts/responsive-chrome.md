@@ -1070,8 +1070,8 @@ Three shapes of this are easy to get wrong:
   it, so the same keys are bound a second time in the capture phase,
   acting only while the game has the focus: all of them while editing
   (the game reads no key then), only back in a test run (`takenFromGame`).
-- **In a test run, back does one thing, decided at the press:** press
-  Skip while the scene shows it, else back out of an open question that
+- **In a test run, back does one thing, decided at the press:** end a
+  pause, else press Skip while the scene shows it, else back out of an open question that
   has a way out, else stop the run. Where the focus is makes no
   difference. The game never sees an `Escape` in the maker; an exported
   game reads it itself.

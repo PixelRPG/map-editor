@@ -398,6 +398,11 @@ export class Engine extends Adw.Bin {
     this._excalibur?.projectChanged()
   }
 
+  /** Forward to `Engine.resumeRun`. */
+  public resumeRun(): void {
+    this._excalibur?.resumeRun()
+  }
+
   /** Forward to `Engine.skipScene`. */
   public skipScene(): void {
     this._excalibur?.skipScene()

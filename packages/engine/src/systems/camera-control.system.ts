@@ -2,6 +2,7 @@ import { type EventEmitter, type Scene, System, SystemType, type World } from 'e
 import { DragIntentComponent, PlayCameraComponent, RuntimeModeComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { advancePlayCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
+import { isRunPaused } from '../services/run-pause.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -83,7 +84,7 @@ export class CameraControlSystem extends System {
       }),
 
       engine.input.pointers.primary.on('wheel', (event) => {
-        if (event.deltaY === 0) return
+        if (event.deltaY === 0 || isRunPaused(engine.currentScene)) return
         const camera = engine.currentScene.camera
         const direction = event.deltaY > 0 ? -1 : 1
         if (stepPlayCamera(engine.currentScene, direction)) return

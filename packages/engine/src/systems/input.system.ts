@@ -2,6 +2,8 @@ import { type Query, type Scene, System, SystemType, type World } from 'excalibu
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
+import { MutedInputComponent } from '../components/muted-input.component.ts'
+import { PausedComponent } from '../components/paused.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
@@ -15,9 +17,14 @@ import {
   readGamepadMenu,
   type KeyboardLike,
   mergeInputIntents,
+  heldButtons,
   readMovementInput,
+  withoutButtons,
+  withoutKeys,
 } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { isRunPaused } from '../services/run-pause.ts'
 
 const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
 
@@ -38,13 +45,18 @@ const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld
  * the component always carries the current frame's intent when the
  * player consumes it.
  *
- * Outside runtime mode, while the controls are locked and while a move
+ * Outside runtime mode, while the controls are locked, during a pause and while a move
  * route walks the hero (or with no keyboard, e.g. headless specs) the
  * intent resets to neutral, so a mode exit also stops the player.
+ *
+ * A pause lets go of everything, as it begins and as it ends, and mutes whatever
+ * is down until it comes up ({@link MutedInputComponent}): the Escape that began
+ * it must not end it, nor the Enter that said "Continue" open a chest.
  */
 export class InputSystem extends System {
   public readonly systemType = SystemType.Update
 
+  private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
   /** The hero, while a move route walks it. */
   private walkedHero: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
@@ -56,6 +68,21 @@ export class InputSystem extends System {
     SessionState.set(scene, new InputSourceComponent())
     // Seed the touch producer too: `TouchControlSystem` writes it in place.
     SessionState.set(scene, new TouchInputComponent())
+    let paused = isRunPaused(scene)
+    this.subscriptions.add(
+      SessionState.subscribe(scene, PausedComponent, (pause) => {
+        if (paused === (pause !== null)) return
+        paused = pause !== null
+        const input = SessionState.get(scene, InputSourceComponent)
+        if (input) this.release(input)
+        this.mute(scene)
+      }),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    this.scene = null
   }
 
   public onUpdate(_elapsedMs: number): void {
@@ -66,11 +93,7 @@ export class InputSystem extends System {
 
     const inRuntime = SessionState.get(scene, RuntimeModeComponent) !== null
     if (!inRuntime) {
-      this.publish(input, NEUTRAL)
-      input.confirmHeld = false
-      input.menuY = 0
-      input.cancelHeld = false
-      input.skipHeld = false
+      this.release(input)
       return
     }
 
@@ -78,7 +101,9 @@ export class InputSystem extends System {
     // and neither does a phone. Touch alone has to be able to drive the
     // hero, so a missing keyboard contributes neutral rather than
     // short-circuiting the whole merge.
-    const kb = (scene.engine as { input?: { keyboard?: KeyboardLike } })?.input?.keyboard
+    const devices = devicesOf(scene)
+    const muted = this.stillMuted(scene, devices)
+    const kb = devices.kb && withoutKeys(devices.kb, muted?.keys)
     const keyboard = kb ? this.readKeyboard(kb) : NEUTRAL
     const touch = SessionState.get(scene, TouchInputComponent)
     const merged = mergeInputIntents(keyboard, touch)
@@ -87,11 +112,12 @@ export class InputSystem extends System {
     // through so the text box a locked list opened can be closed.
     // A move route nobody waits for can outlive that lock, so the hero it
     // walks counts as locked too.
-    const locked = SessionState.get(scene, ControlLockComponent) !== null || (this.walkedHero?.entities.length ?? 0) > 0
+    const locked =
+      SessionState.get(scene, ControlLockComponent) !== null ||
+      isRunPaused(scene) ||
+      (this.walkedHero?.entities.length ?? 0) > 0
     this.publish(input, locked ? NEUTRAL : merged)
-    const pad = readGamepadMenu(
-      (scene.engine as { input?: { gamepads?: { at?: (i: number) => GamepadLike } } })?.input?.gamepads?.at?.(0),
-    )
+    const pad = readGamepadMenu(withoutButtons(devices.pad, muted?.buttons))
     input.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false) || pad.confirm
     // Menus read the pre-lock movement: the lock silences steering, not choosing.
     const keyY = Math.abs(merged.moveY) > 0.5 ? Math.sign(merged.moveY) : 0
@@ -100,6 +126,35 @@ export class InputSystem extends System {
     input.cancelHeld = escapeHeld || pad.cancel
     // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
     input.skipHeld = escapeHeld
+    input.pauseHeld = pad.pause || (touch?.pauseHeld ?? false)
+  }
+
+  /** Nothing is held any more, menus included. */
+  private release(input: InputSourceComponent): void {
+    this.publish(input, NEUTRAL)
+    input.confirmHeld = false
+    input.menuY = 0
+    input.cancelHeld = false
+    input.skipHeld = false
+    input.pauseHeld = false
+  }
+
+  private mute(scene: Scene): void {
+    const { kb, pad } = devicesOf(scene)
+    const muted = new MutedInputComponent(new Set(kb?.getKeys?.()), new Set(heldButtons(pad)))
+    if (muted.keys.size + muted.buttons.size > 0) SessionState.set(scene, muted)
+  }
+
+  /** What is still down of the muted input; the component goes with the last of it. */
+  private stillMuted(scene: Scene, { kb, pad }: Devices): MutedInputComponent | null {
+    const muted = SessionState.get(scene, MutedInputComponent)
+    if (!muted) return null
+    for (const key of muted.keys) if (!kb?.isHeld(key)) muted.keys.delete(key)
+    const down = heldButtons(pad)
+    for (const button of muted.buttons) if (!down.includes(button)) muted.buttons.delete(button)
+    if (muted.keys.size + muted.buttons.size > 0) return muted
+    SessionState.unset(scene, MutedInputComponent)
+    return null
   }
 
   private readKeyboard(kb: KeyboardLike): InputIntent {
@@ -118,4 +173,16 @@ export class InputSystem extends System {
     input.actionHeld = intent.actionHeld
     input.attackHeld = intent.attackHeld
   }
+}
+
+interface Devices {
+  readonly kb?: KeyboardLike
+  readonly pad?: GamepadLike
+}
+
+function devicesOf(scene: Scene): Devices {
+  const input = (
+    scene.engine as { input?: { keyboard?: KeyboardLike; gamepads?: { at?: (i: number) => GamepadLike } } } | undefined
+  )?.input
+  return { kb: input?.keyboard, pad: input?.gamepads?.at?.(0) }
 }

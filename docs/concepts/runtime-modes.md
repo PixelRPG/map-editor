@@ -107,11 +107,13 @@ Two things do not wait. The map itself is one object with the canvas, so a paint
 
 Specs: `packages/engine/src/engine/project-run.spec.ts`.
 
+A pause is the other way round: no system checks for it, see [Pause](#pause).
+
 ### What ends with a run
 
 Stop and Restart leave no `once` trigger spent for the next run, and drop the `auto` lists still waiting; the next run starts them again.
 
-Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, and the Skip control. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
+Stop and Restart drop every action run, the control lock, the open text box, the open question, unanswered, the Skip control and a pause. `EventActionSystem`, `DialogueSystem`, `AskSystem` and `SkipControlSystem` each subscribe to `RuntimeModeComponent` and hear its removal: Restart leaves and re-enters within one tick, so polling would miss it. A map change takes the same things with the retired scene (`System.dispose`). The maker drops its held run toasts on Restart and Stop. Spec: `systems/run-end.spec.ts`.
 
 The action button fires on a fresh press only. A button already down as a run begins, or as a locked run ends, has to be released first: `PlayerSystem` counts it as held while `confirmHeld` (published through the lock) is true.
 
@@ -139,6 +141,42 @@ reset the zoom readout, since the run sets its own zoom on the new map. The wind
 The app-level source of truth lives on `Application` (the GJS `Adw.Application` singleton) — `Application._editorActive: boolean` is the bit that determines whether `EditorMode` is added when constructing each `MapScene`. The maker mutates that bit when the user enters/exits the editor entirely (e.g. closes the project).
 
 This decision is part of the broader editor architecture in [`editor-architecture.md`](editor-architecture.md) § "Migration strategy" — Phase 1's singleton lifetime + app-level state-restoration helper is the same machinery used here.
+
+## Pause
+
+`PausedComponent` on the session singleton (`services/run-pause.ts`: `pauseRun`, `resumeRun`, `isRunPaused`). It exists only during a run, is never saved and never sent: in a shared session it stops this participant's run and nobody else's, and what others edit still arrives. The state, the input that begins it (`RunPauseSystem`) and the window (`PauseWindowSystem`) know nothing of each other but the component.
+
+**One gate, in `MapScene.update`.** While the component is there, the scene does not step its world: hero, people, hostiles, routes, timers, texts, camera eases, respawns and invulnerability stand still together, to the frame, and go on where they stood. `draw` goes on with 0 ms, so pictures stay up and do not animate.
+
+**A new system stands still by default.** What runs in a pause is one table, `scenes/paused-step.ts`. A system belongs there only if it
+
+- reads the input that ends the pause: `InputSystem`, `RunPauseSystem`, `PauseWindowSystem`, or
+- keeps a picture in its place when the surface, the language or the skin changes: `HudSystem`, `TouchControlSystem`, `PictureBorderSystem`, `CameraControlSystem` for the picture's zoom, and `DialogueSystem`, `AskSystem` and `SkipControlSystem` with their `refit()` alone, which draws but does not type, choose or count.
+
+No step gets any time. `paused-run.spec.ts` names the table's systems and fails when another one steps. A map that is entered during a pause is stepped once with 0 ms, so the hero is on it.
+
+**Where `Escape` goes.** One press does one thing, the first row that applies:
+
+| On screen | Exported game | Maker's test run |
+|---|---|---|
+| paused | go on | go on |
+| Skip | skip the scene | skip the scene |
+| a question with a way out | leave it; nothing while its text is still being written | leave it |
+| anything else | pause | stop the run |
+
+In the maker `Escape` is "back", which has to lead out of the run, so a pause begins there with the button on screen or a controller. The controller's start button begins and ends a pause whatever is on screen; its B never begins one.
+
+**The window** ends the pause with confirm (Enter, Space, the controller's A), cancel (`Escape`, B) or a press and release on "Continue" by finger or mouse. A tap beside it does nothing.
+
+**A press belongs to one side.** Everything held is let go of as a pause begins and as it ends. A key or controller button that is down at that moment is not heard again until it has come up (`MutedInputComponent`), a finger until it comes down again. Taps, the wheel, `Engine.skipScene` and `Engine.leaveQuestion` do nothing meanwhile.
+
+**The button** is 48 CSS pixels at the top right of the safe area, for either hand, and part of `touchLayout`. It is there whenever the touch controls are in use, also while `ControlLockComponent` hides the others. Where the host's toolbar would push it onto the text of a low fixed picture, it goes below the picture; the window gives way to the toolbar too. It keeps off what the host covers (`Engine.setCoveredAreas`, the maker's run toolbar) and claims its place (`claimUi`), so the HUD slots stack under it, and go on doing so while it hides behind the window.
+
+**Sound:** the music stands still and goes on where it stood. A short effect that has begun rings out.
+
+**Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.
+
+Specs: `scenes/paused-run.spec.ts`, `services/pause-layout.spec.ts`, `services/touch-layout.spec.ts`, `engine/project-run.spec.ts`.
 
 ## Who writes the camera
 
@@ -324,7 +362,7 @@ A joystick under one thumb and up to two buttons under the other. The engine dra
 - **Where they are** is one pure rule, `touchLayout` (`services/touch-layout.ts`), in CSS pixels on whole UI pixels: the most used verb in the corner (64 across, 24 from the side, 32 from the bottom), the second up and inwards along the thumb's arc (56 across, 12 apart). The stick may be summoned in the lower 55 % × 45 % of the other side and ends before the buttons. `handed: 'left'` mirrors it; nothing sets it yet. The drawing, the reading and `PointerGestureSystem`, which takes no tap from a control, ask the same rule through `services/scene-touch.ts`.
 - **Which buttons there are** the game systems declare (`GameSystemSpec.touchButtons`, see [`game-systems.md`](game-systems.md#what-mapscene-composes)). The drawer knows verbs, not combat.
 - **They show from the first real touch on**, anywhere in the window: whoever taps Play with a finger has them at once. The width of the window does not matter, a mouse never brings them, and they stay for the session. While the map is edited there are none.
-- **While `ControlLockComponent` is there they are gone** and every finger is let go of; it has to come down again to count. So they are no part of `UiInset`: the text box uses the bottom edge, and does not jump when they return. The end of a run lets go the same way. A tap goes on in a text wherever it lands.
+- **While `ControlLockComponent` is there they are gone**, all but the [pause button](#pause), and every finger is let go of; it has to come down again to count. So they are no part of `UiInset`: the text box uses the bottom edge, and does not jump when they return. The end of a run lets go the same way. A tap goes on in a text wherever it lands.
 - **A button is held while its finger is on it**: sliding off releases it, sliding back presses it again. A tap shorter than a frame counts for one tick. Held, the button has lost its raised edge and its icon sits lower: a shape, not only a colour.
 - **What the host covers in their corner lifts them** (`Engine.setCoveredAreas`, the maker's Stop on a wide window); the stick's ground stays. A host with gestures of its own asks `Engine.ownsFingers` before it takes a finger for one.
 
@@ -343,7 +381,8 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.
 | Skip | `window` | `text` |
 | sound captions | `plate` | `text` |
 | HUD slots | `plate`, the slot's icon | `text` |
-| touch buttons | `button`, held `button-down`, icons `attack` and `action` | |
+| touch buttons | `button`, held `button-down`, icons `attack`, `action` and `pause` | |
+| pause window | `window`; its button `cursor` with the square mark, held `button-down` | `text`, on the button `shadow` |
 | the stick | `plate`, its knob `button` | |
 
 - **Letters and borders sit on the same grid** of whole UI pixels, so a surface's size is a whole number of them too. Spec: `services/pixel-text.spec.ts`, in every built-in skin.
@@ -368,5 +407,5 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.
 
 - **Save-state during Live Run** — if the user paints a tile while the runtime is active and then hits Stop, does the painted tile persist? Default proposal: yes. Editor edits always commit to the project, in memory and in its file; the runtime is just a *renderer* of that project and writes nothing. Ghost spawn is the only state that doesn't commit.
 - ~~**Reset semantics**~~ — **decided as proposed.** Stop holds; `win.restart` (↺ in the phone run's context pill) and `win.play-from-start` (the Full-view Play menu) both call `Engine.clearSaveState()` first, so a run starts identically every time — the cost being that a door the child just unlocked is locked again. `clearSaveState` resets the flag store today and is the hook a richer playthrough state (hit points, bag) extends. Restart itself re-enters runtime by toggling `setRuntimeMode` off and on, since that is what "from the beginning" already means to the engine.
-- **Pause** — if the user clicks back into the inspector during Live Run, does time pause? Default proposal: yes; clicking outside the engine widget pauses, clicking back resumes. Avoid the "I'm typing in the inspector while my player runs into spikes" failure mode.
+- **Pause on leaving the game in a Live Run** — a Test run goes on (see [Pause](#pause)). A Live Run, where the inspector is used while the hero walks, may want the opposite: "I'm typing in the inspector while my player runs into spikes". Decide when it has an entry point; `Engine.pauseRun` is there.
 - **WebView host integration** — what's the cheapest way to serve a project to a `WebKit.WebView` for Full Run? `data:` URL is bounded by URL-length limits; an in-process Soup server is the cleanest but adds a network hop. Decide when Phase 4 lands.

@@ -1299,6 +1299,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
     const { performBack } = installBackActions(group, {
       backState: () => ({
         running: this._actions?.play.get_state()?.get_boolean() ?? false,
+        paused: this._engineCtl.engine?.getRuntimeSnapshot()?.paused ?? false,
         skipOffered: this._engineCtl.engine?.getRuntimeSnapshot()?.skipOffered ?? false,
         questionLeavable: this._engineCtl.engine?.getRuntimeSnapshot()?.ask?.leavable ?? false,
         sidebarOpen: this._router.currentView === 'world' && this._atlas_view.sidebarOverlayOpen,
@@ -1310,6 +1311,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow implements EntityDe
           game: this._game_view.hasPushedPage(),
         }),
       }),
+      resumeRun: () => this._engineCtl.engine?.resumeRun(),
       skipScene: () => this._engineCtl.engine?.skipScene(),
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
       stopRun: () => this._actions?.play.change_state(GLib.Variant.new_boolean(false)),

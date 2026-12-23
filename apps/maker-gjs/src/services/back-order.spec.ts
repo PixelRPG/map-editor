@@ -5,6 +5,7 @@ import { BACK_STEPS, type BackState, pushedPageFor, resolveBackStep } from './ba
 /** Nothing to undo: every gesture should fall through. */
 const idle: BackState = {
   running: false,
+  paused: false,
   skipOffered: false,
   questionLeavable: false,
   sidebarOpen: false,
@@ -24,6 +25,7 @@ export default async () => {
 
     await it('follows the order REDESIGN.md § 3.4 fixes', async () => {
       expect([...BACK_STEPS]).toStrictEqual([
+        'resume-run',
         'skip-scene',
         'leave-question',
         'stop-run',
@@ -44,6 +46,12 @@ export default async () => {
 
     await it('presses Skip while the scene shows it, and stops the run with the next back', async () => {
       expect(resolveBackStep(state({ running: true, skipOffered: true, inMap: true }))).toBe('skip-scene')
+      expect(resolveBackStep(state({ running: true, inMap: true }))).toBe('stop-run')
+    })
+
+    await it('lets a paused run go on before anything else, and stops it with a back after that', async () => {
+      const paused = state({ running: true, paused: true, skipOffered: true, questionLeavable: true, inMap: true })
+      expect(resolveBackStep(paused)).toBe('resume-run')
       expect(resolveBackStep(state({ running: true, inMap: true }))).toBe('stop-run')
     })
 

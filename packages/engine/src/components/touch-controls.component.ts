@@ -1,5 +1,5 @@
 import { Component } from 'excalibur'
-import type { TouchVerb } from '../services/touch-layout.ts'
+import type { TouchButton, TouchVerb } from '../services/touch-layout.ts'
 import type { StickPoint } from '../services/virtual-stick.ts'
 
 /** The thumb on the stick; its pointer id is of this run only. */
@@ -12,7 +12,7 @@ export interface StickHold {
 /** A finger that went down on a button, and whether it is still on it. */
 export interface ButtonHold {
   readonly pointerId: number
-  readonly verb: TouchVerb
+  readonly verb: TouchButton
   on: boolean
 }
 
@@ -25,7 +25,7 @@ export class TouchControlsComponent extends Component {
   public stick: StickHold | null = null
   public buttons: ButtonHold[] = []
   /** Pressed since the last tick: a tap shorter than a frame still counts. */
-  public tapped: TouchVerb[] = []
+  public tapped: TouchButton[] = []
 
   /** @param verbs The buttons of this project's game systems, the most used first. */
   constructor(public readonly verbs: readonly TouchVerb[] = []) {

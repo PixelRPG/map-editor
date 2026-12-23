@@ -1,5 +1,6 @@
 import { type EventEmitter, Logger, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
+import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
 import { MUSIC_CROSSFADE_MS, planMusic } from '../services/music-plan.ts'
@@ -49,6 +50,8 @@ export interface AudioSystemOptions {
  * `planMusic` compares what plays with this map's music — keep, start, stop or
  * crossfade. Leaving the run stops it; the editor stays silent.
  *
+ * A pause holds the music, and it goes on where it stood.
+ *
  * Runtime only — the editor stays silent. Each peer hears its own run: no
  * sound request ever leaves this process. An id the bank does not hold is
  * logged once and then ignored, so a typo in an action costs one line, not a
@@ -93,6 +96,7 @@ export class AudioSystem extends System {
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.subscriptions.add(
+      SessionState.subscribe(scene, PausedComponent, (paused) => this.audio?.holdMusic?.(paused !== null)),
       this.events.on(EngineEvent.PLAY_SFX_REQUESTED, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),

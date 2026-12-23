@@ -1,5 +1,10 @@
 import type { Scene } from 'excalibur'
-import { CameraFocusComponent, EditorModeComponent, RuntimeModeComponent } from '../components/index.ts'
+import {
+  CameraFocusComponent,
+  EditorModeComponent,
+  PausedComponent,
+  RuntimeModeComponent,
+} from '../components/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { setCollisionActive } from './collision-mode.ts'
 
@@ -25,6 +30,8 @@ export function applyRuntimeMode(scene: Scene, active: boolean): void {
   // Collision follows the run: the one place that ties the two together.
   // "Edit while the game runs" would decouple them here.
   setCollisionActive(scene, active)
+  // A run neither ends nor begins paused.
+  SessionState.unset(scene, PausedComponent)
   if (active) {
     // A run starts with the camera on the hero. Restart leaves and re-enters
     // within one tick, so `PlayerSystem` never sees the run end in between.

@@ -8,6 +8,7 @@ import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
+import { isRunPaused, pauseRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
@@ -107,6 +108,7 @@ export class ProjectLoader {
       startMusic: (entry: SoundEntry, volume: number | undefined, fadeMs: number) =>
         this.audio?.startMusic(entry, volume, fadeMs),
       stopMusic: (fadeMs: number) => this.audio?.stopMusic(fadeMs),
+      holdMusic: (held: boolean) => this.audio?.holdMusic(held),
       cueVisible: () => this.audio?.cueVisible() ?? false,
     },
     { isReady: { get: () => this.audio?.isReady ?? false, enumerable: true } },
@@ -256,6 +258,7 @@ export class ProjectLoader {
       applyRuntimeMode(scene, true)
       const play = SessionState.get(current, PlayCameraComponent)
       if (play) SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.toK))
+      if (isRunPaused(current)) pauseRun(scene)
     }
 
     // Map-declared room colour → GL clear colour. A colour *actor* would
@@ -279,6 +282,8 @@ export class ProjectLoader {
     // showing `scene` before `MAP_LOADED` claims it is — see
     // {@link swapInScene} for both contracts and what breaks without them.
     await swapInScene(this.host.excalibur, mapId, scene)
+    // Somebody may have asked while the scenes changed places.
+    if (carryRuntime && isRunPaused(current)) pauseRun(scene)
     this.activeMapId = mapId
 
     this.logger.info(`Map ${mapResource.mapData.name} loaded`)

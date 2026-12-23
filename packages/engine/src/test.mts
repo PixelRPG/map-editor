@@ -96,6 +96,8 @@ import skipPolicySuite from './services/skip-policy.spec.js'
 import skipOfferSuite from './services/skip-offer.spec.js'
 import skipLayoutSuite from './services/skip-layout.spec.js'
 import touchLayoutSuite from './services/touch-layout.spec.js'
+import pauseLayoutSuite from './services/pause-layout.spec.js'
+import pausedRunSuite from './scenes/paused-run.spec.js'
 import virtualStickSuite from './services/virtual-stick.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
@@ -298,6 +300,8 @@ run({
   skipOfferSuite,
   skipLayoutSuite,
   touchLayoutSuite,
+  pauseLayoutSuite,
+  pausedRunSuite,
   virtualStickSuite,
   soundBankSuite,
   floodFillSuite,

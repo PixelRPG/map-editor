@@ -120,12 +120,7 @@ export class DialogueSystem extends System {
     const box = scene && resources.get(scene)
     if (!scene || !state || !box) return
 
-    const geometry = sceneDialogueGeometry(scene)
-    if (geometry && !(sameDialogueGeometry(geometry, box.geometry) && box.drawn === sceneSkin(scene))) {
-      if (geometry.textWidth !== box.geometry.textWidth) wrapAgain(state, box.text, geometry.textWidth)
-      this.rebuild(scene, box, geometry)
-    }
-
+    this.refit()
     const data = state as unknown as DialogueData
     const held = SessionState.get(scene, InputSourceComponent)?.confirmHeld ?? false
     if (takeConfirm(data, held)) {
@@ -137,6 +132,19 @@ export class DialogueSystem extends System {
       }
     }
     advanceReveal(data, elapsedMs, this.reducedMotion())
+    this.present(box, state)
+  }
+
+  /** Put the open box in its place again when the surface or the skin changed. Reads no input, takes no time. */
+  public refit(): void {
+    const scene = this.scene
+    const state = scene && SessionState.get(scene, DialogueStateComponent)
+    const box = scene && resources.get(scene)
+    const geometry = scene && sceneDialogueGeometry(scene)
+    if (!scene || !state || !box || !geometry) return
+    if (sameDialogueGeometry(geometry, box.geometry) && box.drawn === sceneSkin(scene)) return
+    if (geometry.textWidth !== box.geometry.textWidth) wrapAgain(state, box.text, geometry.textWidth)
+    this.rebuild(scene, box, geometry)
     this.present(box, state)
   }
 

@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter, Scene } from 'excalibur'
+import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { FOOTSTEP_VOLUME } from '../services/footstep-sound.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -75,6 +76,7 @@ function musicRig(first: MapMusic | null, reduced = false) {
   SessionState.set(scene, new RuntimeModeComponent())
   const log: string[] = []
   let playing: MapMusic | null = null
+  let held = false
   const backend = {
     isReady: true,
     play: () => {},
@@ -86,6 +88,10 @@ function musicRig(first: MapMusic | null, reduced = false) {
     stopMusic: (fade: number) => {
       log.push(`stop ${fade}`)
       playing = null
+    },
+    holdMusic: (next: boolean) => {
+      if (next !== held) log.push(next ? 'hold' : 'go on')
+      held = next
     },
   } as AudioPlayer
   let music = first
@@ -118,6 +124,13 @@ export default async () => {
       expect(r.log[1]).toBe('start birds 600')
       r.enter(null)
       expect(r.log[2]).toBe('stop 600')
+    })
+
+    await it('holds through a pause and goes on with the same track', async () => {
+      const r = musicRig({ soundId: 'forest' })
+      SessionState.set(r.scene, new PausedComponent())
+      SessionState.unset(r.scene, PausedComponent)
+      expect(r.log).toStrictEqual(['start forest 0', 'hold', 'go on'])
     })
 
     await it('cuts instead of fading with reduced motion', async () => {

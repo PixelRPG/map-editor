@@ -2,7 +2,7 @@ import { Component } from 'excalibur'
 
 /**
  * The intent the on-screen touch controls are producing RIGHT NOW:
- * joystick vector plus the action / attack buttons, neutral while no
+ * joystick vector plus the action / attack / pause buttons, neutral while no
  * finger is on them.
  *
  * Deliberately NOT {@link InputSourceComponent}. That component is the
@@ -24,6 +24,7 @@ export class TouchInputComponent extends Component {
     public moveY = 0,
     public actionHeld = false,
     public attackHeld = false,
+    public pauseHeld = false,
   ) {
     super()
   }

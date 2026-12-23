@@ -1,6 +1,7 @@
 import { type Engine, type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { PointerGestureSessionComponent } from '../components/index.ts'
+import { PausedComponent, PointerGestureSessionComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { isRunPaused } from '../services/run-pause.ts'
 import { isOnTouchControl } from '../services/scene-touch.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -55,7 +56,8 @@ const DRAG_THRESHOLD_PX = 5
  * It follows one finger at a time, the first that comes down, whichever
  * pointer id it has: with a thumb still resting on the glass a tap by the
  * other one has to turn the page of a text. A press on an on-screen control
- * of a run belongs to `TouchControlSystem` and is no gesture.
+ * of a run belongs to `TouchControlSystem` and is no gesture. In a paused run
+ * there are none at all, and the one a pause interrupts is cancelled.
  *
  * Gesture state lives on {@link PointerGestureSessionComponent} so
  * the system instance is stateless beyond the engine ref captured
@@ -83,12 +85,32 @@ export class PointerGestureSystem extends System {
     const events = this.events
     const sessionFor = () => SessionState.get(scene, PointerGestureSessionComponent)
 
+    const cancel = (session: PointerGestureSessionComponent) => {
+      if (session.dragging) {
+        // A cancel says nothing about where; the last-known position
+        // gives consumers a coherent end to clean up against.
+        //
+        // `cancelled: true` is what a brush stroke reads to tell this
+        // apart from a release (§6.3).
+        events.emit(EngineEvent.POINTER_DRAG_END, {
+          screenPos: { x: session.lastX, y: session.lastY },
+          cancelled: true,
+        })
+      }
+      resetSession(session)
+    }
+
     this.subscriptions.add(
+      SessionState.subscribe(scene, PausedComponent, (paused) => {
+        const session = sessionFor()
+        if (paused && session) cancel(session)
+      }),
       pointers.on('down', (event) => {
         const session = sessionFor()
         if (!session) return
         const busy = session.pressX !== null && session.pointerId !== event.pointerId
         if (busy && pointers.isDown(session.pointerId)) return
+        if (isRunPaused(scene)) return
         if (isOnTouchControl(scene, event.screenPos.x, event.screenPos.y)) return
         session.pointerId = event.pointerId
         session.pressX = event.screenPos.x
@@ -145,19 +167,7 @@ export class PointerGestureSystem extends System {
 
       pointers.on('cancel', (event) => {
         const session = sessionFor()
-        if (session?.pointerId !== event.pointerId) return
-        if (session.dragging) {
-          // A cancel says nothing about where; the last-known position
-          // gives consumers a coherent end to clean up against.
-          //
-          // `cancelled: true` is what a brush stroke reads to tell this
-          // apart from a release (§6.3).
-          events.emit(EngineEvent.POINTER_DRAG_END, {
-            screenPos: { x: session.lastX, y: session.lastY },
-            cancelled: true,
-          })
-        }
-        resetSession(session)
+        if (session?.pointerId === event.pointerId) cancel(session)
       }),
     )
   }

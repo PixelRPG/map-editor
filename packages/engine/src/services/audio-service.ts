@@ -34,6 +34,8 @@ export interface AudioPlayer {
   startMusic?(entry: SoundEntry, volume: number | undefined, fadeMs: number): void
   /** Stop the music, fading over `fadeMs` (0 = a cut), and release its pipeline. */
   stopMusic?(fadeMs: number): void
+  /** Let the music stand still, or go on where it stood. Outlives a change of track. */
+  holdMusic?(held: boolean): void
   /** True when the person wants every played sound captioned. Absent = no. */
   cueVisible?(): boolean
 }
@@ -91,6 +93,7 @@ export class AudioService implements AudioPlayer {
   ]
   private active = -1
   private playing: MapMusic | null = null
+  private held = false
   private pending: Promise<void> | null = null
   private ready = false
 
@@ -239,12 +242,27 @@ export class AudioService implements AudioPlayer {
     } else {
       gain.setValueAtTime(1, now)
     }
-    audio.play().catch((error: unknown) => {
-      this.logger.warn(`[AudioService] music "${entry.id}" would not start: ${String(error)}`)
-    })
+    if (!this.held) this.roll(audio, entry.id)
     if (previous) this.fadeOut(previous, fadeMs)
     this.active = index
     this.playing = { soundId: entry.id, ...(volume !== undefined ? { volume } : {}) }
+  }
+
+  /** The decks stop and go on; a short effect that has begun rings out. */
+  holdMusic(held: boolean): void {
+    if (held === this.held) return
+    this.held = held
+    for (const { audio } of this.decks) {
+      if (!audio) continue
+      if (held) audio.pause()
+      else this.roll(audio, this.playing?.soundId ?? '')
+    }
+  }
+
+  private roll(audio: HTMLAudioElement, id: string): void {
+    audio.play().catch((error: unknown) => {
+      this.logger.warn(`[AudioService] music "${id}" would not start: ${String(error)}`)
+    })
   }
 
   stopMusic(fadeMs: number): void {

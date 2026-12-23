@@ -15,6 +15,9 @@ import type { UiInset } from './ui-inset.ts'
 /** What a button does; its icon on the skin sheet has the same name. */
 export type TouchVerb = 'attack' | 'action'
 
+/** Every button there is: the verbs of the game systems, and pause, which any run has. */
+export type TouchButton = TouchVerb | 'pause'
+
 /** A button a game system puts on screen while it is on. */
 export interface TouchButtonSpec {
   readonly verb: TouchVerb
@@ -31,6 +34,8 @@ export const TOUCH_BUTTON_SIZES = [64, 56] as const
 export const TOUCH_SIDE_MARGIN = 24
 export const TOUCH_BOTTOM_MARGIN = 32
 export const TOUCH_BUTTON_GAP = 12
+/** Between the pause button and the edges of its corner, or what the host has in it. */
+export const TOUCH_PAUSE_MARGIN = 8
 /**
  * The part of the safe area, from its lower corner, where a thumb summons the
  * stick. A fraction, because the reach of a thumb grows with the device.
@@ -44,13 +49,15 @@ export interface TouchLayoutRequest {
   readonly inset?: Partial<UiInset>
   /** What the host draws over, in CSS pixels. The buttons go above whatever is in their corner. */
   readonly covered?: readonly UiRect[]
+  /** The game's picture where it does not fill the surface, in device pixels. */
+  readonly picture?: UiRect | null
   /** Device pixels per CSS pixel. */
   readonly ratio: number
   /** The verb used most first; there is room for two. */
   readonly verbs: readonly TouchVerb[]
   /** The hand on the buttons; the stick is under the other one. */
   readonly handed?: TouchHand
-  /** The player's controls are taken: there is nothing to press. */
+  /** The player's controls are taken: there is nothing to press but pause. */
   readonly locked?: boolean
 }
 
@@ -63,6 +70,8 @@ export interface TouchLayout {
   /** Where a thumb summons the stick. */
   readonly stick: UiRect | null
   readonly buttons: readonly TouchButtonRect[]
+  /** The pause button: top right, whichever hand steers, and there while the controls are taken. */
+  readonly pause: UiRect
   /** Device pixels per sheet pixel of everything drawn here, so a big button is as coarse as its icon. */
   readonly scale: number
   /** Device pixels per CSS pixel. */
@@ -70,15 +79,16 @@ export interface TouchLayout {
 }
 
 export function touchLayout(request: TouchLayoutRequest): TouchLayout {
-  const { viewport, ratio, verbs, handed = 'right', locked = false } = request
+  const { viewport, picture, ratio, verbs, handed = 'right', locked = false } = request
   const k = uiScale(viewport)
   const area = uiSafeArea(viewport, k, request.inset)
   const { safe, originX, originY } = area
   const ui = (css: number) => Math.ceil((css * ratio) / k)
   /** Everything is laid out for the right hand; this swaps the sides for the left one. */
   const sided = (rect: UiRect): number => (handed === 'left' ? 2 * safe.x + safe.width - rect.x - rect.width : rect.x)
+  const mirrored = (rect: UiRect): UiRect => ({ ...rect, x: sided(rect) })
   const toCss = (rect: UiRect): UiRect => ({
-    x: (originX + sided(rect) * k) / ratio,
+    x: (originX + rect.x * k) / ratio,
     y: (originY + rect.y * k) / ratio,
     width: (rect.width * k) / ratio,
     height: (rect.height * k) / ratio,
@@ -89,10 +99,8 @@ export function touchLayout(request: TouchLayoutRequest): TouchLayout {
   // Diagonally apart, corner to corner, so the thumb rolls from one to the other.
   const step = Math.ceil(ui(TOUCH_BUTTON_GAP) / Math.SQRT2)
   const sizes = TOUCH_BUTTON_SIZES.slice(0, locked ? 0 : verbs.length).map((css) => Math.ceil(ui(css) / grain) * grain)
-  const covered = (request.covered ?? []).map((css) => {
-    const rect = toUiRect(css, area, k, ratio)
-    return { ...rect, x: sided(rect) }
-  })
+  const areas = (request.covered ?? []).map((css) => toUiRect(css, area, k, ratio))
+  const covered = areas.map(mirrored)
   let lift = 0
   let placed = arrange()
   // Each pass clears at least one more covered area, or was the last.
@@ -103,8 +111,26 @@ export function touchLayout(request: TouchLayoutRequest): TouchLayout {
     lift = next
     placed = arrange()
   }
-  const buttons = placed.map((rect, i) => ({ ...toCss(rect), verb: verbs[i] }))
-  return { stick: locked ? null : stickRegion(), buttons, scale: grain * k, ratio }
+  const buttons = placed.map((rect, i) => ({ ...toCss(mirrored(rect)), verb: verbs[i] }))
+  return { stick: locked ? null : stickRegion(), buttons, pause: pauseButton(), scale: grain * k, ratio }
+
+  function pauseButton(): UiRect {
+    const size = Math.ceil(ui(TOUCH_MIN_TARGET) / grain) * grain
+    const margin = ui(TOUCH_PAUSE_MARGIN)
+    const reserved = areas.map(({ x, y, width, height }) => ({
+      x: x - margin,
+      y: y - margin,
+      width: width + 2 * margin,
+      height: height + 2 * margin,
+    }))
+    const at = placeUi('top-right', { width: size, height: size }, { x: margin, y: margin }, safe, reserved)
+    if (!picture) return toCss(at)
+    // Pushed down into a low picture it would lie on the text; there is room below the picture then.
+    const half = (picture.y + picture.height / 2 - originY) / k
+    const y = Math.ceil((picture.y + picture.height - originY) / k) + margin
+    const floor = Math.min(safe.y + safe.height, ...placed.map((button) => button.y))
+    return toCss(at.y + size > half && at.y < y && y + size <= floor ? { ...at, y } : at)
+  }
 
   /** The buttons over a bottom edge that is `lift` higher in their corner. */
   function arrange(): UiRect[] {
@@ -124,7 +150,7 @@ export function touchLayout(request: TouchLayoutRequest): TouchLayout {
     const reach = Math.floor(safe.width * STICK_REGION.width)
     const width = Math.min(reach, ...placed.map((button) => button.x - ui(TOUCH_BUTTON_GAP) - safe.x))
     if (width <= 0 || height <= 0) return null
-    return toCss({ x: safe.x, y: safe.y + safe.height - height, width, height })
+    return toCss(mirrored({ x: safe.x, y: safe.y + safe.height - height, width, height }))
   }
 }
 
@@ -139,7 +165,8 @@ export function onRect(rect: UiRect, x: number, y: number): boolean {
 }
 
 /** The control under a point in CSS pixels. */
-export function touchControlAt(layout: TouchLayout, x: number, y: number): TouchVerb | 'stick' | null {
+export function touchControlAt(layout: TouchLayout, x: number, y: number): TouchButton | 'stick' | null {
+  if (onRect(layout.pause, x, y)) return 'pause'
   const button = layout.buttons.find((rect) => onRect(rect, x, y))
   if (button) return button.verb
   return layout.stick && onRect(layout.stick, x, y) ? 'stick' : null
