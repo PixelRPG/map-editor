@@ -147,5 +147,26 @@ export default async () => {
       // A page switched to opens at its top, never at the offset the last one was left at.
       expect(mem.scrollAfterSwitchPx).toBe(0)
     })
+
+    await it('gives the empty Selected page its own height, not the height of the rows it had', async () => {
+      const { filled, empty } = probe.probeSelectedEmpty()
+      // Taller than the sheet at half height, its words would be out of sight.
+      expect(empty).toBeGreaterThan(0)
+      expect(empty).toBeLessThan(filled)
+    })
+
+    await it('shows all of "Nothing selected" in the phone sheet at half height', async () => {
+      const { page, room } = probe.probeEmptySelectedInSheet()
+      console.log(`[phone-chrome] empty Selected page ${page} px in ${room} px of sheet`)
+      expect(page).toBeLessThanOrEqual(room)
+    })
+
+    await it('says how much of the map the bar of a round hides, and nothing for another question', async () => {
+      const bar = probe.probePickBanner()
+      expect(bar.round).toBeGreaterThan(44)
+      expect(bar.withNote).toBeGreaterThan(bar.round)
+      expect(bar.door).toBe(0)
+      expect(bar.over).toBe(0)
+    })
   })
 }

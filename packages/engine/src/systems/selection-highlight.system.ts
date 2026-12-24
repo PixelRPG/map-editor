@@ -49,6 +49,7 @@ export class SelectionHighlightSystem extends System {
   public onUpdate(_elapsed: number): void {
     const pool = this.scene && SessionState.get(this.scene, SelectionHighlightPoolComponent)
     if (!this.scene || !pool || pool.pool.size === 0) return
+    if ([...pool.pool.values()].some(({ target }) => !target.isActive)) this.refresh()
     const editing = !isRuntimeModeActive(this.scene)
     for (const { ring } of pool.pool.values()) ring.graphics.isVisible = editing
     syncSelectionHighlightPositions(pool.pool)

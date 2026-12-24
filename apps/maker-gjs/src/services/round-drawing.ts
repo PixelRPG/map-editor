@@ -6,6 +6,8 @@ export interface RoundDrawingContext {
   arm(placementId: string | null): void
   /** Strip the chrome down to the bar that says what a tap does, or put it back. */
   setDrawing(drawing: boolean): void
+  /** Show this one clear of the bar; returns what moves the map back, or `null` when it did not move. */
+  uncover(placementId: string): (() => void) | null
   /** How many of its stops it does not get to. */
   missedStops(placementId: string): number
   showMissed(count: number): void
@@ -23,6 +25,7 @@ export interface RoundDrawingContext {
  */
 export class RoundDrawing {
   private _placementId: string | null = null
+  private _moveBack: (() => void) | null = null
 
   constructor(private readonly ctx: RoundDrawingContext) {}
 
@@ -36,6 +39,8 @@ export class RoundDrawing {
     this.ctx.arm(placementId)
     this.ctx.setDrawing(true)
     this.ctx.showMissed(this.ctx.missedStops(placementId))
+    // Once, here: the map stays put while somebody is drawing on it.
+    this._moveBack = this.ctx.uncover(placementId)
   }
 
   finish(): void {
@@ -43,6 +48,8 @@ export class RoundDrawing {
     this._placementId = null
     this.ctx.arm(null)
     this.ctx.setDrawing(false)
+    this._moveBack?.()
+    this._moveBack = null
   }
 
   /** A tap set a stop or took one away. */

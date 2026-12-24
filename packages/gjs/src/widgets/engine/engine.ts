@@ -323,6 +323,18 @@ export class Engine extends Adw.Bin {
     this._pushInsets()
   }
 
+  /** Forward to `Engine.uncoverPlacement`. */
+  public uncoverPlacement(placementId: string): (() => void) | null {
+    return this._excalibur?.uncoverPlacement(placementId) ?? null
+  }
+
+  /** Forward to `Engine.onSelectionChanged`; `false` while the engine is not up. */
+  public onSelectionChanged(cb: (placementIds: string[]) => void): boolean {
+    if (!this._excalibur) return false
+    this._excaliburSubscriptions.push({ close: this._excalibur.onSelectionChanged(cb) })
+    return true
+  }
+
   /** The sheet covers the map for the camera and the text box of a run alike. */
   private _pushInsets(): void {
     this._excalibur?.setViewportInset(this._viewportInset)

@@ -87,6 +87,7 @@ function makeEngine() {
     dispose: () => {},
     onCameraZoomChanged: () => true,
     onUndoStackChanged: () => true,
+    onSelectionChanged: () => true,
     onActiveZoneChanged: () => true,
     onPointerTileChanged: () => true,
     events,

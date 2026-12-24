@@ -236,7 +236,15 @@ export class SceneEditorView extends ResponsiveEditorView {
   private readonly _rounds = new RoundDrawing({
     canDraw: (placementId) => walksRound(this._definitionOf(placementId)?.components ?? []),
     arm: (placementId) => this._engine?.excalibur?.armRoundStops(placementId),
-    setDrawing: (drawing) => this._editor.setPicking(drawing ? 'round' : null),
+    setDrawing: (drawing) => {
+      this._editor.setPicking(drawing ? 'round' : null)
+      this._pushViewportInset()
+    },
+    uncover: (placementId) => {
+      // Again: the note about crosses has made the bar taller since.
+      this._pushViewportInset()
+      return this._engine?.uncoverPlacement(placementId) ?? null
+    },
     missedStops: (placementId) => this._engine?.excalibur?.missedStopCount(placementId) ?? 0,
     showMissed: (count) => this._editor.setMissedStops(count),
     refresh: (placementId) => this._syncSelectedObjectProps(placementId),
@@ -355,7 +363,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // The inset is host state, not an op — it must never reach a peer's
     // camera, whose sheet is at its own detent.
     this._editor.connect('detent-changed', () => {
-      this._engine?.setViewportInset({ bottom: this._editor.bottomInset })
+      this._pushViewportInset()
     })
     // A round is this view's own. Any other pick was armed by the host's
     // flow controller, which is the only thing that knows where the
@@ -508,6 +516,11 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** Show the current zoom in the transient bottom-centre readout. */
   setZoom(zoom: number): void {
     this._editor.setZoom(zoom)
+  }
+
+  /** What the sheet and a round's bar hide of the map, for the camera. */
+  private _pushViewportInset(): void {
+    this._engine?.setViewportInset({ bottom: this._editor.bottomInset, top: this._editor.pickBannerInset })
   }
 
   /**
@@ -906,10 +919,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
-  /** Drop a placement from the map and clear it out of the Selected page. */
   private _removePlacement(placementId: string): void {
-    if (!this._engine?.excalibur?.removeObject(placementId)) return
-    this._syncSelectedObjectProps(null)
+    this._engine?.excalibur?.removeObject(placementId)
   }
 
   /** Push the selected placement into the Selected page (`null` shows its empty state). */
@@ -1133,6 +1144,12 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   placementMoved(placementId: string): void {
     this._syncSelectedObjectProps(placementId)
+  }
+
+  /** The selection emptied without this view asking: empty the Selected page and the phone bar too. */
+  dropEmptiedSelection(): void {
+    // Something else may have been selected since the engine said so.
+    if (!this.hasSelection()) this._syncSelectedObjectProps(null)
   }
 
   /** Show the selected placement as an undo or redo left it. */

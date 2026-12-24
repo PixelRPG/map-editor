@@ -415,6 +415,15 @@ nothing is visible to aim at, so both return 0. The inset is **host
 state and never an operation**: a peer's sheet sits at its own detent,
 so pushing this onto the op-log would drag their camera around.
 
+**The bar of a round is the same inset at the top.** While a round is
+drawn, `SceneEditor.pickBannerInset` is the bar's measured height, and
+drawing starts with one `Engine.uncoverPlacement`: if the figure is
+behind the bar (or off the canvas), the camera centres it in what is
+left, at once. The map does not move again while somebody draws. When
+drawing ends it moves back, unless they have panned or zoomed. A door's
+question takes no inset: it has no thing to keep in view, and the editor
+camera pans past the map's edge.
+
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the
 collapsed↔persistent transition — which defeats the

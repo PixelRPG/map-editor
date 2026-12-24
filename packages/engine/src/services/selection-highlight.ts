@@ -54,7 +54,8 @@ export function createSelectionRing(target: Actor, strokeColor: Color, lineWidth
  */
 export function findPlacementActor(scene: Scene, placementId: string): Actor | null {
   for (const entity of scene.world.entityManager.entities) {
-    if (!(entity instanceof Actor)) continue
+    // A replaced placement's old actor stays in the world until the frame ends.
+    if (!(entity instanceof Actor) || !entity.isActive) continue
     if (entity.get(PlacementIdComponent)?.id === placementId) return entity
   }
   return null
@@ -79,7 +80,8 @@ export function refreshSelectionHighlights(
   const want = new Set(selectedIds)
 
   for (const [id, entry] of pool) {
-    if (!want.has(id)) {
+    // A moved or edited placement has a new actor; the ring goes to that one.
+    if (!want.has(id) || !entry.target.isActive) {
       entry.ring.kill()
       pool.delete(id)
     }

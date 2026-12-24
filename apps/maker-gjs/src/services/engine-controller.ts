@@ -68,6 +68,8 @@ export interface EngineControllerEvents {
    * ring updates without the host.
    */
   'placement-selected': PlacementSelectedPayload
+  /** The local selection set, however it changed: a tap, or the selected thing being removed. */
+  'selection-changed': readonly string[]
   /**
    * The engine's `PLACEMENT_CONTEXT_REQUESTED` event — a long press
    * landed on a placement. It arrives right after the matching
@@ -197,6 +199,7 @@ export const ENGINE_HOOKS = [
   'undo',
   'tile-picked',
   'placement-selected',
+  'selection',
   'placement-context',
   'placement-move',
   'round-stops',
@@ -402,6 +405,7 @@ export class EngineController {
     this._attachUndoHook()
     this._attachTilePickedHook()
     this._attachPlacementSelectedHook()
+    this._attachSelectionHook()
     this._attachPlacementContextHook()
     this._attachPlacementMoveHook()
     this._attachRoundStopHook()
@@ -525,6 +529,12 @@ export class EngineController {
       )
       return true
     })
+  }
+
+  private _attachSelectionHook(): void {
+    this._attachOnce('selection', (engine) =>
+      engine.onSelectionChanged((placementIds) => this._events.emit('selection-changed', placementIds)),
+    )
   }
 
   private _attachPlacementContextHook(): void {

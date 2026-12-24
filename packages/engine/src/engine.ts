@@ -80,6 +80,7 @@ import {
   insetCameraTarget,
   normalizeViewportInset,
   type ViewportInset,
+  uncoverTarget,
 } from './services/viewport-inset.ts'
 import { revealEdit } from './services/history-reveal.ts'
 import { followUiSkin } from './services/scene-skin.ts'
@@ -639,6 +640,33 @@ export class Engine {
   }
 
   /**
+   * Move the camera so a placement is not behind the chrome {@link setViewportInset}
+   * declared; at once, and only if it is. Returns what puts the camera back, which
+   * it does unless the person has moved or zoomed the map since. `null` when
+   * nothing moved.
+   */
+  uncoverPlacement(placementId: string): (() => void) | null {
+    const scene = this.activeMapScene()
+    const mapData = scene?.mapResource.mapData
+    const centre = scene && placementTileCentre(mapData, placementId)
+    if (!scene || !mapData || !centre) return null
+    const { camera } = scene
+    const target = uncoverTarget(
+      centre,
+      { width: mapData.tileWidth, height: mapData.tileHeight },
+      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this._viewportInset },
+    )
+    if (!target) return null
+    const { x, y } = camera.pos
+    const { zoom } = camera
+    camera.pos = new Vector(target.x, target.y)
+    return () => {
+      const untouched = camera.zoom === zoom && camera.pos.x === target.x && camera.pos.y === target.y
+      if (untouched) camera.pos = new Vector(x, y)
+    }
+  }
+
+  /**
    * Frame the active map: centre the camera on it and zoom so the whole
    * map fits with a margin. A map opened for the first time (a new game)
    * would otherwise sit at 1x in a corner. Honours the viewport inset.
@@ -654,7 +682,7 @@ export class Engine {
     const mapW = mapData.columns * tw
     const mapH = mapData.rows * th
     const res = this.excalibur.screen.resolution
-    const availH = Math.max(1, res.height - this._viewportInset.bottom)
+    const availH = Math.max(1, res.height - this._viewportInset.bottom - this._viewportInset.top)
     const fit = wholeMapZoom({ width: res.width, height: availH }, { width: mapW, height: mapH }, FRAME_MARGIN)
     const zoom = clampZoom(fit, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
     scene.camera.zoom = zoom
