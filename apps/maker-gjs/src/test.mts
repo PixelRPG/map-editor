@@ -1,6 +1,7 @@
 // MUST stay the first import — read the module's comment.
 import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
+import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -142,6 +143,7 @@ import welcomeModelSuite from './services/welcome-model.spec.js'
 run({
   connectionIndicatorSuite,
   accelsSuite,
+  mapAskSuite,
   actionRegistrySuite,
   assistantPausePolicySuite,
   assistantStateServiceSuite,

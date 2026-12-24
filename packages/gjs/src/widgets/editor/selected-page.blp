@@ -13,12 +13,11 @@ template $PixelRpgSelectedPage : Adw.Bin {
     Gtk.StackPage {
       name: "empty";
 
-      child: Adw.StatusPage {
+      child: Adw.StatusPage empty_page {
         // Has to fit the sheet at half height.
         styles ["compact"]
         icon-name: "edit-select-all-symbolic";
-        title: _("Nothing selected");
-        description: _("Tap a thing on the map to edit it here.");
+        // Its words are set in code: they say what a click on the map does now.
       };
     }
 

@@ -1049,6 +1049,16 @@ msgstr ""
 msgid "Click each corner, then click the first one again to close the outline."
 msgstr ""
 
+msgid "Click or tap a thing on the map to edit it here."
+msgstr ""
+
+msgid "Click or tap that place on the map."
+msgstr ""
+
+#, javascript-format
+msgid "Click or tap the map to put “%s” there."
+msgstr ""
+
 msgid "Close"
 msgstr ""
 
@@ -3890,9 +3900,6 @@ msgstr ""
 msgid "Tap a piece that looks wrong, then tap the tile it should be."
 msgstr ""
 
-msgid "Tap a thing on the map to edit it here."
-msgstr ""
-
 msgid "Tap a tile to move the block there."
 msgstr ""
 
@@ -4765,10 +4772,16 @@ msgstr ""
 msgid "Where does it go?"
 msgstr ""
 
+msgid "Where does the hero arrive?"
+msgstr ""
+
 msgid "Where is it?"
 msgstr ""
 
 msgid "Where it is drawn"
+msgstr ""
+
+msgid "Where should it go?"
 msgstr ""
 
 msgid "Where your hero starts on a map."

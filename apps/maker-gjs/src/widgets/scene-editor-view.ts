@@ -94,6 +94,7 @@ import { ResponsiveEditorView, type ResponsiveEditorViewSignals } from './respon
 import Template from './scene-editor-view.blp'
 import { FIRST_STEPS_MARK, firstStepsHelp } from './scene-editor/first-steps-help.ts'
 import { paintableFor } from './scene-editor/object-descriptors.ts'
+import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
 import {
   buildBrushOptions,
@@ -248,6 +249,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _liveState: LiveStateService | null = null
   private _liveOff: (() => void) | null = null
   private _playing = false
+  /** The next tap on the map says where the hero arrives. */
+  private _isArrivalPick = false
   private readonly _rounds = new RoundDrawing({
     canDraw: (placementId) => walksRound(this._definitionOf(placementId)?.components ?? []),
     arm: (placementId) => this._engine?.excalibur?.armRoundStops(placementId),
@@ -827,6 +830,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._armedObjectId = defId
     this._pages.brush.selectObjectBrush(defId)
     if (this._activeTool === 'object') this._syncContextChip()
+    else this._syncMapAsk()
   }
 
   /**
@@ -1156,6 +1160,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   setPicking(picking: boolean): void {
     this._rounds.finish()
     this._editor.setPicking(picking ? 'arrival' : null)
+    this._isArrivalPick = picking
+    this._syncMapAsk()
   }
 
   /**
@@ -1639,6 +1645,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._pages.brush.setObjectBrushes(brushOptions)
     if (this._armedObjectId && !brushOptions.some((b) => b.id === this._armedObjectId)) this._armedObjectId = null
     this._pages.brush.selectObjectBrush(this._armedObjectId)
+    this._syncMapAsk()
     // A re-populate (a removed object, a reloaded map) must not leave
     // the Selected page describing the placement list it replaced.
     this._syncSelectedObjectProps(this._selectedPlacementId())
@@ -2089,6 +2096,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     this.emit('layer-deleted', layer.name)
   }
 
+  /** Tell the empty Selected page what a click on the map does now. */
+  private _syncMapAsk(): void {
+    const armed = this._objectBrushes.find(({ id }) => id === this._armedObjectId)
+    this._pages.selected.setMapAsk(
+      mapAskOf({ tool: this._activeTool, armedThing: armed?.name ?? null, isArrival: this._isArrivalPick }),
+    )
+  }
+
   /**
    * Sync the brush badge with what the current tool consumes: the armed
    * object brush under the Object tool, the active tile otherwise.
@@ -2099,6 +2114,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * a tool chip, a tile chip and a layer chip — are now one square.
    */
   private _syncContextChip(): void {
+    this._syncMapAsk()
     this._editor.brushBadge.tool = this._activeTool
     this._syncBrushLabel()
     const zone = this._activeZone
