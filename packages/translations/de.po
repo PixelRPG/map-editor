@@ -785,6 +785,9 @@ msgstr "Grundlagen"
 msgid "Beetle"
 msgstr "Käfer"
 
+msgid "Beetle figure, drawn for PixelRPG"
+msgstr "Käfer-Figur, gezeichnet für PixelRPG"
+
 msgid "Behavior"
 msgstr "Verhalten"
 
@@ -984,6 +987,9 @@ msgstr "Truhe ist offen"
 msgid "Child"
 msgstr "Kind"
 
+msgid "Child figure, drawn for PixelRPG"
+msgstr "Kinder-Figur, gezeichnet für PixelRPG"
+
 msgid "Choose Paint here"
 msgstr "Wähle hier „Malen“"
 
@@ -1139,6 +1145,9 @@ msgstr "Grundlagen"
 
 msgid "Corn"
 msgstr "Mais"
+
+msgid "Corn figure, drawn for PixelRPG"
+msgstr "Mais-Figur, gezeichnet für PixelRPG"
 
 msgid "Corner size"
 msgstr "Größe der Ecken"
@@ -1491,11 +1500,11 @@ msgstr "Hinweis zum Kämpfen"
 msgid "Fighting is on, but your hero has nothing to hit with."
 msgstr "Kämpfen ist an, aber deine Spielfigur hat nichts zum Zuschlagen."
 
+msgid "Fighting is on."
+msgstr "Kämpfen ist an."
+
 msgid "Fighting is on. Now choose a hero."
 msgstr "Kämpfen ist an. Wähle jetzt eine Spielfigur."
-
-msgid "Fighting is on. Your hero can hit now."
-msgstr "Kämpfen ist an. Deine Spielfigur kann jetzt zuschlagen."
 
 msgid "Fill"
 msgstr "Füllen"
@@ -1517,6 +1526,9 @@ msgstr "Finde die Laterne"
 
 msgid "Fire once per visit"
 msgstr "Pro Besuch nur einmal auslösen"
+
+msgid "First choose a thing, then tap the map"
+msgstr "Wähle erst ein Ding, dann tippe auf die Karte"
 
 msgid "First steps"
 msgstr "Erste Schritte"
@@ -1709,6 +1721,9 @@ msgstr "Schonzeit"
 msgid "Granny"
 msgstr "Oma"
 
+msgid "Granny figure, drawn for PixelRPG"
+msgstr "Oma-Figur, gezeichnet für PixelRPG"
+
 msgid "Graphics"
 msgstr "Grafiken"
 
@@ -1872,6 +1887,9 @@ msgstr "Bild"
 msgid "Images"
 msgstr "Bilder"
 
+msgid "Impact Sounds by Kenney (footstep, bump, hurt)"
+msgstr "Impact Sounds von Kenney (Schritt, Stoß, Treffer)"
+
 msgid "Import"
 msgstr "Importieren"
 
@@ -1911,6 +1929,9 @@ msgstr "Blickrichtung am Anfang"
 
 msgid "Inn"
 msgstr "Gasthaus"
+
+msgid "Interface Sounds by Kenney (confirm, cancel)"
+msgstr "Interface Sounds von Kenney (Ja, Nein)"
 
 #, javascript-format
 msgid "Into slot %s"
@@ -2261,6 +2282,9 @@ msgstr "Mittel"
 msgid "Merchant"
 msgstr "Händler"
 
+msgid "Merchant figure, drawn for PixelRPG"
+msgstr "Händler-Figur, gezeichnet für PixelRPG"
+
 msgid "Mia"
 msgstr "Mia"
 
@@ -2421,6 +2445,7 @@ msgstr "Neuer Gegenstand"
 msgid "New layer"
 msgstr "Neue Ebene"
 
+#. The first door of a game is made before the house it leads to.
 msgid "New map"
 msgstr "Neue Karte"
 
@@ -3160,6 +3185,9 @@ msgstr "Spielt, solange du diese Karte siehst"
 msgid "Plum"
 msgstr "Pflaume"
 
+msgid "Plum figure, drawn for PixelRPG"
+msgstr "Pflaumen-Figur, gezeichnet für PixelRPG"
+
 msgid "Polygon"
 msgstr "Polygon"
 
@@ -3231,6 +3259,9 @@ msgstr "Schnell und nah"
 
 msgid "Quit"
 msgstr "Beenden"
+
+msgid "RPG Audio by Kenney (door, chest, pick up)"
+msgstr "RPG Audio von Kenney (Tür, Truhe, Aufheben)"
 
 msgid "Reach (tiles)"
 msgstr "Reichweite (Kacheln)"
@@ -3383,6 +3414,9 @@ msgstr "Rechte Halbblöcke"
 
 msgid "Rocks, signs, things you walk around"
 msgstr "Felsen, Schilder, Dinge, um die man herumläuft"
+
+msgid "Roguelike/RPG pack by Kenney"
+msgstr "Roguelike/RPG pack von Kenney"
 
 msgid "Roofs, treetops, bridges you walk under"
 msgstr "Dächer, Baumkronen, Brücken, unter denen man hindurchläuft"
@@ -5098,3 +5132,6 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Fighting is on. Your hero can hit now."
+#~ msgstr "Kämpfen ist an. Deine Spielfigur kann jetzt zuschlagen."
