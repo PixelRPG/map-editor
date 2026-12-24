@@ -7,7 +7,15 @@ import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse
 import { generateRoomId } from './relay-signalling.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
 import { pullSnapshotToSandbox, startOrTearDown } from './session-open-flow.ts'
-import { blocksHosting, blocksJoin, hasLiveCollab, preSessionState, type SessionState } from './session-state.ts'
+import { SharedCopies } from './shared-copies.ts'
+import {
+  blocksHosting,
+  blocksJoin,
+  hasLiveCollab,
+  type LiveSessionState,
+  preSessionState,
+  type SessionState,
+} from './session-state.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 const log = scopedLogger('session-service')
@@ -74,6 +82,8 @@ export interface SessionEnd {
   peerName: string | null
   /** Host only: the room is still open, the next guest comes in with the same code. */
   goesOn?: true
+  /** Guest only: the host may not have the last things we did, or the two games differed. */
+  undelivered?: true
 }
 
 /** Raised inside a join that was called off; nobody has to hear about it. */
@@ -167,6 +177,8 @@ export class SessionService {
     private readonly localInfo?: () => AwarenessPeerInfo,
     /** How many edits may wait in a session; tests pass a small number. */
     private readonly maxWaitingEdits?: number,
+    /** Where the copies go; tests pass a folder of their own. */
+    private readonly copies = new SharedCopies(),
   ) {}
 
   // ────────────────────────────────────────────────────────────
@@ -389,8 +401,9 @@ export class SessionService {
     const { state, hostingHandle } = this
     this.hostingHandle = null
     if (hasLiveCollab(state)) {
+      const end = endOf(state, 'me')
       state.collab.end()
-      this.finish({ role: state.role, by: 'me', peerName: state.collab.peerName })
+      this.finish(end)
     } else if (state.kind === 'hosting') {
       this.finish({ role: 'host', by: 'me', peerName: null })
     } else if (state.kind === 'connecting') {
@@ -450,6 +463,7 @@ export class SessionService {
       const sandboxProjectPath = await pullSnapshotToSandbox(collab, roomId, {
         log,
         snapshotTimeoutMs: this.snapshotTimeoutMs,
+        writeSandbox: (snapshot, room) => this.copies.place(snapshot, room),
       })
       if (!this.opening.delete(collab)) throw new JoinCalledOff()
       this.watch(collab)
@@ -491,7 +505,7 @@ export class SessionService {
     collab.on('ended', ({ by }) => {
       const { state, hostingHandle } = this
       if (!hasLiveCollab(state) || state.collab !== collab) return
-      const end: SessionEnd = { role: state.role, by, peerName: collab.peerName }
+      const end = endOf(state, by)
       if (!hostingHandle) {
         this.finish(end)
         return
@@ -518,6 +532,11 @@ export class SessionService {
   private emit<K extends keyof SessionEvents>(event: K, payload: SessionEvents[K]): void {
     this.events.emit(event, payload)
   }
+}
+
+function endOf({ role, collab }: LiveSessionState, by: SessionEnd['by']): SessionEnd {
+  const undelivered = role === 'joiner' && collab.mayLackEdits(by)
+  return { role, by, peerName: collab.peerName, ...(undelivered ? { undelivered } : {}) }
 }
 
 /**

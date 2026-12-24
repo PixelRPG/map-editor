@@ -308,6 +308,14 @@ msgid "%s (you)"
 msgstr "%s (du)"
 
 #, javascript-format
+msgid "%s (your version %d)"
+msgstr "%s (deine Version %d)"
+
+#, javascript-format
+msgid "%s (your version)"
+msgstr "%s (deine Version)"
+
+#, javascript-format
 msgid "%s copy"
 msgstr "%s Kopie"
 
@@ -4782,6 +4790,10 @@ msgstr "Ihr baut schon zusammen. Geh erst aus dem anderen Spiel raus."
 
 msgid "You are in! Open a map and build together."
 msgstr "Du bist dabei! Öffne eine Karte und baut zusammen."
+
+#, javascript-format
+msgid "You are in! Your own version stays: “%s”. You find it on the start page."
+msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf der Startseite."
 
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."

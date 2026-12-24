@@ -4,6 +4,7 @@
  * for: the room, the signalling line and the WebRTC channels.
  */
 
+import GLib from '@girs/glib-2.0'
 import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
@@ -27,6 +28,7 @@ import type { CollabSession } from './collab-session.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { JoinError, type JoinProblem } from './join-error.ts'
 import { type SessionBackend, type SessionEnd, SessionService } from './session-service.ts'
+import { SharedCopies } from './shared-copies.ts'
 
 export const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -51,6 +53,7 @@ export class Side {
   differs = 0
   engine: Engine | null = null
   resource: GameProjectResource | null = null
+  readonly copies: SharedCopies
   readonly service: SessionService
   /** The connection of the last session. */
   pc = new FakeRTCPeerConnection()
@@ -59,6 +62,8 @@ export class Side {
     readonly name: string,
     backend: SessionBackend,
   ) {
+    const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
+    this.copies = new SharedCopies(() => folder)
     const side = this
     // A new one for every session, as in the app. A function: it is called with `new`.
     const connect = function () {
@@ -74,6 +79,7 @@ export class Side {
       connect,
       () => ({ displayName: name, color: '#3584e4' }),
       WAITING_EDITS,
+      this.copies,
     )
     this.service.on('session-ended', (end) => this.ends.push(end))
     this.service.on('guest-failed', () => this.guestsFailed++)

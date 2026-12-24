@@ -657,6 +657,7 @@ export class ApplicationWindow
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
     leaveGame: (join) => this._projects.leave('other-game', join),
+    saveOpenGame: () => this.saveOrTell() === null,
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator) => this._applyConnectionIndicator(indicator),

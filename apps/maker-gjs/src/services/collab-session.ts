@@ -49,6 +49,7 @@ import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-con
 import { colourForPeer } from './collab-peer-colour.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
+import { gameIdOf } from './game-id.ts'
 import { asPng } from './png-file.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
@@ -114,8 +115,12 @@ export interface CollabSessionOptions {
 }
 
 /** The pictures of the open project, none of them from outside its folder. */
+function folderOf({ path }: GameProjectResource): string {
+  return path.slice(0, Math.max(0, path.lastIndexOf('/'))) || '.'
+}
+
 function filesOf(resource: GameProjectResource): ProjectFiles {
-  const folder = resource.path.slice(0, Math.max(0, resource.path.lastIndexOf('/'))) || '.'
+  const folder = folderOf(resource)
   return {
     holds: (path) => pathInFolder(folder, path) !== null,
     async read(path) {
@@ -237,6 +242,8 @@ export class CollabSession {
   private over = false
   private goodbye: ReturnType<typeof setTimeout> | null = null
   private hasDrifted = false
+  /** Nobody confirms these, as is done for the edits of a map. */
+  private sentProjectOps = false
   private lastPeerName: string | null = null
   private closed = false
   private engine: Engine | null = null
@@ -365,6 +372,17 @@ export class CollabSession {
   }
 
   /**
+   * Whether the other side may lack something we did, now that `by` ends the
+   * session: an edit can be on its way when somebody goes or a line breaks.
+   */
+  mayLackEdits(by: 'me' | 'peer' | 'lost'): boolean {
+    if (this.hasDrifted) return true
+    // They read our edits before our goodbye.
+    if (by === 'me' && !this.peer.isReconnecting()) return false
+    return this.unconfirmed.any || this.sentProjectOps
+  }
+
+  /**
    * The host's project as it is right now. The watermark says which edits are
    * in it: it is read in the same moment as the painted tiles are brought into
    * the data. An edit made while the pictures are read may be in the copy and
@@ -375,8 +393,9 @@ export class CollabSession {
     const resource = this.over ? null : this.project?.()
     if (!resource) return null
     for (const { id } of resource.data.maps) this.engine?.releaseMap(id)
+    const gameId = gameIdOf(folderOf(resource))
     const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq }
-    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark }
+    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId }
   }
 
   /** Half a stroke must not travel: it could still be taken back. */
@@ -625,6 +644,7 @@ export class CollabSession {
    */
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
     if (this.over) return
+    this.sentProjectOps = true
     this.peer.sendOp(build(this.stamper.next()))
   }
 

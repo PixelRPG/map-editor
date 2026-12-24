@@ -142,6 +142,21 @@ export default async () => {
       await rig.close()
     })
 
+    await it('tells the guest when the host may lack an edit of theirs', async () => {
+      for (const paints of [false, true]) {
+        const rig = await twoGames()
+        await rig.host.openMap('room')
+        await rig.join()
+        await rig.guest.openMap('room')
+        for (const line of [...rig.host.pc.channels]) line.send = () => {}
+        if (paints) rig.guest.paint(4, 2)
+        for (const line of [...rig.host.pc.channels]) line.close()
+        await wait(30)
+        expect(rig.guest.ends.map(({ undelivered }) => undelivered)).toStrictEqual([paints ? true : undefined])
+        await rig.close()
+      }
+    })
+
     await it('goes on for the host when the connection to the guest breaks', async () => {
       const rig = await twoGames()
       await rig.join()

@@ -8,7 +8,7 @@
  *
  * Layout:
  *
- *   $XDG_DATA_HOME/pixelrpg-maker/shared/<roomId>/
+ *   $XDG_DATA_HOME/pixelrpg-maker/shared/<roomId>/   (`<roomId>-2` … when taken)
  *     game-project.json
  *     maps/dungeon.json
  *     maps/town.json
@@ -36,19 +36,14 @@ import { writeBinaryFile, writeTextFile } from './file-io.ts'
 /** Subdirectory under `XDG_DATA_HOME` where every shared-session sandbox lives. */
 export const SANDBOX_ROOT_SEGMENTS = ['pixelrpg-maker', 'shared'] as const
 
-/**
- * Resolve the absolute path of the sandbox directory for a given
- * room. Does NOT create the directory — that happens implicitly
- * on first `writeTextFile` (which uses `make_directory_with_parents`).
- */
-export function resolveSandboxDir(roomId: string): string {
-  const safe = sanitiseRoomId(roomId)
-  return GLib.build_filenamev([GLib.get_user_data_dir(), ...SANDBOX_ROOT_SEGMENTS, safe])
+/** Where the copies of other people's games are, one folder per join. */
+export function sandboxRoot(): string {
+  return GLib.build_filenamev([GLib.get_user_data_dir(), ...SANDBOX_ROOT_SEGMENTS])
 }
 
 /** Whether a project file is a guest's copy of a host's game. */
 export function isSharedCopy(projectPath: string): boolean {
-  return projectPath.startsWith(`${GLib.build_filenamev([GLib.get_user_data_dir(), ...SANDBOX_ROOT_SEGMENTS])}/`)
+  return projectPath.startsWith(`${sandboxRoot()}/`)
 }
 
 /**
@@ -63,64 +58,35 @@ export function sanitiseRoomId(roomId: string): string {
 }
 
 /**
- * Write `snapshot` to the sandbox directory for `roomId`. Returns
+ * Write `snapshot` to the folder `dir`. Returns
  * the absolute path of the project entry file the engine should
- * load (`${sandboxDir}/${snapshot.projectFilename}`).
+ * load (`${dir}/${snapshot.projectFilename}`).
  *
  * Uses the engine's `applyProjectSnapshot` so we inherit the same
  * path-traversal defences (#100) — file paths in the snapshot are
  * re-validated on the wire side AND just before the actual
  * `writeFile` call.
  */
-export async function writeSnapshotToSandbox(snapshot: ProjectSnapshot, roomId: string): Promise<string> {
-  const dir = resolveSandboxDir(roomId)
+export async function writeSnapshotTo(snapshot: ProjectSnapshot, dir: string): Promise<string> {
   await applyProjectSnapshot(
     snapshot,
     dir,
     async (absolutePath, contents) => {
       const ok = writeTextFile(absolutePath, contents)
-      if (!ok) throw new Error(`writeSnapshotToSandbox: failed to write ${absolutePath}`)
+      if (!ok) throw new Error(`writeSnapshotTo: failed to write ${absolutePath}`)
     },
     (...segments) => GLib.build_filenamev(segments),
     async (absolutePath, bytes) => {
       const ok = writeBinaryFile(absolutePath, bytes)
-      if (!ok) throw new Error(`writeSnapshotToSandbox: failed to write binary ${absolutePath}`)
+      if (!ok) throw new Error(`writeSnapshotTo: failed to write binary ${absolutePath}`)
     },
     (path) => GLib.path_get_dirname(path),
   )
   return GLib.build_filenamev([dir, snapshot.projectFilename])
 }
 
-/**
- * Delete a sandbox directory + all its contents. Used by future
- * "leave session and discard the copy" cleanup. Idempotent — a
- * non-existent directory is a no-op success.
- *
- * Safety: refuses to operate on a path that isn't under the
- * sandbox root. The roomId-sanitiser already guarantees the
- * resolved path can't escape, but this re-checks defence-in-depth
- * (mirroring the engine's `applyProjectSnapshot` containment
- * check).
- */
-export async function cleanupSandboxDir(roomId: string): Promise<void> {
-  const dir = resolveSandboxDir(roomId)
-  const sandboxRoot = `${GLib.build_filenamev([GLib.get_user_data_dir(), ...SANDBOX_ROOT_SEGMENTS])}/`
-  if (!dir.startsWith(sandboxRoot)) {
-    throw new Error(`cleanupSandboxDir: refusing to delete outside sandbox root (got "${dir}")`)
-  }
-  const file = Gio.File.new_for_path(dir)
-  if (!file.query_exists(null)) return
-  try {
-    // Walk the directory tree and delete children before deleting
-    // the directory itself — Gio.File.delete_recursive doesn't
-    // exist as a single call.
-    deleteRecursive(file)
-  } catch (error) {
-    console.warn(`[sandbox-path] cleanup failed for ${dir}:`, error)
-  }
-}
-
-function deleteRecursive(file: Gio.File): void {
+/** Delete a folder with everything in it. A link in it is removed, not followed. */
+export function deleteRecursive(file: Gio.File): void {
   const info = file.query_info('standard::*', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
   if (info.get_file_type() === Gio.FileType.DIRECTORY) {
     const enumerator = file.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)

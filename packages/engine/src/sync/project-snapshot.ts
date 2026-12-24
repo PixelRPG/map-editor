@@ -109,7 +109,15 @@ export interface ProjectSnapshot {
    * idempotent re-apply.
    */
   opWatermark?: SnapshotOpWatermark
+  /**
+   * Which of the host's games this is, the same every time it is shared, so
+   * that a guest finds their earlier copy. Says nothing else, and is
+   * optional: a host cannot always tell.
+   */
+  gameId?: string
 }
+
+const GAME_ID = /^[0-9a-f]{64}$/
 
 /**
  * Serialize a snapshot for the wire. Uses the project's normal
@@ -125,6 +133,7 @@ export function serializeProjectSnapshot(snapshot: ProjectSnapshot): string {
     spriteSets: snapshot.spriteSets,
     ...(snapshot.skinPicture ? { skinPicture: snapshot.skinPicture } : {}),
     ...(snapshot.opWatermark ? { opWatermark: snapshot.opWatermark } : {}),
+    ...(snapshot.gameId ? { gameId: snapshot.gameId } : {}),
   })
 }
 
@@ -219,6 +228,9 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
     ) {
       throw new Error('parseProjectSnapshot: malformed opWatermark (expected { peerId: string, nextSeq: int >= 0 })')
     }
+  }
+  if (obj.gameId !== undefined && (typeof obj.gameId !== 'string' || !GAME_ID.test(obj.gameId))) {
+    throw new Error('parseProjectSnapshot: malformed gameId')
   }
   return obj as ProjectSnapshot
 }

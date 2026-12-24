@@ -91,6 +91,12 @@ export default async () => {
       expect(back.opWatermark).toStrictEqual({ peerId: 'host-1', nextSeq: 42 })
     })
 
+    await it('round-trips the id of the game and refuses one that is none', async () => {
+      const gameId = 'a1'.repeat(32)
+      expect(parseProjectSnapshot(serializeProjectSnapshot({ ...FAKE_SNAPSHOT, gameId })).gameId).toBe(gameId)
+      expect(() => parseProjectSnapshot(JSON.stringify({ ...FAKE_SNAPSHOT, gameId: '../x' }))).toThrow()
+    })
+
     await it('treats a missing opWatermark as absent (older hosts)', async () => {
       const back = parseProjectSnapshot(serializeProjectSnapshot(FAKE_SNAPSHOT))
       expect(back.opWatermark).toBeUndefined()

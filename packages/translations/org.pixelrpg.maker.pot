@@ -309,6 +309,14 @@ msgid "%s (you)"
 msgstr ""
 
 #, javascript-format
+msgid "%s (your version %d)"
+msgstr ""
+
+#, javascript-format
+msgid "%s (your version)"
+msgstr ""
+
+#, javascript-format
 msgid "%s copy"
 msgstr ""
 
@@ -4781,6 +4789,10 @@ msgid "You are already building together. Leave that game first."
 msgstr ""
 
 msgid "You are in! Open a map and build together."
+msgstr ""
+
+#, javascript-format
+msgid "You are in! Your own version stays: “%s”. You find it on the start page."
 msgstr ""
 
 msgid "You are not sharing any more."

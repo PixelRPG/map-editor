@@ -11,7 +11,7 @@
  *   - LAN signalling: `startLanHostServer` + `connectLanJoinerTransport`
  *     (real WebSocket, in-process, exercises @gjsify/ws over Soup)
  *   - SnapshotExchange: real op-channel round-trip
- *   - `writeSnapshotToSandbox`: real disk I/O into a per-roomId dir
+ *   - `SharedCopies.place`: real disk I/O into a per-roomId dir
  *     under `$XDG_DATA_HOME/pixelrpg-maker/shared/`
  *
  * What's faked here:
@@ -25,6 +25,7 @@
  *   - The host's open project — a stub with one map.
  */
 
+import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import {
   CHANNEL_AWARENESS,
@@ -40,6 +41,7 @@ import {
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { type HostingHandle, type HostingOptions, type SessionBackend, SessionService } from './session-service.ts'
+import { SharedCopies } from './shared-copies.ts'
 
 const FAKE_SNAPSHOT: ProjectSnapshot = {
   version: PROJECT_SNAPSHOT_VERSION,
@@ -212,8 +214,20 @@ export default async () => {
         const hostBackend = new LanLoopbackBackend()
         const host = new SessionService(openProject, hostBackend, 'host-peer', 1_000, 2_000, hostFactory)
 
+        const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
+        const copies = new SharedCopies(() => folder)
         const joinerBackend = new LanLoopbackBackend()
-        const joiner = new SessionService(() => null, joinerBackend, 'joiner-peer', 1_000, 2_000, joinerFactory)
+        const joiner = new SessionService(
+          () => null,
+          joinerBackend,
+          'joiner-peer',
+          1_000,
+          2_000,
+          joinerFactory,
+          undefined,
+          undefined,
+          copies,
+        )
 
         // — Host starts hosting
         const roomId = await host.startHosting({
@@ -269,7 +283,7 @@ export default async () => {
 
         // — Verify sandbox was written
         expect(payload.roomId).toBe(roomId)
-        expect(payload.sandboxProjectPath).toContain('/pixelrpg-maker/shared/')
+        expect(payload.sandboxProjectPath).toContain(folder)
         expect(payload.sandboxProjectPath).toContain(roomId)
         expect(payload.sandboxProjectPath.endsWith('game-project.json')).toBe(true)
 

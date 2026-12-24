@@ -18,3 +18,15 @@ export function endSentence({ role, by, peerName }: SessionEnd): string {
         }
   return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
 }
+
+/** What a guest reads once the copy is open. `own`: the name of the version they made alone before. */
+export function joinedSentence(own: string | null): string {
+  if (own === null) return _('You are in! Open a map and build together.')
+  return _('You are in! Your own version stays: “%s”. You find it on the start page.').replace('%s', () => own)
+}
+
+/** Tells the versions a person made alone from the shared copy of the same name. */
+export function ownVersionName(name: string, version: number): string {
+  const title = version === 1 ? _('%s (your version)') : _('%s (your version %d)').replace('%d', `${version}`)
+  return title.replace('%s', () => name)
+}

@@ -1,7 +1,6 @@
 import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import type { ScopedLogger } from './collab-log.ts'
-import { writeSnapshotToSandbox } from './sandbox-path.ts'
 
 /** The slice of `CollabSession` the host open-flow drives. */
 export interface HostCollab {
@@ -19,7 +18,7 @@ export interface JoinerHandshakeDeps {
   log: ScopedLogger
   snapshotTimeoutMs?: number
   /** Injectable so the sequence unit-tests without touching the XDG data dir. */
-  writeSandbox?: (snapshot: ProjectSnapshot, roomId: string) => Promise<string>
+  writeSandbox: (snapshot: ProjectSnapshot, roomId: string) => Promise<string>
 }
 
 /**
@@ -44,7 +43,7 @@ export async function startOrTearDown(collab: HostCollab, closeReason: string): 
 
 /**
  * The joiner's critical path: connect → pull the host's snapshot →
- * write it to a per-room sandbox directory. Returns the sandbox
+ * write it to a folder of its own. Returns the sandbox
  * `game-project.json` path for the UI layer to open.
  *
  * Each step logs before it blocks, so a hang in the field names the leg
@@ -56,7 +55,7 @@ export async function pullSnapshotToSandbox(
   roomId: string,
   deps: JoinerHandshakeDeps,
 ): Promise<string> {
-  const { log, snapshotTimeoutMs, writeSandbox = writeSnapshotToSandbox } = deps
+  const { log, snapshotTimeoutMs, writeSandbox } = deps
   log.info(`joiner: collab.start() awaiting peer-connect…`)
   await collab.start()
   log.info(`joiner: peer connected; requesting snapshot (timeout=${snapshotTimeoutMs ?? 'default'})…`)

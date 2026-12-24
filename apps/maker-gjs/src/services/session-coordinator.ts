@@ -10,9 +10,17 @@ import { JoinError, type JoinProblem } from './join-error.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
-import { generatePeerId, type SessionBackend, SessionService, type SessionState } from './session-service.ts'
-import { endSentence } from './session-sentences.ts'
+import {
+  generatePeerId,
+  type SessionBackend,
+  type SessionEnd,
+  SessionService,
+  type SessionState,
+} from './session-service.ts'
+import { recordEarlierCopies } from './recent-projects.ts'
+import { endSentence, joinedSentence, ownVersionName } from './session-sentences.ts'
 import { blocksJoin } from './session-state.ts'
+import { SharedCopies } from './shared-copies.ts'
 import { TogetherController } from './together-controller.ts'
 
 /** What pair-editing needs from the window that hosts it. */
@@ -37,6 +45,8 @@ export interface SessionCoordinatorContext {
   removeDiscoveredService(name: string): void
   /** Run `join` when the open game may go; it is replaced once the copy is here. `'stayed'` when it may not. */
   leaveGame(join: () => Promise<boolean>): Promise<boolean | 'stayed'>
+  /** Write what is unsaved now. Answers whether all of it is on disk. */
+  saveOpenGame(): boolean
   /** Open the copy of the host's game. Answers whether it did. */
   openSharedCopy(projectPath: string): Promise<boolean>
   /** Project-op channel: the store broadcasts + applies inbound peer ops. */
@@ -75,6 +85,7 @@ export class SessionCoordinator {
   private _unsubscribes: Array<() => void> = []
   /** The copy of a host's game that is being opened. */
   private _opening: Promise<void> | null = null
+  private _copyPath: string | null = null
   private readonly _together: TogetherController
   private readonly _joining: JoinController
   /** The games nearby that are known right now, by name. */
@@ -96,6 +107,7 @@ export class SessionCoordinator {
   constructor(
     private readonly ctx: SessionCoordinatorContext,
     private readonly backend: SessionBackend = new LanSessionBackend(),
+    private readonly copies = new SharedCopies(),
   ) {
     this._together = new TogetherController({
       getSessionService: () => this._svc,
@@ -186,6 +198,7 @@ export class SessionCoordinator {
       }),
       svc.on('state-changed', (state) => this._wireSession(state)),
       svc.on('session-ended', (end) => {
+        this._rememberCopy(end)
         // On a phone the open dialog would cover the sentence.
         this._together.sessionEnded(end.by !== 'me')
         this.ctx.showNotice(endSentence(end))
@@ -333,11 +346,23 @@ export class SessionCoordinator {
   }
 
   private async _openCopy(path: string): Promise<void> {
+    this._copyPath = path
     if (await this.ctx.openSharedCopy(path)) {
-      if (this._svc?.copyOpened(path)) this.ctx.showNotice(_('You are in! Open a map and build together.'))
+      const earlier = this.copies.settle(path)
+      recordEarlierCopies(earlier)
+      const own = earlier.own && ownVersionName(earlier.own.name, earlier.own.version)
+      if (this._svc?.copyOpened(path)) this.ctx.showNotice(joinedSentence(own))
     } else {
       await this._svc?.leaveSession()
     }
+  }
+
+  /** What the guest changes from now on, they change alone. */
+  private _rememberCopy({ role, undelivered }: SessionEnd): void {
+    const path = this._copyPath
+    if (role === 'host' || !path) return
+    this._copyPath = null
+    if (this.ctx.saveOpenGame() && !undelivered) this.copies.sameAsHost(path)
   }
 
   /** An engine started, shows a map or is about to go; tell the live session. */

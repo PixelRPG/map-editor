@@ -18,6 +18,10 @@ export class UnconfirmedOps {
     if (nextSeq !== undefined) this.ops = this.ops.filter(({ seq }) => seq >= nextSeq)
   }
 
+  get any(): boolean {
+    return this.ops.length > 0
+  }
+
   /** Ours on the same map that the host had not seen when it sent `op`, oldest first. */
   crossedBy(op: Operation): readonly Operation[] {
     if (op.seen === undefined) return []
