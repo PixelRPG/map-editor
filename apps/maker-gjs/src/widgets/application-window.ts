@@ -1865,6 +1865,7 @@ export class ApplicationWindow
           this._runToasts.clear()
           this._playFromStart.runEnded()
         }
+        this._broadcastPlace()
       },
       playPlace: () => this._playFromStart.place(),
       reachStartMap: () => this._playFromStart.reachMap(),
@@ -2210,7 +2211,7 @@ export class ApplicationWindow
    *
    * The router's destination plus the id of the thing open there: the
    * scene id in the map editor, the selected item in the Library. The
-   * other destinations are a place with no id — "Mia is in Play" is the
+   * other destinations are a place with no id — "Mia is in Game" is the
    * whole of what there is to say about them.
    */
   private _localPlace(): AwarenessPlace | null {
@@ -2218,7 +2219,8 @@ export class ApplicationWindow
     if (!view) return null
     if (view === 'map') {
       const sceneId = this._scenes.currentSceneId
-      return sceneId ? { view, id: sceneId } : { view }
+      const playing = this._engineCtl.engine?.isRuntimeMode() ? { playing: true as const } : {}
+      return sceneId ? { view, id: sceneId, ...playing } : { view, ...playing }
     }
     if (view === 'library') {
       const id = this._library_view.activeItemId
@@ -2282,7 +2284,8 @@ export class ApplicationWindow
       welcome: _('Projects'),
       world: _('World'),
       library: _('Library'),
-      game: _('Play'),
+      game: _('Game'),
+      playing: _('%s · playing'),
       map: _('A map'),
     }
     const locations = new Map<string, string>()

@@ -135,6 +135,21 @@ export default async () => {
       expect(sent.length).toBe(1)
     })
 
+    await it('announces that a run started on the same map, and that it ended', async () => {
+      const sent: AwarenessMessage[] = []
+      const mgr = new AwarenessManager({
+        localPeerId: LOCAL_PEER,
+        localInfo: LOCAL_INFO,
+        send: (m) => sent.push(m),
+      })
+      const place = { view: 'map', id: 'tree-house' }
+      mgr.setLocalPlace(place)
+      mgr.setLocalPlace({ ...place, playing: true })
+      mgr.setLocalPlace(place)
+      expect(sent.length).toBe(3)
+      expect(sent.every(isAwarenessMessage)).toBe(true)
+    })
+
     await it('setLocalPlace(null) announces leaving a place once', async () => {
       const sent: AwarenessMessage[] = []
       const mgr = new AwarenessManager({

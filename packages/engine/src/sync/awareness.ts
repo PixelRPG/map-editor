@@ -39,6 +39,8 @@ export interface AwarenessPlace {
   readonly view: string
   /** Stable id of the thing open there, when the view has one. */
   readonly id?: string
+  /** Trying the game out there right now instead of building. */
+  readonly playing?: true
 }
 
 export interface AwarenessPeerInfo {
@@ -53,7 +55,7 @@ export interface AwarenessPeerInfo {
 /** Whether two places point at the same thing (`undefined` counts as equal). */
 export function isSamePlace(a: AwarenessPlace | undefined, b: AwarenessPlace | undefined): boolean {
   if (!a || !b) return a === b
-  return a.view === b.view && (a.id ?? '') === (b.id ?? '')
+  return a.view === b.view && (a.id ?? '') === (b.id ?? '') && !a.playing === !b.playing
 }
 
 export interface AwarenessCursor {
@@ -140,8 +142,9 @@ export const DEFAULT_PEER_COLOR = '#888888'
  */
 function isAwarenessPlace(value: unknown): value is AwarenessPlace {
   if (!value || typeof value !== 'object') return false
-  const { view, id } = value as { view?: unknown; id?: unknown }
+  const { view, id, playing } = value as { view?: unknown; id?: unknown; playing?: unknown }
   if (typeof view !== 'string' || view.length === 0) return false
+  if (playing !== undefined && playing !== true) return false
   return id === undefined || typeof id === 'string'
 }
 

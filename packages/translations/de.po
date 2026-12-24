@@ -358,6 +358,10 @@ msgstr[0] "%s Kachel sichtbar"
 msgstr[1] "%s Kacheln sichtbar"
 
 #, javascript-format
+msgid "%s · playing"
+msgstr "%s · spielt gerade"
+
+#, javascript-format
 msgid "%s × %s picture, %s px each"
 msgid_plural "%s × %s pictures, %s px each"
 msgstr[0] "%s × %s Bild, je %s px"

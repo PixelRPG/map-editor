@@ -359,6 +359,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%s · playing"
+msgstr ""
+
+#, javascript-format
 msgid "%s × %s picture, %s px each"
 msgid_plural "%s × %s pictures, %s px each"
 msgstr[0] ""
