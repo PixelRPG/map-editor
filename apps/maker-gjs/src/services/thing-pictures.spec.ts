@@ -16,7 +16,7 @@ import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
-import { bringPack, giveEnemiesPictures, packToBring, unseenEnemies } from './thing-pictures.ts'
+import { bringPack, givePictures, packToBring, unseenEnemies, unseenPeople } from './thing-pictures.ts'
 
 const GAMES = '../../games'
 const hasGLib = typeof (GLib as { file_get_contents?: unknown }).file_get_contents === 'function'
@@ -121,7 +121,48 @@ export default async () => {
       expect(unseenEnemies(null)).toStrictEqual([])
     })
 
+    await it('counts the people nobody can see, and no marker or enemy', async () => {
+      const look = (spriteSetId: string) => ({ type: 'visual', spriteSetId, spriteId: 0 })
+      const route = { type: 'npc-route', behavior: 'still' }
+      const thing = (id: string, template: string, ...components: EntityDefinition['components']) => ({
+        id,
+        name: '',
+        components,
+        editorData: { template },
+      })
+      const entityLibrary = [
+        thing('bare', 'npc', look(''), route),
+        thing('old', 'npc', look('')),
+        thing('walker', 'custom', look(''), route),
+        thing('seen', 'npc', look('people-child'), route),
+        thing('enemy', 'enemy', look(''), route, { type: 'hostile' }),
+        thing('spot', 'event', { type: 'trigger', on: 'walk-onto' }),
+        thing('way', 'teleport', { type: 'teleport' }),
+        thing('chest', 'chest', look('')),
+      ]
+      expect(unseenPeople({ entityLibrary }).map(({ id }) => id)).toStrictEqual(['bare', 'old', 'walker'])
+      expect(unseenPeople(null)).toStrictEqual([])
+    })
+
     if (!hasGLib) return
+
+    await it('gives each person the figure that fits what they do, and takes it back', async () => {
+      const { store, data } = editor()
+      const made = ['still', 'route', 'wander', 'follow'].map(
+        (behaviour) => createThing(store, [], 'npc', (msgid) => msgid, { behaviour })!.id,
+      )
+      const before = JSON.stringify(data)
+      const offer = await givePictures(store, catalogue(), 'npc')
+      expect(made.map((id) => visualOf(store.entities().find((e) => e.id === id))?.spriteSetId)).toStrictEqual([
+        'people-merchant',
+        'people-granny',
+        'people-child',
+        'people-child',
+      ])
+      expect(unseenPeople(data)).toStrictEqual([])
+      offer?.undo()
+      expect(JSON.stringify(data)).toBe(before)
+    })
 
     await it('comes along for every template a pack has one for', async () => {
       const packs = catalogue()
@@ -245,7 +286,7 @@ export default async () => {
       const packs = catalogue()
       const { id } = makeEnemy(store, [])
       const before = JSON.stringify(data)
-      const offer = await giveEnemiesPictures(store, packs)
+      const offer = await givePictures(store, packs, 'enemy')
       expect(visualOf(store.entities().find((e) => e.id === id))?.spriteSetId).toBe('plum')
       expect(unseenEnemies(data)).toStrictEqual([])
       offer?.undo()
@@ -255,7 +296,7 @@ export default async () => {
     await it('offers no way back once somebody chose another picture', async () => {
       const { store } = editor()
       const { id } = makeEnemy(store, [])
-      const offer = await giveEnemiesPictures(store, catalogue())
+      const offer = await givePictures(store, catalogue(), 'enemy')
       const was = offer?.left()
       store.setCredits([])
       expect(offer?.left()).toBe(was)

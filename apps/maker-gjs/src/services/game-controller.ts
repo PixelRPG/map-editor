@@ -24,7 +24,7 @@ import { lookChoices, withDefaultColours, withLetters, withPicture, withSkin, wi
 import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
-import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
+import { givePictures, type UnseenKind, unseenEnemies, unseenPeople } from './thing-pictures.ts'
 import { selfTeleports } from './self-teleports.ts'
 import { neverHappens } from './never-happens.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
@@ -112,7 +112,7 @@ export interface CreditRemoveHost {
   /** A flag was kept because `count` places still name it. */
   reportFlagInUse(name: string, count: number): void
   /** The enemies without a picture have one now; `undo` takes it back. */
-  reportEnemiesSeen(offer: UndoOffer): void
+  reportSeen(kind: UnseenKind, offer: UndoOffer): void
   /** The sheet a picture is on could not be copied. */
   reportPictureFailed(): void
 }
@@ -151,7 +151,7 @@ export class GameController {
         const kit = giveHeroKit(this.store)
         if (kit) host.reportFighting(kit, _('Ready the hero'), kit)
       },
-      giveEnemiesPictures: () => void this._giveEnemiesPictures(host),
+      givePictures: (kind) => void this._givePictures(host, kind),
       setStartMap: (mapId) => {
         this.store.setStartMap(mapId)
       },
@@ -278,14 +278,14 @@ export class GameController {
 
   private _givingPictures = false
 
-  private async _giveEnemiesPictures(host: GameHost): Promise<void> {
+  private async _givePictures(host: GameHost, kind: UnseenKind): Promise<void> {
     const data = this.store.data
     if (this._givingPictures) return
     this._givingPictures = true
     try {
-      const offer = await giveEnemiesPictures(this.store, loadStarterPacks())
+      const offer = await givePictures(this.store, loadStarterPacks(), kind)
       if (this.store.data !== data) return
-      if (offer) host.reportEnemiesSeen(offer)
+      if (offer) host.reportSeen(kind, offer)
       else host.reportPictureFailed()
     } finally {
       this._givingPictures = false
@@ -431,6 +431,7 @@ export class GameController {
         heroCannotFight: heroCannotFight(data),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
+        unseenPeople: unseenPeople(data).length,
         lostTaskRefs: lostTaskRefs(data),
         withoutStops: walkersWithoutStops(data, maps),
         selfTeleports: selfTeleports(data, maps),

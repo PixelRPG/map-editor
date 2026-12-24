@@ -69,6 +69,7 @@ export type CheckupFact =
     }
   /** Enemies without a picture: a run does not show them. */
   | { readonly kind: 'enemy-unseen'; readonly count: number }
+  | { readonly kind: 'person-unseen'; readonly count: number }
   /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
   | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
@@ -151,6 +152,8 @@ export interface GameCheckupInput {
   readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** How many enemies have no picture (`unseenEnemies`). */
   readonly unseenEnemies?: number
+  /** How many people have no picture (`unseenPeople`). */
+  readonly unseenPeople?: number
   /** Who should walk a round and has no stops (`walkersWithoutStops`). */
   readonly withoutStops?: readonly WalkerWithoutStops[]
   /** Who sends the hero to the own map again and again (`selfTeleports`). */
@@ -259,6 +262,11 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (input.unseenEnemies) {
     const fact = { kind: 'enemy-unseen', count: input.unseenEnemies } as const
     problems.push({ id: 'enemy-unseen', fact, severity: 'problem', link: null })
+  }
+
+  if (input.unseenPeople) {
+    const fact = { kind: 'person-unseen', count: input.unseenPeople } as const
+    problems.push({ id: 'person-unseen', fact, severity: 'problem', link: null })
   }
 
   for (const { taskId, title, kind, refId } of input.lostTaskRefs ?? []) {

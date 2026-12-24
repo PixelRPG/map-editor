@@ -228,6 +228,12 @@ msgid "%d people in this session"
 msgstr ""
 
 #, javascript-format
+msgid "%d person has no picture"
+msgid_plural "%d people have no picture"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d picture did not load"
 msgid_plural "%d pictures did not load"
 msgstr[0] ""
@@ -2531,6 +2537,9 @@ msgstr ""
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr ""
 
+msgid "Nobody can see them in the game."
+msgstr ""
+
 msgid "Nobody else is here yet."
 msgstr ""
 
@@ -2666,6 +2675,9 @@ msgid "Notices within (tiles)"
 msgstr ""
 
 msgid "Now everybody can see your enemies."
+msgstr ""
+
+msgid "Now everybody can see your people."
 msgstr ""
 
 msgid "Now hide the key"

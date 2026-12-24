@@ -227,6 +227,12 @@ msgid "%d people in this session"
 msgstr "%d Personen in dieser Sitzung"
 
 #, javascript-format
+msgid "%d person has no picture"
+msgid_plural "%d people have no picture"
+msgstr[0] "%d Person hat kein Bild"
+msgstr[1] "%d Personen haben kein Bild"
+
+#, javascript-format
 msgid "%d picture did not load"
 msgid_plural "%d pictures did not load"
 msgstr[0] "%d Bild lädt nicht"
@@ -2530,6 +2536,9 @@ msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
+msgid "Nobody can see them in the game."
+msgstr "Im Spiel kann sie niemand sehen."
+
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
 
@@ -2666,6 +2675,9 @@ msgstr "Bemerkt dich ab (Kacheln)"
 
 msgid "Now everybody can see your enemies."
 msgstr "Jetzt kann man deine Gegner sehen."
+
+msgid "Now everybody can see your people."
+msgstr "Jetzt kann man deine Personen sehen."
 
 msgid "Now hide the key"
 msgstr "Schlüssel fehlt"
