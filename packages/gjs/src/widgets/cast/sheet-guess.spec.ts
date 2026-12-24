@@ -1,7 +1,16 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { guessTiles, type SheetGuess } from './sheet-guess.ts'
-import { CLEAR, type Colour, paintPicture, scatter, shippedPicture, tileSheet } from './sheet-pictures.test-data.ts'
+import {
+  CLEAR,
+  type Colour,
+  figureSheet,
+  paintPicture,
+  scatter,
+  shippedPicture,
+  tileSheet,
+  withGaps,
+} from './sheet-pictures.test-data.ts'
 import type { SheetPicture } from './sheet-profile.ts'
 
 const PINK: Colour = [255, 0, 255, 255]
@@ -59,6 +68,33 @@ export default async () => {
 
     await it('finds tight tiles inside a frame', async () => {
       expect(best(tileSheet({ size: 16, columns: 8, rows: 6, margin: 3, gutter: PINK }))).toBe('16+0m3')
+    })
+
+    await it('finds gaps around things with air inside their tiles', async () => {
+      const things = figureSheet(4, 4, 16, 16)
+      for (const gutter of [CLEAR, PINK]) {
+        for (const [spacing, margin] of [
+          [1, 0],
+          [2, 2],
+        ]) {
+          expect(best(withGaps(things, 16, 16, { spacing, margin, gutter })).split(' ')[0]).toBe(
+            `16+${spacing}m${margin}`,
+          )
+        }
+      }
+    })
+
+    await it('finds gaps in a sheet of very few tiles', async () => {
+      expect(best(tileSheet({ size: 16, columns: 2, rows: 2, spacingX: 1, spacingY: 1 })).split(' ')[0]).toBe('16+1m0')
+    })
+
+    await it('finds the border of the starter sheet laid out without gaps', async () => {
+      const { data, width, height } = shippedPicture(STARTER)
+      const tight = paintPicture(57 * 16, 31 * 16, (x, y) => {
+        const at = ((y + Math.floor(y / 16)) * width + x + Math.floor(x / 16)) * 4
+        return at < width * height * 4 ? [data[at], data[at + 1], data[at + 2], data[at + 3]] : CLEAR
+      })
+      expect(best(withGaps(tight, 16, 16, { spacing: 0, margin: 2, gutter: PINK })).split(' ')[0]).toBe('16+0m2')
     })
 
     await it('reads a strip one tile high', async () => {

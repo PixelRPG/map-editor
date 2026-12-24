@@ -27,9 +27,10 @@ import { buildTilePaintCommand } from './tile-paint.service.ts'
  * {@link buildTilePaintCommand}, so the common single-tile stroke keeps
  * the exact command, undo label and wire op it has always had, and
  * widening the brush changes nothing for it. A stamp that lands on or
- * removes a terrain member instead goes through the planner, so the
- * ring around it re-resolves — stamping a flower into a path closes the
- * path around it rather than leaving two open stubs (TERRAIN.md §6.2).
+ * removes a terrain member instead goes through the planner. The stamp
+ * itself lands as it was picked; what a terrain brush drew around it
+ * re-resolves — stamping a flower into a path closes the path around it
+ * rather than leaving two open stubs (TERRAIN.md §6.2, §6.4).
  */
 
 /** What a stamp stroke needs to know. One object because the pieces travel together. */

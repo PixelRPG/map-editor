@@ -3,7 +3,15 @@ import { REQUIRED_ROLES } from '@pixelrpg/engine'
 
 import link from '../../../../../games/zelda-like/spritesets/link.json' with { type: 'json' }
 import { FIGURE_ORDERS, type FigureGuess, FigureLayout, figureRoles, guessFigure } from './figure-guess.ts'
-import { CLEAR, type Colour, figureSheet, paintPicture, shippedPicture, tileSheet } from './sheet-pictures.test-data.ts'
+import {
+  CLEAR,
+  type Colour,
+  figureSheet,
+  paintPicture,
+  shippedPicture,
+  tileSheet,
+  withGaps,
+} from './sheet-pictures.test-data.ts'
 import type { SheetPicture } from './sheet-profile.ts'
 
 const GREEN: Colour = [0, 200, 0, 255]
@@ -73,6 +81,82 @@ export default async () => {
       expect(summary(best(paintPicture(1, 1, () => GREEN)))).toBe('single 1x1 unsure')
       expect(summary(best(paintPicture(0, 0, () => CLEAR)))).toBe('single 1x1 unsure')
       expect(summary(best(figureSheet(5, 4, 32, 32)))).toBe('single 160x128 unsure')
+    })
+  })
+
+  await describe('guessFigure: gaps and a border', async () => {
+    const PINK: Colour = [255, 0, 255, 255]
+    const WHITE: Colour = [255, 255, 255, 255]
+    const cut = (guess: FigureGuess) =>
+      `${summary(guess)} +${guess.slicing.spacing}m${guess.slicing.margin} ${guess.columns}x${guess.rows}`
+
+    await it('finds see-through gaps and borders', async () => {
+      const sheet = figureSheet(4, 4, 16, 16)
+      for (const [spacing, margin] of [
+        [1, 0],
+        [1, 1],
+        [2, 2],
+        [2, 0],
+        [0, 1],
+      ]) {
+        const name = 'four-rows-of-four 16x16'
+        expect(cut(best(withGaps(sheet, 16, 16, { spacing, margin })))).toBe(`${name} +${spacing}m${margin} 4x4`)
+      }
+    })
+
+    await it('finds gaps in one flat colour, on a clear or a white ground', async () => {
+      for (const ground of [CLEAR, WHITE]) {
+        for (const [spacing, margin] of [
+          [1, 0],
+          [2, 2],
+        ]) {
+          const three = withGaps(figureSheet(3, 4, 32, 48, ground), 32, 48, { spacing, margin, gutter: PINK })
+          expect(cut(best(three))).toBe(`four-rows-of-three 32x48 +${spacing}m${margin} 3x4`)
+        }
+      }
+    })
+
+    await it('finds them in the shipped figures', async () => {
+      for (const path of ['blank-starter/spritesets/scientist', 'zelda-like/spritesets/link']) {
+        for (const gutter of [CLEAR, PINK]) {
+          for (const [spacing, margin] of [
+            [1, 0],
+            [2, 2],
+          ]) {
+            const gapped = withGaps(shippedPicture(`${path}.png`), 16, 32, { spacing, margin, gutter })
+            expect(cut(best(gapped))).toBe(`row-of-twenty 16x32 +${spacing}m${margin} 20x1`)
+          }
+        }
+      }
+    })
+
+    await it('prefers gaps that keep every figure in the middle over an odd size that lets them drift', async () => {
+      // 4 px apart is 76 px: also four times 19.
+      const guesses = guessFigure(withGaps(figureSheet(4, 4, 16, 16), 16, 16, { spacing: 4, margin: 0 }))
+      expect(guesses.slice(0, 2).map(cut)).toStrictEqual([
+        'four-rows-of-four 16x16 unsure +4m0 4x4',
+        'four-rows-of-four 19x19 unsure +0m0 4x4',
+      ])
+    })
+
+    await it('offers no second cut of the same grid when it is sure', async () => {
+      // 18 px in a border of 1 px is 16 px, 2 px apart, in a border of 2 px.
+      const guesses = guessFigure(withGaps(figureSheet(4, 4, 16, 16), 16, 16, { spacing: 2, margin: 2, gutter: PINK }))
+      expect(guesses.map(cut)).toStrictEqual(['four-rows-of-four 16x16 +2m2 4x4', 'single 74x74 unsure +0m0 1x1'])
+    })
+
+    await it('offers an odd size too, but is not sure of it', async () => {
+      const guess = best(withGaps(figureSheet(4, 4, 20, 20), 20, 20, { spacing: 1, margin: 0 }))
+      expect(cut(guess)).toBe('four-rows-of-four 20x20 unsure +1m0 4x4')
+    })
+
+    await it('sees no gaps in a flat picture, tiles or a figure cut without them', async () => {
+      const flat = paintPicture(67, 67, () => GREEN)
+      const tiles = tileSheet({ size: 16, columns: 4, rows: 4, rest: 3 })
+      for (const picture of [flat, tiles, figureSheet(4, 4, 18, 18), figureSheet(4, 4, 16, 16)]) {
+        const [{ slicing }] = guessFigure(picture)
+        expect([slicing.spacing, slicing.margin]).toStrictEqual([0, 0])
+      }
     })
   })
 

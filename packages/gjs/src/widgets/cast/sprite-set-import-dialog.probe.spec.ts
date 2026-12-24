@@ -5,6 +5,8 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
+import { type Colour, figureSheet, tileSheet, withGaps } from './sheet-pictures.test-data.ts'
+
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 const STARTER = '../../games/blank-starter/spritesets/roguelike.png'
 const FIGURE = '../../games/blank-starter/spritesets/scientist.png'
@@ -34,6 +36,20 @@ export default async () => {
       expect(probe.runImport('character', [FIGURE])).toStrictEqual([
         { slicing: [16, 32, 0, 0], colliderHeight: 32, byHandOpen: false },
       ])
+    })
+
+    await it('stores the gaps and the border it found', async () => {
+      const pink: Colour = [255, 0, 255, 255]
+      const figure = withGaps(figureSheet(4, 4, 16, 16), 16, 16, { spacing: 1, margin: 0 })
+      const tiles = tileSheet({ size: 16, columns: 8, rows: 6, spacingX: 2, spacingY: 2, margin: 2, gutter: pink })
+      const stored = [probe.importPicture('character', figure), probe.importPicture('tileset', tiles)]
+      expect(stored.map((set) => [set?.columns, set?.rows, set?.spriteWidth, set?.spacing, set?.margin])).toStrictEqual(
+        [
+          [4, 4, 16, 1, 0],
+          [8, 6, 16, 2, 2],
+        ],
+      )
+      expect(stored[0]?.characterAnimations?.length).toBe(8)
     })
 
     await it('hands out eight roles that walk', async () => {

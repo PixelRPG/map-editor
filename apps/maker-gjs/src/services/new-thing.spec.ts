@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  BUILT_IN_GAME_SYSTEMS,
   effectiveGameSystems,
   GAME_SYSTEMS_SET_KIND,
   type GameProjectData,
@@ -7,6 +8,7 @@ import {
   type ProjectOp,
 } from '@pixelrpg/engine'
 
+import { choicesFor } from './behaviour-choice.ts'
 import { offeredTemplates } from './entity-templates.ts'
 import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
@@ -58,6 +60,42 @@ const economyOn = (data: GameProjectData) => effectiveGameSystems(data).some((s)
 const picture = (data: GameProjectData) => getComponentData(data.entityLibrary![0], 'visual')
 
 export default async () => {
+  await describe('new thing — nothing the simple view would have to confess', async () => {
+    const everySystem = Object.fromEntries(Object.keys(BUILT_IN_GAME_SYSTEMS).map((id) => [id, { enabled: true }]))
+    const games = {
+      'a new game': newGame,
+      'a game without the pack': () => newGame(['other']),
+      'a game with every system on': () => ({ ...newGame(), gameSystems: everySystem }),
+    }
+    for (const [title, game] of Object.entries(games)) {
+      await it(`shows no "Simple view hides" banner for any ready-made thing: ${title}`, async () => {
+        const told: string[] = []
+        for (const template of offeredTemplates(game())) {
+          for (const behaviour of [undefined, ...(choicesFor(template)?.choices.map((c) => c.value) ?? [])]) {
+            const { store } = makeStore(game())
+            expect(createThing(store, packs, template.id, plain, { behaviour }) !== null).toBe(true)
+            if (store.hasSimpleViewHiddenContent()) told.push(`${template.id} ${behaviour ?? ''}`.trim())
+          }
+        }
+        expect(told).toStrictEqual([])
+      })
+    }
+
+    await it('still says so once somebody wrote a state or a script', async () => {
+      const data = newGame()
+      const { store } = makeStore(data)
+      createThing(store, packs, 'chest', plain)
+      const [chest] = data.entityLibrary!
+      const other = { ...chest.states![0], id: 'night', when: { flag: 'night' } }
+      store.upsertEntity({ ...chest, states: [...chest.states!, other] }, 'objects')
+      expect(store.hasSimpleViewHiddenContent()).toBe(true)
+      store.upsertEntity({ ...chest, components: [...chest.components, { type: 'script', scriptId: 's' }] }, 'objects')
+      expect(store.hasSimpleViewHiddenContent()).toBe(true)
+      store.upsertEntity(chest, 'objects')
+      expect(store.hasSimpleViewHiddenContent()).toBe(false)
+    })
+  })
+
   await describe('new thing — pictures', async () => {
     await it('gives a chest and a door a shut and an open picture', async () => {
       for (const [template, shut, open] of [

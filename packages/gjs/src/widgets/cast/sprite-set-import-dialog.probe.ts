@@ -1,6 +1,10 @@
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CharacterAnimation, SpriteSetKind } from '@pixelrpg/engine'
+import type { CharacterAnimation, SpriteSetData, SpriteSetKind } from '@pixelrpg/engine'
+
+import type { SheetPicture } from './sheet-profile.ts'
 
 import { SpriteSetImportDialog, type SpriteSetImportResult } from './sprite-set-import-dialog.ts'
 
@@ -54,4 +58,23 @@ export function importFigure(path: string, turns = 0): CharacterAnimation[] {
   const animations = inside._buildResult()?.data.characterAnimations ?? []
   dialog.vfunc_unmap()
   return animations
+}
+
+/** What "Import" hands out for a picture painted in a spec, as it was guessed. */
+export function importPicture(kind: SpriteSetKind, { data, width, height }: SheetPicture): SpriteSetData | undefined {
+  Adw.init()
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const path = `${folder}/sheet.png`
+  const bytes = GLib.Bytes.new(Uint8Array.from(data))
+  Gdk.MemoryTexture.new(width, height, Gdk.MemoryFormat.R8G8B8A8, bytes, width * 4).save_to_png(path)
+  const dialog = new SpriteSetImportDialog()
+  dialog.kind = kind
+  dialog.vfunc_map()
+  const inside = dialog as unknown as Inside
+  inside._loadImage(path)
+  const result = inside._buildResult()?.data
+  dialog.vfunc_unmap()
+  GLib.unlink(path)
+  GLib.rmdir(folder)
+  return result
 }

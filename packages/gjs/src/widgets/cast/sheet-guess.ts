@@ -1,11 +1,13 @@
 // How is this picture cut into tiles? Two signs are read: empty gutters
-// between the tiles, and colour jumps that sit on the lines of a grid.
+// between the tiles, and colour jumps that sit on the lines of a grid. Where
+// both are silent, gaps that fit to the last px are still worth asking about.
 //
 // The rule is NOT "best score wins". Tiles that belong together in blocks
 // make twice the true size score higher, tiles with an inner pattern half
 // of it. So the project's own size is asked first and only has to be good
 // enough. GTK-free so it can be unit-tested.
 
+import { readGaps, widestBorder, widestGap } from './sheet-gaps.ts'
 import { type AxisProfile, readSheetProfile, type SheetPicture, type SheetProfile } from './sheet-profile.ts'
 import { gridDimensions, isUsableGrid, type SheetSlicing } from './sprite-set-import.model.ts'
 
@@ -216,6 +218,36 @@ function seamGuesses(profile: SheetProfile, axes: Axes, sizes: readonly number[]
   return [...fitting, ...loose]
 }
 
+// --- Gaps that prove nothing by themselves ----------------------------------
+
+/**
+ * Things with air around them, or only a handful of tiles: the gaps are
+ * there, but could also be air inside bigger tiles. Never sure.
+ */
+function gapGuesses(profile: SheetProfile, axes: Axes, sizes: readonly number[]): SheetGuess[] {
+  const found: Array<{ guess: SheetGuess; edged: boolean; drift: number; oddBorder: boolean }> = []
+  for (const size of sizes) {
+    for (let spacing = 0; spacing <= widestGap(size); spacing++) {
+      for (let margin = spacing === 0 ? 1 : 0; margin <= widestBorder(size); margin++) {
+        const guess = toGuess(axes, size, spacing, margin, false)
+        const gaps = readGaps(profile, guess.slicing)
+        // Some empty rows are normal in a sheet of tiles, but not most of them.
+        if (!gaps || gaps.bare * 2 > guess.columns + guess.rows || guess.columns * guess.rows < 2) continue
+        found.push({ guess, ...gaps, oddBorder: margin !== 0 && margin !== spacing })
+      }
+    }
+  }
+  return found
+    .sort(
+      (a, b) =>
+        Number(b.edged) - Number(a.edged) ||
+        Math.round(a.drift) - Math.round(b.drift) ||
+        Number(a.oddBorder) - Number(b.oddBorder),
+    )
+    .slice(0, 1)
+    .map(({ guess }) => guess)
+}
+
 // --- All together ----------------------------------------------------------
 
 /** What is left when the picture says nothing: sizes that divide it, the project's own first. */
@@ -252,6 +284,18 @@ export function guessTiles(picture: SheetPicture, projectTileSize: number): Shee
   const profile = readSheetProfile(picture)
   const axes: Axes = [profile.across, profile.down]
   const gutter = gutterGuess(axes, sizes)
-  const guesses = [...(gutter ? [gutter] : []), ...seamGuesses(profile, axes, sizes), ...blindGuesses(axes, sizes)]
+  const seams = seamGuesses(profile, axes, sizes)
+  const blind = blindGuesses(axes, sizes)
+  const gaps = gutter ? [] : gapGuesses(profile, axes, sizes)
+  // Tiles without gaps would leave px over, and those with gaps do not.
+  const gapsFirst = !seams.some(({ slicing }) => fits(axes, slicing.spriteWidth, slicing.margin)) && !fits(axes, own, 0)
+  const guesses = [
+    ...(gutter ? [gutter] : []),
+    ...(gapsFirst ? gaps : []),
+    ...seams,
+    ...blind.slice(0, 1),
+    ...gaps,
+    ...blind.slice(1),
+  ]
   return withoutRepeats(guesses).map((guess, index) => (index === 0 ? guess : { ...guess, sure: false }))
 }
