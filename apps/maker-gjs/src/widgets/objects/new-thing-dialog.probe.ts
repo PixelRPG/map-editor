@@ -37,6 +37,48 @@ export function enterOnFirstCard(): string | null {
   return title
 }
 
+/** Open the card for a person, click the look `id` and Create: who was asked for looks, what was offered, what came out. */
+export function newPersonWithFigure(id: string) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  const asked: string[] = []
+  const figuresOf = (templateId: string) => {
+    asked.push(templateId)
+    return ['people-merchant', 'people-granny', 'people-child'].map((figure) => ({
+      id: figure,
+      label: figure,
+      picture: Gdk.Paintable.new_empty(16, 16),
+    }))
+  }
+  let created: { template: string; behaviour?: string; figure?: string } | null = null
+  const options = { templates: ENTITY_TEMPLATES.slice(0, 1), existingNames: [], keys: [], figuresOf }
+  presentNewThingDialog(window, options, (template, { behaviour, figure }) => {
+    created = { template, behaviour, figure }
+  })
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
+  const cell = grid?.get_child_at_index(0)
+  if (cell) grid?.emit('child-activated', cell)
+  const page = pages?.get_visible_page()
+  const group = page && find(page, (widget) => widget instanceof FigureChoiceGroup)
+  const suggested = group?.getFigure()
+  const offered: string[] = []
+  const buttonOf = (label: string) => {
+    if (!group) return null
+    return find(group, (widget): widget is Gtk.ToggleButton => {
+      return widget instanceof Gtk.ToggleButton && !!find(widget, (w) => w instanceof Gtk.Label && w.label === label)
+    })
+  }
+  for (const figure of ['people-merchant', 'people-granny', 'people-child']) if (buttonOf(figure)) offered.push(figure)
+  buttonOf(id)?.set_active(true)
+  // By its text: the name row has a button of its own that looks the same.
+  const create = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')
+  create?.emit('clicked')
+  window.destroy()
+  return { asked, offered, suggested, created }
+}
+
 /** The pick after a suggestion, after another, after a click on a third, and after one more suggestion. */
 export function figureThroughSuggestions(): (string | undefined)[] {
   const cards = ['plum', 'corn', 'beetle'].map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) }))

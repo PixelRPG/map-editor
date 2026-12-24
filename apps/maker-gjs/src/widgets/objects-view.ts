@@ -10,7 +10,7 @@ import type { AskActionArrival } from '../services/action-asker.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
 import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
-import { loadEnemyFigures } from '../services/starter-pack-catalog.ts'
+import { loadFigures } from '../services/starter-pack-catalog.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
 import { type NewThingOptions, presentNewThingDialog } from './objects/new-thing-dialog.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
@@ -428,7 +428,7 @@ export class ObjectsView extends Adw.Bin {
         existingNames: this._objects.map((o) => o.name),
         pictureSheet: this._refOptions?.pictureSheet,
         keys: this._keys,
-        figures: loadEnemyFigures(),
+        figuresOf: loadFigures,
       },
       (templateId, { name = '', behaviour = '', keyItemId = '', figure = '' }) =>
         this.emit('object-create-requested', templateId, name, behaviour, keyItemId, figure),
