@@ -754,7 +754,6 @@ export class ApplicationWindow
       this._library_view.resetToOverview()
       this._game_view.resetToOverview()
     },
-    refreshRecentProjects: (recent) => this._welcome_view.setRecentProjects(recent),
     setShareEnabled: (enabled) => this._actions?.share.set_enabled(enabled),
     showAtlas: () => this._router.setView('world'),
     openMap: (mapId) =>
@@ -771,7 +770,12 @@ export class ApplicationWindow
       if (mapId) this._scenes.open(mapId)
       return mapId !== null
     },
-    showWelcome: () => this._router.setView('welcome'),
+    showWelcome: () => {
+      // Here and not when a project opens: every row reads its whole project
+      // for the picture, which would take the time from the one being opened.
+      this._welcome_view.setRecentProjects(loadRecentProjects())
+      this._router.setView('welcome')
+    },
     invalidateEngine: () => this._engineCtl.invalidateCache(),
     disposeEngine: () => this._disposeEngine(),
     leaveSession: () => this._session.leave(),

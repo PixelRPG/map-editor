@@ -1,4 +1,4 @@
-import { type Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
+import { type Color, type EventEmitter, type Engine as ExcaliburEngine, type Loader, Logger } from 'excalibur'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
@@ -36,6 +36,7 @@ import {
 } from '../types/index.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
+import { ProjectScreenLoader } from './project-screen-loader.ts'
 import { formatError } from '../utils/format-error.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { swapInScene } from './scene-swap.ts'
@@ -242,7 +243,7 @@ export class ProjectLoader {
       mapData: options?.mapData,
     })
 
-    const loader = new Loader([this.resource])
+    const loader = new ProjectScreenLoader([this.resource])
     this.wireLoaderEvents(loader, projectPath, options)
 
     await this.host.excalibur.start(loader)

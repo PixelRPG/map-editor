@@ -9,7 +9,7 @@ import { nameNewGame } from './new-game-names.ts'
 import { findOwnCopy, makeOwnCopy, speakFirst } from './own-copy.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { uiLocale } from './project-store.ts'
-import { loadRecentProjects, recordRecentProject } from './recent-projects.ts'
+import { recordRecentProject } from './recent-projects.ts'
 import { findBlankTemplate, findTemplateById, type ProjectTemplate } from './templates.ts'
 
 /** What became of a request to open a game. `stayed`: the person kept the one that was open. */
@@ -35,8 +35,6 @@ export interface ProjectLifecycleContext {
   adoptProject(project: LoadedProject): void
   /** Drop per-project view state that must not leak into the next project. */
   resetViews(): void
-  /** Re-render the welcome view's recent-projects column. */
-  refreshRecentProjects(recent: ReturnType<typeof loadRecentProjects>): void
   /** `win.share-session` availability follows "a project is open". */
   setShareEnabled(enabled: boolean): void
   showAtlas(): void
@@ -230,7 +228,6 @@ export class ProjectLifecycle {
         caption,
         sceneCount: project.scenes.length,
       })
-      this.ctx.refreshRecentProjects(loadRecentProjects())
       this.ctx.showAtlas()
       if (this.ctx.openFirstSteps(options.shared ? null : projectPath)) return 'opened'
       if (options.openStartMap) {
