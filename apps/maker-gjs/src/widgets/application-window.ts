@@ -1841,6 +1841,7 @@ export class ApplicationWindow
         picking: this._scene_editor_view.isPicking,
         sheetOpen: this._scene_editor_view.sheetOpen,
         hasSelection: this._scene_editor_view.hasSelection(),
+        toolTaken: this._actions !== null && stringState(this._actions.tool) !== 'select',
         pushedPage: pushedPageFor(this._router.currentView ?? '', {
           library: this._library_view.hasPushedPage(),
           game: this._game_view.hasPushedPage(),
@@ -1853,6 +1854,7 @@ export class ApplicationWindow
       endPick: () => this._scene_editor_view.endPick(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
+      putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
       popPage: () => {
         if (this._router.currentView === 'game') this._game_view.popPage()
         else this._library_view.popPage()
@@ -1990,7 +1992,7 @@ export class ApplicationWindow
 
     installWindowAccels(this.get_application())
     installWindowShortcuts(this, {
-      performBack: () => performBack() !== 'none',
+      performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),
       game: () => this._engineCtl.engine,
       running: () => this._actions?.play.get_state()?.get_boolean() ?? false,

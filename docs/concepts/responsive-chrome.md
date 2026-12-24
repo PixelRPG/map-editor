@@ -1094,8 +1094,9 @@ it returns. The precedence is REDESIGN § 3.4's:
 | `end-pick` | in `map`, the next tap sets a stop or says where a door leads | `ctx.endPick()`: Done, or Cancel |
 | `collapse-sheet` | in `map`, the bottom sheet is expanded | `ctx.collapseSheet()` |
 | `clear-selection` | in `map`, something is selected | `ctx.clearSelection()` |
+| `put-tool-away` | in `map`, by `Esc` only: another tool than Select is taken | `ctx.putToolAway()` |
 | `pop-page` | the visible destination has a pushed detail page | `ctx.popPage()` |
-| `leave-map` | in `map`, nothing of the above | `ctx.leaveMap()` |
+| `leave-map` | in `map`, nothing of the above, and never by `Esc`: a child presses it to put a tool away, and leaving ends the undo history | `ctx.leaveMap()` |
 | `none` | nothing left to undo | nobody — the event travels on |
 
 The naming is the wiring: a step's performer is its camelCase

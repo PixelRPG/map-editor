@@ -263,7 +263,8 @@ split holding every view's sidebar.
   2. Sheet at half/full → collapse to peek.
   3. Selection → clear.
   4. Pushed page → pop.
-  5. Map editor → World, with the atlas centred and zoomed on the map just left.
+  5. Map editor → World, with the atlas centred and zoomed on the map just left. `Esc` does not
+     do this one: it puts the tool away (back to Select) and stays on the map.
 - **Two actions, on purpose.** The gestures above all bind `win.back`, which runs that order
   through the pure `resolveBackStep()`. The editor's *visible* back button — the "‹" circle on
   phone and the arrow in the editing pill — binds `win.back-to-atlas` instead: the
