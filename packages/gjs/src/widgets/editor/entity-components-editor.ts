@@ -21,6 +21,7 @@ import { ComponentInspector, type ComponentRefOptions } from './component-inspec
 import {
   type AddableComponentGroup,
   addableComponentGroups,
+  displayOrder,
   type DormantComponentFacts,
   dormantComponentFacts,
 } from './entity-components-editor.model.ts'
@@ -309,7 +310,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rendered = []
     this._editors.clear()
     this._stateCards.clear()
-    for (let i = 0; i < this._components.length; i++) {
+    for (const i of displayOrder(this._components.map(({ type }) => type))) {
       const child = this._buildRow(this._components[i], i)
       if (!child) continue
       // Insert before the count row + add row (the last two children).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { ComponentSpec, ComponentSpecRegistry, GameSystemSpec } from '@pixelrpg/engine'
-import { addableComponentGroups, dormantComponentFacts } from './entity-components-editor.model.ts'
+import { addableComponentGroups, displayOrder, dormantComponentFacts } from './entity-components-editor.model.ts'
 
 const spec = (type: string, system: string): ComponentSpec => ({
   type,
@@ -56,6 +56,21 @@ export default async () => {
       // OWNER must not fall through into an unheaded group either.
       const offered = registry(spec('loot', 'treasure'))
       expect(addableComponentGroups(offered, [], SYSTEMS)).toStrictEqual([])
+    })
+  })
+
+  await describe('displayOrder', async () => {
+    await it('shows words, then actions, then the rest as stored', async () => {
+      const types = ['visual', 'collision', 'trigger', 'actions', 'dialogue', 'teleport']
+      expect(displayOrder(types).map((i) => types[i])).toStrictEqual([
+        'dialogue',
+        'actions',
+        'visual',
+        'collision',
+        'trigger',
+        'teleport',
+      ])
+      expect(displayOrder(['visual', 'trigger'])).toStrictEqual([0, 1])
     })
   })
 

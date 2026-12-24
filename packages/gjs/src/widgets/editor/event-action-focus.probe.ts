@@ -197,3 +197,22 @@ export function dataAfterEditingOneField(): unknown {
   row?.set_value(7)
   return reported
 }
+
+/** Edit the first card of a sign whose words are stored last. */
+export function editFirstCardOfSign(): { first: string; stored: unknown } {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setEntity({
+    id: 'sign',
+    name: 'Sign',
+    components: [{ type: 'collision' }, { type: 'trigger', on: 'action-button' }, { type: 'dialogue', lines: ['Old'] }],
+  })
+  let stored: unknown = null
+  editor.connect('entity-changed', (_e, json) => {
+    stored = JSON.parse(json).components
+  })
+  const card = find(editor, (w) => w instanceof ComponentInspector) as ComponentInspector
+  const group = find(card, (w) => w instanceof Adw.PreferencesGroup) as Adw.PreferencesGroup
+  card.emit('data-changed', JSON.stringify({ type: 'dialogue', lines: ['New'] }))
+  return { first: group.get_title(), stored }
+}
