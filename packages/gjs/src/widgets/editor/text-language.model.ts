@@ -64,9 +64,12 @@ export class TextLanguageState {
     return this.languages.default
   }
 
+  /** A choice made with {@link cycle} is kept until its language goes or another one comes first. */
   setLanguages(languages: ProjectLanguages | undefined): void {
+    const before = this.languages.default
     this.languages = effectiveLanguages(languages)
-    if (!listedLocales(this.languages).includes(this.locale)) this.locale = this.languages.default
+    const { default: first } = this.languages
+    if (first !== before || !listedLocales(this.languages).includes(this.locale)) this.locale = first
   }
 
   /** The next language in the list, wrapping round; refreshes every registered row. */

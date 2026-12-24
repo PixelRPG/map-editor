@@ -42,5 +42,14 @@ export default async () => {
       state.setLanguages({ default: 'en', others: ['fr'] })
       expect(state.locale).toBe('en')
     })
+
+    await it('begins in the default language, English or not, and keeps a choice', async () => {
+      const state = new TextLanguageState()
+      state.setLanguages({ default: 'de', others: ['en'] })
+      expect(state.locale).toBe('de')
+      state.cycle()
+      state.setLanguages({ default: 'de', others: ['en'] })
+      expect(state.locale).toBe('en')
+    })
   })
 }
