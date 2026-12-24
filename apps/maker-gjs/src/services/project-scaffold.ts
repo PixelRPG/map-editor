@@ -44,12 +44,33 @@ function copyTree(src: Gio.File, dest: Gio.File): void {
       if (info.get_file_type() === Gio.FileType.DIRECTORY) {
         copyTree(child, destChild)
       } else {
-        child.copy(destChild, Gio.FileCopyFlags.NONE, null, null)
+        // The source may be installed read-only; the copy is there to be edited.
+        child.copy(destChild, Gio.FileCopyFlags.TARGET_DEFAULT_PERMS, null, null)
       }
       info = enumerator.next_file(null)
     }
   } finally {
     enumerator.close(null)
+  }
+}
+
+/** Delete `dir` and all in it, without following links. Best effort: errors are only logged. */
+export function removeTree(dir: string): void {
+  const remove = (file: Gio.File): void => {
+    if (file.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null) === Gio.FileType.DIRECTORY) {
+      const enumerator = file.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
+      for (let info = enumerator.next_file(null); info !== null; info = enumerator.next_file(null)) {
+        remove(file.get_child(info.get_name()))
+      }
+      enumerator.close(null)
+    }
+    file.delete(null)
+  }
+  try {
+    const root = Gio.File.new_for_path(dir)
+    if (root.query_exists(null)) remove(root)
+  } catch (error) {
+    console.warn(`[ProjectScaffold] Failed to remove ${dir}:`, error)
   }
 }
 

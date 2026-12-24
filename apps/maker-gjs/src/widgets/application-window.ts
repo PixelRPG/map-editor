@@ -572,7 +572,14 @@ export class ApplicationWindow
   private readonly _projects = new ProjectLifecycle({
     saveEdits: () => this.saveEdits(),
     getWindow: () => this,
-    showToast: (message) => this._showToast(message),
+    showToast: (message) => {
+      const toast = this._showToast(message)
+      return () => toast.dismiss()
+    },
+    offerStartFresh: (message, startFresh) => {
+      const toast = this._showStartFreshToast(message, startFresh)
+      return () => toast.dismiss()
+    },
     setProject: (project) => this._projectStore.setProject(project),
     adoptProject: (project) => {
       this._atlas_view.setWorld(project.scenes, project.teleports, project.resource, project.projectPath)
@@ -967,7 +974,7 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'create-project', () => this._projects.create())
     this.signals.connect(this._welcome_view, 'open-project', () => this._projects.openFromDialog())
     this.signals.connect(this._welcome_view, 'template-selected', (_v: WelcomeView, templateId: string) => {
-      this._projects.openTemplate(templateId)
+      void this._projects.openTemplate(templateId)
     })
     this.signals.connect(this._welcome_view, 'recent-selected', (_v: WelcomeView, path: string) => {
       void this._projects.load(path)
@@ -2131,8 +2138,27 @@ export class ApplicationWindow
     this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)
   }
 
-  private _showToast(message: string): void {
-    this._addToast(new Adw.Toast({ title: message, timeout: 3 }))
+  private _showToast(message: string): Adw.Toast {
+    const toast = new Adw.Toast({ title: message, timeout: 3 })
+    this._addToast(toast)
+    return toast
+  }
+
+  /** The way back to an unbroken copy of a shipped game. */
+  private _showStartFreshToast(message: string, startFresh: () => void): Adw.Toast {
+    const toast = new Adw.Toast({
+      // A plain title is cut off on a phone.
+      customTitle: new Gtk.Label({ label: message, wrap: true, maxWidthChars: 12, xalign: 0, cssClasses: ['heading'] }),
+      buttonLabel: _('Start fresh'),
+      timeout: 10,
+    })
+    toast.connect('button-clicked', () => {
+      // A toast button does not close its toast: it would cover what happened next.
+      toast.dismiss()
+      startFresh()
+    })
+    this._addToast(toast)
+    return toast
   }
 
   /**

@@ -951,6 +951,9 @@ msgstr "Beitritt nicht möglich: %s"
 msgid "Could not load image"
 msgstr "Bild konnte nicht geladen werden"
 
+msgid "Could not make your copy."
+msgstr "Die Kopie hat nicht geklappt."
+
 msgid "Could not remove this connection"
 msgstr "Diese Verbindung konnte nicht entfernt werden"
 
@@ -3145,6 +3148,9 @@ msgstr "Steht still"
 msgid "Start"
 msgstr "Start"
 
+msgid "Start fresh"
+msgstr "Neu anfangen"
+
 msgid "Start from a template"
 msgstr "Mit einer Vorlage beginnen"
 
@@ -3482,6 +3488,9 @@ msgstr "Diese Datei geht hier nicht"
 
 msgid "This game has no flags yet. The ones it sets will show up here."
 msgstr "Dieses Spiel hat noch keine Flaggen. Die, die es setzt, erscheinen hier."
+
+msgid "This is your copy"
+msgstr "Das ist deine Kopie"
 
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."
@@ -4043,6 +4052,9 @@ msgstr "Du bist mit diesem Code beigetreten. Alle anderen können ihn ebenfalls 
 
 msgid "Your colour"
 msgstr "Deine Farbe"
+
+msgid "Your copy did not open"
+msgstr "Deine Kopie geht nicht auf"
 
 #, javascript-format
 msgid "Your game has a look that this app does not know. It shows “%s” until you pick one."
