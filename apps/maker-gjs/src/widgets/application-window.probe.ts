@@ -104,6 +104,20 @@ export function armFromPlace(): string[] {
   return ran
 }
 
+/** Make a gate, open another project that has a thing of the same id on a map; report how many toasts that adds. */
+export function gateOfAnotherProject(): number {
+  const { window, internals } = openWindow()
+  const store = internals._projectStore as { _events: { emit(name: string, project: null): void } }
+  window.reportGateMade('gate', 'key', () => {})
+  store._events.emit('project-changed', null)
+  Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
+  const before = internals._liveToasts.size
+  internals._remindOfKey()
+  const added = internals._liveToasts.size - before
+  window.destroy()
+  return added
+}
+
 /** Make a gate, place it, and answer the toast that asks for its key; report the actions run. */
 export function hideTheKey(): string[] {
   const { window, internals, ran, record } = openWindow()

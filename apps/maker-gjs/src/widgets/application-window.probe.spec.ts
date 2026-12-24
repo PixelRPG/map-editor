@@ -28,5 +28,9 @@ export default async () => {
     await it('asks for the key once its gate is placed, and arms it from there', async () => {
       expect(probe.hideTheKey()).toStrictEqual(['place-thing key'])
     })
+
+    await it('forgets the gate when another project opens', async () => {
+      expect(probe.gateOfAnotherProject()).toBe(0)
+    })
   })
 }

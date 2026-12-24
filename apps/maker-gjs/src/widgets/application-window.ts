@@ -864,6 +864,7 @@ export class ApplicationWindow
       this._library_view.setHiddenContent(this._projectStore.hasSimpleViewHiddenContent())
     this._projectStore.on('project-changed', refreshHiddenContent)
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
+    this._projectStore.on('project-changed', () => this._forgetGateKey())
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
     // Tile-property edits (Solid / Surface), local or inbound from a peer,
     // may change live collision; with a scene open, refresh the engine so
@@ -2177,6 +2178,12 @@ export class ApplicationWindow
     this._gateKey = { gateId, keyThingId, toast, reminded: false }
   }
 
+  /** Another project: neither the reminder nor the Undo may reach into it. */
+  private _forgetGateKey(): void {
+    this._gateKey?.toast.dismiss()
+    this._gateKey = null
+  }
+
   /** Once the gate stands on a map its key is what comes next; once that lies there too, nothing is. */
   private _remindOfKey(): void {
     const waiting = this._gateKey
@@ -2184,8 +2191,7 @@ export class ApplicationWindow
     const placed = (id: string) =>
       this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
     if (placed(waiting.keyThingId)) {
-      waiting.toast.dismiss()
-      this._gateKey = null
+      this._forgetGateKey()
       return
     }
     if (waiting.reminded || !placed(waiting.gateId)) return
