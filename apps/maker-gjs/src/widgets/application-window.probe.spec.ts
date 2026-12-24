@@ -87,6 +87,13 @@ export default async () => {
       expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
     })
 
+    await it('opens another map with its lists at the top, and leaves the same map’s where they are', async () => {
+      expect(probe.pageScrollAcrossMaps()).toStrictEqual([
+        [80, 80, 80, 80],
+        [0, 0, 0, 0],
+      ])
+    })
+
     await it('shows a deleted zone’s name as typed, not as markup', async () => {
       const shown = probe.zoneDeletedToast('<Pond> & $& co')
       expect(shown.useMarkup).toBe(false)

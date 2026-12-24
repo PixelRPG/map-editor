@@ -69,12 +69,17 @@ export class RightInspector extends Adw.Bin {
     )
   }
 
+  /** The page on show from its start. */
+  scrollToTop(): void {
+    this._scroller.get_vadjustment().set_value(0)
+  }
+
   constructor() {
     super()
     // Here and not in the setter: the switcher changes the stack by itself.
     this._stack.connect('notify::visible-child', () => this.notify('visible-page'))
     // The pages share this scroller; without this a short page opens scrolled out of view.
-    this._stack.connect('notify::visible-child', () => this._scroller.get_vadjustment().set_value(0))
+    this._stack.connect('notify::visible-child', () => this.scrollToTop())
   }
 
   /** The three bins the shell hands to `EditorPages.host` on wide layouts. */

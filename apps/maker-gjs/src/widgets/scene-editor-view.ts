@@ -1402,6 +1402,21 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.setCursorTile(tileX, tileY)
   }
 
+  /** The map whose lists the pages show. */
+  private _shownSceneId: string | null = null
+
+  /**
+   * The pages keep their scroll offset, which is right for the same map and
+   * wrong for another: it would open somewhere in the middle of its lists.
+   */
+  private _startPagesAtTop(sceneId: string): void {
+    if (sceneId === this._shownSceneId) return
+    this._shownSceneId = sceneId
+    this._pages.brush.scrollToTop()
+    this._editor.scrollSheetToTop()
+    this._inspector.scrollToTop()
+  }
+
   /**
    * Populate the three editor pages from a real loaded project. Reads
    * the active map's layers + first sprite-set from
@@ -1429,6 +1444,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // project-level list if the map doesn't pin a set.
     const loaded = await this._populateTilesets(project, mapData)
     this._refreshStarterShelf(project, mapData)
+    this._startPagesAtTop(sceneId)
     const mapSpriteSetRef = mapData.spriteSets?.find(({ id }) => loaded.has(id))
     const firstSet = mapSpriteSetRef ?? project.resource.data?.spriteSets?.find(({ id }) => loaded.has(id))
     if (firstSet) {

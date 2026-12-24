@@ -363,7 +363,7 @@ export class SceneEditor extends Adw.Bin {
     )
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
-    this._sheet_stack.connect('notify::visible-child', () => this._sheet_scroller.get_vadjustment().set_value(0))
+    this._sheet_stack.connect('notify::visible-child', () => this.scrollSheetToTop())
     this._sheet_stack.connect('notify::visible-child', () => this.emit('sheet-page-changed'))
     this._badge_slot_top.set_child(this._badge)
     this._tools_slot_top.set_child(this._toolGroup)
@@ -485,6 +485,11 @@ export class SceneEditor extends Adw.Bin {
    */
   openSheet(): void {
     if (this._detents.detent === 'peek') this._detents.setDetent('half')
+  }
+
+  /** The phone sheet's page from its start. */
+  scrollSheetToTop(): void {
+    this._sheet_scroller.get_vadjustment().set_value(0)
   }
 
   /** The keyboard onto the sheet's page tabs. */

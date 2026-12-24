@@ -257,6 +257,33 @@ export function tipsUnderSheet(): boolean[] {
   return told
 }
 
+/** Scroll the pages, show the same map and then another; report where the lists stand each time. */
+export function pageScrollAcrossMaps(): number[][] {
+  const { window } = openWindow()
+  type Scrolled = { _sheet_scroller: Gtk.ScrolledWindow }
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _startPagesAtTop(sceneId: string): void
+    _editor: Scrolled
+    _pages: { brush: Scrolled & { _things_scroller: Gtk.ScrolledWindow } }
+    _inspector: { _scroller: Gtk.ScrolledWindow }
+  }
+  const scrollers = [
+    view._editor._sheet_scroller,
+    view._pages.brush._sheet_scroller,
+    view._pages.brush._things_scroller,
+    view._inspector._scroller,
+  ]
+  const offsets = () => scrollers.map((scroller) => scroller.get_vadjustment().get_value())
+  view._startPagesAtTop('first')
+  for (const scroller of scrollers) scroller.get_vadjustment().configure(80, 0, 1000, 1, 1, 100)
+  view._startPagesAtTop('first')
+  const same = offsets()
+  view._startPagesAtTop('second')
+  const other = offsets()
+  window.destroy()
+  return [same, other]
+}
+
 /** Open the New map dialog; report whether the keys go to its name, and what is selected there. */
 export function newMapDialogFocus(): { inName: boolean; selected: number } {
   const { window } = openWindow()
