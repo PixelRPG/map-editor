@@ -1,14 +1,29 @@
 import type { EventEmitter } from 'excalibur'
 import type { Command } from '../commands/index.ts'
 import { UndoStackComponent } from '../components/index.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { mirrorChange } from '../services/layer-flag-event.ts'
 import { finishStroke, underStroke } from '../services/open-stroke.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
+import { applyToClosedMap } from '../sync/apply-operation.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { canRedo, canUndo } from '../utils/undo-stack.utils.ts'
 import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
+
+/** How {@link CommandHistory} reaches the maps that are not on screen. */
+export interface HistoryMaps {
+  currentMapId(): string | null
+  /** The map with its data up to date, or `null` when the project has none of this id any more. */
+  closedMap(mapId: string): MapResource | null
+}
+
+/** A command that belongs to a step but is not on the stack itself. */
+interface JoinedCommand {
+  readonly mapId: string
+  readonly command: Command
+}
 
 /**
  * The op-log: every mutation of scene/map state enters here as a
@@ -36,10 +51,48 @@ import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
  * `COMMAND_EXECUTED`.
  */
 export class CommandHistory {
+  /** What undo and redo of a step take along, by the command that is on the stack. */
+  private readonly joined = new WeakMap<Command, JoinedCommand[]>()
+
   constructor(
     private readonly activeScene: ActiveSceneAccessor,
     private readonly events: EventEmitter<EngineEventMap>,
+    private readonly maps: HistoryMaps = { currentMapId: () => null, closedMap: () => null },
   ) {}
+
+  /**
+   * Make `command`, which was done on `mapId` already, part of the newest step
+   * here: one undo takes both back, one redo does both again. For a choice
+   * that changes two maps, whose stacks know nothing of each other.
+   */
+  joinNewest(mapId: string, command: Command): void {
+    const ctx = this.context()
+    const newest = this.next('undo')
+    if (!ctx || !newest || newest === command) return
+    // On the same map it was a step of its own.
+    const at = ctx.stack.commands.indexOf(command)
+    if (at >= 0) {
+      ctx.stack.commands.splice(at, 1)
+      ctx.stack.cursor -= 1
+      SessionState.notifyMutation(ctx.scene, ctx.stack)
+    }
+    this.joined.set(newest, [...(this.joined.get(newest) ?? []), { mapId, command }])
+  }
+
+  private stepJoined(step: Command, direction: 'apply' | 'revert', origin?: string): void {
+    for (const { mapId, command } of this.joined.get(step) ?? []) {
+      const scene = this.activeScene()
+      if (scene && mapId === this.maps.currentMapId()) {
+        underStroke(scene, () => (direction === 'revert' ? command.revert(scene) : command.apply(scene)))
+      } else {
+        const map = this.maps.closedMap(mapId)
+        if (!map) continue
+        applyToClosedMap(map, { command, direction })
+      }
+      const event = direction === 'revert' ? EngineEvent.COMMAND_REVERTED : EngineEvent.COMMAND_EXECUTED
+      this.events.emit(event, { command, origin, mapId })
+    }
+  }
 
   /**
    * Apply `command` and push it onto the undo stack, truncating any
@@ -85,6 +138,7 @@ export class CommandHistory {
     SessionState.notifyMutation(ctx.scene, ctx.stack)
     this.events.emit(EngineEvent.COMMAND_REVERTED, { command, origin })
     mirrorChange(this.events, command, 'revert')
+    this.stepJoined(command, 'revert', origin)
     return true
   }
 
@@ -104,6 +158,7 @@ export class CommandHistory {
     SessionState.notifyMutation(ctx.scene, ctx.stack)
     this.events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin })
     mirrorChange(this.events, command, 'apply')
+    this.stepJoined(command, 'apply', origin)
     return true
   }
 

@@ -16,10 +16,14 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Entity, EventEmitter } from 'excalibur'
 
-import type { Command } from '../commands/index.ts'
+import { type Command, PlaceObjectCommand } from '../commands/index.ts'
+import { UndoStackComponent } from '../components/index.ts'
+import { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { EngineEvent } from '../types/index.ts'
+import type { MapData } from '../types/data/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { CommandHistory } from './command-history.ts'
 
 /**
@@ -141,6 +145,69 @@ export default async function () {
       history.execute(makeCommand())
 
       expect(seen).toStrictEqual([{ canUndo: false, canRedo: false }])
+    })
+  })
+
+  await describe('CommandHistory.joinNewest', async () => {
+    const placeBack = () =>
+      new PlaceObjectCommand({ placement: { id: 'door-back', layerId: 'ground', tileX: 3, tileY: 4, defId: 'door' } })
+
+    /** "village" is on screen, "cave" is closed and has the door back already. */
+    async function twoMaps() {
+      const events = new EventEmitter<EngineEventMap>()
+      const scene = makeScene()
+      const layer = { id: 'ground', name: 'Ground', visible: true, sprites: [] }
+      const data = {
+        ...{ id: 'cave', name: 'Cave', version: '1.0.0', columns: 8, rows: 8, tileWidth: 16, tileHeight: 16 },
+        ...{ spriteSets: [], layers: [layer], objectPlacements: [placeBack().payload.placement] },
+      } as unknown as MapData
+      const cave = new MapResource('maps/cave.json', { mapData: data, headless: true })
+      await cave.load()
+      const history = new CommandHistory(() => scene, events, {
+        currentMapId: () => 'village',
+        closedMap: (mapId) => (mapId === 'cave' ? cave : null),
+      })
+      const told: string[] = []
+      events.on(EngineEvent.COMMAND_REVERTED, ({ mapId }) => void told.push(`undo ${mapId ?? 'here'}`))
+      events.on(EngineEvent.COMMAND_EXECUTED, ({ mapId }) => void told.push(`do ${mapId ?? 'here'}`))
+      const things = () => data.objectPlacements?.map(({ id }) => id)
+      return { scene, history, told, things }
+    }
+
+    await it('takes the part on the other map back with the step, and does it again', async () => {
+      const { history, told, things } = await twoMaps()
+      history.execute(makeCommand())
+      history.joinNewest('cave', placeBack())
+      history.undo()
+      expect(things()).toStrictEqual([])
+      history.redo()
+      expect(things()).toStrictEqual(['door-back'])
+      expect(told).toStrictEqual(['do here', 'undo here', 'undo cave', 'do here', 'do cave'])
+    })
+
+    await it('leaves other steps and a map that is gone alone', async () => {
+      const { history, told, things } = await twoMaps()
+      history.execute(makeCommand())
+      history.joinNewest('deleted', placeBack())
+      history.execute(makeCommand())
+      history.undo()
+      history.undo()
+      expect(things()).toStrictEqual(['door-back'])
+      expect(told).toStrictEqual(['do here', 'do here', 'undo here', 'undo here'])
+    })
+
+    await it('makes one step of two on the same map', async () => {
+      const { scene, history } = await twoMaps()
+      const ran: MapScene[] = []
+      const [first, second] = [makeCommand(ran), makeCommand(ran)]
+      history.execute(first)
+      history.execute(second)
+      history.joinNewest('village', first)
+      expect(SessionState.get(scene, UndoStackComponent)?.commands).toStrictEqual([second])
+      ran.length = 0
+      history.undo()
+      expect(ran).toHaveLength(2)
+      expect(history.canUndo()).toBe(false)
     })
   })
 }

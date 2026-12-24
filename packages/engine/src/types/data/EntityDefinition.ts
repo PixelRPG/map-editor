@@ -79,12 +79,14 @@ export interface EntityDefinition {
   /**
    * Editor-only metadata. The engine ignores it. `template` names the
    * editor preset that seeded the definition (e.g. `'npc'`, `'character'`)
-   * — pure categorisation, zero runtime semantics.
+   * — pure categorisation, zero runtime semantics. `castFrom` is the
+   * template and category a thing had before it was made a character.
    */
   editorData?: {
     template?: string
     category?: string
     icon?: string
+    castFrom?: { template?: string; category?: string }
   }
 }
 

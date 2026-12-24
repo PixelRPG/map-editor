@@ -26,6 +26,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
+import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
@@ -532,7 +533,7 @@ export class GameView extends ResponsiveEditorView {
   /**
    * The cover is the start map, drawn from the project's own tiles.
    *
-   * Rebuilt only when the map behind it changes: the page re-hydrates on
+   * Rebuilt only when what it shows changes: the page re-hydrates on
    * every metadata keystroke that lands, and re-rendering a `MapPreview`
    * each time would re-read the tileset for nothing. An unset start map
    * leaves the bin empty on purpose — the dim rounded rectangle reads as
@@ -541,16 +542,15 @@ export class GameView extends ResponsiveEditorView {
    */
   private _setCover(model: GameViewModel | null): void {
     const mapId = model?.startMap?.id ?? null
-    // A picture that came back changes the cover of the same map.
-    const missing = model?.projectResource?.missingPictures().length
-    const key = mapId && model?.projectResource ? `${model.projectResource.path}#${mapId}#${missing}` : null
+    const resource = model?.projectResource
+    const key = mapId && resource ? coverKey(resource, mapId) : null
     if (key === this._coverKey) return
     this._coverKey = key
     this._cover.set_child(null)
-    if (!key || !mapId || !model?.projectResource?.maps.get(mapId)) return
+    if (!key || !mapId || !resource) return
     const preview = new MapPreview()
     this._cover.set_child(preview)
-    void preview.setFromResource(model.projectResource, mapId)
+    void preview.setFromResource(resource, mapId)
   }
 
   // ────────────────────────────────────────────────────────────

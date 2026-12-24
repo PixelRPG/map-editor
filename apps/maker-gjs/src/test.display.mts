@@ -6,10 +6,12 @@ import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
 
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
+import doorTargetFlowSuite from './services/door-target-flow.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
+import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec.js'
 import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
 import lookSectionProbeSuite from './widgets/game/look-section.probe.spec.js'
@@ -23,6 +25,8 @@ import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 
 run({
   newMapPaintingSuite,
+  doorTargetFlowSuite,
+  coverKeySuite,
   newThingPicturesSuite,
   ownCopySuite,
   projectLifecycleSuite,

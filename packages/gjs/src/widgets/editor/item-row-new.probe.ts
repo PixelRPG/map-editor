@@ -1,0 +1,70 @@
+/** The widget half of `item-row-new.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
+
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import type Gtk from '@girs/gtk-4.0'
+import { BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
+
+import type { ComponentRefOptions } from './component-inspector.ts'
+import { EntityComponentsEditor } from './entity-components-editor.ts'
+
+function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
+  if (match(widget)) return widget as T
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const hit = find<T>(child, match)
+    if (hit) return hit
+  }
+  return null
+}
+
+const settle = () =>
+  new Promise<void>((resolve) => {
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 50, () => {
+      resolve()
+      return GLib.SOURCE_REMOVE
+    })
+  })
+
+/** An item thing in a window. Like the app, its host sends the options and the thing again as soon as an item is made. */
+export function openItemThing() {
+  Adw.init()
+  const items = [{ value: 'key', label: 'Key' }]
+  const editor = new EntityComponentsEditor()
+  const thing = (itemId: string) => ({ id: 'apple', name: 'Apple', components: [{ type: 'item', itemId }] })
+  const options = (): ComponentRefOptions => ({
+    items: [...items],
+    createItem: (name) => {
+      items.push({ value: name.toLowerCase(), label: name })
+      editor.setRefOptions(options())
+      editor.setEntity(thing(''))
+      return name.toLowerCase()
+    },
+  })
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setRefOptions(options())
+  editor.setEntity(thing(''))
+  const stored: unknown[] = []
+  editor.connect('entity-changed', (_e, json) => {
+    stored.push((JSON.parse(json).components as ComponentData[])[0].itemId)
+  })
+  const window = new Adw.Window({ content: editor })
+  window.present()
+  const row = () => find<Adw.ComboRow>(editor, (w) => w instanceof Adw.ComboRow && w.title === 'Item') as Adw.ComboRow
+  const words = () => {
+    const model = row().model as Gtk.StringList
+    return Array.from({ length: model.get_n_items() }, (_unused, i) => model.get_string(i) ?? '')
+  }
+  return {
+    stored,
+    shown: () => words()[row().selected],
+    async makeNew(name: string) {
+      row().set_selected(words().indexOf('New…'))
+      await settle()
+      const dialog = window.get_visible_dialog() as Adw.AlertDialog
+      ;(dialog.extraChild as Gtk.Entry).set_text(name)
+      dialog.emit('response', 'create')
+      await settle()
+    },
+    close: () => window.destroy(),
+  }
+}

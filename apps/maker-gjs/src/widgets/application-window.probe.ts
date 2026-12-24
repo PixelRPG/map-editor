@@ -265,6 +265,25 @@ export async function musicOnSecondOpening(): Promise<string> {
   return rows.join()
 }
 
+/** Go from the Game page to a map and back; how often the page was filled anew, before and after the way back. */
+export function gamePageAfterMap(): number[] {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  let filled = 0
+  const { _gameCtl } = internals as unknown as { _gameCtl: { refresh(): void } }
+  _gameCtl.refresh = () => void filled++
+  internals._router.setView('world')
+  internals._router.setView('game')
+  internals._router.setView('map')
+  settle()
+  const seen = [filled]
+  internals._router.setView('game')
+  seen.push(filled)
+  window.destroy()
+  return seen
+}
+
 /** F9 in the map editor, then in the world: what showed or hid, as `[inspector, map list]`. */
 export function sidePanelKey(): boolean[][] {
   const { window, internals } = openWindow()

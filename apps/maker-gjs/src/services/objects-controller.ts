@@ -2,6 +2,7 @@ import { gettext as _ } from 'gettext'
 import { type EntityDefinition, type GameProjectData, isCharacterEntity } from '@pixelrpg/engine'
 import { type ComponentRefOptions, loadPictureSheet } from '@pixelrpg/gjs'
 import type { ObjectsView } from '../widgets/objects-view.ts'
+import { withCastMembership } from './cast-membership.ts'
 import {
   captureEntityDeletion,
   deletedEntityLabel,
@@ -224,23 +225,16 @@ export class ObjectsController {
    * Promote / demote an entity into the friendly Cast roster by flipping
    * its `editorData.template` ↔ `'character'`. Promoting a world object
    * (e.g. an NPC made here) makes it show in the Cast view's character
-   * inspector; demoting returns it to a plain library object. Components
-   * are untouched — only the editor classification changes. The store's
+   * inspector; demoting puts back what it was. Components are untouched —
+   * only the editor classification changes, see {@link withCastMembership}. The store's
    * `entity-library-changed` event refreshes the Cast view.
    */
   private _setCastMember(id: string, isCast: boolean): void {
     const existing = this._objects().find((e) => e.id === id)
     if (!existing) return
-    const editorData = { ...existing.editorData }
-    if (isCast) {
-      editorData.template = 'character'
-      // Promoted world actors default to the NPC category (the hero is
-      // created in the Cast view + tracked via `playerActorId`).
-      if (!editorData.category) editorData.category = 'npc'
-    } else {
-      editorData.template = 'object'
-    }
-    this.store.upsertEntity({ ...existing, editorData }, 'objects')
+    // Asked twice for the same must not overwrite what is remembered.
+    if (isCharacterEntity(existing) === isCast) return
+    this.store.upsertEntity(withCastMembership(existing, isCast), 'objects')
     this.refresh()
   }
 

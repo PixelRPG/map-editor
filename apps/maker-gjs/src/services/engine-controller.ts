@@ -636,18 +636,17 @@ export class EngineController {
 
   private _attachMapEditsHook(): void {
     this._attachOnce('map-edits', (engine) => {
-      const report = () => {
-        const mapId = engine.currentMapId
+      const report = ({ mapId = engine.currentMapId }: { mapId?: string | null } = {}) => {
         if (mapId) this._events.emit('map-edited', { mapId })
       }
       this._hookSubs.push(
         engine.events.on(EngineEvent.COMMAND_EXECUTED, (payload) => {
-          report()
-          const mapId = engine.currentMapId
+          report(payload)
+          const mapId = payload.mapId ?? engine.currentMapId
           if (mapId) this._events.emit('command-executed', { ...payload, mapId })
         }),
         engine.events.on(EngineEvent.COMMAND_REVERTED, report),
-        engine.events.on(EngineEvent.REMOTE_COMMAND_APPLIED, report),
+        engine.events.on(EngineEvent.REMOTE_COMMAND_APPLIED, () => report()),
       )
       return true
     })

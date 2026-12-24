@@ -1,4 +1,4 @@
-import type { ArrivalPickRequest, EntityDefinition } from '@pixelrpg/engine'
+import type { ArrivalPickRequest, Command, EntityDefinition } from '@pixelrpg/engine'
 import { type DoorTeleport, type MapBounds, planDoorBack, type Tile, withDoorTargetComponents } from '@pixelrpg/gjs'
 import type { DoorTargetChoice } from '../widgets/scene-editor/door-target-dialog.ts'
 
@@ -39,10 +39,14 @@ export interface DoorTargetFlowContext {
   armPick(request: ArrivalPickRequest | null): void
   /** Strip the editor chrome down to the pick banner, or put it back. */
   setPicking(picking: boolean): void
-  /** Stamp a placement carrying its own definition on the active map. */
-  placeInline(definition: EntityDefinition, tile: Tile): boolean
+  /** Stamp a placement carrying its own definition on the active map; the command that did it, or `null`. */
+  placeInline(definition: EntityDefinition, tile: Tile): Command | null
   /** Write the door's teleport on the active map. */
   pointDoor(placementId: string, targetMapId: string, tile: Tile): boolean
+  /** Make `command`, done on `mapId`, part of the newest undo step of the active map. */
+  joinNewestStep(mapId: string, command: Command): void
+  /** Select the door on the active map again: opening a map starts with nothing selected. */
+  selectDoor(placementId: string): void
   /** The person tapped Cancel in the pick banner. */
   reportCancelled(): void
   /** The door now leads to `targetMapId`. */
@@ -68,18 +72,13 @@ interface PendingPick {
  * arrival tile, optionally leave a door back on it, then come home and
  * write the door's teleport.
  *
- * ### Why this is two commands and not one
+ * ### Two commands, one undo step
  *
- * § 8 (L1018) asks for "two commands in one undo group". That is not
- * buildable today and this flow does not pretend otherwise: the undo
- * stack is `UndoStackComponent` on the active scene, one per map, and
- * these two edits land on two different maps. Grouping them would mean
- * a cross-map history, which is a change to the command model rather
- * than to this feature. So the order is chosen to make each half
- * independently sensible instead: the door back goes down while the
- * target map is still active (one undo entry there), the teleport write
- * happens after the trip home (one undo entry here), and a person who
- * undoes once gets the half they are looking at.
+ * The two edits land on two maps, and each map has an undo stack of its
+ * own that ends when the map is left. So the door back goes down while
+ * the target map is still active, the teleport write happens after the
+ * trip home, and the first is then joined to the second: one undo there
+ * takes back everything the one choice did, on both maps.
  */
 export class DoorTargetFlow {
   private _pending: PendingPick | null = null
@@ -148,7 +147,7 @@ export class DoorTargetFlow {
     this._disarm()
     this.ctx.reportCancelled()
     if (pending.targetMapId !== pending.sourceMapId) {
-      this.ctx.openMap(pending.sourceMapId, () => {})
+      this.ctx.openMap(pending.sourceMapId, () => this.ctx.selectDoor(pending.doorPlacementId))
     }
   }
 
@@ -186,12 +185,14 @@ export class DoorTargetFlow {
     const arrival: Tile = { x: request.coords.x, y: request.coords.y }
     this._disarm()
 
-    const doorBackPlaced = pending.addDoorBack ? this._placeDoorBack(pending, arrival) : true
+    const doorBack = pending.addDoorBack ? this._placeDoorBack(pending, arrival) : null
 
     const finish = (): void => {
+      this.ctx.selectDoor(pending.doorPlacementId)
       if (this.ctx.pointDoor(pending.doorPlacementId, pending.targetMapId, arrival)) {
+        if (doorBack) this.ctx.joinNewestStep(pending.targetMapId, doorBack)
         this.ctx.reportTargetSet(pending.targetMapId)
-        if (!doorBackPlaced) this.ctx.reportDoorBackFailed()
+        if (pending.addDoorBack && !doorBack) this.ctx.reportDoorBackFailed()
       } else {
         this.ctx.reportFailed()
       }
@@ -222,10 +223,10 @@ export class DoorTargetFlow {
    * writing to another layer would put the door somewhere the person
    * cannot see it.
    */
-  private _placeDoorBack(pending: PendingPick, arrival: Tile): boolean {
+  private _placeDoorBack(pending: PendingPick, arrival: Tile): Command | null {
     const sourceBounds = this.ctx.mapBounds(pending.sourceMapId)
     const arrivalBounds = this.ctx.mapBounds(pending.targetMapId)
-    if (!sourceBounds || !arrivalBounds) return false
+    if (!sourceBounds || !arrivalBounds) return null
 
     const plan = planDoorBack({
       sourceTile: pending.door.tile,

@@ -10,8 +10,8 @@ import type { PeerSessionEventMap } from './types.ts'
 interface MockEngine {
   currentMapId: string | null
   events: ExEventEmitter<{
-    'command-executed': { command: Command; origin?: string }
-    'command-reverted': { command: Command; origin?: string }
+    'command-executed': { command: Command; origin?: string; mapId?: string }
+    'command-reverted': { command: Command; origin?: string; mapId?: string }
   }>
   applyRemoteCommand: (command: Command, origin?: string) => void
   applyRemoteRevert: (command: Command, origin?: string) => void
@@ -133,6 +133,22 @@ export default async () => {
       // An older peer does not say which map.
       session.events.emit('op-received', { op })
       expect(engine.applied).toHaveLength(2)
+    })
+
+    await it('names the other map when half of a step lies there', async () => {
+      const engine = makeMockEngine()
+      const session = makeMockSession()
+      new SessionController({
+        engine: engine as unknown as Engine,
+        session: session as unknown as PeerSession,
+        peerId: 'alice',
+        registry: FAKE_REGISTRY,
+      })
+      const command = new FakeCommand({ value: 7 })
+      engine.events.emit('command-reverted', { command, mapId: 'cave' })
+      engine.events.emit('command-executed', { command, mapId: 'cave' })
+      const sent = session.sent as Operation[]
+      expect(sent.map(({ mapId, direction }) => `${direction} ${mapId}`)).toStrictEqual(['revert cave', 'apply cave'])
     })
 
     await it('stamps `origin` onto the outgoing Operation while keeping peerId/seq the host’s (assistant-initiated)', async () => {

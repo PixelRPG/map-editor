@@ -537,6 +537,11 @@ export class ApplicationWindow
     setPicking: (picking) => this._scene_editor_view.setPicking(picking),
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
     pointDoor: (placementId, targetMapId, tile) => this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile),
+    joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
+    selectDoor: (placementId) => {
+      this._engineCtl.engine?.setSelectedPlacements([placementId])
+      this._scene_editor_view.highlightPlacement(placementId)
+    },
     reportCancelled: () => this._showToast(_('Left the door as it was')),
     reportTargetSet: (targetMapId) =>
       this._showToast(_('This door now leads to “%s”').replace('%s', this._mapNameOf(targetMapId))),
@@ -1356,6 +1361,8 @@ export class ApplicationWindow
     this._refreshSessionBrowsing()
     this.signals.connect(this._root_stack, 'notify::visible-child-name', () => {
       this._dropFocus()
+      // Back from a map to the page it was opened from: the shell stack did not change.
+      if (this._router.currentView === 'game') this._gameCtl?.refresh()
       this._refreshSessionBrowsing()
       this._broadcastPlace()
     })
