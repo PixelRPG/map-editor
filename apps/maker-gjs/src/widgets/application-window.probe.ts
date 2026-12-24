@@ -128,7 +128,7 @@ export function refusedClose(): { refused: number; closed: number } {
   window.close()
   settle()
   const refused = goodbyes
-  internals._closeQuestion?.emit('response', 'close')
+  internals._closeQuestion?.emit('response', 'leave')
   settle()
   return { refused, closed: goodbyes }
 }
@@ -292,7 +292,7 @@ export function sidePanelKey(): boolean[][] {
 }
 
 /** Close with a thing the file did not take, and press `answer`; report the dialog, what ran and whether the window is gone. */
-export function closeWithUnsaved(answer: 'close' | 'keep') {
+export function closeWithUnsaved(answer: 'leave' | 'keep') {
   const { window, internals, ran, record } = openWindow()
   window.present()
   settle()
@@ -366,6 +366,75 @@ export function noticesInARow(): { saving: boolean; session: number } {
   const session = internals._liveToasts.size - (saving ? 1 : 0)
   window.destroy()
   return { saving, session }
+}
+
+/**
+ * Go to another game while something could not be saved, and press `answer`.
+ * Report what was asked, and whether the open game is still the same, down to
+ * the map picked in the world.
+ */
+export async function openAnotherGame(answer: 'back' | 'leave') {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const parts = internals as unknown as {
+    _projects: { load(path: string): Promise<string>; remember: () => void }
+    _atlas_view: { _atlas: { selectedId: string | null } }
+  }
+  // Not into the list of the person who runs this.
+  parts._projects.remember = () => {}
+  const game = `${TEMPLATES_ROOT}/blank-starter/game-project.json`
+  await parts._projects.load(game)
+  const store = internals._projectStore as { project: { scenes: { id: string }[] } | null }
+  const before = store.project
+  const picked = before?.scenes[0]?.id ?? ''
+  parts._atlas_view._atlas.selectedId = picked
+  let refused = true
+  Object.defineProperty(store, 'unsaved', { get: () => (refused ? { kind: 'project-save-failed' } : null) })
+  Object.defineProperty(store, 'saveAgain', { value: () => {} })
+  const opening = parts._projects.load(game)
+  const body = internals._closeQuestion?.get_body() ?? ''
+  internals._closeQuestion?.emit('response', answer)
+  const outcome = await opening
+  refused = false
+  const kept = store.project === before && parts._atlas_view._atlas.selectedId === picked
+  window.destroy()
+  return { outcome, asked: body.includes('another game'), kept }
+}
+
+/** Ask twice, the second question taking the place of the first; report what became of the first way out. */
+export async function askedTwice(): Promise<string> {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  Object.defineProperty(internals._projectStore, 'unsaved', { value: { kind: 'project-save-failed' } })
+  const { _projects } = internals as unknown as {
+    _projects: { leave(way: string, then: () => Promise<string>): Promise<string> }
+  }
+  const first = _projects.leave('other-game', async () => 'left')
+  window.mayClose()
+  const outcome = await first
+  window.destroy()
+  return outcome
+}
+
+/** Join a shared game by its code and stay; report whether anybody connected. */
+export async function joinAndStay(): Promise<{ joined: boolean; connected: number }> {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  let connected = 0
+  Object.defineProperty(internals._projectStore, 'unsaved', { value: { kind: 'project-save-failed' } })
+  const session = internals._session as unknown as {
+    _svc: { joinByRoomId(id: string): Promise<void> }
+    joinByRoomId(id: string): Promise<boolean>
+  }
+  session._svc.joinByRoomId = async () => void connected++
+  const joining = session.joinByRoomId('room')
+  internals._closeQuestion?.emit('response', 'keep')
+  const joined = await joining
+  window.destroy()
+  return { joined, connected }
 }
 
 /** Close a window that has saved everything; report whether it is still there. */

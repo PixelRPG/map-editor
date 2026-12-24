@@ -50,7 +50,13 @@ import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { pushedPageFor } from '../services/back-order.ts'
-import { askBeforeClosing, chooseSkinFile, explainSkinFile, saveSkinTemplate } from '../services/project-dialogs.ts'
+import {
+  askBeforeLeaving,
+  chooseSkinFile,
+  explainSkinFile,
+  saveSkinTemplate,
+  type WayOut,
+} from '../services/project-dialogs.ts'
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
@@ -545,6 +551,7 @@ export class ApplicationWindow
     getDisplay: () => this.get_display(),
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
+    leaveGame: (join) => this._projects.leave('other-game', join),
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator) => this._applyConnectionIndicator(indicator),
@@ -612,7 +619,11 @@ export class ApplicationWindow
   private _pictureToast: Adw.Toast | null = null
   private _sessionNotice: Adw.Toast | null = null
   private readonly _projects = new ProjectLifecycle({
-    saveEdits: () => this.saveEdits(),
+    saveOrTell: () => this.saveOrTell(),
+    askToLeave: (lost, way) =>
+      new Promise((resolve) => {
+        this._askBeforeLeaving(lost, way, { onLeave: () => resolve(true), onStay: () => resolve(false) })
+      }),
     getWindow: () => this,
     showToast: (message) => {
       const toast = this._showToast(message)
@@ -623,6 +634,7 @@ export class ApplicationWindow
       return () => toast.dismiss()
     },
     setProject: (project) => {
+      this._mapPersistCtl.forget()
       this._projectStore.setProject(project)
       this._atlas_view.refreshSelectedMusic()
     },
@@ -1142,23 +1154,35 @@ export class ApplicationWindow
 
   private _closeQuestion: Adw.AlertDialog | null = null
 
-  /** Whether closing loses nothing. If it would, this asks, and "Close anyway" closes the window. */
-  mayClose(): boolean {
+  /** Save, and say what could not be; `null` when nothing would be lost now. */
+  saveOrTell(): string | null {
     this.saveEdits()
     const { unsaved } = this._projectStore
+    if (unsaved) return this._noticeText(unsaved)
     const map = this._mapPersistCtl.unsaved
-    if (!unsaved && !map) return true
-    const entityId = unsaved?.kind === 'entity-save-failed' ? unsaved.entityId : null
-    this._closeQuestion?.force_close()
-    this._closeQuestion = askBeforeClosing(this, unsaved ? this._noticeText(unsaved) : this._mapNotSaved(map ?? ''), {
+    return map ? this._mapNotSaved(map) : null
+  }
+
+  /** Whether closing loses nothing. If it would, this asks, and "Close anyway" closes the window. */
+  mayClose(): boolean {
+    const lost = this.saveOrTell()
+    if (lost === null) return true
+    this._askBeforeLeaving(lost, 'close', {
       // `close()` would only close the question, which is still up.
-      onClose: () => {
+      onLeave: () => {
         void this.goodbye()
         this.destroy()
       },
-      ...(entityId ? { onOpen: () => this._openEntity(entityId) } : {}),
     })
     return false
+  }
+
+  private _askBeforeLeaving(lost: string, way: WayOut, on: { onLeave: () => void; onStay?: () => void }): void {
+    const { unsaved } = this._projectStore
+    const entityId = unsaved?.kind === 'entity-save-failed' ? unsaved.entityId : null
+    this._closeQuestion?.force_close()
+    const onOpen = entityId ? { onOpen: () => this._openEntity(entityId) } : {}
+    this._closeQuestion = askBeforeLeaving(this, lost, way, { ...on, ...onOpen })
   }
 
   /** Painted tiles live in the engine until they are saved, so it never goes before that. */
@@ -1178,7 +1202,7 @@ export class ApplicationWindow
       if (!this.is_active) this.saveEdits()
     })
 
-    this.signals.connect(this._welcome_view, 'create-project', () => this._projects.create())
+    this.signals.connect(this._welcome_view, 'create-project', () => void this._projects.create())
     this.signals.connect(this._welcome_view, 'open-project', () => this._projects.openFromDialog())
     this.signals.connect(this._welcome_view, 'template-selected', (_v: WelcomeView, templateId: string) => {
       void this._projects.openTemplate(templateId)
@@ -1566,7 +1590,7 @@ export class ApplicationWindow
     installProjectActions(group, {
       openProject: () => this._projects.openFromDialog(),
       presentRecentProjects: () => this._presentRecentProjects(),
-      createProject: () => this._projects.create(),
+      createProject: () => void this._projects.create(),
       closeProject: () => void this._projects.close(),
       enableGameSystem: (id) => this._projectStore.setGameSystemEnabled(id, true),
     })

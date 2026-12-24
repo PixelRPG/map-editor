@@ -101,27 +101,36 @@ export function explainSkinFile(parent: Gtk.Widget, problem: SkinFileProblem, on
   dialog.present(parent)
 }
 
+/** How somebody is about to leave the open game: by closing it, or for another one. */
+export type WayOut = 'close' | 'other-game'
+
 /**
- * Closing now would lose what `what` says. The way back is the default: to the
- * thing that is the cause (`onOpen`), or just to the game.
+ * Leaving the game now would lose what `what` says. The way back is the
+ * default: to the thing that is the cause (`onOpen`), or just to the game.
  */
-export function askBeforeClosing(
+export function askBeforeLeaving(
   parent: Gtk.Widget,
   what: string,
-  { onClose, onOpen }: { onClose: () => void; onOpen?: () => void },
+  way: WayOut,
+  { onLeave, onStay, onOpen }: { onLeave: () => void; onStay?: () => void; onOpen?: () => void },
 ): Adw.AlertDialog {
-  const dialog = new Adw.AlertDialog({
-    heading: _('Not everything is saved'),
-    body: `${what} ${_('If you close now, that change is lost.')}`,
-  })
+  const closing = way === 'close'
+  const warning = closing
+    ? _('If you close now, that change is lost.')
+    : _('If you open another game now, that change is lost.')
+  const dialog = new Adw.AlertDialog({ heading: _('Not everything is saved'), body: `${what} ${warning}` })
   dialog.add_response('keep', onOpen ? _('Open it') : _('Keep open'))
-  dialog.add_response('close', _('Close anyway'))
-  dialog.set_response_appearance('close', Adw.ResponseAppearance.DESTRUCTIVE)
+  dialog.add_response('leave', closing ? _('Close anyway') : _('Go on anyway'))
+  dialog.set_response_appearance('leave', Adw.ResponseAppearance.DESTRUCTIVE)
   dialog.set_default_response('keep')
   dialog.set_close_response('back')
   dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
-    if (response === 'close') onClose()
-    else if (response === 'keep') onOpen?.()
+    if (response === 'leave') {
+      onLeave()
+      return
+    }
+    onStay?.()
+    if (response === 'keep') onOpen?.()
   })
   dialog.present(parent)
   return dialog

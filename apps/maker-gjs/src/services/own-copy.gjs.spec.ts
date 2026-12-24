@@ -35,6 +35,7 @@ function lifecycleOn(documents: string, loads = true, locale = 'en') {
   const toasts: string[] = []
   const offers: { message: string; startFresh: () => void }[] = []
   const ctx = {
+    saveOrTell: () => null,
     showToast: (message: string) => {
       toasts.push(message)
       return () => {}
@@ -51,7 +52,7 @@ function lifecycleOn(documents: string, loads = true, locale = 'en') {
   )
   lifecycle.load = async (path: string) => {
     opened.push(path)
-    return loads
+    return loads ? 'opened' : 'failed'
   }
   return { lifecycle, opened, toasts, offers }
 }
@@ -116,6 +117,7 @@ export default async () => {
         write(projectIn(documents, 'Kokiri Forest'), 'broken by a child')
         await lifecycle.openTemplate(EXAMPLE)
         offers[0].startFresh()
+        await new Promise((resolve) => setTimeout(resolve, 0))
         await lifecycle.openTemplate(EXAMPLE)
 
         const fresh = projectIn(documents, 'Kokiri Forest 2')
@@ -159,7 +161,7 @@ export default async () => {
     await describe('a new game', async () => {
       await it('speaks the app language first and carries no working names', async () => {
         const dir = `${tempDir()}/My pond`
-        lifecycleOn(tempDir(), true, 'de').lifecycle.createIn(dir)
+        await lifecycleOn(tempDir(), true, 'de').lifecycle.createIn(dir)
         const project = JSON.parse(read(`${dir}/game-project.json`))
         const map = JSON.parse(read(`${dir}/maps/blank-scene.json`))
         const names = [

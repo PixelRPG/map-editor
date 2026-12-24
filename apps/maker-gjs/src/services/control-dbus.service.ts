@@ -8,6 +8,8 @@ import {
   guardControlAction,
   guardControlMethod,
   guardEngineAction,
+  guardUnsaved,
+  PROJECT_LEAVING_ACTIONS,
 } from './assistant-pause-policy.ts'
 import { CONTROL_IFACE_XML } from './control-iface.ts'
 import { loadRecentProjects } from './recent-projects.ts'
@@ -87,6 +89,7 @@ export class ControlDbusService {
     const actionScope = toScope(scope)
     guardControlAction(actionScope, name)
     guardEngineAction(actionScope, name, this._engineActionContext(win))
+    if (actionScope === 'win' && PROJECT_LEAVING_ACTIONS.has(name)) guardUnsaved(`win.${name}`, win.saveOrTell())
     this._surfaceAssistantActivity()
     // win.undo / win.redo: bypass the GAction (it has no parameter
     // channel for an initiator) and call the engine through the window
@@ -115,9 +118,13 @@ export class ControlDbusService {
     win.changeActionState(actionScope, name, JSON.parse(valueJson))
   }
 
-  /** `OpenProject(path)` — load a project by its game-project.json path. */
+  /**
+   * `OpenProject(path)` — load a project by its game-project.json path. Throws
+   * `unsaved-changes` when the open one holds something that could not be saved.
+   */
   OpenProject(path: string): void {
     const win = this._guardMutation('OpenProject')
+    guardUnsaved('OpenProject', win.saveOrTell())
     this._surfaceAssistantActivity()
     win.openProject(path)
   }
@@ -161,6 +168,7 @@ export class ControlDbusService {
   /** `JoinSession(roomId)` — join a collaboration session by room id (LAN). */
   async JoinSession(roomId: string): Promise<void> {
     const win = this._guardMutation('JoinSession')
+    guardUnsaved('JoinSession', win.saveOrTell())
     this._surfaceAssistantActivity()
     await win.joinSession(roomId)
   }

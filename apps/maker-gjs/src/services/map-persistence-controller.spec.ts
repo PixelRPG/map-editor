@@ -283,6 +283,22 @@ export default async () => {
       expect(tilesOf(writes[0]?.map)).toStrictEqual([2])
     })
 
+    await it('leaves a map of the next project alone, and tells its own failure', async () => {
+      const { engine, saver, disk, errors, writes } = await openProject()
+      disk.fails = true
+      engine.execute(paint(2))
+      saver.flush()
+      saver.forget()
+      expect(saver.unsaved).toBe(null)
+      disk.fails = false
+      saver.flush()
+      expect(writes).toHaveLength(0)
+      disk.fails = true
+      engine.execute(paint(3))
+      saver.flush()
+      expect(errors).toStrictEqual(['edits', 'edits'])
+    })
+
     await it('does not bring back the file of a deleted map', async () => {
       const { engine, project, saver, errors, writes } = await openProject()
       engine.execute(paint(2))
