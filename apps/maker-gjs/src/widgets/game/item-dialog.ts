@@ -302,8 +302,11 @@ export function presentItemDialog(
   })
   sync()
 
+  // Before `present`, which would otherwise choose "Cancel" for the first Enter. A
+  // new item starts with its name; a finished one must not raise a phone's keyboard.
+  view.set_focusable(true)
+  dialog.set_focus(draft.name ? view : nameRow)
   dialog.present(parent)
-  nameRow.grab_focus()
   return {
     dialog,
     setRefOptions: (refOptions) => useEditor.setRefOptions(refOptions),

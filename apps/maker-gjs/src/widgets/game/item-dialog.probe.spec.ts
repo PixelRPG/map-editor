@@ -24,5 +24,10 @@ export default async () => {
       expect(back).toStrictEqual({ told: false, maySave: true, asked: 1, closed: false })
       expect(saved.asked).toBe(2)
     })
+
+    await it('starts in the name of a new item, and not in that of an old one', async () => {
+      expect(probe.firstLetterGoesTo('')).toBe('Name')
+      expect(probe.firstLetterGoesTo('Key')).toBe(null)
+    })
   })
 }
