@@ -93,16 +93,28 @@ export class RenameLayerCommand implements Command<RenameLayerPayload> {
   }
 
   revert(scene: Scene): void {
-    this.write(scene, this.payload.previousName)
+    this.write(scene, this.payload.previousName, this.payload.name)
   }
 
-  private write(scene: Scene, name: string): void {
+  reapply(scene: Scene): void {
+    this.write(scene, this.payload.name, this.payload.previousName)
+  }
+
+  /** Gives the layer back the name it has at this moment. */
+  nameNow(scene: Scene): RenameLayerCommand | null {
+    const { layerId, name } = this.payload
+    const now = layersOf(scene)?.find((l) => l.id === layerId)?.name
+    return now === undefined ? null : new RenameLayerCommand({ layerId, name: now, previousName: name })
+  }
+
+  /** With `instead` only a layer that is still called that gets the name: a name a friend gave it since stays. */
+  private write(scene: Scene, name: string, instead?: string): void {
     const layer = layersOf(scene)?.find((l) => l.id === this.payload.layerId)
     if (!layer) {
       console.warn(`[RenameLayer] no layer resolves for id "${this.payload.layerId}" — command skipped`)
       return
     }
-    layer.name = name
+    if (instead === undefined || layer.name === instead) layer.name = name
   }
 }
 

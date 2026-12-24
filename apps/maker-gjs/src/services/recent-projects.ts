@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import { writeJsonFile } from './file-io.ts'
 import { isOwnGame, readGameName } from './own-game-files.ts'
 import { isSharedCopy } from './sandbox-path.ts'
+import { type EarlierCopies, SharedCopies } from './shared-copies.ts'
 
 /**
  * One entry in the recent-projects list — minimum needed to identify
@@ -38,6 +39,8 @@ export interface RecentProjectEntry extends RecentProject {
   shared: boolean
   /** In a folder the app made itself, so it may be copied and deleted from the list. */
   own: boolean
+  /** Of a shared copy: the person went on alone in it, the first, second … time. */
+  ownVersion?: number
 }
 
 const STORE_DIR_NAME = 'pixelrpg'
@@ -137,8 +140,12 @@ function readStoredRecents(): RecentProject[] {
  * with whether its project file still exists.
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
+  const copies = new SharedCopies()
   const recents = withCurrentNames(readStoredRecents(), readGameName)
-  return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path))
+  return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path)).map((recent) => {
+    const ownVersion = recent.shared ? copies.ownVersion(recent.path) : null
+    return ownVersion ? { ...recent, ownVersion } : recent
+  })
 }
 
 /**
@@ -159,6 +166,26 @@ export function forgetRecent(path: string): void {
     storePath(),
     readStoredRecents().filter((r) => r.path !== path),
   )
+}
+
+/** After a join: forget the copies that are `gone`, and keep the person's `own` version right behind the new copy. */
+export function settleRecents(
+  recents: readonly RecentProject[],
+  { gone, own }: EarlierCopies,
+  now = Date.now(),
+): RecentProject[] {
+  const left = recents.filter(({ path }) => !gone.includes(path) && path !== own?.path)
+  if (own) {
+    // It may have dropped off the end of the list long ago.
+    const known = recents.find(({ path }) => path === own.path)
+    left.splice(1, 0, known ?? { path: own.path, name: own.name, caption: '', openedAt: now })
+  }
+  return left.slice(0, MAX_RECENTS)
+}
+
+/** {@link settleRecents} on the stored list. */
+export function recordEarlierCopies(copies: EarlierCopies): void {
+  if (copies.own || copies.gone.length > 0) writeJsonFile(storePath(), settleRecents(readStoredRecents(), copies))
 }
 
 /** Drop every stored entry whose project file is gone — the "Tidy up" action. */

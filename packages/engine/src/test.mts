@@ -13,6 +13,8 @@ import { run } from '@gjsify/unit'
 // (`scripts/run-test-parts.mjs`): `@gjsify/unit` kills a run after 120 s, and
 // the whole suite under GJS takes about that long. Move suites between parts
 // when one gets much slower than the others.
+import editHistoriesSuite from './utils/edit-histories.spec.js'
+import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
 import editOperationsSuite from './engine/edit-operations.spec.js'
 import editorSessionSuite from './engine/editor-session.spec.js'
@@ -577,6 +579,8 @@ const PARTS = {
     fontMetricsSuite,
     skinSheetSuite,
     windowRasterSuite,
+    editHistoriesSuite,
+    stepsOfAMapSuite,
     zoneEditingSuite,
     fixedPictureSuite,
     objectSystemSuite,

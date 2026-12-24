@@ -141,15 +141,14 @@ template $WelcomeView : Adw.Bin {
               styles ["boxed-list"]
             }
 
-            // The cross-internet counterpart of the LAN list above: a
-            // dialog rather than an inline entry, because a room code is
-            // pasted once and the field is dead weight the rest of the
-            // time.
+            // A dialog rather than an inline entry: a code is typed
+            // once and the field is dead weight the rest of the time.
             Gtk.ListBox {
               selection-mode: none;
               styles ["boxed-list"]
 
-              Adw.ButtonRow join_row {
+              Adw.ButtonRow {
+                action-name: "win.join-session";
                 title: _("Join with a code…");
                 start-icon-name: "network-workgroup-symbolic";
               }

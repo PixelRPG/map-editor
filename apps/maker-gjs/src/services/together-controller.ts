@@ -40,6 +40,8 @@ export interface TogetherHost {
   getDisplay(): Gdk.Display | null
   /** Static host display name for the mDNS TXT record. */
   getHostDisplayName(): string
+  /** Ask what to call this person, the first time only. `false`: they went back. */
+  askName(): Promise<boolean>
   /** The local peer id — the roster carries everyone BUT us. */
   getSelfPeerId(): string
   /** The live roster, AI first, exactly as the roster chip shows it. */
@@ -54,8 +56,6 @@ export interface TogetherHost {
   isAssistantPaused(): boolean
   /** Pause or resume the AI collaborator. */
   setAssistantPaused(paused: boolean): void
-  /** Join with a code. Says itself when that does not work, and answers `false`. */
-  joinByCode(roomId: string): Promise<boolean>
   /** The user's chosen name / colour and the two Together switches. */
   getIdentity(): CollabIdentityService
   /**
@@ -103,26 +103,6 @@ export class TogetherController {
     if (!dialog) return
     this.refresh()
     dialog.present(this.host.getParentWindow())
-  }
-
-  /**
-   * Open Together for a `pixelrpg://join/<code>` deep link and join that
-   * room (REDESIGN.md § 3.4). Following the link IS the consent, so this
-   * joins rather than parking the code in a field the user then has to
-   * confirm — and Together shows the handshake while it runs.
-   */
-  presentForJoin(roomId: string): void {
-    this.present()
-    const svc = this.host.getSessionService()
-    if (!svc) {
-      this.host.showToast(_('Not ready to join yet — try again in a moment.'))
-      return
-    }
-    const dialog = this._dialog
-    void this.host.joinByCode(roomId).then((joined) => {
-      // The dialog would cover the sentence that says why.
-      if (!joined && dialog?.get_root()) dialog.close()
-    })
   }
 
   /** Re-render from the live session + roster. Cheap when the dialog was never opened. */
@@ -221,10 +201,6 @@ export class TogetherController {
     })
     dialog.nearbyRow.connect('notify::active', () => {
       if (this._syncing) return
-      // Takes effect on the NEXT share: `avahi-publish` is bound to the
-      // running session, and withdrawing the advertisement mid-session
-      // would leave joiners that already resolved it connecting to a
-      // session the welcome list no longer shows.
       this.host.getIdentity().visibleNearby = dialog.nearbyRow.get_active()
     })
 
@@ -238,6 +214,7 @@ export class TogetherController {
   }
 
   private async _startShare(): Promise<void> {
+    if (!(await this.host.askName())) return
     const svc = this.host.getSessionService()
     const projectName = this.host.getProjectName()
     if (!svc || projectName == null) {

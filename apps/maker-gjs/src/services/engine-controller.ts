@@ -1,4 +1,11 @@
-import { type ActiveZone, EngineEvent, type EngineEventMap, type GameProjectData, type MapData } from '@pixelrpg/engine'
+import {
+  type ActiveZone,
+  type EditHistories,
+  EngineEvent,
+  type EngineEventMap,
+  type GameProjectData,
+  type MapData,
+} from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 import { SerialQueue } from './serial-queue.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -285,12 +292,16 @@ export class EngineController {
    * @param projectMapData the open project's data of one map. The engine
    *   edits that object itself, so the project and the canvas are never
    *   two versions of the same map.
+   * @param editHistories what can be undone on each map of the open project.
+   *   It lives as long as the project is open, an engine only as long as the
+   *   map editor is.
    */
   constructor(
     private readonly slot: EngineSlot,
     private readonly createEngine: () => Engine,
     private readonly projectData: () => GameProjectData | undefined,
     private readonly projectMapData: (mapId: string) => MapData | undefined,
+    private readonly editHistories: () => EditHistories | undefined,
   ) {}
 
   /** The currently-active engine, or `null` if disposed. */
@@ -364,6 +375,8 @@ export class EngineController {
       }
 
       if (this._projectPath !== projectPath) {
+        const histories = this.editHistories()
+        if (histories) engine.setEditHistories(histories)
         await engine.loadProject(projectPath, { projectData: this.projectData(), mapData: this.projectMapData })
         this._projectPath = projectPath
       }

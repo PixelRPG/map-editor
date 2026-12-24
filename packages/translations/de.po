@@ -320,6 +320,14 @@ msgid "%s (you)"
 msgstr "%s (du)"
 
 #, javascript-format
+msgid "%s (your version %d)"
+msgstr "%s (deine Version %d)"
+
+#, javascript-format
+msgid "%s (your version)"
+msgstr "%s (deine Version)"
+
+#, javascript-format
 msgid "%s copy"
 msgstr "%s Kopie"
 
@@ -328,12 +336,8 @@ msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
 #, javascript-format
-msgid "%s is gone, the connection broke. You are not sharing any more."
-msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du teilst jetzt nicht mehr."
-
-#, javascript-format
-msgid "%s is gone, the connection broke. You keep your own copy of the game."
-msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du behältst deine eigene Kopie des Spiels."
+msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
+msgstr "%s ist weg, die Verbindung ist abgebrochen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 #, javascript-format
 msgid "%s is in this session"
@@ -344,8 +348,8 @@ msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
 
 #, javascript-format
-msgid "%s left. You are not sharing any more."
-msgstr "%s ist gegangen. Du teilst jetzt nicht mehr."
+msgid "%s left. You are still sharing, with the same code."
+msgstr "%s ist gegangen. Du teilst weiter, mit demselben Code."
 
 #, javascript-format
 msgid "%s px"
@@ -356,14 +360,18 @@ msgid "%s px, %s px apart"
 msgstr "%s px, %s px Abstand"
 
 #, javascript-format
-msgid "%s stopped sharing. You keep your own copy of the game."
-msgstr "%s teilt das Spiel nicht mehr. Du behältst deine eigene Kopie des Spiels."
+msgid "%s stopped sharing. A copy of the game stays with you, on the start page."
+msgstr "%s teilt nicht mehr. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 #, javascript-format
 msgid "%s tile visible"
 msgid_plural "%s tiles visible"
 msgstr[0] "%s Kachel sichtbar"
 msgstr[1] "%s Kacheln sichtbar"
+
+#, javascript-format
+msgid "%s · playing"
+msgstr "%s · spielt gerade"
 
 #, javascript-format
 msgid "%s × %s picture, %s px each"
@@ -429,6 +437,9 @@ msgstr "Ein großer Block mit Wegen, Ecken und Enden."
 
 msgid "A big screen shows more of the map"
 msgstr "Ein großer Bildschirm zeigt mehr von der Karte"
+
+msgid "A copy of the game stays with you, on the start page."
+msgstr "Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 msgid "A creature that chases the player and hurts on contact."
 msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
@@ -775,6 +786,9 @@ msgstr "Zurück zur Welt"
 
 msgid "Back to the player"
 msgstr "Zurück zur Spielfigur"
+
+msgid "Badger"
+msgstr "Dachs"
 
 msgid "Bag"
 msgstr "Beutel"
@@ -1595,6 +1609,9 @@ msgstr "Wald"
 msgid "Found brushes"
 msgstr "Gefundene Pinsel"
 
+msgid "Fox"
+msgstr "Fuchs"
+
 msgid "Frame duration"
 msgstr "Framedauer"
 
@@ -1606,6 +1623,9 @@ msgstr "Frei — die Heldenfigur läuft einfach hindurch"
 
 msgid "Friends"
 msgstr "Freunde"
+
+msgid "Frog"
+msgstr "Frosch"
 
 msgid "From a newer version"
 msgstr "Aus einer neueren Version"
@@ -1630,6 +1650,9 @@ msgstr "Spielgedächtnis"
 
 msgid "Game menus"
 msgstr "Spielmenüs"
+
+msgid "Games nearby"
+msgstr "Spiele in der Nähe"
 
 msgid "Gate"
 msgstr "Tor"
@@ -1656,8 +1679,8 @@ msgstr "Gegenstand geben"
 msgid "Give the boxes a colour."
 msgstr "Gib den Kästen eine Farbe."
 
-msgid "Give this code to a friend, or send them the link."
-msgstr "Gib diesen Code an eine Freundin oder einen Freund weiter oder schick den Link."
+msgid "Give this code to a friend in the same Wi-Fi, or send them the link."
+msgstr "Gib diesen Code an eine Freundin oder einen Freund im selben WLAN weiter oder schick den Link."
 
 msgid "Give this thing “Movement” or choose another walker: it cannot walk."
 msgstr "Gib diesem Ding „Bewegung“ oder lass jemand anderen gehen: Es kann nicht gehen."
@@ -1794,6 +1817,9 @@ msgstr "Herzen"
 
 msgid "Hearts, strength and growing stronger"
 msgstr "Herzen, Kraft und stärker werden"
+
+msgid "Hedgehog"
+msgstr "Igel"
 
 msgid "Height"
 msgstr "Höhe"
@@ -2033,6 +2059,9 @@ msgstr "Beitreten"
 msgid "Join a game"
 msgstr "Einem Spiel beitreten"
 
+msgid "Join a game…"
+msgstr "Einem Spiel beitreten …"
+
 msgid "Join with a code…"
 msgstr "Mit einem Code beitreten …"
 
@@ -2137,9 +2166,6 @@ msgstr "Tür unverändert gelassen"
 
 msgid "Less than a minute"
 msgstr "Unter einer Minute"
-
-msgid "Let people on the same network find your shared project without a code"
-msgstr "Leute im selben Netzwerk finden dein geteiltes Projekt ohne Code"
 
 msgid "Let the assistant build alongside you"
 msgstr "Den Assistenten mit dir zusammen bauen lassen"
@@ -2653,9 +2679,6 @@ msgstr "Nicht alles ist gespeichert"
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
 
-msgid "Not ready to join yet — try again in a moment."
-msgstr "Beitritt noch nicht möglich — versuch es gleich nochmal."
-
 msgid "Not saved"
 msgstr "Nicht gespeichert"
 
@@ -2930,15 +2953,24 @@ msgstr "Oranger Teppich"
 msgid "Orange rug"
 msgstr "Orange Matte"
 
+msgid "Others in the game see this name, and people in the same Wi-Fi do while you share. A nickname is enough."
+msgstr "Diesen Namen sehen die anderen im Spiel, und beim Teilen auch alle im selben WLAN. Ein Spitzname reicht."
+
 msgid "Otherwise"
 msgstr "Sonst"
 
 msgid "Otherwise…"
 msgstr "Sonst …"
 
+msgid "Otter"
+msgstr "Otter"
+
 #, javascript-format
 msgid "Over slot %s, the oldest"
 msgstr "Über Platz %s, den ältesten"
+
+msgid "Owl"
+msgstr "Eule"
 
 msgid "Own colour"
 msgstr "Eigene Farbe"
@@ -2977,9 +3009,6 @@ msgstr "Einstellungen (JSON)"
 msgid "Part of every game."
 msgstr "Teil jedes Spiels."
 
-msgid "Paste the code or link a friend sent you."
-msgstr "Füge den Code oder Link ein, den dir ein Freund oder eine Freundin geschickt hat."
-
 msgid "Path"
 msgstr "Weg"
 
@@ -3007,8 +3036,11 @@ msgstr "Das Spiel anhalten und weiterspielen"
 msgid "People"
 msgstr "Personen"
 
-msgid "People on the same Wi-Fi find the session without typing the code"
-msgstr "Leute im selben WLAN finden die Sitzung ohne Code-Eingabe"
+msgid "People in the same Wi-Fi see your game in their list. Without this they need the code."
+msgstr "Leute im selben WLAN sehen dein Spiel in ihrer Liste. Sonst brauchen sie den Code."
+
+msgid "People in the same Wi-Fi see your shared game in their list. Without this they need the code."
+msgstr "Leute im selben WLAN sehen dein geteiltes Spiel in ihrer Liste. Sonst brauchen sie den Code."
 
 msgid "Phone"
 msgstr "Handy"
@@ -3262,6 +3294,9 @@ msgstr "Beenden"
 
 msgid "RPG Audio by Kenney (door, chest, pick up)"
 msgstr "RPG Audio von Kenney (Tür, Truhe, Aufheben)"
+
+msgid "Rabbit"
+msgstr "Hase"
 
 msgid "Reach (tiles)"
 msgstr "Reichweite (Kacheln)"
@@ -3767,6 +3802,9 @@ msgstr "Bildnummer"
 msgid "Square patch"
 msgstr "Quadratisches Feld"
 
+msgid "Squirrel"
+msgstr "Eichhörnchen"
+
 msgid "Stands still"
 msgstr "Steht still"
 
@@ -4032,6 +4070,10 @@ msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
 
 #, javascript-format
+msgid "The connection to %s broke. You are still sharing, with the same code."
+msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Code."
+
+#, javascript-format
 msgid "The copy is called “%s”"
 msgstr "Die Kopie heißt „%s“"
 
@@ -4072,6 +4114,9 @@ msgstr "Das Spiel überspringt den Schritt. Wähle ein anderes Ding."
 
 msgid "The game starts on this map"
 msgstr "Das Spiel beginnt auf dieser Karte"
+
+msgid "The game you have open is saved and closed first."
+msgstr "Das offene Spiel wird vorher gespeichert und geschlossen."
 
 msgid "The hero can walk on it"
 msgstr "Die Heldenfigur kann darauf laufen"
@@ -4239,6 +4284,12 @@ msgstr "Dieses Spiel wird nicht mehr geteilt."
 
 msgid "This happens when it is defeated."
 msgstr "Das passiert, wenn es besiegt ist."
+
+msgid "This is different now. Nothing was redone."
+msgstr "Das ist jetzt anders. Nichts wurde wiederhergestellt."
+
+msgid "This is different now. Nothing was undone."
+msgstr "Das ist jetzt anders. Nichts wurde rückgängig gemacht."
 
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
@@ -4463,6 +4514,9 @@ msgstr "Türkis"
 
 msgid "Type"
 msgstr "Typ"
+
+msgid "Type the code or paste the link that a friend sent you."
+msgstr "Tipp den Code ein oder füge den Link ein, den dir jemand geschickt hat."
 
 #, javascript-format
 msgid "Under Pause → Options: %s"
@@ -4705,6 +4759,9 @@ msgstr "Art"
 msgid "What players can change"
 msgstr "Was man beim Spielen ändern kann"
 
+msgid "What should we call you?"
+msgstr "Wie sollen wir dich nennen?"
+
 msgid "What the player sees at the edge of the screen."
 msgstr "Was am Rand des Bildschirms zu sehen ist."
 
@@ -4855,14 +4912,15 @@ msgstr "Ja oder nein"
 msgid "Yes, come on!"
 msgstr "Ja, komm!"
 
-msgid "You"
-msgstr "Du"
-
 msgid "You are already building together. Leave that game first."
 msgstr "Ihr baut schon zusammen. Geh erst aus dem anderen Spiel raus."
 
 msgid "You are in! Open a map and build together."
 msgstr "Du bist dabei! Öffne eine Karte und baut zusammen."
+
+#, javascript-format
+msgid "You are in! Your own version stays: “%s”. You find it on the start page."
+msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf der Startseite."
 
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
@@ -4880,8 +4938,8 @@ msgstr "Du hast „%s“ bekommen."
 msgid "You joined with this code."
 msgstr "Mit diesem Code machst du mit."
 
-msgid "You left. You keep your own copy of the game."
-msgstr "Du bist raus. Du behältst deine eigene Kopie des Spiels."
+msgid "You left. A copy of the game stays with you, on the start page."
+msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 msgid "Your colour"
 msgstr "Deine Farbe"
@@ -5132,6 +5190,3 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
-
-#~ msgid "Fighting is on. Your hero can hit now."
-#~ msgstr "Kämpfen ist an. Deine Spielfigur kann jetzt zuschlagen."

@@ -5,6 +5,8 @@ import Gtk from '@girs/gtk-4.0'
 import { WebGLBridge } from '@gjsify/webgl'
 import {
   type ActiveZone,
+  type EditHistories,
+  type HistoryStep,
   type EditorTool,
   type EditorViewFlags,
   EMPTY_VIEWPORT_INSET,
@@ -20,7 +22,6 @@ import {
   type MissingPicture,
   type PlayerOptions,
   normalizeViewportInset,
-  type Command,
   type OpenSaveStore,
   type ProjectLoadOptions,
   type SaveFile,
@@ -342,12 +343,12 @@ export class Engine extends Adw.Bin {
   }
 
   /** Undo the most recent editor command and show where. `null` if there was none. */
-  public undo(): Command | null {
+  public undo(): HistoryStep | null {
     return this._excalibur?.stepByHand('undo') ?? null
   }
 
   /** Redo the next command in the stack and show where. `null` if there was none. */
-  public redo(): Command | null {
+  public redo(): HistoryStep | null {
     return this._excalibur?.stepByHand('redo') ?? null
   }
 
@@ -539,6 +540,15 @@ export class Engine extends Adw.Bin {
   public setPlayerOptions(options: PlayerOptions | undefined): void {
     this._playerOptions = options
     this._excalibur?.setPlayerOptions(options)
+  }
+
+  /** Kept here for the same reason as {@link _playerOptions}: the engine is created lazily. */
+  private _editHistories: EditHistories | undefined
+
+  /** Forward to `Engine.setEditHistories`: where the undo steps of the open project are kept. */
+  public setEditHistories(histories: EditHistories): void {
+    this._editHistories = histories
+    this._excalibur?.setEditHistories(histories)
   }
 
   /** Kept here for the same reason as {@link _playerOptions}: the engine is created lazily. */
@@ -1001,6 +1011,7 @@ export class Engine extends Adw.Bin {
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
         engine.setPlayerOptions(this._playerOptions)
+        if (this._editHistories) engine.setEditHistories(this._editHistories)
         engine.setSaveStore(this._openSaveStore)
         this._followAnimationSetting()
         this._pushInsets()

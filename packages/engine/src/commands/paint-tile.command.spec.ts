@@ -26,7 +26,14 @@ import { getSpritesAt } from '../services/map-editor-shadow.service.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
 import { findTileMapForLayer, snapshotPreviousSprites } from '../services/tile-paint.service.ts'
 import type { LayerPlane } from '../types/data/index.ts'
-import { EraseTileCommand, PaintTileCommand } from './paint-tile.command.ts'
+import {
+  type CellSprites,
+  EraseTileCommand,
+  FillTileCommand,
+  PaintCellsCommand,
+  PaintTileCommand,
+} from './paint-tile.command.ts'
+import { runCommand } from './types.ts'
 
 /**
  * Minimal stand-in for an Excalibur `Sprite`: `rebuildAllTileGraphics`
@@ -334,6 +341,61 @@ export default async () => {
         1,
       )
       expect(cmd).toBe(null)
+    })
+  })
+
+  await describe('undo and redo of a tile edit', async () => {
+    const ONE: CellSprites = [{ spriteSetId: 'terrain', spriteId: 0 }]
+    const TWO: CellSprites = [{ spriteSetId: 'terrain', spriteId: 1 }]
+    const layerId = 'ground-layer'
+    const at = { layerId, tileX: 1, tileY: 1 }
+    const cells = (list: { sprites?: CellSprites; previousSprites: CellSprites }[]) =>
+      list.map((cell, tileX) => ({ tileX: tileX + 1, tileY: 1, sprites: [], ...cell }))
+    const kinds = [
+      { command: new PaintTileCommand({ ...at, spriteId: 1, previousSprites: [] }), before: [], other: TWO },
+      { command: new EraseTileCommand({ ...at, previousSprites: ONE }), before: ONE, other: TWO },
+      {
+        command: new FillTileCommand({ layerId, spriteId: 1, cells: cells([{ previousSprites: [] }]) }),
+        before: [],
+        other: TWO,
+      },
+      {
+        command: new PaintCellsCommand({ layerId, cells: cells([{ sprites: TWO, previousSprites: ONE }]) }),
+        before: ONE,
+        other: [],
+      },
+    ]
+    for (const { command, before, other } of kinds) {
+      await it(`leaves a cell alone that somebody changed since: ${command.kind}`, async () => {
+        const { scene, ground } = makePlaneScene()
+        const editor = editorOf(ground)
+        const now = () => snapshotPreviousSprites(editor, layerId, 1, 1)
+        const somebody = (sprites: CellSprites) =>
+          new PaintCellsCommand({ layerId, cells: cells([{ sprites, previousSprites: [] }]) }).apply(scene)
+        somebody(before)
+        runCommand(command, 'apply', scene)
+        const after = now()
+        somebody(other)
+        runCommand(command, 'revert', scene)
+        expect(now()).toStrictEqual(other)
+        somebody(after)
+        runCommand(command, 'revert', scene)
+        expect(now()).toStrictEqual(before)
+        somebody(other)
+        runCommand(command, 'redo', scene)
+        expect(now()).toStrictEqual(other)
+        somebody(before)
+        runCommand(command, 'redo', scene)
+        expect(now()).toStrictEqual(after)
+      })
+    }
+
+    await it('knows a cell again whose properties came from a file or a peer', async () => {
+      const { scene, ground } = makePlaneScene()
+      const grass = () => [{ ...TWO[0], properties: { sound: 'grass' } }] as CellSprites
+      new PaintCellsCommand({ layerId, cells: cells([{ sprites: grass(), previousSprites: [] }]) }).apply(scene)
+      new PaintCellsCommand({ layerId, cells: cells([{ sprites: grass(), previousSprites: [] }]) }).revert(scene)
+      expect(snapshotPreviousSprites(editorOf(ground), layerId, 1, 1)).toStrictEqual([])
     })
   })
 }

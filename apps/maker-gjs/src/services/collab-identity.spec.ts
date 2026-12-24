@@ -4,8 +4,8 @@ import {
   COLLAB_COLOURS,
   coerceCollabColour,
   coerceDisplayName,
-  defaultDisplayName,
   MAX_DISPLAY_NAME,
+  neutralName,
 } from './collab-identity.ts'
 
 export default async () => {
@@ -53,19 +53,12 @@ export default async () => {
       })
     })
 
-    await describe('defaultDisplayName', async () => {
-      await it('prefers the real name', async () => {
-        expect(defaultDisplayName('Mia Nguyen', 'mia', 'You')).toBe('Mia Nguyen')
-      })
-
-      await it("treats GLib's 'Unknown' sentinel as no real name", async () => {
-        expect(defaultDisplayName('Unknown', 'mia', 'You')).toBe('mia')
-      })
-
-      await it('falls back to the login, then to the caller fallback', async () => {
-        expect(defaultDisplayName(null, 'mia', 'You')).toBe('mia')
-        expect(defaultDisplayName(null, null, 'You')).toBe('You')
-        expect(defaultDisplayName('  ', '  ', 'You')).toBe('You')
+    await describe('neutralName', async () => {
+      await it('is the same for one seed and not the same for everybody', async () => {
+        expect(neutralName('peer-abc')).toBe(neutralName('peer-abc'))
+        const names = new Set(Array.from({ length: 40 }, (_, i) => neutralName(`peer-${i}`)))
+        expect(names.size).toBeGreaterThan(3)
+        expect(names.has('')).toBe(false)
       })
     })
   })

@@ -1,6 +1,6 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { decodeOperation } from './apply-operation.ts'
-import type { Command, CommandRegistry, Operation } from '../commands/types.ts'
+import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import type { Engine } from '../engine.ts'
 import { EngineEvent } from '../types/index.ts'
 
@@ -37,8 +37,8 @@ interface SessionControllerOptions {
    * ops for maps this engine does not show.
    */
   listens?: boolean
-  /** Last word on an op before it is sent. */
-  stamp?: (op: Operation) => Operation
+  /** Last word on an op before it is sent. `lift` puts back what the tiles of an undo or redo covered. */
+  stamp?: (op: Operation, lift?: Command) => Operation
 }
 
 /**
@@ -49,7 +49,7 @@ interface SessionControllerOptions {
  *
  *   - Remote mutations: `session.events('op-received')` →
  *     resolve the concrete `Command` via the registry →
- *     `engine.applyRemoteCommand(command)`.
+ *     `engine.applyRemote(edit)`.
  *
  * One controller owns one peer session. Hosting multiple peers
  * (Phase 4+) would expand this to fan-out + per-peer ordering,
@@ -67,7 +67,7 @@ export class SessionController {
   private readonly peerId: string
   private readonly registry: CommandRegistry
   private readonly onSessionProtocol: ((op: SessionProtocolOp) => void) | null
-  private readonly stamp: (op: Operation) => Operation
+  private readonly stamp: (op: Operation, lift?: Command) => Operation
   private localSeq: number
   private commandSub: { close(): void } | null = null
   private revertSub: { close(): void } | null = null
@@ -83,21 +83,21 @@ export class SessionController {
     this.stamp = opts.stamp ?? ((op) => op)
     this.localSeq = opts.firstSeq ?? 0
 
-    // Local → wire (apply path: initial execute + redo). `origin`
+    // Local → wire (initial execute + redo). `origin`
     // (the initiating actor when not the local user — e.g. the AI
     // collaborator) rides along so peers can attribute the edit.
-    this.commandSub = this.engine.events.on(EngineEvent.COMMAND_EXECUTED, ({ command, origin, mapId }) => {
+    this.commandSub = this.engine.events.on(EngineEvent.COMMAND_EXECUTED, ({ command, redo, lift, ...from }) => {
       if (this.closed) return
-      this.session.sendOp(this.toOperation(command, 'apply', origin, mapId))
+      this.session.sendOp(this.toOperation(command, redo ? 'redo' : 'apply', from, lift))
     })
 
     // Local → wire (revert path: undo). Relayed with
     // `Operation.direction = 'revert'` so the receiving peer
     // runs `command.revert` instead of `apply`. Without this hook
     // a peer's undo of their own paint would never reach peers.
-    this.revertSub = this.engine.events.on(EngineEvent.COMMAND_REVERTED, ({ command, origin, mapId }) => {
+    this.revertSub = this.engine.events.on(EngineEvent.COMMAND_REVERTED, ({ command, lift, ...from }) => {
       if (this.closed) return
-      this.session.sendOp(this.toOperation(command, 'revert', origin, mapId))
+      this.session.sendOp(this.toOperation(command, 'revert', from, lift))
     })
 
     if (opts.listens === false) return
@@ -125,7 +125,7 @@ export class SessionController {
 
   /** Send an edit that was not made through the engine: one on a map it does not show. */
   send(command: Command, mapId: string): void {
-    if (!this.closed) this.session.sendOp(this.toOperation(command, 'apply', undefined, mapId))
+    if (!this.closed) this.session.sendOp(this.toOperation(command, 'apply', { mapId }))
   }
 
   /**
@@ -166,11 +166,11 @@ export class SessionController {
    */
   private toOperation(
     command: Command,
-    direction: 'apply' | 'revert',
-    origin?: string,
-    mapId: string | null = this.engine.currentMapId,
+    direction: CommandDirection,
+    { origin, mapId = this.engine.currentMapId }: { origin?: string; mapId?: string | null },
+    lift?: Command,
   ): Operation {
-    return this.stamp({
+    const op = {
       kind: command.kind,
       payload: command.payload,
       peerId: this.peerId,
@@ -178,7 +178,8 @@ export class SessionController {
       direction,
       ...(origin !== undefined ? { origin } : {}),
       ...(mapId ? { mapId } : {}),
-    })
+    }
+    return this.stamp(op, lift)
   }
 
   private applyInbound(rawOp: unknown): void {
@@ -215,8 +216,6 @@ export class SessionController {
     }
     const decoded = decodeOperation(op as Operation, this.registry)
     if (!decoded) return
-    const { command, direction, origin } = decoded
-    if (direction === 'revert') this.engine.applyRemoteRevert(command, origin)
-    else this.engine.applyRemoteCommand(command, origin)
+    this.engine.applyRemote(decoded)
   }
 }

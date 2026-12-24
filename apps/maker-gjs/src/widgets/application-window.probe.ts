@@ -699,7 +699,11 @@ export async function joinAndStay(): Promise<{ joined: boolean; connected: numbe
     joinByRoomId(id: string): Promise<boolean>
   }
   session._svc.joinByRoomId = async () => void connected++
+  // Asked before this, the first time only; its own spec looks at that.
+  Object.defineProperty(internals, '_nameAsker', { value: { ask: async () => true } })
   const joining = session.joinByRoomId('room')
+  await Promise.resolve()
+  await Promise.resolve()
   internals._closeQuestion?.emit('response', 'keep')
   const joined = await joining
   window.destroy()
@@ -741,7 +745,9 @@ export function nameTaps(): number[] {
   Adw.init()
   const row = new Adw.EntryRow({ title: 'Name', text: 'Map 2' })
   selectOnFirstTap(row)
-  const window = new Gtk.Window({ child: row })
+  const list = new Gtk.ListBox()
+  list.append(row)
+  const window = new Gtk.Window({ child: list })
   window.present()
   settle()
   const controllers = row.observe_controllers()

@@ -220,6 +220,9 @@ function isSignallingMessage(value: unknown): value is SignallingMessage {
   return t === 'sdp' || t === 'ice-candidate' || t === 'bye'
 }
 
+/** The WebSocket code for "policy violation". */
+const WRONG_PASS_CODE = 1008
+
 export interface LanHostServerOptions {
   port: number
   /** Bind address. Default `127.0.0.1` — set to `0.0.0.0` for LAN visibility. */
@@ -231,6 +234,8 @@ export interface LanHostServerOptions {
    * with `1013` (try-again-later) — Pair-Editing is point-to-point.
    */
   onPeerConnected: (transport: SignallingTransport) => void
+  /** What a guest has to show, see `roomPass`. Without it everybody on the network could copy the game. */
+  pass?: string
 }
 
 export interface LanHostServerHandle {
@@ -266,7 +271,11 @@ export async function startLanHostServer(opts: LanHostServerOptions): Promise<La
 
   let activePeer: WebSocket | null = null
 
-  wss.on('connection', (ws: WebSocket) => {
+  wss.on('connection', (ws: WebSocket, request: { url?: string }) => {
+    if (opts.pass !== undefined && request.url !== `/${opts.pass}`) {
+      ws.close(WRONG_PASS_CODE, 'wrong-code')
+      return
+    }
     if (activePeer) {
       ws.close(LINE_BUSY_CODE, 'host-busy')
       return
@@ -275,7 +284,15 @@ export async function startLanHostServer(opts: LanHostServerOptions): Promise<La
     ws.on('close', () => {
       if (activePeer === ws) activePeer = null
     })
-    opts.onPeerConnected(wrapWebSocket(ws))
+    const line = wrapWebSocket(ws)
+    opts.onPeerConnected({
+      ...line,
+      close() {
+        // Free at once: a guest who vanished never answers the closing, and the next one would be refused.
+        if (activePeer === ws) activePeer = null
+        line.close()
+      },
+    })
   })
 
   return {
@@ -305,6 +322,7 @@ export async function connectLanJoinerTransport(
   hostAddress: string,
   port: number,
   timeoutMs: number = LAN_CONNECT_TIMEOUT_MS,
+  pass = '',
 ): Promise<SignallingTransport> {
   // IPv6 literal addresses must be bracketed inside a URL —
   // `ws://::1:8089/` is ambiguous (port? part of address?), only
@@ -313,7 +331,8 @@ export async function connectLanJoinerTransport(
   const target = hostAddress.includes(':') && !hostAddress.startsWith('[') ? `[${hostAddress}]` : hostAddress
   const url = `ws://${target}:${port}/`
   log.info(`joiner connecting to ${url}`)
-  const ws = new WebSocket(url)
+  // Not in the log: it opens the door.
+  const ws = new WebSocket(`${url}${pass}`)
   const handshake = new Promise<void>((resolve, reject) => {
     const onError = (err: Error) => {
       ws.off('open', onOpen)

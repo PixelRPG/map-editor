@@ -175,6 +175,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
     session: new EditorSession(scene, events),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
+    _viewportInset: { top: 0, right: 0, bottom: 0, left: 0 },
   })
   engine.setPlayerOptions(undefined)
   ;(engine as unknown as { hearBeginRequests(): void }).hearBeginRequests()

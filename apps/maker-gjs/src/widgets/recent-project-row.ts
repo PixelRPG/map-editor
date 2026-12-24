@@ -5,6 +5,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import { buildGameMenuButton, type GameMenuActions } from './game-menu-button.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
+import { ownVersionName } from '../services/session-sentences.ts'
 import { formatRelativeTime, type TimeWords } from '../services/recent-time.ts'
 
 const TIME_WORDS: TimeWords = {
@@ -13,6 +14,10 @@ const TIME_WORDS: TimeWords = {
   daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', `${days}`),
   lastWeek: () => _('last week'),
   weeksAgo: (weeks) => ngettext('%d week ago', '%d weeks ago', weeks).replace('%d', `${weeks}`),
+}
+
+export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
+  return ownVersion ? ownVersionName(name, ownVersion) : name
 }
 
 /**
@@ -56,7 +61,7 @@ export function buildRecentProjectRow(
     activatable: !recent.missing,
     sensitive: !recent.missing,
   })
-  row.title = recent.name
+  row.title = recentTitle(recent)
   row.subtitle = parts.join(' · ') || recent.path
   if (recent.missing) {
     row.add_prefix(new Gtk.Image({ icon_name: 'dialog-warning-symbolic', pixel_size: 16 }))

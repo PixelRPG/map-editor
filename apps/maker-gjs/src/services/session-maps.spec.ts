@@ -122,7 +122,7 @@ export default async () => {
       host.engine?.undo()
       await settle()
       expect(guest.row('room')).toStrictEqual({ 1: 1 })
-      // A map that was left has nothing to undo, as when working alone.
+      // What the friend drew and took back is no step here.
       await guest.openMap('room')
       expect(guest.engine?.undo()).toBe(false)
       same(rig)

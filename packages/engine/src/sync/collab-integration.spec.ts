@@ -8,12 +8,12 @@
  * session-controller.spec, project-snapshot.spec), this suite
  * exercises them composed: a real op flows through one peer's
  * `Engine.events.emit(COMMAND_EXECUTED)` → wire → other peer's
- * `Engine.applyRemoteCommand` callback. Same for awareness
+ * `Engine.applyRemote` callback. Same for awareness
  * cursor + selection + presence frames.
  *
  * `Engine` is duck-typed because the protocol tests don't care
  * about real Excalibur boot — only the
- * `events.emit(COMMAND_EXECUTED)` + `applyRemoteCommand` contract
+ * `events.emit(COMMAND_EXECUTED)` + `applyRemote` contract
  * the sync layer depends on. Tests that DO care about the engine
  * (loadProject + map mutations + tile-paint outcomes) belong in
  * the maker integration suite where they can boot a real engine
@@ -43,6 +43,7 @@ import { zoneCellsWithin } from '../services/zone-cells.ts'
 import type { MapData, ZoneRun } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
+import type { DecodedOperation } from './apply-operation.ts'
 import { AwarenessManager, type AwarenessMessage } from './awareness.ts'
 import { createConnectedSessionPair, flushMicrotasks } from './in-memory-transport.ts'
 import { SessionController } from './session-controller.ts'
@@ -64,8 +65,8 @@ function makeRecordingEngine(): RecordingEngine {
   const appliedOrigins: Array<string | undefined> = []
   return {
     events,
-    applyRemoteCommand: (cmd: Command, origin?: string) => {
-      applied.push(cmd)
+    applyRemote: ({ command, origin }: DecodedOperation) => {
+      applied.push(command)
       appliedOrigins.push(origin)
     },
     appliedRemote: applied,
@@ -78,7 +79,7 @@ function makeRecordingEngine(): RecordingEngine {
 
 // Real `Command<T>` carries `label` + `apply` + `revert` on top of
 // `kind + payload`. The wire only uses the first two; the receive-
-// side `applyRemoteCommand` calls `apply` against the engine, so
+// side `applyRemote` calls `apply` against the engine, so
 // for the protocol-level integration tests a no-op apply/revert
 // is enough — we record the inbound command and inspect its
 // `payload`, never run `apply`.
@@ -113,8 +114,7 @@ function makeMapEngine() {
   const engine = {
     events,
     currentMapId: map.id,
-    applyRemoteCommand: (command: Command, origin?: string) => history.applyRemote(command, origin),
-    applyRemoteRevert: (command: Command, origin?: string) => history.revertRemote(command, origin),
+    applyRemote: (edit: DecodedOperation) => history.applyRemote(edit),
   } as unknown as Engine
   const paint = (zoneId: string | null, cells: ZoneRun[]) =>
     history.execute(new PaintZoneCommand({ zoneId, cells, previous: zoneCellsWithin(map, cells) }))
@@ -195,7 +195,7 @@ export default async () => {
   })
 
   await describe('Collab integration — op bidirectional sync', async () => {
-    await it('host-side COMMAND_EXECUTED reaches joiner via applyRemoteCommand', async () => {
+    await it('host-side COMMAND_EXECUTED reaches joiner', async () => {
       const sessions = await createConnectedSessionPair()
       try {
         const hostEngine = makeRecordingEngine()

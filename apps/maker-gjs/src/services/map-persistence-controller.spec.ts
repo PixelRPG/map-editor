@@ -122,6 +122,7 @@ async function openProject() {
     () => engine.widget,
     () => undefined,
     (id) => project.get(id),
+    () => undefined,
   )
   const saver = new MapPersistenceController(
     {

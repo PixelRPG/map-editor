@@ -1,6 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { markMissingRecents, parseRecentProjects, type RecentProject, withCurrentNames } from './recent-projects.ts'
+import {
+  markMissingRecents,
+  parseRecentProjects,
+  type RecentProject,
+  settleRecents,
+  withCurrentNames,
+} from './recent-projects.ts'
 
 const recent = (path: string, overrides: Partial<RecentProject> = {}): RecentProject => ({
   path,
@@ -45,6 +51,29 @@ export default async () => {
         (path) => names[path] ?? null,
       )
       expect(entries.map(({ name }) => name)).toStrictEqual(['Dragon island', 'Forest'])
+    })
+  })
+
+  await describe('settleRecents', async () => {
+    const paths = (recents: RecentProject[]) => recents.map(({ path }) => path)
+
+    await it('forgets a copy that is gone', async () => {
+      expect(
+        paths(settleRecents([recent('/new'), recent('/old'), recent('/a')], { gone: ['/old'], own: null })),
+      ).toStrictEqual(['/new', '/a'])
+    })
+
+    await it('keeps a version of their own right behind the new copy, even one that had dropped off', async () => {
+      const own = { path: '/own', name: 'Game', version: 1 }
+      const many = ['/new', '/a', '/b', '/c', '/d', '/e', '/f', '/g'].map((path) => recent(path))
+      expect(paths(settleRecents([recent('/new'), recent('/a'), recent('/own')], { gone: [], own }))).toStrictEqual([
+        '/new',
+        '/own',
+        '/a',
+      ])
+      const settled = settleRecents(many, { gone: [], own })
+      expect(paths(settled).slice(0, 3)).toStrictEqual(['/new', '/own', '/a'])
+      expect(settled).toHaveLength(8)
     })
   })
 

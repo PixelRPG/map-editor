@@ -151,9 +151,10 @@ export class TogetherDialog extends Adw.Dialog {
 
   private _buildPersonRow(person: TogetherPerson): Adw.ActionRow {
     const row = new Adw.ActionRow({
-      title: person.isSelf ? _('%s (you)').replace('%s', person.name) : person.name,
-      subtitle: person.location ?? '',
+      use_markup: false,
     })
+    row.title = person.isSelf ? _('%s (you)').replace('%s', () => person.name) : person.name
+    row.subtitle = person.location ?? ''
     row.add_prefix(new ColourDot(person.color))
 
     // No "Follow yourself", and nothing to follow on a peer who has not
@@ -187,10 +188,11 @@ export class TogetherDialog extends Adw.Dialog {
    */
   private _buildAssistantRow(person: TogetherPerson, paused: boolean): Adw.SwitchRow {
     const row = new Adw.SwitchRow({
-      title: person.name,
-      subtitle: paused ? _('Paused') : (person.location ?? _('Editing with you')),
+      use_markup: false,
       active: !paused,
     })
+    row.title = person.name
+    row.subtitle = paused ? _('Paused') : (person.location ?? _('Editing with you'))
     const prefix = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 4, valign: Gtk.Align.CENTER })
     prefix.append(new ColourDot(person.color))
     if (paused) {
@@ -234,6 +236,9 @@ export class TogetherDialog extends Adw.Dialog {
     // The whole group: an empty one is still drawn, as a stray line.
     this._nearby_group.set_visible(view.mode !== 'joined')
     this._stop_group.set_visible(view.mode !== 'solo')
+    this._stop_group.set_description(
+      view.mode === 'joined' ? _('A copy of the game stays with you, on the start page.') : '',
+    )
     this._stop_row.set_title(
       view.mode === 'sharing' ? _('Stop sharing') : view.mode === 'joined' ? _('Leave') : _('Cancel'),
     )
@@ -244,7 +249,7 @@ export class TogetherDialog extends Adw.Dialog {
     const somebodyIsHere = view.people.some((person) => !person.isSelf && !person.isAI)
     return somebodyIsHere
       ? _('Only one friend at a time can join.')
-      : _('Give this code to a friend, or send them the link.')
+      : _('Give this code to a friend in the same Wi-Fi, or send them the link.')
   }
 
   /**

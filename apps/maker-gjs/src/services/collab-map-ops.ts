@@ -5,6 +5,7 @@ import {
   type Engine,
   type MapResource,
   type Operation,
+  type OwnEdit,
 } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
@@ -27,28 +28,26 @@ export interface ClosedMaps {
 
 /**
  * Edit a map that no engine shows: into its data, and on to be saved. A
- * peer's edits and one's own both come this way.
+ * peer's edits and one's own both come this way. `own` as in `applyUnder`.
  */
 export function editClosedMap(
   map: MapResource,
   mapId: string,
-  edits: readonly DecodedOperation[],
+  edit: DecodedOperation,
   { maps, engine }: { maps: ClosedMaps; engine: Pick<Engine, 'releaseMap'> | null },
+  own: readonly OwnEdit[] = [],
 ): void {
   engine?.releaseMap(mapId)
-  for (const edit of edits) applyToClosedMap(map, edit)
+  applyToClosedMap(map, edit, own)
   maps.changed(mapId)
 }
 
 /** What the router needs of a live engine. */
-export type MapOpEngine = Pick<
-  Engine,
-  'currentMapId' | 'whenSettled' | 'releaseMap' | 'applyRemoteCommand' | 'applyRemoteRevert'
->
+export type MapOpEngine = Pick<Engine, 'currentMapId' | 'whenSettled' | 'releaseMap' | 'applyRemote'>
 
 export interface MapOpRouterOptions {
   /** Edits of our own that the sender of `op` had not seen, oldest first; they are put on top again. */
-  crossedBy?(op: Operation): readonly Operation[]
+  crossedBy?(op: Operation): readonly OwnEdit[]
   /** `op` is dealt with, whether it could be applied or not. */
   done(op: Operation): void
   /** An edit could not be applied: this map is no longer the same as the peer's. */
@@ -162,7 +161,7 @@ export class MapOpRouter {
     // A map change under way: the scene being built may or may not see an edit made now.
     if (settling) return settling
     if (engine && (op.mapId === undefined || op.mapId === engine.currentMapId)) {
-      this.attempt(op, () => this.applyToOpenMap(engine, op))
+      this.attempt(op, () => engine.applyRemote(decoded(op), this.crossed(op)))
       return null
     }
     if (op.mapId === undefined) {
@@ -176,20 +175,12 @@ export class MapOpRouter {
     if (!map) return null
     if (map instanceof Promise) return map
     this.attempt(op, () => {
-      editClosedMap(map, mapId, [op, ...this.crossed(op)].map(decoded), { maps, engine })
+      editClosedMap(map, mapId, decoded(op), { maps, engine }, this.crossed(op))
     })
     return null
   }
 
-  private applyToOpenMap(engine: MapOpEngine, op: Operation): void {
-    for (const edit of [op, ...this.crossed(op)]) {
-      const { command, direction, origin } = decoded(edit)
-      if (direction === 'revert') engine.applyRemoteRevert(command, origin)
-      else engine.applyRemoteCommand(command, origin)
-    }
-  }
-
-  private crossed(op: Operation): readonly Operation[] {
+  private crossed(op: Operation): readonly OwnEdit[] {
     return this.options.crossedBy?.(op) ?? []
   }
 

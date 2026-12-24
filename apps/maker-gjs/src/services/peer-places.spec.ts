@@ -8,7 +8,14 @@ function peer(peerId: string, name: string, color: string, isAI = false): Collab
   return { peerId, name, color, isAI }
 }
 
-const LABELS = { world: 'World', library: 'Library', game: 'Play', map: 'A map', welcome: 'Start' }
+const LABELS = {
+  world: 'World',
+  library: 'Library',
+  game: 'Game',
+  playing: '%s · playing',
+  map: 'A map',
+  welcome: 'Start',
+}
 
 export default async () => {
   await describe('buildPlaceMarkers', async () => {
@@ -73,7 +80,12 @@ export default async () => {
     await it('labels the other views rather than resolving their ids', async () => {
       expect(describePlace({ view: 'library', id: 'link' }, mapNameOf, LABELS)).toBe('Library')
       expect(describePlace({ view: 'world' }, mapNameOf, LABELS)).toBe('World')
-      expect(describePlace({ view: 'game' }, mapNameOf, LABELS)).toBe('Play')
+      expect(describePlace({ view: 'game' }, mapNameOf, LABELS)).toBe('Game')
+    })
+
+    await it('says of somebody who plays that they do, and where', async () => {
+      const place = { view: 'map', id: 'forest', playing: true } as const
+      expect(describePlace(place, mapNameOf, LABELS)).toBe('Kokiri Forest · playing')
     })
 
     await it('has nothing to say about no place or an unknown view', async () => {

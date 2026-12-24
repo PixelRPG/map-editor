@@ -3,6 +3,7 @@ import { EventEmitter as ExEventEmitter } from 'excalibur'
 
 import type { Command, CommandRegistry, Operation } from '../commands/types.ts'
 import type { Engine } from '../engine.ts'
+import type { DecodedOperation } from './apply-operation.ts'
 import type { PeerSession } from './peer-session.ts'
 import { SessionController } from './session-controller.ts'
 import type { PeerSessionEventMap } from './types.ts'
@@ -13,8 +14,7 @@ interface MockEngine {
     'command-executed': { command: Command; origin?: string; mapId?: string }
     'command-reverted': { command: Command; origin?: string; mapId?: string }
   }>
-  applyRemoteCommand: (command: Command, origin?: string) => void
-  applyRemoteRevert: (command: Command, origin?: string) => void
+  applyRemote: (edit: DecodedOperation) => void
   applied: Command[]
   reverted: Command[]
   appliedOrigins: Array<string | undefined>
@@ -35,13 +35,10 @@ function makeMockEngine(): MockEngine {
   return {
     currentMapId: 'forest',
     events: new ExEventEmitter(),
-    applyRemoteCommand(command, origin) {
-      applied.push(command)
-      appliedOrigins.push(origin)
-    },
-    applyRemoteRevert(command, origin) {
-      reverted.push(command)
-      revertedOrigins.push(origin)
+    applyRemote({ command, direction, origin }) {
+      const isRevert = direction === 'revert'
+      ;(isRevert ? reverted : applied).push(command)
+      ;(isRevert ? revertedOrigins : appliedOrigins).push(origin)
     },
     applied,
     reverted,
@@ -178,7 +175,7 @@ export default async () => {
       expect(revertOp.seq).toBe(1)
     })
 
-    await it('forwards an inbound op’s `origin` to applyRemoteCommand / applyRemoteRevert', async () => {
+    await it('forwards an inbound op’s `origin` to the engine', async () => {
       const engine = makeMockEngine()
       const session = makeMockSession()
       new SessionController({
@@ -246,7 +243,7 @@ export default async () => {
       expect((op.payload as { value: number }).value).toBe(9)
     })
 
-    await it("routes inbound op with direction='revert' to applyRemoteRevert (not applyRemoteCommand)", async () => {
+    await it("hands over an inbound op with direction='revert' as a revert", async () => {
       const engine = makeMockEngine()
       const session = makeMockSession()
       new SessionController({

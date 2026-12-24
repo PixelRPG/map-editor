@@ -1,10 +1,9 @@
-import GLib from '@girs/glib-2.0'
 import type Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import { gettext as _ } from 'gettext'
 
 import { lookupAppSettings } from './app-settings.ts'
-import { coerceCollabColour, coerceDisplayName, defaultDisplayName } from './collab-identity.ts'
+import { coerceCollabColour, coerceDisplayName, neutralName } from './collab-identity.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 
 /**
@@ -18,11 +17,9 @@ import { colourForPeer } from './collab-peer-colour.ts'
  * Together dialog and the session wiring all follow one value through
  * `notify::`.
  *
- * The defaults are *derived, not stored*: an empty `collab-name` means
- * "whatever the system calls me", an empty `collab-colour` means "the
- * peerId hash every build before 8.1 used". Storing the derived value on
- * first run instead would freeze a machine's login name into the
- * settings of a user who never chose it.
+ * The defaults are *derived, not stored*: an empty `collab-name` means "not
+ * asked yet" (the first share or join does, see `NameAsker`), an empty
+ * `collab-colour` means "the hash of the peer id".
  */
 export class CollabIdentityService extends GObject.Object {
   static {
@@ -102,9 +99,17 @@ export class CollabIdentityService extends GObject.Object {
     if (this.colour !== before) this.notify('colour')
   }
 
-  /** The name to show when the user has never chosen one. */
-  get systemDefaultName(): string {
-    return defaultDisplayName(GLib.get_real_name(), GLib.get_user_name(), _('You'))
+  /** What to call this person as long as they have not said it. */
+  get suggestedName(): string {
+    return _(neutralName(this._peerId))
+  }
+
+  get hasChosenName(): boolean {
+    return this.storedName !== ''
+  }
+
+  private get storedName(): string {
+    return coerceDisplayName(this.settings?.get_string('collab-name') ?? this.fallback.name, '')
   }
 
   /** The colour to use when the user has never chosen one. */
@@ -113,16 +118,11 @@ export class CollabIdentityService extends GObject.Object {
   }
 
   get displayName(): string {
-    const stored = this.settings?.get_string('collab-name') ?? this.fallback.name
-    return coerceDisplayName(stored, this.systemDefaultName)
+    return this.storedName || this.suggestedName
   }
 
   set displayName(value: string) {
-    // Store the raw-but-coerced text, and store EMPTY when it matches
-    // the system default, so a user who never deviates keeps tracking
-    // their account name after they rename it.
-    const coerced = coerceDisplayName(value, '')
-    const next = coerced === this.systemDefaultName ? '' : coerced
+    const next = coerceDisplayName(value, '')
     if (this.settings) this.settings.set_string('collab-name', next)
     else if (this.fallback.name !== next) {
       this.fallback.name = next
