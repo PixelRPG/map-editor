@@ -160,6 +160,11 @@ export default async () => {
       expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
     })
 
+    await it('puts the first tips above the bar on a phone, off the tools and Undo', async () => {
+      const [LEFT, , TOP, BOTTOM] = [0, 1, 2, 3]
+      expect(probe.tipSides()).toStrictEqual({ phone: [TOP, TOP, TOP], wide: [TOP, BOTTOM, LEFT] })
+    })
+
     await it('has the last brush in hand when the map is opened again', async () => {
       const water = { hand: 'tile:0', strip: ['tile:0', 'tile:1', 'tile:2'] }
       expect(await probe.brushAfterReopening()).toStrictEqual([

@@ -263,6 +263,23 @@ export function tipsUnderSheet(): boolean[] {
   return told
 }
 
+/** On which side of its target each first tip stands, on a phone and on a desktop. */
+export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _editor: object
+    _marks(store: object): { _steps: { position(): Gtk.PositionType }[] }
+  }
+  const { _steps } = view._marks({ isSeen: () => true, markSeen: () => {} })
+  const sides = (layout: string) => {
+    Object.defineProperty(view._editor, 'layout', { configurable: true, get: () => layout })
+    return _steps.map((step) => step.position())
+  }
+  const result = { phone: sides('phone'), wide: sides('wide') }
+  window.destroy()
+  return result
+}
+
 /** Open a map, take a brush, open the map again; report the brush in hand and the strip each time. */
 export async function brushAfterReopening(): Promise<{ hand: string | null; strip: string[] }[]> {
   const { window, internals } = openWindow()
