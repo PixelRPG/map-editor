@@ -402,11 +402,6 @@ export function actionSummary(
   }
 }
 
-/** Whether a step before `index` in this list always ends the game, so the step there never runs. */
-export function comesAfterTheEnd(list: readonly ActionData[], index: number): boolean {
-  return list.slice(0, index).some((action) => action.type === 'end-game')
-}
-
 function ifCondition(
   condition: Condition,
   flagLabel: (id: string) => string,

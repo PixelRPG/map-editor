@@ -183,6 +183,12 @@ msgstr[0] "%d weitere Figur hat noch keine Runde"
 msgstr[1] "%d weitere Figuren haben noch keine Runde"
 
 #, javascript-format
+msgid "%d more list is like that."
+msgid_plural "%d more lists are like that."
+msgstr[0] "%d weitere Liste ist auch so."
+msgstr[1] "%d weitere Listen sind auch so."
+
+#, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] "%d weitere Karte hat keinen Zugang"
@@ -359,6 +365,10 @@ msgstr "%s → ins Leere"
 #, javascript-format
 msgid "%s, chosen"
 msgstr "%s, ausgewählt"
+
+#, javascript-format
+msgid "%s: a part of it never happens"
+msgstr "%s: Ein Teil davon passiert nie"
 
 #. Translators: the name of a flag that says a task is done; %s is the task's title.
 #, javascript-format
@@ -3563,6 +3573,9 @@ msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
+msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr "Etwas steht hinter dem Schritt, der die Heldenfigur wegbringt oder das Spiel beendet."
+
 msgid "Something you wear or hold"
 msgstr "Etwas, das du trägst oder hältst"
 
@@ -4059,6 +4072,9 @@ msgstr "Dieses Spiel wird nicht mehr geteilt."
 
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
+
+msgid "This never happens: the list ends before it."
+msgstr "Das passiert nie: Die Liste ist vorher zu Ende."
 
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."

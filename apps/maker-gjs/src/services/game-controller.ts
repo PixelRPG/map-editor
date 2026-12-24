@@ -25,6 +25,7 @@ import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
+import { neverHappens } from './never-happens.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
@@ -422,6 +423,7 @@ export class GameController {
         unseenEnemies: unseenEnemies(data).length,
         lostTaskRefs: lostTaskRefs(data),
         withoutStops: walkersWithoutStops(data, maps),
+        neverHappens: neverHappens(users),
         unfinished: unfinishedThings(data).map((thing) => ({
           name: thing.name,
           link: { action: isCharacterEntity(thing) ? 'win.open-character' : 'win.open-object', target: thing.id },

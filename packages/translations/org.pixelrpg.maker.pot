@@ -184,6 +184,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more list is like that."
+msgid_plural "%d more lists are like that."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] ""
@@ -359,6 +365,10 @@ msgstr ""
 #. The tick is a picture: the words have to say it too.
 #, javascript-format
 msgid "%s, chosen"
+msgstr ""
+
+#, javascript-format
+msgid "%s: a part of it never happens"
 msgstr ""
 
 #. Translators: the name of a flag that says a task is done; %s is the task's title.
@@ -3563,6 +3573,9 @@ msgstr ""
 msgid "Something small that brings luck"
 msgstr ""
 
+msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr ""
+
 msgid "Something you wear or hold"
 msgstr ""
 
@@ -4058,6 +4071,9 @@ msgid "This game is not shared any more."
 msgstr ""
 
 msgid "This is your copy"
+msgstr ""
+
+msgid "This never happens: the list ends before it."
 msgstr ""
 
 msgid "This picture could not be read."

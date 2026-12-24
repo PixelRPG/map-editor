@@ -20,6 +20,7 @@
  */
 
 import type { LostTaskRef } from './lost-task-refs.ts'
+import type { NeverHappens } from './never-happens.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
@@ -70,6 +71,8 @@ export type CheckupFact =
   | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
+  /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
+  | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
   | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }
   /** More of them than the group lists one by one. */
@@ -146,6 +149,8 @@ export interface GameCheckupInput {
   readonly unseenEnemies?: number
   /** Who should walk a round and has no stops (`walkersWithoutStops`). */
   readonly withoutStops?: readonly WalkerWithoutStops[]
+  /** Whose list has a step nothing ever reaches (`neverHappens`). */
+  readonly neverHappens?: readonly NeverHappens[]
   /** The things with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly { readonly name: string; readonly link: CheckupLink }[]
 }
@@ -263,6 +268,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
     hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+  }
+
+  const [cutOff, ...othersCutOff] = input.neverHappens ?? []
+  if (cutOff) {
+    const fact = { kind: 'never-happens', owner: cutOff.owner, others: othersCutOff.length } as const
+    hints.push({ id: 'never-happens', fact, severity: 'hint', link: cutOff.link })
   }
 
   // A hint: they stand there, and nothing is broken.

@@ -51,6 +51,7 @@ import itemUsagesSuite from './format/item-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
+import actionEndsSuite from './types/data/action-ends.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
@@ -321,6 +322,7 @@ run({
   migrateItemsSuite,
   itemOperationsSuite,
   itemsSuite,
+  actionEndsSuite,
   routinesSuite,
   routineOperationsSuite,
   taskSystemSuite,

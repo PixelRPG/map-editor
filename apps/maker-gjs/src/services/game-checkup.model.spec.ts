@@ -279,6 +279,22 @@ export default async () => {
       ])
     })
 
+    await it('names the first list with a step nothing reaches, and opens it', async () => {
+      const link = { action: 'win.open-object', target: 'guard' }
+      const owner = { ownerKind: 'thing', ownerName: 'Guard' } as const
+      expect(
+        buildGameCheckup({
+          ...healthy,
+          neverHappens: [
+            { owner, link },
+            { owner, link },
+          ],
+        }),
+      ).toStrictEqual([
+        { id: 'never-happens', fact: { kind: 'never-happens', owner, others: 1 }, severity: 'hint', link },
+      ])
+    })
+
     await it('names the first unfinished thing and opens it', async () => {
       const link = { action: 'win.open-object', target: 'shop' }
       const rows = buildGameCheckup({

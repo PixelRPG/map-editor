@@ -3,6 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupFact, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
+import { usageTitle } from './usage-title.ts'
 
 /**
  * The Checkup group's wording — the other half of
@@ -137,6 +138,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)
       return {
         title: _('“%s” is not finished yet').replace('%s', () => fact.name),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
+    case 'never-happens': {
+      const what = _('Something stands behind the step that takes the hero away or ends the game.')
+      const more = ngettext('%d more list is like that.', '%d more lists are like that.', fact.others)
+      return {
+        title: _('%s: a part of it never happens').replace('%s', () => usageTitle(fact.owner)),
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
