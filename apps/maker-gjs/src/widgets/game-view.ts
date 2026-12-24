@@ -29,7 +29,8 @@ import type { FlagRow } from '../services/game-flags.model.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
-import type { GameRuleRow, GameRulesModel } from '../services/game-rules-model.ts'
+import { FIGHTING } from '../services/hero-kit.ts'
+import type { GameRuleRow, GameRulesModel, HeartsEmpty } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
 import { DEFAULT_GAME_SECTION, GAME_SECTIONS, type GameSection, isGameSection } from '../services/game-section.ts'
 import {
@@ -50,6 +51,7 @@ import type { Letters } from '../services/look-page.model.ts'
 import type { LookScreenEdit } from '../services/look-screen.model.ts'
 import type { LookScreen } from './game/look-screen.ts'
 import { type LookModel, LookSection, type SkinCut } from './game/look-section.ts'
+import { heartsEmptyRow } from './game/hearts-empty-row.ts'
 import { buildItemRow } from './game/items-list.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
 import { buildRoutineRow } from './game/routines-list.ts'
@@ -151,6 +153,8 @@ export interface GameViewCallbacks {
   setProjectField: (field: GameProjectField, value: string) => void
   /** Switch one game system on or off (`__project/systems.set` via the ProjectStore). */
   setGameSystemEnabled: (id: string, enabled: boolean) => void
+  /** What happens to a hero without hearts. */
+  setHeartsEmpty: (choice: HeartsEmpty) => void
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
   giveEnemiesPictures: () => void
@@ -862,8 +866,11 @@ export class GameView extends ResponsiveEditorView {
 
     for (const rule of model.switchable) {
       const row = this._buildSwitchableRow(rule)
-      this._game_rules.add(row)
-      this._ruleRows.push(() => this._game_rules.remove(row))
+      this._addRule(row)
+      // Below the switch it goes with, and only while that is on.
+      if (rule.id === FIGHTING && model.heartsEmpty) {
+        this._addRule(heartsEmptyRow(model.heartsEmpty, (choice) => this._callbacks?.setHeartsEmpty(choice)))
+      }
     }
     for (const rule of model.alwaysOn) {
       const row = new Adw.ActionRow({ title: _(rule.label), subtitle: _(rule.kidLabel), sensitive: false })
@@ -874,6 +881,11 @@ export class GameView extends ResponsiveEditorView {
     this._game_rules.set_visible(model.switchable.length > 0)
     this._hasAlwaysOn = model.alwaysOn.length > 0
     this._syncAlwaysOn()
+  }
+
+  private _addRule(row: Gtk.Widget): void {
+    this._game_rules.add(row)
+    this._ruleRows.push(() => this._game_rules.remove(row))
   }
 
   protected override _onFullViewChanged(_fullView: boolean): void {

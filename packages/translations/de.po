@@ -483,9 +483,6 @@ msgstr "Aktionshinweis"
 msgid "Actions"
 msgstr "Aktionen"
 
-msgid "Activation"
-msgstr "Auslösung"
-
 msgid "Active now"
 msgstr "Jetzt aktiv"
 
@@ -1830,6 +1827,9 @@ msgstr[1] "Sie tun weh, aber niemand kann sie im Spiel sehen."
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
 msgstr "Es ist %s Pixel groß, muss aber %t groß sein. Speicher die Vorlage und mal darauf, dann passt es."
 
+msgid "It is defeated"
+msgstr "Wenn es besiegt ist"
+
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
 
@@ -2636,6 +2636,9 @@ msgstr "Nur ein Ende konnte entfernt werden"
 
 msgid "Only one friend at a time can join."
 msgstr "Es kann immer nur eine Person mitmachen."
+
+msgid "Only the first time"
+msgstr "Nur beim ersten Mal"
 
 msgid "Only when switched on by an action"
 msgstr "Nur, wenn eine Aktion es einschaltet"
@@ -3769,6 +3772,10 @@ msgstr "Das Spiel endet"
 msgid "The game ends: %1$s"
 msgstr "Das Spiel endet: %1$s"
 
+#. Translators: goes on from "When the hearts are empty".
+msgid "The game is over"
+msgstr "Das Spiel ist vorbei"
+
 #, javascript-format
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
@@ -3784,6 +3791,10 @@ msgstr "Die Heldenfigur kann darauf laufen"
 
 msgid "The hero cannot go in"
 msgstr "Die Heldenfigur kommt nicht hinein"
+
+#. Translators: goes on from "When the hearts are empty".
+msgid "The hero gets up again"
+msgstr "Die Spielfigur steht wieder auf"
 
 msgid "The hero swims in water"
 msgstr "Die Heldenfigur schwimmt im Wasser"
@@ -4418,6 +4429,9 @@ msgstr "Wenn eins davon stimmt: %1$s"
 msgid "When not: %1$s"
 msgstr "Wenn das nicht stimmt: %1$s"
 
+msgid "When the hearts are empty"
+msgstr "Wenn die Herzen leer sind"
+
 #. Translators: a state card's condition. %1$s is the name of an item, %2$s how many are needed.
 #, javascript-format
 msgid "When the player has %2$s × %1$s"
@@ -4427,6 +4441,9 @@ msgstr "Wenn die Spielfigur %2$s × %1$s hat"
 #, javascript-format
 msgid "When the player has item %1$s"
 msgstr "Wenn die Spielfigur den Gegenstand %1$s hat"
+
+msgid "When…"
+msgstr "Wann …"
 
 msgid "Where"
 msgstr "Wo"

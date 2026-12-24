@@ -9,6 +9,7 @@ import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
+import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec.js'
 import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
 import lookSectionProbeSuite from './widgets/game/look-section.probe.spec.js'
 import playerOptionsRowProbeSuite from './widgets/game/player-options-row.probe.spec.js'
@@ -24,6 +25,7 @@ run({
   ownCopySuite,
   projectLifecycleSuite,
   applicationWindowProbeSuite,
+  heartsEmptyRowProbeSuite,
   lookScreenProbeSuite,
   lookSectionProbeSuite,
   playerOptionsRowProbeSuite,

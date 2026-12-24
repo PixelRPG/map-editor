@@ -168,6 +168,8 @@ import snapshotPathsSuite from './sync/snapshot-paths.spec.js'
 import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
+import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
+import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
 import uiAnchorSuite from './services/ui-anchor.spec.js'
@@ -482,6 +484,8 @@ run({
   combatActionSuite,
   walkersSuite,
   enemiesInARunSuite,
+  defeatedInARunSuite,
+  hitEffectSuite,
   tileEditorSystemSuite,
   walkOnTileSuite,
   swimSuite,

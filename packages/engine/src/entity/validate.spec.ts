@@ -207,6 +207,16 @@ export default async () => {
       expect(result.errors.length).toBe(1)
     })
 
+    await it('warns, and keeps the trigger, when it says when in words of a newer version', async () => {
+      const def: EntityDefinition = { id: 'x', name: 'X', components: [{ type: 'trigger', on: 'at-midnight' }] }
+      const result = validateEntityDefinitionDetailed(def, { registry: BUILT_IN_COMPONENT_SPECS })
+      expect(result.errors).toStrictEqual([])
+      expect(result.warnings).toHaveLength(1)
+      expect(result.warnings[0].includes('at-midnight')).toBe(true)
+      const known: EntityDefinition = { id: 'x', name: 'X', components: [{ type: 'trigger', on: 'defeated' }] }
+      expect(validateEntityDefinitionDetailed(known, { registry: BUILT_IN_COMPONENT_SPECS }).warnings).toStrictEqual([])
+    })
+
     await it('warns — never errors — on a condition shape this build cannot evaluate', async () => {
       // Forward compatibility: a template from a newer editor must open.
       const def: EntityDefinition = {

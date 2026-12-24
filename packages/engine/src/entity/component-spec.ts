@@ -48,6 +48,11 @@ export interface FieldOption {
   label: string
   /** Symbolic icon drawn on the choice (a toggle segment), beside its label. */
   icon?: string
+  /**
+   * A component the same thing must have for this choice to be offered. One
+   * that is chosen already stays, and is shown, without it.
+   */
+  needs?: string
 }
 
 /**
@@ -75,6 +80,14 @@ export interface FieldDescriptor {
   step?: number
   /** Choices for a `select` field. */
   options?: readonly FieldOption[]
+  /**
+   * A `select` that may hold a choice of a newer version: it is kept, does
+   * nothing here and is a warning, where another field would be an error and
+   * the project would not open.
+   */
+  keepsUnknown?: boolean
+  /** Another label while the field `key` of the same component holds `is`. */
+  labelIf?: { readonly key: string; readonly is: string; readonly label: string }
 }
 
 /** Editor presentation metadata for a component type. */

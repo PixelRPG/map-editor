@@ -12,6 +12,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot } from '../services/actor-tile.ts'
+import { leaveRemovalToList } from '../services/defeat-list.ts'
 import { isHeroOnTile } from '../services/placed-stepper.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -46,7 +47,11 @@ const GET_UP_GRACE_MS = 2000
  *
  * The one thing that outlasts the scene is that an enemy which does not come
  * back is gone: `THING_REMOVED`, as for something picked up, and
- * `InventorySystem` writes it into the save record.
+ * `InventorySystem` writes it into the save record. When it has a list of its
+ * own ("It is defeated") that is still waiting, the list says it instead.
+ *
+ * That list belongs to `core`'s `TriggerSystem`, which hears the defeat first:
+ * it is on its way before the body goes.
  *
  * **The hero's own defeat ends the run**: it emits `GAME_OVER`, and the page
  * is `GameOverSystem`'s. A project that wants no such end says
@@ -133,7 +138,9 @@ export class DefeatSystem extends System {
     if (hostile.respawn && placementId) {
       session.respawns.push({ placementId, atMs: session.nowMs + RESPAWN_MS })
     }
-    if (!hostile.respawn && placementId) this.events.emit(EngineEvent.THING_REMOVED, { placementId })
+    if (!hostile.respawn && placementId && !leaveRemovalToList(scene, placementId)) {
+      this.events.emit(EngineEvent.THING_REMOVED, { placementId })
+    }
     scene.world.entityManager.removeEntity(entity)
     this.logger.info(`[DefeatSystem] defeated ${placementId ?? entity.id}`)
   }

@@ -285,6 +285,21 @@ An `auto` trigger ("On entering the map" in the editor) starts its list without 
 
 `TriggerSystem` marks what is waiting with `AutoDueComponent` and takes one mark off at a time.
 
+## Lists on a defeat
+
+A `defeated` trigger starts its list when the hit points of its thing are gone:
+
+- **Without the body.** `TriggerSystem` hears `ENTITY_DEFEATED` before `DefeatSystem` removes the body, and puts what
+  the list needs on an entity of its own (`DefeatListComponent`). So the list runs to its end when the body is gone, and
+  a step that means "this thing" still means the enemy's placement.
+- **One list per defeat.** It waits while a blocking run is active, a scene for example, and begins afterwards. Two
+  defeats in one swing play one after the other.
+- **`once`** means never again: an enemy that comes back has its next defeat without the list. The save record
+  keeps it in [`world.defeatedOnce`](save-record.md).
+- **Leaving the map** drops a list that has not begun, and such an enemy is then not written down as gone: it stands
+  there on the next visit, with its list. A list that has begun ends with its scene, like any other.
+- **Saving** waits until no list is waiting or running.
+
 ## Scene unload
 
 Nothing to clean up by hand. `Engine.loadMap` builds a fresh `MapScene` with fresh systems, and `retireScene` clears the outgoing world — runs and the lock go with it, because both are components in that world and neither is referenced from anywhere outside it. This is the reason the lock is a *component on the singleton* and not a field on `InputSystem` or a module-level flag: the latter two would survive the map the run belonged to.
@@ -293,7 +308,7 @@ Within a scene, releasing the lock uses `SessionState`'s forced removal, so the 
 
 **The camera is released with the controls.** A run may have pointed the camera somewhere (`CameraFocusComponent`, also on the singleton). `EventActionSystem.finish` removes it in the same check that releases the lock, so however a blocking run ends (last step, `stop`, `teleport`, the step limit) the player gets both back together. The other ways the camera returns are listed in [`runtime-modes.md`](runtime-modes.md#who-writes-the-camera).
 
-**A thing that leaves the world takes its run along:** picked up, defeated, or removed by somebody editing. The rest of its list does not happen. The sequencer hears the removal and gives the controls and the camera back, because no later step will.
+**A thing that leaves the world takes its run along:** picked up, defeated, or removed by somebody editing. ([A list on a defeat](#lists-on-a-defeat) is not on the thing, so it goes on.) The rest of its list does not happen. The sequencer hears the removal and gives the controls and the camera back, because no later step will.
 
 ## What each peer runs
 

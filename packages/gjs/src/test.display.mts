@@ -28,6 +28,7 @@ import sceneEditorEngineProbeSuite from './widgets/editor/scene-editor-engine.pr
 import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog.probe.spec.js'
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
 import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
+import triggerWhenProbeSuite from './widgets/editor/trigger-when.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
@@ -52,6 +53,7 @@ run({
   terrainDefineDialogProbeSuite,
   tileInspectorProbeSuite,
   toastClearanceProbeSuite,
+  triggerWhenProbeSuite,
   zoneDialogProbeSuite,
   touchSeenSuite,
   signalScopeSuite,

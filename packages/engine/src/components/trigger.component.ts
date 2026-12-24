@@ -1,7 +1,7 @@
 import { Component } from 'excalibur'
 
 /** How an object activates. Mirrors `TriggerSpec.on` from the data layer. */
-type TriggerMode = 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'none'
+export type TriggerMode = 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated' | 'none'
 
 /**
  * Activation rules for an object entity. The {@link TriggerSystem}

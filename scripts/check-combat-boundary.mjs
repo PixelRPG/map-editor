@@ -36,11 +36,14 @@ const COMBAT_MODULES = [
   'components/knockback.component.ts',
   'components/hostile.component.ts',
   'components/hostile-runtime.component.ts',
+  'components/hit-blink.component.ts',
+  'components/swing-arc.component.ts',
   'systems/melee-attack.system.ts',
   'systems/hostile-ai.system.ts',
   'systems/knockback.system.ts',
   'systems/defeat.system.ts',
   'systems/attack-hint.system.ts',
+  'systems/hit-effect.system.ts',
   'utils/combat.ts',
   'entity/specs/weapon.ts',
   'entity/specs/hostile.ts',
@@ -54,6 +57,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}systems/combat-action.spec.ts`,
   `${SRC}systems/walkers.spec.ts`,
   `${SRC}systems/attack-hint.system.spec.ts`,
+  `${SRC}systems/hit-effect.system.spec.ts`,
 ]
 
 const ALLOW_MARKER = 'combat-boundary-ok'

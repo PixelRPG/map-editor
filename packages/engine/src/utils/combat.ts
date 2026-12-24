@@ -1,7 +1,9 @@
 import type { Actor, Entity, Scene } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
+import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
+import type { WeaponComponent } from '../components/weapon.component.ts'
 import type { Facing } from '../types/data/index.ts'
 import { SessionState } from './session-state.ts'
 
@@ -70,6 +72,11 @@ export function swingBox(
     top: Math.min(nearY, farY) - (alongX ? halfWidth : 0),
     bottom: Math.max(nearY, farY) + (alongX ? halfWidth : 0),
   }
+}
+
+/** How far `attacker` reaches past their edge, in tiles: what they hold decides, else the weapon. */
+export function swingReach(attacker: Entity, weapon: WeaponComponent): number {
+  return attacker.get(EquippedHandComponent)?.reachTiles ?? weapon.reachTiles
 }
 
 /** Is the point inside the box (edges count as inside)? */

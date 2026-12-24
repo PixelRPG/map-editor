@@ -98,6 +98,7 @@ import {
   type SpriteSetUpdatePayload,
   STARTUP_SET_KIND,
   type TerrainData,
+  withGameSystemConfig,
   withGameSystemEnabled,
   writableCollisionPreset,
 } from '@pixelrpg/engine'
@@ -715,6 +716,13 @@ export class ProjectStore {
     const data = this.data
     if (!data) return
     this.setGameSystems(withGameSystemEnabled(data.gameSystems, id, enabled))
+  }
+
+  /** Set one setting of a game system, or take it out (`undefined`), the way {@link setGameSystemEnabled} switches it. */
+  setGameSystemConfig(id: string, key: string, value: unknown): void {
+    const data = this.data
+    if (!data) return
+    this.setGameSystems(withGameSystemConfig(data.gameSystems, id, key, value))
   }
 
   /** Replace the whole record of game systems — what {@link setGameSystemEnabled} writes, and how its undo puts it back. */

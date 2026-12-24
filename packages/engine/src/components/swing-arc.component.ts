@@ -1,0 +1,17 @@
+import { Component } from 'excalibur'
+import type { Facing } from '../types/data/index.ts'
+
+/** The streak of one swing: an actor in front of the hero, gone after a moment. Runtime only. */
+export class SwingArcComponent extends Component {
+  constructor(
+    public readonly startedAtMs: number,
+    public readonly facing: Facing,
+    /** How far from the hero's feet it is drawn, in px. */
+    public readonly radius: number,
+  ) {
+    super()
+  }
+
+  /** The step of the sweep that is drawn; `-1` before the first. */
+  public step = -1
+}

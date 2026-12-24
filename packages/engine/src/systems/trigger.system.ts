@@ -2,6 +2,7 @@ import { type Entity, type EventEmitter, type Query, type Scene, System, SystemT
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import {
   AutoDueComponent,
+  DefeatListComponent,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
   PlacementIdComponent,
@@ -11,12 +12,15 @@ import {
   TriggerFiredComponent,
   VisitGoesOnComponent,
 } from '../components/index.ts'
+import { hasBlockingRun } from '../services/blocking-run.ts'
+import { defeatListOf } from '../services/defeat-list.ts'
 import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type FireReason = 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
+type DefeatListQuery = Query<typeof DefeatListComponent>
 type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponent>
 
 /**
@@ -43,6 +47,11 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  *   frame, so the hero stands there and the map has been drawn. Several
  *   fire one after another in the order the map lists them, one per frame
  *   and each when no blocking run is left; leaving the map drops those still waiting.
+ * - `defeated` — fires when the hit points of the thing reach zero, before
+ *   its body goes. The list runs on an entity of its own, waits like an `auto`
+ *   one while a blocking run is left, and goes before those. `once` counts for
+ *   the whole game here (`WorldRecord.defeatedOnce`), because one that comes
+ *   back is met on many visits.
  * - `none` — never fires (object renders only).
  *
  * Re-fire policy: triggers with `once: true` get a
@@ -58,6 +67,7 @@ export class TriggerSystem extends System {
   private triggerQuery: TriggerQuery | null = null
   private dueQuery: Query<typeof AutoDueComponent> | null = null
   private runQuery: Query<typeof ActionRunComponent> | null = null
+  private defeatLists: DefeatListQuery | null = null
   private scene: Scene | null = null
   private running = false
   /** Where the run stands with this map's `auto` triggers: not shown yet, to be marked, or marked. */
@@ -79,11 +89,19 @@ export class TriggerSystem extends System {
     this.triggerQuery = world.queryManager.createQuery([TriggerComponent, TileTransformComponent])
     this.dueQuery = world.queryManager.createQuery([AutoDueComponent])
     this.runQuery = world.queryManager.createQuery([ActionRunComponent])
+    this.defeatLists = world.queryManager.createQuery([DefeatListComponent])
 
     this.subscriptions.add(
       // Heard rather than polled: a restart leaves and re-enters within one tick.
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => this.setRunning(mode !== null)),
-      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.dropAuto()),
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => {
+        this.dropAuto()
+        this.dropDefeatLists((list) => !list.begun)
+      }),
+      this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
+        const body = world.entityManager.getById(entityId)
+        if (body) this.hearDefeat(body)
+      }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (payload) => {
         // walk-off the previous tile first, then walk-onto the new one
         if (payload.previous) {
@@ -104,12 +122,15 @@ export class TriggerSystem extends System {
     this.triggerQuery = null
     this.dueQuery = null
     this.runQuery = null
+    this.defeatLists = null
     this.scene = null
   }
 
   public onUpdate(_elapsed: number): void {
-    // Everything but `auto` fires from event-bus subscriptions.
+    // Everything but `auto`, and a defeat that had to wait, fires from event-bus subscriptions.
     if (!this.running || !this.scene) return
+    this.dropDefeatLists((list, entity) => list.begun && !entity.has(ActionRunComponent))
+    this.beginDefeatLists()
     if (this.auto === 'unshown') {
       // `PlayerSystem` has placed the hero in this tick; it is drawn after it.
       this.auto = 'shown'
@@ -123,6 +144,7 @@ export class TriggerSystem extends System {
     if (running === this.running) return
     this.running = running
     this.dropAuto()
+    this.dropDefeatLists(() => true)
     if (!running) return
     this.beginVisit()
     // A run starts like the first one, so nothing is spent but what a loaded save says is.
@@ -152,12 +174,57 @@ export class TriggerSystem extends System {
   private fireDue(): void {
     const due = this.dueQuery?.entities
     if (!due || due.length === 0) return
-    if (this.runQuery?.entities.some((e) => e.get(ActionRunComponent)?.blocking)) return
+    if (this.isHeldUp()) return
     const entity = due[0]
     entity.removeComponent(AutoDueComponent, true)
     const trigger = entity.get(TriggerComponent)
     // Marked at entry, so the thing may no longer be `auto` by now.
     if (trigger?.on === 'auto') this.fire(entity, trigger, 'auto')
+  }
+
+  private isHeldUp(): boolean {
+    return hasBlockingRun(this.runQuery?.entities ?? [])
+  }
+
+  /** Take what the list needs from `body` while it is there; it leaves the world right after this. */
+  private hearDefeat(body: Entity): void {
+    const trigger = body.get(TriggerComponent)
+    if (!this.running || !this.scene || trigger?.on !== 'defeated') return
+    this.scene.world.add(defeatListOf(body, trigger.once))
+    this.beginDefeatLists()
+  }
+
+  /** Start the lists of the defeated in the order they fell, until one of them holds the game up. */
+  private beginDefeatLists(): void {
+    for (const entity of this.defeatLists?.entities.slice() ?? []) {
+      const list = entity.get(DefeatListComponent)
+      if (!list || list.begun) continue
+      if (this.isHeldUp()) return
+      list.begun = true
+      const { placementId } = list
+      if (placementId && list.removesThing) this.events.emit(EngineEvent.THING_REMOVED, { placementId })
+      if (placementId && list.once && !this.rememberDefeat(placementId)) continue
+      this.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'defeated' })
+    }
+  }
+
+  private dropDefeatLists(which: (list: DefeatListComponent, entity: Entity) => boolean): void {
+    for (const entity of this.defeatLists?.entities.slice() ?? []) {
+      const list = entity.get(DefeatListComponent)
+      if (list && which(list, entity)) this.scene?.world.remove(entity, false)
+    }
+  }
+
+  /** Write down that the list of `placementId` ran. `false` = it had before, and does not again. */
+  private rememberDefeat(placementId: string): boolean {
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    if (!this.scene || !store) return true
+    if (store.world.defeatedOnce?.includes(placementId)) return false
+    store.commit(({ world }) => {
+      world.defeatedOnce = [...(world.defeatedOnce ?? []), placementId]
+    })
+    SessionState.notifyMutation(this.scene, store)
+    return true
   }
 
   private dropAuto(): void {

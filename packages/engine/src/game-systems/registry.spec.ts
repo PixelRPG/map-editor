@@ -9,6 +9,7 @@ import {
   enabledDependentsOf,
   isGameSystemEnabled,
   unknownGameSystemIds,
+  withGameSystemConfig,
   withGameSystemEnabled,
 } from './registry.ts'
 import { TOUCH_BUTTON_SIZES } from '../services/touch-layout.ts'
@@ -271,6 +272,23 @@ export default async () => {
       expect(withGameSystemEnabled(current, 'extra', false, systems)).toStrictEqual({
         extra: { enabled: false, config: { pace: 3 } },
       })
+    })
+  })
+
+  await describe('withGameSystemConfig', async () => {
+    const current = { extra: { enabled: false, config: { pace: 3 }, newer: 1 }, other: { enabled: true } }
+
+    await it('sets one setting and leaves the switch and the rest alone', async () => {
+      expect(withGameSystemConfig(current, 'extra', 'easy', true)).toStrictEqual({
+        extra: { enabled: false, newer: 1, config: { pace: 3, easy: true } },
+        other: { enabled: true },
+      })
+      expect(current.extra.config).toStrictEqual({ pace: 3 })
+    })
+
+    await it('takes a setting out, and the empty bag with it', async () => {
+      const on = withGameSystemConfig({ extra: { enabled: true } }, 'extra', 'easy', true)
+      expect(withGameSystemConfig(on, 'extra', 'easy', undefined)).toStrictEqual({ extra: { enabled: true } })
     })
   })
 

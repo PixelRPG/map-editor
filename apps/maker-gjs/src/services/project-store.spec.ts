@@ -494,6 +494,23 @@ export default async () => {
       expect(notified).toBe(1)
     })
 
+    await it('a setting persists and is broadcast, stays while the system is off, and goes at the default', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      store.setGameSystemEnabled('combat-action', true)
+      store.setGameSystemConfig('combat-action', 'heroGetsUp', true)
+      const set = { enabled: true, config: { heroGetsUp: true } }
+      expect(data.gameSystems?.['combat-action']).toStrictEqual(set)
+      expect(GameProjectFormat.deserialize(io.writes[1].contents).gameSystems?.['combat-action']).toStrictEqual(set)
+      expect(session.sent).toHaveLength(2)
+      expect(session.sent[1].kind).toBe(GAME_SYSTEMS_SET_KIND)
+      store.setGameSystemEnabled('combat-action', false)
+      expect(data.gameSystems?.['combat-action']).toStrictEqual({ ...set, enabled: false })
+      store.setGameSystemConfig('combat-action', 'heroGetsUp', undefined)
+      expect(data.gameSystems?.['combat-action']).toStrictEqual({ enabled: false })
+    })
+
     await it('round-trips an id this build does not know', async () => {
       // A project saved by a newer editor must open here, keep the system
       // it names, and save it back — otherwise opening a file downgrades it.

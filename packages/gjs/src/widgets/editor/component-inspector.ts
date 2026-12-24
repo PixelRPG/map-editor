@@ -19,6 +19,8 @@ import {
 import { gettext as _ } from 'gettext'
 import {
   defaultComponentData,
+  fieldLabel,
+  offeredOptions,
   overlayEditedField,
   readJson,
   renderedFieldsOf,
@@ -120,6 +122,10 @@ interface FieldRow {
   field: FieldDescriptor
   get: () => unknown
   set: (value: unknown) => void
+  /** The values a choice row lists. */
+  choices?: readonly string[]
+  /** Its title follows another field (`FieldDescriptor.labelIf`). */
+  retitle?: () => void
 }
 
 /**
@@ -156,6 +162,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _fullView = true
   /** Field keys a host edits through a surface of its own; no row is built for them. */
   private _hiddenFields: readonly string[] = []
+  /** The component types the thing has and the project uses; some choices need one of them. */
+  private _present: readonly string[] = []
   private _rows: FieldRow[] = []
   /** Redraws the "Picture" row, which shows several fields at once. */
   private _showPicture: (() => void) | null = null
@@ -297,7 +305,18 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   /** Populate the rows from component data without echoing `data-changed`. */
   setData(data: ComponentData): void {
     this._data = { ...data }
-    this._applyData()
+    // A value the rows were not built for, like a choice whose system is off by now.
+    const isNews = ({ field, choices }: FieldRow) => {
+      const value = data[field.key]
+      return choices !== undefined && typeof value === 'string' && value !== '' && !choices.includes(value)
+    }
+    if (this._rows.some(isNews)) this._rebuild()
+    else this._applyData()
+  }
+
+  /** Which components the thing has that the project uses; see `FieldOption.needs`. Before {@link setSpec}. */
+  setPresentTypes(types: readonly string[]): void {
+    this._present = [...types]
   }
 
   private _applyData(): void {
@@ -305,7 +324,10 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     if (!data) return
     this._silent = true
     try {
-      for (const row of this._rows) row.set(data[row.field.key])
+      for (const row of this._rows) {
+        row.set(data[row.field.key])
+        row.retitle?.()
+      }
       this._showPicture?.()
     } finally {
       this._silent = false
@@ -371,6 +393,16 @@ export class ComponentInspector extends Adw.PreferencesGroup {
    * method only knows how to assemble each kind.
    */
   private _buildRow(field: FieldDescriptor): FieldRow {
+    const row = this._buildPlainRow(field)
+    if (field.input === 'select') row.choices = this._optionsFor(field).map((option) => option.value)
+    const widget = this._trackedRows.at(-1)
+    if (field.labelIf && widget instanceof Adw.PreferencesRow) {
+      row.retitle = () => widget.set_title(_(fieldLabel(field, this._data)))
+    }
+    return row
+  }
+
+  private _buildPlainRow(field: FieldDescriptor): FieldRow {
     const label = _(field.label)
     const options = this._optionsFor(field)
     const onEdit = () => {
@@ -804,7 +836,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       case 'sprite-ref':
         return [none, ...(this._refOptions.appearances ?? this._refOptions.spriteSets ?? [])]
       default:
-        return (field.options ?? []).map(translated)
+        return offeredOptions(field, this._data?.[field.key], this._present).map(translated)
     }
   }
 
@@ -818,6 +850,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     if (!this._spec || !row) return
     const data = overlayEditedField(this._spec.type, this._data, { key: field.key, value: row.get() })
     this._data = data
+    for (const other of this._rows) other.retitle?.()
     this.emit('data-changed', JSON.stringify(data))
   }
 }

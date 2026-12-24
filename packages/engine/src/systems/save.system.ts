@@ -1,11 +1,13 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
+import { DefeatListComponent } from '../components/defeat-list.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { TitleStateComponent } from '../components/title-state.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { hasDefeatListWaiting } from '../services/defeat-list.ts'
 import { hasStoryEnded } from '../services/run-over.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type SaveFailure, SaveImpossible, saveRefusal } from '../services/save-refusal.ts'
@@ -53,9 +55,13 @@ export class SaveSystem extends System {
     const { entityRemoved$ } = world.queryManager.createQuery([ActionRunComponent])
     const runEnded = () => this.autosaveIfDue()
     entityRemoved$.subscribe(runEnded)
+    // One with nothing to do ends without a run.
+    const { entityRemoved$: defeatListRemoved$ } = world.queryManager.createQuery([DefeatListComponent])
+    defeatListRemoved$.subscribe(runEnded)
 
     this.subscriptions.add(
       () => entityRemoved$.unsubscribe(runEnded),
+      () => defeatListRemoved$.unsubscribe(runEnded),
       this.events.on(EngineEvent.SAVE_REQUESTED, ({ slotId, replace }) => {
         // While a door swaps the maps, both of them hear this.
         if (scene.engine.currentScene !== scene) return
@@ -104,13 +110,18 @@ export class SaveSystem extends System {
     })
   }
 
+  /** A list is running, or one of somebody defeated is about to. */
+  private isListLeft({ world }: Scene): boolean {
+    return hasBlockingRun(world.entities) || hasDefeatListWaiting(world.entities)
+  }
+
   private takeSaves(): void {
     const scene = this.scene
     const session = scene && SessionState.get(scene, SaveSessionComponent)
     if (!scene || !session) return
     // The end of the story writes nothing: "Continue" leads back to before it, and not into it again.
     if (hasStoryEnded(scene)) session.autosaveDue = false
-    if (session.autosaveDue && !session.leaving && !hasBlockingRun(scene.world.entities)) {
+    if (session.autosaveDue && !session.leaving && !this.isListLeft(scene)) {
       session.autosaveDue = false
       // Without permission to write over a save of another run: nobody is there to be asked.
       if (isRuntimeModeActive(scene) && !this.asked.has('auto')) this.asked.set('auto', undefined)
