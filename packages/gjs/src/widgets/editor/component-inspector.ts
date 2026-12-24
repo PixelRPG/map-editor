@@ -363,6 +363,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       // The picture row writes the number together with the set.
       else if (!pictureKey || field.key !== 'spriteId') this._rows.push(this._buildRow(field))
     }
+    // A heading with nothing under it reads as a page that did not load.
+    const { note } = this._spec.editor
+    if (this._trackedRows.length === 0 && note) this._appendRow(new Adw.ActionRow({ title: _(note), titleLines: 0 }))
     // A rebuild after `setData` (new ref options, a filter change) must
     // show the data, not the descriptors' defaults.
     this._applyData()

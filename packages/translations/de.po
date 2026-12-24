@@ -3937,6 +3937,9 @@ msgstr "Das Spiel überspringt den Schritt. Wähle ein anderes Ding."
 msgid "The game starts on this map"
 msgstr "Das Spiel beginnt auf dieser Karte"
 
+msgid "The hero can hit it."
+msgstr "Die Heldenfigur kann es treffen."
+
 msgid "The hero can walk on it"
 msgstr "Die Heldenfigur kann darauf laufen"
 

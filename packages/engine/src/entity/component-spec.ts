@@ -96,6 +96,8 @@ export interface ComponentEditorMeta {
   label: string
   /** Symbolic icon name for the component + the library card. */
   icon: string
+  /** A gettext msgid saying what the component does, shown when it has no setting to show. */
+  note?: string
   /**
    * Outline colour for a sprite-less placement carrying this component
    * (replaces the old per-kind `KIND_MARKER_COLORS`). The placement takes

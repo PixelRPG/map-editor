@@ -3937,6 +3937,9 @@ msgstr ""
 msgid "The game starts on this map"
 msgstr ""
 
+msgid "The hero can hit it."
+msgstr ""
+
 msgid "The hero can walk on it"
 msgstr ""
 

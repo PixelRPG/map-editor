@@ -1,4 +1,4 @@
-/** The generated rows of a component on real widgets: nothing cut. Needs GTK and a display. */
+/** The generated rows of a component on real widgets: nothing cut, no bare heading. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
 
@@ -10,7 +10,7 @@ export default async () => {
     const rig = isGjs ? await import('./pixel-probe.ts') : null
     const probe = isGjs ? await import('./component-rows.probe.ts') : null
     if (!rig?.hasDisplay() || !probe) {
-      await it.skip('needs GJS + a display: the choices of an enemy')
+      await it.skip('needs GJS + a display: the choices of an enemy, the note of "Can be hit"')
       return
     }
 
@@ -20,6 +20,10 @@ export default async () => {
         expect(probe.readRows('hostile', width).cut).toStrictEqual([])
         expect(probe.readRows('npc-route', width).cut).toStrictEqual([])
       }
+    })
+
+    await it('says something under "Can be hit"', async () => {
+      expect(probe.readRows('hurtbox', 336).words).toContain('The hero can hit it.')
     })
   })
 }
