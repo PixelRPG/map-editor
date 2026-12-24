@@ -31,7 +31,9 @@ export default async () => {
         tileX: 1,
         tileY: 1,
         overrides: {
-          components: [{ type: 'npc-route', waypoints: Array.from({ length: count }, (_, i) => ({ tileX: i, tileY: 0 })) }],
+          components: [
+            { type: 'npc-route', waypoints: Array.from({ length: count }, (_, i) => ({ tileX: i, tileY: 0 })) },
+          ],
         },
       })
       const say = (before: number, after: number) =>
