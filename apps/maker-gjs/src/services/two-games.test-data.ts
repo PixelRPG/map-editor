@@ -22,6 +22,7 @@ import {
 import { open as playedProject } from '@pixelrpg/engine/played-project'
 
 import { closedMapsOf } from './closed-maps.ts'
+import { changePlacement, type PlacementChange } from './own-map-edit.ts'
 import type { CollabSession } from './collab-session.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { JoinError, type JoinProblem } from './join-error.ts'
@@ -84,7 +85,19 @@ export class Side {
     if (!session || !resource) return
     session.setEngine(this.engine)
     session.onProjectOpReceived = (op) => this.projectOps.push(op)
-    session.closedMaps = closedMapsOf(resource, (mapId) => this.savedMaps.push(mapId))
+    session.closedMaps = this.closedMaps(resource)
+  }
+
+  private closedMaps(resource: GameProjectResource) {
+    return closedMapsOf(resource, (mapId) => this.savedMaps.push(mapId))
+  }
+
+  /** Change a thing from outside the map editor, as a page does. */
+  change(mapId: string, placementId: string, to: PlacementChange): boolean {
+    const { resource } = this
+    if (!resource) throw new Error('no project')
+    const ports = () => ({ maps: this.closedMaps(resource), engine: this.engine, session: this.session })
+    return changePlacement(ports, mapId, placementId, to)
   }
 
   /** Open the map in a fresh engine, as leaving and entering the editor does. */

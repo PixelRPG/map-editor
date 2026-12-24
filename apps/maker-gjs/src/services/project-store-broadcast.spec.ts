@@ -65,6 +65,7 @@ function makeSession() {
     onSpriteSetUpdateReceived: null,
     onMapCreateReceived: null,
     sendSkinPicture: () => {},
+    sendMapEdit: () => {},
     onSkinPictureReceived: null,
   }
   return session

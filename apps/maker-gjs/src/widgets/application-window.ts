@@ -964,6 +964,7 @@ export class ApplicationWindow
       heldChanged: () => this._scheduleLiveRefresh(),
       savesChanged: () => this._scheduleLiveRefresh(),
     })
+    this._projectStore.liveEngine = () => this._engineCtl.engine?.excalibur ?? null
     this._wireStoreEvents()
   }
 
@@ -1145,8 +1146,9 @@ export class ApplicationWindow
       this._mapPersistCtl.persistMap(mapId, 'atlas-position')
       this._scenes.refreshAtlasPosition(mapId)
     })
-    this._projectStore.on('peer-map-edited', ({ mapId }) => {
+    this._projectStore.on('closed-map-edited', ({ mapId }) => {
       this._mapPersistCtl.markEdited(mapId)
+      this._undoToasts.refresh()
       this._atlasStale = true
       this._refreshShownAtlas()
     })

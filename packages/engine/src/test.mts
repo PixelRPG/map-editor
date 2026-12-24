@@ -281,6 +281,7 @@ import strokeInProgressSuite from './systems/stroke-in-progress.spec.js'
 import projectRunSuite from './engine/project-run.spec.js'
 import skinChangeSuite from './engine/skin-change.spec.js'
 import projectTextsSuite from './format/project-texts.spec.js'
+import writeTextSuite from './format/write-text.spec.js'
 import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import jsonEditSuite from './utils/json-edit.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
@@ -499,6 +500,7 @@ const PARTS = {
     pictureLayoutSuite,
     skinChangeSuite,
     projectTextsSuite,
+    writeTextSuite,
     spriteSetUtilsSuite,
     selectionHighlightSystemSuite,
   },

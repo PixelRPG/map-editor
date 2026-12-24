@@ -514,7 +514,7 @@ export function closeInAStroke() {
     configurable: true,
     get: () => ({ excalibur, getCameraView: () => null }),
   })
-  store._events.emit('peer-map-edited', { mapId: 'closed' })
+  store._events.emit('closed-map-edited', { mapId: 'closed' })
   const mayClose = window.mayClose()
   const asked = window.get_visible_dialog() !== null
   const saved = [...maps].filter(([, { sourcePath }]) => GLib.file_test(sourcePath, GLib.FileTest.EXISTS))

@@ -123,6 +123,11 @@ export class SessionController {
     return this.localSeq
   }
 
+  /** Send an edit that was not made through the engine: one on a map it does not show. */
+  send(command: Command, mapId: string): void {
+    if (!this.closed) this.session.sendOp(this.toOperation(command, 'apply', undefined, mapId))
+  }
+
   /**
    * Feed a raw inbound op through the same pipeline as a live
    * `op-received` event — registry lookup, echo/protocol/project
