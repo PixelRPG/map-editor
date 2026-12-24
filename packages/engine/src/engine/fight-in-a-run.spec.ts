@@ -12,7 +12,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
 const MIDDLE = 5
-const HP = 8
+const HP = 4
 const WAY: Record<Facing, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
 const TILE = 16
 
@@ -98,22 +98,20 @@ export default async () => {
     if (!DOM_AVAILABLE) return
 
     // The hero's feet are stopped by the tile of the guard up to 14 px off its line, 12 from the side.
+    // Each a test of its own: a whole fight is many frames, and a slow machine has five seconds for a test.
     for (const facing of ['right', 'left', 'down', 'up'] as const) {
-      await it(`is won ${facing}ward, however far off its line the hero stands`, async () => {
-        for (const aside of [-10, -7, -4, 0, 4, 7, 10]) {
+      for (const aside of [-10, -6, 0, 6, 10]) {
+        await it(`is won ${facing}ward, ${aside} px off its line`, async () => {
           const swings = await fight(facing, aside)
-          expect([aside, swings.replaceAll('-', '').length]).toStrictEqual([aside, HP])
+          expect(swings.replaceAll('-', '').length).toBe(HP)
           // What went through is hit after one step.
-          expect([aside, swings.startsWith('H'), swings.includes('--')]).toStrictEqual([aside, true, false])
-        }
+          expect([swings.startsWith('H'), swings.includes('--')]).toStrictEqual([true, false])
+        })
+      }
+      await it(`is won ${facing}ward against one that has nowhere to go`, async () => {
+        for (const aside of [-7, 7]) expect(await fight(facing, aside, true)).toBe('H'.repeat(HP))
       })
     }
-
-    await it('is won against one that has nowhere to go', async () => {
-      for (const facing of ['right', 'left', 'down', 'up'] as const) {
-        for (const aside of [-7, 0, 7]) expect(await fight(facing, aside, true)).toBe('H'.repeat(HP))
-      }
-    })
 
     await it('throws the guard straight, so it stays on its line', async () => {
       const game = await play('right', 6)

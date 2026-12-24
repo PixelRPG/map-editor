@@ -9,7 +9,6 @@ import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { DOM_AVAILABLE, hero, open, place } from './played-project.ts'
 
-const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 const spawnPoint = { id: 'spawn', name: 'spawn', components: [{ type: 'spawn-point', spawnId: 'player' }] }
 /** The opening scene: it counts how often it was played. */
 const opening = {
@@ -87,8 +86,9 @@ export default async () => {
       game.frame(3)
       await game.door('room')
       game.frame(3)
+      const written = new Promise<void>((resolve) => engine.events.once(EngineEvent.SAVE_WRITTEN, () => resolve()))
       engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
-      await settled()
+      await written
       const content = await engine.saveStore?.read('1')
       const file = (content as { file: SaveFile }).file
       expect(await engine.loadSave(file, '1')).toBe(null)
