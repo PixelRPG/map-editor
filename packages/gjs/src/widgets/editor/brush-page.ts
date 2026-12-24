@@ -142,9 +142,10 @@ export class BrushPage extends Adw.Bin {
   declare _empty_shelf: StarterPackShelf
   declare _object_palette: TilePalette
   declare _objects_empty: Gtk.Label
+  declare _object_name: Gtk.Label
 
   private _layerName = ''
-  private _objectBrushIds: string[] = []
+  private _objectBrushes: readonly ObjectBrushDescriptor[] = []
   private _planes = new Set<LayerPlane>()
   /** Set while a programmatic plane write is in flight, so it never re-emits. */
   private _echo = false
@@ -185,6 +186,7 @@ export class BrushPage extends Adw.Bin {
           'empty_shelf',
           'object_palette',
           'objects_empty',
+          'object_name',
         ],
         Properties: {
           'layer-name': GObject.ParamSpec.string(
@@ -249,8 +251,10 @@ export class BrushPage extends Adw.Bin {
       this.emit('stamp-selected', pick),
     )
     this._signals.connect(this._object_palette, 'tile-selected', (_p: TilePalette, idx: number) => {
-      const defId = this._objectBrushIds[idx]
-      if (defId) this.emit('object-brush-selected', defId)
+      const chosen = this._objectBrushes[idx]
+      if (!chosen) return
+      this._nameObject(idx)
+      this.emit('object-brush-selected', chosen.id)
     })
     this._signals.connect(this._plane_chips, 'notify::active-name', () => {
       if (this._echo) return
@@ -488,11 +492,21 @@ export class BrushPage extends Adw.Bin {
   }
 
   setObjectBrushes(brushes: ReadonlyArray<ObjectBrushDescriptor>): void {
-    this._objectBrushIds = brushes.map((b) => b.id)
+    this._objectBrushes = [...brushes]
     this._object_palette.setTiles(
       brushes.map((b, idx) => ({ id: idx, name: b.name, color: b.color, paintable: b.paintable ?? undefined })),
     )
     this._objects_empty.set_visible(brushes.length === 0)
+    this._nameObject(-1)
+  }
+
+  /** The chosen thing's name above the grid; `-1` while none is chosen. */
+  private _nameObject(index: number): void {
+    const name = this._objectBrushes[index]?.name
+    this._object_name.set_label(name ?? _('Choose a thing'))
+    if (name) this._object_name.remove_css_class('dim-label')
+    else this._object_name.add_css_class('dim-label')
+    this._object_name.set_visible(this._objectBrushes.length > 0)
   }
 
   /**
@@ -501,7 +515,8 @@ export class BrushPage extends Adw.Bin {
    * the brush the user just armed has to be the one they can see.
    */
   selectObjectBrush(defId: string | null): void {
-    const idx = defId ? this._objectBrushIds.indexOf(defId) : -1
+    const idx = defId ? this._objectBrushes.findIndex(({ id }) => id === defId) : -1
+    this._nameObject(idx)
     if (idx < 0) {
       this._object_palette.clearSelection()
       return

@@ -41,6 +41,7 @@ export declare const InternalChildren: [
   "starter_shelf",
   "empty_state",
   "empty_shelf",
+  "object_name",
   "things_scroller",
   "object_palette",
   "objects_empty",
@@ -68,6 +69,7 @@ export interface Children {
   _starter_shelf: GObject.Object;
   _empty_state: Adw.StatusPage;
   _empty_shelf: GObject.Object;
+  _object_name: Gtk.Label;
   _things_scroller: Gtk.ScrolledWindow;
   _object_palette: GObject.Object;
   _objects_empty: Gtk.Label;
