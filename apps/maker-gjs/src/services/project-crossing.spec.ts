@@ -1,0 +1,362 @@
+import { describe, expect, it } from '@gjsify/unit'
+import type {
+  EntityDefinition,
+  GameProjectData,
+  ItemDefinition,
+  ProjectOp,
+  RoutineDefinition,
+  TaskData,
+} from '@pixelrpg/engine'
+
+import { draftOfItem, type ItemDraft, saveItemForm } from './items-edit.ts'
+import type { LoadedProject } from './project-loader.ts'
+import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
+import type { ProjectStoreIo } from './project-store-persistence.ts'
+
+const IO = {
+  writeText: () => true,
+  exists: () => false,
+  readInFolder: () => null,
+} as unknown as ProjectStoreIo
+
+const sign: EntityDefinition = {
+  id: 'sign',
+  name: 'Sign',
+  components: [{ type: 'visual', spriteSetId: 'a', spriteId: 1 }],
+}
+const key: ItemDefinition = { id: 'key', name: { en: 'Key', de: 'Schlüssel' }, kind: 'thing' }
+const greet: RoutineDefinition = { id: 'greet', name: 'Greet', actions: [] }
+const lamp: TaskData = {
+  id: 'lamp',
+  title: 'Light the lamp',
+  doneWhen: { type: 'flag-is', flag: 'lit', equals: true },
+}
+
+const game = (): GameProjectData =>
+  JSON.parse(
+    JSON.stringify({
+      version: '1',
+      id: 'game',
+      name: 'Game',
+      languages: { default: 'en', others: ['de'] },
+      startup: { initialMapId: 'map-1' },
+      maps: [{ id: 'map-1', path: './maps/map-1.json', type: 'map' }],
+      spriteSets: [],
+      entityLibrary: [sign],
+      items: [key],
+      routines: [greet],
+      tasks: [lamp],
+      flags: [{ id: 'lit', name: 'Lit', kind: 'yes-no', initial: false, scope: 'game' }],
+    }),
+  )
+
+/** What of the operations the app on one side understands: an older one knows whole records only. */
+type Version = 'new' | 'old'
+
+/** What an app from before this change sends, and what it reads of what it gets. */
+function asOld(op: ProjectOp): ProjectOp {
+  const { seen: _seen, ...rest } = JSON.parse(JSON.stringify(op)) as ProjectOp & { seen?: number }
+  delete (rest.payload as { before?: unknown }).before
+  return rest as ProjectOp
+}
+
+/** One person: a real store, and the edits that are still on their way to them. */
+class Person {
+  readonly store = new ProjectStore(IO)
+  readonly arriving: ProjectOp[] = []
+  other!: Person
+  private seq = 0
+  private readonly session: ProjectSyncSession
+
+  constructor(isGuest: boolean, version: Version) {
+    this.session = {
+      isGuest,
+      sendProjectOp: (build) => {
+        const op = build({ peerId: isGuest ? 'guest' : 'host', seq: this.seq++ })
+        this.other.arriving.push(version === 'old' ? asOld(op) : (JSON.parse(JSON.stringify(op)) as ProjectOp))
+      },
+      sendSpriteSetAdd() {},
+      sendSpriteSetUpdate() {},
+      sendMapCreate() {},
+      sendSkinPicture() {},
+      sendMapEdit() {},
+      onProjectOpReceived: null,
+      onSpriteSetAddReceived: null,
+      onSpriteSetUpdateReceived: null,
+      onMapCreateReceived: null,
+      onSkinPictureReceived: null,
+    }
+    this.store.setProject({
+      resource: { path: '/game/game-project.json', data: game(), spriteSets: new Map(), maps: new Map() },
+    } as unknown as LoadedProject)
+    this.store.setCollabSession(this.session)
+  }
+
+  /** Take in what has arrived, or the first `count` of it. */
+  receive(count = this.arriving.length): void {
+    for (const op of this.arriving.splice(0, count)) this.session.onProjectOpReceived?.(op)
+  }
+
+  get data(): GameProjectData {
+    if (!this.store.data) throw new Error('no project')
+    return this.store.data
+  }
+}
+
+type Edit = (store: ProjectStore) => void
+type Look = (data: GameProjectData) => unknown
+
+function pair(hostVersion: Version = 'new', guestVersion: Version = 'new') {
+  const host = new Person(false, hostVersion)
+  const guest = new Person(true, guestVersion)
+  host.other = guest
+  guest.other = host
+  return { host, guest }
+}
+
+const item = (store: ProjectStore) => store.items()[0]
+const record = (data: GameProjectData) => [
+  data.entityLibrary,
+  data.items,
+  data.routines,
+  data.tasks,
+  data.flags,
+  data.playerActorId,
+  data.name,
+  data.properties,
+  data.credits,
+]
+
+/** Both edit in the same moment, once with each of them as the host, and get each other's edit in either order. */
+function crossed(one: Edit, two: Edit, look: Look): unknown[] {
+  const results: unknown[] = []
+  for (const [hosts, joins] of [
+    [one, two],
+    [two, one],
+  ]) {
+    for (const hostFirst of [true, false]) {
+      const { host, guest } = pair()
+      hosts(host.store)
+      joins(guest.store)
+      for (const person of hostFirst ? [host, guest] : [guest, host]) person.receive()
+      expect(record(guest.data)).toStrictEqual(record(host.data))
+      results.push(look(host.data))
+    }
+  }
+  return results
+}
+
+const always = (value: unknown) => [value, value, value, value]
+
+export default async () => {
+  await describe('two people edit the project in the same moment', async () => {
+    await it('keeps two fields of one thing, item, routine and task', async () => {
+      expect(
+        crossed(
+          (store) => store.upsertEntity({ ...sign, name: 'Wood sign' }, 'objects'),
+          (store) => store.upsertEntity({ ...sign, components: [{ ...sign.components[0], spriteId: 7 }] }, 'objects'),
+          ({ entityLibrary }) => entityLibrary,
+        ),
+      ).toStrictEqual(always([{ id: 'sign', name: 'Wood sign', components: [{ ...sign.components[0], spriteId: 7 }] }]))
+      expect(
+        crossed(
+          (store) => store.upsertItem({ ...item(store), kind: 'key', price: 5 }),
+          (store) => store.upsertItem({ ...item(store), name: { en: 'Key', de: 'Dietrich' } }),
+          ({ items }) => items,
+        ),
+      ).toStrictEqual(always([{ id: 'key', name: { en: 'Key', de: 'Dietrich' }, kind: 'key', price: 5 }]))
+      expect(
+        crossed(
+          (store) => store.upsertRoutine({ ...greet, name: 'Say hello' }),
+          (store) => store.upsertRoutine({ ...greet, note: 'at the door' }),
+          ({ routines }) => routines,
+        ),
+      ).toStrictEqual(always([{ id: 'greet', name: 'Say hello', note: 'at the door', actions: [] }]))
+      expect(
+        crossed(
+          (store) => store.upsertTask({ ...lamp, title: 'Light it' }),
+          (store) => store.upsertTask({ ...lamp, note: 'at night' }),
+          ({ tasks }) => tasks,
+        ),
+      ).toStrictEqual(always([{ ...lamp, title: 'Light it', note: 'at night' }]))
+    })
+
+    await it('ends with one value of the same field, the guest edit being the later one', async () => {
+      const named =
+        (name: string): Edit =>
+        (store) =>
+          void store.upsertRoutine({ ...greet, name })
+      expect(crossed(named('A'), named('B'), ({ routines }) => routines?.[0].name)).toStrictEqual(['B', 'B', 'A', 'A'])
+    })
+
+    await it('leaves what somebody removed gone', async () => {
+      expect(
+        crossed(
+          (store) => store.removeItem('key'),
+          (store) => store.upsertItem({ ...item(store), price: 5 }),
+          ({ items }) => items,
+        ),
+      ).toStrictEqual(always([]))
+      expect(
+        crossed(
+          (store) => store.removeEntity('sign', 'objects'),
+          (store) => store.upsertEntity({ ...sign, name: 'Wood sign' }, 'objects'),
+          ({ entityLibrary }) => entityLibrary,
+        ),
+      ).toStrictEqual(always([]))
+    })
+
+    await it('puts two new tasks in one order', async () => {
+      const added =
+        (id: string): Edit =>
+        (store) =>
+          void store.upsertTask({ ...lamp, id })
+      expect(crossed(added('a'), added('b'), ({ tasks }) => tasks?.map(({ id }) => id))).toStrictEqual([
+        ['lamp', 'a', 'b'],
+        ['lamp', 'a', 'b'],
+        ['lamp', 'b', 'a'],
+        ['lamp', 'b', 'a'],
+      ])
+    })
+
+    await it('agrees on two new items of one id, and on the lists that travel whole', async () => {
+      const added =
+        (price: number): Edit =>
+        (store) =>
+          void store.upsertItem({ ...key, id: 'gem', price })
+      crossed(added(1), added(2), ({ items }) => items)
+      const credit =
+        (id: string): Edit =>
+        (store) =>
+          store.setCredits([...store.credits(), { id, name: id, role: 'art' }] as never)
+      crossed(credit('a'), credit('b'), ({ credits }) => credits)
+      const flag =
+        (name: string): Edit =>
+        (store) =>
+          void store.upsertFlag({ ...store.flags()[0], name })
+      crossed(flag('A'), flag('B'), ({ flags }) => flags)
+      crossed(
+        (store) => store.renameProject('Forest'),
+        (store) => store.setPlayerActor('sign', 'cast'),
+        ({ name, playerActorId }) => [name, playerActorId],
+      )
+    })
+
+    await it('takes back only its own change', async () => {
+      const undone: Edit = (store) => {
+        const edit = store.upsertItem({ ...item(store), price: 5 })
+        if (edit?.previous) store.upsertItem(edit.previous, edit.item)
+      }
+      expect(
+        crossed(
+          undone,
+          (store) => store.upsertItem({ ...item(store), kind: 'key' }),
+          ({ items }) => items,
+        ),
+      ).toStrictEqual(always([{ ...key, kind: 'key' }]))
+
+      const { host, guest } = pair()
+      const edit = host.store.upsertItem({ ...item(host.store), price: 5 })
+      guest.receive()
+      guest.store.upsertItem({ ...item(guest.store), kind: 'key' })
+      host.receive()
+      if (edit?.previous) host.store.upsertItem(edit.previous, edit.item)
+      guest.receive()
+      expect(host.data.items).toStrictEqual([{ ...key, kind: 'key' }])
+      expect(guest.data.items).toStrictEqual(host.data.items)
+    })
+
+    await it('agrees however the edits of both are mixed', async () => {
+      const edits: Edit[] = [
+        (store) => void store.upsertTask({ ...lamp, note: `${store.tasks().length}` }),
+        (store) => void store.removeTask('lamp'),
+        (store) => void store.upsertTask({ ...lamp, id: `t${store.tasks().length}` }),
+        (store) =>
+          void store.orderTasks(
+            store
+              .tasks()
+              .map(({ id }) => id)
+              .reverse(),
+          ),
+        (store) => void store.upsertItem({ ...key, price: store.tasks().length + 1 }),
+        (store) => void store.removeItem('key'),
+        (store) => void store.removeEntity('sign', 'objects'),
+        (store) => void store.upsertEntity({ ...sign, name: `${store.tasks().length}` }, 'objects'),
+        (store) => void store.setPlayerActor('sign', 'cast'),
+      ]
+      // A fixed sequence of "random" numbers, so a failure comes back.
+      let state = 7
+      const next = (below: number) => {
+        state = (state * 48271) % 2147483647
+        return state % below
+      }
+      for (let round = 0; round < 150; round++) {
+        const { host, guest } = pair()
+        for (let step = 0; step < 14; step++) {
+          const person = next(2) ? host : guest
+          if (next(2)) edits[next(edits.length)](person.store)
+          else person.receive(1)
+        }
+        while (host.arriving.length + guest.arriving.length > 0) {
+          host.receive()
+          guest.receive()
+        }
+        expect(record(guest.data)).toStrictEqual(record(host.data))
+      }
+    })
+  })
+
+  await describe('an item form that was opened before the friend saved', async () => {
+    const formOf = (store: ProjectStore) => {
+      const opened = draftOfItem(item(store), 'en')
+      return (changes: Partial<ItemDraft>) =>
+        saveItemForm(store, { id: 'key', draft: { ...opened, ...changes }, opened }, store.languages())
+    }
+
+    await it('saves only what was changed in it', async () => {
+      const { host, guest } = pair()
+      const [save, saveToo] = [formOf(host.store), formOf(guest.store)]
+      save({ kind: 'key', price: 5 })
+      guest.receive()
+      saveToo({ name: 'Old key' })
+      host.receive()
+      const both = [{ id: 'key', name: { en: 'Old key', de: 'Schlüssel' }, kind: 'key', price: 5 }]
+      expect(guest.data.items).toStrictEqual(both)
+      expect(host.data.items).toStrictEqual(both)
+    })
+
+    await it('does not make an item again that the friend removed', async () => {
+      const { host, guest } = pair()
+      const save = formOf(guest.store)
+      host.store.removeItem('key')
+      guest.receive()
+      expect(save({ price: 5 })).toBe(null)
+      expect(guest.data.items).toStrictEqual([])
+      expect(host.arriving).toStrictEqual([])
+    })
+  })
+
+  await describe('an older app on the other side', async () => {
+    for (const [hostVersion, guestVersion] of [
+      ['old', 'new'],
+      ['new', 'old'],
+    ] as const) {
+      await it(`goes on as before with an ${hostVersion} host and a ${guestVersion} guest`, async () => {
+        const { host, guest } = pair(hostVersion, guestVersion)
+        const edits: [Person, Person, Edit][] = [
+          [host, guest, (store) => void store.upsertItem({ ...item(store), price: 5 })],
+          [guest, host, (store) => void store.upsertItem({ ...item(store), kind: 'key' })],
+          [host, guest, (store) => void store.upsertTask({ ...lamp, id: 'second' })],
+          [guest, host, (store) => void store.removeTask('lamp')],
+          [host, guest, (store) => void store.upsertItem({ ...item(store), price: 6 })],
+        ]
+        for (const [from, to, edit] of edits) {
+          edit(from.store)
+          to.receive()
+          expect(record(guest.data)).toStrictEqual(record(host.data))
+        }
+        expect(host.data.items).toStrictEqual([{ ...key, kind: 'key', price: 6 }])
+      })
+    }
+  })
+}

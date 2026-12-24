@@ -1,0 +1,72 @@
+/**
+ * The widget half of `item-dialog.probe.spec.ts`, loaded lazily so no other
+ * bundle sees `gi://`.
+ */
+
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import type Gtk from '@girs/gtk-4.0'
+
+import { EMPTY_ITEM_DRAFT } from '../../services/items-edit.ts'
+import { presentItemDialog } from './item-dialog.ts'
+
+export { hasDisplay } from '../display.probe.ts'
+
+function settle(): void {
+  const context = GLib.MainContext.default()
+  for (let i = 0; i < 200 && context.iteration(false); i++);
+}
+
+function all(widget: Gtk.Widget): Gtk.Widget[] {
+  const found = [widget]
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) found.push(...all(child))
+  return found
+}
+
+/** Press Save while the item is there, gone, and back again. */
+export function savingAGoneItem() {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  let isThere = false
+  let asked = 0
+  let closed = false
+  const form = presentItemDialog(
+    host,
+    {
+      title: 'Change item',
+      draft: { ...EMPTY_ITEM_DRAFT, name: 'Key' },
+      saveLabel: 'Save',
+      sheets: [],
+      refOptions: {},
+      fullView: false,
+    },
+    () => {
+      asked++
+      return isThere
+    },
+  )
+  form.dialog.connect('closed', () => {
+    closed = true
+  })
+  settle()
+  const banner = all(form.dialog).find((w): w is Adw.Banner => w instanceof Adw.Banner)
+  const save = form.dialog.get_default_widget() as Gtk.Button | null
+  if (!banner || !save) throw new Error('item form without its banner or Save')
+  const now = () => ({ told: banner.get_revealed(), maySave: save.get_sensitive(), asked, closed })
+  const states = [now()]
+  save.emit('clicked')
+  states.push(now())
+  save.emit('clicked')
+  states.push(now())
+  isThere = true
+  form.setGone(false)
+  states.push(now())
+  save.emit('clicked')
+  settle()
+  states.push(now())
+  form.dialog.force_close()
+  window.destroy()
+  return states
+}

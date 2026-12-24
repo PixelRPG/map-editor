@@ -587,9 +587,9 @@ export class ApplicationWindow
     this._arrivals.start(
       actionAsker(home, ask, {
         entity: (id) => store.findEntity(id),
-        storeEntity: (entity) => store.upsertEntity(entity, 'game'),
+        storeEntity: (entity, from) => void store.upsertEntity(entity, 'game', from),
         routine: (id) => store.routines().find((routine) => routine.id === id) ?? null,
-        storeRoutine: (routine) => void store.upsertRoutine(routine),
+        storeRoutine: (routine, from) => void store.upsertRoutine(routine, from),
         pointPlacement: (placementId, place, mapId, tile) =>
           this._scene_editor_view.pointActionAt(placementId, place, mapId, tile),
         itemActions: () => this._game_view.itemActions(),

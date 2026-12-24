@@ -1,0 +1,260 @@
+import type { GameProjectData } from '../types/data/index.ts'
+import { sameJsonValue } from '../utils/json-edit.ts'
+import { fingerprint, stableText } from './map-digest.ts'
+import {
+  applyCreditsSet,
+  applyEntityRemove,
+  applyEntityUpsert,
+  applyFlagRemove,
+  applyFlagUpsert,
+  applyGameSystemsSet,
+  applyItemRemove,
+  applyItemUpsert,
+  applyLanguagesSet,
+  applyPlayerSet,
+  applyProjectMetaUpdate,
+  applyRoutineRemove,
+  applyRoutineUpsert,
+  applySoundsSet,
+  applyTaskOrder,
+  applyTaskRemove,
+  applyTaskUpsert,
+  applyUiSet,
+  CREDITS_SET_KIND,
+  ENTITY_REMOVE_KIND,
+  ENTITY_UPSERT_KIND,
+  FLAG_REMOVE_KIND,
+  FLAG_UPSERT_KIND,
+  GAME_SYSTEMS_SET_KIND,
+  ITEM_REMOVE_KIND,
+  ITEM_UPSERT_KIND,
+  LANGUAGES_SET_KIND,
+  PLAYER_SET_KIND,
+  PROJECT_META_UPDATE_KIND,
+  type ProjectOp,
+  ROUTINE_REMOVE_KIND,
+  ROUTINE_UPSERT_KIND,
+  SOUNDS_SET_KIND,
+  TASK_ORDER_KIND,
+  TASK_REMOVE_KIND,
+  TASK_UPSERT_KIND,
+  UI_SET_KIND,
+} from './project-operations.ts'
+
+/**
+ * What two people edit in the project file without any side effect on other
+ * files. Maps, sheets and the start map have files or places of their own and
+ * are not in here.
+ */
+const FIELDS = [
+  'name',
+  'properties',
+  'gameSystems',
+  'credits',
+  'sounds',
+  'languages',
+  'plainTextLanguage',
+  'ui',
+  'flags',
+  'items',
+  'routines',
+  'tasks',
+  'entityLibrary',
+  'playerActorId',
+] as const satisfies readonly (keyof GameProjectData)[]
+
+const KINDS = [
+  ENTITY_UPSERT_KIND,
+  ENTITY_REMOVE_KIND,
+  PLAYER_SET_KIND,
+  PROJECT_META_UPDATE_KIND,
+  GAME_SYSTEMS_SET_KIND,
+  CREDITS_SET_KIND,
+  SOUNDS_SET_KIND,
+  LANGUAGES_SET_KIND,
+  UI_SET_KIND,
+  FLAG_UPSERT_KIND,
+  FLAG_REMOVE_KIND,
+  ITEM_UPSERT_KIND,
+  ITEM_REMOVE_KIND,
+  ROUTINE_UPSERT_KIND,
+  ROUTINE_REMOVE_KIND,
+  TASK_UPSERT_KIND,
+  TASK_REMOVE_KIND,
+  TASK_ORDER_KIND,
+] as const
+
+/** An edit of the project record. */
+export type RecordOp = Extract<ProjectOp, { kind: (typeof KINDS)[number] }>
+
+/** The part of the project that {@link RecordOp}s edit. */
+export type ProjectRecord = Partial<Pick<GameProjectData, (typeof FIELDS)[number]>>
+
+export function isRecordOp(op: ProjectOp): op is RecordOp {
+  return (KINDS as readonly string[]).includes(op.kind)
+}
+
+/** Do what `op` says to `data`. `false` when that changed nothing. */
+export function applyRecordOp(data: GameProjectData, op: RecordOp): boolean {
+  switch (op.kind) {
+    case ENTITY_UPSERT_KIND:
+      return applyEntityUpsert(data, op.payload.entity, op.payload.before) !== null
+    case ENTITY_REMOVE_KIND:
+      applyEntityRemove(data, op.payload.entityId)
+      return true
+    case PLAYER_SET_KIND:
+      applyPlayerSet(data, op.payload.playerActorId)
+      return true
+    case PROJECT_META_UPDATE_KIND:
+      applyProjectMetaUpdate(data, op.payload)
+      return true
+    case GAME_SYSTEMS_SET_KIND:
+      applyGameSystemsSet(data, op.payload.gameSystems)
+      return true
+    case CREDITS_SET_KIND:
+      applyCreditsSet(data, op.payload.credits)
+      return true
+    case SOUNDS_SET_KIND:
+      applySoundsSet(data, op.payload.sounds)
+      return true
+    case LANGUAGES_SET_KIND:
+      return applyLanguagesSet(data, op.payload.languages, op.payload.plainTextLanguage)
+    case UI_SET_KIND:
+      return applyUiSet(data, op.payload)
+    case FLAG_UPSERT_KIND:
+      return applyFlagUpsert(data, op.payload.flag, op.payload.before) !== null
+    case FLAG_REMOVE_KIND:
+      return applyFlagRemove(data, op.payload.flagId)
+    case ITEM_UPSERT_KIND:
+      return applyItemUpsert(data, op.payload.item, op.payload.before) !== null
+    case ITEM_REMOVE_KIND:
+      return applyItemRemove(data, op.payload.itemId)
+    case ROUTINE_UPSERT_KIND:
+      return applyRoutineUpsert(data, op.payload.routine, op.payload.before) !== null
+    case ROUTINE_REMOVE_KIND:
+      return applyRoutineRemove(data, op.payload.routineId)
+    case TASK_UPSERT_KIND:
+      return applyTaskUpsert(data, op.payload.task, op.payload.before) !== null
+    case TASK_REMOVE_KIND:
+      return applyTaskRemove(data, op.payload.taskId)
+    case TASK_ORDER_KIND:
+      return applyTaskOrder(data, op.payload.taskIds)
+  }
+}
+
+/** A copy of the project record that shares nothing with `data`. */
+export function copyRecord(data: ProjectRecord): ProjectRecord {
+  return copy(Object.fromEntries(FIELDS.map((field) => [field, data[field]])))
+}
+
+/**
+ * A short fingerprint of the project record. An empty list and none at all
+ * count as the same. The sounds are left out: a side may refuse the name of a
+ * file it did not get from the other, and knows that already.
+ */
+export function projectDigest(data: ProjectRecord): string {
+  const said = FIELDS.filter((field) => field !== 'sounds').flatMap((field) => {
+    const value = data[field]
+    const isEmpty = value === undefined || value === null || (typeof value === 'object' && !Object.keys(value).length)
+    return isEmpty ? [] : [`${field}:${stableText(value)}`]
+  })
+  return fingerprint(said.join('\n'))
+}
+
+/** So many edits of ours without a word from the host: an older one, that never says what it has seen. */
+const MAX_UNCONFIRMED = 1000
+
+/** How many record edits of each side are in, by the number of the next one. */
+export interface RecordCounts {
+  own: number
+  peer: number
+}
+
+/**
+ * Gives the project edits of two people one order, the one the host saw them
+ * in, as `Operation.seen` does for map edits. The host does nothing but say
+ * how many of the guest's edits it had when it made its own. The guest keeps
+ * the record as the host has it, and its own edits the host has not confirmed;
+ * what it shows is the one with the others on top.
+ *
+ * A map puts the guest's edits on top a second time instead. That is not
+ * enough here: a new task has a place in a list, and would keep the wrong one.
+ */
+export class RecordOrder {
+  private confirmed: GameProjectData | null = null
+  private unconfirmed: RecordOp[] = []
+  private readonly count: RecordCounts = { own: 0, peer: 0 }
+  private start = 0
+
+  constructor(private readonly isGuest: boolean) {}
+
+  get counts(): Readonly<RecordCounts> {
+    return this.count
+  }
+
+  /**
+   * The project was opened, or another one.
+   * @param start everything of the peer below this number is in it already.
+   */
+  open(data: ProjectRecord | null, start = 0): void {
+    this.start = start
+    this.count.peer = Math.max(this.count.peer, start)
+    this.confirmed = this.isGuest && data ? asProject(copyRecord(data)) : null
+    this.unconfirmed = []
+  }
+
+  /** An edit of ours, already in our project. Answers it as it has to be sent. */
+  sent(op: ProjectOp): ProjectOp {
+    if (isRecordOp(op)) {
+      this.count.own = op.seq + 1
+      if (this.confirmed) this.unconfirmed.push(copy(op))
+      if (this.unconfirmed.length > MAX_UNCONFIRMED) this.confirm(this.unconfirmed[0].seq + 1)
+    }
+    return this.isGuest ? op : { ...op, seen: this.count.peer }
+  }
+
+  /** An edit of the peer: put it into `data` where it belongs. `false` when nothing changed. */
+  receive(data: GameProjectData, op: RecordOp): boolean {
+    if (op.seq < this.start) return false
+    this.count.peer = Math.max(this.count.peer, op.seq + 1)
+    if (!this.confirmed) return applyRecordOp(data, op)
+    if (op.seen === undefined) {
+      // An older host does not say what it has seen, so all we can do is take edits as they come.
+      this.confirmed = null
+      this.unconfirmed = []
+      return applyRecordOp(data, op)
+    }
+    this.confirm(op.seen)
+    const isChanged = applyRecordOp(this.confirmed, copy(op))
+    if (this.unconfirmed.length === 0) return applyRecordOp(data, op)
+    if (isChanged) this.show(data)
+    return isChanged
+  }
+
+  /** The host has all our edits below `seen`. */
+  confirm(seen: number): void {
+    if (!this.confirmed) return
+    while (this.unconfirmed.length > 0 && this.unconfirmed[0].seq < seen) {
+      applyRecordOp(this.confirmed, this.unconfirmed.shift() as RecordOp)
+    }
+  }
+
+  private show(data: GameProjectData): void {
+    const next = asProject(copyRecord(this.confirmed as GameProjectData))
+    for (const op of this.unconfirmed) applyRecordOp(next, copy(op))
+    for (const field of FIELDS) {
+      if (sameJsonValue(data[field], next[field])) continue
+      if (next[field] === undefined) delete data[field]
+      else Object.assign(data, { [field]: next[field] })
+    }
+  }
+}
+
+/** The record functions take a whole project and touch nothing outside the record. */
+function asProject(record: ProjectRecord): GameProjectData {
+  return record as GameProjectData
+}
+
+function copy<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}

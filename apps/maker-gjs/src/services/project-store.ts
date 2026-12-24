@@ -27,27 +27,16 @@ import {
   applyMapRemove,
   applyMapRename,
   applyPlayerSet,
-  applyProjectMetaUpdate,
   applySpriteSetReference,
   applySpriteSetRemove,
   applySpriteSetUpdate,
   applyStartupSet,
   type ColliderShape,
   type ComponentSpecRegistry,
-  CREDITS_SET_KIND,
   newText,
   SOUNDS_SET_KIND,
   type SoundEntry,
   type SoundKind,
-  FLAG_REMOVE_KIND,
-  FLAG_UPSERT_KIND,
-  ITEM_REMOVE_KIND,
-  ITEM_UPSERT_KIND,
-  ROUTINE_REMOVE_KIND,
-  ROUTINE_UPSERT_KIND,
-  TASK_ORDER_KIND,
-  TASK_REMOVE_KIND,
-  TASK_UPSERT_KIND,
   type TaskData,
   type RoutineDefinition,
   type ItemDefinition,
@@ -63,8 +52,6 @@ import {
   effectiveComponentRegistry,
   projectHasSimpleViewHiddenContent,
   type EntityDefinition,
-  GAME_SYSTEMS_SET_KIND,
-  LANGUAGES_SET_KIND,
   type ImageReference,
   FILE_PART_KIND,
   FILE_WANTED_KIND,
@@ -89,7 +76,6 @@ import {
   type ProjectLanguages,
   type GameProjectData,
   type GameProjectResource,
-  type GameSystemsSetOp,
   MAP_EDITOR_DATA_KIND,
   MAP_MOOD_SET_KIND,
   MAP_MUSIC_SET_KIND,
@@ -108,8 +94,6 @@ import {
   type MissingPicture,
   type MapEditorDataOp,
   type MapRenameOp,
-  PROJECT_META_UPDATE_KIND,
-  type ProjectMetaUpdateOp,
   type ProjectOp,
   SPRITESET_REMOVE_KIND,
   type SpriteSetAddPayload,
@@ -123,6 +107,13 @@ import {
   withGameSystemConfig,
   withGameSystemEnabled,
   writableCollisionPreset,
+  ENTITY_UPSERT_KIND,
+  ENTITY_REMOVE_KIND,
+  PLAYER_SET_KIND,
+  isRecordOp,
+  projectDigest,
+  RecordOrder,
+  type RecordOp,
 } from '@pixelrpg/engine'
 import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
@@ -173,10 +164,11 @@ import {
   broadcastSpriteSetRemove,
   broadcastSpriteSetUpdate,
   broadcastStartupSet,
+  type ProjectOpSender,
   type ProjectSyncSession,
+  type SharedRecord,
 } from './project-store-broadcast.ts'
 import {
-  applyEntityLibraryOp,
   buildRefOptions,
   friendsOption,
   placementChoices,
@@ -187,6 +179,7 @@ import {
   findEntityById,
   type RefOption,
 } from './project-store-entities.ts'
+import { RECORD_EVENTS } from './project-store-events.ts'
 import type {
   EntityLibraryChangeSource,
   ProjectSaveNotice,
@@ -350,6 +343,7 @@ export class ProjectStore {
    */
   setProject(project: LoadedProject | null): void {
     this._project = project
+    this._order.open(project?.resource.data ?? null, this._session?.recordStart)
     this._mayGive = new Set(this._namedFiles().keys())
     this._unsaved = null
     // Old maps named flags by text: loading them added flags to the project, which
@@ -374,8 +368,20 @@ export class ProjectStore {
    * local-only editing.
    */
   setCollabSession(session: ProjectSyncSession | null): void {
-    this._session = session
+    if (session !== this._session) {
+      this._session = session
+      this._order = new RecordOrder(session?.isGuest ?? false)
+      this._order.open(this.data, session?.recordStart)
+    }
     this._refreshSessionSinks()
+  }
+
+  private _order = new RecordOrder(false)
+
+  /** The way out for every `__project/*` edit: past {@link _order}, which counts them. `null` without a session. */
+  private get _out(): ProjectOpSender | null {
+    const session = this._session
+    return session && { sendProjectOp: (build) => session.sendProjectOp((stamp) => this._order.sent(build(stamp))) }
   }
 
   /**
@@ -399,10 +405,22 @@ export class ProjectStore {
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
+            projectRecord: this._sharedRecord(this._project.resource.data),
           }
         : null,
     )
     if (this._session.isGuest) this._files?.want(this._namedFiles().keys())
+  }
+
+  private _sharedRecord(data: GameProjectData): SharedRecord {
+    const order = this._order
+    return {
+      digest: () => projectDigest(data),
+      get counts() {
+        return order.counts
+      },
+      confirm: (seen) => order.confirm(seen),
+    }
   }
 
   private _closedMaps(resource: GameProjectResource) {
@@ -523,7 +541,7 @@ export class ProjectStore {
     if (!data) return false
     if (!applyLanguagesSet(data, languages)) return false
     this._persistProject()
-    broadcastLanguages(this._session, this.languages(), data.plainTextLanguage)
+    broadcastLanguages(this._out, this.languages(), data.plainTextLanguage)
     this._events.emit('languages-changed', undefined)
     return true
   }
@@ -541,7 +559,7 @@ export class ProjectStore {
     const picture = resolveUiSkin(data.ui?.skin).image?.path
     // Also when an undo brings it back: somebody who joined in between never got it.
     if (picture && picture !== pictureBefore) this._sendSkinPicture(picture)
-    broadcastUi(this._session, edit)
+    broadcastUi(this._out, edit)
     this._events.emit('ui-changed', edit)
     return true
   }
@@ -756,14 +774,22 @@ export class ProjectStore {
    * Replace-or-append an entity in `entityLibrary`: persist + broadcast
    * a `__project/entity.upsert` + notify. The single write path for
    * every create / rename / component edit from either lens.
+   *
+   * With `from`, the state the edit began with, only what differs between the
+   * two is changed: what somebody else changed since stays, and a thing they
+   * removed stays gone (`false`). That is also how an undo takes back only its
+   * own part. The same holds for items, routines, tasks and flags below.
    */
-  upsertEntity(entity: EntityDefinition, source: EntityLibraryChangeSource): void {
+  upsertEntity(entity: EntityDefinition, source: EntityLibraryChangeSource, from?: EntityDefinition): boolean {
     const data = this.data
-    if (!data) return
-    applyEntityUpsert(data, entity)
+    if (!data) return false
+    const previous = this.findEntity(entity.id)
+    const stored = applyEntityUpsert(data, entity, from)
+    if (!stored) return false
     this._persistProject()
-    broadcastEntityUpsert(this._session, entity)
+    broadcastEntityUpsert(this._out, stored, startOf(previous, entity))
     this._events.emit('entity-library-changed', { source })
+    return true
   }
 
   /**
@@ -777,7 +803,7 @@ export class ProjectStore {
     if (!data || !findEntityById(data.entityLibrary ?? [], entityId)) return false
     applyEntityRemove(data, entityId)
     this._persistProject()
-    broadcastEntityRemove(this._session, entityId)
+    broadcastEntityRemove(this._out, entityId)
     this._events.emit('entity-library-changed', { source })
     return true
   }
@@ -788,7 +814,7 @@ export class ProjectStore {
     if (!data) return
     applyPlayerSet(data, playerActorId)
     this._persistProject()
-    broadcastPlayerSet(this._session, playerActorId)
+    broadcastPlayerSet(this._out, playerActorId)
     this._events.emit('entity-library-changed', { source })
   }
 
@@ -819,7 +845,7 @@ export class ProjectStore {
     if (!data) return
     this._persistProject()
     if (!data.properties) data.properties = {}
-    broadcastProjectMeta(this._session, data.name, data.properties)
+    broadcastProjectMeta(this._out, data.name, data.properties)
   }
 
   // ────────────────────────────────────────────────────────────
@@ -877,7 +903,7 @@ export class ProjectStore {
     if (!data) return
     applyGameSystemsSet(data, gameSystems)
     this._persistProject()
-    broadcastGameSystems(this._session, gameSystems)
+    broadcastGameSystems(this._out, gameSystems)
     this._events.emit('game-systems-changed', undefined)
   }
 
@@ -896,7 +922,7 @@ export class ProjectStore {
     if (!data) return
     const stored = applyCreditsSet(data, credits)
     this._persistProject()
-    broadcastCredits(this._session, stored)
+    broadcastCredits(this._out, stored)
     this._events.emit('credits-changed', undefined)
   }
 
@@ -917,7 +943,7 @@ export class ProjectStore {
     const stored = applySoundsSet(data, sounds)
     for (const path of this._namedFiles().keys()) if (!before.has(path)) this._mayGive.add(path)
     this._persistProject()
-    broadcastSounds(this._session, stored)
+    broadcastSounds(this._out, stored)
     this._events.emit('sounds-changed', undefined)
   }
 
@@ -932,14 +958,14 @@ export class ProjectStore {
    * it replaced (the undo step: put `previous` back, or remove the flag
    * when it is `null`); `null` for a malformed flag (nothing changed).
    */
-  upsertFlag(flag: FlagData): FlagEditResult | null {
+  upsertFlag(flag: FlagData, from?: FlagData): FlagEditResult | null {
     const data = this.data
     if (!data) return null
     const previous = data.flags?.find((f) => f.id === flag.id) ?? null
-    const stored = applyFlagUpsert(data, flag)
+    const stored = applyFlagUpsert(data, flag, from)
     if (!stored) return null
     this._persistProject()
-    broadcastFlagUpsert(this._session, stored)
+    broadcastFlagUpsert(this._out, stored, startOf(previous, flag))
     this._events.emit('flags-changed', undefined)
     return { flag: stored, previous: previous ? { ...previous } : null }
   }
@@ -958,7 +984,7 @@ export class ProjectStore {
     if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
     applyFlagRemove(data, flagId)
     this._persistProject()
-    broadcastFlagRemove(this._session, flagId)
+    broadcastFlagRemove(this._out, flagId)
     this._events.emit('flags-changed', undefined)
     return { removed: true, previous: { ...previous } }
   }
@@ -973,14 +999,14 @@ export class ProjectStore {
    * `__project/item.upsert` + notify. Returns the stored item and the one
    * it replaced (the undo step); `null` for a malformed item (nothing changed).
    */
-  upsertItem(item: ItemDefinition): ItemEditResult | null {
+  upsertItem(item: ItemDefinition, from?: ItemDefinition): ItemEditResult | null {
     const data = this.data
     if (!data) return null
     const previous = data.items?.find((i) => i.id === item.id) ?? null
-    const stored = applyItemUpsert(data, item)
+    const stored = applyItemUpsert(data, item, from)
     if (!stored) return null
     this._persistProject()
-    broadcastItemUpsert(this._session, stored)
+    broadcastItemUpsert(this._out, stored, startOf(previous, item))
     this._events.emit('items-changed', undefined)
     return { item: stored, previous: previous ? { ...previous } : null }
   }
@@ -998,7 +1024,7 @@ export class ProjectStore {
     if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
     applyItemRemove(data, itemId)
     this._persistProject()
-    broadcastItemRemove(this._session, itemId)
+    broadcastItemRemove(this._out, itemId)
     this._events.emit('items-changed', undefined)
     return { removed: true, previous: { ...previous } }
   }
@@ -1013,14 +1039,14 @@ export class ProjectStore {
    * `__project/routine.upsert` + notify. Returns the stored routine and the
    * one it replaced (the undo step); `null` for a malformed one (nothing changed).
    */
-  upsertRoutine(routine: RoutineDefinition): RoutineEditResult | null {
+  upsertRoutine(routine: RoutineDefinition, from?: RoutineDefinition): RoutineEditResult | null {
     const data = this.data
     if (!data) return null
     const previous = data.routines?.find((r) => r.id === routine.id) ?? null
-    const stored = applyRoutineUpsert(data, routine)
+    const stored = applyRoutineUpsert(data, routine, from)
     if (!stored) return null
     this._persistProject()
-    broadcastRoutineUpsert(this._session, stored)
+    broadcastRoutineUpsert(this._out, stored, startOf(previous, routine))
     this._events.emit('routines-changed', undefined)
     return { routine: stored, previous: previous ? { ...previous } : null }
   }
@@ -1038,7 +1064,7 @@ export class ProjectStore {
     if (usage.length > 0) return { removed: false, reason: 'in-use', usage }
     applyRoutineRemove(data, routineId)
     this._persistProject()
-    broadcastRoutineRemove(this._session, routineId)
+    broadcastRoutineRemove(this._out, routineId)
     this._events.emit('routines-changed', undefined)
     return { removed: true, previous: { ...previous } }
   }
@@ -1053,14 +1079,14 @@ export class ProjectStore {
    * `__project/task.upsert` + notify. Returns the stored task and the one it
    * replaced (the undo step); `null` for a malformed one (nothing changed).
    */
-  upsertTask(task: TaskData): { task: TaskData; previous: TaskData | null } | null {
+  upsertTask(task: TaskData, from?: TaskData): { task: TaskData; previous: TaskData | null } | null {
     const data = this.data
     if (!data) return null
     const previous = this.tasks().find((t) => t.id === task.id) ?? null
-    const stored = applyTaskUpsert(data, task)
+    const stored = applyTaskUpsert(data, task, from)
     if (!stored) return null
     this._persistProject()
-    broadcastTaskUpsert(this._session, stored)
+    broadcastTaskUpsert(this._out, stored, startOf(previous, task))
     this._events.emit('tasks-changed', undefined)
     return { task: stored, previous }
   }
@@ -1072,7 +1098,7 @@ export class ProjectStore {
     if (!data || !previous) return null
     applyTaskRemove(data, taskId)
     this._persistProject()
-    broadcastTaskRemove(this._session, taskId)
+    broadcastTaskRemove(this._out, taskId)
     this._events.emit('tasks-changed', undefined)
     return previous
   }
@@ -1082,7 +1108,7 @@ export class ProjectStore {
     const data = this.data
     if (!data || !applyTaskOrder(data, taskIds)) return false
     this._persistProject()
-    broadcastTaskOrder(this._session, taskIds)
+    broadcastTaskOrder(this._out, taskIds)
     this._events.emit('tasks-changed', undefined)
     return true
   }
@@ -1172,7 +1198,7 @@ export class ProjectStore {
     const renamed = applyMapRename(data, this.mapDatas(), { mapId, name: trimmed })
     if (renamed) this._persistMap(renamed)
     this._persistProject()
-    broadcastMapRename(this._session, mapId, trimmed)
+    broadcastMapRename(this._out, mapId, trimmed)
     this._events.emit('maps-changed', { renamed: mapId })
     return true
   }
@@ -1190,7 +1216,7 @@ export class ProjectStore {
     const data = this.data
     if (!data || (data.maps ?? []).length <= 1) return false
     if (!this._applyMapRemoval(mapId)) return false
-    broadcastMapRemove(this._session, mapId)
+    broadcastMapRemove(this._out, mapId)
     return true
   }
 
@@ -1204,7 +1230,7 @@ export class ProjectStore {
     if (!data || data.startup?.initialMapId === mapId) return false
     if (!applyStartupSet(data, mapId)) return false
     this._persistProject()
-    broadcastStartupSet(this._session, mapId)
+    broadcastStartupSet(this._out, mapId)
     this._events.emit('maps-changed', { startupChanged: true })
     return true
   }
@@ -1217,18 +1243,16 @@ export class ProjectStore {
    * Apply an inbound project op from a peer: mutate the in-memory
    * `GameProjectData`, persist, and emit the matching change event so
    * every lens re-hydrates. Does NOT re-broadcast (no loopback).
-   * Idempotent — the engine's `apply*` functions replace-by-id.
+   * Edits of the project record go through {@link RecordOrder}, so both sides
+   * end with the same record whichever edit arrived first.
    */
   applyRemoteProjectOp(op: ProjectOp): void {
     const data = this.data
     if (!data) return
-    if (applyEntityLibraryOp(data, op)) {
-      this._persistProject()
-      this._events.emit('entity-library-changed', { source: 'remote' })
+    if (isRecordOp(op)) {
+      this._applyRemoteRecord(data, op)
     } else if (op.kind === SPRITESET_REMOVE_KIND) {
       this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)
-    } else if (op.kind === PROJECT_META_UPDATE_KIND) {
-      this._applyRemoteProjectMeta(data, op.payload)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
       this._applyRemoteMapEditorData(op.payload)
     } else if (op.kind === MAP_MUSIC_SET_KIND) {
@@ -1237,83 +1261,39 @@ export class ProjectStore {
       this._applyRemoteMapMood(op.payload)
     } else if (op.kind === MAP_SPRITESETS_SET_KIND) {
       this._applyRemoteMapSpriteSets(op.payload)
-    } else if (op.kind === GAME_SYSTEMS_SET_KIND) {
-      this._applyRemoteGameSystems(data, op.payload)
-    } else if (op.kind === CREDITS_SET_KIND) {
-      applyCreditsSet(data, op.payload.credits)
-      this._persistProject()
-      this._events.emit('credits-changed', undefined)
-    } else if (op.kind === SOUNDS_SET_KIND) {
-      const before = this._namedFiles()
-      applySoundsSet(data, this._theirSounds(op.payload.sounds))
-      this._persistProject()
-      this._events.emit('sounds-changed', undefined)
-      this._files?.want([...this._namedFiles().keys()].filter((path) => !before.has(path)))
     } else if (op.kind === FILE_WANTED_KIND) {
       this._files?.give(op)
     } else if (op.kind === FILE_PART_KIND) {
       this._files?.take(op)
-    } else if (op.kind === FLAG_UPSERT_KIND) {
-      if (applyFlagUpsert(data, op.payload.flag)) {
-        this._persistProject()
-        this._events.emit('flags-changed', undefined)
-      }
-    } else if (op.kind === FLAG_REMOVE_KIND) {
-      if (applyFlagRemove(data, op.payload.flagId)) {
-        this._persistProject()
-        this._events.emit('flags-changed', undefined)
-      }
-    } else if (op.kind === ITEM_UPSERT_KIND) {
-      if (applyItemUpsert(data, op.payload.item)) {
-        this._persistProject()
-        this._events.emit('items-changed', undefined)
-      }
-    } else if (op.kind === ITEM_REMOVE_KIND) {
-      if (applyItemRemove(data, op.payload.itemId)) {
-        this._persistProject()
-        this._events.emit('items-changed', undefined)
-      }
-    } else if (op.kind === ROUTINE_UPSERT_KIND) {
-      if (applyRoutineUpsert(data, op.payload.routine)) {
-        this._persistProject()
-        this._events.emit('routines-changed', undefined)
-      }
-    } else if (op.kind === ROUTINE_REMOVE_KIND) {
-      if (applyRoutineRemove(data, op.payload.routineId)) {
-        this._persistProject()
-        this._events.emit('routines-changed', undefined)
-      }
-    } else if (op.kind === TASK_UPSERT_KIND) {
-      if (applyTaskUpsert(data, op.payload.task)) {
-        this._persistProject()
-        this._events.emit('tasks-changed', undefined)
-      }
-    } else if (op.kind === TASK_REMOVE_KIND) {
-      if (applyTaskRemove(data, op.payload.taskId)) {
-        this._persistProject()
-        this._events.emit('tasks-changed', undefined)
-      }
-    } else if (op.kind === TASK_ORDER_KIND) {
-      if (applyTaskOrder(data, op.payload.taskIds)) {
-        this._persistProject()
-        this._events.emit('tasks-changed', undefined)
-      }
-    } else if (op.kind === LANGUAGES_SET_KIND) {
-      if (applyLanguagesSet(data, op.payload.languages, op.payload.plainTextLanguage)) {
-        this._persistProject()
-        this._events.emit('languages-changed', undefined)
-      }
-    } else if (op.kind === UI_SET_KIND) {
-      if (applyUiSet(data, op.payload)) {
-        this._persistProject()
-        this._events.emit('ui-changed', op.payload)
-      }
     } else if (op.kind === MAP_RENAME_KIND) {
       this._applyRemoteMapRename(data, op.payload)
     } else if (op.kind === MAP_REMOVE_KIND) {
       this._applyMapRemoval(op.payload.mapId, true)
     } else if (op.kind === STARTUP_SET_KIND) {
       this._applyRemoteStartupSet(data, op.payload.initialMapId)
+    }
+  }
+
+  /** An edit of the project record: things, items, routines, tasks, flags and the settings beside them. */
+  private _applyRemoteRecord(data: GameProjectData, op: RecordOp): void {
+    const filesBefore = op.kind === SOUNDS_SET_KIND ? this._namedFiles() : null
+    const taken =
+      op.kind === SOUNDS_SET_KIND ? { ...op, payload: { sounds: this._theirSounds(op.payload.sounds) } } : op
+    if (!this._order.receive(data, taken)) return
+    this._persistProject()
+    this._emitRecordChange(data, op)
+    if (filesBefore) this._files?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
+  }
+
+  private _emitRecordChange(data: GameProjectData, op: RecordOp): void {
+    if (op.kind === UI_SET_KIND) {
+      // What holds now: an edit of ours to the same section may count more than theirs.
+      const { section } = op.payload
+      this._events.emit('ui-changed', { section, value: data.ui?.[section] ?? null } as UiSetPayload)
+    } else if (op.kind === ENTITY_UPSERT_KIND || op.kind === ENTITY_REMOVE_KIND || op.kind === PLAYER_SET_KIND) {
+      this._events.emit('entity-library-changed', { source: 'remote' })
+    } else {
+      this._events.emit(RECORD_EVENTS[op.kind], undefined)
     }
   }
 
@@ -1373,28 +1353,6 @@ export class ProjectStore {
   }
 
   /**
-   * Coarse replace of the whole enabled-systems record; persist, then let
-   * every component surface re-hydrate against the new effective
-   * registry.
-   */
-  private _applyRemoteGameSystems(data: GameProjectData, payload: GameSystemsSetOp['payload']): void {
-    applyGameSystemsSet(data, payload.gameSystems)
-    this._persistProject()
-    this._events.emit('game-systems-changed', undefined)
-  }
-
-  /**
-   * Coarse replace of name + the whole properties bag; persist the
-   * project JSON, then let the Data view (the surface that renders these
-   * fields) re-hydrate.
-   */
-  private _applyRemoteProjectMeta(data: GameProjectData, payload: ProjectMetaUpdateOp['payload']): void {
-    applyProjectMetaUpdate(data, payload.name.trim() ? payload : { ...payload, name: data.name })
-    this._persistProject()
-    this._events.emit('project-meta-changed', undefined)
-  }
-
-  /**
    * Shallow-merge the patch onto the matching map's `editorData`.
    * Map-file persistence + atlas refresh belong to the host (the owner
    * of map IO) — hand it the patched map's id.
@@ -1429,7 +1387,7 @@ export class ProjectStore {
     const patched = applyMapMusicSet(mapDatas, { mapId, music })
     if (!patched) return false
     this._persistMap(patched)
-    broadcastMapMusic(this._session, mapId, music)
+    broadcastMapMusic(this._out, mapId, music)
     this._events.emit('map-music-changed', { mapId })
     return true
   }
@@ -1457,7 +1415,7 @@ export class ProjectStore {
     const patched = applyMapMoodSet(this.mapDatas(), { mapId, mood })
     if (!patched) return false
     this._persistMap(patched)
-    broadcastMapMood(this._session, mapId, mood)
+    broadcastMapMood(this._out, mapId, mood)
     this._events.emit('map-mood-changed', { mapId })
     return true
   }
@@ -1689,7 +1647,7 @@ export class ProjectStore {
         const live = resource.spriteSets.get(spriteSetId)
         if (live) mapResource.getAllSpriteSetResources().set(spriteSetId, live)
         this._persistMap(mapData)
-        broadcastMapSpriteSets(this._session, mapData.id, mapData.spriteSets)
+        broadcastMapSpriteSets(this._out, mapData.id, mapData.spriteSets)
         this._events.emit('sprite-sets-changed', { spriteSetId })
       }
     }
@@ -1733,7 +1691,7 @@ export class ProjectStore {
     applySpriteSetRemove(resource.data, id)
     resource.spriteSets.delete(id)
     this._persistProject()
-    broadcastSpriteSetRemove(this._session, id)
+    broadcastSpriteSetRemove(this._out, id)
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
@@ -2159,4 +2117,13 @@ export class ProjectStore {
 
 function entityOf(notice: ProjectSaveNotice | null): string | null {
   return notice?.kind === 'entity-save-failed' ? notice.entityId : null
+}
+
+/**
+ * What an edit that writes `next` over `previous` starts from, for the peer.
+ * Nothing for a new record, and nothing when a caller changed the stored one
+ * in place: what it was before is gone then, so the whole record has to travel.
+ */
+function startOf<T>(previous: T | null, next: T): T | undefined {
+  return previous === null || previous === next ? undefined : previous
 }

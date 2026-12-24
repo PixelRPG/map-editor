@@ -29,11 +29,11 @@ import { gettext as _, ngettext } from 'gettext'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
-import type { ActionHome, AskActionArrival } from '../services/action-asker.ts'
+import type { AskActionArrival } from '../services/action-asker.ts'
 import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
-import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
+import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft, type ItemForm } from '../services/items-edit.ts'
 import { FIGHTING } from '../services/hero-kit.ts'
 import { type GameRuleRow, type GameRulesModel, type HeartsEmpty, isUnused } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
@@ -200,8 +200,8 @@ export interface GameViewCallbacks {
   setTestLocale: (locale: string | undefined) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
-  /** Create (`itemId` null) or change an item from the dialog's draft. */
-  saveItem: (draft: ItemDraft, itemId: string | null) => void
+  /** Create or change an item from its form; `false` when nothing was stored: the item is gone. */
+  saveItem: (form: ItemForm) => boolean
   /** The pickers' options for the item dialog's action list. */
   refOptions: () => ComponentRefOptions
   /** Remove one item; the controller refuses a used one and tells the user why. */
@@ -215,9 +215,6 @@ export interface GameViewCallbacks {
   /** Remove one routine; the controller refuses a used one and tells the user why. */
   removeRoutine: (routineId: string) => void
 }
-
-/** An item's form as it was left, saved or not. */
-type KeptItemForm = Pick<Extract<ActionHome, { kind: 'item' }>, 'id' | 'draft'>
 
 /**
  * Game page — a HOME for the game, the third shell destination
@@ -673,10 +670,10 @@ export class GameView extends ResponsiveEditorView {
           maxHp: row.modifiers?.maxHp ?? 0,
         }
       : { ...EMPTY_ITEM_DRAFT }
-    this._showItemForm(row?.id ?? null, draft)
+    this._showItemForm({ id: row?.id ?? null, draft, opened: draft })
   }
 
-  private _showItemForm(id: string | null, draft: ItemDraft): void {
+  private _showItemForm({ id, draft, opened }: ItemForm): void {
     const callbacks = this._callbacks
     if (!callbacks || !this._model) return
     const form: ItemDialog = presentItemDialog(
@@ -686,20 +683,21 @@ export class GameView extends ResponsiveEditorView {
         draft,
         saveLabel: id ? _('Save') : _('Add'),
         sheets: this._model.itemSheets,
-        refOptions: this._itemRefOptions(id, () => form),
+        refOptions: this._itemRefOptions(id, opened, () => form),
         fullView: this.fullView,
       },
-      (saved) => callbacks.saveItem(saved, id),
+      (saved) => callbacks.saveItem({ id, draft: saved, opened }),
     )
     this._itemDialog = form
-    this._itemFormId = id
+    this._itemFormOf = { id, opened }
+    form.setGone(!this._hasItem(id))
     form.dialog.connect('closed', () => {
       if (this._itemDialog === form) this._itemDialog = null
     })
   }
 
   /** The form goes away for the tap on the map and comes back as it was: what it holds is saved by its button only. */
-  private _itemRefOptions(id: string | null, form: () => ItemDialog | null): ComponentRefOptions {
+  private _itemRefOptions(id: string | null, opened: ItemDraft, form: () => ItemDialog | null): ComponentRefOptions {
     return {
       ...this._callbacks?.refOptions(),
       pickArrival: (ask) => {
@@ -709,20 +707,20 @@ export class GameView extends ResponsiveEditorView {
           ask.leave()
           open.dialog.force_close()
         }
-        this.askActionArrival?.({ kind: 'item', id, draft: open.draft() }, { ...ask, leave })
+        this.askActionArrival?.({ kind: 'item', id, draft: open.draft(), opened }, { ...ask, leave })
       },
     }
   }
 
   /** Put an item's form up again as `form` holds it, with the action at `place` open. */
-  showItemAction(form: KeptItemForm, place: ActionPlace, then: () => void): void {
+  showItemAction(form: ItemForm, place: ActionPlace, then: () => void): void {
     this.openSection('items')
-    this._showItemForm(form.id, form.draft)
+    this._showItemForm(form)
     this._itemDialog?.revealAction(place, then)
   }
 
   /** Hold on to a form somebody left for the map and did not come back to; the Game page opens with it. */
-  keepItemForm(form: KeptItemForm, place: ActionPlace): void {
+  keepItemForm(form: ItemForm, place: ActionPlace): void {
     this._keptItemForm = { form, place, project: this._model?.projectResource?.path ?? null }
   }
 
@@ -763,9 +761,9 @@ export class GameView extends ResponsiveEditorView {
   /** The project the open routine page belongs to; a copy of a project shares routine ids. */
   private _routineProject: string | null = null
   private _itemDialog: ItemDialog | null = null
-  /** The item the open form is about; `null` for a new one. */
-  private _itemFormId: string | null = null
-  private _keptItemForm: { form: KeptItemForm; place: ActionPlace; project: string | null } | null = null
+  /** The item the open form is about, and what the form held when it was opened. */
+  private _itemFormOf: Omit<ItemForm, 'draft'> = { id: null, opened: EMPTY_ITEM_DRAFT }
+  private _keptItemForm: { form: ItemForm; place: ActionPlace; project: string | null } | null = null
   /** Set by the window: where a teleport in the list of an item or a routine goes. */
   askActionArrival: AskActionArrival | null = null
   private readonly _routineRows = new Map<string, Adw.ActionRow>()
@@ -794,8 +792,16 @@ export class GameView extends ResponsiveEditorView {
     }
     if (this._textsProject === (model?.projectResource?.path ?? null)) this._textsPage?.update()
     else this._textsPage?.discard()
-    if (model) this._itemDialog?.setRefOptions(this._itemRefOptions(this._itemFormId, () => this._itemDialog))
-    else this._itemDialog?.dialog.force_close()
+    const { id, opened } = this._itemFormOf
+    if (model) {
+      this._itemDialog?.setRefOptions(this._itemRefOptions(id, opened, () => this._itemDialog))
+      this._itemDialog?.setGone(!this._hasItem(id))
+    } else this._itemDialog?.dialog.force_close()
+  }
+
+  /** `true` for a new item as well: nobody can have removed it. */
+  private _hasItem(id: string | null): boolean {
+    return id === null || (this._model?.items.some((item) => item.id === id) ?? false)
   }
 
   /** Ask for a name and land on the new routine's page; a name already taken opens that routine. */

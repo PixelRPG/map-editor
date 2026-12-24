@@ -50,7 +50,7 @@ import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
 import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
 import { followItemPicture } from './item-picture.ts'
-import { type ItemDraft, type ItemRemoveHost, removeItemWithUndo, saveItemDraft } from './items-edit.ts'
+import { type ItemForm, type ItemRemoveHost, removeItemWithUndo, saveItemForm } from './items-edit.ts'
 import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
@@ -182,7 +182,7 @@ export class GameController {
       testLocale: () => host.testLocale(),
       setTestLocale: (locale) => host.setTestLocale(locale),
       removeFlag: (flagId) => this._removeFlag(flagId, host),
-      saveItem: (draft, itemId) => this._saveItem(draft, itemId),
+      saveItem: (form) => this._saveItem(form),
       refOptions: () => this.store.refOptions(),
       removeItem: (itemId) => this._removeItem(itemId, host),
       tasks: {
@@ -342,15 +342,15 @@ export class GameController {
     return effectiveLanguages(this.store.data?.languages).default
   }
 
-  private _saveItem(draft: ItemDraft, itemId: string | null): void {
-    const base = itemId ? (this.store.items().find((i) => i.id === itemId) ?? null) : null
-    const saved = saveItemDraft(this.store, draft, base, this.store.languages())
+  private _saveItem(form: ItemForm): boolean {
+    const saved = saveItemForm(this.store, form, this.store.languages())
     const project = this.store.data
-    if (!saved?.previous || !project) return
+    if (!saved?.previous || !project) return saved !== null
     const packs = loadStarterPacks().map(({ pack }) => pack)
     for (const thing of followItemPicture(this.store.entities(), saved.previous, saved.item, { project, packs })) {
       this.store.upsertEntity(thing, 'game')
     }
+    return true
   }
 
   private _removeItem(itemId: string, host: ItemRemoveHost): void {
