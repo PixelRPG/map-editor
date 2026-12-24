@@ -64,6 +64,13 @@ export default async () => {
       expect(ran).toStrictEqual(['undo'])
     })
 
+    await it('goes to Paint when a tile is picked, from any tool that does not paint one', async () => {
+      for (const from of ['sheet', 'strip'] as const) {
+        for (const tool of ['select', 'eraser', 'object']) expect(probe.toolAfterTilePick(tool, from)).toBe('pencil')
+        expect(probe.toolAfterTilePick('fill', from)).toBe('fill')
+      }
+    })
+
     await it('shows a deleted zone’s name as typed, not as markup', async () => {
       const shown = probe.zoneDeletedToast('<Pond> & $& co')
       expect(shown.useMarkup).toBe(false)

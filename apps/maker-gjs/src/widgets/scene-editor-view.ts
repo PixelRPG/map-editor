@@ -350,6 +350,15 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._wireEditorSignals()
   }
 
+  /**
+   * A tile was picked: the next tap has to paint it. Pencil and fill both do,
+   * so only another tool gives way, as `win.set-terrain-brush` does it.
+   */
+  private _armPaintingTool(): void {
+    if (this._activeTool === 'pencil' || this._activeTool === 'fill') return
+    this.activate_action('win.set-tool', GLib.Variant.new_string('pencil'))
+  }
+
   /** The chrome's own picks, which exist in both layouts. */
   private _wireEditorSignals(): void {
     this._editor.recentTiles.connect('brush-selected', (_r: unknown, key: string) => {
@@ -360,9 +369,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         this.activate_action('win.set-terrain-brush', GLib.Variant.new_string(terrainId))
         return
       }
-      if (this._activeTool === 'object' || this._activeTool === 'select') {
-        this.activate_action('win.set-tool', GLib.Variant.new_string('pencil'))
-      }
+      this._armPaintingTool()
       const tileId = tileIdOfBrushKey(key)
       if (tileId != null) this._setActiveTile(tileId)
     })
@@ -2065,8 +2072,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       chooseZone: (zoneId) => this._chooseZone(zoneId),
       createZone: () => void this._createZone(),
       openZoneSettings: (zoneId) => this._openZoneSettings(zoneId),
-      isObjectToolActive: () => this._activeTool === 'object',
-      armPencilTool: () => this.activate_action('win.set-tool', GLib.Variant.new_string('pencil')),
+      armPaintingTool: () => this._armPaintingTool(),
       setActiveTile: (tileId) => this._setActiveTile(tileId),
       setActiveStamp: (pick) => this._setActiveStamp(pick),
       armObjectBrush: (defId) => this.activate_action('win.set-object-brush', GLib.Variant.new_string(defId)),

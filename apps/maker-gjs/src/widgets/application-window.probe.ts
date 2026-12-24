@@ -186,6 +186,24 @@ export function deletedThing(): { title: string | null; ran: string[] } {
   return { title, ran }
 }
 
+/** Pick a tile on the Brush page and a swatch in the phone strip with `tool` armed; report the tool afterwards. */
+export function toolAfterTilePick(tool: string, from: 'sheet' | 'strip'): string {
+  const { window, internals } = openWindow()
+  // Not `record`: a listener on 'activate' keeps a stateful action from changing.
+  const action = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
+  action.set_enabled(true)
+  action.change_state(GLib.Variant.new_string(tool))
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _pages: { brush: { emit(signal: 'tile-selected', id: number): void } }
+    _editor: { recentTiles: { emit(signal: 'brush-selected', key: string): void } }
+  }
+  if (from === 'sheet') view._pages.brush.emit('tile-selected', 3)
+  else view._editor.recentTiles.emit('brush-selected', 'tile:3')
+  const after = action.get_state()?.get_string()[0] ?? ''
+  window.destroy()
+  return after
+}
+
 /** Delete a zone under a name that looks like markup; report what the toast reads and how. */
 export function zoneDeletedToast(name: string): { title: string; useMarkup: boolean } {
   const { window, internals } = openWindow()
