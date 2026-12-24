@@ -3,6 +3,7 @@ import {
   effectiveLanguages,
   type FlagData,
   type GameProjectData,
+  isCondition,
   newTaskId,
   resolveText,
   type TaskData,
@@ -92,6 +93,21 @@ export function saveTask(store: TaskStore, task: TaskData, flagName: TaskFlagNam
     store.upsertFlag({ ...flag, name: flagName(title) })
   }
   return true
+}
+
+/**
+ * The author is done with a task's page. When the task now waits for something
+ * else, the flag it was made with goes: it would stay in every list of flags
+ * and never be set. Not while the page is open, where somebody may still pick
+ * it again, and not one that has a name of its own or is used elsewhere (the
+ * store refuses that removal).
+ */
+export function dropLeftoverFlag(store: TaskStore, taskId: string, flagName: TaskFlagName): void {
+  const { data } = store
+  const task = store.tasks().find(({ id }) => id === taskId)
+  const flag = store.flags().find(({ id }) => id === taskFlagId(taskId))
+  if (!data || !task || !flag || !isCondition(task.doneWhen)) return
+  if (flag.name === flagName(taskTitle(task, data).trim())) store.removeFlag(flag.id)
 }
 
 /** One place up (`-1`) or down (`1`) in the author's order. */

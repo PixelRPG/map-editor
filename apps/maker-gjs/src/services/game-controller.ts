@@ -34,6 +34,7 @@ import { buildFlagRows } from './game-flags.model.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import {
   createTask,
+  dropLeftoverFlag,
   moveTask,
   removeTaskWithUndo,
   saveTask,
@@ -175,6 +176,7 @@ export class GameController {
       tasks: {
         create: (title) => this._createTask(title, host),
         save: (task) => void saveTask(this.store, task, taskFlagName),
+        left: (taskId) => dropLeftoverFlag(this.store, taskId, taskFlagName),
         move: (taskId, by) => void moveTask(this.store, taskId, by),
         remove: (taskId) => void removeTaskWithUndo(this.store, host, taskId),
         turnOn: () => this.store.setGameSystemEnabled(TASKS, true),
