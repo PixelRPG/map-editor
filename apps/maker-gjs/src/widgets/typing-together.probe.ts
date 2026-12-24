@@ -16,6 +16,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { EditHistories } from '@pixelrpg/engine'
 import type {
   Engine as CoreEngine,
   EntityDefinition,
@@ -234,6 +235,7 @@ export async function together() {
 
   const loaded: LoadedProject = {
     projectPath: project.path,
+    editHistories: new EditHistories(),
     projectName: 'P',
     ...buildAtlasWorld(project),
     resource: project,
