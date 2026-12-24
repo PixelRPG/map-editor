@@ -112,7 +112,7 @@ The third page of the Brush switch (Tiles · Things · Zones) lists the zones of
 - **Leaving ends zone editing.** Going to the Layers or Selected page, or choosing Tiles or Things, removes the component. A test run swaps the pages by itself and puts them back, so it does not count.
 - **A way in by key.** The canvas keeps Tab, so `Z` (`win.edit-zones`) opens the page with the focus on the armed row. The same action arms a zone by id over Control.
 - **The brush chip** names the zone and its colour while zones are drawn.
-- **Name and music.** The "⋯" on a row opens one zone's dialog (`zone-dialog.ts`, a sheet on a phone). Music counts when picked ("Same as the map" takes the key away), a name on Enter or close, and only one that was typed there, so a peer's rename is not written over. "Delete zone" acts at once and the toast offers Undo. With the `audio` system off the music row is insensitive and says so.
+- **Name, music and mood.** The "⋯" on a row opens one zone's dialog (`zone-dialog.ts`, a sheet on a phone). Music counts when picked ("Same as the map" takes the key away), a name on Enter or close, and only one that was typed there, so a peer's rename is not written over. "Delete zone" acts at once and the toast offers Undo. With the `audio` system off the music row is insensitive and says so. The mood row (`mood-picker-row.ts`, the same one as on a map in World) stays usable: it names what the zone has from its map ("Same as the map: Night"), and a mood with a colour switches `atmosphere` on (`services/mood-edit.ts`). Its list shows this very map once per mood, one drawing with the colour of `MOOD_COLOURS` over it.
 
 ### A stroke in progress
 

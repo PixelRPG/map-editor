@@ -4,6 +4,7 @@ import type {
   EntityDefinition,
   GameProjectData,
   MapData,
+  MapMood,
   MapReference,
   SpriteSetData,
   SpriteSetReference,
@@ -22,8 +23,11 @@ import {
   applyEntityUpsert,
   applyMapCreate,
   applyMapEditorData,
+  applyMapMoodSet,
   applyMapMusicSet,
+  createMapMoodSetOp,
   createMapMusicSetOp,
+  MAP_MOOD_SET_KIND,
   MAP_MUSIC_SET_KIND,
   applyMapSpriteSetsSet,
   applyMapRemove,
@@ -558,6 +562,47 @@ export default async () => {
       expect(applyMapMusicSet([m], { mapId: 'm', music: { soundId: 'y', volume: 2 } })).toBeNull()
       expect(m.music).toStrictEqual({ soundId: 'x' })
       expect(applyMapMusicSet([m], { mapId: 'nope', music: null })).toBeNull()
+    })
+  })
+
+  await describe('map.mood.set', async () => {
+    const bare = (id: string): MapData => ({
+      id,
+      version: '1',
+      tileWidth: 16,
+      tileHeight: 16,
+      columns: 4,
+      rows: 4,
+      layers: [],
+    })
+
+    await it('locks the wire string and is a project op', async () => {
+      const op = createMapMoodSetOp({ peerId: 'p', seq: 1, mapId: 'm', mood: 'night' })
+      expect(op.kind).toBe('__project/map.mood.set')
+      expect(MAP_MOOD_SET_KIND).toBe(op.kind)
+      expect(isProjectOp(op)).toBe(true)
+    })
+
+    await it('sets, replaces and clears the mood of the right map only', async () => {
+      const a = bare('a')
+      const b = bare('b')
+      expect(applyMapMoodSet([a, b], { mapId: 'b', mood: 'night' })).toBe(b)
+      applyMapMoodSet([a, b], { mapId: 'b', mood: 'fog' })
+      expect(b.mood).toBe('fog')
+      expect('mood' in a).toBe(false)
+      applyMapMoodSet([a, b], { mapId: 'b', mood: null })
+      expect('mood' in b).toBe(false)
+    })
+
+    await it('keeps a mood of a newer build, and refuses what is no name or no map', async () => {
+      const m = bare('m')
+      applyMapMoodSet([m], { mapId: 'm', mood: 'aurora' as MapMood })
+      expect(m.mood).toBe('aurora')
+      for (const mood of [undefined, '', 3, {}]) {
+        expect(applyMapMoodSet([m], { mapId: 'm', mood: mood as unknown as MapMood })).toBeNull()
+      }
+      expect(applyMapMoodSet([m], { mapId: 'nope', mood: 'fog' })).toBeNull()
+      expect(m.mood).toBe('aurora')
     })
   })
 

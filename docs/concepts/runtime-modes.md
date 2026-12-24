@@ -410,7 +410,7 @@ A map or a zone can have a mood: `evening`, `night`, `cave`, `fog`, or `clear` f
 - **What one can use stays readable.** One flat colour shrinks every difference between two colours by its strength, so the strength is the limit: door, chest and sign keep at least 70 % of their contrast to the meadow of the starter game (CIELAB distance, pinned in `mood-plan.spec.ts`).
 - **An edit during a run** counts from the hero's next step on.
 - **A mood this build does not know** counts as absent, so a zone falls back to its map. `MapFormat.validate` reports it and it stays in the file.
-- The editor and the title page are in full light.
+- The editor and the title page are in full light. Only the pictures in the list of moods show one, see [the Zones page](editor-architecture.md#the-zones-page).
 
 Specs: `engine/mood-in-a-run.spec.ts`, `services/mood-plan.spec.ts`, `format/map-mood-validation.spec.ts`.
 

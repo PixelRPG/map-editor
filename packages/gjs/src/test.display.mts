@@ -22,6 +22,7 @@ import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.prob
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
 import mapPreviewProbeSuite from './widgets/editor/map-preview.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
+import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
 import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
 import sceneEditorEngineProbeSuite from './widgets/editor/scene-editor-engine.probe.spec.js'
@@ -47,6 +48,7 @@ run({
   firstStepsCardProbeSuite,
   mapPreviewProbeSuite,
   mapSelectionBarProbeSuite,
+  moodPickerProbeSuite,
   phoneChromeProbeSuite,
   runFocusProbeSuite,
   sceneEditorEngineProbeSuite,

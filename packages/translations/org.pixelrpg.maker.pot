@@ -797,6 +797,9 @@ msgstr ""
 msgid "Cancel answer"
 msgstr ""
 
+msgid "Cave"
+msgstr ""
+
 msgid "Change a value to try the game with it."
 msgstr ""
 
@@ -1332,6 +1335,9 @@ msgstr ""
 msgid "Erase zone"
 msgstr ""
 
+msgid "Evening"
+msgstr ""
+
 msgid "Event"
 msgstr ""
 
@@ -1440,6 +1446,9 @@ msgstr ""
 msgid "Floors, grass, water, paths"
 msgstr ""
 
+msgid "Fog"
+msgstr ""
+
 msgid "Follow"
 msgstr ""
 
@@ -1488,6 +1497,9 @@ msgid "From a newer version"
 msgstr ""
 
 msgid "From the start"
+msgstr ""
+
+msgid "Full light"
 msgstr ""
 
 msgid "Full view"
@@ -2144,6 +2156,12 @@ msgstr ""
 msgid "Mood"
 msgstr ""
 
+msgid "Mood changed"
+msgstr ""
+
+msgid "Moods are off in this game"
+msgstr ""
+
 msgid "More"
 msgstr ""
 
@@ -2410,7 +2428,7 @@ msgstr ""
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr ""
 
-msgid "No zones yet. Mark an area of the map, for example to give it its own music."
+msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr ""
 
 msgid "Nobody else is here yet."
@@ -3216,6 +3234,11 @@ msgid "Runs after your hero when they come near."
 msgstr ""
 
 msgid "Same as the map"
+msgstr ""
+
+#. Translators: what an area looks like that has no mood of its own; %s is a mood, such as "Night".
+#, javascript-format
+msgid "Same as the map: %s"
 msgstr ""
 
 msgid "Same time for all pictures"

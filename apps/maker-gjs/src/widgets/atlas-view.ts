@@ -56,6 +56,7 @@ export interface AtlasViewSignals extends ResponsiveEditorViewSignals {
   'scene-moved': (sceneId: string, x: number, y: number) => void
   'map-renamed': (mapId: string, name: string) => void
   'map-music-changed': (mapId: string, soundId: string) => void
+  'map-mood-changed': (mapId: string, mood: string) => void
   'door-retargeted': (mapId: string, placementId: string, targetMapId: string, tileX: number, tileY: number) => void
 }
 
@@ -122,6 +123,7 @@ export class AtlasView extends ResponsiveEditorView {
           },
           'map-renamed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           'map-music-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          'map-mood-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           // Forwarded straight from the canvas: the window owns the
           // write, because it needs the door's map open to issue it.
           'door-retargeted': {
@@ -356,6 +358,11 @@ export class AtlasView extends ResponsiveEditorView {
     this._map_sidebar.refreshMusic(mapId)
   }
 
+  /** A map's mood or the game systems changed outside the sidebar row. */
+  refreshMood(): void {
+    this._map_sidebar.refreshMood()
+  }
+
   /**
    * Re-read the music row once the project store has the project: a selection
    * kept from the last opening was drawn before that, from an empty sound bank.
@@ -439,6 +446,9 @@ export class AtlasView extends ResponsiveEditorView {
     })
     this.signals.connect(this._map_sidebar, 'map-music-changed', (_s: MapSidebar, id: string, soundId: string) => {
       this.emit('map-music-changed', id, soundId)
+    })
+    this.signals.connect(this._map_sidebar, 'map-mood-changed', (_s: MapSidebar, id: string, mood: string) => {
+      this.emit('map-mood-changed', id, mood)
     })
     this.signals.connect(this._map_sidebar, 'map-renamed', (_s: MapSidebar, id: string, name: string) => {
       this.emit('map-renamed', id, name)

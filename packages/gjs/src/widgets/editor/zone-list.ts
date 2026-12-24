@@ -27,7 +27,7 @@ export interface ZoneListSignals extends Adw.Bin.SignalSignatures {
 export class ZoneList extends Adw.Bin {
   private _list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
   private _empty = new Gtk.Label({
-    label: _('No zones yet. Mark an area of the map, for example to give it its own music.'),
+    label: _('No zones yet. Mark an area of the map, for example to give it its own music or mood.'),
     wrap: true,
     // Without it the label asks for its whole sentence as the page's width.
     maxWidthChars: 24,

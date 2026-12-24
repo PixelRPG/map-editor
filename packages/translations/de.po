@@ -796,6 +796,9 @@ msgstr "Abbrechen"
 msgid "Cancel answer"
 msgstr "Antwort beim Abbrechen"
 
+msgid "Cave"
+msgstr "Höhle"
+
 msgid "Change a value to try the game with it."
 msgstr "Ändere einen Wert, um das Spiel damit auszuprobieren."
 
@@ -1331,6 +1334,9 @@ msgstr "Radieren"
 msgid "Erase zone"
 msgstr "Zone radieren"
 
+msgid "Evening"
+msgstr "Abend"
+
 msgid "Event"
 msgstr "Ereignis"
 
@@ -1439,6 +1445,9 @@ msgstr "Bodenkachel"
 msgid "Floors, grass, water, paths"
 msgstr "Böden, Gras, Wasser, Wege"
 
+msgid "Fog"
+msgstr "Nebel"
+
 msgid "Follow"
 msgstr "Folgen"
 
@@ -1488,6 +1497,9 @@ msgstr "Aus einer neueren Version"
 
 msgid "From the start"
 msgstr "Von Anfang an"
+
+msgid "Full light"
+msgstr "Volles Licht"
 
 msgid "Full view"
 msgstr "Vollansicht"
@@ -2143,6 +2155,12 @@ msgstr "Fehlt — Datei nicht gefunden"
 msgid "Mood"
 msgstr "Stimmung"
 
+msgid "Mood changed"
+msgstr "Stimmung geändert"
+
+msgid "Moods are off in this game"
+msgstr "In diesem Spiel sind Stimmungen aus"
+
 msgid "More"
 msgstr "Mehr"
 
@@ -2409,8 +2427,8 @@ msgstr "Noch keine Kacheln"
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um Karten zu malen."
 
-msgid "No zones yet. Mark an area of the map, for example to give it its own music."
-msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik."
+msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
+msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
@@ -3217,6 +3235,11 @@ msgstr "Läuft deiner Spielfigur nach, wenn sie in die Nähe kommt."
 
 msgid "Same as the map"
 msgstr "Wie die Karte"
+
+#. Translators: what an area looks like that has no mood of its own; %s is a mood, such as "Night".
+#, javascript-format
+msgid "Same as the map: %s"
+msgstr "Wie die Karte: %s"
 
 msgid "Same time for all pictures"
 msgstr "Gleiche Zeit für alle Bilder"

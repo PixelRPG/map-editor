@@ -127,6 +127,8 @@ GObject.type_ensure(RightInspector.$gtype)
 export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
   'layer-deleted': (layerName: string) => void
   'zone-deleted': (zoneName: string) => void
+  /** A zone was given a mood of its own. */
+  'zone-mood-chosen': (mood: string) => void
   'pick-cancelled': () => void
   'follow-stopped': () => void
   'door-target-requested': (placementId: string) => void
@@ -287,6 +289,7 @@ export class SceneEditorView extends ResponsiveEditorView {
           'layer-deleted': { param_types: [GObject.TYPE_STRING] },
           // As for a layer: the toast's Undo stands in for a confirmation.
           'zone-deleted': { param_types: [GObject.TYPE_STRING] },
+          'zone-mood-chosen': { param_types: [GObject.TYPE_STRING] },
           // The pick banner's Cancel, forwarded from the chrome. The
           // host owns the flow that armed the pick — and owes the
           // person the map they came from (REDESIGN § 6.2).
@@ -380,7 +383,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (zone) brush.mode = 'zones'
     else if (brush.mode === 'zones') brush.mode = 'tiles'
     brush.setZones(zoneRows(this._mapData?.zones ?? [], zone?.zoneId ?? null))
-    this._syncZoneDialog()
+    this.syncZoneDialog()
     this._syncContextChip()
   }
 
@@ -430,6 +433,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     const handle = presentZoneDialog(this, {
       name: zone.name,
       soundId: zone.music?.soundId ?? '',
+      mood: zone.mood ?? '',
+      moodMap: () => {
+        const resource = this._refProject?.resource
+        return resource && this._mapData ? { resource, mapId: this._mapData.id } : null
+      },
       refOptions: {
         get sounds() {
           return options().sounds
@@ -445,6 +453,10 @@ export class SceneEditorView extends ResponsiveEditorView {
         const music = soundId ? { soundId, ...(volume === undefined ? {} : { volume }) } : null
         this._engine?.editZone(zoneId, { music })
       },
+      onMood: (mood) => {
+        this._engine?.editZone(zoneId, { mood })
+        if (mood) this.emit('zone-mood-chosen', mood)
+      },
       onDelete: () => {
         const name = this._mapData?.zones?.find((z) => z.id === zoneId)?.name ?? zone.name
         if (this._engine?.removeZone(zoneId)) this.emit('zone-deleted', name)
@@ -456,12 +468,18 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
   }
 
-  /** The open dialog follows its zone, and goes with it. */
-  private _syncZoneDialog(): void {
+  /** Run `then` once no zone dialog is open: a toast behind it cannot be tapped, and is gone before the dialog is. */
+  afterZoneDialog(then: () => void): void {
+    if (this._zoneDialog) this._zoneDialog.dialog.connect('closed', then)
+    else then()
+  }
+
+  /** The open zone dialog follows its zone, the map's mood and the game systems, and goes with the zone. */
+  syncZoneDialog(): void {
     const open = this._zoneDialog
     if (!open) return
     const zone = this._mapData?.zones?.find((z) => z.id === open.zoneId)
-    if (zone) open.update({ name: zone.name, soundId: zone.music?.soundId ?? '' })
+    if (zone) open.update({ name: zone.name, soundId: zone.music?.soundId ?? '', mood: zone.mood ?? '' })
     else open.dialog.close()
   }
 

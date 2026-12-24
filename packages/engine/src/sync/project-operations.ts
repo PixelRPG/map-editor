@@ -35,6 +35,7 @@ import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
 import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
 import { languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
+import type { MapMood } from '../types/data/MapMood.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import { isStableId } from '../types/data/stable-id.ts'
@@ -83,6 +84,7 @@ export const TASK_REMOVE_KIND = '__project/task.remove'
 export const TASK_ORDER_KIND = '__project/task.order'
 export const MAP_EDITOR_DATA_KIND = '__project/map.editor-data'
 export const MAP_MUSIC_SET_KIND = '__project/map.music.set'
+export const MAP_MOOD_SET_KIND = '__project/map.mood.set'
 export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
 export const SPRITESET_ADD_CHUNK_KIND = '__project/spriteset.add.chunk'
 export const SPRITESET_UPDATE_CHUNK_KIND = '__project/spriteset.update.chunk'
@@ -216,6 +218,14 @@ export interface MapEditorDataOp {
 export interface MapMusicSetOp {
   kind: typeof MAP_MUSIC_SET_KIND
   payload: { mapId: string; music: MapMusic | null }
+  peerId: string
+  seq: number
+}
+
+/** Peer → peers: a map's mood changed; `null` = the map is in full light. Otherwise like {@link MapMusicSetOp}. */
+export interface MapMoodSetOp {
+  kind: typeof MAP_MOOD_SET_KIND
+  payload: { mapId: string; mood: MapMood | null }
   peerId: string
   seq: number
 }
@@ -569,6 +579,7 @@ export type ProjectOp =
   | SoundsSetOp
   | MapEditorDataOp
   | MapMusicSetOp
+  | MapMoodSetOp
   | MapSpriteSetsSetOp
   | MapCreateChunkOp
   | MapRenameOp
@@ -1041,6 +1052,39 @@ export function applyMapMusicSet(maps: Iterable<MapData>, payload: MapMusicSetOp
         payload.music.volume === undefined
           ? { soundId: payload.music.soundId }
           : { soundId: payload.music.soundId, volume: payload.music.volume }
+    return map
+  }
+  return null
+}
+
+/** Build a map-mood envelope (`mood: null` clears it). */
+export function createMapMoodSetOp(args: {
+  peerId: string
+  seq: number
+  mapId: string
+  mood: MapMood | null
+}): MapMoodSetOp {
+  return {
+    kind: MAP_MOOD_SET_KIND,
+    payload: { mapId: args.mapId, mood: args.mood },
+    peerId: args.peerId,
+    seq: args.seq,
+  }
+}
+
+/**
+ * Apply a map-mood change to the map with the matching id IN PLACE.
+ * Idempotent. Returns the patched map to persist, or `null` for an unknown
+ * map or a value that is no name at all. The name of a mood only a newer
+ * build knows is kept, as it is in a file.
+ */
+export function applyMapMoodSet(maps: Iterable<MapData>, payload: MapMoodSetOp['payload']): MapData | null {
+  const { mapId, mood } = payload
+  if (mood !== null && !isStableId(mood)) return null
+  for (const map of maps) {
+    if (map.id !== mapId) continue
+    if (mood === null) delete map.mood
+    else map.mood = mood
     return map
   }
   return null

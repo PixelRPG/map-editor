@@ -15,6 +15,7 @@ import {
   formatError,
   type LayerData,
   type LayerPlane,
+  type MapMood,
   type MapMusic,
   type MissingPicture,
   type PlayerOptions,
@@ -275,7 +276,7 @@ export class Engine extends Adw.Bin {
   }
 
   /** Forward to `Engine.editZone` — one undoable `EditZoneCommand`. */
-  public editZone(zoneId: string, change: { name?: string; music?: MapMusic | null }): boolean {
+  public editZone(zoneId: string, change: { name?: string; music?: MapMusic | null; mood?: MapMood | null }): boolean {
     return this._excalibur?.editZone(zoneId, change) ?? false
   }
 

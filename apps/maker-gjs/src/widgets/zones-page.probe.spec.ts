@@ -29,6 +29,19 @@ export default async () => {
       expect(report.mode).toBe('tiles')
     })
 
+    await it('gives a zone the tapped mood, and holds the toast back until its dialog is closed', async () => {
+      const cave = probe.chooseMood('Cave')
+      expect(cave.edits).toStrictEqual([['pond', { mood: 'cave' }]])
+      expect(cave.heard).toStrictEqual(['cave'])
+      expect([cave.early, cave.late]).toStrictEqual([0, 1])
+    })
+
+    await it('takes the mood of a zone away again without a word to the window', async () => {
+      const same = probe.chooseMood('Same as the map')
+      expect(same.edits).toStrictEqual([['pond', { mood: null }]])
+      expect(same.heard).toStrictEqual([])
+    })
+
     await it('keeps it through a test run, which changes the pages by itself', async () => {
       expect(probe.playAndStop()).toStrictEqual(['none'])
     })
