@@ -160,6 +160,8 @@ export class AtlasCanvas extends Adw.Bin {
   private _surfaceH = 0
   /** Idle sources of deferred scroll writes — see `_queueScrollWrite`. */
   private _scrollIdles = new Set<number>()
+  /** Idle sources of work waiting for an allocation pass to end. */
+  private _layoutIdles = new Set<number>()
   /** Guards `_relayout` against the allocation it triggers itself. */
   private _relayouting = false
   /**
@@ -572,8 +574,10 @@ export class AtlasCanvas extends Adw.Bin {
     // The surface padding centres a small world in the CURRENT viewport,
     // and a fitted camera is only valid for the size it was fitted to —
     // so a resized viewport has to re-run both.
-    this._signals.connect(this._scroller.hadjustment, 'notify::page-size', () => this._onViewportResized())
-    this._signals.connect(this._scroller.vadjustment, 'notify::page-size', () => this._onViewportResized())
+    this._signals.connect(this._scroller.hadjustment, 'notify::page-size', () => this._afterAllocation(() => this._onViewportResized()))
+    this._signals.connect(this._scroller.vadjustment, 'notify::page-size', () =>
+      this._afterAllocation(() => this._onViewportResized()),
+    )
   }
 
   vfunc_unmap(): void {
@@ -581,6 +585,8 @@ export class AtlasCanvas extends Adw.Bin {
     this._pending.disconnectAll()
     this._scrollPending.disconnectAll()
     this._cancelScrollWrites()
+    for (const id of this._layoutIdles) GLib.source_remove(id)
+    this._layoutIdles.clear()
     // A `set_parent`ed popover is a real child of the overlay and has
     // to be taken off by hand, or the overlay is finalized with
     // children still attached. `_ensureMapMenu` re-parents it on the
@@ -620,7 +626,7 @@ export class AtlasCanvas extends Adw.Bin {
     }
     this._pending.connectUntil(h, 'notify::page-size', () => {
       if (h.page_size <= 0) return false
-      fn()
+      this._afterAllocation(fn)
       return true
     })
   }
@@ -694,6 +700,22 @@ export class AtlasCanvas extends Adw.Bin {
       this._queueScrollWrite(adjustment, want)
       return true
     })
+  }
+
+  /**
+   * Run `fn` once GTK's allocation pass is over. `page-size` is notified
+   * from inside it, and a surface resized there is not allocated again: the
+   * scroll that centres a fit was then clamped to the old range, and the
+   * world stayed cut off until the first touch.
+   */
+  private _afterAllocation(fn: () => void): void {
+    let id = 0
+    id = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      this._layoutIdles.delete(id)
+      fn()
+      return GLib.SOURCE_REMOVE
+    })
+    this._layoutIdles.add(id)
   }
 
   /**

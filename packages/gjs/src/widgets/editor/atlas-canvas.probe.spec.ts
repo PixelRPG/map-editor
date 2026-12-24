@@ -1,0 +1,22 @@
+/** The world must not be laid out from inside GTK's layout pass. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('world canvas', async () => {
+    const probe = isGjs ? await import('./atlas-canvas.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: the first fit waits for the layout pass to end')
+      return
+    }
+
+    await it('fits after the layout pass that brought its size, not inside it', async () => {
+      const { during, after } = probe.fitOnFirstSize()
+      expect(during).toBe(1)
+      expect(after !== 1).toBe(true)
+    })
+  })
+}
