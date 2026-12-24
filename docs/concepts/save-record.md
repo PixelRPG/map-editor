@@ -425,7 +425,9 @@ for by a run that was left meanwhile leads nowhere.
 map are built again, as they are at both ends of every run
 ([Stop](runtime-modes.md#stop-shows-the-map-as-it-was-made)). The hero stands on the spawn point of `mapId`, by default the map
 the game begins with. On the open map the scene stays, and with it the undo stack, the selection and the zoom.
-`win.restart` and `win.play-from-start` call it for the open map.
+`win.restart` and `win.play-from-start` call it for the open map. A run needs the map editor's engine, so from
+the other pages `win.play-from-start` first opens the start map (and says so instead where there is no start map
+or no hero), and the end of that run leads back to the page it began on (`PlayFromStart`, maker).
 
 ## The runtime snapshot
 

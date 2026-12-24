@@ -16,6 +16,10 @@
  * puts every painted tile one row out, which no type-check and no
  * visual smoke test would catch.
  *
+ * The canvas can also change its size while a project loads: a window that
+ * settles, a phone that is turned. Excalibur's loader keeps the size it found
+ * and puts it back when done, which the project loader has to undo.
+ *
  * `DisplayMode.FillContainer` and `setViewportInset` are both
  * represented, because that is the combination the app actually ships:
  * the GL surface is never resized for the phone sheet — the camera is
@@ -24,10 +28,12 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Camera, DisplayMode, Screen, type Vector, vec } from 'excalibur'
+import { Camera, Color, DisplayMode, EventEmitter, Screen, type Vector, vec } from 'excalibur'
 
 import { insetCameraTarget, normalizeViewportInset } from '../services/viewport-inset.ts'
 import { worldToTile } from '../services/tile-geometry.ts'
+import { ProjectLoader, type ProjectLoaderHost } from './project-loader.ts'
+import { DOM_AVAILABLE } from './played-project.ts'
 
 const CANVAS_WIDTH = 800
 const CANVAS_HEIGHT = 600
@@ -83,6 +89,7 @@ function installScreenGlobals(): () => void {
 interface ScreenFixture {
   readonly screen: Screen
   readonly camera: Camera
+  readonly canvas: { offsetWidth: number; offsetHeight: number }
   dispose(): void
 }
 
@@ -155,6 +162,7 @@ function makeScreen(options: { zoom?: number; cameraPos?: Vector } = {}): Screen
   return {
     screen,
     camera,
+    canvas,
     dispose: () => {
       screen.dispose()
       restoreGlobals()
@@ -183,6 +191,36 @@ function worldToTileCoords(world: Vector, origin: Vector): { x: number; y: numbe
 }
 
 export default async () => {
+  await describe('a canvas resized while a project loads', async () => {
+    // The real loader needs a DOM for Excalibur's own.
+    if (!DOM_AVAILABLE) return
+
+    await it('is laid out at the size it has afterwards', async () => {
+      const fixture = makeScreen()
+      const { screen, canvas } = fixture
+      const after = { width: 1144, height: 715 }
+      /** Excalibur's `start`, as far as the screen goes, with a resize in the middle. */
+      const start = async () => {
+        screen.pushResolutionAndViewport()
+        canvas.offsetWidth = after.width
+        canvas.offsetHeight = after.height
+        screen.resolution = { ...after }
+        screen.popResolutionAndViewport()
+      }
+      const host = {
+        excalibur: { screen, canvas, start },
+        events: new EventEmitter(),
+        backdropColor: Color.Transparent,
+        setStatus: () => {},
+      } as unknown as ProjectLoaderHost
+
+      await new ProjectLoader(host).loadProject('/nowhere/game-project.json')
+
+      expect([screen.resolution.width, screen.resolution.height]).toStrictEqual([after.width, after.height])
+      fixture.dispose()
+    })
+  })
+
   await describe('Screen coordinates (Excalibur version pin)', async () => {
     await describe('content area under DisplayMode.FillContainer', async () => {
       await it('is rooted at the canvas origin', async () => {

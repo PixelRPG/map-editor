@@ -3,6 +3,8 @@ import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
+import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
+import playFromStartSuite from './services/play-from-start.spec.js'
 import windowActionsSuite from './actions/window-actions.gjs.spec.js'
 import instanceIdSuite from './instance-id.spec.js'
 import assistantPausePolicySuite from './services/assistant-pause-policy.spec.js'
@@ -226,6 +228,8 @@ run({
   uiTierSuite,
   viewModeMapSuite,
   welcomeModelSuite,
+  playtestActionsSuite,
+  playFromStartSuite,
   windowActionsSuite,
   newGameFolderSuite,
   zoomMathSuite,

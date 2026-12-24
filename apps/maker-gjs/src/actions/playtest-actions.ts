@@ -13,6 +13,11 @@ export interface PlaytestActionsContext {
   /** Swap the FloatingPlay pill's icon + label. */
   setViewPlaying(playing: boolean): void
   /**
+   * Make sure there is a map a new game can begin on, opening the start map
+   * from the other pages. `false` when no game is to begin.
+   */
+  reachStartMap(): Promise<boolean>
+  /**
    * Begin a new game on the open map, whether one is on or not, with nothing
    * of the last one left (decision 14 of the merged concept). A playtest that
    * starts the same way every time is what makes it a test — the cost, stated
@@ -68,9 +73,9 @@ export function installPlaytestActions(
   restart.connect('activate', () => void beginAnew())
   addAction(group, restart)
 
-  /** ▶ from the spawn point with nothing remembered — the Full-view split menu's entry. */
+  /** ▶ from the spawn point with nothing remembered: on the Game page and in the Full-view split menu. */
   const playFromStart = new Gio.SimpleAction({ name: 'play-from-start' })
-  playFromStart.connect('activate', () => void beginAnew())
+  playFromStart.connect('activate', () => void ctx.reachStartMap().then((there) => there && beginAnew()))
   addAction(group, playFromStart)
 
   return { play }

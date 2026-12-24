@@ -895,10 +895,16 @@ msgstr ""
 msgid "Choose Selected here"
 msgstr ""
 
+msgid "Choose a hero first"
+msgstr ""
+
 msgid "Choose a picture"
 msgstr ""
 
 msgid "Choose a picture…"
+msgstr ""
+
+msgid "Choose a start map first"
 msgstr ""
 
 msgid "Choose another set above."

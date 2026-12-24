@@ -894,11 +894,17 @@ msgstr "Wähle hier „Auswählen“"
 msgid "Choose Selected here"
 msgstr "Wähle hier „Ausgewählt“"
 
+msgid "Choose a hero first"
+msgstr "Wähle zuerst eine Spielfigur"
+
 msgid "Choose a picture"
 msgstr "Bild aussuchen"
 
 msgid "Choose a picture…"
 msgstr "Bild aussuchen …"
+
+msgid "Choose a start map first"
+msgstr "Wähle zuerst eine Startkarte"
 
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
