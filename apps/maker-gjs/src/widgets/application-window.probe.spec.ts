@@ -180,5 +180,10 @@ export default async () => {
         [0, 0, 0],
       ])
     })
+    await it('makes the map a door leads to on the way', async () => {
+      const { rows, answer } = probe.doorToNewMap()
+      expect(rows).toStrictEqual(['New map'])
+      expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
+    })
   })
 }

@@ -97,7 +97,7 @@ import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.ts'
-import { floorCandidates, type MapGround, type MapSize } from '../services/project-store-maps.ts'
+import { floorCandidates } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
@@ -128,7 +128,7 @@ import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
-import { confirmMapDelete, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
+import { confirmMapDelete, type NewMapRequest, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -541,6 +541,7 @@ export class ApplicationWindow
           offerDoorBack: door !== undefined,
         },
         onChoose,
+        (choose) => void this._presentNewMapAsync(choose),
       )
     },
     // `open` and not the engine's `map-loaded`: that event fires before
@@ -1965,14 +1966,9 @@ export class ApplicationWindow
         if (!ref) return
         void this._tilesetChoice(ref.id).then((set) => {
           if (!set) return
-          this._createMap(
-            name,
-            { columns: 20, rows: 14 },
-            {
-              spriteSetId: set.id,
-              floorSpriteId: floorSpriteId >= 0 ? floorSpriteId : undefined,
-            },
-          )
+          const floor = floorSpriteId >= 0 ? floorSpriteId : undefined
+          const ground = { spriteSetId: set.id, floorSpriteId: floor }
+          this._createMap({ name, size: { columns: 20, rows: 14 }, ground })
         })
       },
       presentRenameMap: () => this._presentRenameMap(),
@@ -2089,7 +2085,7 @@ export class ApplicationWindow
     }
   }
 
-  private async _presentNewMapAsync(): Promise<void> {
+  private async _presentNewMapAsync(goOn?: (mapId: string) => void): Promise<void> {
     const refs = this._loadedProject?.resource.data?.spriteSets ?? []
     const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id)))
     const tilesets = found.filter((t): t is TilesetChoice => t != null)
@@ -2114,7 +2110,7 @@ export class ApplicationWindow
           return added ? this._tilesetChoice(added.spriteSetId) : null
         },
       },
-      (request) => this._createMap(request.name, request.size, request.ground),
+      (request) => this._createMap(request, goOn),
     )
   }
 
@@ -2124,14 +2120,15 @@ export class ApplicationWindow
    *
    * The open has to wait for the `maps-changed` handler to have loaded
    * the file into the live resource and told the navigator about the new
-   * scene; `_mapsRefresh` is that in-flight work.
+   * scene; `_mapsRefresh` is that in-flight work. A door that asked for the
+   * map goes on with it in its own way (`goOn`).
    */
-  private _createMap(name: string, size: MapSize, ground?: MapGround): void {
+  private _createMap({ name, size, ground }: NewMapRequest, goOn = (id: string) => this._scenes.open(id)): void {
     // The first layer is named in the window, not the store: the store is
     // UI-free and this string is user-visible.
     const id = this._projectStore.createMap(name, size, _('Ground'), ground)
     if (!id) return
-    void this._mapsRefresh.then(() => this._scenes.open(id))
+    void this._mapsRefresh.then(() => goOn(id))
   }
 
   /** `win.rename-map` — a dialog, see TODO.md for why not inline. */

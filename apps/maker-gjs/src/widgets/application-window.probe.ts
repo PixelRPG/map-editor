@@ -23,7 +23,8 @@ import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
-import { presentNewMapDialog } from './world/map-dialogs.ts'
+import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
 
 export { hasDisplay } from './display.probe.ts'
 export { mapDeleteBody } from './world/map-dialogs.ts'
@@ -715,4 +716,30 @@ export function closeWithNothingUnsaved(): boolean {
   const open = window.get_visible()
   window.destroy()
   return open
+}
+/** Ask where a door goes, choose "New map" there, and report which map the answer names. */
+export function doorToNewMap(): { rows: string[]; answer: unknown } {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  let answer: unknown = null
+  presentDoorTargetDialog(
+    window,
+    { maps: [], projectResource: null, currentTargetMapId: null, offerDoorBack: true },
+    (choice) => {
+      answer = choice
+    },
+    (choose) => choose('house'),
+  )
+  settle()
+  const rows: Adw.ButtonRow[] = []
+  const walk = (widget: Gtk.Widget): void => {
+    if (widget instanceof Adw.ButtonRow) rows.push(widget)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  if (window.visibleDialog) walk(window.visibleDialog)
+  for (const row of rows) row.emit('activated')
+  settle()
+  window.destroy()
+  return { rows: rows.map((row) => row.title), answer }
 }
