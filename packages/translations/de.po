@@ -1197,6 +1197,9 @@ msgstr "Animationen bearbeiten"
 msgid "Edit credit"
 msgstr "Bearbeiten"
 
+msgid "Edit credits"
+msgstr "Mitwirkende bearbeiten"
+
 msgid "Edit duration; frame editing lands in the next pass."
 msgstr "Dauer bearbeiten; das Bearbeiten einzelner Frames folgt im nächsten Schritt."
 
@@ -2298,6 +2301,9 @@ msgstr "Notiz (nur du siehst sie)"
 
 msgid "Nothing after this happens"
 msgstr "Danach passiert nichts mehr"
+
+msgid "Nothing after this happens. Move this step to the bottom."
+msgstr "Danach passiert nichts mehr. Verschiebe diesen Schritt ans Ende."
 
 msgid "Nothing found"
 msgstr "Nichts gefunden"
@@ -3454,6 +3460,9 @@ msgstr "Testen in"
 msgid "Text"
 msgstr "Text"
 
+msgid "Text at the end (optional)"
+msgstr "Text am Schluss (optional)"
+
 msgid "Text box"
 msgstr "Textkasten"
 
@@ -3480,6 +3489,14 @@ msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
 
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
+
+msgid "The game ends"
+msgstr "Das Spiel endet"
+
+#. Translators: the title of the action that ends the game; %1$s is the text the player reads then.
+#, javascript-format
+msgid "The game ends: %1$s"
+msgstr "Das Spiel endet: %1$s"
 
 #, javascript-format
 msgid "The game now starts on “%s”"
@@ -3556,6 +3573,9 @@ msgstr "Das ganze Spiel"
 
 msgid "Then"
 msgstr "Dann"
+
+msgid "Then come the credits, if there are any"
+msgstr "Danach kommen die Mitwirkenden, falls es welche gibt"
 
 msgid "There are no routines yet."
 msgstr "Es gibt noch keine Routinen."
@@ -4132,6 +4152,9 @@ msgstr "Fenster"
 
 msgid "With a fixed size every player sees the same part of the map, with a border around it."
 msgstr "Bei einer festen Größe sehen alle gleich viel von der Karte, mit einem Rand darum."
+
+msgid "Without a text it says “The End”. Saved games stay as they are."
+msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
 
 msgid "Wood"
 msgstr "Holz"

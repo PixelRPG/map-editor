@@ -32,6 +32,18 @@ export default async () => {
       expect(credit.hidden).toBe(true)
     })
 
+    await it('leaves it to the credits of a project that has some', async () => {
+      const { engine, events, credit } = page()
+      const project = (credits: unknown[]) =>
+        ({ data: { credits } }) as unknown as CreditedEngine['gameProjectResource']
+      engine.gameProjectResource = project([{ role: 'music', name: 'Ada' }])
+      events.emit(EngineEvent.MENU_OPENED, { page: TITLE_PAGE })
+      expect(credit.hidden).toBe(true)
+      engine.gameProjectResource = project([])
+      events.emit(EngineEvent.MENU_OPENED, { page: TITLE_PAGE })
+      expect(credit.hidden).toBe(false)
+    })
+
     await it('follows the language the player picks', async () => {
       const { engine, events, word } = page()
       events.emit(EngineEvent.MENU_OPENED, { page: TITLE_PAGE })

@@ -5,7 +5,8 @@ export type CreditedEngine = Pick<Engine, 'events' | 'playLocale' | 'gameProject
 
 /**
  * Show the font's credit while the title page is open, and only then: over a
- * game it would cover the action hint and the text box. Its first word is in
+ * game it would cover the action hint and the text box. A project with credits
+ * has a "Credits" row on that page, and the font is named there. Its first word is in
  * the language of the run.
  */
 export function creditFontOnTitle(
@@ -18,7 +19,7 @@ export function creditFontOnTitle(
     word.textContent = resolveText(MENU_WORDS.font, engine.playLocale ?? fallback, fallback)
   }
   engine.events.on(EngineEvent.MENU_OPENED, ({ page }) => {
-    if (page !== TITLE_PAGE) return
+    if (page !== TITLE_PAGE || engine.gameProjectResource?.data?.credits?.length) return
     say()
     credit.hidden = false
   })

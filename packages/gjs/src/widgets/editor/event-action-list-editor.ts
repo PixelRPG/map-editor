@@ -59,6 +59,7 @@ import {
   canAddAnswer,
   canRemoveAnswer,
   collectActionIds,
+  comesAfterTheEnd,
   defaultAction,
   editableText,
   flagValueForKind,
@@ -118,6 +119,10 @@ interface ListContext {
   hostRoutine(): string | null
   /** Whether the thing this component belongs to walks; `undefined` where no one thing has it. */
   ownerWalks(): boolean | undefined
+  /** Whether a row may lead to another page of the window; not where leaving loses a draft. */
+  readonly mayLeave: boolean
+  /** Close what this component is shown in and open the list of who made the game. */
+  openCredits(): void
   /** The walk cards and steps pages that are open anywhere in the component. */
   readonly walks: OpenWalks
   /** Say again which of them the map should show. */
@@ -211,11 +216,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /**
    * The editor of a component's own list. `questions: false` for a list
    * that may not ask anything (an item's use, which runs from the bag);
-   * `emptyText` replaces what an empty own list says.
+   * `emptyText` replaces what an empty own list says; `mayLeave: false`
+   * is for a host that holds an unsaved draft, so no row leads away from it.
    * `page` is how a body's editor is made; hosts never pass it.
    */
   constructor(
-    options: { questions?: boolean; title?: string; emptyText?: string } = {},
+    options: { questions?: boolean; title?: string; emptyText?: string; mayLeave?: boolean } = {},
     page?: { ctx: ListContext; path: ActionPath; locale: string },
   ) {
     super({ title: options.title ?? _('Actions') })
@@ -226,6 +232,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         this.emit('data-changed', JSON.stringify(value))
         this._publishWalks()
       }),
+      mayLeave: options.mayLeave ?? true,
+      openCredits: () => this._openCredits(),
       walks: new OpenWalks(),
       walksChanged: () => this._publishWalks(),
       refOptions: () => this._ownRefOptions,
@@ -393,6 +401,17 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._ctx.walks.open('page', walkId)
       this._ctx.walksChanged()
     }
+  }
+
+  /** Only for the editor of the own list, which knows every dialog above the map. */
+  private _openCredits(): void {
+    // Before anything closes, while this widget still reaches the window's actions.
+    const dialog = this.get_ancestor(Adw.Dialog.$gtype) as Adw.Dialog | null
+    this.activate_action('win.mode', GLib.Variant.new_string('game'))
+    this.activate_action('win.game-section', GLib.Variant.new_string('about'))
+    this._pages?.force_close()
+    // A routine's page stores what was typed when it closes.
+    dialog?.close()
   }
 
   private _describePage(page: ActionListPage): void {
@@ -573,7 +592,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     row.connect('notify::expanded', showWay)
     showWay()
     if (action.type === 'move-route') this._reportExpanded(row, action.id)
-    if (this._isSkipped(action)) {
+    if (this._isSkipped(action) || comesAfterTheEnd(list, index)) {
       const warning = new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] })
       warning.update_property([Gtk.AccessibleProperty.LABEL], [_('Skipped by the game')])
       row.add_suffix(warning)
@@ -746,7 +765,40 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         return this._buildLookRows(list, index, afterEdit)
       case 'move-route':
         return this._buildMoveRows(list, index)
+      case 'end-game':
+        return this._buildEndRows(list, index, patch)
     }
+  }
+
+  /** "The game ends": the last words, what comes then, and the way to the credits. */
+  private _buildEndRows(
+    list: ActionData[],
+    index: number,
+    patch: (fields: Record<string, unknown>) => void,
+  ): Adw.PreferencesRow[] {
+    const rows: Adw.PreferencesRow[] = []
+    if (index < list.length - 1) {
+      rows.push(this._warningRow(_('Nothing after this happens. Move this step to the bottom.')))
+    }
+    rows.push(
+      this._textRow(
+        _('Text at the end (optional)'),
+        () => (list[index] as Extract<ActionData, { type: 'end-game' }>).text,
+        (v) => patch({ text: v === '' ? undefined : v }),
+      ),
+      new Adw.ActionRow({
+        title: _('Then come the credits, if there are any'),
+        subtitle: _('Without a text it says “The End”. Saved games stay as they are.'),
+        titleLines: 0,
+      }),
+    )
+    if (this._ctx.mayLeave) {
+      const credits = new Adw.ActionRow({ title: _('Edit credits'), activatable: true })
+      credits.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
+      credits.connect('activated', () => this._ctx.openCredits())
+      rows.push(credits)
+    }
+    return rows
   }
 
   /** The routine picker, and what a run would do with the routine picked when it may not stand here. */

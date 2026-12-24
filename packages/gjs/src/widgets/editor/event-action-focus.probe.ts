@@ -4,6 +4,7 @@
  */
 
 import Adw from '@girs/adw-1'
+import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
@@ -215,4 +216,52 @@ export function editFirstCardOfSign(): { first: string; stored: unknown } {
   const group = find(card, (w) => w instanceof Adw.PreferencesGroup) as Adw.PreferencesGroup
   card.emit('data-changed', JSON.stringify({ type: 'dialogue', lines: ['New'] }))
   return { first: group.get_title(), stored }
+}
+
+/** What the card of "The game ends" says, and where its link leads. */
+export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean }): {
+  rows: string[]
+  skippedSteps: number
+  went: string[]
+} {
+  Adw.init()
+  const editor = new EventActionListEditor({ mayLeave: options.mayLeave })
+  editor.setData({
+    type: 'actions',
+    actions: [
+      { id: 'end', type: 'end-game', text: 'Goodbye' },
+      ...(options.stepBehind ? [{ id: 'late', type: 'wait', ms: 500 }] : []),
+    ],
+  } as never)
+  // The kind the app has: it is an action group itself, so its own `activate_action` is another one.
+  const window = new Gtk.ApplicationWindow({ child: editor, defaultWidth: 360, defaultHeight: 640 })
+  const went: string[] = []
+  const group = new Gio.SimpleActionGroup()
+  for (const name of ['mode', 'game-section']) {
+    const action = new Gio.SimpleAction({ name, parameterType: new GLib.VariantType('s') })
+    action.connect('activate', (_a, target) => went.push(`${name} ${target?.get_string()[0]}`))
+    group.add_action(action)
+  }
+  window.insert_action_group('win', group)
+  window.present()
+  settle()
+
+  const rows: Adw.PreferencesRow[] = []
+  let skippedSteps = 0
+  find(editor, (w) => {
+    if (w instanceof Adw.ActionRow || w instanceof Adw.EntryRow) rows.push(w)
+    if (w instanceof Adw.ExpanderRow && w.title.startsWith('Wait')) {
+      find(w, (inner) => {
+        if (inner instanceof Gtk.Image && inner.iconName === 'dialog-warning-symbolic') skippedSteps++
+        return false
+      })
+    }
+    return false
+  })
+  const titles = rows.map((row) => row.title)
+  const link = rows.find((row) => row.title === 'Edit credits')
+  if (link instanceof Adw.ActionRow) link.activate()
+  settle()
+  window.destroy()
+  return { rows: titles, skippedSteps, went }
 }

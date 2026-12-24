@@ -16,6 +16,7 @@ import type {
 } from '../types/data/index.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
+import type { CreditEntry } from '../types/data/CreditEntry.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
 import type { HudSlotSpec } from './hud-slot-spec.ts'
 import type { TouchButtonSpec } from '../services/touch-layout.ts'
@@ -85,6 +86,8 @@ export interface GameSystemRuntimeContext {
   readonly routines?: readonly RoutineDefinition[]
   /** The project's sound bank (`GameProjectData.sounds`); absent = none. */
   readonly sounds?: readonly SoundEntry[]
+  /** Who made the game (`GameProjectData.credits`); absent = nobody is named. */
+  readonly credits?: readonly CreditEntry[]
   /** Plays bank entries; absent on a host with no sound, which keeps the `audio` system silent. */
   readonly audio?: AudioPlayer
   /** True when the person wants no animation; a music crossfade is then a cut, a camera move a jump. */

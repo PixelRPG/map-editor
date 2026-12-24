@@ -53,6 +53,7 @@ import {
 } from '../systems/index.ts'
 import type {
   CharacterDefinition,
+  CreditEntry,
   EngineEventMap,
   EntityDefinition,
   FlagData,
@@ -114,6 +115,8 @@ export interface MapSceneOptions {
   gameSystems?: readonly GameSystemSpec[]
   /** The project's sound bank, for the `audio` system. */
   sounds?: readonly SoundEntry[]
+  /** Who made the game (`GameProjectData.credits`). */
+  credits?: readonly CreditEntry[]
   /** Plays bank entries; the host's `AudioService`, absent = no sound. */
   audio?: AudioPlayer
   /** True when the person wants no animation. */
@@ -253,6 +256,7 @@ export class MapScene extends Scene {
         entityLibrary: this.entityLibrary,
         config: options.gameSystemConfig?.[spec.id] ?? {},
         sounds: options.sounds,
+        credits: options.credits,
         audio: options.audio,
         reducedMotion: options.reducedMotion,
         componentRegistry: this.componentRegistry,

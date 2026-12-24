@@ -81,6 +81,12 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'walk-3', type: 'move-route', target: 'placement', targetPlacementId: 'chest-1', steps: [] },
     { id: 'walk-4', type: 'move-route', target: 'placement', targetPlacementId: 'gone', steps: [], throughWalls: true },
   ],
+  // The end with a step behind it that never runs.
+  ending: [
+    { id: 'show-text-1', type: 'show-text', text: 'You did it!' },
+    { id: 'end-game-1', type: 'end-game', text: 'Thank you for playing' },
+    { id: 'wait-1', type: 'wait', ms: 500 },
+  ],
   // Three pages deep: If → Then → Repeat → Each time → Ask → the answer.
   deep: [
     {
@@ -144,6 +150,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'ask', label: 'Question (ask with two answers)' },
             { value: 'blocks', label: 'Blocks (if + repeat + routine + stop)' },
             { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
+            { value: 'ending', label: 'Ending (with a step behind it)' },
             { value: 'empty', label: 'Empty (no actions)' },
             { value: 'routines', label: 'Routines (picked, none, removed, runs itself)' },
             { value: 'looks', label: 'Camera (thing, place, player, removed thing)' },

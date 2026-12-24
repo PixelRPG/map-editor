@@ -13,6 +13,7 @@ import {
   canAddAnswer,
   canRemoveAnswer,
   collectActionIds,
+  comesAfterTheEnd,
   defaultAction,
   ENGLISH_SUMMARY,
   flagValueForKind,
@@ -244,6 +245,24 @@ export default async () => {
       expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(true)
     })
 
+    await it('titles the end by its words, and offers it', async () => {
+      const id = (value: string) => value
+      const ending = defaultAction('end-game', 'e', '')
+      expect(isActionData(ending)).toBe(true)
+      expect(actionSummary(ending, id)).toBe('The game ends')
+      expect(actionSummary({ ...ending, text: 'Goodbye' } as ActionData, id)).toBe('The game ends: Goodbye')
+      expect(pickableActionTypes(TOP).includes('end-game')).toBe(true)
+      expect(pickableActionTypes(ANSWER).includes('end-game')).toBe(true)
+    })
+
+    await it('knows which steps stand behind the end', async () => {
+      const list = [defaultAction('wait', 'a', ''), defaultAction('end-game', 'b', ''), defaultAction('wait', 'c', '')]
+      expect(list.map((_action, index) => comesAfterTheEnd(list, index))).toStrictEqual([false, false, true])
+      const answers = [{ id: 'y', label: 'Yes', actions: [list[1]] }]
+      const branch = [{ ...defaultAction('ask', 'i', ''), options: answers } as ActionData, list[2]]
+      expect(comesAfterTheEnd(branch, 1)).toBe(false)
+    })
+
     await it('titles a move route by who walks, without counting entries, and offers it', async () => {
       const id = (value: string) => value
       const titled = (action: ActionData) =>
@@ -364,7 +383,7 @@ export default async () => {
             'save-game',
           ],
         ],
-        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route']],
+        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route', 'end-game']],
         [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
       ])
     })

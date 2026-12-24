@@ -9,6 +9,8 @@ import { type ComponentRefOptions, EventActionListEditor } from '@pixelrpg/gjs'
 export function actionListField(options: {
   /** False for a list that may not ask anything (an item's use). */
   readonly questions?: boolean
+  /** False while the dialog holds an unsaved draft: no row leads away from it. */
+  readonly mayLeave?: boolean
   readonly title: string
   readonly emptyText: string
   /** The name the trail of every page starts with. */
@@ -21,6 +23,7 @@ export function actionListField(options: {
 }): EventActionListEditor {
   const editor = new EventActionListEditor({
     questions: options.questions ?? true,
+    mayLeave: options.mayLeave,
     title: options.title,
     emptyText: options.emptyText,
   })

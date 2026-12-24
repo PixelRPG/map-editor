@@ -556,6 +556,7 @@ const GENERATORS: Record<ActionType, (random: Random, depth: number) => ActionDa
   }),
   repeat: (random, depth) => repeat(random(4), generate(random, depth + 1)),
   stop: () => ({ id: 'stop', type: 'stop' }),
+  'end-game': () => ({ id: 'end', type: 'end-game' }),
   'call-routine': (random) => ({ id: 'call', type: 'call-routine', routineId: ['greet', 'greet', 'leave'][random(3)] }),
   'camera-look-at': (random) =>
     look([{}, { target: 'placement' as const, targetPlacementId: 'ana' }, { easeMs: 0, holdMs: 0 }][random(3)]),
@@ -567,7 +568,7 @@ const GENERATORS: Record<ActionType, (random: Random, depth: number) => ActionDa
 }
 const ALL_TYPES = Object.keys(GENERATORS) as ActionType[]
 /** What a generated list mostly consists of; the types that end it come up rarely. */
-const COMMON = ALL_TYPES.filter((type) => type !== 'stop' && type !== 'teleport')
+const COMMON = ALL_TYPES.filter((type) => !['stop', 'teleport', 'end-game'].includes(type))
 
 function generateSteps(random: Random): MoveStep[] {
   const facing = (): Facing => (['up', 'down', 'left', 'right', 'right'] as const)[random(5)]

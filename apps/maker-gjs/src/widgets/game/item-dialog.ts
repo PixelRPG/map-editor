@@ -186,6 +186,7 @@ export function presentItemDialog(
   })
   const useEditor = actionListField({
     questions: false,
+    mayLeave: false,
     title: _('Then'),
     emptyText: _('Nothing happens yet. Add what should happen when someone uses this.'),
     ownerName: draft.name,

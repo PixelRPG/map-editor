@@ -351,7 +351,7 @@ and not the file of the map. A map without a name leaves it empty; its id is nev
 
 A due save waits until no blocking list runs. A door takes it along: when the list ends in a door, or one is
 entered before the list is over, the save is taken on the other side, once. When the other side cannot be
-loaded, it is taken here. Stop and Restart drop it.
+loaded, it is taken here. Stop and Restart drop it, and so does the [end of the story](runtime-modes.md#the-end-of-a-story).
 
 A save by itself leaves a damaged save alone, and one of a newer build that is not its own; `SAVE_FAILED` says
 so. Nobody is there to be asked, and it may be another playthrough. **Its own** are the slots this run was

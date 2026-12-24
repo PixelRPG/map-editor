@@ -3,6 +3,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { AskSystem } from '../systems/ask.system.ts'
 import { CameraControlSystem } from '../systems/camera-control.system.ts'
 import { DialogueSystem } from '../systems/dialogue.system.ts'
+import { EndingSystem } from '../systems/ending.system.ts'
 import { HudSystem } from '../systems/hud.system.ts'
 import { InputSystem } from '../systems/input.system.ts'
 import { MenuSystem } from '../systems/menu.system.ts'
@@ -35,6 +36,7 @@ during(HudSystem, (system) => system.onUpdate(0))
 during(CameraControlSystem, (system) => system.onUpdate(0))
 during(PictureBorderSystem, (system) => system.onUpdate(0))
 during(TitleSystem, (system) => system.onUpdate())
+during(EndingSystem, (system) => system.onUpdate())
 during(DialogueSystem, (system) => system.refit())
 during(AskSystem, (system) => system.refit())
 during(SkipControlSystem, (system) => system.refit())

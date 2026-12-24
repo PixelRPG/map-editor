@@ -1198,6 +1198,9 @@ msgstr ""
 msgid "Edit credit"
 msgstr ""
 
+msgid "Edit credits"
+msgstr ""
+
 msgid "Edit duration; frame editing lands in the next pass."
 msgstr ""
 
@@ -2298,6 +2301,9 @@ msgid "Note (only you see it)"
 msgstr ""
 
 msgid "Nothing after this happens"
+msgstr ""
+
+msgid "Nothing after this happens. Move this step to the bottom."
 msgstr ""
 
 msgid "Nothing found"
@@ -3454,6 +3460,9 @@ msgstr ""
 msgid "Text"
 msgstr ""
 
+msgid "Text at the end (optional)"
+msgstr ""
+
 msgid "Text box"
 msgstr ""
 
@@ -3479,6 +3488,14 @@ msgid "The camera comes back by itself when the scene ends."
 msgstr ""
 
 msgid "The character the player moves around."
+msgstr ""
+
+msgid "The game ends"
+msgstr ""
+
+#. Translators: the title of the action that ends the game; %1$s is the text the player reads then.
+#, javascript-format
+msgid "The game ends: %1$s"
 msgstr ""
 
 #, javascript-format
@@ -3555,6 +3572,9 @@ msgid "The whole game"
 msgstr ""
 
 msgid "Then"
+msgstr ""
+
+msgid "Then come the credits, if there are any"
 msgstr ""
 
 msgid "There are no routines yet."
@@ -4131,6 +4151,9 @@ msgid "Windows"
 msgstr ""
 
 msgid "With a fixed size every player sees the same part of the map, with a border around it."
+msgstr ""
+
+msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr ""
 
 msgid "Wood"

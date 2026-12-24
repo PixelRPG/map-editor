@@ -1,3 +1,4 @@
+import { EndingSystem } from '../../systems/ending.system.ts'
 import { GameOverSystem } from '../../systems/game-over.system.ts'
 import { MenuSystem } from '../../systems/menu.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
@@ -36,8 +37,10 @@ export const gameUiGameSystem: GameSystemSpec = {
       languages: ctx.languages,
       sounds: ctx.sounds,
       pages: ctx.pausePages,
+      credits: ctx.credits,
     }),
     new GameOverSystem(ctx.events, ctx.saves),
+    new EndingSystem(ctx.events, ctx.saves?.projectName, ctx.credits),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
   ],
 }

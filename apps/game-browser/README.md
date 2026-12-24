@@ -24,7 +24,7 @@ Open <http://127.0.0.1:8080/apps/game-browser/dist/index.html> to load the zelda
 
 The browser holds audio back until the first key press or tap; the host resumes it then (`src/unlock-audio.ts`).
 
-The font's credit is on the page only while the title page is open, so it covers nothing of the game. A project with `startup.title.skip` therefore shows no credit; the font's licence text still ships in `dist/`.
+The font's credit is on the page only while the title page is open, so it covers nothing of the game. A project with `credits` has them behind a row of that page, with the font as the last one, so the line stays away there. A project with `startup.title.skip` therefore shows no credit; the font's licence text still ships in `dist/`.
 
 ## Scope
 

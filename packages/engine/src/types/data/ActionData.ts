@@ -55,6 +55,11 @@ export type ActionData =
   | { id: string; type: 'repeat'; times: number; actions: ActionData[] }
   | { id: string; type: 'stop' }
   /**
+   * The story is over: `text` (absent or empty = "The End"), then who made the
+   * game, then the title page. Nothing after it runs, in no list of the run.
+   */
+  | { id: string; type: 'end-game'; text?: LocalizedText }
+  /**
    * Runs a routine of the project (`GameProjectData.routines`) here and
    * carries on after it. `''` is a call nobody picked a routine for yet:
    * it loads and does nothing.
@@ -244,6 +249,7 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'wait',
   'camera-look-at',
   'move-route',
+  'end-game',
   'if',
   'repeat',
   'stop',
@@ -305,6 +311,8 @@ export function isActionData(value: unknown): value is ActionData {
       return isRepeatTimes(a.times) && isActionList(a.actions)
     case 'stop':
       return true
+    case 'end-game':
+      return a.text === undefined || isLocalizedText(a.text)
     case 'call-routine':
       // Any text, like an item id: an unpicked or removed routine must not
       // make the project unopenable, and the sequencer skips both.

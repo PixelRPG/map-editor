@@ -91,6 +91,8 @@ export interface SummaryText {
   thePlayer(): string
   /** A walker the maps no longer have. */
   walksMissingThing(): string
+  /** The game ends; `words` is what the player reads then, `''` for the game's own. */
+  endGame(words: string): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -125,6 +127,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   thisThing: () => 'This thing',
   thePlayer: () => 'The player',
   walksMissingThing: () => 'A thing that was removed walks',
+  endGame: (words) => (words ? `The game ends: ${words}` : 'The game ends'),
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -150,6 +153,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'call-routine': 'media-playback-start-symbolic',
   'camera-look-at': 'find-location-symbolic',
   'move-route': 'route-symbolic',
+  'end-game': 'video-x-generic-symbolic',
 }
 
 /** The headings of the "Add action" chooser, in the order they are shown. */
@@ -179,6 +183,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   wait: ActionSection.MakeItHappen,
   'camera-look-at': ActionSection.MakeItHappen,
   'move-route': ActionSection.MakeItHappen,
+  'end-game': ActionSection.MakeItHappen,
   if: ActionSection.Decide,
   repeat: ActionSection.Decide,
   stop: ActionSection.Decide,
@@ -266,6 +271,8 @@ export function defaultAction(
       return ownerWalks
         ? { id, type, target: 'this', steps: [] }
         : { id, type, target: 'placement', targetPlacementId: '', steps: [] }
+    case 'end-game':
+      return { id, type }
   }
 }
 
@@ -351,7 +358,14 @@ export function actionSummary(
       const name = placementLabel(a.targetPlacementId)
       return name === null ? text.walksMissingThing() : text.walks(name)
     }
+    case 'end-game':
+      return text.endGame(editableText(a.text))
   }
+}
+
+/** Whether a step before `index` in this list always ends the game, so the step there never runs. */
+export function comesAfterTheEnd(list: readonly ActionData[], index: number): boolean {
+  return list.slice(0, index).some((action) => action.type === 'end-game')
 }
 
 function ifCondition(

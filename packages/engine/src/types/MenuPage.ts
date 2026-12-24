@@ -41,6 +41,12 @@ export interface MenuPage {
    * and does nothing on the lowest one.
    */
   readonly cancel?: string
+  /**
+   * The row that leads on from a page there is only to read: a confirm that
+   * picks nothing else and a tap anywhere pick it, once the last row has been
+   * on screen. Until then they show the next rows.
+   */
+  readonly onward?: string
   /** Index of the row a confirm picks; the one field that changes while the page is open. */
   cursor: number
 }

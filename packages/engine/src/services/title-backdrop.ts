@@ -23,18 +23,18 @@ export function coverCrop(picture: Extent, surface: Extent): { x: number; y: num
 }
 
 /**
- * Cover the whole surface in the skin's `shadow` colour, the one around a fixed
- * picture, with `picture` over it once it has loaded. Returns `last` when
+ * Cover the whole surface in `colour`, by default the skin's `shadow`, the one
+ * around a fixed picture, with `picture` over it once it has loaded. Returns `last` when
  * nothing about it is another one.
  */
 export function drawTitleBackdrop(
   scene: Scene,
   picture: ImageSource | null,
   last: TitleBackdrop | null,
+  colour: string = sceneSkin(scene).skin.palette.shadow,
 ): TitleBackdrop | null {
   const { width, height } = scene.engine.screen.resolution
   if (!(width > 0) || !(height > 0)) return last
-  const colour = sceneSkin(scene).skin.palette.shadow
   const same = last?.width === width && last.height === height && last.colour === colour && last.picture === picture
   if (last && same) return last
   if (last) eraseTitleBackdrop(last)
