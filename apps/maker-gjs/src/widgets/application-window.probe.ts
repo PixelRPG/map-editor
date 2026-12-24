@@ -717,6 +717,7 @@ export function closeWithNothingUnsaved(): boolean {
   window.destroy()
   return open
 }
+
 /** A long sentence with and without Undo on a window that is `width` wide; whether each toast may take a second line. */
 export function toastsWrap(width: number): boolean[] {
   const { window, internals } = openWindow()
@@ -733,6 +734,29 @@ export function toastsWrap(width: number): boolean[] {
   const wraps = toasts.map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.wrap === true)
   window.destroy()
   return wraps
+}
+
+/** Tap twice into the name of a new map; report how much is selected after each. */
+export function nameTaps(): number[] {
+  Adw.init()
+  const row = new Adw.EntryRow({ title: 'Name', text: 'Map 2' })
+  selectOnFirstTap(row)
+  const window = new Gtk.Window({ child: row })
+  window.present()
+  settle()
+  const controllers = row.observe_controllers()
+  const taps = Array.from({ length: controllers.get_n_items() }, (_, i) => controllers.get_item(i)).filter(
+    (controller) =>
+      controller instanceof Gtk.GestureClick && controller.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE,
+  ) as Gtk.GestureClick[]
+  return [0, 1].map(() => {
+    for (const tap of taps) tap.emit('pressed', 1, 5, 5)
+    row.select_region(5, 5)
+    for (const tap of taps) tap.emit('end', null)
+    settle()
+    const [ok, start, end] = row.get_selection_bounds()
+    return ok ? end - start : 0
+  })
 }
 
 /** Ask where a door goes, choose "New map" there, and report which map the answer names. */
