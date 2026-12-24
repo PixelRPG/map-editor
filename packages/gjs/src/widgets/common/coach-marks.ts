@@ -35,18 +35,34 @@ export class CoachMarks {
   private _popover: Gtk.Popover | null = null
   private _currentId: string | null = null
 
-  constructor(root: Gtk.Widget, steps: readonly CoachStep[], store: CoachStore) {
+  constructor(
+    private readonly _root: Gtk.Widget,
+    steps: readonly CoachStep[],
+    store: CoachStore,
+  ) {
     this._steps = steps
     this._store = store
     const press = new Gtk.GestureClick({ button: 0, propagationPhase: Gtk.PropagationPhase.CAPTURE })
     press.connect('pressed', () => this.dismiss())
-    root.add_controller(press)
-    root.connect('unmap', () => this.stop())
+    _root.add_controller(press)
+    _root.connect('unmap', () => this.stop())
   }
 
   /** Id of the mark on screen right now, `null` while none is visible. */
   get visibleId(): string | null {
     return this._popover?.get_mapped() ? this._currentId : null
+  }
+
+  /**
+   * Point at one thing because the person asked for it, however often. It
+   * takes the place of what is up, and the store does not hear of it.
+   */
+  point(step: CoachStep): void {
+    this.stop()
+    const target = step.target()
+    if (!target?.get_mapped()) return
+    this._show(step, target)
+    this._root.announce(step.text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
   }
 
   /** Queue every step not yet seen and show the first. */
@@ -84,16 +100,20 @@ export class CoachMarks {
       const target = step.target()
       if (!target?.get_mapped()) continue
       this._store.markSeen(step.id)
-      this._popover = this._build(step, target)
-      this._currentId = step.id
-      // Allocation settles after the map handler; popping up on idle
-      // lets the arrow find its target on the first frame.
-      GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-        this._popover?.popup()
-        return GLib.SOURCE_REMOVE
-      })
+      this._show(step, target)
       return
     }
+  }
+
+  private _show(step: CoachStep, target: Gtk.Widget): void {
+    this._popover = this._build(step, target)
+    this._currentId = step.id
+    // Allocation settles after the map handler; popping up on idle
+    // lets the arrow find its target on the first frame.
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      this._popover?.popup()
+      return GLib.SOURCE_REMOVE
+    })
   }
 
   private _build(step: CoachStep, target: Gtk.Widget): Gtk.Popover {
@@ -123,11 +143,13 @@ export class CoachMarks {
     popover.add_controller(tap)
     popover.set_parent(target)
     if (step.centre) {
+      // Room for a finger: the thing in the middle stays in sight and can be tapped.
+      const room = 32
       const rect = new Gdk.Rectangle()
-      rect.x = Math.round(target.get_width() / 2)
-      rect.y = Math.round(target.get_height() / 2)
-      rect.width = 1
-      rect.height = 1
+      rect.x = Math.round((target.get_width() - room) / 2)
+      rect.y = Math.round((target.get_height() - room) / 2)
+      rect.width = room
+      rect.height = room
       popover.set_pointing_to(rect)
     }
     return popover

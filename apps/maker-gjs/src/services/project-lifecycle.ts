@@ -32,6 +32,12 @@ export interface ProjectLifecycleContext {
   showAtlas(): void
   /** Show a map in the editor, ready to paint. */
   openMap(mapId: string): void
+  /**
+   * The first tasks of the project just adopted, if this person has some
+   * left. Opens the map they are on and answers whether it did. `null`: a
+   * shared project, where the sign and the chest are somebody else's.
+   */
+  openFirstSteps(projectPath: string | null): boolean
   showWelcome(): void
   /** Force a fresh engine project load on the next scene-editor entry. */
   invalidateEngine(): void
@@ -132,7 +138,10 @@ export class ProjectLifecycle {
    * leaves it to the caller to say that it did not open. Answers whether
    * it did.
    */
-  async load(projectPath: string, options: { openStartMap?: boolean; quietFailure?: boolean } = {}): Promise<boolean> {
+  async load(
+    projectPath: string,
+    options: { openStartMap?: boolean; quietFailure?: boolean; shared?: boolean } = {},
+  ): Promise<boolean> {
     this.withdrawOffer?.()
     this.withdrawOffer = null
     const loaded = this.ctx.showToast(_('Loading project…'))
@@ -156,6 +165,7 @@ export class ProjectLifecycle {
       })
       this.ctx.refreshRecentProjects(loadRecentProjects())
       this.ctx.showAtlas()
+      if (this.ctx.openFirstSteps(options.shared ? null : projectPath)) return true
       if (options.openStartMap) {
         const startId = project.resource.data?.startup?.initialMapId ?? project.scenes[0]?.id
         if (startId) this.ctx.openMap(startId)
@@ -178,7 +188,7 @@ export class ProjectLifecycle {
    */
   async loadSandbox(projectPath: string): Promise<void> {
     try {
-      await this.load(projectPath)
+      await this.load(projectPath, { shared: true })
       this.ctx.showToast(_('Joined shared session — open a map to start editing.'))
     } catch (err) {
       this.ctx.showToast(_(`Could not open shared session: ${(err as Error).message}`))

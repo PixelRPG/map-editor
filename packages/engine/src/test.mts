@@ -55,6 +55,7 @@ import objectSystemValidationSuite from './format/object-system-validation.spec.
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import mapZonesValidationSuite from './format/map-zones-validation.spec.js'
 import gameSystemsCatalogueSuite from './game-systems/catalogue.spec.js'
+import firstStepsMarkSuite from './format/first-steps-mark.spec.js'
 import sampleLayersSuite from './format/sample-layers.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
@@ -292,6 +293,7 @@ run({
   objectSystemValidationSuite,
   mapMusicValidationSuite,
   mapZonesValidationSuite,
+  firstStepsMarkSuite,
   sampleLayersSuite,
   characterAnimationsSuite,
   mapEditsSuite,

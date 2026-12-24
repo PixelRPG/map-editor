@@ -19,6 +19,7 @@ import {
 } from './chrome-stages.ts'
 import { BrushBadge } from './brush-badge.ts'
 import type { PageSlots } from './editor-pages.ts'
+import { FirstStepsCard, type FirstStepsTask } from './first-steps-card.ts'
 import { FloatingPlay } from './floating-play.ts'
 import { RecentTiles } from './recent-tiles.ts'
 import { RosterChip } from './roster-chip.ts'
@@ -36,6 +37,7 @@ import Template from './scene-editor.blp'
 
 GObject.type_ensure(ZoomOsd.$gtype)
 GObject.type_ensure(UndoOsd.$gtype)
+GObject.type_ensure(FirstStepsCard.$gtype)
 GObject.type_ensure(FloatingPlay.$gtype)
 GObject.type_ensure(RecentTiles.$gtype)
 
@@ -119,6 +121,8 @@ export class SceneEditor extends Adw.Bin {
   declare _follow_label: Gtk.Label
   declare _follow_stop: Gtk.Button
 
+  declare _first_steps: FirstStepsCard
+
   declare _history_pill: Gtk.Box
   declare _phone_undo: Gtk.Button
   declare _phone_redo: Gtk.Button
@@ -134,6 +138,7 @@ export class SceneEditor extends Adw.Bin {
   declare _bar_row_b: Gtk.Stack
   declare _recent_tiles: RecentTiles
   declare _selection_label: Gtk.Inscription
+  declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
   declare _sheet_grabber: Gtk.Box
   declare _sheet_switcher: Adw.InlineViewSwitcher
@@ -251,6 +256,7 @@ export class SceneEditor extends Adw.Bin {
           'follow_banner',
           'follow_label',
           'follow_stop',
+          'first_steps',
           'history_pill',
           'phone_undo',
           'phone_redo',
@@ -264,6 +270,7 @@ export class SceneEditor extends Adw.Bin {
           'bar_row_b',
           'recent_tiles',
           'selection_label',
+          'edit_button',
           'sheet_view',
           'sheet_grabber',
           'sheet_switcher',
@@ -328,6 +335,7 @@ export class SceneEditor extends Adw.Bin {
       },
       (detent) => {
         this._applyToastClearance()
+        this._applyFirstSteps()
         this.emit('detent-changed', detent)
       },
     )
@@ -632,6 +640,39 @@ export class SceneEditor extends Adw.Bin {
     this._cursor_caption.set_visible(this._fullView && this._cursorText !== '' && this._layout !== 'phone')
   }
 
+  get firstSteps(): FirstStepsCard {
+    return this._first_steps
+  }
+
+  /** The task of the first steps to show, `null` for none. */
+  setFirstStepsTask(task: FirstStepsTask | null): void {
+    this._first_steps.task = task
+    this._applyFirstSteps()
+  }
+
+  /** The card gives way to a run, to a pick and to the sheet, which leaves too little map for both. */
+  private _applyFirstSteps(): void {
+    const { task } = this._first_steps
+    this._first_steps.set_visible(task !== null && !this._playing && !this._picking && !this.sheetOpen)
+    // The whole width only for words: beside the pill the map stays paintable.
+    const wide = this._layout === 'phone' && task !== null && !task.folded
+    this._first_steps.set_halign(wide ? Gtk.Align.FILL : Gtk.Align.START)
+  }
+
+  /** The back button of the layout that is up. */
+  get backButton(): Gtk.Widget {
+    return this._layout === 'phone' ? this._back_circle : this._back_button
+  }
+
+  /** The selection's "Edit" in the phone bar. */
+  get editButton(): Gtk.Widget {
+    return this._edit_button
+  }
+
+  get inspectorToggle(): Gtk.Widget {
+    return this._inspector_toggle
+  }
+
   /** Show `zoom` in the transient bottom-centre readout. */
   setZoom(zoom: number): void {
     this._zoom_osd.setZoom(zoom)
@@ -882,6 +923,7 @@ export class SceneEditor extends Adw.Bin {
     // engine's allocation by 4 px at Play, handing the GL area a resize
     // (and the canvas a different whole-pixel zoom) for a decoration.
     this._run_frame.set_visible(f.runBorder)
+    this._applyFirstSteps()
     this._applyToastClearance()
   }
 

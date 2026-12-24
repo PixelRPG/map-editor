@@ -172,6 +172,11 @@ msgid_plural "%d objects stop using it."
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: which of the first tasks this is, "2 of 5".
+#, javascript-format
+msgid "%d of %d"
+msgstr ""
+
 #. Concatenated rather than one msgid with three placeholders: each
 #. part pluralises on a different number.
 #, javascript-format
@@ -516,6 +521,9 @@ msgstr[1] ""
 msgid "All"
 msgstr ""
 
+msgid "All done! Now it's your turn."
+msgstr ""
+
 msgid "All layers on this map"
 msgstr ""
 
@@ -748,6 +756,9 @@ msgstr ""
 msgid "Change the game"
 msgstr ""
 
+msgid "Change the words here"
+msgstr ""
+
 msgid "Change zone"
 msgstr ""
 
@@ -808,6 +819,15 @@ msgid "Chest"
 msgstr ""
 
 msgid "Chest is open"
+msgstr ""
+
+msgid "Choose Paint here"
+msgstr ""
+
+msgid "Choose Select here"
+msgstr ""
+
+msgid "Choose Selected here"
 msgstr ""
 
 msgid "Choose a picture"
@@ -1285,6 +1305,9 @@ msgstr ""
 msgid "Fire once per visit"
 msgstr ""
 
+msgid "First steps"
+msgstr ""
+
 msgid "Fit"
 msgstr ""
 
@@ -1407,6 +1430,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Gives it, on %s"
+msgstr ""
+
+msgid "Go back, then make a chest in the Library"
 msgstr ""
 
 msgid "Go to another map"
@@ -1887,6 +1913,9 @@ msgid "Make someone walk"
 msgstr ""
 
 msgid "Make the things your game gives out"
+msgstr ""
+
+msgid "Make this small"
 msgstr ""
 
 #, javascript-format
@@ -2442,6 +2471,9 @@ msgstr ""
 msgid "Open the bag"
 msgstr ""
 
+msgid "Open this and choose the chest under Things"
+msgstr ""
+
 msgid "Open this map in the editor"
 msgstr ""
 
@@ -2483,6 +2515,9 @@ msgid "Paint"
 msgstr ""
 
 msgid "Paint a kind of ground — the edges sort themselves out"
+msgstr ""
+
+msgid "Paint something on the ground"
 msgstr ""
 
 msgid "Paint the ground, walls and water"
@@ -2628,6 +2663,9 @@ msgstr ""
 msgid "Place"
 msgstr ""
 
+msgid "Place a chest with something in it"
+msgstr ""
+
 msgid "Place a door on the other map that leads back here."
 msgstr ""
 
@@ -2707,6 +2745,12 @@ msgstr ""
 msgid "Preferences"
 msgstr ""
 
+msgid "Press Play and open your chest"
+msgstr ""
+
+msgid "Press Play and read the sign"
+msgstr ""
+
 msgid "Press Play to try your game"
 msgstr ""
 
@@ -2732,6 +2776,9 @@ msgid "Purple"
 msgstr ""
 
 msgid "Purple leaves"
+msgstr ""
+
+msgid "Put something in the chest here"
 msgstr ""
 
 msgid "Quantity"
@@ -3064,6 +3111,9 @@ msgstr ""
 msgid "Show grid by default"
 msgstr ""
 
+msgid "Show me"
+msgstr ""
+
 msgid "Show or hide layer"
 msgstr ""
 
@@ -3209,6 +3259,12 @@ msgstr ""
 msgid "Start from a template"
 msgstr ""
 
+msgid "Start here, then walk up to the sign"
+msgstr ""
+
+msgid "Start here, then walk up to your chest"
+msgstr ""
+
 #. Built before the rows so their handlers can close it — the rows go
 #. into the group after it is already inside the page, which libadwaita
 #. is happy with.
@@ -3345,6 +3401,12 @@ msgstr ""
 msgid "Tap the map to paint"
 msgstr ""
 
+msgid "Tap the map where the chest should stand"
+msgstr ""
+
+msgid "Tap the sign"
+msgstr ""
+
 msgid "Tap the tiles that already count as this ground — plain water next to a shore, say."
 msgstr ""
 
@@ -3352,6 +3414,9 @@ msgid "Tap to preview · ⋯ to edit pictures or clear."
 msgstr ""
 
 msgid "Tap where the hero arrives"
+msgstr ""
+
+msgid "Tap your chest"
 msgstr ""
 
 #. A short title: the choices need the width on a phone.
@@ -3943,6 +4008,9 @@ msgstr ""
 msgid "Welcome"
 msgstr ""
 
+msgid "Well done!"
+msgstr ""
+
 msgid "What does it look like?"
 msgstr ""
 
@@ -4075,6 +4143,9 @@ msgid "World"
 msgstr ""
 
 msgid "Write a list of actions once and run it from many places."
+msgstr ""
+
+msgid "Write your own words on the sign"
 msgstr ""
 
 msgid "Writes how long each frame took to a file."

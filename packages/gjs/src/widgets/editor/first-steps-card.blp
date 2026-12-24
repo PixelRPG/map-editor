@@ -1,0 +1,71 @@
+using Gtk 4.0;
+using Adw 1;
+
+// One of the first tasks, floating under the top pills. "×" folds it to a
+// small pill; the stack is not homogeneous, so the pill covers no more map
+// than it needs.
+template $PixelRpgFirstStepsCard : Adw.Bin {
+  Gtk.Stack stack {
+    hhomogeneous: false;
+    vhomogeneous: false;
+
+    Gtk.StackPage {
+      name: "card";
+
+      child: Gtk.Box card {
+        accessible-role: group;
+        spacing: 2;
+        styles ["toolbar", "osd", "first-steps"]
+
+        Gtk.Label task_label {
+          label: bind template.sentence;
+          // Large letters may still cut the sentence.
+          tooltip-text: bind template.sentence;
+          wrap: true;
+          lines: 2;
+          ellipsize: end;
+          xalign: 0.0;
+          hexpand: true;
+          max-width-chars: 24;
+        }
+
+        Gtk.Button help_button {
+          label: _("Show me");
+          valign: center;
+          clicked => $_onHelp();
+        }
+
+        Gtk.Button fold_button {
+          icon-name: "window-close-symbolic";
+          tooltip-text: _("Make this small");
+          valign: center;
+          clicked => $_onFold();
+          styles ["flat", "circular"]
+        }
+      };
+    }
+
+    Gtk.StackPage {
+      name: "pill";
+
+      child: Gtk.Button pill_button {
+        halign: start;
+        tooltip-text: _("First steps");
+        clicked => $_onUnfold();
+        styles ["osd", "pill", "first-steps-pill"]
+
+        child: Gtk.Box {
+          spacing: 6;
+
+          Gtk.Image {
+            icon-name: "starred-symbolic";
+          }
+
+          Gtk.Label {
+            label: bind template.count;
+          }
+        };
+      };
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import type { Command, FlagValue } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
 /** Where each engine event lands in the window's UI. */
@@ -57,6 +58,10 @@ export interface EngineEventBridgeContext {
   refreshLayers(): void
   /** The map was edited, on any path: it has to reach its file. */
   mapEdited(mapId: string): void
+  /** A command was done here; `origin` names who did it if not the person. */
+  commandDone(mapId: string, command: Command, origin?: string): void
+  /** The hero of the running game set off a thing of the map. */
+  thingSetOff(placementId: string): void
   /** Things were placed, changed or removed: read their names again. */
   placementsChanged(): void
   /** What the tools draw changed: the Zones page and the brush chip follow. */
@@ -94,7 +99,7 @@ export interface EngineEventBridgeContext {
   /** The player quit from the pause menu: end the run as Stop does. */
   quitRequested(): void
   /** A flag changed during a run — the shared live state re-reads. */
-  flagSet(): void
+  flagSet(flag: string, value: FlagValue, placementId?: string): void
   /** A bag, purse or slot changed during a run — the shared live state re-reads. */
   heldChanged(): void
   /** The slots of the run were read again — the shared live state re-reads. */
@@ -124,6 +129,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())
   engine.on('map-edited', ({ mapId }) => ctx.mapEdited(mapId))
+  engine.on('command-executed', ({ mapId, command, origin }) => ctx.commandDone(mapId, command, origin))
   engine.on('active-zone-changed', () => ctx.activeZoneChanged())
   engine.on('placements-changed', () => ctx.afterFrame(() => ctx.placementsChanged()))
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
@@ -135,7 +141,8 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   })
   engine.on('inventory-changed', () => ctx.heldChanged())
   engine.on('gold-changed', () => ctx.heldChanged())
-  engine.on('flag-set', () => ctx.flagSet())
+  engine.on('flag-set', ({ flag, value, thing }) => ctx.flagSet(flag, value, thing))
+  engine.on('thing-triggered', ({ placementId }) => ctx.thingSetOff(placementId))
   engine.on('dialogue-closed', () => ctx.dialogueClosed())
   engine.on('quit-requested', () => ctx.afterFrame(() => ctx.quitRequested()))
   engine.on('save-slots-read', () => ctx.savesChanged())

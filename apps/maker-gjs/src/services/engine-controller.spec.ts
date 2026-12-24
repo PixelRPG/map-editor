@@ -21,7 +21,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Engine as GjsEngine } from '@pixelrpg/gjs'
 
-import type { GameProjectData, ProjectLoadOptions } from '@pixelrpg/engine'
+import { EngineEvent, type GameProjectData, type ProjectLoadOptions } from '@pixelrpg/engine'
 import { ENGINE_HOOKS, EngineController, type EngineSlot } from './engine-controller.ts'
 
 const PROJECT = { name: 'P' } as GameProjectData
@@ -33,11 +33,11 @@ const WIDGET_OWNED_HOOKS = 'active-zone,pointer-tile,undo,zoom'
 /**
  * TILE_PICKED, PLACEMENT_SELECTED, PLACEMENT_CONTEXT_REQUESTED,
  * PLACEMENT_MOVE_REQUESTED, ARRIVAL_PICK_REQUESTED, LAYER_FLAG,
- * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + the two runtime effects + EQUIPMENT_CHANGED + INVENTORY_CHANGED + GOLD_CHANGED + DIALOGUE_CLOSED + QUIT_REQUESTED + SAVE_SLOTS_READ + the two pointer
+ * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + the two runtime effects + TRIGGER_FIRED + EQUIPMENT_CHANGED + INVENTORY_CHANGED + GOLD_CHANGED + DIALOGUE_CLOSED + QUIT_REQUESTED + SAVE_SLOTS_READ + the two pointer
  * events the single `pointer-input` hook subscribes to (POINTER_TAP and
  * POINTER_DRAG_START — one hook, two subscriptions).
  */
-const EMITTER_HOOK_COUNT = 23
+const EMITTER_HOOK_COUNT = 24
 
 /**
  * Everything `ensureForMap` and the hook attachments touch on the gjs
@@ -46,6 +46,7 @@ const EMITTER_HOOK_COUNT = 23
  */
 function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; holdProjectLoad?: Promise<void> } = {}) {
   const opened: string[] = []
+  const listeners = new Map<string, (payload: unknown) => void>()
   const loadedMaps: string[] = []
   const loadedProjects: string[] = []
   const handedOver: unknown[] = []
@@ -63,7 +64,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     return Promise.race([operation, abandoned])
   }
   const engine = {
-    excalibur: {},
+    excalibur: { placementIdOf: (entityId: number) => (entityId === 7 ? 'sign-1' : null) },
     unusable: false,
     initialize: async () => {},
     // Mirrors the real engine: the project's `startup.initialMapId` is
@@ -110,8 +111,9 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
       return true
     },
     events: {
-      on: (name: string) => {
+      on: (name: string, listener: (payload: unknown) => void) => {
         opened.push(`event:${name}`)
+        listeners.set(name, listener)
         return { close: () => {} }
       },
     },
@@ -145,6 +147,8 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     projectLoadStarted,
     /** Simulate the engine reporting an undo-stack change. */
     reportUndoState: (state: { canUndo: boolean; canRedo: boolean }) => undoListener?.(state),
+    /** Simulate an event of the engine. The last listener of its name hears it. */
+    fire: (name: EngineEvent, payload: unknown) => listeners.get(name)?.(payload),
     get undoHookAttached() {
       return undoListener !== null
     },
@@ -200,6 +204,20 @@ export default async function () {
       expect(fake.undoHookAttached).toBe(true)
       expect(fake.widgetHooks).toBe(WIDGET_OWNED_HOOKS)
       expect(fake.emitterHookCount).toBe(EMITTER_HOOK_COUNT)
+    })
+
+    await it('names the thing the local player set off, and no other player’s', async () => {
+      const fake = makeFakeEngine()
+      const controller = makeController(fake)
+      const seen: string[] = []
+      controller.on('thing-triggered', ({ placementId }) => void seen.push(placementId))
+      await controller.ensureForMap('/project.json', 'kokiri-forest')
+
+      fake.fire(EngineEvent.TRIGGER_FIRED, { entityId: 7, by: 'action-button', playerId: 'peer' })
+      fake.fire(EngineEvent.TRIGGER_FIRED, { entityId: 8, by: 'action-button' })
+      expect(seen).toStrictEqual([])
+      fake.fire(EngineEvent.TRIGGER_FIRED, { entityId: 7, by: 'action-button' })
+      expect(seen).toStrictEqual(['sign-1'])
     })
 
     await it('forwards undo-stack changes to subscribers after a failed load', async () => {

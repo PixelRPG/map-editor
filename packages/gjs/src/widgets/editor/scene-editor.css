@@ -131,6 +131,38 @@
   padding: 5px;
 }
 
+/*
+ * The first tasks. Narrow sides, because at 360 px every pixel is a letter of
+ * the task; 44 px targets, by the same arithmetic as `.history-pill button`.
+ */
+.toolbar.osd.first-steps {
+  padding: 6px 4px 6px 12px;
+}
+
+.first-steps button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 5px;
+}
+
+.first-steps button.text-button {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.first-steps-pill {
+  min-height: 34px;
+  padding: 5px 14px;
+}
+
+/* A tip hung on a control in a see-through pill inherits the see-through
+ * background, and what lies under it shows between the letters. */
+.osd popover.coach-mark > contents,
+.osd popover.coach-mark > arrow {
+  background-color: #303030;
+  color: white;
+}
+
 /* Phone: the map's name beside it, as high as the circle. Narrow sides,
  * because every pixel here is a letter of the name. */
 .toolbar.osd.map-switcher {

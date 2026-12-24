@@ -73,6 +73,8 @@ import {
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
 import type { DoorInfo } from '../services/door-target-flow.ts'
 import type { LiveStateService } from '../services/live-state.service.ts'
+import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
+import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
 import { layerToOpen } from '../services/map-places-store.ts'
@@ -81,6 +83,7 @@ import { shelfModel } from '../services/starter-packs.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
 import { ResponsiveEditorView, type ResponsiveEditorViewSignals } from './responsive-editor-view.ts'
 import Template from './scene-editor-view.blp'
+import { FIRST_STEPS_MARK, firstStepsHelp } from './scene-editor/first-steps-help.ts'
 import { paintableFor } from './scene-editor/object-descriptors.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
 import {
@@ -127,6 +130,8 @@ export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
   'pick-cancelled': () => void
   'follow-stopped': () => void
   'door-target-requested': (placementId: string) => void
+  'first-steps-help': () => void
+  'first-steps-folded': (folded: boolean) => void
 }
 
 /**
@@ -292,6 +297,9 @@ export class SceneEditorView extends ResponsiveEditorView {
           // "Goes to…" was chosen for a placement, from the Selected
           // page's row or the canvas menu. The host runs the flow.
           'door-target-requested': { param_types: [GObject.TYPE_STRING] },
+          // The first-steps card: the host knows which task it is about.
+          'first-steps-help': { param_types: [] },
+          'first-steps-folded': { param_types: [GObject.TYPE_BOOLEAN] },
         },
       },
       SceneEditorView,
@@ -340,6 +348,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     // person came from and what they were about to answer.
     this._editor.connect('pick-cancelled', () => this.emit('pick-cancelled'))
     this._editor.connect('follow-stopped', () => this.emit('follow-stopped'))
+    this._editor.firstSteps.connect('help-requested', () => this.emit('first-steps-help'))
+    this._editor.firstSteps.connect('folded-changed', (_c, folded: boolean) => this.emit('first-steps-folded', folded))
     this._editor.connect('covered-areas-changed', () => this._pushCoveredAreas())
     this._editor.connect('sheet-page-changed', () => {
       if (this.inspectorCollapsed) this._leaveZonesFor(this._editor.sheetPage)
@@ -523,6 +533,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // person had open before the FIRST run, not what the run left.
     if (playing === this._playing) return
     this._playing = playing
+    this._dropFirstStepsMark()
     this._inspector.memoryMode = playing
     this._editor.memoryMode = playing
     if (playing) {
@@ -1092,6 +1103,11 @@ export class SceneEditorView extends ResponsiveEditorView {
    * {@link CoachMarks}.
    */
   startCoachMarks(store: CoachStore): void {
+    this._marks(store).start()
+  }
+
+  /** One set of marks for the tips and for "Show me", so there is never more than one up. */
+  private _marks(store: CoachStore): CoachMarks {
     this._coachMarks ??= new CoachMarks(
       this._editor,
       [
@@ -1117,7 +1133,46 @@ export class SceneEditorView extends ResponsiveEditorView {
       ],
       store,
     )
-    this._coachMarks.start()
+    return this._coachMarks
+  }
+
+  /** The first-steps card as it should be now; `null` when there is nothing to do here. */
+  setFirstStep(step: OpenStep | null): void {
+    const task = step && { ...step, task: _(FIRST_STEP_TASKS[step.id]) }
+    if (this._editor.firstSteps.task?.number !== step?.number) this._dropFirstStepsMark()
+    this._editor.setFirstStepsTask(task)
+  }
+
+  /** `win.first-steps`: the keyboard on the card. */
+  focusFirstSteps(): void {
+    this._editor.collapseSheet()
+    this._editor.firstSteps.focusButton()
+  }
+
+  /** "Show me": point at the next thing to press for `step`; pressed again, put it away. */
+  helpWithStep(step: OpenStep, about: { signId: string | null; emptyChestId: string | null }, store: CoachStore): void {
+    if (this.coachMarkId === FIRST_STEPS_MARK) {
+      this._dropFirstStepsMark()
+      return
+    }
+    const chests = new Set(this._entityLibrary.filter(isChest).map(({ id }) => id))
+    const help = firstStepsHelp(step.id, {
+      editor: this._editor,
+      inspector: this._inspector,
+      tool: this._activeTool,
+      selectedId: this._selectedPlacementId(),
+      signId: about.signId,
+      emptyChestId: about.emptyChestId,
+      holdsChest: this._activeTool === 'object' && chests.has(this._armedObjectId ?? ''),
+      hasChest: chests.size > 0,
+    })
+    if (!help) return
+    if (help.lookAt) void this._engine?.focusOnPlacement(help.lookAt)
+    this._marks(store).point(help.mark)
+  }
+
+  private _dropFirstStepsMark(): void {
+    if (this.coachMarkId === FIRST_STEPS_MARK) this._coachMarks?.stop()
   }
 
   /** Id of the tip on screen, or `null` (Control status). */

@@ -13,6 +13,7 @@ function wire() {
   let held = 0
   let placements = 0
   const edited: string[] = []
+  const done: string[] = []
   const noop = () => {}
   wireEngineEvents(engine, {
     showToast: noop,
@@ -28,6 +29,8 @@ function wire() {
     refreshLayers: noop,
     mapEdited: (mapId) => edited.push(mapId),
     activeZoneChanged: () => {},
+    commandDone: (mapId, command, origin) => done.push(`${mapId}:${command.kind}:${origin ?? 'me'}`),
+    thingSetOff: (id) => done.push(id),
     placementsChanged: () => placements++,
     mapLoaded: noop,
     pointerInput: noop,
@@ -52,6 +55,7 @@ function wire() {
     held: () => held,
     placements: () => placements,
     edited,
+    done,
   }
 }
 
@@ -98,6 +102,13 @@ export default () => {
       const b = wire()
       b.fire('map-edited', { mapId: 'forest' })
       expect(b.edited).toStrictEqual(['forest'])
+    })
+    it('tells who did a command, and what a run set off', () => {
+      const b = wire()
+      b.fire('command-executed', { mapId: 'forest', command: { kind: 'tile.fill' } })
+      b.fire('command-executed', { mapId: 'forest', command: { kind: 'tile.fill' }, origin: 'ai' })
+      b.fire('thing-triggered', { placementId: 'sign' })
+      expect(b.done).toStrictEqual(['forest:tile.fill:me', 'forest:tile.fill:ai', 'sign'])
     })
     it('tells the window when the text box closes', () => {
       const b = wire()

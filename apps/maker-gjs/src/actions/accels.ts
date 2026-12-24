@@ -52,6 +52,8 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   ['win.set-tool::object', ['o']],
   // The Zones page, with the keyboard on it: the canvas keeps Tab.
   ['win.edit-zones::', ['z']],
+  // The first-steps card floats over the canvas, which keeps Tab.
+  ['win.first-steps', ['h']],
   // Zoom, now that the readout is transient and the +/- buttons are gone.
   ['win.zoom-in', ['plus', 'equal']],
   ['win.zoom-out', ['minus']],
@@ -85,7 +87,10 @@ export interface ShortcutSection {
 export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
   {
     title: N_('Navigation'),
-    items: [{ action: 'win.back', title: N_('Back') }],
+    items: [
+      { action: 'win.back', title: N_('Back') },
+      { action: 'win.first-steps', title: N_('First steps') },
+    ],
   },
   {
     title: N_('Tools'),

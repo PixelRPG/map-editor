@@ -58,6 +58,8 @@ import type { PlayerOptionsService } from '../services/player-options.service.ts
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
+import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
+import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import type { AnimationClearHost, EntityDeleteHost } from '../services/entity-deletion.ts'
 import type { NewThingHost } from '../services/objects-controller.ts'
@@ -467,6 +469,7 @@ export class ApplicationWindow
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
       this._places.arrive(sceneId)
       this._refreshMapList()
+      this._refreshFirstSteps()
     },
     refreshAtlasWorld: (project) =>
       this._atlas_view.setWorld(project.scenes, project.teleports, project.resource, project.projectPath),
@@ -618,6 +621,14 @@ export class ApplicationWindow
         this._scene_editor_view.armPaint(NEW_GAME_BRUSH_TILE)
         this._scene_editor_view.startCoachMarks(this._coachMarks)
       }),
+    openFirstSteps: (projectPath) => {
+      this._firstSteps.open(projectPath)
+      this._refreshFirstSteps()
+      const { mapId } = this._firstSteps
+      // Without the tips of a new game: the card says what to do here.
+      if (mapId) this._scenes.open(mapId)
+      return mapId !== null
+    },
     showWelcome: () => this._router.setView('welcome'),
     invalidateEngine: () => this._engineCtl.invalidateCache(),
     disposeEngine: () => this._disposeEngine(),
@@ -760,7 +771,11 @@ export class ApplicationWindow
         this._mapPersistCtl.markEdited(mapId)
         this._atlasStale = true
       },
+      commandDone: (mapId, command, origin) => this._firstSteps.commandDone(mapId, command, origin),
+      thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       placementsChanged: () => {
+        // The sign may be gone, or back.
+        this._refreshFirstSteps()
         this._scene_editor_view.refreshThingOptions()
         this._remindOfKey()
       },
@@ -790,7 +805,10 @@ export class ApplicationWindow
         })
       },
       quitRequested: () => this._stopRun(),
-      flagSet: () => this._scheduleLiveRefresh(),
+      flagSet: (flag, value, placementId) => {
+        this._firstSteps.flagSet(flag, value, placementId)
+        this._scheduleLiveRefresh()
+      },
       heldChanged: () => this._scheduleLiveRefresh(),
       savesChanged: () => this._scheduleLiveRefresh(),
     })
@@ -870,6 +888,13 @@ export class ApplicationWindow
     this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
     // A thing goes by its library name unless it carries its own.
     this._projectStore.on('entity-library-changed', () => this._scene_editor_view.refreshThingOptions())
+    this._projectStore.on('entity-library-changed', ({ source }) => {
+      this._firstSteps.libraryChanged(source !== 'remote')
+      this._refreshFirstSteps()
+    })
+    this._projectStore.on('project-changed', (project) => {
+      if (!project) this._firstSteps.open(null)
+    })
     // What an open map shows or answers with while nothing runs; a run reads the rest when it starts.
     for (const event of [
       'entity-library-changed',
@@ -968,6 +993,39 @@ export class ApplicationWindow
     this._scenes.setScenes(world.scenes)
     this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
     this._refreshMapList()
+  }
+
+  private readonly _firstSteps = new FirstSteps({
+    data: () => this._loadedProject?.resource.data,
+    map: (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
+    load: loadFirstSteps,
+    save: saveFirstSteps,
+    finished: (step, isLast) => {
+      const words = isLast ? _("All done! Now it's your turn.") : _('Well done!')
+      // Reading the sign opens the text box a moment later: this waits until it closes.
+      if (step === 'read-sign') this._runToasts.push(words, true)
+      else if (this._engineCtl.engine?.isRuntimeMode()) this._showRunToast(words)
+      else this._showToast(words)
+      // The engine may be in the middle of a frame.
+      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        this._refreshFirstSteps()
+        return GLib.SOURCE_REMOVE
+      })
+    },
+  })
+
+  /** The task the card shows: only on the map the tasks are about. */
+  private _shownFirstStep(): OpenStep | null {
+    return this._firstSteps.mapId === this._scenes.currentSceneId ? this._firstSteps.current : null
+  }
+
+  private _refreshFirstSteps(): void {
+    this._scene_editor_view.setFirstStep(this._shownFirstStep())
+  }
+
+  private _foldFirstSteps(folded: boolean): void {
+    this._firstSteps.fold(folded)
+    this._refreshFirstSteps()
   }
 
   private _refreshMapList(): void {
@@ -1101,6 +1159,13 @@ export class ApplicationWindow
     this.signals.connect(this._scene_editor_view, 'door-target-requested', (_v: unknown, placementId: string) => {
       this._doorFlow.start(placementId)
     })
+    this.signals.connect(this._scene_editor_view, 'first-steps-help', () => {
+      const step = this._shownFirstStep()
+      if (step) this._scene_editor_view.helpWithStep(step, this._firstSteps, this._coachMarks)
+    })
+    this.signals.connect(this._scene_editor_view, 'first-steps-folded', (_v: unknown, folded: boolean) =>
+      this._foldFirstSteps(folded),
+    )
     this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._doorFlow.cancel())
     this.signals.connect(this._scene_editor_view, 'follow-stopped', () =>
       this._collabPresenceCtl.followParticipant(null),
@@ -1347,6 +1412,11 @@ export class ApplicationWindow
       retryPictures: () => void this._missingPictures.retry(),
       undoMapMusic: () => this._undoMapMusic(),
       dismissCoachMark: () => this._scene_editor_view.dismissCoachMark(),
+      focusFirstSteps: () => {
+        if (!this._shownFirstStep()) return
+        this._foldFirstSteps(false)
+        this._scene_editor_view.focusFirstSteps()
+      },
       leaveMap: () => this._leaveMap(),
       focusPlacement: (mapId, placementId) => this._focusPlacement(mapId, placementId),
       showFullView: () => this._revealFullView(),
@@ -1462,6 +1532,7 @@ export class ApplicationWindow
         // Sampled at once, so what the run left is not taken for a later pan.
         this._places.save()
         if (playing) {
+          this._firstSteps.runStarted()
           this._liveState.start()
           this._refreshAfterTick()
         } else {

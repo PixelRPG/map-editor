@@ -28,6 +28,8 @@ export interface ViewActionsContext {
   undoMapMusic(): void
   /** Dismiss the first-run tip on screen, as a tap does (scripted drivers). */
   dismissCoachMark(): void
+  /** Put the keyboard on the first-steps card, unfolded. */
+  focusFirstSteps(): void
   /**
    * Leave the map editor for World, with the atlas on the map just left
    * (§ 3.4 step 5). Not plain `setView('world')`: the atlas has to move,
@@ -182,6 +184,10 @@ export function installViewActions(
   const dismissCoachMark = new Gio.SimpleAction({ name: 'dismiss-coach-mark' })
   dismissCoachMark.connect('activate', () => ctx.dismissCoachMark())
   addAction(group, dismissCoachMark)
+
+  const firstSteps = new Gio.SimpleAction({ name: 'first-steps' })
+  firstSteps.connect('activate', () => ctx.focusFirstSteps())
+  addAction(group, firstSteps)
 
   // Stateless on purpose: the tier itself is `app.full-view`; this is the
   // "reveal" gesture, which is always upward and always toasts.
