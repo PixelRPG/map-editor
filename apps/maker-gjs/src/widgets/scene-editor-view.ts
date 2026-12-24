@@ -97,7 +97,7 @@ import {
   roundSummaryFor,
   spriteSetIdsFor,
 } from './scene-editor/object-descriptors.ts'
-import { buildRefOptions, itemChoices, placementChoices } from '../services/project-store-entities.ts'
+import { buildRefOptions, friendsOption, itemChoices, placementChoices } from '../services/project-store-entities.ts'
 import { uniqueIdFrom } from '../services/project-store.ts'
 
 /**
@@ -1418,6 +1418,7 @@ export class SceneEditorView extends ResponsiveEditorView {
           data?.entityLibrary ?? [],
         ),
       ),
+      ...friendsOption(data),
       ...this._currentMapOption(),
       // Read live: the inspector keeps this function while the labels stay the same.
       pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),

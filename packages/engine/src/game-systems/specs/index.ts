@@ -3,6 +3,7 @@
 export * from './atmosphere'
 export * from './audio'
 export * from './combat-action'
+export * from './companion'
 export * from './core'
 export * from './economy'
 export * from './game-ui'

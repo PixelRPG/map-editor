@@ -91,6 +91,11 @@ export interface SummaryText {
   thePlayer(): string
   /** A walker the maps no longer have. */
   walksMissingThing(): string
+  /** Somebody comes along with the hero; `who` is {@link thisThing} or a thing's name. */
+  comesAlong(who: string): string
+  /** A friend the maps no longer have. */
+  missingComesAlong(): string
+  friendGoesHome(): string
   /** The game ends; `words` is what the player reads then, `''` for the game's own. */
   endGame(words: string): string
 }
@@ -127,6 +132,9 @@ export const ENGLISH_SUMMARY: SummaryText = {
   thisThing: () => 'This thing',
   thePlayer: () => 'The player',
   walksMissingThing: () => 'A thing that was removed walks',
+  comesAlong: (who) => `${who} comes along`,
+  missingComesAlong: () => 'A thing that was removed comes along',
+  friendGoesHome: () => 'The friend goes home',
   endGame: (words) => (words ? `The game ends: ${words}` : 'The game ends'),
 }
 
@@ -153,6 +161,8 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'call-routine': 'media-playback-start-symbolic',
   'camera-look-at': 'find-location-symbolic',
   'move-route': 'route-symbolic',
+  'friend-join': 'system-users-symbolic',
+  'friend-leave': 'go-home-symbolic',
   'end-game': 'video-x-generic-symbolic',
 }
 
@@ -183,6 +193,8 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   wait: ActionSection.MakeItHappen,
   'camera-look-at': ActionSection.MakeItHappen,
   'move-route': ActionSection.MakeItHappen,
+  'friend-join': ActionSection.MakeItHappen,
+  'friend-leave': ActionSection.MakeItHappen,
   'end-game': ActionSection.MakeItHappen,
   if: ActionSection.Decide,
   repeat: ActionSection.Decide,
@@ -271,6 +283,10 @@ export function defaultAction(
       return ownerWalks
         ? { id, type, target: 'this', steps: [] }
         : { id, type, target: 'placement', targetPlacementId: '', steps: [] }
+    case 'friend-join':
+      return ownerWalks ? { id, type, target: 'this' } : { id, type, target: 'placement', targetPlacementId: '' }
+    case 'friend-leave':
+      return { id, type }
     case 'end-game':
       return { id, type }
   }
@@ -358,6 +374,14 @@ export function actionSummary(
       const name = placementLabel(a.targetPlacementId)
       return name === null ? text.walksMissingThing() : text.walks(name)
     }
+    case 'friend-join': {
+      if (a.target === 'this') return text.comesAlong(text.thisThing())
+      if (!a.targetPlacementId) return text.comesAlong('…')
+      const name = placementLabel(a.targetPlacementId)
+      return name === null ? text.missingComesAlong() : text.comesAlong(name)
+    }
+    case 'friend-leave':
+      return text.friendGoesHome()
     case 'end-game':
       return text.endGame(editableText(a.text))
   }

@@ -44,6 +44,7 @@ import itemPickerModelSuite from './widgets/editor/item-picker.model.spec.js'
 import routinePickerModelSuite from './widgets/editor/routine-picker.model.spec.js'
 import cameraLookModelSuite from './widgets/editor/camera-look.model.spec.js'
 import thingPickerModelSuite from './widgets/editor/thing-picker.model.spec.js'
+import friendModelSuite from './widgets/editor/friend.model.spec.js'
 import moveRouteModelSuite from './widgets/editor/move-route.model.spec.js'
 import walkPreviewModelSuite from './widgets/editor/walk-preview.model.spec.js'
 import moodPickerModelSuite from './widgets/editor/mood-picker.model.spec.js'
@@ -103,6 +104,7 @@ run({
   routinePickerModelSuite,
   cameraLookModelSuite,
   thingPickerModelSuite,
+  friendModelSuite,
   moveRouteModelSuite,
   walkPreviewModelSuite,
   shopStockModelSuite,

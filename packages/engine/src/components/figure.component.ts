@@ -1,4 +1,5 @@
 import { Component, type Graphic } from 'excalibur'
+import type { SunkAnimation } from '../services/sunk-animation.ts'
 import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
 
 /** What a figure can show while it walks and after it. */
@@ -22,6 +23,10 @@ export class FigureComponent extends Component {
   /** `null` until it first looked anywhere: until then it shows the authored picture. */
   public facing: Facing | null = null
   public moving = false
+  /** How deep the picture shown now is in water: `GroundEffectComponent.sunkPx` as of the last look. */
+  public sunkPx = 0
+  /** Its pictures cut for one depth; made the first time it stands that deep. */
+  public readonly sunk = new Map<Graphic, SunkAnimation>()
 
   /** @param pictures `null` for a figure whose sheet has no pictures to walk with. */
   constructor(public readonly pictures: FigurePictures | null) {

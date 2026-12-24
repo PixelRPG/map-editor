@@ -13,6 +13,7 @@ import {
 import {
   applyEntityLibraryOp,
   buildRefOptions,
+  friendsOption,
   findEntityById,
   itemChoices,
   placementChoices,
@@ -74,6 +75,12 @@ export default async () => {
         routines: [],
         placements: [],
       })
+    })
+
+    await it('says that friends are off only while they are', async () => {
+      expect(friendsOption({})).toStrictEqual({ friendsOff: true })
+      expect(friendsOption({ gameSystems: { companion: { enabled: true } } })).toStrictEqual({})
+      expect(friendsOption(undefined)).toStrictEqual({})
     })
 
     await it('lists the things of every map, each under the name it goes by there', async () => {

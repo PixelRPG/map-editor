@@ -10,6 +10,7 @@ import {
 } from 'excalibur'
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
@@ -80,6 +81,7 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  * `follow`) stays out of water too (`keepsAshore`). A hostile is left to `HostileAiSystem`,
  * and anyone carrying a {@link MoveRouteComponent} to `MoveRouteSystem`;
  * when that route is over the person carries on from the tile it stands on.
+ * A friend who came along ({@link CompanionComponent}) is `CompanionSystem`'s.
  * When a run ends, everything a system moved (`HomeTileComponent`) goes back
  * to where it was placed.
  *
@@ -145,7 +147,7 @@ export class NpcMovementSystem extends System {
     for (const entity of walkers.entities) {
       const route = entity.get(NpcRouteComponent)
       if (!route || route.behavior === 'still' || entity.has(HostileComponent)) continue
-      if (entity.has(MoveRouteComponent)) continue
+      if (entity.has(MoveRouteComponent) || entity.has(CompanionComponent)) continue
       const at = entity.get(TileTransformComponent)
       const actor = entity as Actor
       if (!at || !actor.pos || !actor.vel) continue

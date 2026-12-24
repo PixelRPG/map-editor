@@ -10,11 +10,12 @@
  * only place that turns a position into a tile and a tile into a position.
  * Combat measures between the same points.
  *
- * Only a hero has a foot offset. A placed thing stands on the middle of its
+ * Only a hero, and a friend who walks behind them, has a foot offset. A placed thing stands on the middle of its
  * tile whatever the height of its picture, so there its position IS its foot.
  */
 
 import type { Actor, Entity } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 
 /** Height of the foot collider, in px. */
@@ -25,9 +26,9 @@ export function footOffsetY(actorHeight: number): number {
   return actorHeight / 2 - FOOT_COLLIDER_HEIGHT / 2
 }
 
-/** How far below its centre `entity` stands: the hero's foot offset, 0 for a placed thing. */
+/** How far below its centre `entity` stands: the foot offset of the hero or of a friend who comes along, 0 for a placed thing. */
 export function actorFootOffset(entity: Entity): number {
-  return entity.get(PlayerActorComponent)?.footOffsetY ?? 0
+  return entity.get(PlayerActorComponent)?.footOffsetY ?? entity.get(CompanionComponent)?.footOffsetY ?? 0
 }
 
 /** A point in world pixels; pass one in to read a foot without allocating. */

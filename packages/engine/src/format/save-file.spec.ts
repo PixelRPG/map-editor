@@ -189,6 +189,20 @@ export default async () => {
       expect(record).toStrictEqual(expected)
     })
 
+    await it('in a friend, who is whole or nobody', async () => {
+      const friend = { mapId: 'forest', placementId: 'p-31', entityId: 'keeper' }
+      const reads = (value: unknown) => {
+        const file = JSON.parse(JSON.stringify(save()))
+        file.record.players.ana.friend = value
+        return read(file).record.players.ana
+      }
+      // What a newer build says beside it is kept for that build.
+      expect(reads({ ...friend, mood: 'glad' }).friend).toStrictEqual({ ...friend, mood: 'glad' })
+      for (const nobody of [undefined, null, 'keeper', [], {}, { ...friend, entityId: 3 }, { ...friend, mapId: '' }]) {
+        expect(reads(nobody)).toStrictEqual(save().record.players.ana)
+      }
+    })
+
     await it('and a prototype key, at every depth', async () => {
       const evil = '"__proto__":{"evil":true,"gold":9},"constructor":{"x":1},'
       const text = serializeSaveFile(save()).replaceAll('{', `{${evil}`)

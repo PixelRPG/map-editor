@@ -8,7 +8,7 @@ A **game system** is the thing a user switches on: "my game has fighting", "my g
 |---|---|---|
 | What it is | a per-tick unit of logic | a bundle a user turns on |
 | Who decides it exists | the engine | the project |
-| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action`, `swimming`, `tasks`, `audio` |
+| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action`, `swimming`, `tasks`, `companion`, `audio` |
 | Lives in | `packages/engine/src/systems/` | `packages/engine/src/game-systems/` |
 
 One game system owns components, editor templates and *several* ECS systems.
@@ -148,7 +148,8 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | `MoveRouteSystem` | any actor carrying a `MoveRouteComponent` | never |
 | `PlayerSystem` | the hero, from `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
 | `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
-| `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent`, or is a hostile |
+| `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent` or a `CompanionComponent`, or is a hostile |
+| `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along) | it carries a `MoveRouteComponent` |
 
 `KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards. Somebody who walks from tile to tile (`NpcWalkComponent`) is not pushed: off its line it would never arrive.
 
@@ -223,7 +224,7 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 - **What lies on top counts first.** An island or a bridge over water is dry when its tile has `tileProperties`; a tile that says nothing about itself lets the water below answer, as for footsteps.
 - **The hero sinks in open water only**, half a tile deep: `sunkPx` is 0 unless all eight tiles around are water too (`isSurroundedBySurface`). Half of a shore tile is grass, no data says which half, and a hero cut off there sticks in the meadow. Next to land, an island or a bridge it therefore wades: slow, but whole. A brook two tiles wide is all shore. Beyond the edge of the map the water goes on.
 - **A move route keeps its own pace** (its legs are timers) and **a hit throws as far as on land** (`KnockbackSystem` writes the velocity itself).
-- **Only the hero swims**, and `services/tile-entry.ts` is where that is said. For everybody else a `swimmable` tile stays the wall it is without swimming (`isTileOpen` without `swims`): for people, enemies, pushes, and a scene's route unless it goes through walls. A hero's route swims.
+- **Only the hero swims**, and [a friend](#a-friend-who-comes-along) with them, and `services/tile-entry.ts` is where that is said. For everybody else a `swimmable` tile stays the wall it is without swimming (`isTileOpen` without `swims`): for people, enemies, pushes, and a scene's route unless it goes through walls. A hero's route swims.
 - **Water that is no wall** is open ground to `isTileOpen`, so there it depends on who chose the way (`keepsAshore`). Who wanders, follows, chases or is pushed stays ashore. A patrol and a scene's route were drawn over the water by the author and go on as drawn. Who was placed in water, or was led into it, may move in it: otherwise a duck would leave its pond once and never return. With `swimming` off, water is only a picture and nobody minds it.
 - People and enemies in the water are not slowed and do not sink in.
 
@@ -288,6 +289,25 @@ declares `tasks`.
 - **Ops:** `__project/task.upsert` and `__project/task.remove`, one task each, so two people can edit two tasks. The list's order is the author's and rides `__project/task.order`, which carries ids only, so a move never overwrites a text somebody else is writing.
 - **The page in the maker** (Game › Tasks; `widgets/game/tasks-page.ts` and `task-dialog.ts`, the edits in `services/tasks-edit.ts`) asks for a title and nothing else. A new task gets a flag of its own (`<task id>-done`, shown as the title plus "done") as its `doneWhen`, so it can be ticked off with the action "Set flag" right away. The first task switches `tasks` on and says so.
 - **The flag follows the task.** A new title renames it unless a person has renamed the flag. Deleting the task removes the flag only when nothing else uses it, and Undo brings back both, at the old place.
+
+## A friend who comes along
+
+`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. One friend at a time: a second one sends the first home.
+
+- **It steps onto the tile the hero has just left** (`PLAYER_TILE_CHANGED.previous`). So it needs no way finder and meets no wall, and it cannot get stuck. It takes up to twice the hero's pace with tiles to catch up on, and cuts a loop short where the way passes by it again.
+- **It blocks nobody**, so a hero who turns back changes places with it. On one tile the hero is drawn in front.
+- **Whatever moves the hero**, the friend goes after the tiles they were on: steering, a scene (also a skipped one), a push, a hero who gets up again. Thrown over more than a tile in one frame, the hero leaves no way between, and the friend is put on the next tile. Where nobody stepped (`PLAYER_ARRIVED`: a run begins, a door, a loaded save) it stands on the hero's tile and comes into view with the first step.
+- **It has one body.** `CompanionSystem` builds it wherever the hero arrives, on its own map too, and the scene leaves its place at home empty (`ObjectSpawnSystem`). Its solid tile, trigger and list are therefore where it is, and a scene that names it by id finds it beside the hero. On another map a scene cannot name it, as with any thing of another map.
+- **A scene that walks the friend goes first.** The friend stays where the walk ends until the hero's next step, then goes back the way it came.
+- **It can be talked to** and runs the same list as at home; asked to come along again, nothing happens and the list goes on. Being stepped on starts nothing, and an `auto` list does not begin where it arrives.
+- **It does not fight**: it hits nobody and nobody hits it, even if it is an enemy at home. It swims like the hero.
+- **After a goodbye it stands where it is** until the next door, and can come along again. The record has already forgotten it, so from the next map on it is at home.
+- **[A round](#a-round) it walks ends when it comes along**, for a person and for a patrolling enemy: it still gets to the tile it has taken. A walk that an action gave it runs to its end first. Neither a goodbye nor the end of a later walk brings the round back. After the next door it is at home and begins the round from there.
+- **Taken away by the author** (the person, their map, or somebody else in their place), a save loads without a friend (`friendOfPlayer`). The record keeps the name, so an undo in the editor brings them back. A renamed map keeps its id and changes nothing.
+- **Everybody in a shared session has a friend of their own.** A run belongs to one player and no part of it crosses the network, so nobody sees another player's friend.
+- **Switched off**, both actions do nothing and a friend in a save stands at home; the save keeps them. The first use of an action switches `companion` on and says so with Undo (`win.use-game-system`).
+
+Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`.
 
 ## The first switchable system: `combat-action`
 
@@ -426,6 +446,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4, hero only (the event rides `PLAYER_TILE_CHANGED`) | **landed** (sfx + music per map and per zone: the hero's tile → `musicAt` → `planMusic` keep/start/stop/crossfade, 600 ms crossfade, a cut under reduced motion, see [the music of a run](runtime-modes.md#the-music-of-a-run); music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
 | `swimming` — switchable, off unless a project says so, owns no component: half speed on `surface: 'water'`, sunk in where the water is open ([The ground under the hero](#the-ground-under-the-hero)) | **landed** |
 | `tasks` — switchable, off unless a project says so, owns no component: a page of the pause and a line at the top, both read from flags and the bag ([Tasks](#tasks)) | **landed**: data, run and the maker's page |
+| `companion` — switchable, off unless a project says so, owns no component: one friend follows the hero ([A friend who comes along](#a-friend-who-comes-along)) | **landed** in the data, in a run, on the team page and in the maker; the first "Comes along" switches the system on |
 | `atmosphere` — switchable, off unless a project says so, owns no component: the mood of a map or zone as a colour over the world ([The mood of a run](runtime-modes.md#the-mood-of-a-run)) | **landed** in the data, in a run and in the maker: a "Mood" row on a map (World) and on a zone; the first mood switches the system on |
 | `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, `GameSystemSpec.templates` | **landed** — the first switchable system |
 | `NpcMovementSystem` — `npc-route.behavior` (`still` / `wander` / `route` / `follow`), arrival-driven, host-simulated, still outside 20 tiles of every player | **landed**, in `core` |

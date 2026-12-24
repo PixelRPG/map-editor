@@ -197,6 +197,17 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 - Drawn for `this` and for a `placement` on the open map. Not for `player`, because where the hero stands when the list runs is not known, and not in a routine or an item's use, which have no map.
 - Solid things that stand still cut the way like walls. People who move are not guessed at.
 
+## A friend
+
+```ts
+{ id, type: 'friend-join', target: 'this' | 'placement', targetPlacementId? }
+{ id, type: 'friend-leave' }
+```
+
+`friend-join` ("Comes along") asks whoever has the list, or a thing picked on the map the run is on, to come along with the player who started the run. `friend-leave` ("Goes home") says goodbye to whoever came along. The sequencer only says so (`FRIEND_JOIN_REQUESTED`, `FRIEND_LEAVE_REQUESTED`) and goes on in the same tick; what a friend does is in [`game-systems.md`](game-systems.md#a-friend-who-comes-along). Without the `companion` system nobody hears it.
+
+`this` and `placement` mean what they mean in a [move route](#move-route), and a new action picks its first target by the same rule. Nothing picked, a thing that is not on the map and the hero are skipped and logged; a thing that cannot walk does not come. The card warns first (`walkerProblem`), and while friends are switched off it says that, with a button to turn them on.
+
 ## Skip
 
 **A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. The player asks with [the Skip control](#the-skip-control).

@@ -10,7 +10,9 @@ import {
   chosenLocale,
   type AwarenessPlace,
   buildAgentMapData,
+  BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
+  effectiveGameSystems,
   effectiveLanguages,
   type EditorTool,
   isCharacterEntity,
@@ -959,6 +961,7 @@ export class ApplicationWindow
     this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('routines-changed', () => this._scene_editor_view.refreshRoutineOptions())
     this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
+    this._projectStore.on('game-systems-changed', () => this._scene_editor_view.refreshItemOptions())
     // A thing goes by its library name unless it carries its own.
     this._projectStore.on('entity-library-changed', () => this._scene_editor_view.refreshThingOptions())
     this._projectStore.on('entity-library-changed', ({ source }) => {
@@ -1622,6 +1625,7 @@ export class ApplicationWindow
       createProject: () => void this._projects.create(),
       closeProject: () => void this._projects.close(),
       enableGameSystem: (id) => this._projectStore.setGameSystemEnabled(id, true),
+      useGameSystem: (id) => this._useGameSystem(id),
     })
 
     installZoomActions(group, {
@@ -2584,6 +2588,33 @@ export class ApplicationWindow
       _('Deleted “%s”').replace('%s', () => name),
       offer,
     )
+  }
+
+  private _useGameSystem(id: string): void {
+    const system = BUILT_IN_GAME_SYSTEMS[id]
+    const isOn = () => effectiveGameSystems(this._projectStore.data ?? {}).some((on) => on.id === id)
+    if (!system || !this._projectStore.data || isOn()) return
+    this._projectStore.setGameSystemEnabled(id, true)
+    this._afterDialogs(() => {
+      if (!isOn()) return
+      this.reportSystemTurnedOn(_(system.editor.label), {
+        undo: () => this._projectStore.setGameSystemEnabled(id, false),
+        left: isOn,
+      })
+    })
+  }
+
+  /** A toast shows under an open dialog, where nobody can press its Undo. */
+  private _afterDialogs(then: () => void): void {
+    const dialog = this.get_visible_dialog()
+    if (!dialog) {
+      then()
+      return
+    }
+    const handler = dialog.connect('closed', () => {
+      dialog.disconnect(handler)
+      this._afterDialogs(then)
+    })
   }
 
   /** {@link NewThingHost} — picking a thing switched its game system on. */

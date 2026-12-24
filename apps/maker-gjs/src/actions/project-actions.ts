@@ -13,6 +13,8 @@ export interface ProjectActionsContext {
   createProject(): void
   /** Switch a game system on, with whatever it requires. */
   enableGameSystem(id: string): void
+  /** Something that needs this game system was made: switch it on if it is off, and say so. */
+  useGameSystem(id: string): void
 }
 
 /**
@@ -52,4 +54,11 @@ export function installProjectActions(group: Gio.SimpleActionGroup, ctx: Project
     if (id) ctx.enableGameSystem(id)
   })
   addAction(group, enableGameSystem)
+
+  const useGameSystem = Gio.SimpleAction.new('use-game-system', GLib.VariantType.new('s'))
+  useGameSystem.connect('activate', (_a, parameter) => {
+    const id = parameter?.get_string()[0]
+    if (id) ctx.useGameSystem(id)
+  })
+  addAction(group, useGameSystem)
 }

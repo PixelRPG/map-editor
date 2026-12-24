@@ -157,6 +157,7 @@ import {
 import {
   applyEntityLibraryOp,
   buildRefOptions,
+  friendsOption,
   placementChoices,
   type PlacementOption,
   type RoutineOption,
@@ -493,6 +494,7 @@ export class ProjectStore {
         this.routines(),
         placementChoices(this.mapDatas(), this.entities()),
       ),
+      ...friendsOption(resource?.data),
       languages: this.languages(),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name) => this.createItem(name),

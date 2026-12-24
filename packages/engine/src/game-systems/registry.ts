@@ -4,6 +4,7 @@ import type { GameSystemSpec } from './game-system-spec.ts'
 import { atmosphereGameSystem } from './specs/atmosphere.ts'
 import { audioGameSystem } from './specs/audio.ts'
 import { combatActionGameSystem } from './specs/combat-action.ts'
+import { companionGameSystem } from './specs/companion.ts'
 import { coreGameSystem } from './specs/core.ts'
 import { economyGameSystem } from './specs/economy.ts'
 import { gameUiGameSystem } from './specs/game-ui.ts'
@@ -37,6 +38,8 @@ export const BUILT_IN_GAME_SYSTEMS: Record<string, GameSystemSpec> = {
   [economyGameSystem.id]: economyGameSystem,
   [swimmingGameSystem.id]: swimmingGameSystem,
   [tasksGameSystem.id]: tasksGameSystem,
+  // After `core`, whose hero steps first, and after `swimming`, which hears of both.
+  [companionGameSystem.id]: companionGameSystem,
   [atmosphereGameSystem.id]: atmosphereGameSystem,
   [audioGameSystem.id]: audioGameSystem,
 }

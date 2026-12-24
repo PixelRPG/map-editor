@@ -63,6 +63,8 @@ export interface ComponentRefOptions {
   placements?: ReadonlyArray<ThingChoice>
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: { readonly id: string; readonly columns: number; readonly rows: number }
+  /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
+  friendsOff?: boolean
   /**
    * Create an item called `name` and return its id, or `null` when it could
    * not be made. A function like `createFlag`, so it is invisible to the

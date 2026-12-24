@@ -1,4 +1,5 @@
 import { type EventEmitter, type PointerEvent, type Scene, System, SystemType, type World } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { MenuInputComponent } from '../components/menu-input.component.ts'
@@ -113,7 +114,8 @@ interface MenuContext {
 const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => void>> = {
   [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
   [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
-  [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) => pushMenuPage(context.scene, teamPage(heroesOf(context))),
+  [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) =>
+    pushMenuPage(context.scene, teamPage(heroesOf(context), friendOf(context))),
   [`${PAUSE_PAGE}/${TASKS_ROW}`]: (context) => pushMenuPage(context.scene, tasksOf(context)),
   [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   [`${PAUSE_PAGE}/${QUIT_ROW}`]: (context) => pushMenuPage(context.scene, quitOf(context)),
@@ -272,7 +274,9 @@ export class MenuSystem extends System {
     const { pages = [], items = [], saves, localPlayerId } = this.game
     return pauseMenu({
       bag: pages.includes('bag') && items.length > 0,
-      team: pages.includes('team') && heroesOf(this.context(scene)).some(({ stats }) => stats),
+      team:
+        pages.includes('team') &&
+        (friendOf(this.context(scene)) !== null || heroesOf(this.context(scene)).some(({ stats }) => stats)),
       tasks: pages.includes('tasks'),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       options: optionRows(optionsOf(this.context(scene))).length > 0,
@@ -457,6 +461,15 @@ function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
   return scene.world.entities
     .filter((entity) => isHeroOf(entity, playerId))
     .map((hero) => ({ name: game.heroName, stats: hero.get(StatsRuntimeComponent), worn }))
+}
+
+/** The name of who comes along, `null` for nobody. */
+function friendOf({ scene }: MenuContext): string | null {
+  for (const entity of scene.world.entities) {
+    const friend = entity.get(CompanionComponent)
+    if (friend?.following) return friend.name
+  }
+  return null
 }
 
 function press(scene: Scene, event: PointerEvent, now: number): void {

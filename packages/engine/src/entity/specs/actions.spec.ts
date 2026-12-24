@@ -191,6 +191,16 @@ export default async () => {
       }
     })
 
+    await it('friend-join: a draft loads, nobody or something else does not', async () => {
+      const join = { id: 'a', type: 'friend-join', target: 'this' }
+      expect(isActionData(join)).toBe(true)
+      expect(isActionData({ ...join, target: 'placement' })).toBe(true)
+      expect(isActionData({ ...join, target: 'placement', targetPlacementId: 'p' })).toBe(true)
+      for (const target of [undefined, 'player', 3]) expect(isActionData({ ...join, target })).toBe(false)
+      expect(isActionData({ ...join, targetPlacementId: 3 })).toBe(false)
+      expect(isActionData({ id: 'a', type: 'friend-leave' })).toBe(true)
+    })
+
     await it('move-route: a draft loads, a bad step or target does not', async () => {
       const route = { id: 'a', type: 'move-route', target: 'this', steps: [] }
       const step = { kind: 'walk', dir: 'left', tiles: 2 }

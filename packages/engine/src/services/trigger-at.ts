@@ -1,4 +1,5 @@
 import type { Entity } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
@@ -18,7 +19,11 @@ export function adjacentTile(tileX: number, tileY: number, facing: Facing): { ti
   }
 }
 
-/** The trigger of `entity` if it would fire on this tile for this reason, else `null`. A spent `once` never does. */
+/**
+ * The trigger of `entity` if it would fire on this tile for this reason, else
+ * `null`. A spent `once` never does. A friend who comes along can be talked to
+ * and nothing else: the hero steps onto it each time they turn back.
+ */
 export function triggerAt(
   entity: Entity,
   tileX: number,
@@ -27,6 +32,7 @@ export function triggerAt(
 ): TriggerComponent | null {
   const at = entity.get(TileTransformComponent)
   if (at?.tileX !== tileX || at.tileY !== tileY) return null
+  if (on !== 'action-button' && entity.has(CompanionComponent)) return null
   const trigger = entity.get(TriggerComponent)
   if (trigger?.on !== on || (trigger.once && entity.has(TriggerFiredComponent))) return null
   return trigger

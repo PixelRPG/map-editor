@@ -1,7 +1,9 @@
 import { Actor, CollisionType, type Entity, type Scene } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
 import { actorFootOffset, actorTile } from './actor-tile.ts'
 import { rememberHome } from './home-tile.ts'
@@ -53,6 +55,11 @@ export function startMoveRoute(
     finishTileFirst(entity, route, previous.targetX, previous.targetY, speed * size.tileWidth)
   } else if (!previous && npc?.moving) {
     finishTileFirst(entity, route, npc.targetX, npc.targetY, npc.speedPxPerSec)
+  } else if (!previous && entity.get(CompanionComponent)?.walking) {
+    const at = entity.get(TileTransformComponent)
+    const x = ((at?.tileX ?? 0) + 0.5) * size.tileWidth
+    const y = ((at?.tileY ?? 0) + 0.5) * size.tileHeight - actorFootOffset(entity)
+    finishTileFirst(entity, route, x, y, speed * size.tileWidth)
   } else {
     route.targetX = entity.pos.x
     route.targetY = entity.pos.y

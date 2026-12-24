@@ -146,6 +146,15 @@ export default async () => {
         { id: 'hero-1', label: MENU_WORDS.you, kind: 'text', details: [] },
       ])
     })
+
+    await it('names who comes along after the heroes, also somebody without a name', async () => {
+      const last = (friend: string | null) => teamPage([{ name: 'Ana', worn: null }], friend).rows.slice(2)
+      expect(last(null)).toStrictEqual([])
+      expect(last('Ben')).toStrictEqual([
+        { id: 'friend', label: 'Ben', kind: 'text', details: [{ text: MENU_WORDS.comesAlong }] },
+      ])
+      expect(last('')).toStrictEqual([{ id: 'friend', label: MENU_WORDS.aFriend, kind: 'text', details: [] }])
+    })
   })
 
   await describe('the question before the run ends', async () => {

@@ -170,6 +170,7 @@ import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
+import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
@@ -490,6 +491,7 @@ run({
   walkersSuite,
   enemiesInARunSuite,
   defeatedInARunSuite,
+  friendInARunSuite,
   hitEffectSuite,
   tileEditorSystemSuite,
   walkOnTileSuite,

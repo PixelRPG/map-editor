@@ -27,6 +27,11 @@ msgstr " oder "
 msgid "%1$s %2$s %3$s"
 msgstr "%1$s %2$s %3$s"
 
+#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
+#, javascript-format
+msgid "%1$s comes along"
+msgstr "%1$s kommt mit"
+
 #, javascript-format
 msgid "%1$s is No"
 msgstr "%1$s ist Nein"
@@ -449,6 +454,9 @@ msgstr "Ein Schwert oder Werkzeug zum Aufheben. Als Ausrüstung für die Hand ma
 msgid "A thing"
 msgstr "Ein Ding"
 
+msgid "A thing that was removed comes along"
+msgstr "Ein entferntes Ding kommt mit"
+
 msgid "A thing that was removed walks"
 msgstr "Ein entferntes Ding geht"
 
@@ -594,6 +602,9 @@ msgid "Adds: %s and %d more"
 msgid_plural "Adds: %s and %d more"
 msgstr[0] "Fügt hinzu: %s und %d weitere"
 msgstr[1] "Fügt hinzu: %s und %d weitere"
+
+msgid "After the next door they are at home again"
+msgstr "Nach der nächsten Tür ist diese Figur wieder zu Hause"
 
 msgid "All"
 msgstr "Alle"
@@ -1018,6 +1029,9 @@ msgstr "Spalte %d, Zeile %d"
 
 msgid "Columns"
 msgstr "Spalten"
+
+msgid "Comes along"
+msgstr "Kommt mit"
 
 msgid "Comes back"
 msgstr "Kommt wieder"
@@ -1512,6 +1526,9 @@ msgstr "Frame-Indizes im Sprite-Satz der Figur. Erforderliche Rollen sind mit ei
 msgid "Free — the hero walks straight through"
 msgstr "Frei — die Heldenfigur läuft einfach hindurch"
 
+msgid "Friends"
+msgstr "Freunde"
+
 msgid "From a newer version"
 msgstr "Aus einer neueren Version"
 
@@ -1599,6 +1616,9 @@ msgstr "Zur Tür in „%s“ gehen"
 
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
+
+msgid "Goes home"
+msgstr "Geht nach Hause"
 
 msgid "Goes nowhere"
 msgstr "Führt ins Leere"
@@ -2859,6 +2879,9 @@ msgstr "Wähle eine Figur aus der Liste, um ihre Details zu sehen."
 msgid "Pick a thing from the list to edit it."
 msgstr "Wähle ein Ding aus der Liste, um es zu bearbeiten."
 
+msgid "Pick a thing on this map, or the game skips this step here."
+msgstr "Wähle ein Ding auf dieser Karte, sonst überspringt das Spiel diesen Schritt hier."
+
 msgid "Pick a thing on this map, or the game skips this walk here."
 msgstr "Wähle ein Ding auf dieser Karte, sonst überspringt das Spiel diesen Weg hier."
 
@@ -2867,6 +2890,9 @@ msgstr "Wähle eine Kachel, um ihre Eigenschaften zu bearbeiten"
 
 msgid "Pick an existing appearance, or import a new image."
 msgstr "Wähle ein vorhandenes Erscheinungsbild oder importiere ein neues Bild."
+
+msgid "Pick another thing, or the game skips this step."
+msgstr "Wähle ein anderes Ding, sonst überspringt das Spiel diesen Schritt."
 
 msgid "Pick another thing, or the game skips this walk."
 msgstr "Wähle ein anderes Ding, sonst überspringt das Spiel diesen Weg."
@@ -3503,6 +3529,9 @@ msgstr "Manche Kacheln sind Wände"
 msgid "Somebody"
 msgstr "Jemand"
 
+msgid "Somebody comes along with the hero"
+msgstr "Jemand kommt mit der Heldenfigur mit"
+
 msgid "Somebody could not get into your game. Try it once more."
 msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
 
@@ -3825,6 +3854,9 @@ msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
 
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
+
+msgid "The friend goes home"
+msgstr "Der Freund geht nach Hause"
 
 msgid "The game could not be saved. Is its folder still there?"
 msgstr "Das Spiel konnte nicht gespeichert werden. Gibt es seinen Ordner noch?"
@@ -4538,6 +4570,9 @@ msgstr "In welcher Ebene der nächste Strich landet"
 msgid "White flower bed"
 msgstr "Weißes Blumenbeet"
 
+msgid "Who comes along"
+msgstr "Wer mitkommt"
+
 msgid "Who or what"
 msgstr "Wer oder was"
 
@@ -4546,6 +4581,9 @@ msgstr "Wer spricht"
 
 msgid "Who walks"
 msgstr "Wer geht"
+
+msgid "Whoever comes along stops here"
+msgstr "Wer mitkommt, bleibt hier stehen"
 
 msgid "Width"
 msgstr "Breite"

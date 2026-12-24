@@ -115,14 +115,18 @@ export interface TeamHero {
   readonly worn: LocalizedText | null
 }
 
-/** Each hero this device plays, to be read. */
-export function teamPage(heroes: readonly TeamHero[]): MenuPage {
+/** Each hero this device plays and who comes along with them (by name, `''` for somebody without one), to be read. */
+export function teamPage(heroes: readonly TeamHero[], friend: string | null = null): MenuPage {
   const rows = heroes.map(({ name, stats, worn }, i): MenuRow => {
     const details: MenuDetail[] = []
     if (stats) details.push({ icon: 'heart', text: healthAndLevel(stats.hp, stats.maxHp, stats.level) })
     if (worn) details.push({ text: worn })
     return { id: `hero-${i}`, label: name || MENU_WORDS.you, kind: 'text', details }
   })
+  if (friend !== null) {
+    const details = friend ? [{ text: MENU_WORDS.comesAlong }] : []
+    rows.push({ id: 'friend', label: friend || MENU_WORDS.aFriend, kind: 'text', details })
+  }
   return withWayBack(TEAM_PAGE, MENU_WORDS.team, rows)
 }
 

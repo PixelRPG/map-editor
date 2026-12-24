@@ -141,6 +141,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
           equipped: { ...player.equipped },
           components: structuredClone(player.components),
           wentOff: [...player.wentOff],
+          ...(player.friend && { friend: { ...player.friend } }),
         },
       ]),
     ),

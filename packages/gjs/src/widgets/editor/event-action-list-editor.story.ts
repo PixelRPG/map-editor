@@ -81,6 +81,13 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'walk-3', type: 'move-route', target: 'placement', targetPlacementId: 'chest-1', steps: [] },
     { id: 'walk-4', type: 'move-route', target: 'placement', targetPlacementId: 'gone', steps: [], throughWalls: true },
   ],
+  // Who comes along: this thing, another one, one that cannot walk, and home again.
+  friends: [
+    { id: 'friend-1', type: 'friend-join', target: 'this' },
+    { id: 'friend-2', type: 'friend-join', target: 'placement', targetPlacementId: 'chest-1' },
+    { id: 'friend-3', type: 'friend-join', target: 'placement', targetPlacementId: 'gone' },
+    { id: 'friend-4', type: 'friend-leave' },
+  ],
   // The end with a step behind it that never runs.
   ending: [
     { id: 'show-text-1', type: 'show-text', text: 'You did it!' },
@@ -154,6 +161,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'empty', label: 'Empty (no actions)' },
             { value: 'routines', label: 'Routines (picked, none, removed, runs itself)' },
             { value: 'looks', label: 'Camera (thing, place, player, removed thing)' },
+            { value: 'friends', label: 'Friends (come along and go home)' },
             { value: 'walks', label: 'Walks (open “The way” for the steps page)' },
           ],
         },

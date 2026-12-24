@@ -37,6 +37,8 @@ export const SKIP_POLICIES = {
   if: 'state',
   repeat: 'state',
   stop: 'state',
+  'friend-join': 'state',
+  'friend-leave': 'state',
   'end-game': 'state',
   'call-routine': 'state',
 } as const satisfies Record<ActionData['type'], SkipPolicy>

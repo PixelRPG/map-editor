@@ -58,6 +58,8 @@ interface PlayerRecord {
   components: Record<string, unknown>
   /** Placement ids that cannot go off again on this visit to the map, see "Loading". */
   wentOff: string[]
+  /** Who comes along with this player; absent = nobody. */
+  friend?: { mapId: string; placementId: string; entityId: string }
 }
 ```
 
@@ -150,6 +152,7 @@ a start.
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
 | `players[id].wentOff` | `TriggerSystem` | an `auto` list begins, a `once` trigger fires; emptied when a visit begins |
+| `players[id].friend` | `CompanionSystem`, for the local player only | `FRIEND_JOIN_REQUESTED` / `FRIEND_LEAVE_REQUESTED` ([a friend](game-systems.md#a-friend-who-comes-along)). An older build keeps the field and shows the person at home |
 | `players[id].components` | `captureSnapshot`, for the local player only | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 

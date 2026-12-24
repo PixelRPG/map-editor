@@ -20,7 +20,7 @@ import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { listOwnerId } from '../services/defeat-list.ts'
@@ -54,6 +54,7 @@ type RunQuery = Query<typeof ActionRunComponent>
 
 type CameraLookAction = Extract<ActionData, { type: 'camera-look-at' }>
 type MoveRouteAction = Extract<ActionData, { type: 'move-route' }>
+type FriendJoinAction = Extract<ActionData, { type: 'friend-join' }>
 
 /** What one step reports back to the sequencer. */
 export type StepOutcome =
@@ -626,6 +627,11 @@ export class EventActionSystem extends System {
         return this.lookAt(run, action)
       case 'move-route':
         return this.walk(run, action)
+      case 'friend-join':
+        return this.bringAlong(run, action)
+      case 'friend-leave':
+        this.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: run.playerId })
+        return DONE
       default:
         // A type of a newer build, from somebody else in the session: a file with one does not open.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
@@ -652,8 +658,16 @@ export class EventActionSystem extends System {
     return WAITING
   }
 
-  /** Who a `move-route` walks, or why nobody does. */
-  private walker(run: ActionRunComponent, action: MoveRouteAction): Entity | string {
+  private bringAlong(run: ActionRunComponent, action: FriendJoinAction): StepOutcome {
+    const who = this.walker(run, action)
+    if (typeof who === 'string') return this.skip(run, 'a friend', who)
+    if (who.has(PlayerComponent)) return this.skip(run, 'a friend', 'it is a hero')
+    this.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: who.id, playerId: run.playerId })
+    return DONE
+  }
+
+  /** Who a `move-route` walks or a `friend-join` brings along, or why nobody. */
+  private walker(run: ActionRunComponent, action: MoveRouteAction | FriendJoinAction): Entity | string {
     const found =
       action.target === 'placement'
         ? this.placed(action.targetPlacementId)
@@ -720,8 +734,7 @@ export class EventActionSystem extends System {
     const thing = this.placed(id)
     if (typeof thing === 'string') return thing
     if (!(thing instanceof Actor)) return `"${id}" is not on this map`
-    // A placement's position is the middle of its cell, so no foot offset.
-    return actorTile(thing.pos.x, thing.pos.y, 0, map.tileWidth, map.tileHeight)
+    return actorTile(thing.pos.x, thing.pos.y, actorFootOffset(thing), map.tileWidth, map.tileHeight)
   }
 
   /** A step that cannot do anything is done; each reason is logged once per run, however often a loop comes by. */

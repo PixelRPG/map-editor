@@ -2,6 +2,7 @@ import { type Entity, type EventEmitter, type Query, type Scene, System, SystemT
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import {
   AutoDueComponent,
+  CompanionComponent,
   DefeatListComponent,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
@@ -162,8 +163,9 @@ export class TriggerSystem extends System {
     this.auto = 'marked'
     const wentOff = this.wentOff()
     for (const entity of this.triggerQuery?.entities ?? []) {
-      if (entity.get(TriggerComponent)?.on === 'auto' && !this.isIn(wentOff, entity))
-        entity.addComponent(new AutoDueComponent())
+      if (entity.get(TriggerComponent)?.on !== 'auto' || this.isIn(wentOff, entity)) continue
+      // What begins by itself belongs to the place it was put on, not to a friend who comes by.
+      if (!entity.has(CompanionComponent)) entity.addComponent(new AutoDueComponent())
     }
   }
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Keys } from 'excalibur'
 
 import {
+  CompanionComponent,
   ControlLockComponent,
   HudStateComponent,
   PlacementIdComponent,
@@ -88,6 +89,14 @@ export default async () => {
       expect(game.at(5)).toBe(EN)
       expect(game.at(9)).toBe(null)
       expect(game.at(3)).toBe(EN)
+    })
+
+    await it('is not about an enemy who comes along as a friend', async () => {
+      const game = await play()
+      const slime = game.entities().find((e) => e.get(PlacementIdComponent)?.id === 'slime') as Actor
+      const home = { mapId: 'room', placementId: 'slime', entityId: 'slime' }
+      slime.addComponent(new CompanionComponent(home, 'Slime', 0, { tileX: 0, tileY: 0 }))
+      expect(game.at(3)).toBe(null)
     })
 
     await it('is over with the first swing, also behind a door, and back in the next run', async () => {

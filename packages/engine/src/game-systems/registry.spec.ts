@@ -201,6 +201,7 @@ export default async () => {
         'economy',
         'swimming',
         'tasks',
+        'companion',
         'atmosphere',
         'audio',
       ])
