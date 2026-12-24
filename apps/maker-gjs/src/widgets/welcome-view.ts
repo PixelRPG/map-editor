@@ -9,6 +9,7 @@ import { forgetMissingRecents, loadRecentProjects } from '../services/recent-pro
 import { STARTER_TEMPLATES } from '../services/templates.ts'
 import { buildWelcomeRecents } from '../services/welcome-model.ts'
 
+import type { GameMenuActions } from './game-menu-button.ts'
 import { buildRecentProjectRow } from './recent-project-row.ts'
 import { buildContinueCard, buildTemplateCard } from './welcome-cards.ts'
 import { presentJoinByCodeDialog } from './welcome-join-dialog.ts'
@@ -38,6 +39,9 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
   'open-project': () => void
   'template-selected': (templateId: string) => void
   'recent-selected': (projectPath: string) => void
+  'game-copy': (projectPath: string) => void
+  'game-delete': (projectPath: string) => void
+  'game-forget': (projectPath: string) => void
   'session-selected': (service: DiscoveredService) => void
   'join-by-code': (roomId: string) => void
 }
@@ -70,6 +74,12 @@ export class WelcomeView extends Adw.Bin {
   /** `name` → row, so `service-gone` events can remove the right entry. */
   private _sessionRows = new Map<string, Adw.ActionRow>()
 
+  private readonly _gameMenu: GameMenuActions = {
+    onCopy: (path) => this.emit('game-copy', path),
+    onDelete: (path) => this.emit('game-delete', path),
+    onForget: (path) => this.emit('game-forget', path),
+  }
+
   private signals = new SignalScope()
 
   static {
@@ -96,6 +106,10 @@ export class WelcomeView extends Adw.Bin {
           'open-project': {},
           'template-selected': { param_types: [GObject.TYPE_STRING] },
           'recent-selected': { param_types: [GObject.TYPE_STRING] },
+          // From the menu of one game, with the path of its project file.
+          'game-copy': { param_types: [GObject.TYPE_STRING] },
+          'game-delete': { param_types: [GObject.TYPE_STRING] },
+          'game-forget': { param_types: [GObject.TYPE_STRING] },
           // Emitted when the user picks a discovered LAN session.
           // Param: the same `DiscoveredService` shape the session
           // bus delivered — `SessionService.joinLan(service)` reads
@@ -151,13 +165,17 @@ export class WelcomeView extends Adw.Bin {
     const model = buildWelcomeRecents(recents, MAX_RECENT_ROWS)
 
     if (model.continueProject) {
-      const card = buildContinueCard(model.continueProject, (path) => this.emit('recent-selected', path))
+      const card = buildContinueCard(
+        model.continueProject,
+        (path) => this.emit('recent-selected', path),
+        this._gameMenu,
+      )
       this._continue_slot.set_child(card)
     }
     this._continue_slot.set_visible(model.continueProject !== null)
 
     for (const recent of model.rows) {
-      const row = buildRecentProjectRow(recent, (path) => this.emit('recent-selected', path))
+      const row = buildRecentProjectRow(recent, (path) => this.emit('recent-selected', path), this._gameMenu)
       this._recents_list.append(row)
       this._recentRows.push(row)
     }

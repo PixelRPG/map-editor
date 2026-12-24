@@ -1236,6 +1236,9 @@ msgstr "Erscheinungsbild löschen"
 msgid "Delete appearance?"
 msgstr "Erscheinungsbild löschen?"
 
+msgid "Delete game?"
+msgstr "Spiel löschen?"
+
 msgid "Delete layer"
 msgstr "Ebene löschen"
 
@@ -3302,6 +3305,9 @@ msgstr "Flagge entfernen"
 msgid "Remove from credits"
 msgstr "Aus den Mitwirkenden entfernen"
 
+msgid "Remove from this list"
+msgstr "Aus dieser Liste nehmen"
+
 msgid "Remove item"
 msgstr "Gegenstand entfernen"
 
@@ -3981,11 +3987,19 @@ msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
 msgid "The basics every game has"
 msgstr "Das braucht jedes Spiel"
 
+#, javascript-format
+msgid "The bin does not work here. “%s” is still there."
+msgstr "Der Papierkorb geht hier nicht. „%s“ ist noch da."
+
 msgid "The camera comes back by itself when the scene ends."
 msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
 
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
+
+#, javascript-format
+msgid "The copy is called “%s”"
+msgstr "Die Kopie heißt „%s“"
 
 msgid "The friend goes home"
 msgstr "Der Freund geht nach Hause"
@@ -4993,6 +5007,10 @@ msgid "“%s” and its image will be removed from the project. This cannot be u
 msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt. Das lässt sich nicht rückgängig machen."
 
 #, javascript-format
+msgid "“%s” could not be copied"
+msgstr "„%s“ konnte nicht kopiert werden"
+
+#, javascript-format
 msgid "“%s” could not be saved. Everything else is safe."
 msgstr "„%s“ konnte nicht gespeichert werden. Alles andere ist sicher."
 
@@ -5005,12 +5023,20 @@ msgid "“%s” goes nowhere"
 msgstr "„%s“ führt ins Leere"
 
 #, javascript-format
+msgid "“%s” goes to the bin. You can get it back from there."
+msgstr "„%s“ kommt in den Papierkorb. Von dort kannst du es zurückholen."
+
+#, javascript-format
 msgid "“%s” has no round to walk yet"
 msgstr "„%s“ hat noch keine Runde"
 
 #, javascript-format
 msgid "“%s” is already in this project"
 msgstr "„%s“ ist schon in diesem Projekt"
+
+#, javascript-format
+msgid "“%s” is in the bin now"
+msgstr "„%s“ ist jetzt im Papierkorb"
 
 #, javascript-format
 msgid "“%s” is not finished yet"

@@ -1237,6 +1237,9 @@ msgstr ""
 msgid "Delete appearance?"
 msgstr ""
 
+msgid "Delete game?"
+msgstr ""
+
 msgid "Delete layer"
 msgstr ""
 
@@ -3302,6 +3305,9 @@ msgstr ""
 msgid "Remove from credits"
 msgstr ""
 
+msgid "Remove from this list"
+msgstr ""
+
 msgid "Remove item"
 msgstr ""
 
@@ -3981,10 +3987,18 @@ msgstr ""
 msgid "The basics every game has"
 msgstr ""
 
+#, javascript-format
+msgid "The bin does not work here. “%s” is still there."
+msgstr ""
+
 msgid "The camera comes back by itself when the scene ends."
 msgstr ""
 
 msgid "The character the player moves around."
+msgstr ""
+
+#, javascript-format
+msgid "The copy is called “%s”"
 msgstr ""
 
 msgid "The friend goes home"
@@ -4993,6 +5007,10 @@ msgid "“%s” and its image will be removed from the project. This cannot be u
 msgstr ""
 
 #, javascript-format
+msgid "“%s” could not be copied"
+msgstr ""
+
+#, javascript-format
 msgid "“%s” could not be saved. Everything else is safe."
 msgstr ""
 
@@ -5005,11 +5023,19 @@ msgid "“%s” goes nowhere"
 msgstr ""
 
 #, javascript-format
+msgid "“%s” goes to the bin. You can get it back from there."
+msgstr ""
+
+#, javascript-format
 msgid "“%s” has no round to walk yet"
 msgstr ""
 
 #, javascript-format
 msgid "“%s” is already in this project"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is in the bin now"
 msgstr ""
 
 #, javascript-format

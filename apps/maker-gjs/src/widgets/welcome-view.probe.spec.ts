@@ -16,5 +16,18 @@ export default async () => {
     await it('shows the games of one’s own before the example', async () => {
       expect(probe.order()).toStrictEqual(['continue', 'recent', 'new'])
     })
+
+    await it('offers every game a menu a finger finds, for a foreign folder only to leave the list', async () => {
+      const { offers, finger, said } = probe.menus()
+      expect(offers).toStrictEqual([['Copy', 'Delete'], ['Copy', 'Delete'], ['Remove from this list']])
+      expect(finger).toBe(true)
+      expect(said).toStrictEqual([
+        'copy /games/Mine/game-project.json',
+        'delete /games/Mine/game-project.json',
+        'copy /games/Also mine/game-project.json',
+        'delete /games/Also mine/game-project.json',
+        'forget /games/Elsewhere/game-project.json',
+      ])
+    })
   })
 }

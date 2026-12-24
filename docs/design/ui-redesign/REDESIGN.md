@@ -312,6 +312,10 @@ split holding every view's sidebar.
    first, not the example. Missing projects are not listed; one
    `Adw.ButtonRow` "7 games could not be found — Tidy up" removes them. Two recents with the
    same name show their folder as the caption instead of the description.
+   - The Continue card and every row carry a menu button (44 px). A game in a folder the app
+     made (`<documents>/PixelRPG/<name>`) offers *Copy* and *Delete*; *Delete* asks once and
+     moves the folder to the bin of the system, never erases. Any other game, and a copy from
+     a shared session, offers *Remove from this list* only.
 3. **Start something new** — one card per bundled template, in an `Adw.WrapBox`: side by side
    from 560 px, stacked below. The bundle holds two, so there is no heading with a filter
    entry and no gallery chrome; the section is two large cards and a flat "Open a game from a

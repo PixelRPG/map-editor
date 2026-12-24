@@ -1,6 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { writeJsonFile } from './file-io.ts'
+import { isOwnGame, readGameName } from './own-game-files.ts'
 import { isSharedCopy } from './sandbox-path.ts'
 
 /**
@@ -35,6 +36,8 @@ export interface RecentProjectEntry extends RecentProject {
   missing: boolean
   /** A copy from a shared session. Its folder is called like the session's code, which says nothing to anybody. */
   shared: boolean
+  /** In a folder the app made itself, so it may be copied and deleted from the list. */
+  own: boolean
 }
 
 const STORE_DIR_NAME = 'pixelrpg'
@@ -87,8 +90,14 @@ export function markMissingRecents(
   recents: readonly RecentProject[],
   exists: (path: string) => boolean,
   shared: (path: string) => boolean = () => false,
+  own: (path: string) => boolean = () => false,
 ): RecentProjectEntry[] {
-  return recents.map((recent) => ({ ...recent, missing: !exists(recent.path), shared: shared(recent.path) }))
+  return recents.map((recent) => ({
+    ...recent,
+    missing: !exists(recent.path),
+    shared: shared(recent.path),
+    own: own(recent.path),
+  }))
 }
 
 /**
@@ -101,17 +110,6 @@ export function withCurrentNames<T extends RecentProject>(
   readName: (path: string) => string | null,
 ): T[] {
   return recents.map((recent) => ({ ...recent, name: readName(recent.path) ?? recent.name }))
-}
-
-/** The name in a game's own file; `null` when it is gone or broken. */
-function readGameName(projectPath: string): string | null {
-  try {
-    const project: unknown = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(projectPath)[1]))
-    const name = (project as { name?: unknown } | null)?.name
-    return typeof name === 'string' && name.trim() ? name : null
-  } catch {
-    return null
-  }
 }
 
 /** Whether a path exists on disk right now. */
@@ -139,7 +137,8 @@ function readStoredRecents(): RecentProject[] {
  * with whether its project file still exists.
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
-  return markMissingRecents(withCurrentNames(readStoredRecents(), readGameName), pathExists, isSharedCopy)
+  const recents = withCurrentNames(readStoredRecents(), readGameName)
+  return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path))
 }
 
 /**
@@ -152,6 +151,14 @@ export function recordRecentProject(entry: Omit<RecentProject, 'openedAt'>): voi
   const current = readStoredRecents().filter((r) => r.path !== entry.path)
   const updated: RecentProject[] = [{ ...entry, openedAt: Date.now() }, ...current].slice(0, MAX_RECENTS)
   writeJsonFile(storePath(), updated)
+}
+
+/** Take one game off the list; its files are not touched. */
+export function forgetRecent(path: string): void {
+  writeJsonFile(
+    storePath(),
+    readStoredRecents().filter((r) => r.path !== path),
+  )
 }
 
 /** Drop every stored entry whose project file is gone — the "Tidy up" action. */

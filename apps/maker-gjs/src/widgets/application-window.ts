@@ -94,6 +94,7 @@ import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
+import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.ts'
 import { floorCandidates, type MapGround, type MapSize } from '../services/project-store-maps.ts'
@@ -781,6 +782,11 @@ export class ApplicationWindow
     leaveSession: () => this._session.leave(),
     detachCollab: () => this._projectStore.setCollabSession(null),
   })
+  private readonly _shelf = new GameShelf({
+    getWindow: () => this,
+    showNotice: (message) => void this._showNotice(message),
+    refresh: () => this._welcome_view.setRecentProjects(loadRecentProjects()),
+  })
   /**
    * Per-mode controllers — thin lenses over the shared {@link ProjectStore}.
    * Constructed in `vfunc_map`, once the template-instantiated views are
@@ -1339,6 +1345,14 @@ export class ApplicationWindow
     })
     this.signals.connect(this._welcome_view, 'recent-selected', (_v: WelcomeView, path: string) => {
       void this._projects.load(path)
+    })
+
+    this.signals.connect(this._welcome_view, 'game-copy', (_v: WelcomeView, path: string) => this._shelf.copy(path))
+    this.signals.connect(this._welcome_view, 'game-delete', (_v: WelcomeView, path: string) => {
+      void this._shelf.delete(path)
+    })
+    this.signals.connect(this._welcome_view, 'game-forget', (_v: WelcomeView, path: string) => {
+      this._shelf.forget(path)
     })
 
     // Render the user's persisted recent-projects list on every map.
