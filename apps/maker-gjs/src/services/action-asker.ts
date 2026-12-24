@@ -2,7 +2,7 @@ import type { ActionData, EntityDefinition, RoutineDefinition } from '@pixelrpg/
 import { type ActionArrivalAsk, type ActionPlace, type Tile, withActionTarget } from '@pixelrpg/gjs'
 
 import type { ArrivalAsker } from './arrival-flow.ts'
-import type { ItemDraft } from './items-edit.ts'
+import type { ItemForm } from './items-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /** Whose list a teleport action is in. */
@@ -11,8 +11,8 @@ export type ActionHome =
   /** A thing or a character of the Library. */
   | { readonly kind: 'entity'; readonly id: string }
   | { readonly kind: 'routine'; readonly id: string }
-  /** An item's form, which is saved by its button only: `draft` is what it holds, `id` is `null` for a new item. */
-  | { readonly kind: 'item'; readonly id: string | null; readonly draft: ItemDraft }
+  /** An item's form, which is saved by its button only. */
+  | ({ readonly kind: 'item' } & ItemForm)
 
 /** What a view with action lists calls when one of their teleports wants to know where it goes. */
 export type AskActionArrival = (home: ActionHome, ask: ActionArrivalAsk) => void

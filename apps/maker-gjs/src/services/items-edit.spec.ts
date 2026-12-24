@@ -4,13 +4,15 @@ import { isItemId, type ItemDefinition, textLanguages } from '@pixelrpg/engine'
 import {
   draftOfItem,
   EMPTY_ITEM_DRAFT,
+  type ItemDraft,
+  type ItemForm,
   type ItemRemoveHost,
   type ItemStore,
   itemDialogRows,
   itemDraftComplete,
   itemFromDraft,
   removeItemWithUndo,
-  saveItemDraft,
+  saveItemForm,
 } from './items-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -67,6 +69,12 @@ function fakeHost() {
 }
 
 const EN = textLanguages(null)
+
+/** The form of `item`, or of a new one, with `changes` made in it. */
+function form(item: ItemDefinition | null, changes: Partial<ItemDraft>): ItemForm {
+  const opened = item ? draftOfItem(item, 'en') : { ...EMPTY_ITEM_DRAFT }
+  return { id: item?.id ?? null, draft: { ...opened, ...changes }, opened }
+}
 /** The game's words are English, and German became the default later. */
 const SWAPPED = textLanguages({ languages: { default: 'de', others: ['en'] }, plainTextLanguage: 'en' })
 
@@ -74,7 +82,7 @@ export default async () => {
   await describe('items-edit', async () => {
     await it('adds an item with a free id and the default-language name', async () => {
       const store = fakeStore([potion])
-      const made = saveItemDraft(store, { ...EMPTY_ITEM_DRAFT, name: ' Potion ', kind: 'key', price: 12 }, null, EN)
+      const made = saveItemForm(store, form(null, { name: ' Potion ', kind: 'key', price: 12 }), EN)
       expect(made?.previous).toBe(null)
       expect(isItemId(made?.item.id)).toBe(true)
       expect(made?.item.id).not.toBe('potion')
@@ -85,7 +93,7 @@ export default async () => {
 
     await it('refuses a draft without a name', async () => {
       expect(itemDraftComplete({ ...EMPTY_ITEM_DRAFT, name: '   ' })).toBe(false)
-      expect(saveItemDraft(fakeStore([]), EMPTY_ITEM_DRAFT, null, EN)).toBe(null)
+      expect(saveItemForm(fakeStore([]), form(null, {}), EN)).toBe(null)
     })
 
     await it('edits in place: keeps id, note and stack, drops a zero price and an empty picture', async () => {
@@ -203,7 +211,7 @@ export default async () => {
       const spear: ItemDefinition = { id: 'spear', name: 'Spear', kind: 'gear', slot: 'hand' }
       const list = [spear]
       const store = fakeStore(list)
-      const saved = saveItemDraft(store, { ...draftOfItem(spear, 'en'), swing: 'long' }, spear, EN)
+      const saved = saveItemForm(store, form(spear, { swing: 'long' }), EN)
       expect(saved?.item.swing).toBe('long')
       expect(list[0].swing).toBe('long')
       store.upsertItem(saved!.previous!)

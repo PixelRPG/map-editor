@@ -8,6 +8,7 @@ import type {
   TaskData,
 } from '@pixelrpg/engine'
 
+import { draftOfItem, type ItemDraft, saveItemForm } from './items-edit.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
@@ -302,6 +303,36 @@ export default async () => {
         }
         expect(record(guest.data)).toStrictEqual(record(host.data))
       }
+    })
+  })
+
+  await describe('an item form that was opened before the friend saved', async () => {
+    const formOf = (store: ProjectStore) => {
+      const opened = draftOfItem(item(store), 'en')
+      return (changes: Partial<ItemDraft>) =>
+        saveItemForm(store, { id: 'key', draft: { ...opened, ...changes }, opened }, store.languages())
+    }
+
+    await it('saves only what was changed in it', async () => {
+      const { host, guest } = pair()
+      const [save, saveToo] = [formOf(host.store), formOf(guest.store)]
+      save({ kind: 'key', price: 5 })
+      guest.receive()
+      saveToo({ name: 'Old key' })
+      host.receive()
+      const both = [{ id: 'key', name: { en: 'Old key', de: 'Schlüssel' }, kind: 'key', price: 5 }]
+      expect(guest.data.items).toStrictEqual(both)
+      expect(host.data.items).toStrictEqual(both)
+    })
+
+    await it('does not make an item again that the friend removed', async () => {
+      const { host, guest } = pair()
+      const save = formOf(guest.store)
+      host.store.removeItem('key')
+      guest.receive()
+      expect(save({ price: 5 })).toBe(null)
+      expect(guest.data.items).toStrictEqual([])
+      expect(host.arriving).toStrictEqual([])
     })
   })
 
