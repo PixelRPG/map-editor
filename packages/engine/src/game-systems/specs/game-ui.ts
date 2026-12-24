@@ -23,6 +23,7 @@ export const gameUiGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [],
+  reads: { actions: ['save-game', 'end-game'] },
   runtime: (ctx) => [
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {
       pages: ctx.pausePages,

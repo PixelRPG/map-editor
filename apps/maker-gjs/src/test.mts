@@ -117,6 +117,8 @@ import sessionStateSuite from './services/session-state.spec.js'
 import starterPacksSuite from './services/starter-packs.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
+import neverHappensSuite from './services/never-happens.spec.js'
+import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
@@ -240,6 +242,8 @@ run({
   newGameFolderSuite,
   zoomMathSuite,
   roundDrawingSuite,
+  neverHappensSuite,
+  systemsOffButUsedSuite,
   walkersWithoutStopsSuite,
   undoToastsSuite,
 })

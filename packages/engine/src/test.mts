@@ -51,6 +51,7 @@ import itemUsagesSuite from './format/item-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
+import actionEndsSuite from './types/data/action-ends.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
@@ -66,6 +67,7 @@ import gameSystemsCatalogueSuite from './game-systems/catalogue.spec.js'
 import firstStepsMarkSuite from './format/first-steps-mark.spec.js'
 import sampleLayersSuite from './format/sample-layers.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
+import gameSystemUsesSuite from './game-systems/uses.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
 import mapEditsSuite from './resource/map-edits.spec.js'
 import mapResourceSuite from './resource/map-resource.spec.js'
@@ -300,6 +302,7 @@ run({
   entityRegistrySuite,
   gameSystemsCatalogueSuite,
   gameSystemsRegistrySuite,
+  gameSystemUsesSuite,
   actionsSpecSuite,
   conditionSuite,
   entityValidateSuite,
@@ -319,6 +322,7 @@ run({
   migrateItemsSuite,
   itemOperationsSuite,
   itemsSuite,
+  actionEndsSuite,
   routinesSuite,
   routineOperationsSuite,
   taskSystemSuite,

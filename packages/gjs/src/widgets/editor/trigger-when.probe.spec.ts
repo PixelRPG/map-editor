@@ -28,6 +28,16 @@ export default async () => {
       expect(probe.openWhen('auto', ['hostile'], { fighting: false }).words().includes(DEFEATED)).toBe(false)
     })
 
+    await it('is said at the actions of an enemy, as long as it holds', async () => {
+      const when = probe.openWhen('defeated', ['hostile', 'actions'])
+      expect(when.aboutActions()).toBe('This happens when it is defeated.')
+      when.choose('Walk onto')
+      expect(when.aboutActions()).toBe('')
+      when.choose(DEFEATED)
+      expect(when.aboutActions()).toBe('This happens when it is defeated.')
+      expect(probe.openWhen('defeated', ['actions']).aboutActions()).toBe('')
+    })
+
     await it('stays where it is set while fighting is off, and is not written anew', async () => {
       const when = probe.openWhen('defeated', ['hostile'], { fighting: false })
       expect(when.shown()).toBe(DEFEATED)

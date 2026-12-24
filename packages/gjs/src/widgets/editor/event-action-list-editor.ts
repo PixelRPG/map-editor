@@ -8,6 +8,8 @@ import {
   CAMERA_EASE_DEFAULT_MS,
   type CameraLookTarget,
   type ComponentData,
+  endBefore,
+  endsRun,
   type FlagKind,
   type FriendTarget,
   ITEM_SLOTS,
@@ -70,7 +72,6 @@ import {
   canAddAnswer,
   canRemoveAnswer,
   collectActionIds,
-  comesAfterTheEnd,
   defaultAction,
   editableText,
   flagValueForKind,
@@ -598,14 +599,16 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
     // A closed walk says its way; open, its own row does.
+    const isNeverReached = endBefore(list, index, this._routineEnds) !== undefined
     const showWay = () => {
       const held = list[index]
+      if (isNeverReached) return row.set_subtitle(_('This never happens: the list ends before it.'))
       if (held.type === 'move-route') row.set_subtitle(row.get_expanded() ? '' : describeWay(held.steps))
     }
     row.connect('notify::expanded', showWay)
     showWay()
     if (action.type === 'move-route') this._reportExpanded(row, action.id)
-    if (this._isSkipped(action) || comesAfterTheEnd(list, index)) {
+    if (this._isSkipped(action) || isNeverReached) {
       const warning = new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] })
       warning.update_property([Gtk.AccessibleProperty.LABEL], [_('Skipped by the game')])
       row.add_suffix(warning)
@@ -616,6 +619,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       row.set_title(this._summary(list[index]))
       showWay()
       this._emitChange()
+    }
+    // "Stop here" says it anyway, and whoever puts it there means it.
+    if (action.type !== 'stop' && index < list.length - 1 && endsRun(action, this._routineEnds)) {
+      row.add_row(this._warningRow(_('Nothing after this happens. Move this step to the bottom.')))
     }
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
@@ -808,11 +815,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     index: number,
     patch: (fields: Record<string, unknown>) => void,
   ): Adw.PreferencesRow[] {
-    const rows: Adw.PreferencesRow[] = []
-    if (index < list.length - 1) {
-      rows.push(this._warningRow(_('Nothing after this happens. Move this step to the bottom.')))
-    }
-    rows.push(
+    const rows: Adw.PreferencesRow[] = [
       this._textRow(
         _('Text at the end (optional)'),
         () => (list[index] as Extract<ActionData, { type: 'end-game' }>).text,
@@ -823,7 +826,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         subtitle: _('Without a text it says “The End”. Saved games stay as they are.'),
         titleLines: 0,
       }),
-    )
+    ]
     if (this._ctx.mayLeave) {
       const credits = new Adw.ActionRow({ title: _('Edit credits'), activatable: true })
       credits.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
@@ -1097,6 +1100,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const found = findThing(placements, action.targetPlacementId, currentMap?.id)
     return !found || (currentMap !== undefined && found.mapId !== currentMap.id)
   }
+
+  private readonly _routineEnds = (routineId: string): boolean =>
+    (this._refOptions.routines?.find((r) => r.value === routineId)?.ends ?? false) &&
+    this._routineProblem(routineId) === null
 
   private _routineProblem(routineId: string): RoutineProblem | null {
     const choice = this._refOptions.routines?.find((r) => r.value === routineId)

@@ -5,6 +5,7 @@ import type Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
 
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { EventActionListEditor } from './event-action-list-editor.ts'
 
 function find(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): Gtk.Widget | null {
   if (match(widget)) return widget
@@ -40,5 +41,10 @@ export function openWhen(on: string, types: readonly string[], options: { fighti
     refill: (next: string) => editor.setEntity(thing([...components.slice(0, -1), { type: 'trigger', on: next }])),
     has: (title: string) => find(editor, (w) => w instanceof Adw.PreferencesRow && w.title === title) !== null,
     stored: () => stored,
+    /** What stands under the title of the action list. */
+    aboutActions: () => {
+      const list = find(editor, (w) => w instanceof EventActionListEditor) as EventActionListEditor
+      return list.get_description() ?? ''
+    },
   }
 }

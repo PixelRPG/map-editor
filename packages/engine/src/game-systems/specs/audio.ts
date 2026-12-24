@@ -26,6 +26,13 @@ export const audioGameSystem: GameSystemSpec = {
     icon: 'audio-volume-high-symbolic',
   },
   components: [],
+  // Not the steps on a floor that says what it is made of: that is every floor.
+  reads: {
+    actions: ['play-sfx'],
+    component: (data) => Boolean(data.pickupSound) || (data.type === 'weapon' && Boolean(data.sound)),
+    place: ({ music }) => music !== undefined,
+    tile: ({ tileProperties }) => Boolean(tileProperties?.footstepSound),
+  },
   pausePages: ['sound'],
   runtime: (ctx) => [
     new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {

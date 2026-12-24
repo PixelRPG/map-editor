@@ -1,12 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, GameSystemSpec, MapData } from '@pixelrpg/engine'
-import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
+import { buildGameRulesModel, type GameRulesInput, HeartsEmpty, isUnused } from './game-rules-model.ts'
 
 function system(id: string, label: string, opts: Partial<GameSystemSpec> = {}): GameSystemSpec {
   return {
     id,
     editor: { label, kidLabel: `${label} for kids`, icon: 'x-symbolic' },
     components: [],
+    reads: {},
     runtime: () => [],
     ...opts,
   }
@@ -23,7 +24,8 @@ const entity = (id: string, types: string[]): EntityDefinition => ({
   components: types.map((type) => ({ type })),
 })
 
-const map = (defIds: string[]): Pick<MapData, 'objectPlacements'> => ({
+const map = (id: string, defIds: string[]): Pick<MapData, 'id' | 'objectPlacements'> => ({
+  id,
   objectPlacements: defIds.map((defId, i) => ({ id: `p${i}`, defId, layerId: 'l', tileX: 0, tileY: i })),
 })
 
@@ -138,9 +140,9 @@ export default async () => {
       const model = buildGameRulesModel({
         systems,
         project,
-        maps: [map(['slime', 'slime', 'sign']), map(['sign']), map(['slime'])],
+        maps: [map('a', ['slime', 'slime', 'sign']), map('b', ['sign']), map('c', ['slime'])],
       })
-      expect(model.switchable[0].usage).toStrictEqual({ entities: 1, placements: 3, maps: 2 })
+      expect(model.switchable[0].usage).toStrictEqual({ things: 1, placements: 3, maps: 2, others: [] })
     })
 
     await it('counts an entity that only carries the component inside a state', async () => {
@@ -153,13 +155,14 @@ export default async () => {
         ],
         gameSystems: {},
       }
-      expect(buildGameRulesModel({ systems, project }).switchable[0].usage.entities).toBe(1)
+      expect(buildGameRulesModel({ systems, project }).switchable[0].usage.things).toBe(1)
     })
 
     await it('counts an inline placement with no library entry', async () => {
       const systems = { combat: system('combat', 'Action combat', { components: [componentOf('hostile')] }) }
-      const maps: Pick<MapData, 'objectPlacements'>[] = [
+      const maps: Pick<MapData, 'id' | 'objectPlacements'>[] = [
         {
+          id: 'm',
           objectPlacements: [
             {
               id: 'p0',
@@ -172,10 +175,36 @@ export default async () => {
         },
       ]
       expect(buildGameRulesModel({ systems, maps }).switchable[0].usage).toStrictEqual({
-        entities: 0,
+        things: 1,
         placements: 1,
         maps: 1,
+        others: [],
       })
+    })
+
+    await it('counts friends by their actions, wherever the actions are', async () => {
+      const leave = { id: 'l', type: 'friend-leave' as const }
+      const project = {
+        entityLibrary: [{ id: 'house', name: 'House', components: [{ type: 'actions', actions: [leave] }] }],
+        routines: [{ id: 'home', name: 'Home', actions: [leave] }],
+      }
+      const friends = buildGameRulesModel({ project, maps: [map('m', ['house'])] }).switchable.find(
+        (row) => row.id === 'companion',
+      )
+      expect(friends?.usage).toStrictEqual({
+        things: 1,
+        placements: 1,
+        maps: 1,
+        others: [{ kind: 'routine', count: 1 }],
+      })
+      expect(friends && isUnused(friends.usage)).toBe(false)
+    })
+
+    await it('says that nothing uses a system only when that is so', async () => {
+      const rows = (maps: GameRulesInput['maps']) => buildGameRulesModel({ maps }).switchable
+      expect(rows([]).every(({ usage }) => isUnused(usage))).toBe(true)
+      const used = rows([{ id: 'm', mood: 'night' }]).filter(({ usage }) => !isUnused(usage))
+      expect(used.map(({ id }) => id)).toStrictEqual(['atmosphere'])
     })
   })
 }

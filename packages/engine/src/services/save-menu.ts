@@ -38,6 +38,10 @@ export interface SaveCards {
   readonly unreadable?: boolean
   readonly busy?: ReadonlySet<SaveSlotId>
   readonly failures?: ReadonlyMap<SaveSlotId, SaveCardFailure>
+  /** The slots this run came from or was saved into (`RunSaves.slots`). */
+  readonly own?: ReadonlySet<SaveSlotId>
+  /** They are gone after the run, see `SaveStore.isForTestRun`. */
+  readonly isForTestRun?: boolean
 }
 
 /** What picking a row of one of the pages is for. */
@@ -53,13 +57,30 @@ const OLDER = 'older-'
 /** As many lines as a filled card has, so the page keeps its size when the answer comes. */
 const WAITING: readonly MenuDetail[] = [{ text: MENU_WORDS.oneMoment }, { text: '\u00a0' }, { text: '\u00a0' }]
 
-/** Three cards to save into and the autosave, which is only there to be read. */
+/**
+ * Three cards to save into and the autosave, which is only there to be read.
+ * The cursor is on a card and not on the way back: whoever comes here wants to
+ * save, and a second press must not leave without it. That does no harm, an
+ * empty card is filled and any other asks first.
+ */
 export function savePage(cards: SaveCards, locale: string): MenuPage {
-  return withWayBack(
-    SAVE_PAGE,
-    MENU_WORDS.save,
-    SAVE_SLOT_IDS.map((slotId) => card(slotId, cards, locale)),
-  )
+  const rows = SAVE_SLOT_IDS.map((slotId) => card(slotId, cards, locale))
+  // Above the cards, where it is read before somebody trusts them.
+  if (cards.isForTestRun) rows.unshift({ id: 'test-run', label: MENU_WORDS.savesOfTestRun, kind: 'text' })
+  const page = withWayBack(SAVE_PAGE, MENU_WORDS.save, rows)
+  const first = lastUsed(cards) ?? SAVE_SLOT_IDS[0]
+  return cards.unreadable ? page : { ...page, cursor: page.rows.findIndex(({ id }) => id === first) }
+}
+
+/** The card this run was saved on last or goes on from; `undefined` for none. */
+function lastUsed({ slots, own }: SaveCards): SaveSlotId | undefined {
+  let last: { slotId: SaveSlotId; at: number } | undefined
+  for (const slot of slots ?? []) {
+    if (slot.slotId === 'auto' || slot.kind !== 'ok' || !own?.has(slot.slotId)) continue
+    const at = Date.parse(slot.header.savedAt ?? '') || 0
+    if (!last || at > last.at) last = { slotId: slot.slotId, at }
+  }
+  return last?.slotId
 }
 
 function card(slotId: SaveSlotId, { slots, unreadable, busy, failures }: SaveCards, locale: string): MenuRow {

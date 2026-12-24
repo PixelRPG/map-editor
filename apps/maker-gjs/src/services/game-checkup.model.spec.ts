@@ -271,6 +271,30 @@ export default async () => {
       expect(factOf(many, 'more-no-stops').count).toBe(2)
     })
 
+    await it('has a line for a system that is off and used, and is not ready then', async () => {
+      const link = { action: 'win.focus-placement', target: ['house', 'p0'] } as const
+      const off = { systemId: 'companion', label: 'Friends', firstUser: 'Anna', others: 1 }
+      expect(buildGameCheckup({ ...healthy, systemsOff: [{ ...off, link }] })).toStrictEqual([
+        { id: 'system-off:companion', fact: { kind: 'system-off', ...off }, severity: 'hint', link },
+      ])
+    })
+
+    await it('names the first list with a step nothing reaches, and opens it', async () => {
+      const link = { action: 'win.open-object', target: 'guard' }
+      const owner = { ownerKind: 'thing', ownerName: 'Guard' } as const
+      expect(
+        buildGameCheckup({
+          ...healthy,
+          neverHappens: [
+            { owner, link },
+            { owner, link },
+          ],
+        }),
+      ).toStrictEqual([
+        { id: 'never-happens', fact: { kind: 'never-happens', owner, others: 1 }, severity: 'hint', link },
+      ])
+    })
+
     await it('names the first unfinished thing and opens it', async () => {
       const link = { action: 'win.open-object', target: 'shop' }
       const rows = buildGameCheckup({

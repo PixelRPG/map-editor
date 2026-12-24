@@ -1,6 +1,7 @@
 import {
   BUILT_IN_COMPONENT_SPECS,
   BUILT_IN_GAME_SYSTEMS,
+  type ComponentData,
   type ComponentSpec,
   type ComponentSpecRegistry,
   type GameSystemSpec,
@@ -112,4 +113,10 @@ export function dormantComponentFacts(
     systemId: system.id,
     systemLabel: system.editor.label,
   }
+}
+
+/** Whether a thing's actions wait for its defeat: only somebody to fight can be defeated. */
+export function runsWhenDefeated(components: readonly ComponentData[]): boolean {
+  const isFoe = components.some(({ type }) => type === 'hostile')
+  return isFoe && components.some(({ type, on }) => type === 'trigger' && on === 'defeated')
 }

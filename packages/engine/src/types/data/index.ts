@@ -1,4 +1,5 @@
 export * from './ActionData'
+export * from './action-ends'
 export * from './AnimationData'
 export * from './AnimationFrame'
 export * from './AnimationStrategy'

@@ -25,6 +25,8 @@ import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
+import { neverHappens } from './never-happens.ts'
+import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -32,6 +34,7 @@ import { buildFlagRows } from './game-flags.model.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import {
   createTask,
+  dropLeftoverFlag,
   moveTask,
   removeTaskWithUndo,
   saveTask,
@@ -173,6 +176,7 @@ export class GameController {
       tasks: {
         create: (title) => this._createTask(title, host),
         save: (task) => void saveTask(this.store, task, taskFlagName),
+        left: (taskId) => dropLeftoverFlag(this.store, taskId, taskFlagName),
         move: (taskId, by) => void moveTask(this.store, taskId, by),
         remove: (taskId) => void removeTaskWithUndo(this.store, host, taskId),
         turnOn: () => this.store.setGameSystemEnabled(TASKS, true),
@@ -399,6 +403,7 @@ export class GameController {
         ? props.defaultTileSize
         : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
+    const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -406,7 +411,7 @@ export class GameController {
       description: typeof props.description === 'string' ? props.description : '',
       tileSize,
       path: resource.path,
-      gameRules: buildGameRulesModel({ project: data, maps }),
+      gameRules: buildGameRulesModel({ project: data, maps, spriteSets: resource.spriteSets }),
       checkup: buildGameCheckup({
         playerActorId: heroId,
         startMapId,
@@ -416,9 +421,11 @@ export class GameController {
         missingPictures: resource.missingPictures(),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
+        systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         lostTaskRefs: lostTaskRefs(data),
         withoutStops: walkersWithoutStops(data, maps),
+        neverHappens: neverHappens(users),
         unfinished: unfinishedThings(data).map((thing) => ({
           name: thing.name,
           link: { action: isCharacterEntity(thing) ? 'win.open-character' : 'win.open-object', target: thing.id },
@@ -439,9 +446,9 @@ export class GameController {
         letters: lettersOn(drawn),
         screen: lookScreenModel(data, tileSize),
       },
-      flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
-      items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
-      routines: buildRoutineRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
+      flags: buildFlagRows(users),
+      items: buildItemRows(users),
+      routines: buildRoutineRows(users),
       tasks: {
         project: resource.path,
         tasks: this.store.tasks(),

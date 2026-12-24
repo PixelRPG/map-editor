@@ -3,3 +3,4 @@
 export * from './game-system-spec'
 export * from './hud-slot-spec'
 export * from './registry'
+export * from './uses'

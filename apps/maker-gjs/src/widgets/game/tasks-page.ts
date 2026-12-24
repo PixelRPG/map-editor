@@ -21,6 +21,8 @@ export interface TasksPageModel {
 export interface TasksPageCallbacks {
   create(title: string): { taskId: string; turnedOn: boolean } | null
   save(task: TaskData): void
+  /** The page of this task was closed. */
+  left(taskId: string): void
   move(taskId: string, by: -1 | 1): void
   remove(taskId: string): void
   turnOn(): void
@@ -117,7 +119,8 @@ export class TasksPage extends Adw.Bin {
     const data = this._pageData(taskId)
     if (!data || !this._callbacks || this._dialog?.taskId === taskId) return
     this._dialog?.close()
-    this._dialogProject = this._model?.project ?? ''
+    const project = this._model?.project ?? ''
+    this._dialogProject = project
     const open = presentTaskDialog(
       this,
       data,
@@ -134,6 +137,8 @@ export class TasksPage extends Adw.Bin {
     )
     this._dialog = open
     open.onClosed(() => {
+      // Another project may hold a task with the same id.
+      if (this._model?.project === project) this._callbacks?.left(taskId)
       if (this._dialog !== open) return
       this._dialog = null
       // The list was rebuilt behind the page, so the row that opened it is a new one.

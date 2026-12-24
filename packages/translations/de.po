@@ -145,8 +145,20 @@ msgstr[0] "%d Stunde"
 msgstr[1] "%d Stunden"
 
 #, javascript-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d Gegenstand"
+msgstr[1] "%d Gegenstände"
+
+#, javascript-format
 msgid "%d left"
 msgstr "%d nach links"
+
+#, javascript-format
+msgid "%d map"
+msgid_plural "%d maps"
+msgstr[0] "%d Karte"
+msgstr[1] "%d Karten"
 
 #, javascript-format
 msgid "%d maps"
@@ -171,6 +183,12 @@ msgstr[0] "%d weitere Figur hat noch keine Runde"
 msgstr[1] "%d weitere Figuren haben noch keine Runde"
 
 #, javascript-format
+msgid "%d more list is like that."
+msgid_plural "%d more lists are like that."
+msgstr[0] "%d weitere Liste ist auch so."
+msgstr[1] "%d weitere Listen sind auch so."
+
+#, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] "%d weitere Karte hat keinen Zugang"
@@ -188,30 +206,10 @@ msgid_plural "%d more things are like that."
 msgstr[0] "%d anderes Ding ist auch so."
 msgstr[1] "%d andere Dinge sind auch so."
 
-#, javascript-format
-msgid "%d object"
-msgid_plural "%d objects"
-msgstr[0] "%d Objekt"
-msgstr[1] "%d Objekte"
-
-#, javascript-format
-msgid "%d object stops using it."
-msgid_plural "%d objects stop using it."
-msgstr[0] "%d Objekt verwendet es dann nicht mehr."
-msgstr[1] "%d Objekte verwenden es dann nicht mehr."
-
 #. Translators: which of the first tasks this is, "2 of 5".
 #, javascript-format
 msgid "%d of %d"
 msgstr "%d von %d"
-
-#. Concatenated rather than one msgid with three placeholders: each
-#. part pluralises on a different number.
-#, javascript-format
-msgid "%d of them is placed"
-msgid_plural "%d of them are placed"
-msgstr[0] "%d davon ist platziert"
-msgstr[1] "%d davon sind platziert"
 
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
@@ -239,10 +237,22 @@ msgid "%d right"
 msgstr "%d nach rechts"
 
 #, javascript-format
+msgid "%d routine"
+msgid_plural "%d routines"
+msgstr[0] "%d Routine"
+msgstr[1] "%d Routinen"
+
+#, javascript-format
 msgid "%d stop"
 msgid_plural "%d stops"
 msgstr[0] "%d Station"
 msgstr[1] "%d Stationen"
+
+#, javascript-format
+msgid "%d task"
+msgid_plural "%d tasks"
+msgstr[0] "%d Aufgabe"
+msgstr[1] "%d Aufgaben"
 
 #, javascript-format
 msgid "%d text missing"
@@ -271,6 +281,12 @@ msgid "%d week ago"
 msgid_plural "%d weeks ago"
 msgstr[0] "vor %d Woche"
 msgstr[1] "vor %d Wochen"
+
+#, javascript-format
+msgid "%d zone"
+msgid_plural "%d zones"
+msgstr[0] "%d Zone"
+msgstr[1] "%d Zonen"
 
 msgid "%n frames"
 msgstr "%n Frames"
@@ -349,6 +365,10 @@ msgstr "%s → ins Leere"
 #, javascript-format
 msgid "%s, chosen"
 msgstr "%s, ausgewählt"
+
+#, javascript-format
+msgid "%s: a part of it never happens"
+msgstr "%s: Ein Teil davon passiert nie"
 
 #. Translators: the name of a flag that says a task is done; %s is the task's title.
 #, javascript-format
@@ -3553,6 +3573,9 @@ msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
+msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr "Etwas steht hinter dem Schritt, der die Heldenfigur wegbringt oder das Spiel beendet."
+
 msgid "Something you wear or hold"
 msgstr "Etwas, das du trägst oder hältst"
 
@@ -3880,6 +3903,9 @@ msgstr "Das Spiel ist vorbei"
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
 
+msgid "The game skips that part."
+msgstr "Das Spiel überspringt diesen Teil."
+
 msgid "The game skips this step. Pick another thing."
 msgstr "Das Spiel überspringt den Schritt. Wähle ein anderes Ding."
 
@@ -4044,8 +4070,14 @@ msgstr "Dieses Spiel hat noch keine Flaggen. Die, die es setzt, erscheinen hier.
 msgid "This game is not shared any more."
 msgstr "Dieses Spiel wird nicht mehr geteilt."
 
+msgid "This happens when it is defeated."
+msgstr "Das passiert, wenn es besiegt ist."
+
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
+
+msgid "This never happens: the list ends before it."
+msgstr "Das passiert nie: Die Liste ist vorher zu Ende."
 
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."
@@ -4226,6 +4258,10 @@ msgstr "Kämpfen einschalten"
 msgid "Turn on what your game has."
 msgstr "Schalte ein, was dein Spiel hat."
 
+#, javascript-format
+msgid "Turn on “%s”"
+msgstr "„%s“ einschalten"
+
 msgid "Turn to look down"
 msgstr "Nach unten schauen"
 
@@ -4314,6 +4350,10 @@ msgstr[1] "Von %d Karten verwendet"
 
 msgid "Used by 1 character"
 msgstr "Von 1 Figur verwendet"
+
+#, javascript-format
+msgid "Used by: %s."
+msgstr "Verwendet von: %s."
 
 msgid "Used in"
 msgstr "Benutzt in"
@@ -4781,12 +4821,6 @@ msgid_plural "on %d maps"
 msgstr[0] "auf %d Karte"
 msgstr[1] "auf %d Karten"
 
-#, javascript-format
-msgid "on %d map."
-msgid_plural "on %d maps."
-msgstr[0] "auf %d Karte."
-msgstr[1] "auf %d Karten."
-
 msgid "one screen"
 msgstr "ein Bildschirm"
 
@@ -4808,6 +4842,13 @@ msgstr "kaesten"
 
 msgid "yesterday"
 msgstr "gestern"
+
+#. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
+#, javascript-format
+msgid "“%s” and %d more use it."
+msgid_plural "“%s” and %d more use it."
+msgstr[0] "„%s“ und %d weiteres brauchen das."
+msgstr[1] "„%s“ und %d weitere brauchen das."
 
 #, javascript-format
 msgid "“%s” and everything on it will be deleted."
@@ -4858,6 +4899,15 @@ msgid "“%s” is still used in %d place. See Game › Items."
 msgid_plural "“%s” is still used in %d places. See Game › Items."
 msgstr[0] "„%s“ wird noch an %d Stelle benutzt. Siehe Spiel › Gegenstände."
 msgstr[1] "„%s“ wird noch an %d Stellen benutzt. Siehe Spiel › Gegenstände."
+
+#. Translators: %s is a part of the game from the Rules page, like Friends or Fighting.
+#, javascript-format
+msgid "“%s” is switched off"
+msgstr "„%s“ ist ausgeschaltet"
+
+#, javascript-format
+msgid "“%s” uses it."
+msgstr "„%s“ braucht das."
 
 #, javascript-format
 msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."

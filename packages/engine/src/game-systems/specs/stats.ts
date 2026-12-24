@@ -33,6 +33,7 @@ export const statsGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [statsSpec],
+  reads: { actions: ['heal'] },
   hud: [{ id: HEALTH_SLOT, kind: 'pips', icon: 'heart', anchor: 'top-left', order: 0 }],
   pausePages: ['team'],
   runtime: (ctx) => [new StatsSystem(ctx.events, ctx.items, ctx.localPlayerId)],

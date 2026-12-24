@@ -2,6 +2,7 @@ import { type EventEmitter, Logger, type Scene, System, SystemType, type World }
 import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveCardsComponent } from '../components/save-cards.component.ts'
+import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { BACK_ROW, PAUSE_PAGE, QUIT_PAGE, SAVE_FIRST_ROW, SAVE_ROW } from '../services/menu-build.ts'
 import {
   closeMenu,
@@ -138,9 +139,16 @@ export class SaveMenuSystem extends System {
     return this.locale ?? effectiveLanguages(this.languages).default
   }
 
+  private savePage(scene: Scene, cards: SaveCardsComponent): MenuPage {
+    const own = SessionState.get(scene, SaveSessionComponent)?.saves.slots
+    const isForTestRun = this.host?.store()?.isForTestRun
+    const { slots, unreadable, busy, failures } = cards
+    return savePage({ slots, unreadable, busy, failures, own, isForTestRun }, this.spoken())
+  }
+
   /** `page` with its times in the language of now; `null` where it has none. */
   private respoken(cards: SaveCardsComponent, page: MenuPage): MenuPage | null {
-    if (page.id === SAVE_PAGE) return savePage(cards, this.spoken())
+    if (page.id === SAVE_PAGE && this.scene) return this.savePage(this.scene, cards)
     if (page.id !== SAVE_OVER_PAGE && page.id !== SAVE_DAMAGED_PAGE) return null
     const choices = page.rows.flatMap(({ id }) => saveChoiceOf(id) ?? [])
     const slot = cards.slots?.find(({ slotId }) => slotId === choices[0]?.slotId)
@@ -157,12 +165,12 @@ export class SaveMenuSystem extends System {
     const menu = scene && SessionState.get(scene, MenuStateComponent)
     if (!scene || !cards || !menu) return
     if (page === ARRIVED_PAGE) closeMenu(scene)
-    if (page === PAUSE_PAGE && row === SAVE_ROW) pushMenuPage(scene, savePage(cards, this.spoken()))
+    if (page === PAUSE_PAGE && row === SAVE_ROW) pushMenuPage(scene, this.savePage(scene, cards))
     if (page === QUIT_PAGE && row === SAVE_FIRST_ROW) {
       // Back in the question the harmless answer is the one a confirm picks.
       const question = topMenuPage(menu)
       question.cursor = question.rows.length - 1
-      pushMenuPage(scene, savePage(cards, this.spoken()))
+      pushMenuPage(scene, this.savePage(scene, cards))
     }
     if (page !== SAVE_PAGE && page !== SAVE_OVER_PAGE && page !== SAVE_DAMAGED_PAGE) return
     const choice = saveChoiceOf(row)
@@ -234,6 +242,6 @@ export class SaveMenuSystem extends System {
   /** Draw the save page anew where it is open, also below a question. The cursor stays. */
   private show(): void {
     const cards = this.cards()
-    if (this.scene && cards) replaceMenuPage(this.scene, savePage(cards, this.spoken()))
+    if (this.scene && cards) replaceMenuPage(this.scene, this.savePage(this.scene, cards))
   }
 }
