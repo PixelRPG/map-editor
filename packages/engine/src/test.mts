@@ -69,6 +69,7 @@ import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
 import mapEditsSuite from './resource/map-edits.spec.js'
 import mapResourceSuite from './resource/map-resource.spec.js'
+import projectFileSuite from './resource/project-file.spec.js'
 import shadowFoldSuite from './resource/shadow-fold.spec.js'
 import spriteSetPictureSuite from './resource/sprite-set-picture.spec.js'
 import spriteSoliditySuite from './resource/sprite-solidity.spec.js'
@@ -335,6 +336,7 @@ run({
   characterAnimationsSuite,
   mapEditsSuite,
   mapResourceSuite,
+  projectFileSuite,
   boundsDerivationSuite,
   shadowFoldSuite,
   spriteSetPictureSuite,

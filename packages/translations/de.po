@@ -3864,6 +3864,10 @@ msgstr "Der Freund geht nach Hause"
 msgid "The game could not be saved. Is its folder still there?"
 msgstr "Das Spiel konnte nicht gespeichert werden. Gibt es seinen Ordner noch?"
 
+#, javascript-format
+msgid "The game did not open: “%s” is broken or missing"
+msgstr "Das Spiel ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
+
 msgid "The game ends"
 msgstr "Das Spiel endet"
 
@@ -4670,6 +4674,10 @@ msgstr "Deine Farbe"
 
 msgid "Your copy did not open"
 msgstr "Deine Kopie geht nicht auf"
+
+#, javascript-format
+msgid "Your copy did not open: “%s” is broken or missing"
+msgstr "Deine Kopie ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
 
 #, javascript-format
 msgid "Your game has a look that this app does not know. It shows “%s” until you pick one."

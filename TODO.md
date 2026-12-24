@@ -74,7 +74,6 @@ Conventions:
 - **Block body pages — follow-ups** — every block body (`if` then/otherwise, `repeat`, an `ask` answer) opens as a page in `ActionPagesDialog` ([`docs/concepts/action-sequencer.md`](docs/concepts/action-sequencer.md) § Blocks in the editor). Still open: cut / paste of actions between bodies. *owner: gjs*
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
-- **A sprite set whose JSON is broken** still fails the whole project with only "Failed to load project"; it should name the file, as a missing picture does.
 
 ## Engine / runtime
 

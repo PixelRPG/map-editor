@@ -40,6 +40,7 @@ function lifecycleOn(documents: string, loads = true, locale = 'en') {
       toasts.push(message)
       return () => {}
     },
+    showNotice: () => {},
     offerStartFresh: (message: string, startFresh: () => void) => {
       offers.push({ message, startFresh })
       return () => {}

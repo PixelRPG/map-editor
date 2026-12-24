@@ -17,6 +17,7 @@ function openGame(losses: (string | null)[], answer: boolean) {
   const documents = GLib.dir_make_tmp('pixelrpg-leave-XXXXXX')
   const asked: string[] = []
   const done: string[] = []
+  const notices: string[] = []
   let saves = 0
   const noted = (name: string) => () => void done.push(name)
   const ctx: ProjectLifecycleContext = {
@@ -29,6 +30,7 @@ function openGame(losses: (string | null)[], answer: boolean) {
       throw new Error('no window here')
     },
     showToast: () => () => {},
+    showNotice: (message) => void notices.push(message),
     offerStartFresh: () => () => {},
     setProject: noted('setProject'),
     adoptProject: noted('adoptProject'),
@@ -51,7 +53,7 @@ function openGame(losses: (string | null)[], answer: boolean) {
     () => {},
   )
   const written = () => GLib.file_test(`${documents}/PixelRPG`, GLib.FileTest.EXISTS)
-  return { lifecycle, asked, done, written }
+  return { lifecycle, asked, done, written, notices }
 }
 
 const WAYS: Record<string, (lifecycle: ProjectLifecycle) => Promise<unknown>> = {
@@ -88,6 +90,14 @@ export default async () => {
           expect(done).toContain('setProject')
         })
       }
+
+      await it('names the file of a game that does not read', async () => {
+        const dir = GLib.dir_make_tmp('pixelrpg-broken-XXXXXX')
+        GLib.file_set_contents(`${dir}/game-project.json`, '{ "version": ')
+        const { lifecycle, notices } = openGame([null], false)
+        expect(await lifecycle.load(`${dir}/game-project.json`)).toBe('failed')
+        expect(notices).toStrictEqual(['The game did not open: “game-project.json” is broken or missing'])
+      })
 
       await it('asks for what could not be saved while the new game loaded', async () => {
         const { lifecycle, asked, done } = openGame([null, 'Shop'], false)

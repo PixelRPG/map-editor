@@ -639,6 +639,7 @@ export class ApplicationWindow
       const toast = this._showToast(message)
       return () => toast.dismiss()
     },
+    showNotice: (message) => void this._showNotice(message),
     offerStartFresh: (message, startFresh) => {
       const toast = this._showStartFreshToast(message, startFresh)
       return () => toast.dismiss()
