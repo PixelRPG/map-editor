@@ -50,7 +50,7 @@ export default async () => {
       expect(framed()[0] === caller()[0]).toBe(true)
 
       const second = framed()[0]
-      engine.applyRemoteCommand(at(4))
+      engine.applyRemote({ command: at(4), direction: 'apply' })
       expect(framed()[0] === second).toBe(false)
       expect(framed()[0] === caller()[0]).toBe(true)
       renderer.close()

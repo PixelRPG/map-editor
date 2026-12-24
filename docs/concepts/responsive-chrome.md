@@ -390,6 +390,8 @@ the widget's documentation:
    `Gtk.GestureDrag` that claims only once the finger has moved 4 px
    (well inside GTK's own 16 px threshold, so the ancestor tracker
    never gets the sequence) plus a `Gtk.GestureClick` that cycles. The
+   travel is measured on the canvas, not on the grabber: the grabber
+   moves with the sheet, so its own offset lags half behind the finger. The
    strip spans the full width because it is the target; the pill's
    metrics are copied from `_bottom-sheet.scss` so it still reads as
    native.
@@ -772,6 +774,10 @@ Three consequences worth knowing:
   `PendingArrivalPickComponent`, exactly like `pendingPlacementMove`.
 - **`setPicking` collapses the phone sheet**, for the same reason a run
   does: the sheet rests over the tiles the finger has to reach.
+- **An open inspector says it too.** The empty Selected page reads
+  "Nothing selected" only while a click on the map picks a thing. While
+  a pick is armed, or a thing is ready to be placed, it says that the map
+  waits for a click and what for (`mapAskOf`, `SelectedPage.setMapAsk`).
 - **The banner takes no toast clearance.** `_applyToastClearance`
   excludes `picking` — a toast and the banner share the bottom edge for
   at most the moment before the tap lands, and lifting the banner for
@@ -825,7 +831,10 @@ with GTK's `measure()` rather than by eye:
   as its minimum — a scaled texture squeezed to 360 px would be a
   misdrawn tileset, not a narrow one — so it sits in a
   `Gtk.ScrolledWindow` that absorbs that minimum and pans instead,
-  which is the same reason the tileset chips are `can-shrink: false`
+  **sideways only**: up and down belongs to the page's own scroller,
+  because of two nested scrollers with the same direction only the
+  inner one ever gets the finger, and the rest of the page (or of the
+  sheet) is out of reach. The minimum is also why the tileset chips are `can-shrink: false`
   inside a scroller of their own. The Layers page clears the floor with
   three 44 px targets per row (eye, lock, "⋯") because the layer name
   beside them is a `Gtk.Inscription`-style ellipsizing label, not a

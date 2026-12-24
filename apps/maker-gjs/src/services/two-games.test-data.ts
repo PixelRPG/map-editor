@@ -4,9 +4,11 @@
  * for: the room, the signalling line and the WebRTC channels.
  */
 
+import GLib from '@girs/glib-2.0'
 import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
+  EditHistories,
   type Engine,
   FakeRTCPeerConnection,
   GameProjectResource,
@@ -27,6 +29,7 @@ import type { CollabSession } from './collab-session.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { JoinError, type JoinProblem } from './join-error.ts'
 import { type SessionBackend, type SessionEnd, SessionService } from './session-service.ts'
+import { SharedCopies } from './shared-copies.ts'
 
 export const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -50,23 +53,36 @@ export class Side {
   readonly savedMaps: string[] = []
   differs = 0
   engine: Engine | null = null
+  /** The project stays open, so what can be undone does too. */
+  private readonly histories = new EditHistories()
   resource: GameProjectResource | null = null
+  readonly copies: SharedCopies
   readonly service: SessionService
+  /** The connection of the last session. */
+  pc = new FakeRTCPeerConnection()
 
   constructor(
     readonly name: string,
     backend: SessionBackend,
-    readonly pc: FakeRTCPeerConnection,
   ) {
+    const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
+    this.copies = new SharedCopies(() => folder)
+    const side = this
+    // A new one for every session, as in the app. A function: it is called with `new`.
+    const connect = function () {
+      side.pc = new FakeRTCPeerConnection()
+      return side.pc
+    } as unknown as ReturnType<typeof rtcFactoryFor>
     this.service = new SessionService(
       () => this.resource,
       backend,
       `peer-${name}`,
       1_000,
       1_000,
-      rtcFactoryFor(pc),
+      connect,
       () => ({ displayName: name, color: '#3584e4' }),
       WAITING_EDITS,
+      this.copies,
     )
     this.service.on('session-ended', (end) => this.ends.push(end))
     this.service.on('guest-failed', () => this.guestsFailed++)
@@ -107,6 +123,7 @@ export class Side {
     const game = await playedProject((maps) => {
       for (const id of Object.keys(maps)) maps[id] = this.map(id)
     })
+    game.engine.setEditHistories(this.histories)
     const loading = game.engine.loadMap(mapId)
     await during?.()
     await loading
@@ -141,6 +158,11 @@ export class Side {
     this.collect()
     const cells = this.map(mapId).layers[0].sprites ?? []
     return Object.fromEntries(cells.map(({ x, spriteId }) => [x, spriteId]))
+  }
+
+  /** The name of the one layer. */
+  layerName(mapId: string): string {
+    return this.map(mapId).layers[0].name
   }
 
   digest(mapId: string): string {
@@ -182,10 +204,7 @@ export interface Rig {
 
 /** @param hangingRoom the room never finishes closing, like a server that still has somebody on the line. */
 export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
-  const hostLine = new InMemoryTransport()
-  const guestLine = new InMemoryTransport()
-  hostLine.other = guestLine
-  guestLine.other = hostLine
+  let hostLine = new InMemoryTransport()
   const callbacks: Array<(transport: SignallingTransport) => void> = []
   let closed = 0
   const nobody = async (): Promise<never> => {
@@ -197,6 +216,7 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
     startHosting: async () => ({
       port: 1,
       onPeerConnected: (callback) => callbacks.push(callback),
+      setVisible() {},
       close: () => {
         closed++
         return hangingRoom ? new Promise<void>(() => {}) : Promise.resolve()
@@ -206,17 +226,22 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
     connectRelay: nobody,
   }
   const guestBackend: SessionBackend = {
+    answerMs: 0,
     startBrowsing() {},
     stopBrowsing() {},
     startHosting: nobody,
     connectLan: async () => {
+      hostLine = new InMemoryTransport()
+      const guestLine = new InMemoryTransport()
+      hostLine.other = guestLine
+      guestLine.other = hostLine
       for (const callback of callbacks) callback(hostLine)
       return guestLine
     },
     connectRelay: nobody,
   }
-  const host = new Side('Mia', hostBackend, new FakeRTCPeerConnection())
-  const guest = new Side('Tom', guestBackend, new FakeRTCPeerConnection())
+  const host = new Side('Mia', hostBackend)
+  const guest = new Side('Tom', guestBackend)
   const start = await playedProject()
   host.resource = new GameProjectResource('game-project.json', {
     projectData: start.data,

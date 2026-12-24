@@ -2,7 +2,7 @@ import type { TileMap } from 'excalibur'
 import { type Command, PlaceObjectCommand, RemoveObjectCommand } from '../commands/index.ts'
 import type { MapEditorComponent } from '../components/index.ts'
 import { makePlacementId } from '../services/placement-id.ts'
-import { buildPeelCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
+import { buildEraseCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
 import { buildTilePaintCommand, findTileMapForLayer } from '../services/tile-paint.service.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
@@ -164,21 +164,24 @@ export class EditOperations {
           // into a terrain re-resolves the ring around it (§6.2).
           mapResource: scene.mapResource,
         })
-      : // An erase peels the top sprite off a stack or a terrain; over
-        // one plain tile it is the plain erase, and that is what `null`
-        // from the peel builder means.
-        ((spriteId && spriteId > 0
-          ? null
-          : buildPeelCommand({
-              editor: target.editor,
-              mapResource: scene.mapResource,
-              layerId: target.layerId,
-              tileX: request.tileX,
-              tileY: request.tileY,
-              bounds,
-            })) ??
-        buildTilePaintCommand(target.editor, target.layerId, request.tileX, request.tileY, spriteId, scene.mapResource))
-    // A stamp entirely off the map builds nothing; an erase always does.
+      : spriteId && spriteId > 0
+        ? buildTilePaintCommand(
+            target.editor,
+            target.layerId,
+            request.tileX,
+            request.tileY,
+            spriteId,
+            scene.mapResource,
+          )
+        : buildEraseCommand({
+            editor: target.editor,
+            mapResource: scene.mapResource,
+            layerId: target.layerId,
+            tileX: request.tileX,
+            tileY: request.tileY,
+            bounds,
+          })
+    // A stamp entirely off the map builds nothing, nor does an erase on the bare floor.
     if (!command) return false
     this.execute(command, request.origin)
     this.#flash(target.tileMap, request)
@@ -444,7 +447,8 @@ export class EditOperations {
     // keeping the key would make the local and remote shapes differ.
     if (overrides) placement.overrides = overrides
     else delete placement.overrides
-    this.execute(new PlaceObjectCommand({ placement }), origin)
+    // Named here, for the command sees no replacing in an edit that changes nothing, and its undo would take the thing.
+    this.execute(new PlaceObjectCommand({ placement, replaced: source }), origin)
     return true
   }
 

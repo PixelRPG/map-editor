@@ -14,11 +14,13 @@ import {
   createMapEditorDataOp,
   effectiveGameSystems,
   effectiveLanguages,
+  type EntityDefinition,
   type EditorTool,
   floorSpriteIdOf,
   isCharacterEntity,
   isLayerPlane,
   isMapMood,
+  type MapResource,
   resolvePlayerCharacter,
   type RuntimeSnapshot,
   type SaveSlotId,
@@ -28,6 +30,7 @@ import {
   type ActionArrivalAsk,
   type ActionPlace,
   type CollaboratorEntry,
+  type DoorSide,
   Engine,
   GdkSpriteSetResource,
   mapCaption,
@@ -36,6 +39,7 @@ import {
   SignalScope,
   type Tile,
   finishTyping,
+  wayOutOfDoor,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -69,7 +73,8 @@ import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
-import { type ArrivalAsker, ArrivalFlow } from '../services/arrival-flow.ts'
+import { type ArrivalAsker, ArrivalFlow, type DoorInfo } from '../services/arrival-flow.ts'
+import { doorRoom, standingRoom } from '../services/door-sides.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -87,7 +92,7 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { declaredItemName } from '../services/run-toast-name.ts'
 import { PickupToasts } from '../services/pickup-toasts.ts'
-import { itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
+import { goldToastText, itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -113,6 +118,7 @@ import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
 import { PREFIX } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
+import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -375,6 +381,7 @@ export class ApplicationWindow
     },
     () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
+    () => this._loadedProject?.editHistories,
   )
   /** The language runs speak; `undefined` = the project's default. */
   private _playLocale(): string | undefined {
@@ -526,11 +533,10 @@ export class ApplicationWindow
    * toast surface.
    */
   private readonly _arrivals = new ArrivalFlow({
-    mapBounds: (mapId) => {
-      const mapData = this._loadedProject?.resource.maps.get(mapId)?.mapData
-      return mapData ? { columns: mapData.columns, rows: mapData.rows } : null
-    },
-    askForMap: ({ targetMapId, door }, onChoose) => {
+    standingRoom: (mapId, tile) => this._roomOn(mapId, (map, library) => standingRoom(map, library, tile)),
+    doorRoom: (mapId, tile, definition) =>
+      this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition)),
+    askForMap: ({ mapId, targetMapId, door }, onChoose) => {
       const project = this._loadedProject
       if (!project) return
       presentDoorTargetDialog(
@@ -539,7 +545,7 @@ export class ApplicationWindow
           maps: this._doorTargetOptions(),
           projectResource: project.resource,
           currentTargetMapId: targetMapId,
-          offerDoorBack: door !== undefined,
+          doorBack: !door ? 'none' : mapId !== null && this._hasWayOut(mapId, door) ? 'offered' : 'no-room',
         },
         onChoose,
       )
@@ -554,6 +560,17 @@ export class ApplicationWindow
     joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
     reportDoorBackFailed: () => this._showToast(_('No room for a door back — place it by hand')),
   })
+
+  private _roomOn(mapId: string, look: (map: MapResource, library: EntityDefinition[]) => DoorSide): DoorSide | null {
+    const resource = this._loadedProject?.resource
+    const map = resource?.maps.get(mapId)
+    return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
+  }
+
+  private _hasWayOut(mapId: string, { tile, teleport }: DoorInfo): boolean {
+    const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
+    return room !== null && wayOutOfDoor(room, teleport.facing) !== null
+  }
 
   /** Ask where a door on the open map leads; silent for anything that is no door. */
   private _askWhereDoorGoes(placementId: string): void {
@@ -648,7 +665,10 @@ export class ApplicationWindow
     getEngine: () => (this._engineCtl.phase === 'up' ? (this._engineCtl.engine?.excalibur ?? null) : null),
     isEngineComing: () => this._engineCtl.phase === 'coming',
     getProject: () => this._projectStore.resource,
-    showToast: (message) => this._showToast(message),
+    showToast: (message) => {
+      const toast = this._showToast(message)
+      return () => toast.dismiss()
+    },
     showNotice: (message) => this._showSessionNotice(message),
     getProjectName: () => this._loadedProject?.projectName ?? null,
     getParentWindow: () => this,
@@ -656,6 +676,7 @@ export class ApplicationWindow
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
     leaveGame: (join) => this._projects.leave('other-game', join),
+    saveOpenGame: () => this.saveOrTell() === null,
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator) => this._applyConnectionIndicator(indicator),
@@ -676,6 +697,7 @@ export class ApplicationWindow
     // chips, so a direct write would pause the AI on Together's row and
     // nowhere else.
     setAssistantPaused: (paused) => this._actions?.assistantPaused.change_state(GLib.Variant.new_boolean(paused)),
+    askName: () => this._nameAsker.ask(this, this._collabIdentity),
     getIdentity: () => this._collabIdentity,
   })
   private readonly _missingPictures = new MissingPictures({
@@ -954,6 +976,10 @@ export class ApplicationWindow
         this._places.touch()
       },
       itemPickedUp: (itemId, qty) => this._pickupToasts.picked(itemId, qty),
+      goldGained: (playerId, amount) => {
+        if (playerId === this._engineCtl.engine?.getRuntimeSnapshot()?.localPlayerId)
+          this._showRunToast(goldToastText(amount))
+      },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
       equipmentChanged: (itemId, auto) => {
         if (itemId !== null && auto) this._pickupToasts.heldNow(itemId)
@@ -1189,6 +1215,7 @@ export class ApplicationWindow
         this._showToast(_('Failed to load map'))
       }
     }
+    if (change.removed) project.editHistories.forget(change.removed)
     if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
     this._rebuildAtlasWorld()
     // A picker says which map each thing is on.
@@ -1477,9 +1504,6 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'session-selected', (_v: WelcomeView, service: DiscoveredService) => {
       void this._session.joinLan(service)
     })
-    this.signals.connect(this._welcome_view, 'join-by-code', (_v: WelcomeView, roomId: string) => {
-      void this._session.joinByRoomId(roomId)
-    })
     this._session.start()
 
     this._refreshSessionBrowsing()
@@ -1618,8 +1642,8 @@ export class ApplicationWindow
    * one re-dispatched into the running instance.
    *
    * Following the link IS the consent — there is no "someone wants you
-   * to join, is that ok?" step — so this opens Together and joins, and
-   * the dialog shows the handshake. The pending intent is consumed on
+   * to join, is that ok?" step — so this opens "Join a game" and joins,
+   * and the dialog shows how it goes. The pending intent is consumed on
    * map rather than here: at construction time the window has nothing
    * to present a dialog over.
    *
@@ -1631,7 +1655,7 @@ export class ApplicationWindow
     const app = this.application as unknown as JoinIntentSource | null
     if (typeof app?.connect !== 'function') return
     app.connect('pixelrpg-intent', (_app: unknown, kind: string, roomId: string) => {
-      if (kind === 'join' && roomId) this._session.presentTogetherForJoin(roomId)
+      if (kind === 'join' && roomId) this._session.presentJoin(roomId)
     })
   }
 
@@ -1640,7 +1664,7 @@ export class ApplicationWindow
     const app = this.application as unknown as JoinIntentSource | null
     if (typeof app?.consumePendingIntent !== 'function') return
     const intent = app.consumePendingIntent()
-    if (intent?.kind === 'join' && intent.roomId) this._session.presentTogetherForJoin(intent.roomId)
+    if (intent?.kind === 'join' && intent.roomId) this._session.presentJoin(intent.roomId)
   }
 
   /**
@@ -1799,12 +1823,12 @@ export class ApplicationWindow
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       undo: () => {
-        const command = this._engineCtl.engine?.undo()
-        if (command) this._scene_editor_view.showHistoryStep('undo', command)
+        const step = this._engineCtl.engine?.undo()
+        if (step) this._scene_editor_view.showHistoryStep('undo', step)
       },
       redo: () => {
-        const command = this._engineCtl.engine?.redo()
-        if (command) this._scene_editor_view.showHistoryStep('redo', command)
+        const step = this._engineCtl.engine?.redo()
+        if (step) this._scene_editor_view.showHistoryStep('redo', step)
       },
       createLayer: (plane) => this._createLayer(plane),
     })
@@ -1875,6 +1899,7 @@ export class ApplicationWindow
           this._runToasts.clear()
           this._playFromStart.runEnded()
         }
+        this._broadcastPlace()
       },
       playPlace: () => this._playFromStart.place(),
       reachStartMap: () => this._playFromStart.reachMap(),
@@ -1888,6 +1913,7 @@ export class ApplicationWindow
 
     const { share, assistantPaused } = installSessionActions(group, {
       presentShareDialog: () => this._session.presentTogether(),
+      presentJoinDialog: () => this._session.presentJoin(),
       setAssistantPaused: (paused) => {
         this._assistantState.setPaused(paused)
         // Persist, so the Preferences row, Together's switch and the
@@ -2220,7 +2246,7 @@ export class ApplicationWindow
    *
    * The router's destination plus the id of the thing open there: the
    * scene id in the map editor, the selected item in the Library. The
-   * other destinations are a place with no id — "Mia is in Play" is the
+   * other destinations are a place with no id — "Mia is in Game" is the
    * whole of what there is to say about them.
    */
   private _localPlace(): AwarenessPlace | null {
@@ -2228,7 +2254,8 @@ export class ApplicationWindow
     if (!view) return null
     if (view === 'map') {
       const sceneId = this._scenes.currentSceneId
-      return sceneId ? { view, id: sceneId } : { view }
+      const playing = this._engineCtl.engine?.isRuntimeMode() ? { playing: true as const } : {}
+      return sceneId ? { view, id: sceneId, ...playing } : { view, ...playing }
     }
     if (view === 'library') {
       const id = this._library_view.activeItemId
@@ -2292,7 +2319,8 @@ export class ApplicationWindow
       welcome: _('Projects'),
       world: _('World'),
       library: _('Library'),
-      game: _('Play'),
+      game: _('Game'),
+      playing: _('%s · playing'),
       map: _('A map'),
     }
     const locations = new Map<string, string>()
@@ -2635,6 +2663,7 @@ export class ApplicationWindow
 
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
+  private readonly _nameAsker = new NameAsker()
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
   /** One toast per pickup; gear that equipped itself says so in the same sentence. */

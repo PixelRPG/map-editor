@@ -1,5 +1,5 @@
 import type { ArrivalPickRequest, Command, EntityDefinition } from '@pixelrpg/engine'
-import { type DoorTeleport, type MapBounds, planDoorBack, type Tile, withDoorTargetComponents } from '@pixelrpg/gjs'
+import { type DoorSide, type DoorTeleport, planDoorBack, type Tile, withDoorTargetComponents } from '@pixelrpg/gjs'
 import type { DoorTargetChoice } from '../widgets/scene-editor/door-target-dialog.ts'
 
 /**
@@ -52,8 +52,10 @@ export interface ArrivalAsker {
  * cannot be reached from a spec.
  */
 export interface ArrivalFlowContext {
-  /** A map's tile dimensions — needed to keep the door back on the map. */
-  mapBounds(mapId: string): MapBounds | null
+  /** Where the hero can stand next to `tile` of a map; `null` for a map that is gone. */
+  standingRoom(mapId: string, tile: Tile): DoorSide | null
+  /** Where the door `definition` can be put next to `tile` of a map. */
+  doorRoom(mapId: string, tile: Tile, definition: EntityDefinition): DoorSide | null
   /** Present the map picker; the callback fires only if a map was chosen. */
   askForMap(asker: ArrivalAsker, onChoose: (choice: DoorTargetChoice) => void): void
   /** Open a map in the scene editor, calling back once it is hydrated. */
@@ -228,17 +230,10 @@ export class ArrivalFlow {
    */
   private _placeDoorBack({ door, mapId }: ArrivalAsker, targetMapId: string, arrival: Tile): Command | null {
     if (!door || mapId === null) return null
-    const sourceBounds = this.ctx.mapBounds(mapId)
-    const arrivalBounds = this.ctx.mapBounds(targetMapId)
-    if (!sourceBounds || !arrivalBounds) return null
-
-    const plan = planDoorBack({
-      sourceTile: door.tile,
-      sourceBounds,
-      arrivalTile: arrival,
-      arrivalBounds,
-      facing: door.teleport.facing,
-    })
+    const source = this.ctx.standingRoom(mapId, door.tile)
+    const beside = this.ctx.doorRoom(targetMapId, arrival, door.definition)
+    const plan = source && beside && planDoorBack({ source, arrival: beside, facing: door.teleport.facing })
+    if (!plan) return null
     const definition: EntityDefinition = {
       ...door.definition,
       components: withDoorTargetComponents(door.definition.components, {

@@ -23,6 +23,7 @@ export declare const GTypeName: "PixelRpgSelectedPage";
  */
 export declare const InternalChildren: [
   "stack",
+  "empty_page",
   "name_row",
   "sprite_image",
   "kind_row",
@@ -39,6 +40,7 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _stack: Gtk.Stack;
+  _empty_page: Adw.StatusPage;
   _name_row: Adw.EntryRow;
   _sprite_image: Gtk.Image;
   _kind_row: Adw.ActionRow;

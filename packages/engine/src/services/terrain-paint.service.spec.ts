@@ -346,6 +346,26 @@ export default async function terrainPaintServiceSuite(): Promise<void> {
       expect(idsAt(editor, 3, 1)).toStrictEqual([tileFor(POND, 112)])
       expect(idsAt(editor, 3, 2)).toStrictEqual([tileFor(POND, 193)])
     })
+
+    await it('leaves tiles of another ground alone when the brush paints beside them', async () => {
+      for (const spriteId of [tileFor(POND, 255), tileFor(POND, 7), PLAIN_WATER.spriteId]) {
+        const editor = makeEditor()
+        lay(editor, spriteId, [2, 2])
+        paint(editor, 'path', 1, 2)
+        paint(editor, 'path', 3, 2)
+        expect(idsAt(editor, 2, 2)).toStrictEqual([spriteId])
+      }
+    })
+
+    await it('still closes the shore of a pond when a path cuts into it', async () => {
+      const editor = makeEditor()
+      paint(editor, 'pond', 1, 1)
+      paint(editor, 'pond', 3, 1)
+      expect(idsAt(editor, 2, 1)).toStrictEqual([tileFor(POND, 124)])
+      paint(editor, 'path', 3, 1)
+      paint(editor, 'path', 3, 2)
+      expect(idsAt(editor, 2, 1)).toStrictEqual([tileFor(POND, 112)])
+    })
   })
 
   await describe('planTerrainEdit — determinism (§7.1)', async () => {

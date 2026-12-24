@@ -76,7 +76,8 @@ export function markersAt(markers: PlaceMarkers, view: string, id?: string | nul
  * character or a tileset in one of three id namespaces, and a row
  * reading "Library" already answers the question Together asks ("where
  * is Mia?"). `labels` is passed in rather than translated here so this
- * module stays gi-free and unit-testable.
+ * module stays gi-free and unit-testable; its `playing` is a sentence
+ * with the place in it, for somebody who tries the game out there.
  */
 export function describePlace(
   place: AwarenessPlace | undefined,
@@ -84,6 +85,15 @@ export function describePlace(
   labels: Readonly<Record<string, string>>,
 ): string | null {
   if (!place) return null
+  const where = placeName(place, mapNameOf, labels)
+  return where && place.playing ? (labels.playing ?? '%s').replace('%s', () => where) : where
+}
+
+function placeName(
+  place: AwarenessPlace,
+  mapNameOf: (sceneId: string) => string | null,
+  labels: Readonly<Record<string, string>>,
+): string | null {
   if (place.view === 'map') {
     const name = place.id ? mapNameOf(place.id) : null
     return name ?? labels[place.view] ?? null

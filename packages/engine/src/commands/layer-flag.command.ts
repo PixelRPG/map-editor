@@ -67,7 +67,7 @@ function resolveLayer(scene: Scene, layerId: string) {
  *   row): a placement renders only when BOTH are on.
  *
  * Living in the command (not the Engine) means the remote-apply path
- * (`Engine.applyRemoteCommand` → `command.apply`) refreshes the live
+ * (`Engine.applyRemote` → `command.apply`) refreshes the live
  * canvas exactly like a local toggle — peers see the layer disappear,
  * not just a silent data write.
  *

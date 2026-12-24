@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 
 import {
@@ -57,6 +58,9 @@ export class SheetDetentController {
   private _canvasHeight = 0
   private _animation: Adw.SpringAnimation | null = null
   private _dragFrom = 0
+  /** Where the finger went down: on the grabber, and on the canvas. */
+  private _grabbedAt = 0
+  private _dragStartY = 0
   private _samples: SheetDragSample[] = []
 
   constructor(hosts: SheetDetentHosts, onChanged: (detent: SheetDetent) => void) {
@@ -131,19 +135,23 @@ export class SheetDetentController {
     // tap. The claim happens in `drag-update` at SHEET_DRAG_CLAIM_PX,
     // which is still well inside GTK's own 16 px threshold, so the
     // sheet's ancestor swipe tracker never gets the sequence.
-    drag.connect('drag-begin', () => {
+    drag.connect('drag-begin', (_gesture, _startX, startY) => {
       this._stopAnimation()
+      this._grabbedAt = startY
+      this._dragStartY = this._yOnCanvas(startY)
       this._dragFrom = this._height >= 0 ? this._height : detentHeight(this._detent, this.metrics)
       this._samples = []
     })
-    drag.connect('drag-update', (gesture, _offsetX, offsetY) => {
+    drag.connect('drag-update', (gesture, _offsetX, localOffsetY) => {
+      const offsetY = this._travelled(localOffsetY)
       this._samples.push({ offsetY, timeMs: gesture.get_current_event_time() })
       if (this._samples.length > SHEET_SAMPLE_WINDOW) this._samples.shift()
       if (Math.abs(offsetY) >= SHEET_DRAG_CLAIM_PX) gesture.set_state(Gtk.EventSequenceState.CLAIMED)
       // A finger moving DOWN shrinks the sheet, hence the subtraction.
       this._applyHeight(clampSheetHeight(this._dragFrom - offsetY, this.metrics))
     })
-    drag.connect('drag-end', (_gesture, _offsetX, offsetY) => {
+    drag.connect('drag-end', (_gesture, _offsetX, localOffsetY) => {
+      const offsetY = this._travelled(localOffsetY)
       const velocityY = dragVelocityY(this._samples)
       this._samples = []
       // Under the claim distance this was a tap; the click gesture owns
@@ -157,6 +165,22 @@ export class SheetDetentController {
     // Only reached when the drag did not claim the sequence.
     click.connect('released', () => this.setDetent(cycleDetent(this._detent)))
     this._hosts.grabber.add_controller(click)
+  }
+
+  /**
+   * How far the finger went, in px. The gesture's own offset is measured on
+   * the grabber, which moves along with the sheet: taken as it is, the sheet
+   * follows only half of the way and snaps back.
+   */
+  private _travelled(localOffsetY: number): number {
+    return this._yOnCanvas(this._grabbedAt + localOffsetY) - this._dragStartY
+  }
+
+  /** A height on the grabber as a height on the canvas, which stands still. */
+  private _yOnCanvas(y: number): number {
+    const { grabber, canvas } = this._hosts
+    const [ok, point] = grabber.compute_point(canvas, new Graphene.Point({ x: 0, y }))
+    return ok ? point.y : y
   }
 
   private _wireScroller(): void {

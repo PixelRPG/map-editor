@@ -67,6 +67,8 @@ template $PixelRpgRightInspector : Adw.Bin {
         // `docs/concepts/responsive-chrome.md`.
         child: Adw.ViewStack stack {
         vexpand: true;
+        // The tile sheet is many screens tall; the other pages are not.
+        vhomogeneous: false;
 
         Adw.ViewStackPage {
           name: "brush";

@@ -1,6 +1,7 @@
 // MUST stay the first import — read the module's comment.
 import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
+import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -9,6 +10,7 @@ import windowActionsSuite from './actions/window-actions.gjs.spec.js'
 import instanceIdSuite from './instance-id.spec.js'
 import assistantPausePolicySuite from './services/assistant-pause-policy.spec.js'
 import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
+import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
 import mapPlacesStoreSuite from './services/map-places-store.spec.js'
 import assistantStateServiceSuite from './services/assistant-state.service.spec.js'
@@ -58,6 +60,7 @@ import togetherModelSuite from './services/together-model.spec.js'
 import playerOptionsSummarySuite from './services/player-options-summary.model.spec.js'
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
+import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
@@ -68,6 +71,7 @@ import sandboxPathSuite from './services/sandbox-path.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
+import sessionUndoSuite from './services/session-undo.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
 import sessionSnapshotSuite from './services/session-snapshot.spec.js'
@@ -119,6 +123,7 @@ import projectStoreEntitiesSuite from './services/project-store-entities.spec.js
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
+import sessionAdvertisementSuite from './services/session-advertisement.spec.js'
 import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.js'
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
 import sessionStateSuite from './services/session-state.spec.js'
@@ -129,6 +134,8 @@ import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import selfTeleportsSuite from './services/self-teleports.spec.js'
+import doorSidesSuite from './services/door-sides.spec.js'
+import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -136,11 +143,13 @@ import welcomeModelSuite from './services/welcome-model.spec.js'
 run({
   connectionIndicatorSuite,
   accelsSuite,
+  mapAskSuite,
   actionRegistrySuite,
   assistantPausePolicySuite,
   assistantStateServiceSuite,
   liveStateServiceSuite,
   atlasCameraStoreSuite,
+  recentBrushesStoreSuite,
   firstStepsSuite,
   mapPlacesStoreSuite,
   backOrderSuite,
@@ -231,12 +240,15 @@ run({
   fileIoSuite,
   projectStoreSuite,
   recentProjectsSuite,
+  sharedCopiesSuite,
   recentTimeSuite,
   relaySignallingSuite,
   sandboxPathSuite,
+  sessionAdvertisementSuite,
   sessionDiscoveryIndexSuite,
   sessionEndingSuite,
   sessionMapsSuite,
+  sessionUndoSuite,
   sessionProjectCheckSuite,
   sessionTextsSuite,
   sessionOpenFlowSuite,
@@ -263,5 +275,7 @@ run({
   systemsOffButUsedSuite,
   walkersWithoutStopsSuite,
   selfTeleportsSuite,
+  doorSidesSuite,
+  arrivalsInWallsSuite,
   undoToastsSuite,
 })

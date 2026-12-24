@@ -276,8 +276,14 @@ export default async () => {
       g.play()
       g.news()
       const reeds = { name: 'Reeds', music: { soundId: 'reeds' } }
-      g.engine.applyRemoteCommand(new EditZoneCommand({ zoneId: 'reeds', before: null, after: reeds }))
-      g.engine.applyRemoteCommand(new PaintZoneCommand({ zoneId: 'reeds', cells: columns(0, 0), previous: [] }))
+      g.engine.applyRemote({
+        command: new EditZoneCommand({ zoneId: 'reeds', before: null, after: reeds }),
+        direction: 'apply',
+      })
+      g.engine.applyRemote({
+        command: new PaintZoneCommand({ zoneId: 'reeds', cells: columns(0, 0), previous: [] }),
+        direction: 'apply',
+      })
       g.stand(0)
       g.frame(60)
       expect(g.news()).toStrictEqual(['reeds, fade 600'])
@@ -286,7 +292,10 @@ export default async () => {
       g.frame(5)
       const { cells, ...before } = zone('pond', 3, 5, { soundId: 'pond' })
       const removed = { index: 0, cells }
-      g.engine.applyRemoteCommand(new EditZoneCommand({ zoneId: 'pond', before, after: null, removed }))
+      g.engine.applyRemote({
+        command: new EditZoneCommand({ zoneId: 'pond', before, after: null, removed }),
+        direction: 'apply',
+      })
       g.frame(60)
       expect(g.news()).toStrictEqual(['song, fade 600'])
     })

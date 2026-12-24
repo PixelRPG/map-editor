@@ -21,10 +21,11 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Engine as GjsEngine } from '@pixelrpg/gjs'
 
-import { EngineEvent, type GameProjectData, type ProjectLoadOptions } from '@pixelrpg/engine'
+import { EditHistories, EngineEvent, type GameProjectData, type ProjectLoadOptions } from '@pixelrpg/engine'
 import { ENGINE_HOOKS, EngineController, type EngineSlot } from './engine-controller.ts'
 
 const PROJECT = { name: 'P' } as GameProjectData
+const HISTORIES = new EditHistories()
 
 type UndoListener = (state: { canUndo: boolean; canRedo: boolean }) => void
 
@@ -50,6 +51,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
   const loadedMaps: string[] = []
   const loadedProjects: string[] = []
   const handedOver: unknown[] = []
+  const heldHistories: unknown[] = []
   let currentMapId: string | null = null
   let undoListener: UndoListener | null = null
   /** Mirrors the widget's `_inflightRejectors` — see `dispose` below. */
@@ -67,6 +69,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     excalibur: { placementIdOf: (entityId: number) => (entityId === 7 ? 'sign-1' : null) },
     unusable: false,
     initialize: async () => {},
+    setEditHistories: (histories: unknown) => void heldHistories.push(histories),
     // Mirrors the real engine: the project's `startup.initialMapId` is
     // activated as part of loading the project, and the load takes time
     // — `holdProjectLoad` is the window a second bring-up used to slip
@@ -148,6 +151,8 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     loadedProjects,
     /** The project data that went with each. */
     handedOver,
+    /** Where the undo steps of each loaded project go. */
+    heldHistories,
     /** Resolves once `loadProject` has actually been entered. */
     projectLoadStarted,
     /** Simulate the engine reporting an undo-stack change. */
@@ -177,6 +182,7 @@ function makeSlottedController(slot: EngineSlot, ...fakes: Array<ReturnType<type
     () => fakes[next++]?.widget as GjsEngine,
     () => PROJECT,
     () => undefined,
+    () => HISTORIES,
   )
 }
 
@@ -209,6 +215,15 @@ export default async function () {
       expect(fake.undoHookAttached).toBe(true)
       expect(fake.widgetHooks).toBe(WIDGET_OWNED_HOOKS)
       expect(fake.emitterHookCount).toBe(EMITTER_HOOK_COUNT)
+    })
+
+    await it('gives each engine the undo steps of the open project', async () => {
+      const [first, second] = [makeFakeEngine(), makeFakeEngine()]
+      const controller = makeController(first, second)
+      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      controller.dispose()
+      await controller.ensureForMap('/project.json', 'kokiri-forest')
+      expect([first, second].map(({ heldHistories }) => heldHistories[0] === HISTORIES)).toStrictEqual([true, true])
     })
 
     await it('names the thing the local player set off, and no other player’s', async () => {

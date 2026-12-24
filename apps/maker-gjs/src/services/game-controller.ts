@@ -18,6 +18,7 @@ import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
+import { arrivalsInWalls } from './arrivals-in-walls.ts'
 import { buildGameCheckup } from './game-checkup.model.ts'
 import { editSkin } from './look-edit.ts'
 import { editScreen } from './look-screen-edit.ts'
@@ -442,6 +443,7 @@ export class GameController {
         ? props.defaultTileSize
         : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
+    const doors = collectAtlasTeleports(maps, data.entityLibrary ?? [])
     const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
     const model: GameViewModel = {
       name: data.name ?? '',
@@ -455,7 +457,8 @@ export class GameController {
         playerActorId: heroId,
         startMapId,
         maps: mapOptions,
-        doors: collectAtlasTeleports(maps, data.entityLibrary ?? []),
+        doors,
+        arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),
         hardToRead: this.skinCheck.hardToRead(resource),

@@ -16,6 +16,8 @@ import {
   ASSISTANT_PEER_ID,
   AwarenessManager,
   captureProjectSnapshot,
+  FILE_PART_KIND,
+  FILE_WANTED_KIND,
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
@@ -52,6 +54,7 @@ import { colourForPeer } from './collab-peer-colour.ts'
 import type { SharedRecord } from './project-store-broadcast.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
+import { gameIdOf } from './game-id.ts'
 import { asPng } from './png-file.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
@@ -117,8 +120,12 @@ export interface CollabSessionOptions {
 }
 
 /** The pictures of the open project, none of them from outside its folder. */
+function folderOf({ path }: GameProjectResource): string {
+  return path.slice(0, Math.max(0, path.lastIndexOf('/'))) || '.'
+}
+
 function filesOf(resource: GameProjectResource): ProjectFiles {
-  const folder = resource.path.slice(0, Math.max(0, resource.path.lastIndexOf('/'))) || '.'
+  const folder = folderOf(resource)
   return {
     holds: (path) => pathInFolder(folder, path) !== null,
     async read(path) {
@@ -245,6 +252,10 @@ export class CollabSession {
   private over = false
   private goodbye: ReturnType<typeof setTimeout> | null = null
   private hasDrifted = false
+  /** New maps, sheets and sounds: nobody confirms them, as is done for the edits of a map or the record. */
+  private sentUnconfirmed = false
+  /** The host has all our edits of the project record below this number. */
+  private recordSeen = 0
   private lastPeerName: string | null = null
   private closed = false
   private engine: Engine | null = null
@@ -382,6 +393,18 @@ export class CollabSession {
   }
 
   /**
+   * Whether the other side may lack something we did, now that `by` ends the
+   * session: an edit can be on its way when somebody goes or a line breaks.
+   */
+  mayLackEdits(by: 'me' | 'peer' | 'lost'): boolean {
+    if (this.hasDrifted) return true
+    // They read our edits before our goodbye.
+    if (by === 'me' && !this.peer.isReconnecting()) return false
+    const isRecordSeen = (this.projectRecord?.counts.own ?? 0) <= this.recordSeen
+    return this.unconfirmed.any || this.sentUnconfirmed || !isRecordSeen
+  }
+
+  /**
    * The host's project as it is right now. The watermark says which edits are
    * in it: it is read in the same moment as the painted tiles are brought into
    * the data. An edit made while the pictures are read may be in the copy and
@@ -392,9 +415,10 @@ export class CollabSession {
     const resource = this.over ? null : this.project?.()
     if (!resource) return null
     for (const { id } of resource.data.maps) this.engine?.releaseMap(id)
+    const gameId = gameIdOf(folderOf(resource))
     const projectNextSeq = this.projectRecord?.counts.own ?? 0
     const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq, projectNextSeq }
-    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark }
+    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId }
   }
 
   /** Half a stroke must not travel: it could still be taken back. */
@@ -454,6 +478,7 @@ export class CollabSession {
         return
       case PROJECT_CHECK_KIND:
         this.projectRecord?.confirm(op.payload.seen)
+        this.recordSeen = op.payload.seen
         this.projectCheck.receive({ mapId: '', ...op.payload })
         return
       case MAP_DIFFERS_KIND:
@@ -531,7 +556,7 @@ export class CollabSession {
       peerId: this.peerId,
       firstSeq: this.nextSeq,
       listens: false,
-      stamp: (op) => this.stampEdit(op),
+      stamp: (op, lift) => this.stampEdit(op, lift),
     })
     this.cursorRenderer = new RemoteCursorRenderer(engine, this.awareness)
     // The manager throttles, so the unreliable channel does not flood.
@@ -564,10 +589,10 @@ export class CollabSession {
     this.awareness.sendSelection({ placementIds: [] })
   }
 
-  private stampEdit(op: Operation): Operation {
+  private stampEdit(op: Operation, lift?: Command): Operation {
     if (op.mapId) this.edited(op.mapId)
     if (!this.isGuest) return { ...op, seen: this.peerSeq }
-    this.unconfirmed.sent(op)
+    this.unconfirmed.sent(op, lift)
     return op
   }
 
@@ -654,8 +679,16 @@ export class CollabSession {
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
     if (this.over) return
     const op = build(this.stamper.next())
-    this.peer.sendOp(op)
+    // Asking for a file, or giving one, changes no game; edits of the record are confirmed.
+    const isFile = op.kind === FILE_WANTED_KIND || op.kind === FILE_PART_KIND
+    if (isFile || (isRecordOp(op) && this.projectRecord)) this.peer.sendOp(op)
+    else this.sendUnconfirmed(op)
     this.projectEdited(op)
+  }
+
+  private sendUnconfirmed(op: Parameters<PeerSession['sendOp']>[0]): void {
+    this.sentUnconfirmed = true
+    this.peer.sendOp(op)
   }
 
   /**
@@ -684,7 +717,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('s')
     for (const chunk of chunkSpriteSetAdd({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 
@@ -698,7 +731,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('u')
     for (const chunk of chunkSpriteSetUpdate({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 
@@ -712,7 +745,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('m')
     for (const chunk of chunkMapCreate({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 
@@ -721,7 +754,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('w')
     for (const chunk of chunkSkinPicture({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 

@@ -1,0 +1,43 @@
+import Gdk from '@girs/gdk-4.0'
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { describe, expect, it, on } from '@gjsify/unit'
+
+import type { RecentProjectEntry } from '../services/recent-projects.ts'
+import { buildRecentProjectRow } from './recent-project-row.ts'
+
+const entry = (more: Partial<RecentProjectEntry>): RecentProjectEntry => ({
+  path: '/nowhere/game-project.json',
+  name: 'Tom & <b>Mia',
+  caption: '',
+  openedAt: 0,
+  missing: true,
+  shared: true,
+  ...more,
+})
+
+export default async () => {
+  await on('Gjs', async () => {
+    Gtk.init_check()
+    if (!Gdk.Display.get_default()) return
+    Adw.init()
+
+    await describe('a row of the recent games', async () => {
+      await it('shows a name as it is, whoever gave it', async () => {
+        const row = buildRecentProjectRow(entry({}), () => {})
+        expect(row.get_use_markup()).toBe(false)
+        expect(row.get_title()).toBe('Tom & <b>Mia')
+      })
+
+      await it('tells a version of their own from the shared copy', async () => {
+        const title = (ownVersion?: number) =>
+          buildRecentProjectRow(entry({ name: 'Meadow', ownVersion }), () => {}).title
+        expect([title(), title(1), title(2)]).toStrictEqual([
+          'Meadow',
+          'Meadow (your version)',
+          'Meadow (your version 2)',
+        ])
+      })
+    })
+  })
+}

@@ -45,7 +45,7 @@ export function changePlacement(
     now.engine.executeCommand(command)
     return true
   }
-  editClosedMap(map, mapId, [{ command, direction: 'apply' }], now)
+  editClosedMap(map, mapId, { command, direction: 'apply' }, now)
   now.session?.sendMapEdit(mapId, command)
   return true
 }

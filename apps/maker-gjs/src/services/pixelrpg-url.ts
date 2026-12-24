@@ -19,7 +19,8 @@ export type PixelrpgIntent = { kind: 'join'; roomId: string }
  * `pixelrpg://join/<roomid>` of the expected shape.
  */
 export function parsePixelrpgUrl(url: string): PixelrpgIntent | null {
-  if (!url.startsWith('pixelrpg://')) return null
+  // Schemes have no case, and a phone starts a typed link with a capital.
+  if (!/^pixelrpg:\/\//i.test(url)) return null
   // Use a forgiving URL parse — the scheme isn't registered with the
   // WHATWG URL parser as "special", so the host parsing is a bit
   // quirky. Slice the scheme off and hand-split the rest.

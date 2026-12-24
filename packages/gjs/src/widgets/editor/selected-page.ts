@@ -1,8 +1,10 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { finishTyping, ProjectField } from '../common/project-field.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
@@ -11,6 +13,9 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 
 import Template from './selected-page.blp'
+
+/** What the next click on the map is for: a place for the thing `name`, or for the hero to arrive. */
+export type MapAsk = { readonly kind: 'place'; readonly name: string } | { readonly kind: 'arrival' }
 
 /**
  * The placement this page edits, fed into {@link SelectedPage.setPlacement}.
@@ -97,6 +102,7 @@ export interface SelectedPageSignals extends Adw.Bin.SignalSignatures {
  */
 export class SelectedPage extends Adw.Bin {
   declare _stack: Gtk.Stack
+  declare _empty_page: Adw.StatusPage
   declare _sprite_image: Gtk.Image
   declare _name_row: Adw.EntryRow
   declare _kind_row: Adw.ActionRow
@@ -131,6 +137,7 @@ export class SelectedPage extends Adw.Bin {
         Template,
         InternalChildren: [
           'stack',
+          'empty_page',
           'name_row',
           'sprite_image',
           'kind_row',
@@ -183,6 +190,7 @@ export class SelectedPage extends Adw.Bin {
     super()
     this._editor.fullView = this._fullView
     this._components_slot.set_child(this._editor)
+    this.setMapAsk(null)
     // Not in the map/unmap scope: the page is unmapped before its children,
     // and their "nothing is shown any more" has to get out.
     this._editor.connect('walk-preview-changed', (_e: EntityComponentsEditor, walks: string) => {
@@ -239,6 +247,13 @@ export class SelectedPage extends Adw.Bin {
     const states = this._runtimeStates
     const id = this._placement?.placementId
     this._editor.setActiveState(states && id && id in states ? states[id] : undefined)
+  }
+
+  /** Say in the empty state what the map waits for; `null` = nothing, a click picks a thing. */
+  setMapAsk(ask: MapAsk | null): void {
+    const [title, description] = wordsFor(ask)
+    this._empty_page.set_title(title)
+    this._empty_page.set_description(GLib.markup_escape_text(description, -1))
   }
 
   /**
@@ -351,6 +366,17 @@ export class SelectedPage extends Adw.Bin {
     }
     this._edited = edited
     this.emit('overrides-changed', this._placement.placementId, json)
+  }
+}
+
+function wordsFor(ask: MapAsk | null): [title: string, description: string] {
+  switch (ask?.kind) {
+    case 'place':
+      return [_('Where should it go?'), _('Click or tap the map to put “%s” there.').replace('%s', () => ask.name)]
+    case 'arrival':
+      return [_('Where does the hero arrive?'), _('Click or tap that place on the map.')]
+    default:
+      return [_('Nothing selected'), _('Click or tap a thing on the map to edit it here.')]
   }
 }
 

@@ -34,7 +34,7 @@ import { EditZoneCommand, type EditZonePayload, PaintZoneCommand, type PaintZone
  * Default command registry — keyed by `Command.kind`. The
  * {@link SessionController} consults this on every inbound
  * `Operation` to reconstruct the concrete command class before
- * calling `Engine.applyRemoteCommand`.
+ * calling `Engine.applyRemote`.
  *
  * Consumers can layer additional factories on top by spreading:
  *

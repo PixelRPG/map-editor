@@ -37,6 +37,7 @@ import teleportRowProbeSuite from './widgets/editor/teleport-row.probe.spec.js'
 import thingsPaletteProbeSuite from './widgets/editor/things-palette.probe.spec.js'
 import triggerWhenProbeSuite from './widgets/editor/trigger-when.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
+import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
@@ -59,6 +60,7 @@ run({
   mapSelectionBarProbeSuite,
   moodPickerProbeSuite,
   phoneChromeProbeSuite,
+  tileReachProbeSuite,
   runFocusProbeSuite,
   sceneEditorEngineProbeSuite,
   terrainDefineDialogProbeSuite,

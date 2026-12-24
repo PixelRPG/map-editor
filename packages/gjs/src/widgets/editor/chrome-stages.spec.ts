@@ -19,6 +19,7 @@ import {
   STAGE_EDITING_PILL_PX,
   STAGE_MIN_CANVAS_PX,
   stageForCanvasWidth,
+  withoutClose,
 } from './chrome-stages.ts'
 
 const LAYOUTS: readonly ChromeLayout[] = ['wide', 'phone'] as const
@@ -112,6 +113,17 @@ export default async () => {
         expect(stops).toBe(1)
         expect(f.restartButton).toBe(true)
       }
+    })
+
+    await it('has no button that closes the app beside those, and has it back after the run', async () => {
+      for (const { stage, layout } of everyState()) {
+        expect(chromeFlags(stage, layout, true).closeButton).toBe(false)
+        expect(chromeFlags(stage, layout, false).closeButton).toBe(true)
+        expect(chromeFlags(stage, layout, false, true).closeButton).toBe(true)
+      }
+      expect(withoutClose(':close')).toBe(':')
+      expect(withoutClose('icon:minimize,maximize,close')).toBe('icon:minimize,maximize')
+      expect(withoutClose('close,minimize:')).toBe('minimize:')
     })
 
     await it('keeps Stop and Restart out of the editor', async () => {

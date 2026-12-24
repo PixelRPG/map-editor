@@ -164,6 +164,13 @@ export default async () => {
       expect(empty).toBeLessThan(filled)
     })
 
+    await it('says on the empty Selected page what the map waits for', async () => {
+      const [place, arrival, nothing] = probe.probeSelectedAsks()
+      expect(place).toBe('Where should it go? Click or tap the map to put “Cat &amp; &lt;dog&gt;” there.')
+      expect(arrival).toContain('Where does the hero arrive?')
+      expect(nothing).toContain('Nothing selected')
+    })
+
     await it('shows all of "Nothing selected" in the phone sheet at half height', async () => {
       const { page, room } = probe.probeEmptySelectedInSheet()
       console.log(`[phone-chrome] empty Selected page ${page} px in ${room} px of sheet`)

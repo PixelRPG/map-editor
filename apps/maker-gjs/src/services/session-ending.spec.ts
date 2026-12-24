@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
+import { createFileWantedOp } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { JoinError } from './join-error.ts'
@@ -117,14 +118,60 @@ export default async () => {
       await rig.close()
     })
 
-    await it('ends for the host, too, when the guest leaves', async () => {
+    await it('goes on for the host when the guest leaves, who comes back with the same code', async () => {
+      const rig = await twoGames()
+      const { host, guest } = rig
+      await host.openMap('room')
+      await rig.join()
+      void guest.service.leaveSession()
+      await wait(30)
+      expect(host.ends).toStrictEqual([{ role: 'host', by: 'peer', peerName: 'Tom', goesOn: true }])
+      expect(guest.ends).toStrictEqual([{ role: 'joiner', by: 'me', peerName: 'Mia' }])
+      expect(host.service.getState()).toStrictEqual({ kind: 'hosting', roomId: rig.roomId, port: 1 })
+      expect(rig.roomClosed()).toBe(0)
+
+      host.paint(4, 2)
+      await rig.join()
+      expect(guest.row('room')).toStrictEqual({ 4: 2 })
+      host.paint(5, 3)
+      await wait(20)
+      expect(guest.row('room')).toStrictEqual({ 4: 2, 5: 3 })
+
+      await host.service.leaveSession()
+      expect(host.service.getState().kind).toBe('idle')
+      expect(rig.roomClosed()).toBe(1)
+      await rig.close()
+    })
+
+    await it('tells the guest when the host may lack an edit of theirs', async () => {
+      for (const change of ['nothing', 'a question', 'a tile', 'the project']) {
+        const rig = await twoGames()
+        await rig.host.openMap('room')
+        await rig.join()
+        await rig.guest.openMap('room')
+        for (const line of [...rig.host.pc.channels]) line.send = () => {}
+        if (change === 'a question') {
+          rig.guest.session?.sendProjectOp((by) => createFileWantedOp({ ...by, path: 'a.txt', from: 0 }))
+        }
+        if (change === 'a tile') rig.guest.paint(4, 2)
+        if (change === 'the project') rig.guest.session?.sendSkinPicture({ path: 'ui/skin-1.png', base64: 'AA==' })
+        for (const line of [...rig.host.pc.channels]) line.close()
+        await wait(30)
+        expect(rig.guest.ends.map(({ undelivered }) => undelivered)).toStrictEqual([
+          ['nothing', 'a question'].includes(change) ? undefined : true,
+        ])
+        await rig.close()
+      }
+    })
+
+    await it('goes on for the host when the connection to the guest breaks', async () => {
       const rig = await twoGames()
       await rig.join()
-      void rig.guest.service.leaveSession()
+      for (const line of [...rig.host.pc.channels]) line.close()
       await wait(30)
-      expect(rig.host.ends).toStrictEqual([{ role: 'host', by: 'peer', peerName: 'Tom' }])
-      expect(rig.guest.ends).toStrictEqual([{ role: 'joiner', by: 'me', peerName: 'Mia' }])
-      expect(rig.roomClosed()).toBe(1)
+      expect(rig.host.ends).toStrictEqual([{ role: 'host', by: 'lost', peerName: 'Tom', goesOn: true }])
+      await rig.join()
+      expect(rig.host.service.getState().kind).toBe('connected')
       await rig.close()
     })
 

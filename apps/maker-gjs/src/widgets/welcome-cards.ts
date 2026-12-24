@@ -4,6 +4,7 @@ import { MapPreview } from '@pixelrpg/gjs'
 
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import type { ProjectTemplate } from '../services/templates.ts'
+import { recentTitle } from './recent-project-row.ts'
 
 /**
  * The two card shapes of the welcome column (REDESIGN § 4.1): the
@@ -96,7 +97,7 @@ export function buildContinueCard(recent: RecentProjectEntry, onContinue: (path:
     margin_end: 14,
   })
   const caption = recent.shared ? [_('Built together'), recent.caption].filter(Boolean).join(' · ') : recent.caption
-  footer.append(buildTitleBlock(recent.name, caption))
+  footer.append(buildTitleBlock(recentTitle(recent), caption))
 
   const cta = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6, valign: Gtk.Align.CENTER })
   const ctaLabel = new Gtk.Label({ label: _('Continue') })

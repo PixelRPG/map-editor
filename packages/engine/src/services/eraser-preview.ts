@@ -5,21 +5,21 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { cameraView } from './fill-preview.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
+import { floorOnLayer, isBareFloor } from './tile-holes.ts'
 import { RegionGraphic } from './region-graphic.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /**
  * Eraser-tool hover preview — the cell an eraser click would clear.
  *
- * What the eraser removes is exact and narrow: `EraseTileCommand`
- * clears every sprite on the ACTIVE layer at that tile
- * (`removeSpritesFromTileForLayer`) and nothing else — other layers'
+ * What the eraser removes is exact and narrow: something on the ACTIVE
+ * layer at that tile (`buildEraseCommand`) and nothing else — other layers'
  * sprites at the same tile stay, and object placements are untouched.
  * The preview says exactly that, in two states:
  *
  * - the cell holds sprites on the active layer → red tint + outline:
  *   "this goes away";
- * - it holds none → grey outline only: the click would leave the map
+ * - it holds none, or only the map's floor → grey outline only: the click would leave the map
  *   as it is, so the preview marks the tool's position without
  *   promising a change.
  *
@@ -76,7 +76,9 @@ export function refreshEraserPreview(actor: Actor, scene: Scene, hover: EraserPr
 
   const { x, y } = hover.coords
   const graphics = ensureGraphics(actor, target.tileMap, scene)
-  const erasing = getSpritesAt(target.editor, x, y, target.layerId).length > 0
+  const sprites = getSpritesAt(target.editor, x, y, target.layerId)
+  const floor = floorOnLayer((scene as MapScene).mapResource, target.layerId)
+  const erasing = sprites.length > 0 && !isBareFloor(sprites, floor)
   actor.graphics.use(erasing ? graphics.erasing : graphics.nothingToErase)
   actor.pos = new Vector(
     target.tileMap.pos.x + x * target.tileMap.tileWidth,

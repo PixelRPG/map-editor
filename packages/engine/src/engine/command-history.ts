@@ -1,16 +1,22 @@
 import type { EventEmitter } from 'excalibur'
-import type { Command } from '../commands/index.ts'
+import type { Command, HistoryStep } from '../commands/index.ts'
+import { liftNow } from '../commands/lift.ts'
+import { cellsNow } from '../commands/paint-tile.command.ts'
+import { runCommand } from '../commands/types.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { mirrorChange } from '../services/layer-flag-event.ts'
 import { finishStroke, underStroke } from '../services/open-stroke.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import { applyToClosedMap } from '../sync/apply-operation.ts'
+import { applyToClosedMap, applyUnder, type DecodedOperation, type OwnEdit } from '../sync/apply-operation.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { EditHistories } from '../utils/edit-histories.ts'
+import { sameJsonValue } from '../utils/json-edit.ts'
 import { canRedo, canUndo } from '../utils/undo-stack.utils.ts'
 import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
+import { outlineOf, stillPossible } from './step-effect.ts'
 
 /** How {@link CommandHistory} reaches the maps that are not on screen. */
 export interface HistoryMaps {
@@ -19,25 +25,19 @@ export interface HistoryMaps {
   closedMap(mapId: string): MapResource | null
 }
 
-/** A command that belongs to a step but is not on the stack itself. */
-interface JoinedCommand {
-  readonly mapId: string
-  readonly command: Command
-}
-
 /**
  * The op-log: every mutation of scene/map state enters here as a
  * {@link Command}, so undo, redo and the peer relay all read from one
  * vocabulary (see AGENTS.md § Transport-ready primitives).
  *
  * Four entry points apply or revert a command — local execute, undo,
- * redo, and the two remote-op paths — and each has its own emit
+ * redo, and the remote path — and each has its own emit
  * contract:
  *
  *  - local execute / redo emit `COMMAND_EXECUTED`, undo emits
  *    `COMMAND_REVERTED`: the collab `SessionController` relays those to
  *    peers.
- *  - the remote paths emit `REMOTE_COMMAND_APPLIED` instead, and push
+ *  - the remote path emits `REMOTE_COMMAND_APPLIED` instead, and pushes
  *    nothing onto the stack — relaying a received op back would bounce
  *    indefinitely, and each peer owns its own undo history.
  *
@@ -51,47 +51,59 @@ interface JoinedCommand {
  * `COMMAND_EXECUTED`.
  */
 export class CommandHistory {
-  /** What undo and redo of a step take along, by the command that is on the stack. */
-  private readonly joined = new WeakMap<Command, JoinedCommand[]>()
+  private histories = new EditHistories()
 
   constructor(
     private readonly activeScene: ActiveSceneAccessor,
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly maps: HistoryMaps = { currentMapId: () => null, closedMap: () => null },
-  ) {}
+  ) {
+    // The first to hear it, so everybody else finds the map with its steps.
+    events.on(EngineEvent.MAP_LOADED, ({ mapId }) => this.showStepsOf(mapId))
+    events.on(EngineEvent.COMMAND_EXECUTED, ({ redo }) => {
+      if (!redo) this.histories.trim()
+    })
+  }
+
+  /** Where the steps are kept, for a host whose project outlives this engine. Set it before a map is opened. */
+  keepIn(histories: EditHistories): void {
+    this.histories = histories
+  }
+
+  private showStepsOf(mapId: string): void {
+    const scene = this.activeScene()
+    if (scene) SessionState.set(scene, this.histories.open(mapId))
+  }
 
   /**
    * Make `command`, which was done on `mapId` already, part of the newest step
    * here: one undo takes both back, one redo does both again. For a choice
-   * that changes two maps, whose stacks know nothing of each other.
+   * that changes two maps. It is no step of `mapId` any more.
    */
   joinNewest(mapId: string, command: Command): void {
     const ctx = this.context()
     const newest = this.next('undo')
     if (!ctx || !newest || newest === command) return
-    // On the same map it was a step of its own.
-    const at = ctx.stack.commands.indexOf(command)
-    if (at >= 0) {
-      ctx.stack.commands.splice(at, 1)
-      ctx.stack.cursor -= 1
-      SessionState.notifyMutation(ctx.scene, ctx.stack)
-    }
-    this.joined.set(newest, [...(this.joined.get(newest) ?? []), { mapId, command }])
+    this.histories.join(newest, { mapId, command })
+    SessionState.notifyMutation(ctx.scene, ctx.stack)
   }
 
-  private stepJoined(step: Command, direction: 'apply' | 'revert', origin?: string): void {
-    for (const { mapId, command } of this.joined.get(step) ?? []) {
+  /** Whether any of them changed its map. */
+  private stepJoined(step: Command, direction: 'redo' | 'revert', origin?: string): boolean {
+    let changed = false
+    for (const { mapId, command } of this.histories.joinedTo(step)) {
       const scene = this.activeScene()
-      if (scene && mapId === this.maps.currentMapId()) {
-        underStroke(scene, () => (direction === 'revert' ? command.revert(scene) : command.apply(scene)))
-      } else {
-        const map = this.maps.closedMap(mapId)
-        if (!map) continue
-        applyToClosedMap(map, { command, direction })
-      }
-      const event = direction === 'revert' ? EngineEvent.COMMAND_REVERTED : EngineEvent.COMMAND_EXECUTED
-      this.events.emit(event, { command, origin, mapId })
+      const onScreen = scene && mapId === this.maps.currentMapId()
+      const map = onScreen ? scene.mapResource : this.maps.closedMap(mapId)
+      if (!stillPossible(command, direction, this.histories.project)) continue
+      const before = outlineOf(map?.mapData)
+      if (onScreen) underStroke(scene, () => runCommand(command, direction, scene))
+      else if (map) applyToClosedMap(map, { command, direction })
+      else continue
+      changed ||= outlineOf(map?.mapData) !== before
+      this.report(command, direction, { origin, mapId })
     }
+    return changed
   }
 
   /**
@@ -108,38 +120,23 @@ export class CommandHistory {
     executeCommandOnScene(scene, this.events, command, origin)
   }
 
-  /** Apply a command received from a peer: no stack push, no relay. */
-  applyRemote(command: Command, origin?: string): void {
+  /**
+   * Do an edit received from a peer: no stack push, no relay. `own` are edits
+   * of ours the peer had not seen, oldest first; they stay on top.
+   */
+  applyRemote(edit: DecodedOperation, own: readonly OwnEdit[] = []): void {
     const scene = this.activeScene()
     if (!scene) return
-    underStroke(scene, () => command.apply(scene))
-    this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'apply', origin })
-    mirrorChange(this.events, command, 'apply', true)
-  }
-
-  /** Revert a command received from a peer that undid it on its side. */
-  revertRemote(command: Command, origin?: string): void {
-    const scene = this.activeScene()
-    if (!scene) return
-    underStroke(scene, () => command.revert(scene))
-    this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'revert', origin })
-    mirrorChange(this.events, command, 'revert', true)
+    underStroke(scene, () => applyUnder(scene, edit, own))
+    for (const { command, direction, origin } of [edit, ...own]) {
+      this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction, origin })
+      mirrorChange(this.events, command, direction, true)
+    }
   }
 
   /** Revert the most recent applied command. No-op at the stack floor. */
   undo(origin?: string): boolean {
-    if (origin === undefined) this.finishStroke()
-    const ctx = this.context()
-    if (!ctx || !canUndo(ctx.stack)) return false
-    const command = ctx.stack.commands[ctx.stack.cursor - 1]
-    if (!command) return false
-    underStroke(ctx.scene, () => command.revert(ctx.scene))
-    ctx.stack.cursor -= 1
-    SessionState.notifyMutation(ctx.scene, ctx.stack)
-    this.events.emit(EngineEvent.COMMAND_REVERTED, { command, origin })
-    mirrorChange(this.events, command, 'revert')
-    this.stepJoined(command, 'revert', origin)
-    return true
+    return this.step('revert', origin) !== null
   }
 
   /**
@@ -148,18 +145,52 @@ export class CommandHistory {
    * stack — only the apply + relay halves are wanted, not a fresh push.
    */
   redo(origin?: string): boolean {
+    return this.step('redo', origin) !== null
+  }
+
+  /**
+   * {@link undo} or {@link redo}, telling what came of it. A step that can do
+   * nothing any more is used up all the same: another one in its place would
+   * be a change nobody asked for. The peers get it too, for a peer that has
+   * more edits in may still find something to do.
+   */
+  step(direction: 'redo' | 'revert', origin?: string): HistoryStep | null {
     if (origin === undefined) this.finishStroke()
     const ctx = this.context()
-    if (!ctx || !canRedo(ctx.stack)) return false
-    const command = ctx.stack.commands[ctx.stack.cursor]
-    if (!command) return false
-    underStroke(ctx.scene, () => command.apply(ctx.scene))
-    ctx.stack.cursor += 1
+    const step = this.next(direction === 'revert' ? 'undo' : 'redo')
+    if (!ctx || !step) return null
+    const command = stillPossible(step, direction, this.histories.project)
+    const changed = command ? this.run(ctx.scene, command, direction, origin) : false
+    ctx.stack.cursor += direction === 'revert' ? -1 : 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
-    this.events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin })
-    mirrorChange(this.events, command, 'apply')
-    this.stepJoined(command, 'apply', origin)
-    return true
+    const joinedChanged = this.stepJoined(step, direction, origin)
+    return { command: command ?? step, changed: changed || joinedChanged }
+  }
+
+  /** Do one half of `command` on the map on screen and tell everybody. */
+  private run(scene: MapScene, command: Command, direction: 'redo' | 'revert', origin?: string): boolean {
+    let lift: Command | null = null
+    let changed = false
+    underStroke(scene, () => {
+      lift = liftNow(scene, command)
+      const look = () => cellsNow(scene, command)?.payload ?? outlineOf(scene.mapResource?.mapData)
+      const before = look()
+      runCommand(command, direction, scene)
+      changed = !sameJsonValue(look(), before)
+    })
+    this.report(command, direction, { origin, ...(lift ? { lift } : {}) })
+    mirrorChange(this.events, command, direction)
+    return changed
+  }
+
+  /** Tell the peers' relay and whoever else follows the map. */
+  private report(
+    command: Command,
+    direction: 'redo' | 'revert',
+    rest: { origin?: string; mapId?: string; lift?: Command },
+  ): void {
+    if (direction === 'revert') this.events.emit(EngineEvent.COMMAND_REVERTED, { command, ...rest })
+    else this.events.emit(EngineEvent.COMMAND_EXECUTED, { command, redo: true, ...rest })
   }
 
   /** See {@link finishStroke}. With `goOn` the finger draws on, as the next step. */

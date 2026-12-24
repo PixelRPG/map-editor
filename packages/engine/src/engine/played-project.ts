@@ -11,6 +11,7 @@ import {
   InitializeEvent,
   type Loader,
   type Scene,
+  type Vector,
 } from 'excalibur'
 import { ActionRunComponent, PlayerActorComponent, PlayerComponent } from '../components/index.ts'
 import { Engine } from '../engine.ts'
@@ -126,6 +127,7 @@ function fakeExcalibur() {
       pixelRatio: 1,
       events: new EventEmitter(),
       contentAreaOffset: { x: 0, y: 0 },
+      worldToScreenCoordinates: (at: Vector) => at,
       applyResolutionAndViewport() {},
     },
     input: { pointers: Object.assign(new EventEmitter(), receiver(), { primary: new EventEmitter() }) },
@@ -194,6 +196,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
     viewMode: new ViewModeController(excalibur as unknown as ExcaliburEngine, scene, events),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
+    _viewportInset: { top: 0, right: 0, bottom: 0, left: 0 },
   })
   engine.setPlayerOptions(undefined)
   ;(engine as unknown as { hearBeginRequests(): void }).hearBeginRequests()

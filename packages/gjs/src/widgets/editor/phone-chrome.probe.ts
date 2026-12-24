@@ -497,6 +497,26 @@ export function probeSelectedEmpty(): { filled: number; empty: number } {
   return { filled, empty: height() }
 }
 
+/** The words of the empty Selected page while the map waits for a thing, for the hero, and for nothing. */
+export function probeSelectedAsks(): string[] {
+  const page = new SelectedPage()
+  const words = () => {
+    const found: string[] = []
+    const visit = (widget: Gtk.Widget | null): void => {
+      if (widget instanceof Adw.StatusPage) found.push(`${widget.get_title()} ${widget.get_description()}`)
+      else for (let child = widget?.get_first_child() ?? null; child; child = child.get_next_sibling()) visit(child)
+    }
+    visit(page)
+    return found.join()
+  }
+  const said: string[] = []
+  for (const ask of [{ kind: 'place', name: 'Cat & <dog>' }, { kind: 'arrival' }, null] as const) {
+    page.setMapAsk(ask)
+    said.push(words())
+  }
+  return said
+}
+
 /** What the camera is told the pick bar hides, at the phone floor. */
 export function probePickBanner(): { round: number; withNote: number; door: number; over: number } {
   loadPackageStyles()

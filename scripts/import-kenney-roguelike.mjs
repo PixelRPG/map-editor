@@ -514,6 +514,7 @@ function main() {
     }
   }
   map.layers[0].sprites = fill
+  map.floor = { layerId: map.layers[0].id, spriteSetId: 'roguelike', spriteId: idOf(START_FILL[0], START_FILL[1]) }
   writeJson(mapPath, map)
 
   const overlay = terrains.filter((t) => t.overlay).map((t) => t.id)

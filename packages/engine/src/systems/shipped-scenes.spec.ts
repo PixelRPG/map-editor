@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, type Engine, EventEmitter, Keys, MotionSystem, Scene, type System } from 'excalibur'
+import { type Actor, type Engine, EventEmitter, Keys, MotionSystem, Scene, type System, type Vector } from 'excalibur'
 
 import {
   ActionRunComponent,
@@ -102,7 +102,12 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
     drawWidth: 640,
     drawHeight: 480,
     stats: { currFrame: { actors: { killed: 0 } } },
-    screen: { resolution: { width: 640, height: 480 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
+    screen: {
+      resolution: { width: 640, height: 480 },
+      pixelRatio: 1,
+      contentAreaOffset: { x: 0, y: 0 },
+      worldToScreenCoordinates: (at: Vector) => at,
+    },
     input: { pointers: new EventEmitter(), keyboard: { isHeld: (key: Keys) => held.has(key) } },
   } as unknown as Engine
   const motion = scene.world.systemManager.systems.find((s): s is MotionSystem => s instanceof MotionSystem)
