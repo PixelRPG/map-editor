@@ -6,6 +6,7 @@
 
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import { type GameProjectData, listedLocales } from '@pixelrpg/engine'
 import { copyNumber, folderNameFor, GAMES_FOLDER, numberedGameDir } from './new-game-folder.ts'
 import { hasProjectFile, removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
 
@@ -62,4 +63,31 @@ export function makeOwnCopy(sourceDir: string, documents: string, name: string):
     console.warn(`[OwnCopy] Failed to copy ${sourceDir}:`, error)
   }
   return null
+}
+
+/** `languages` with `locale` as the default, or `null` when there is nothing to change. */
+export function spokenFirst(
+  languages: GameProjectData['languages'],
+  locale: string,
+): NonNullable<GameProjectData['languages']> | null {
+  const all = listedLocales(languages)
+  if (locale === all[0] || !all.includes(locale)) return null
+  return { default: locale, others: all.filter((code) => code !== locale) }
+}
+
+/**
+ * Make `locale` the first language of the game in `dir`, if it has it. What
+ * is written on a sign is edited and played in the default language, so a
+ * German child would otherwise have to change English words.
+ */
+export function speakFirst(dir: string, locale: string): void {
+  const path = GLib.build_filenamev([dir, 'game-project.json'])
+  try {
+    const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])) as GameProjectData
+    const languages = spokenFirst(project.languages, locale)
+    if (languages) GLib.file_set_contents(path, `${JSON.stringify({ ...project, languages }, null, 2)}\n`)
+  } catch (error) {
+    // The copy still opens, in the language it was shipped in.
+    console.warn(`[OwnCopy] Could not choose the language of ${dir}:`, error)
+  }
 }

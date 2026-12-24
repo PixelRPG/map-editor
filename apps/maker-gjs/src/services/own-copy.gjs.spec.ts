@@ -30,7 +30,7 @@ function list(dir: string): string[] {
 }
 
 /** A lifecycle on a throwaway Documents folder that records instead of loading. */
-function lifecycleOn(documents: string, loads = true) {
+function lifecycleOn(documents: string, loads = true, locale = 'en') {
   const opened: string[] = []
   const toasts: string[] = []
   const offers: { message: string; startFresh: () => void }[] = []
@@ -44,7 +44,11 @@ function lifecycleOn(documents: string, loads = true) {
       return () => {}
     },
   } as unknown as ProjectLifecycleContext
-  const lifecycle = new ProjectLifecycle(ctx, () => documents)
+  const lifecycle = new ProjectLifecycle(
+    ctx,
+    () => documents,
+    () => locale,
+  )
   lifecycle.load = async (path: string) => {
     opened.push(path)
     return loads
@@ -67,6 +71,29 @@ export default async () => {
         expect(offers.length).toBe(0)
         const copy = `${documents}/PixelRPG/Kokiri Forest`
         expect(exists(`${copy}/CREDITS.md`) && exists(`${copy}/LICENSE.md`)).toBe(true)
+      })
+
+      await it('speaks the language of the app first, where the game has it', async () => {
+        const shipped = JSON.parse(read(findTemplateById(EXAMPLE)?.projectPath ?? ''))
+        for (const [locale, languages] of [
+          ['de', { default: 'de', others: ['en'] }],
+          ['fr', shipped.languages],
+        ]) {
+          const { lifecycle, opened } = lifecycleOn(tempDir(), true, locale)
+          await lifecycle.openTemplate(EXAMPLE)
+          expect(JSON.parse(read(opened[0]))).toStrictEqual({ ...shipped, languages })
+        }
+      })
+
+      await it('leaves a copy somebody already has as it is, whatever the app speaks', async () => {
+        const documents = tempDir()
+        await lifecycleOn(documents, true, 'en').lifecycle.openTemplate(EXAMPLE)
+        const copy = projectIn(documents, 'Kokiri Forest')
+        const before = read(copy)
+        const { lifecycle, opened } = lifecycleOn(documents, true, 'de')
+        await lifecycle.openTemplate(EXAMPLE)
+        expect(opened).toStrictEqual([copy])
+        expect(read(copy)).toBe(before)
       })
 
       await it('opens the same copy the second time and offers a fresh one', async () => {

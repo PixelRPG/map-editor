@@ -53,6 +53,22 @@ export function addableComponentGroups(
   return groups
 }
 
+/** What a person most often comes to change: what a thing says, then what it does. */
+const SHOWN_FIRST = ['dialogue', 'actions']
+
+/**
+ * The order the components are shown in, as indices into `types`: words and
+ * actions first, the rest as stored. Only the view is sorted. The stored
+ * order stays, so opening a thing never changes the project.
+ */
+export function displayOrder(types: readonly string[]): number[] {
+  const rank = (type: string): number => {
+    const at = SHOWN_FIRST.indexOf(type)
+    return at === -1 ? SHOWN_FIRST.length : at
+  }
+  return types.map((_type, index) => index).sort((a, b) => rank(types[a]) - rank(types[b]) || a - b)
+}
+
 /** Why a component on the entity renders no editor, and what would fix it. */
 export interface DormantComponentFacts {
   /** The component type as stored on the definition. */

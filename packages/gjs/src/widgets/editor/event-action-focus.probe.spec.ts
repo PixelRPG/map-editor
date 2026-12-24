@@ -43,6 +43,16 @@ export default async () => {
       expect(probe.cardAcrossProjectChange('flag')).toStrictEqual({ kept: true, open: true })
     })
 
+    await it('shows the words of a sign first and keeps the order they are stored in', async () => {
+      const { first, stored } = probe.editFirstCardOfSign()
+      expect(first).toBe('Dialogue')
+      expect(stored).toStrictEqual([
+        { type: 'collision' },
+        { type: 'trigger', on: 'action-button' },
+        { type: 'dialogue', lines: ['New'] },
+      ])
+    })
+
     await it('rebuilds when a component is switched off', async () => {
       expect(probe.cardAcrossProjectChange('system-off').kept).toBe(false)
     })

@@ -1,5 +1,6 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
 import { SelectedPlacementsComponent, SelectionHighlightPoolComponent } from '../components/index.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { refreshSelectionHighlights, syncSelectionHighlightPositions } from '../services/selection-highlight.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -9,6 +10,9 @@ import { SessionState } from '../utils/session-state.ts'
  * coloured outline ring overlay; rings track their target's
  * position every tick so future drag-to-move flows update
  * automatically without re-syncing this system.
+ *
+ * A run hides the rings and keeps the selection: they are the editor's, not
+ * part of the game, and Stop brings them back.
  *
  * Lifecycle: the overlay pool keyed by stable placement id
  * (`PlacementIdComponent.id`) lives on the session-singleton via
@@ -44,7 +48,9 @@ export class SelectionHighlightSystem extends System {
 
   public onUpdate(_elapsed: number): void {
     const pool = this.scene && SessionState.get(this.scene, SelectionHighlightPoolComponent)
-    if (!pool || pool.pool.size === 0) return
+    if (!this.scene || !pool || pool.pool.size === 0) return
+    const editing = !isRuntimeModeActive(this.scene)
+    for (const { ring } of pool.pool.values()) ring.graphics.isVisible = editing
     syncSelectionHighlightPositions(pool.pool)
   }
 
