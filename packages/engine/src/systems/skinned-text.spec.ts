@@ -1,6 +1,6 @@
 /** The open text box, question, Skip control and captions follow the skin, and draw nothing anew otherwise. */
 import { describe, expect, it } from '@gjsify/unit'
-import { type Engine, Entity, EventEmitter, Scene, type ScreenElement } from 'excalibur'
+import { type Engine, Entity, EventEmitter, Scene, type ScreenElement, type Vector } from 'excalibur'
 
 import { ActionRunComponent } from '../components/index.ts'
 import type { AskFrame } from '../services/ask-graphic.ts'
@@ -23,7 +23,12 @@ const OWN_PICTURE =
 function game() {
   const scene = new Scene()
   scene.engine = {
-    screen: { resolution: { width: 360, height: 720 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
+    screen: {
+      resolution: { width: 360, height: 720 },
+      pixelRatio: 1,
+      contentAreaOffset: { x: 0, y: 0 },
+      worldToScreenCoordinates: (at: Vector) => at,
+    },
   } as unknown as Engine
   const events = new EventEmitter<EngineEventMap>()
   const systems = [new DialogueSystem(events, () => true), new AskSystem(events), new SkipControlSystem(events)]

@@ -9,8 +9,12 @@ import { describe, expect, it } from '@gjsify/unit'
 import { Actor, CollisionType, type Engine, EventEmitter, MotionSystem, Scene, vec } from 'excalibur'
 
 import {
+  ActionRunComponent,
+  FigureComponent,
+  InventoryComponent,
   MovementComponent,
   NpcRouteComponent,
+  NpcWalkComponent,
   type NpcBehavior,
   type NpcWaypoint,
   PlacementIdComponent,
@@ -19,6 +23,7 @@ import {
 } from '../components/index.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { turnFigure } from '../services/figure-picture.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { EngineEventMap } from '../types/index.ts'
 import { NPC_ACTIVE_TILES, NPC_VIEW_MARGIN_TILES, NpcMovementSystem } from './npc-movement.system.ts'
@@ -239,6 +244,73 @@ export default async () => {
       tick(rig, 900)
       const [qx, qy] = tileOf(p).split(',').map(Number)
       expect(Math.abs(qx - 24) + Math.abs(qy - 30)).toBe(1)
+    })
+
+    /** Speak to `p`: what `EventActionSystem` puts on whoever's list it runs. */
+    const speakTo = (p: Actor, playerId = 'player-1', by: 'action-button' | 'auto' = 'action-button') =>
+      p.addComponent(new ActionRunComponent([], true, by, playerId))
+    const facing = (p: Actor) => p.get(FigureComponent)?.facing
+
+    await it('stops whoever is spoken to on a whole tile, facing the hero, and lets them go on after it', async () => {
+      const ways = [
+        ['wander', []],
+        ['follow', []],
+        ['route', [{ tileX: 40, tileY: 33 }]],
+      ] as const
+      for (const [behavior, stops] of ways) {
+        const rig = makeRig()
+        const h = hero(rig, [30, 25])
+        const p = person(rig, 'talker', [30, 33], behavior, [...stops])
+        const other = person(rig, 'other', [20, 33], 'route', [{ tileX: 5, tileY: 33 }])
+        for (let i = 0; i < 300 && !p.get(NpcWalkComponent)?.moving; i++) tick(rig, 1)
+        tick(rig, 3)
+        const { tileX, tileY } = p.get(TileTransformComponent) as TileTransformComponent
+        h.pos = vec((tileX - 1) * TILE + 8, tileY * TILE + 8)
+        speakTo(p)
+        tick(rig, 60)
+        const otherBefore = tileOf(other)
+        tick(rig, 240)
+        expect(p.pos.x).toBe(tileX * TILE + 8)
+        expect(p.pos.y).toBe(tileY * TILE + 8)
+        expect(facing(p)).toBe('left')
+        expect(tileOf(other) === otherBefore).toBe(false)
+
+        p.removeComponent(ActionRunComponent, true)
+        h.pos = vec(30 * TILE + 8, 25 * TILE + 8)
+        tick(rig, 10)
+        expect(tileOf(p)).toBe(`${tileX},${tileY}`)
+        expect(trail(rig, p, 600).length > 1).toBe(true)
+      }
+    })
+
+    await it('turns to the player who speaks, not to the other one, and not again when the list turns them', async () => {
+      const rig = makeRig()
+      const near = hero(rig, [30, 32])
+      near.addComponent(new InventoryComponent('player-1'))
+      const far = hero(rig, [33, 33])
+      far.addComponent(new InventoryComponent('player-2'))
+      const p = person(rig, 'talker', [30, 33], 'wander')
+      tick(rig, 1)
+      const at = p.get(TileTransformComponent) as TileTransformComponent
+      far.pos = vec((at.tileX + 1) * TILE + 8, at.tileY * TILE + 8)
+      speakTo(p, 'player-2')
+      tick(rig, 60)
+      expect(facing(p)).toBe('right')
+      turnFigure(p, rig.mapResource, 'down')
+      tick(rig, 60)
+      expect(facing(p)).toBe('down')
+    })
+
+    await it('begins the next run free when the last one ended in a talk', async () => {
+      const rig = makeRig()
+      hero(rig, [30, 25])
+      const p = person(rig, 'talker', [30, 33], 'wander')
+      tick(rig, 60)
+      speakTo(p)
+      tick(rig, 60)
+      p.removeComponent(ActionRunComponent, true)
+      tick(rig, 2, false)
+      expect(trail(rig, p, 600).length > 1).toBe(true)
     })
 
     await it('leaves people far from every player standing', async () => {

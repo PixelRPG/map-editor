@@ -1,6 +1,7 @@
 // MUST stay the first import — read the module's comment.
 import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
+import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -133,6 +134,8 @@ import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import selfTeleportsSuite from './services/self-teleports.spec.js'
+import doorSidesSuite from './services/door-sides.spec.js'
+import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -140,6 +143,7 @@ import welcomeModelSuite from './services/welcome-model.spec.js'
 run({
   connectionIndicatorSuite,
   accelsSuite,
+  mapAskSuite,
   actionRegistrySuite,
   assistantPausePolicySuite,
   assistantStateServiceSuite,
@@ -271,5 +275,7 @@ run({
   systemsOffButUsedSuite,
   walkersWithoutStopsSuite,
   selfTeleportsSuite,
+  doorSidesSuite,
+  arrivalsInWallsSuite,
   undoToastsSuite,
 })

@@ -1,15 +1,18 @@
 /** Fingers on the on-screen controls become the player's input, and leave none behind. */
 import { describe, expect, it } from '@gjsify/unit'
-import { type Engine, EventEmitter, PointerType, Scene } from 'excalibur'
+import { type Engine, EventEmitter, PointerType, Scene, ScreenElement } from 'excalibur'
 
 import { ControlLockComponent, InputSourceComponent } from '../components/index.ts'
 import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
 import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { setPictureSize } from '../services/game-picture.ts'
+import { noteKeyboard } from '../services/keyboard-seen.ts'
+import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { setCoveredAreas } from '../services/covered-areas.ts'
 import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
+import type { UiRect } from '../services/ui-anchor.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -67,6 +70,9 @@ function run({ touchedBefore = true } = {}) {
       .sort()
   return { scene, send, middle, tick, taps, visible, systems }
 }
+
+const overlap = (a: UiRect, b: UiRect) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
 const NEUTRAL = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
 
@@ -177,6 +183,58 @@ export default async () => {
       setCoveredAreas(scene.engine, [{ x: 260, y: 640 - 50, width: 88, height: 38 }])
       expect(before.y - middle('attack').y).toBe(50)
       expect(middle('attack').x).toBe(before.x)
+    })
+
+    await it('name their keys beside them once a key was used, clear of each other, and are quiet on a phone', async () => {
+      const { scene, tick, visible, systems } = run()
+      await loadPixelFont()
+      tick()
+      expect(visible().some((name) => name.startsWith('touch-key'))).toBe(false)
+      noteKeyboard(scene.engine)
+      tick()
+      expect(visible().filter((name) => name.startsWith('touch-key'))).toStrictEqual([
+        'touch-key-action',
+        'touch-key-attack',
+      ])
+      const rects = () =>
+        scene.world.entityManager.entities
+          .filter((e): e is ScreenElement => e instanceof ScreenElement && e.name.startsWith('touch-key') && e.isActive)
+          .map(({ name, pos, graphics }) => ({
+            name,
+            x: pos.x,
+            y: pos.y,
+            width: graphics.current?.width ?? 0,
+            height: graphics.current?.height ?? 0,
+          }))
+      const buttons = sceneTouchLayout(scene)!.buttons
+      for (const [i, tag] of rects().entries()) {
+        expect(tag.x >= 0 && tag.x + tag.width <= 360).toBe(true)
+        for (const other of [...buttons, ...rects().filter((_, j) => j !== i)]) expect(overlap(tag, other)).toBe(false)
+      }
+      const actionWidth = () => rects().find(({ name }) => name === 'touch-key-action')?.width ?? 0
+      const english = actionWidth()
+      for (const system of systems) if (system instanceof TouchControlSystem) system.setLocale('de')
+      tick()
+      expect(actionWidth() > english).toBe(true)
+      SessionState.set(scene, new ControlLockComponent())
+      tick()
+      expect(visible().some((name) => name.startsWith('touch-key'))).toBe(false)
+    })
+
+    await it('name their keys as big as before beside a fixed picture', async () => {
+      const { scene, tick } = run()
+      await loadPixelFont()
+      noteKeyboard(scene.engine)
+      const height = () =>
+        scene.world.entityManager.entities.find(
+          (e): e is ScreenElement => e instanceof ScreenElement && e.name === 'touch-key-action' && e.isActive,
+        )?.graphics.current?.height
+      tick()
+      const before = height()
+      setPictureSize(scene.engine, { width: 100, height: 100 })
+      tick()
+      expect(before).toBeGreaterThan(0)
+      expect(height()).toBe(before)
     })
 
     await it('is the pause button alone for a mouse', async () => {

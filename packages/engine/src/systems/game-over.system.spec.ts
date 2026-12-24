@@ -233,11 +233,8 @@ export default async () => {
       game.store.damaged.add('1')
       await end(game, async () => {
         const [, go] = game.page().rows
-        expect((go.details ?? []).map(({ text }) => resolveText(text, 'en', 'en'))).toStrictEqual([
-          'Slot 2',
-          'Cave',
-          '1 minute',
-        ])
+        // One word on the button, whichever save it is.
+        expect([resolveText(go.label, 'en', 'en'), go.details]).toStrictEqual(['Continue', undefined])
         await game.pick('continue-game')
         game.frame()
         expect([game.mapId(), game.over(), game.menu(), isRunPaused(game.scene()), game.hp()]).toStrictEqual([

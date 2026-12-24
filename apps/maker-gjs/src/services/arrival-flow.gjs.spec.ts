@@ -10,6 +10,7 @@ const definition = {
   components: [{ type: 'trigger', on: 'walk-onto' }, { type: 'teleport' }],
 } as EntityDefinition
 const ARRIVAL = { x: 3, y: 3 }
+const BOUNDS = { columns: 20, rows: 14 }
 
 /** A flow asked by somebody on "village"; `log` says what it asked for, in order and with the map that was open. */
 function rig({
@@ -18,6 +19,7 @@ function rig({
   room = true,
   mapId = 'village' as string | null,
   isDoor = true,
+  shut = '',
 } = {}) {
   const log: string[] = []
   let open = 'village'
@@ -26,7 +28,8 @@ function rig({
   const command = { kind: 'object.place' } as Command
   const say = (what: string) => void log.push(`${open}: ${what}`)
   const flow = new ArrivalFlow({
-    mapBounds: () => ({ columns: 20, rows: 14 }),
+    standingRoom: (id, tile) => ({ tile, bounds: BOUNDS, fits: () => id !== shut }),
+    doorRoom: (id, tile) => ({ tile, bounds: BOUNDS, fits: () => id !== shut }),
     askForMap: (_asker, onChoose) => onChoose({ targetMapId: target, addDoorBack }),
     openMap: (id, onReady) => {
       open = id
@@ -98,6 +101,20 @@ export default async () => {
       full.tap()
       expect(full.log.some((line) => line.includes('join'))).toBe(false)
       expect(full.log.at(-1)).toBe('village: no door back')
+    })
+
+    await it('places no door back where one map has no room for it, and says so', async () => {
+      for (const shut of ['village', 'cave']) {
+        const { log, tap } = rig({ shut })
+        tap()
+        expect(log).toStrictEqual([
+          'village: leave',
+          'village: point at cave 3,3',
+          'village: come back',
+          'village: set',
+          'village: no door back',
+        ])
+      }
     })
 
     await it('leaves no door back for a step, whatever the answer says', async () => {

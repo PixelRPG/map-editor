@@ -1,12 +1,28 @@
-import { type EventEmitter, type Scene, ScreenElement, System, SystemType, vec, type World } from 'excalibur'
+import {
+  type Entity,
+  type EventEmitter,
+  type Query,
+  type Scene,
+  ScreenElement,
+  System,
+  SystemType,
+  vec,
+  type World,
+} from 'excalibur'
+import { ActionRunComponent } from '../components/action-run.component.ts'
+import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
+import { TalkPlaceComponent } from '../components/talk-place.component.ts'
 import { type DialogueFrame, DialogueGraphic } from '../services/dialogue-graphic.ts'
 import {
+  DIALOGUE_LINES,
   DIALOGUE_PADDING_X,
   DIALOGUE_PADDING_Y,
   DIALOGUE_TAB_HEIGHT,
   type DialogueGeometry,
+  hasRoomForAnswers,
   revealWidths,
 } from '../services/dialogue-layout.ts'
 import { rasterFrame, rasterPage } from '../services/dialogue-raster.ts'
@@ -24,7 +40,10 @@ import { loadPixelFont, pixelAdvance as advance, pixelFontReady } from '../servi
 import { layoutText } from '../services/text-layout.ts'
 import { SKIN_ICON_SIZE } from '../services/skin-sheet.ts'
 import { type DrawnSkin, sceneSkin, skinWindow } from '../services/scene-skin.ts'
-import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
+import { pauseButtonRect } from '../services/scene-touch.ts'
+import { occupiedPixels, sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
+import { chooseTalkPlace, figuresOnScreen, isInTalk } from '../services/talk-place.ts'
+import { scaleRect } from '../services/ui-anchor.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -45,7 +64,16 @@ interface BoxResource {
   speaker: string | null
   /** What the pages are wrapped from. */
   readonly text: string
+  /** Updates left in which the place is still looked for, see {@link SETTLE_UPDATES}. */
+  settling: number
 }
+
+/**
+ * The camera moves after the systems of a frame. After a box opened (perhaps
+ * in the first frame of a map) or the window changed, the figures are where
+ * they will be drawn only an update later.
+ */
+const SETTLE_UPDATES = 2
 
 const resources = new WeakMap<Scene, BoxResource>()
 
@@ -71,6 +99,8 @@ export class DialogueSystem extends System {
   private scene: Scene | null = null
   /** Counts the boxes asked for and taken away, so one that still waits for the font does not open late. */
   private request = 0
+  private runs: Query<typeof ActionRunComponent> | null = null
+  private heroes: Query<typeof PlayerComponent> | null = null
 
   /**
    * @param reducedMotion when it answers `true` a page appears at once
@@ -86,8 +116,15 @@ export class DialogueSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    this.runs = world.queryManager.createQuery([ActionRunComponent])
+    this.heroes = world.queryManager.createQuery([PlayerComponent])
     // The box belongs to the run: Stop and Restart take it with them, unanswered.
-    this.subscriptions.add(whenRunIsOver(scene, () => this.teardown(scene)))
+    this.subscriptions.add(
+      whenRunIsOver(scene, () => {
+        this.teardown(scene)
+        SessionState.unset(scene, TalkPlaceComponent)
+      }),
+    )
     this.subscriptions.add(
       this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => this.open(p.text, p.speaker ?? null, p.hold ?? false)),
     )
@@ -136,12 +173,48 @@ export class DialogueSystem extends System {
     const scene = this.scene
     const state = scene && SessionState.get(scene, DialogueStateComponent)
     const box = scene && resources.get(scene)
-    const geometry = scene && sceneDialogueGeometry(scene)
-    if (!scene || !state || !box || !geometry) return
+    if (!scene || !state || !box) return
+    if (box.settling > 0) {
+      box.settling -= 1
+      this.findPlace(scene, box.text, state.hold)
+    }
+    let geometry = sceneDialogueGeometry(scene)
+    if (geometry && !sameSurface(geometry, box.geometry)) {
+      box.settling = SETTLE_UPDATES
+      this.findPlace(scene, box.text, state.hold)
+      geometry = sceneDialogueGeometry(scene)
+    }
+    if (!geometry) return
     if (sameDialogueGeometry(geometry, box.geometry) && box.drawn === sceneSkin(scene)) return
     if (geometry.textWidth !== box.geometry.textWidth) wrapAgain(state, box.text, geometry.textWidth)
     this.rebuild(scene, box, geometry)
     this.present(box, state)
+  }
+
+  /**
+   * Put the talk where it leaves the hero and whoever they talk to in sight. The box of a
+   * question is no higher than the question: its answers need the room.
+   */
+  private findPlace(scene: Scene, text: string, isQuestion: boolean): void {
+    if (!scene.engine?.screen) return
+    const ratio = scenePixelRatio(scene)
+    const inTalk: Entity[] = (this.runs?.entities ?? []).filter(isInTalk)
+    const pause = pauseButtonRect(scene)
+    const lines = isQuestion ? linesOf(text, sceneDialogueGeometry(scene)?.textWidth) : undefined
+    const place = chooseTalkPlace({
+      geometryAt: (at) => {
+        const geometry = sceneDialogueGeometry(scene, { ...at, lines })
+        return geometry && hasRoomForAnswers(geometry) ? geometry : null
+      },
+      figures: figuresOnScreen(scene, new Set([...(this.heroes?.entities ?? []), ...inTalk]), ratio),
+      labels: SessionState.get(scene, AskStateComponent)?.labels ?? [],
+      advance,
+      keepOff: [...(pause ? [scaleRect(pause, ratio)] : []), ...occupiedPixels(scene)],
+    })
+    const now = SessionState.get(scene, TalkPlaceComponent)
+    const at = lines === undefined ? place : { ...place, lines }
+    if (now) now.place = at
+    else SessionState.set(scene, new TalkPlaceComponent(at))
   }
 
   private open(text: string, speaker: string | null, hold = false): void {
@@ -156,6 +229,7 @@ export class DialogueSystem extends System {
       return
     }
     this.teardown(scene)
+    this.findPlace(scene, text, hold)
     const geometry = sceneDialogueGeometry(scene)
     const pages = geometry
       ? layoutText(text, { maxWidth: geometry.textWidth, advance }).map((p) => p.lines)
@@ -188,7 +262,16 @@ export class DialogueSystem extends System {
     const element = new ScreenElement({ name: 'dialogue-box', x: 0, y: 0, z: 1000, anchor: vec(0, 0) })
     element.graphics.use(new DialogueGraphic(frame))
     scene.add(element)
-    const box: BoxResource = { element, frame, geometry, drawn: sceneSkin(scene), pageRaster: new Map(), speaker, text }
+    const box: BoxResource = {
+      element,
+      frame,
+      geometry,
+      drawn: sceneSkin(scene),
+      pageRaster: new Map(),
+      speaker,
+      text,
+      settling: SETTLE_UPDATES,
+    }
     resources.set(scene, box)
     this.rebuild(scene, box, geometry)
     this.present(box, state)
@@ -239,6 +322,17 @@ export class DialogueSystem extends System {
     }
     SessionState.unset(scene, DialogueStateComponent)
   }
+}
+
+/** Lines on the fullest page of `text`. */
+function linesOf(text: string, maxWidth: number | undefined): number {
+  if (maxWidth === undefined) return DIALOGUE_LINES
+  return Math.max(1, ...layoutText(text, { maxWidth, advance }).map((page) => page.lines.length))
+}
+
+/** Whether two layouts are for the same surface, wherever the box is on it. */
+function sameSurface(a: DialogueGeometry, b: DialogueGeometry): boolean {
+  return a.k === b.k && a.boxWidth === b.boxWidth && a.safeTop === b.safeTop && a.safeBottom === b.safeBottom
 }
 
 /** Wrap an open text to another width and stay where the reader is; what was shown in full still is. */

@@ -23,6 +23,8 @@ export class NpcWalkComponent extends Component {
   /** Rest after the current step lands (wander only). */
   public pauseMs = 0
   public moving = false
+  /** Its own list is running, a talk as a rule, and it has stopped for that. */
+  public held = false
   /** Centre of the tile the current step ends on, in world pixels. */
   public targetX = 0
   public targetY = 0

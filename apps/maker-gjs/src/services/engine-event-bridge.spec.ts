@@ -40,6 +40,7 @@ function wire() {
     afterFrame: (then) => void waiting.push(then),
     quitRequested: () => toasts.push('quit'),
     itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
+    goldGained: (playerId, amount) => toasts.push(`${playerId}:gold×${amount}`),
     itemMissing: () => toasts.push('missing'),
     equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
     flagSet: () => flagSets++,
@@ -68,6 +69,14 @@ export default () => {
       b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: 'sword', auto: true })
       b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: null })
       expect(b.toasts).toStrictEqual(['held:sword:true', 'held:null:false'])
+    })
+
+    it('tells of gold that is got, not of gold that is spent', () => {
+      const b = wire()
+      b.fire('gold-changed', { playerId: 'p', amount: 10, total: 10 })
+      b.fire('gold-changed', { playerId: 'p', amount: -4, total: 6 })
+      expect(b.toasts).toStrictEqual(['p:gold×10'])
+      expect(b.held()).toBe(2)
     })
 
     it('says after the frame that nothing is selected any more, and not while something is', () => {

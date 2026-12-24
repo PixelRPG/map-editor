@@ -24,8 +24,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How long a defeated hostile stays away before coming back. */
 const RESPAWN_MS = 5000
-/** Breathing room for a hero who gets up again, so the killer cannot strike at once. */
-const GET_UP_GRACE_MS = 2000
+/** Breathing room for a hero who gets up again or goes on from a save, where an enemy may stand beside them. */
+const GRACE_MS = 2000
 
 /**
  * What a defeated body does: pay out, drop, disappear, and — if the
@@ -88,6 +88,10 @@ export class DefeatSystem extends System {
         if (!entity) return
         if (isHeroOf(entity, this.localPlayerId)) this.defeatHero(entity, scene)
         else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene)
+      }),
+      this.events.on(EngineEvent.SAVE_LOADED, () => {
+        const hero = findPlayerActor(scene)
+        if (hero) this.spare(hero, scene)
       }),
       // The end of a run puts everybody back, so nobody is still due.
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
@@ -230,10 +234,15 @@ export class DefeatSystem extends System {
     const live = entity.get(StatsRuntimeComponent)
     if (live) live.hp = live.maxHp
 
-    const nowMs = combatSession(scene).nowMs
-    const until = entity.get(InvulnerableUntilComponent)
-    if (until) until.untilMs = nowMs + GET_UP_GRACE_MS
-    else entity.addComponent(new InvulnerableUntilComponent(nowMs + GET_UP_GRACE_MS))
+    this.spare(entity, scene)
+  }
+
+  /** Nothing hurts `hero` for a moment. */
+  private spare(hero: Entity, scene: Scene): void {
+    const untilMs = combatSession(scene).nowMs + GRACE_MS
+    const until = hero.get(InvulnerableUntilComponent)
+    if (until) until.untilMs = untilMs
+    else hero.addComponent(new InvulnerableUntilComponent(untilMs))
   }
 
   /** The player's runtime entity id, or `null` before the hero spawned. */

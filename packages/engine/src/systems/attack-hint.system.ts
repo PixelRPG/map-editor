@@ -8,8 +8,8 @@ import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { keysAreNamed } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
-import { touchInUse } from '../services/scene-touch.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { findPlayerActor } from '../utils/combat.ts'
@@ -30,7 +30,7 @@ const GONE_TILES = 6
  * After that it is quiet for the whole run, also behind a door
  * ({@link AttackFoundComponent}).
  *
- * Somebody who plays with a finger has the button on the screen instead, and
+ * Somebody who plays with fingers alone has the button on the screen instead, and
  * a hero without a weapon has nothing to be told.
  */
 export class AttackHintSystem extends System {
@@ -88,7 +88,7 @@ export class AttackHintSystem extends System {
   private isWanted(scene: Scene): boolean {
     if (!SessionState.get(scene, RuntimeModeComponent) || SessionState.get(scene, AttackFoundComponent)) return false
     // Somebody talks, or a scene plays: nobody can swing now.
-    if (SessionState.get(scene, ControlLockComponent) || touchInUse(scene.engine)) return false
+    if (SessionState.get(scene, ControlLockComponent) || !keysAreNamed(scene.engine)) return false
     const hero = findPlayerActor(scene)
     return !!hero?.has(WeaponComponent) && this.isEnemyNear(hero)
   }

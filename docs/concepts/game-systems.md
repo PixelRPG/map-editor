@@ -159,7 +159,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | `MoveRouteSystem` | any actor carrying a `MoveRouteComponent` | never |
 | `PlayerSystem` | the hero, from `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
 | `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
-| `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent` or a `CompanionComponent`, or is a hostile |
+| `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent` or a `CompanionComponent`, or is a hostile. Somebody who is spoken to (`ActionRunComponent`) finishes their step, turns to the hero who spoke to them and stands until the talk is over, however it ends |
 | `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along) | it carries a `MoveRouteComponent` |
 
 `KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards. Somebody who walks from tile to tile (`NpcWalkComponent`) is not pushed: off its line it would never arrive.
@@ -390,6 +390,8 @@ swing reaches out, and lets what was hit blink twice. The arc is as wide as the 
 hero's foot, so it fits a sheet of any height. It shows in the hero's own plane: over the walking pictures, but
 behind the hero who strikes upwards. With reduced motion each of the two is one still picture. Both
 are drawn and forgotten: nothing of them is saved or sent. The last hit shows no blink, because the body goes.
+The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit, on getting
+up with `heroGetsUp`, and for two seconds after going on from a save.
 
 **Six ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity

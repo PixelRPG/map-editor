@@ -16,6 +16,7 @@ import { AskSystem } from '../../systems/ask.system.ts'
 import { DialogueSystem } from '../../systems/dialogue.system.ts'
 import { EventActionSystem } from '../../systems/event-action.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
+import { HeroOpacitySystem } from '../../systems/hero-opacity.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
@@ -95,7 +96,7 @@ export const coreGameSystem: GameSystemSpec = {
     // Placed things carrying `collision` mark their tile solid for the run.
     new SolidThingSystem(ctx.mapResource, ctx.events),
     // Before InputSystem, which merges what the thumbs do with the keyboard.
-    new TouchControlSystem(ctx.touchButtons),
+    new TouchControlSystem(ctx.touchButtons, ctx.languages, ctx.locale),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(),
@@ -142,6 +143,7 @@ export const coreGameSystem: GameSystemSpec = {
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
     // Lower priority like the drawer after it, so it names what this frame left in reach.
     new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds),
+    new HeroOpacitySystem(),
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
     new HudSystem(ctx.hudSlots, ctx.hud),

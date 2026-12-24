@@ -16,6 +16,7 @@ import {
   CONTEXT_PILL_PX,
   effectiveStage,
   STAGE_EDITING_PILL_PX,
+  withoutClose,
 } from './chrome-stages.ts'
 import { BrushBadge } from './brush-badge.ts'
 import type { PageSlots } from './editor-pages.ts'
@@ -121,6 +122,7 @@ export class SceneEditor extends Adw.Bin {
   declare _stop_button: Gtk.Button
   declare _restart_button: Gtk.Button
   declare _memory_button: Gtk.Button
+  declare _window_controls: Gtk.WindowControls
   declare _memory_slot_sheet: Adw.Bin
   declare _overflow_button: Gtk.MenuButton
   declare _inspector_toggle: Gtk.ToggleButton
@@ -266,6 +268,7 @@ export class SceneEditor extends Adw.Bin {
           'stop_button',
           'restart_button',
           'memory_button',
+          'window_controls',
           'overflow_button',
           'inspector_toggle',
           'pick_banner',
@@ -997,6 +1000,7 @@ export class SceneEditor extends Adw.Bin {
     this._stop_button.set_visible(f.stopButton)
     this._restart_button.set_visible(f.restartButton)
     this._memory_button.set_visible(f.memoryButton)
+    this._window_controls.set_decoration_layout(f.closeButton ? null : withoutClose(sessionDecorationLayout()))
     this._overflow_button.set_visible(f.overflowButton)
     this._inspector_toggle.set_visible(f.inspectorToggle)
     // The chip is always visible in itself (solo it is the invite
@@ -1196,6 +1200,11 @@ export class SceneEditor extends Adw.Bin {
 
     this._overflow_button.set_menu_model(root)
   }
+}
+
+/** What the person's desktop puts into a title bar. */
+function sessionDecorationLayout(): string {
+  return Gtk.Settings.get_default()?.gtkDecorationLayout ?? ''
 }
 
 /** Move `widget` into `slot`, clearing whichever slot currently holds it. */

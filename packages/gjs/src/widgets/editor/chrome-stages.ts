@@ -147,6 +147,8 @@ export interface ChromeFlags {
   restartButton: boolean
   /** ⚙ Game memory in the context pill while a run is on. */
   memoryButton: boolean
+  /** The window's close button. A run has none: beside Restart it reads as "leave the game", and it closed the app. */
+  closeButton: boolean
   /** The accent frame around the canvas while a run is on — wide only (§4.6). */
   runBorder: boolean
   /** The Play FAB. */
@@ -155,6 +157,19 @@ export interface ChromeFlags {
   bottomBar: boolean
   /** "Tap where the hero arrives · Cancel" and its like — the only chrome a pick leaves (§6.2). */
   pickBanner: boolean
+}
+
+/** A title bar layout like `icon:minimize,close` with everything but its close button. */
+export function withoutClose(decorationLayout: string): string {
+  return decorationLayout
+    .split(':')
+    .map((side) =>
+      side
+        .split(',')
+        .filter((button) => button.trim() !== 'close')
+        .join(','),
+    )
+    .join(':')
 }
 
 /** The 12 px margin each pill sits inside, plus the gap S1 asks to keep between them. */
@@ -269,6 +284,7 @@ export function chromeFlags(stage: ChromeStage, layout: ChromeLayout, playing: b
     stopButton: phoneRun,
     restartButton: playing,
     memoryButton: playing,
+    closeButton: !playing,
     runBorder: !phone && playing,
     playFab: !phoneRun && !picking,
     bottomBar: phone && editing,

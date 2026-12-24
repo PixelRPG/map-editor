@@ -17,9 +17,17 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { actionWord } from '../services/action-word.ts'
+import { KEY_OF_VERB } from '../services/key-words.ts'
+import { keyboardInUse } from '../services/keyboard-seen.ts'
+import { touchInUse } from '../services/scene-touch.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import {
+  effectiveLanguages,
+  type LocalizedText,
+  type ProjectLanguages,
+  resolveText,
+} from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -32,6 +40,8 @@ export const ACTION_PROMPT_SLOT = 'prompt'
  * word of the thing on the tile the hero faces, the one `TriggerSystem` would
  * fire (`triggerAt`). Nothing in reach, a run that holds the controls or a
  * hero walked by a route leaves the slot empty.
+ *
+ * Somebody at a keyboard who has no button on the screen reads the key with it.
  *
  * It looks when something it depends on has happened, not every frame: the
  * hero stepped or turned, a thing came, went, moved, was used or changed its
@@ -129,6 +139,10 @@ export class ActionPromptSystem extends System {
   private wordOf(thing: Entity): string | null {
     const word = actionWord(thing, this.languages, this.locale, this.mapIds)
     const fallback = effectiveLanguages(this.languages).default
-    return word && resolveText(word, this.locale ?? fallback, fallback)
+    if (!word || !this.scene) return null
+    const say = (text: LocalizedText): string => resolveText(text, this.locale ?? fallback, fallback)
+    const { engine } = this.scene
+    // With a finger in play the button on the screen carries the name of its key.
+    return keyboardInUse(engine) && !touchInUse(engine) ? `${say(KEY_OF_VERB.action)}: ${say(word)}` : say(word)
   }
 }

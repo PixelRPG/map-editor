@@ -10,8 +10,10 @@ import {
 } from 'excalibur'
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
+import { ActionRunComponent } from '../components/action-run.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
+import { InventoryComponent } from '../components/inventory.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
@@ -22,13 +24,13 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
-import { standFigure, walkFigure } from '../services/figure-picture.ts'
+import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen, isWaterToSwim, keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { DIR_DX, DIR_DY, FACING_OF, hashString, mixStep, stepToward } from '../utils/npc-walk.ts'
+import { DIR_DX, DIR_DY, directionToward, FACING_OF, hashString, mixStep, stepToward } from '../utils/npc-walk.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -54,6 +56,8 @@ const WANDER_PAUSE_SPAN_MS = 1200
 /** How long a person that is out of range, boxed in or at its goal waits before looking again. */
 const IDLE_RECHECK_MS = 500
 const BLOCKED_RETRY_MS = 400
+/** How long somebody still stands there when a talk is over, so they do not turn away in mid-goodbye. */
+const AFTER_TALK_MS = 600
 /** Blocked decisions in a row after which a `route` person gives up on its waypoint. */
 const BLOCKED_SKIPS_WAYPOINT = 4
 
@@ -75,6 +79,10 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  * of the placement id, the step counter, the map and where the players
  * stand, so a peer replaying the same inputs agrees, and nothing new rides
  * the wire (`docs/concepts/collaboration-and-multiplayer.md`).
+ *
+ * Whoever's own list is running, because somebody spoke to them, finishes the
+ * step they are in, turns to that player and stands until the list is over,
+ * however it ends. Everybody else goes on walking.
  *
  * A person never enters a wall (any plane), a tile another solid thing
  * holds, or the one a player is on. One that chooses its own way (`wander`,
@@ -162,9 +170,10 @@ export class NpcMovementSystem extends System {
       if (walk.moving) {
         if (!arrived(actor, walk)) continue
         this.land(actor, walk)
-      } else {
+      } else if (!walk.held) {
         walk.waitMs -= elapsedMs
       }
+      if (this.holdForTalk(actor, walk, at)) continue
       if (walk.waitMs > 0) continue
       this.decide(actor, route, walk, at)
     }
@@ -192,6 +201,33 @@ export class NpcMovementSystem extends System {
     walk.pauseMs = 0
     // Without a rest the next step may follow at once, and the feet go on.
     if (walk.waitMs > 0) standFigure(actor)
+  }
+
+  /** Whether this person stands for the list that runs on them. They turn once: after that the list may turn them itself. */
+  private holdForTalk(actor: Actor, walk: NpcWalkComponent, at: TileTransformComponent): boolean {
+    const run = actor.get(ActionRunComponent)
+    if (!run) {
+      if (walk.held) walk.waitMs = Math.max(walk.waitMs, AFTER_TALK_MS)
+      walk.held = false
+      return false
+    }
+    if (walk.held) return true
+    walk.held = true
+    standFigure(actor)
+    // A list that starts by itself was started by nobody there is to look at.
+    if (run.by === 'auto') return true
+    const speaker = this.tileOfPlayer(run.playerId)
+    const dir = speaker ? directionToward(speaker.tileX - at.tileX, speaker.tileY - at.tileY, false) : -1
+    if (dir >= 0) turnFigure(actor, this.mapResource, FACING_OF[dir])
+    return true
+  }
+
+  private tileOfPlayer(playerId: string): TileCoord | null {
+    const heroes = this.players?.entities ?? []
+    const hero = heroes.find((entity) => entity.get(InventoryComponent)?.playerId === playerId) ?? heroes[0]
+    const pos = (hero as Actor | undefined)?.pos
+    if (!hero || !pos) return null
+    return actorTile(pos.x, pos.y, actorFootOffset(hero), this.tileWidth(), this.tileHeight(), this.feet)
   }
 
   /** Pick the next step; claim its tile and start walking, or wait and look again. */
