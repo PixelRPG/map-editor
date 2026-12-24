@@ -333,9 +333,9 @@ Three transitions matter:
 
 2. **Solo → Collab (as joiner)** — user joins another peer's session. Their local project is **closed first** with a save prompt; the joined session's project supersedes the local one. We do not attempt to merge a local-edited offline project with a remote session — that's CRDT territory we explicitly declined.
 
-3. **Collab → Solo** — host's session ends (host disconnect or host explicitly closes session). Non-host peers fall back to their local state at the last-applied `seq`. They can save it as a project file. They cannot edit further until another host appears or they themselves become host.
+3. **Collab → Solo** — either side ends it, or the connection breaks. Each keeps their game as it is at that moment; the guest's is a normal project on their own disk from then on. See [Ending a session](#ending-a-session).
 
-Failure mode: **host drops mid-edit**. Non-host peers see a "host disconnected" toast. Their local state is intact. They can: (a) save the current state as a new project, (b) wait for host to rejoin (the same peer reclaims host, ops resume from the next seq), or (c) one of the remaining peers becomes the new host (host migration; complex, deferred to a later phase).
+Host migration (one of the remaining peers becomes host) is deferred to a later phase.
 
 ## Pair-Editing UX (v1)
 
@@ -358,9 +358,33 @@ Three entry points, all converging on the same `SessionController.join(roomId)` 
 2. **Paste link in Welcome view** — a "Join session" entry field accepts the full `pixelrpg://join/<roomid>` URL or just the bare room id.
 3. **Click a `pixelrpg://join/...` URL** in any browser / chat client → the `x-scheme-handler/pixelrpg` Desktop entry launches the maker (or focuses the existing instance) and pre-fills the room id.
 
-On join, the joiner's current project (if any) is closed with a save prompt; the host's project supersedes (matches the "Solo → Collab (as joiner)" transition rule above).
+The host needs an open project, not an open map: the copy is made from `GameProjectResource`, so a host on the world page can be joined.
 
-**The pre-attach window.** The joiner flow is: connect → request snapshot → write the sandbox to disk → load the project → open the scene → engine init (seconds; occasionally retried) → `CollabSession.attachEngine`. Scene Command ops are only consumed by the `SessionController` built in `attachEngine`, so a host paint / place / undo delivered during that window would be lost without further machinery. `CollabSession` therefore buffers every inbound non-protocol, non-project op from construction (`PreAttachOpBuffer`, capped defensively at a few thousand ops with drop-oldest + warn) and replays the buffer through the fresh controller on attach, in arrival order, before live ops resume. Dedupe against the snapshot rides a watermark: the host stamps `ProjectSnapshot.opWatermark` (its next command `seq`, read synchronously at capture **start** — a command is applied locally before its op is sequenced, so everything below the watermark is guaranteed inside the snapshot) and the joiner skips buffered host ops below it. A command the host executes *during* its async capture can be both inside the snapshot and replayed — safe because every built-in command's apply converges under re-apply (paint/erase set absolute state; place/remove key on stable placement ids).
+**Getting the copy.** The joiner connects, asks for a snapshot, writes it to `$XDG_DATA_HOME/pixelrpg-maker/shared/<roomId>` and opens it (`opening-copy`, then `connected`). Edits that arrive meanwhile wait in the session. The host stamps `ProjectSnapshot.opWatermark` (its next command `seq`) in the same moment as it brings the painted tiles into the data; the joiner drops waiting edits below it. An edit made while the host still reads its pictures can be in the copy and also sent after it, so every command must converge when applied twice (paint and erase set absolute state, place and remove key on stable ids).
+
+### Maps are opened and left
+
+A session (`CollabSession`) lives longer than an engine. The maker starts an engine when a map is opened and ends it when the map is left, so the session is only told which one is there (`setEngine`, plus "one is coming").
+
+Every map edit of the peer goes through one queue, `MapOpRouter`, one after the other, to exactly one of two places:
+
+| Its map is… | The edit goes to |
+|---|---|
+| on screen | the engine (`applyRemoteCommand` / `applyRemoteRevert`) |
+| not on screen, or there is no engine | the map's data, through a throwaway scene (`applyToClosedMap`), and the `ProjectStore` saves the map |
+| deleted meanwhile | nowhere |
+
+The queue stands still while an engine is coming, a map is being loaded or no project is open. That is what makes "lost" and "painted twice" impossible: the data of a map and its tiles on screen are never written at the same time. When the engine still holds the tiles of a map it does not show, `Engine.releaseMap` folds them into the data first.
+
+- **Undo** is the engine's: a new engine starts with an empty history, as when working alone. An undo of the peer travels as an edit of its own and works on closed maps too.
+- **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.
+- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do.
+
+**When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known ways to get there: crossing changes of the layer order, and tiles of a sheet that has not finished loading. Things, characters and other project data are not part of the fingerprint.
+
+### Ending a session
+
+`__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair: when the guest leaves, the host's room is closed too.
 
 ### During the session
 
@@ -369,12 +393,6 @@ On join, the joiner's current project (if any) is closed with a save prompt; the
 - **Selection highlights** — the tile / placement another peer has selected gets a coloured ring in their avatar colour, so two users don't simultaneously edit the same thing without knowing.
 - **No soft-locks, no approval prompts** — anyone can paint anything. Concurrent edits on the same tile currently resolve last-writer-wins per receiver (apply-on-arrival); host-sequencer ordering + a `[PeerName] painted here first` toast for the loser are part of the target design above.
 - **No voice, no chat** — out of scope for v1. The unreliable channel is reserved for awareness only.
-
-### Leaving
-
-- **Joiner closes** the window or hits "Leave session" → the session continues on the host's side. The joiner's local state at the last-applied seq is offered as a save-as.
-- **Host closes** → all joiners get a "session ended" toast + save-as prompt. Local maker instances continue in solo mode.
-- **Host crashes / drops** → joiners see "host disconnected" toast. State preserved locally. v1 does NOT auto-promote a joiner to host (Phase 8 — host migration, explicitly deferred).
 
 ### Out of v1 scope
 
@@ -399,7 +417,8 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 3b | **`packages/engine/src/sync/`** — `PeerSession` wrapping `@gjsify/webrtc` `RTCPeerConnection` + `RTCDataChannel`; reliable (op) + unreliable (awareness) channels. Platform-indep. | **landed** |
 | 3c | **`apps/maker-gjs/src/services/lan-discovery.ts`** — Avahi publish + browse. Welcome-view "Sessions on this network" pane + the Together dialog (`together-dialog.ts`; was `share-dialog.ts` until redesign step 8.1). | **landed** |
 | 3d | **Op-log broadcast** — `SessionController` relays `COMMAND_EXECUTED`/`COMMAND_REVERTED` onto `PeerSession`; inbound ops feed `applyRemoteCommand`/`applyRemoteRevert`. **Verified live: host paint → joiner sync.** | **landed** |
-| 3e | **Join-by-room-id + snapshot-on-join** — `SessionService.joinByRoomId` + `SnapshotExchange` (host captures full project, chunked over the wire; joiner sandboxes + loads). Pre-attach window covered: `PreAttachOpBuffer` buffers scene Command ops until `attachEngine`, replays in arrival order, deduped via the snapshot's `opWatermark`. LAN path verified. | **landed** (LAN); `pixelrpg://` URL parse/build shipped (`pixelrpg-url.ts`) — the `x-scheme-handler` `.desktop` registration + a deployed relay are still pending |
+| 3e | **Join-by-room-id + snapshot-on-join** — `SessionService.joinByRoomId` + `SnapshotExchange` (host captures full project, chunked over the wire; joiner sandboxes + loads). Edits made meanwhile wait and are deduped via the snapshot's `opWatermark`. LAN path verified. | **landed** (LAN); `pixelrpg://` URL parse/build shipped (`pixelrpg-url.ts`) — the `x-scheme-handler` `.desktop` registration + a deployed relay are still pending |
+| 3f | **A session outlives the engine** — maps opened and left on either side, edits to maps that are not on screen, a goodbye message, a fingerprint per map. | **landed** |
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |
 | 5 | `InputSourceComponent` runtime + local split-screen support. | planned |
 | 6 | Game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
@@ -409,9 +428,9 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 ## Where this is implemented
 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
-- **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `pre-attach-op-buffer.ts` (joiner pre-attach buffering + watermark dedupe), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
+- **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + `sendSpriteSetUpdate` / `onSpriteSetUpdateReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` / `applyRemoteSpriteSetUpdate` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
-- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (per-session wiring: cursor + selection broadcast) with `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.
+- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (per-session wiring: cursor + selection broadcast) with `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.
 - **AI collaborator** — `Engine` assistant API + `apps/maker-gjs/src/widgets/together-dialog.ts` (the roster, Follow and the AI switch) with `packages/gjs/src/widgets/editor/roster-chip.ts` (`RosterChip`, the in-canvas avatar stack that opens it), driven from `apps/maker-gjs/src/services/collab-presence-controller.ts`; peer location is derived in `apps/maker-gjs/src/services/peer-places.ts` and drawn by `packages/gjs/src/widgets/common/peer-dots.ts`; attributed remote edits flash through `packages/engine/src/services/peer-edit-flash.ts` + `edit-flash.ts` (the footprint comes from `Command.footprint()`); see [`ai-collaborator.md`](ai-collaborator.md).
 - **Enforcement** — the collaboration contract is stated in the repo-root `AGENTS.md` ("Transport-ready primitives", constraints 2 + 5 + the litmus), and `@pixelrpg/engine`'s test suite (collab round-trip + registry-completeness) runs in CI.
 

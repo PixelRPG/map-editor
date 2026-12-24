@@ -1,3 +1,4 @@
+import { DataTileMap } from './data-tile-map.ts'
 import type { Loadable } from 'excalibur'
 import { Logger, type Scene, type Tile, type TileMap } from 'excalibur'
 import { MapEditorComponent, type TileSpriteRef } from '../components/map-editor.component.ts'
@@ -154,12 +155,37 @@ export class MapResource implements Loadable<TileMap> {
     const initialSprites = collectInitialSprites(this._mapData, this.tileMapsByPlane, (setId, spriteId, solid) =>
       this.collisionRef(setId, spriteId, solid),
     )
+    this.seedShadows(initialSprites)
+    this.applyInitialGraphics(initialSprites)
+  }
+
+  /**
+   * Like {@link ensureTileMaps}, but only to edit the map's data: no pictures,
+   * no walls and hardly any tiles. {@link releaseTileMaps} ends it.
+   */
+  openForData(): void {
+    if (this.tileMapsByPlane.size > 0) return
+    if (!this._mapData) throw new Error('Map resource not loaded')
+    this.tileMapsByPlane = buildPlaneTileMaps(this._mapData, DataTileMap)
+    this.seedShadows(collectInitialSprites(this._mapData, this.tileMapsByPlane, () => ({ solid: false })))
+  }
+
+  private seedShadows(initialSprites: ReadonlyMap<LayerPlane, InitialSprites>): void {
     for (const [plane, tileMap] of this.tileMapsByPlane) {
       const editorComponent = new MapEditorComponent()
       setInitialSprites(editorComponent, initialSprites.get(plane) ?? new Map())
       tileMap.addComponent(editorComponent)
     }
-    this.applyInitialGraphics(initialSprites)
+  }
+
+  /**
+   * Bring what was painted into the map's data and let the tilemaps go, for a
+   * map no scene shows. The next one to show it builds them from the data, so
+   * an edit made to the data in between is not undone by an older shadow.
+   */
+  releaseTileMaps(): void {
+    this.syncShadowToMapData()
+    this.tileMapsByPlane = new Map()
   }
 
   addToScene(scene: Scene): void {

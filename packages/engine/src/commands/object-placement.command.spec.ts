@@ -97,7 +97,7 @@ export default async () => {
       const fixture = makePlacementScene()
       const first = new PlaceObjectCommand({ placement: makePlacement('p1') })
       first.apply(fixture.scene)
-      // Same content arrives again (pre-attach replay overlap) — apply
+      // Same content arrives again (snapshot overlap) — apply
       // converges and revert still means "delete", not "restore".
       const dup = new PlaceObjectCommand({ placement: makePlacement('p1') })
       dup.apply(fixture.scene)

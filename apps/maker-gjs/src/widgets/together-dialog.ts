@@ -53,6 +53,7 @@ export class TogetherDialog extends Adw.Dialog {
   declare _code_label: Gtk.Label
   declare _code_hint: Gtk.Label
   declare _copy_button: Gtk.Button
+  declare _nearby_group: Adw.PreferencesGroup
   declare _nearby_row: Adw.SwitchRow
   declare _stop_group: Adw.PreferencesGroup
   declare _stop_row: Adw.ButtonRow
@@ -72,6 +73,7 @@ export class TogetherDialog extends Adw.Dialog {
           'code_label',
           'code_hint',
           'copy_button',
+          'nearby_group',
           'nearby_row',
           'stop_group',
           'stop_row',
@@ -223,18 +225,26 @@ export class TogetherDialog extends Adw.Dialog {
       case 'joined':
         this._invite_stack.set_visible_child_name('code')
         this._code_label.set_label(view.code ?? '')
-        this._code_hint.set_label(
-          view.mode === 'sharing'
-            ? _('Give this code to a friend, or send them the link.')
-            : _('You joined with this code. Anyone else can use it too.'),
-        )
+        this._code_hint.set_label(this._codeHint(view))
         break
     }
     this._copy_button.set_sensitive(view.shareUrl != null)
     // Advertising is the host's to decide; a joiner is not publishing
     // anything, so the switch would be a control over nothing.
-    this._nearby_row.set_visible(view.mode !== 'joined')
-    this._stop_group.set_visible(view.mode === 'sharing')
+    // The whole group: an empty one is still drawn, as a stray line.
+    this._nearby_group.set_visible(view.mode !== 'joined')
+    this._stop_group.set_visible(view.mode !== 'solo')
+    this._stop_row.set_title(
+      view.mode === 'sharing' ? _('Stop sharing') : view.mode === 'joined' ? _('Leave') : _('Cancel'),
+    )
+  }
+
+  private _codeHint(view: TogetherPresentation): string {
+    if (view.mode === 'joined') return _('You joined with this code.')
+    const somebodyIsHere = view.people.some((person) => !person.isSelf && !person.isAI)
+    return somebodyIsHere
+      ? _('Only one friend at a time can join.')
+      : _('Give this code to a friend, or send them the link.')
   }
 
   /**

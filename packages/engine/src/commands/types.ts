@@ -119,6 +119,12 @@ export interface Operation<K extends string = string, P = unknown> {
    * apply — and save — the edit there. Absent = sent by an older peer.
    */
   mapId?: string
+  /**
+   * Stamped by the host: how many of the guest's ops it had applied when it
+   * made this one. Tells the guest which of its own edits crossed this op on
+   * the way, so both end up with the host's order.
+   */
+  seen?: number
 }
 
 /**

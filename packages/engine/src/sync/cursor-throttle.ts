@@ -38,6 +38,11 @@ export class CursorThrottle {
     return cursor
   }
 
+  /** Forget a coalesced position: the pointer is gone, and must not come back late. */
+  drop(): void {
+    this.pending = null
+  }
+
   /**
    * Release a coalesced position once its window has elapsed. Returns
    * `null` when nothing is pending or the window is still open. Call

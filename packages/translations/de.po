@@ -244,8 +244,20 @@ msgid "%s copy"
 msgstr "%s Kopie"
 
 #, javascript-format
+msgid "%s is gone, the connection broke. You are not sharing any more."
+msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du teilst jetzt nicht mehr."
+
+#, javascript-format
+msgid "%s is gone, the connection broke. You keep your own copy of the game."
+msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du behältst deine eigene Kopie des Spiels."
+
+#, javascript-format
 msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
+
+#, javascript-format
+msgid "%s left. You are not sharing any more."
+msgstr "%s ist gegangen. Du teilst jetzt nicht mehr."
 
 #, javascript-format
 msgid "%s px"
@@ -254,6 +266,10 @@ msgstr "%s px"
 #, javascript-format
 msgid "%s px, %s px apart"
 msgstr "%s px, %s px Abstand"
+
+#, javascript-format
+msgid "%s stopped sharing. You keep your own copy of the game."
+msgstr "%s teilt das Spiel nicht mehr. Du behältst deine eigene Kopie des Spiels."
 
 #, javascript-format
 msgid "%s tile visible"
@@ -1009,9 +1025,6 @@ msgstr "Die Vorlage ließ sich nicht speichern"
 
 msgid "Could not set where this door leads"
 msgstr "Das Ziel dieser Tür konnte nicht gesetzt werden"
-
-msgid "Could not start live sync — see logs."
-msgstr "Live-Synchronisierung konnte nicht gestartet werden — siehe Protokoll."
 
 #, javascript-format
 msgid "Could not start sharing: %s"
@@ -1784,9 +1797,6 @@ msgstr "Einem Spiel beitreten"
 msgid "Join with a code…"
 msgstr "Mit einem Code beitreten …"
 
-msgid "Joined shared session — open a map to start editing."
-msgstr "Der gemeinsamen Sitzung beigetreten — öffne eine Karte, um loszulegen."
-
 msgid "Jump"
 msgstr "Sprung"
 
@@ -1848,6 +1858,12 @@ msgstr "Führt noch nirgendwohin"
 msgid "Leads to %s"
 msgstr "Führt zu %s"
 
+msgid "Leave"
+msgstr "Verlassen"
+
+msgid "Leave and join again. Then you both have the same game."
+msgstr "Geh raus und mach noch einmal mit. Danach habt ihr beide wieder das gleiche Spiel."
+
 msgid "Left"
 msgstr "Links"
 
@@ -1891,9 +1907,6 @@ msgstr "Zeile %d"
 
 msgid "Line options"
 msgstr "Zeilenoptionen"
-
-msgid "Live editing — your changes sync with the host."
-msgstr "Live-Bearbeitung — deine Änderungen werden mit dem Host synchronisiert."
 
 msgid "Load"
 msgstr "Laden"
@@ -2493,6 +2506,9 @@ msgstr "Nur wenn …"
 
 msgid "Only one end could be removed"
 msgstr "Nur ein Ende konnte entfernt werden"
+
+msgid "Only one friend at a time can join."
+msgstr "Es kann immer nur eine Person mitmachen."
 
 msgid "Only when switched on by an action"
 msgstr "Nur, wenn eine Aktion es einschaltet"
@@ -3264,6 +3280,9 @@ msgstr "Schnee"
 msgid "Some tiles are walls"
 msgstr "Manche Kacheln sind Wände"
 
+msgid "Somebody"
+msgstr "Jemand"
+
 msgid "Something else"
 msgstr "Etwas anderes"
 
@@ -3392,11 +3411,11 @@ msgstr "Hier aufhören"
 msgid "Stop sharing"
 msgstr "Teilen beenden"
 
+msgid "Stop sharing and share again. Then you both have the same game."
+msgstr "Beende das Teilen und teile dein Spiel dann neu. Danach habt ihr beide wieder das gleiche Spiel."
+
 msgid "Stop the playtest"
 msgstr "Testlauf beenden"
-
-msgid "Stopped sharing."
-msgstr "Teilen beendet."
 
 msgid "Story"
 msgstr "Geschichte"
@@ -4271,6 +4290,12 @@ msgstr "Ja, komm!"
 msgid "You"
 msgstr "Du"
 
+msgid "You are in! Open a map and build together."
+msgstr "Du bist dabei! Öffne eine Karte und baut zusammen."
+
+msgid "You are not sharing any more."
+msgstr "Du teilst jetzt nicht mehr."
+
 #, javascript-format
 msgid "You got %d × “%s”."
 msgstr "Du hast %d × „%s“ bekommen."
@@ -4281,8 +4306,11 @@ msgstr "Du hast %d × „%s“ bekommen."
 msgid "You got “%s”."
 msgstr "Du hast „%s“ bekommen."
 
-msgid "You joined with this code. Anyone else can use it too."
-msgstr "Du bist mit diesem Code beigetreten. Alle anderen können ihn ebenfalls verwenden."
+msgid "You joined with this code."
+msgstr "Mit diesem Code machst du mit."
+
+msgid "You left. You keep your own copy of the game."
+msgstr "Du bist raus. Du behältst deine eigene Kopie des Spiels."
 
 msgid "Your colour"
 msgstr "Deine Farbe"
@@ -4303,6 +4331,9 @@ msgstr "Dein Spiel hat eine eigene Farbe."
 
 msgid "Your game has its own picture for the boxes. If you pick another one, it takes its place."
 msgstr "Dein Spiel hat ein eigenes Bild für die Kästen. Such dir ein anderes aus, um es zu ersetzen."
+
+msgid "Your games are not the same any more"
+msgstr "Eure Spiele sind nicht mehr gleich"
 
 msgid "Your hero can buy and sell things here."
 msgstr "Hier kann deine Spielfigur Dinge kaufen und verkaufen."

@@ -370,7 +370,7 @@ export class ApplicationWindow
       this._showToast(part === 'edits' ? _('Could not save the map') : _('Could not save map position')),
     sendMapEditorDataChange: (mapId, editorData) =>
       this._session
-        .activeCollab()
+        .connectedCollab()
         ?.sendProjectOp(({ peerId, seq }) => createMapEditorDataOp({ peerId, seq, mapId, editorData })),
   })
   // AI-assistant presence + collaborators-bar roster + camera-follow +
@@ -378,7 +378,7 @@ export class ApplicationWindow
   // delegations for the Control plane's public API.
   private _collabPresenceCtl = new CollabPresenceController({
     getEngine: () => this._engineCtl.engine?.excalibur ?? null,
-    getActiveCollab: () => this._session.activeCollab(),
+    getActiveCollab: () => this._session.connectedCollab(),
     assistantState: this._assistantState,
     setCollaboratorsOnView: (participants, followedPeerId) => {
       for (const view of this._rosterViews()) view.setCollaborators(participants)
@@ -456,7 +456,6 @@ export class ApplicationWindow
       if (sceneId && this._loadedProject) this._places.show(this._loadedProject, sceneId)
       const map = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
       this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
-      this._session.attachEngineIfAwaiting()
       // A `win.focus-placement` that had to open the map first parked
       // its placement here, because the engine it needs comes up only
       // now (`SceneNavigator._hydrate`).
@@ -515,14 +514,17 @@ export class ApplicationWindow
   private readonly _session = new SessionCoordinator({
     // The gjs Engine widget wraps the same core `@pixelrpg/engine` Engine
     // the CollabSession expects, so this is an unwrap, not a cast.
-    getEngine: () => this._engineCtl.engine?.excalibur ?? null,
+    getEngine: () => (this._engineCtl.phase === 'up' ? (this._engineCtl.engine?.excalibur ?? null) : null),
+    isEngineComing: () => this._engineCtl.phase === 'coming',
+    getProject: () => this._projectStore.resource,
     showToast: (message) => this._showToast(message),
+    showNotice: (message) => this._showNotice(message),
     getProjectName: () => this._loadedProject?.projectName ?? null,
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
-    onSandboxProjectReady: (path) => void this._projects.loadSandbox(path),
+    openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator) => this._applyConnectionIndicator(indicator),
     setPresenceSession: (collab) => {
@@ -587,6 +589,7 @@ export class ApplicationWindow
     },
   })
   private _pictureToast: Adw.Toast | null = null
+  private _notice: Adw.Toast | null = null
   private readonly _projects = new ProjectLifecycle({
     saveEdits: () => this.saveEdits(),
     getWindow: () => this,
@@ -632,7 +635,7 @@ export class ApplicationWindow
     showWelcome: () => this._router.setView('welcome'),
     invalidateEngine: () => this._engineCtl.invalidateCache(),
     disposeEngine: () => this._disposeEngine(),
-    leaveSession: () => this._session.leave('project-closed'),
+    leaveSession: () => this._session.leave(),
     detachCollab: () => this._projectStore.setCollabSession(null),
   })
   /**
@@ -724,6 +727,10 @@ export class ApplicationWindow
     this._shareFullView()
     this._wireCollabIdentity()
     this._wireJoinIntent()
+    this._engineCtl.on('phase-changed', (phase) => {
+      this._session.engineChanged()
+      if (phase === 'up') this._collabPresenceCtl.engineUp()
+    })
     wireEngineEvents(this._engineCtl, {
       showToast: (message) => this._showToast(message),
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
@@ -964,6 +971,11 @@ export class ApplicationWindow
       this._mapPersistCtl.persistMap(mapId, 'atlas-position')
       this._scenes.refreshAtlasPosition(mapId)
     })
+    this._projectStore.on('peer-map-edited', ({ mapId }) => {
+      this._mapPersistCtl.markEdited(mapId)
+      this._atlasStale = true
+      this._refreshShownAtlas()
+    })
     // The map LIST changed — locally or from a peer. The store owns the
     // files and `game-project.json`; bringing the new map into the live
     // resource and re-deriving the atlas world is window work.
@@ -1003,6 +1015,18 @@ export class ApplicationWindow
 
   /** A map was edited since the atlas last read the maps: its cards and doors are out of date. */
   private _atlasStale = false
+  private _atlasRefresh = 0
+
+  /** Bring the World page up to date while it is on screen, once for a burst of edits. */
+  private _refreshShownAtlas(): void {
+    if (this._atlasRefresh || this._router.currentView !== 'world') return
+    this._atlasRefresh = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+      this._atlasRefresh = 0
+      if (this._atlasStale && this._router.currentView === 'world') this._rebuildAtlasWorld()
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
   private _rebuildAtlasWorld(): void {
     this._atlasStale = false
     const project = this._loadedProject
@@ -1900,7 +1924,7 @@ export class ApplicationWindow
    * far as a peer is concerned without any page changing.
    */
   private _broadcastPlace(): void {
-    this._session.activeCollab()?.awareness.setLocalPlace(this._localPlace())
+    this._session.connectedCollab()?.awareness.setLocalPlace(this._localPlace())
     this._pushPeerMarkers()
     // Our own Together row names where we are, and nothing else
     // re-renders it when we are the one who moved.
@@ -1927,7 +1951,7 @@ export class ApplicationWindow
   /** Each networked peer's announced place. Ours is never on the wire. */
   private _remotePlaces(): ReadonlyMap<string, AwarenessPlace> {
     const places = new Map<string, AwarenessPlace>()
-    for (const peer of this._session.activeCollab()?.awareness.getPeers() ?? []) {
+    for (const peer of this._session.connectedCollab()?.awareness.getPeers() ?? []) {
       if (peer.info.place) places.set(peer.peerId, peer.info.place)
     }
     return places
@@ -2166,9 +2190,7 @@ export class ApplicationWindow
    * called after every `ensureForMap` so a recreated engine starts from
    * the user's actual state instead of the engine defaults. The push list
    * lives in `engine-state-sync.ts` (spec-guarded); this only adapts the
-   * GAction states + the AssistantStateService snapshot into the sync call
-   * and re-points the assistant awareness relay (a fresh engine has
-   * `setAssistantFrameRelay(null)`).
+   * GAction states + the AssistantStateService snapshot into the sync call.
    */
   private _syncEngineUiState(): void {
     const widget = this._engineCtl.engine
@@ -2185,7 +2207,6 @@ export class ApplicationWindow
       assistant: this._assistantState.snapshot(),
       followAssistant: this.followedPeerId === ASSISTANT_PEER_ID,
     })
-    this._session.refreshWiring()
   }
 
   /** mDNS pings every couple of seconds — only browse on the welcome page. */
@@ -2271,6 +2292,24 @@ export class ApplicationWindow
   private _showToast(message: string): Adw.Toast {
     // Plain text: messages carry names a person or a peer typed.
     const toast = new Adw.Toast({ title: message, timeout: 3, useMarkup: false })
+    this._addToast(toast)
+    return toast
+  }
+
+  /** A sentence that is too long for one line of a phone. */
+  private _showNotice(message: string): Adw.Toast {
+    // The newest is true, the one before it may not be any more.
+    this._notice?.dismiss()
+    const toast = new Adw.Toast({
+      // The toast takes its height from this width; wider, and a phone cuts the last line off.
+      customTitle: new Gtk.Label({ label: message, wrap: true, maxWidthChars: 28, xalign: 0, cssClasses: ['heading'] }),
+      timeout: 10,
+      priority: Adw.ToastPriority.HIGH,
+    })
+    toast.connect('dismissed', () => {
+      if (this._notice === toast) this._notice = null
+    })
+    this._notice = toast
     this._addToast(toast)
     return toast
   }
@@ -2823,8 +2862,7 @@ export class ApplicationWindow
   /**
    * Start hosting a collaboration session — the headless equivalent of
    * the Share dialog's "Share" button (Control D-Bus → MCP). Requires a
-   * loaded project; resolves with the room id joiners use. The host's
-   * engine must be live (open a scene) by the time a joiner connects.
+   * loaded project; resolves with the room id joiners use.
    */
   async startSession(): Promise<string> {
     if (!this._session.isReady) throw new Error('Session service not ready (window not mapped yet)')
@@ -2837,8 +2875,7 @@ export class ApplicationWindow
    * Join a collaboration session by room id (the headless equivalent of
    * the Welcome view's "Join by code"). The window must be browsing
    * (i.e. on the welcome view) for the LAN path to find the host. The
-   * existing `sandbox-project-ready` wiring loads the pulled project;
-   * open a scene afterwards to attach the engine.
+   * copy of the host's game opens by itself.
    */
   async joinSession(roomId: string): Promise<void> {
     await this._session.join(roomId)

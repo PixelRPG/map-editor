@@ -1,0 +1,83 @@
+import { describe, expect, it } from '@gjsify/unit'
+
+import { MapCheck } from './collab-map-check.ts'
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** A host and a guest that ask each other directly. */
+function pair() {
+  const host = { map: 'same', own: 0, peer: 0, idle: true }
+  const guest = { map: 'same', own: 0, peer: 0, idle: true }
+  const differences: string[] = []
+  const side = (me: typeof host, ask: (check: Parameters<MapCheck['receive']>[0]) => void) =>
+    new MapCheck(
+      {
+        isIdle: () => me.idle,
+        digest: () => me.map,
+        counts: () => ({ own: me.own, peer: me.peer }),
+        ask,
+        differs: (mapId) => differences.push(mapId),
+      },
+      5,
+      5,
+    )
+  const guestCheck = side(guest, () => {})
+  const hostCheck = side(host, (check) => guestCheck.receive(check))
+  const close = () => {
+    hostCheck.close()
+    guestCheck.close()
+  }
+  return { host, guest, hostCheck, differences, close }
+}
+
+export default async () => {
+  await describe('MapCheck', async () => {
+    await it('is silent while both maps are the same', async () => {
+      const { hostCheck, differences, close } = pair()
+      hostCheck.touch('room')
+      await wait(20)
+      expect(differences).toStrictEqual([])
+      close()
+    })
+
+    await it('notices a difference', async () => {
+      const { guest, hostCheck, differences, close } = pair()
+      guest.map = 'other'
+      hostCheck.touch('room')
+      await wait(20)
+      expect(differences).toStrictEqual(['room'])
+      close()
+    })
+
+    await it('does not take an edit on its way for a difference', async () => {
+      const { host, guest, hostCheck, differences, close } = pair()
+      guest.map = 'other'
+      host.own = 1
+      hostCheck.touch('room')
+      await wait(20)
+      guest.peer = 1
+      guest.own = 1
+      hostCheck.touch('room')
+      await wait(20)
+      expect(differences).toStrictEqual([])
+      close()
+    })
+
+    await it('waits until both have put everything in', async () => {
+      const { host, guest, hostCheck, differences, close } = pair()
+      guest.map = 'other'
+      host.idle = false
+      guest.idle = false
+      hostCheck.touch('room')
+      await wait(20)
+      expect(differences).toStrictEqual([])
+      host.idle = true
+      await wait(20)
+      expect(differences).toStrictEqual([])
+      guest.idle = true
+      await wait(20)
+      expect(differences).toStrictEqual(['room'])
+      close()
+    })
+  })
+}

@@ -50,6 +50,7 @@ export class GameProjectResource {
    * Store of all maps and sprite sets
    */
   private mapResources: Map<string, MapResource> = new Map()
+  private readonly mapsLoading: Map<string, Promise<MapResource>> = new Map()
   private spriteSetResources: Map<string, SpriteSetResource> = new Map()
 
   /**
@@ -155,7 +156,7 @@ export class GameProjectResource {
     // Process each map
     for (const map of this.data.maps) {
       try {
-        await this._loadMap(map.id)
+        await this.loadMap(map.id)
       } catch (error) {
         this.logger.error(`Failed to load map ${map.id}: ${error}`)
         throw error
@@ -254,8 +255,13 @@ export class GameProjectResource {
       return this.mapResources.get(mapId)!
     }
 
-    // Load the map if it's not already loaded
-    return await this._loadMap(mapId)
+    // One load per map: two would each hold their own copy of its data.
+    let loading = this.mapsLoading.get(mapId)
+    if (!loading) {
+      loading = this._loadMap(mapId).finally(() => this.mapsLoading.delete(mapId))
+      this.mapsLoading.set(mapId, loading)
+    }
+    return await loading
   }
 
   /**

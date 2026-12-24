@@ -332,6 +332,12 @@ export class AwarenessManager {
     if (due) this.opts.send({ type: 'cursor', peerId: this.opts.localPeerId, cursor: due })
   }
 
+  /** Our pointer is on no map any more. Not throttled: no later frame would correct a lost one. */
+  hideCursor(): void {
+    this.cursorThrottle.drop()
+    this.opts.send({ type: 'cursor', peerId: this.opts.localPeerId, cursor: { sceneId: '', x: 0, y: 0 } })
+  }
+
   /**
    * Broadcast our selection set. Always sent (no throttle) — the
    * caller already debounces selection events at the UI layer, and

@@ -1,0 +1,153 @@
+import { describe, expect, it } from '@gjsify/unit'
+import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
+
+import { stroke, twoGames, wait } from './two-games.test-data.ts'
+
+/** The message a guest's stroke travels as. */
+const edit = (seq: number, tileX: number, mapId = 'room') => ({
+  kind: 'tile.cells',
+  payload: stroke(tileX, 9).payload,
+  peerId: 'peer-Tom',
+  seq,
+  mapId,
+})
+const projectOp = { kind: '__project/entity.remove', payload: { entityId: 'counter' }, peerId: 'peer-Tom', seq: 0 }
+
+export default async () => {
+  await describe('"Stop sharing" ends it', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('takes nothing a guest sends after that, on the map that is open, on others and in the project', async () => {
+      const rig = await twoGames()
+      const { host } = rig
+      await host.openMap('room')
+      await rig.join()
+      rig.smuggle(edit(0, 0))
+      expect(host.row('room')).toStrictEqual({ 0: 9 })
+
+      void host.service.leaveSession()
+      // In the very same moment, before the guest can know.
+      rig.smuggle(edit(1, 1))
+      rig.smuggle(edit(2, 2, 'cave'))
+      rig.smuggle(projectOp)
+      await wait(20)
+      rig.smuggle(edit(3, 3))
+      host.closeMap()
+      await host.openMap('cave')
+      await wait(20)
+      expect([host.row('room'), host.row('cave')]).toStrictEqual([{ 0: 9 }, {}])
+      expect(host.projectOps).toHaveLength(0)
+      expect(host.savedMaps).toHaveLength(0)
+      await rig.close()
+    })
+
+    await it('takes nothing that was here already and waited for a map to open', async () => {
+      const rig = await twoGames()
+      const { host } = rig
+      await rig.join()
+      await host.openMap('room', async () => {
+        rig.smuggle(edit(0, 1))
+        void host.service.leaveSession()
+        await wait()
+      })
+      await wait(10)
+      expect(host.row('room')).toStrictEqual({})
+      await rig.close()
+    })
+
+    await it('tells the guest who it was, and leaves them a copy with everything up to then', async () => {
+      const rig = await twoGames()
+      const { host, guest } = rig
+      await host.openMap('room')
+      await rig.join()
+      await guest.openMap('room')
+      host.paint(4, 2)
+      void host.service.leaveSession()
+      await wait(30)
+      expect(guest.ends).toStrictEqual([{ role: 'joiner', by: 'peer', peerName: 'Mia' }])
+      expect(host.ends).toStrictEqual([{ role: 'host', by: 'me', peerName: 'Tom' }])
+      expect([host.service.getState().kind, guest.service.getState().kind]).toStrictEqual(['idle', 'idle'])
+      expect(guest.row('room')).toStrictEqual({ 4: 2 })
+      // Theirs from now on: it can be edited, and nobody hears of it.
+      guest.paint(5, 3)
+      expect(guest.row('room')).toStrictEqual({ 4: 2, 5: 3 })
+      expect(host.row('room')).toStrictEqual({ 4: 2 })
+      await rig.close()
+    })
+
+    await it('is done at once, however long the room takes to close', async () => {
+      const rig = await twoGames({ hangingRoom: true })
+      await rig.join()
+      void rig.host.service.leaveSession()
+      expect(rig.host.service.getState().kind).toBe('idle')
+      expect(rig.roomClosed()).toBe(1)
+      await rig.close()
+    })
+
+    await it('has room for one guest, so there is nobody it could forget', async () => {
+      const rig = await twoGames()
+      const { host, guest } = rig
+      await host.openMap('room')
+      await rig.startJoin()
+      expect(rig.knock()).toBe(false)
+      rig.connect()
+      for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
+      const { session } = host
+      expect(rig.knock()).toBe(false)
+      expect(host.session === session).toBe(true)
+      void host.service.leaveSession()
+      rig.smuggle({ kind: 'tile.cells', payload: stroke(1, 1).payload, peerId: 'peer-Tom', seq: 0, mapId: 'room' })
+      await wait(20)
+      expect(host.row('room')).toStrictEqual({})
+      expect(rig.knock()).toBe(false)
+      await rig.close()
+    })
+
+    await it('lets nobody in who was just about to connect', async () => {
+      const rig = await twoGames()
+      const { host, guest } = rig
+      await rig.startJoin()
+      void host.service.leaveSession()
+      rig.connect()
+      await wait(50)
+      expect(host.service.getState().kind).toBe('idle')
+      expect(guest.service.getState().kind).toBe('idle')
+      expect(host.errors).toHaveLength(0)
+      await rig.close()
+    })
+
+    await it('ends for the host, too, when the guest leaves', async () => {
+      const rig = await twoGames()
+      await rig.join()
+      void rig.guest.service.leaveSession()
+      await wait(30)
+      expect(rig.host.ends).toStrictEqual([{ role: 'host', by: 'peer', peerName: 'Tom' }])
+      expect(rig.guest.ends).toStrictEqual([{ role: 'joiner', by: 'me', peerName: 'Mia' }])
+      expect(rig.roomClosed()).toBe(1)
+      await rig.close()
+    })
+
+    await it('knows a broken connection from a goodbye', async () => {
+      const rig = await twoGames()
+      await rig.join()
+      for (const { close } of rig.host.pc.channels.map((channel) => ({ close: () => channel.close() }))) close()
+      await wait(30)
+      expect(rig.guest.ends.map(({ by }) => by)).toStrictEqual(['lost'])
+      expect(rig.host.ends.map(({ by }) => by)).toStrictEqual(['lost'])
+      await rig.close()
+    })
+
+    await it('calls a join off without a complaint', async () => {
+      const rig = await twoGames()
+      const { guest } = rig
+      await rig.startJoin()
+      expect(guest.service.getState().kind).toBe('connecting')
+      await guest.service.leaveSession()
+      rig.connect()
+      await wait(50)
+      expect(guest.service.getState().kind).toBe('idle')
+      expect([guest.errors.length, guest.ends.length]).toStrictEqual([0, 0])
+      await rig.close()
+    })
+  })
+}

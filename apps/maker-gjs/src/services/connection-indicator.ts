@@ -16,7 +16,7 @@ export function connectionIndicator(state: SessionState, linkReconnecting: boole
   switch (state.kind) {
     case 'connecting':
       return 'connecting'
-    case 'awaiting-engine':
+    case 'opening-copy':
     case 'connected':
       return linkReconnecting ? 'reconnecting' : 'none'
     default:

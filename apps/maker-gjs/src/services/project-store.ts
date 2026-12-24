@@ -94,6 +94,7 @@ import {
 } from '@pixelrpg/engine'
 import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
+import { closedMapsOf } from './closed-maps.ts'
 import { SoundPreview } from './sound-preview.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -346,6 +347,9 @@ export class ProjectStore {
             spriteSetUpdate: (payload) => this.applyRemoteSpriteSetUpdate(payload),
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
+            closedMaps: closedMapsOf(this._project.resource, (mapId) =>
+              this._events.emit('peer-map-edited', { mapId }),
+            ),
           }
         : null,
     )

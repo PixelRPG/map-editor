@@ -24,8 +24,8 @@ export function registerCollabTools(server: McpServer): void {
     'start_session',
     {
       description:
-        'Host a collaboration session on the given instance (needs a loaded project; open a scene so the ' +
-        'engine is live before a joiner connects). Returns the room id for join_session.',
+        'Host a collaboration session on the given instance (needs a loaded project). Returns ' +
+        'the room id for join_session.',
       inputSchema: z.object({ ...instanceArg }),
     },
     async ({ instance }) => {
@@ -42,7 +42,7 @@ export function registerCollabTools(server: McpServer): void {
     {
       description:
         'Join a collaboration session by room id on the given instance (must be on the welcome view so LAN ' +
-        'discovery is active). The pulled project loads automatically; then open a scene to attach the engine.',
+        'discovery is active). The pulled project loads automatically.',
       inputSchema: z.object({ roomId: z.string(), ...instanceArg }),
     },
     async ({ roomId, instance }) => {
@@ -59,7 +59,7 @@ export function registerCollabTools(server: McpServer): void {
     'get_session_state',
     {
       description:
-        'Get the collaboration session state (kind: idle/browsing/hosting/connecting/awaiting-engine/connected).',
+        'Get the collaboration session state (kind: idle/browsing/hosting/connecting/opening-copy/connected).',
       inputSchema: z.object({ ...instanceArg }),
     },
     async ({ instance }) => {

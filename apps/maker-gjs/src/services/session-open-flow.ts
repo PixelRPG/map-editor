@@ -1,4 +1,4 @@
-import type { Engine, ProjectSnapshot, SignallingTransport } from '@pixelrpg/engine'
+import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import type { ScopedLogger } from './collab-log.ts'
 import { writeSnapshotToSandbox } from './sandbox-path.ts'
@@ -20,22 +20,6 @@ export interface JoinerHandshakeDeps {
   snapshotTimeoutMs?: number
   /** Injectable so the sequence unit-tests without touching the XDG data dir. */
   writeSandbox?: (snapshot: ProjectSnapshot, roomId: string) => Promise<string>
-}
-
-/**
- * Resolve the engine a host session needs. You can't share what you
- * don't have, so an absent engine is a hard failure — and the signalling
- * transport the joiner already opened is closed on the way out so its FD
- * doesn't leak.
- */
-export function requireHostEngine(engine: Engine | null, transport: SignallingTransport): Engine {
-  if (engine) return engine
-  try {
-    transport.close()
-  } catch {
-    /* best-effort */
-  }
-  throw new Error('SessionService: no engine available — load a project before hosting')
 }
 
 /**

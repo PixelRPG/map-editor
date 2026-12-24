@@ -385,6 +385,22 @@ export class Engine {
     return this.loader.currentMapId
   }
 
+  /** See {@link ProjectLoader.whenSettled}. */
+  whenSettled(): Promise<void> | null {
+    return this.loader.whenSettled()
+  }
+
+  /**
+   * Bring the tiles painted on `mapId` into its data and, unless it is on
+   * screen, forget the engine's own record of them: somebody else is about to
+   * change that data.
+   */
+  releaseMap(mapId: string): void {
+    const map = this.gameProjectResource?.getMapResource(mapId)
+    if (mapId === this.currentMapId) map?.syncShadowToMapData()
+    else map?.releaseTileMaps()
+  }
+
   async start(): Promise<void> {
     this.excalibur.start()
     this.setStatus(EngineStatus.RUNNING)

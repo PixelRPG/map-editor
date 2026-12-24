@@ -17,7 +17,7 @@ export interface SessionSnapshot {
  * plane returns. Pure (type-only import) so it unit-tests under node;
  * `null` (no service yet) maps to `{ kind: 'idle' }`.
  *
- * The key whitelist is deliberate: the `awaiting-engine` / `connected`
+ * The key whitelist is deliberate: the `opening-copy` / `connected`
  * arms carry a live `CollabSession` on `state.collab`, which must NEVER
  * reach the JSON wire — only the scalar `roomId`/`port`/`role`/
  * `sandboxProjectPath` are copied across.

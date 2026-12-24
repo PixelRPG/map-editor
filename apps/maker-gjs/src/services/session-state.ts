@@ -8,15 +8,11 @@ export type SessionState =
   | { kind: 'hosting'; roomId: string; port: number }
   | { kind: 'connecting' }
   /**
-   * Joiner-only: the peer connection is up, the snapshot has been
-   * pulled + written to `sandboxProjectPath`, but the engine is
-   * not yet attached. The caller (ApplicationWindow) is expected
-   * to load the project at `sandboxProjectPath` and then call
-   * `attachEngineToCurrentSession(engine)` — at which point the
-   * state transitions to `connected`.
+   * Guest only: the host's game was copied to `sandboxProjectPath` and is being
+   * opened. Edits that arrive meanwhile wait in `collab`.
    */
   | {
-      kind: 'awaiting-engine'
+      kind: 'opening-copy'
       role: PeerRole
       roomId: string
       collab: CollabSession
@@ -27,16 +23,11 @@ export type SessionState =
 /** The two arms that carry a live {@link CollabSession}. */
 export type LiveSessionState = Extract<SessionState, { collab: CollabSession }>
 
-/**
- * A join would replace a session that is already being established or
- * running. `hosting` is deliberately absent: a host may join elsewhere
- * after tearing its own room down, and `startBrowsing`/`idle` obviously
- * allow it.
- */
-const JOIN_BLOCKING: readonly SessionState['kind'][] = ['connecting', 'awaiting-engine', 'connected']
+/** A join would replace a session that is being established or running. A host's own room is closed first. */
+const JOIN_BLOCKING: readonly SessionState['kind'][] = ['connecting', 'opening-copy', 'connected']
 
 /** Hosting is refused while any session is live — one session per maker. */
-const HOSTING_BLOCKING: readonly SessionState['kind'][] = ['connected', 'connecting', 'hosting']
+const HOSTING_BLOCKING: readonly SessionState['kind'][] = ['connected', 'connecting', 'opening-copy', 'hosting']
 
 export function blocksJoin(kind: SessionState['kind']): boolean {
   return JOIN_BLOCKING.includes(kind)
@@ -48,7 +39,7 @@ export function blocksHosting(kind: SessionState['kind']): boolean {
 
 /** Whether the state carries a `collab` to close / compare against. */
 export function hasLiveCollab(state: SessionState): state is LiveSessionState {
-  return state.kind === 'connected' || state.kind === 'awaiting-engine'
+  return state.kind === 'connected' || state.kind === 'opening-copy'
 }
 
 /**

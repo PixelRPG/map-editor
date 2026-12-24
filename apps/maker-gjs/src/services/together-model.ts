@@ -85,19 +85,16 @@ export interface TogetherInput {
 /**
  * Map the `SessionState` kinds onto the four modes the dialog has.
  *
- * `connecting` and `awaiting-engine`-as-joiner are both "nearly there" —
- * the user pressed something and the transport has not settled — so they
- * share one mode rather than each getting a page nobody designed. A host
- * in `awaiting-engine` is already advertising a code, so it is `sharing`
- * and not `starting`: the invite is usable before any scene is open.
+ * `connecting` and `opening-copy` are both "nearly there": the person pressed
+ * something and is not in yet, so they share one mode.
  */
 export function togetherMode(kind: string, role: string | undefined): TogetherMode {
   switch (kind) {
     case 'hosting':
       return 'sharing'
     case 'connecting':
+    case 'opening-copy':
       return 'starting'
-    case 'awaiting-engine':
     case 'connected':
       return role === 'host' ? 'sharing' : 'joined'
     default:

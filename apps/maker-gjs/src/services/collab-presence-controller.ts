@@ -8,6 +8,7 @@ import { buildParticipantRoster } from './participant-roster.ts'
 
 /** The slice of the live engine (`engine.excalibur`) the controller drives. */
 export interface CollabPresenceEngine {
+  readonly currentMapId: string | null
   setAssistantCursor(tileX: number, tileY: number): boolean
   setAssistantInfo(displayName: string, color: string): void
   hideAssistant(): void
@@ -167,7 +168,7 @@ export class CollabPresenceController {
       // Their map first, then their corner of it: panning the camera
       // before the map is open aims it at the map being left.
       if (peer?.info.place) this.host.goToPlace(peer.info.place)
-      if (peer?.cursor) this.host.getEngine()?.panCameraTo(peer.cursor.x, peer.cursor.y)
+      this._panTo(peer)
     }
     this.refreshCollaborators()
   }
@@ -197,9 +198,7 @@ export class CollabPresenceController {
    * second, so "rebuild on every frame" is not an option.
    */
   private _onPeerChanged(peer: AwarenessPeerState): void {
-    if (peer.peerId === this._followedPeerId && peer.peerId !== ASSISTANT_PEER_ID && peer.cursor) {
-      this.host.getEngine()?.panCameraTo(peer.cursor.x, peer.cursor.y)
-    }
+    if (peer.peerId === this._followedPeerId && peer.peerId !== ASSISTANT_PEER_ID) this._panTo(peer)
     const moved = !isSamePlace(peer.info.place, this._placeByPeer.get(peer.peerId))
     if (moved) {
       this._placeByPeer.set(peer.peerId, peer.info.place)
@@ -208,6 +207,20 @@ export class CollabPresenceController {
       if (peer.peerId === this._followedPeerId && peer.info.place) this.host.goToPlace(peer.info.place)
     }
     if (moved || !this._renderedPeerIds.has(peer.peerId)) this.refreshCollaborators()
+  }
+
+  /** Look where the peer points, if that is on the map shown here. */
+  private _panTo(peer: AwarenessPeerState | undefined): void {
+    const engine = this.host.getEngine()
+    if (!engine || !peer?.cursor || peer.cursor.sceneId !== engine.currentMapId) return
+    engine.panCameraTo(peer.cursor.x, peer.cursor.y)
+  }
+
+  /** A new engine shows a map: Follow goes on in it. */
+  engineUp(): void {
+    if (!this._followedPeerId) return
+    this.host.getEngine()?.setFollowAssistant(this._followedPeerId === ASSISTANT_PEER_ID)
+    this._panTo(this.host.getActiveCollab()?.awareness.getPeer(this._followedPeerId))
   }
 
   /** A session peer left — drop follow if it was followed, rebuild the bar. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import type { Engine } from '../engine.ts'
+import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { GameProjectData, MapData } from '../types/index.ts'
 import { bytesToBase64 } from '../utils/base64.ts'
 import { fakePng } from '../utils/fake-png.fixture.ts'
@@ -390,13 +390,11 @@ export default async () => {
     })
     const host = (project: GameProjectData, source: string) =>
       ({
-        gameProjectResource: {
-          data: project,
-          spriteSets: new Map(),
-          getMapResource: () => ({ mapData: FAKE_MAP_DATA, syncShadowToMapData: () => {} }),
-          resolvePath: () => source,
-        },
-      }) as unknown as Engine
+        data: project,
+        spriteSets: new Map(),
+        loadMap: async () => ({ mapData: FAKE_MAP_DATA }),
+        resolvePath: () => source,
+      }) as unknown as GameProjectResource
     const received = async (snapshot: ProjectSnapshot) => {
       const files = new Map<string, Uint8Array>()
       let project = ''

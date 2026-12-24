@@ -1,7 +1,9 @@
 import type {
   AwarenessPeerInfo,
   Engine,
+  GameProjectResource,
   MapCreatePayload,
+  Operation,
   ProjectOp,
   ProjectSnapshot,
   SignallingTransport,
@@ -10,49 +12,62 @@ import type {
   SpriteSetUpdatePayload,
 } from '@pixelrpg/engine'
 import {
+  ASSISTANT_PEER_ID,
   AwarenessManager,
   captureProjectSnapshot,
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
   chunkSpriteSetUpdate,
+  EngineEvent,
+  isCoveredByWatermark,
+  MAP_CHECK_KIND,
+  MAP_DIFFERS_KIND,
   MapCreateReassembler,
+  mapDigest,
   OpChunkReassembler,
   type PeerRole,
   PeerSession,
-  PreAttachOpBuffer,
   RemoteCursorRenderer,
+  SESSION_END_KIND,
   SessionController,
+  type SessionProtocolOp,
   SnapshotExchange,
-  type SnapshotOpWatermark,
   SpriteSetAddReassembler,
 } from '@pixelrpg/engine'
 
 import { scopedLogger, withTimeout } from './collab-log.ts'
 import { routeInboundOp } from './collab-inbound-route.ts'
+import { MapCheck } from './collab-map-check.ts'
+import { type ClosedMaps, MapOpRouter } from './collab-map-ops.ts'
 import { OutboundOpStamper } from './collab-op-stamper.ts'
+import { UnconfirmedOps } from './collab-own-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
+import { TypedEmitter } from './typed-emitter.ts'
 
 const log = scopedLogger('collab-session')
 
 export { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 
+/** How long the line stays open for the goodbye. The other side hangs up at once when it has it. */
+const GOODBYE_MS = 500
+/** How long edits that came before the end may still take to go in. */
+const LAST_EDITS_MS = 3_000
+/** A host shares its map as it is between two strokes; nobody draws one this long. */
+const STROKE_WAIT_MS = 5_000
+
+export interface CollabSessionEvents {
+  /** The other side is gone: it said so (`peer`), or the connection broke (`lost`). */
+  ended: { by: 'peer' | 'lost' }
+  /** The two games are no longer the same. At most once per session. */
+  drifted: undefined
+}
+
 export interface CollabSessionOptions {
-  /**
-   * Optional — when omitted the session starts in an "engine-
-   * less" state: handshake + awareness work, snapshot requests
-   * work, but op-sync + cursor render don't until
-   * {@link CollabSession.attachEngine} is called. The sandbox
-   * joiner flow uses this: connect first, pull the host's
-   * snapshot, write it to a sandbox directory, load the engine,
-   * THEN attach.
-   *
-   * Host paths always pass it up-front; joiner paths attach
-   * after the sandbox project loads.
-   */
-  engine?: Engine
+  /** The host's open project: what a guest gets a copy of. */
+  project?: () => GameProjectResource | null
   role: PeerRole
   signalling: SignallingTransport
   /** Stable id for this peer — stamped onto every emitted Operation. */
@@ -89,35 +104,29 @@ export interface CollabSessionOptions {
 }
 
 /**
- * Top-level glue holding the active Pair-Editing session together.
+ * One shared session: the connection to the other person and everything that
+ * travels on it.
  *
- * Owns one `PeerSession` (raw WebRTC + signalling) and lazily
- * builds the engine-dependent pieces (`SessionController`,
- * `RemoteCursorRenderer`, engine pointer-source) when an `Engine`
- * is provided — either via the constructor option or via
- * {@link attachEngine} after construction.
+ * It outlives the engines. Opening a map starts an engine and leaving it ends
+ * that engine; {@link setEngine} says which one is there right now. Edits of
+ * the other person go through a {@link MapOpRouter}, which puts them into the
+ * engine or, when their map is not on screen, into the map's data.
  *
- * Three lifetimes coexist:
+ * It ends in two ways: {@link end} from this side, `ended` from the other. From
+ * that moment nothing the other side sends is taken any more.
  *
- *   - **Always**: `PeerSession`, `AwarenessManager`,
- *     `SnapshotExchange`. These work without an engine.
- *   - **Once engine attached**: `SessionController` (commands
- *     in/out), `RemoteCursorRenderer` (paints peers' cursors in
- *     the canvas), local pointer-source (broadcasts our cursor).
- *
- * Side-effect: the maker's entrypoint (`src/main.ts`) is responsible
- * for importing `@gjsify/webrtc/register` so `globalThis.RTCPeerConnection`
- * is wired before the first session opens. The register module is
- * GJS-only (imports `gi://Gst`, etc.) — keeping the import out of
- * this module keeps the Node test bundle building cleanly.
+ * The maker's entry point imports `@gjsify/webrtc/register`, which provides
+ * `globalThis.RTCPeerConnection`; it is GJS-only, so it stays out of here for
+ * the Node test build.
  */
 export class CollabSession {
   public readonly peer: PeerSession
   public readonly awareness: AwarenessManager
   public readonly snapshotExchange: SnapshotExchange
-  /** Set once {@link attachEngine} runs. `null` in the joiner-pre-snapshot phase. */
-  public controller: SessionController | null = null
-  public cursorRenderer: RemoteCursorRenderer | null = null
+  private readonly events = new TypedEmitter<CollabSessionEvents>()
+  /** Sends the edits made in the engine; there only while there is one. */
+  private controller: SessionController | null = null
+  private cursorRenderer: RemoteCursorRenderer | null = null
 
   /**
    * Sink for inbound project-level ops (`__project/*` — entity-library /
@@ -181,31 +190,45 @@ export class CollabSession {
     this.skinPictures.set(fn)
   }
 
+  /** The open project's maps; the `ProjectStore` registers them like the sinks above. */
+  get closedMaps(): ClosedMaps | null {
+    return this.maps
+  }
+  set closedMaps(maps: ClosedMaps | null) {
+    this.maps = maps
+    this.router.setMaps(maps)
+  }
+
+  private maps: ClosedMaps | null = null
   private readonly projectOps = new SinkBuffer<ProjectOp>()
   private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>()
   private readonly spriteSetUpdates = new SinkBuffer<SpriteSetUpdatePayload>()
   private readonly mapCreates = new SinkBuffer<MapCreatePayload>()
   private readonly skinPictures = new SinkBuffer<SkinPicturePayload>()
+  /** Nothing goes in or out any more, though the line may be open for the goodbye. */
+  private over = false
+  private goodbye: ReturnType<typeof setTimeout> | null = null
+  private hasDrifted = false
+  private lastPeerName: string | null = null
   private closed = false
   private engine: Engine | null = null
+  private engineComing = false
+  private ending = false
   private readonly peerId: string
   private readonly roomId: string
   private readonly peerConnectTimeoutMs: number
   private readonly stamper: OutboundOpStamper
-  /**
-   * Holding pen for scene Command ops that arrive before
-   * {@link attachEngine} builds the SessionController (the joiner's
-   * snapshot → sandbox → engine-init window, which takes seconds).
-   * Drained + replayed through the controller on attach; see
-   * {@link attachEngine} for the dedupe/idempotency reasoning.
-   */
-  private readonly preAttachBuffer = new PreAttachOpBuffer()
-  /**
-   * Watermark carried by the snapshot we loaded (joiner side) — the
-   * host's next command seq at capture start. Buffered ops below it
-   * are already reflected in the snapshot and are skipped on replay.
-   */
-  private snapshotWatermark: SnapshotOpWatermark | null = null
+  private readonly router: MapOpRouter
+  private readonly unconfirmed = new UnconfirmedOps()
+  private readonly check: MapCheck
+  private readonly project: (() => GameProjectResource | null) | null
+  /** Sequence number of our next map edit. Counts on from one engine to the next. */
+  private nextSeq = 0
+  /** All edits of the peer below this number are dealt with. */
+  private peerSeq = 0
+  private controlSeq = 0
+  /** Undoes what {@link setEngine} connected. */
+  private readonly engineSubs: Array<() => void> = []
   private readonly spriteSetReassembler = new SpriteSetAddReassembler()
   private readonly spriteSetUpdateReassembler = new OpChunkReassembler<SpriteSetUpdatePayload>()
   private readonly mapCreateReassembler = new MapCreateReassembler()
@@ -221,6 +244,19 @@ export class CollabSession {
     this.roomId = opts.roomId ?? ''
     this.peerConnectTimeoutMs = opts.peerConnectTimeoutMs ?? PEER_CONNECT_TIMEOUT_MS
     this.stamper = new OutboundOpStamper(opts.peerId)
+    this.project = opts.project ?? null
+    this.router = new MapOpRouter({
+      crossedBy: (op) => (this.isGuest ? this.unconfirmed.crossedBy(op) : []),
+      done: (op) => this.peerEditDone(op),
+      failed: () => this.drifted(true),
+    })
+    this.check = new MapCheck({
+      isIdle: () => this.isIdle(),
+      digest: (mapId) => this.digestOf(mapId),
+      counts: () => ({ own: this.ownSeq, peer: this.peerSeq }),
+      ask: (check) => this.sendControl(MAP_CHECK_KIND, check),
+      differs: () => this.drifted(true),
+    })
     this.peer = new PeerSession({
       role: opts.role,
       signalling: opts.signalling,
@@ -244,6 +280,11 @@ export class CollabSession {
       this.awareness.handleInbound(data)
     })
     this.subscriptions.push(() => awarenessSub.close())
+    this.subscriptions.push(
+      this.awareness.on('peer-changed', ({ peerId, info }) => {
+        if (peerId !== ASSISTANT_PEER_ID && info.displayName !== peerId) this.lastPeerName = info.displayName
+      }),
+    )
 
     // Subscribe to peer error events so any failure inside
     // PeerSession (malformed JSON on wire, channel-send while not
@@ -259,15 +300,11 @@ export class CollabSession {
     })
     this.subscriptions.push(() => peerErrorSub.close())
 
-    // Snapshot exchange is engine-independent — uses raw `sendOp`
-    // for the protocol frames + a captureSnapshot closure that
-    // returns null when no engine is attached. CollabSession
-    // routes inbound session-protocol ops here directly (the
-    // command-path filter in SessionController also skips them,
-    // but works even when the controller hasn't been built yet).
     this.snapshotExchange = new SnapshotExchange({
       peerId: opts.peerId,
-      send: (op) => this.peer.sendOp(op),
+      send: (op) => {
+        if (!this.over) this.peer.sendOp(op)
+      },
       captureSnapshot: () => this.captureWatermarkedSnapshot(),
     })
     const opSub = this.peer.events.on('op-received', ({ op }) => {
@@ -275,42 +312,50 @@ export class CollabSession {
     })
     this.subscriptions.push(() => opSub.close())
 
-    if (opts.engine) this.attachEngine(opts.engine)
+    const closedSub = this.peer.events.on('closed', ({ reason }) => {
+      // The signalling line can bring the goodbye when the other one broke first.
+      void this.endedByOther(reason === 'ended' ? 'peer' : 'lost')
+    })
+    this.subscriptions.push(() => closedSub.close())
+  }
+
+  on<K extends keyof CollabSessionEvents>(event: K, listener: (payload: CollabSessionEvents[K]) => void): () => void {
+    return this.events.on(event, listener)
+  }
+
+  /** Who is on the other side, also after they left; `null` before they said so. */
+  get peerName(): string | null {
+    return this.lastPeerName
   }
 
   /**
-   * Read the command-seq watermark SYNCHRONOUSLY before the (async)
-   * capture touches any state: every op we sent with `seq < nextSeq` was
-   * applied to our engine before this line ran, so its effect is
-   * guaranteed inside the snapshot and the joiner can skip its buffered
-   * copy. Ops sequenced during the capture replay on the joiner — safe,
-   * because every built-in command's apply is idempotent (see
-   * {@link attachEngine}).
+   * The host's project as it is right now. The watermark says which edits are
+   * in it: it is read in the same moment as the painted tiles are brought into
+   * the data. An edit made while the pictures are read may be in the copy and
+   * still be sent after it; every edit can be applied twice.
    */
   private async captureWatermarkedSnapshot(): Promise<ProjectSnapshot | null> {
-    if (!this.engine) return null
-    const watermark: SnapshotOpWatermark | null = this.controller
-      ? { peerId: this.peerId, nextSeq: this.controller.peekNextSeq() }
-      : null
-    const snapshot = await captureProjectSnapshot(this.engine)
-    if (!snapshot) return null
-    return watermark ? { ...snapshot, opWatermark: watermark } : snapshot
+    await this.strokeEnd()
+    const resource = this.over ? null : this.project?.()
+    if (!resource) return null
+    for (const { id } of resource.data.maps) this.engine?.releaseMap(id)
+    const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq }
+    return { ...(await captureProjectSnapshot(resource)), opWatermark }
   }
 
-  /**
-   * Fan one inbound op out to its destination (see
-   * {@link routeInboundOp}). Sprite-set transfers arrive chunked —
-   * reassemble before surfacing the (heavy, binary) payload. Scene
-   * Command ops are consumed by the `SessionController`, which only
-   * exists once {@link attachEngine} runs; buffer them in the meantime
-   * so a host paint / place / undo during the joiner's snapshot-load +
-   * engine-init window isn't lost.
-   */
+  /** Half a stroke must not travel: it could still be taken back. */
+  private async strokeEnd(): Promise<void> {
+    const until = Date.now() + STROKE_WAIT_MS
+    while (this.engine?.isStroking() && Date.now() < until) await new Promise((r) => setTimeout(r, 50))
+  }
+
+  /** Fan one inbound op out to its destination (see {@link routeInboundOp}). */
   private handleInboundOp(op: unknown): void {
+    if (this.over) return
     const route = routeInboundOp(op, this.peerId)
     switch (route.kind) {
       case 'session-protocol':
-        this.snapshotExchange.handle(route.op)
+        this.handleControl(route.op)
         return
       case 'sprite-set-add': {
         const payload = this.spriteSetReassembler.accept(route.op)
@@ -336,106 +381,131 @@ export class CollabSession {
         this.projectOps.deliver(route.op)
         return
       case 'command':
-        if (!this.controller) this.preAttachBuffer.push(op)
+        this.router.push(op as Operation)
         return
       case 'own-echo':
         return
     }
   }
 
+  private handleControl(op: SessionProtocolOp): void {
+    switch (op.kind) {
+      case SESSION_END_KIND:
+        void this.endedByOther('peer')
+        return
+      case MAP_CHECK_KIND:
+        this.unconfirmed.confirm(op.payload.seen)
+        this.check.receive(op.payload)
+        return
+      case MAP_DIFFERS_KIND:
+        this.drifted(false)
+        return
+      default:
+        this.snapshotExchange.handle(op)
+    }
+  }
+
+  private sendControl(kind: string, payload: object): void {
+    if (this.over) return
+    this.peer.sendOp({ kind, payload, peerId: this.peerId, seq: this.controlSeq++ })
+  }
+
+  /** The sequence number our next map edit gets, i.e. how many we have made. */
+  private get ownSeq(): number {
+    return this.controller?.peekNextSeq() ?? this.nextSeq
+  }
+
+  private peerEditDone(op: Operation): void {
+    this.peerSeq = Math.max(this.peerSeq, op.seq + 1)
+    if (op.mapId) this.edited(op.mapId)
+  }
+
+  /** The host is the one that asks, so a difference is found once and not twice. */
+  private edited(mapId: string): void {
+    if (!this.isGuest) this.check.touch(mapId)
+  }
+
+  private isIdle(): boolean {
+    return this.router.isEmpty && !this.engineComing && !this.engine?.whenSettled() && !this.engine?.isStroking()
+  }
+
+  private digestOf(mapId: string): string | null {
+    const map = this.maps?.find(mapId)
+    if (!map || map instanceof Promise) return null
+    this.engine?.releaseMap(mapId)
+    return mapDigest(map.mapData)
+  }
+
+  private drifted(tellPeer: boolean): void {
+    if (this.over || this.hasDrifted) return
+    this.hasDrifted = true
+    if (tellPeer) this.sendControl(MAP_DIFFERS_KIND, { mapId: '' })
+    this.events.emit('drifted', undefined)
+  }
+
   /**
-   * Wire the engine-dependent layers — command sync via
-   * SessionController, remote-cursor rendering, local cursor
-   * pointer-source. Call EXACTLY once; throws on second attach.
-   *
-   * Typical sandbox-joiner flow:
-   *
-   *   1. `new CollabSession({ engine: undefined, ... })`
-   *   2. `await session.start()`            ← handshake + presence
-   *   3. `await session.requestSnapshot()`  ← pull host's state
-   *   4. write snapshot to sandbox dir; load engine from there
-   *   5. `session.attachEngine(engine)`     ← commands + cursors start flowing
-   *
-   * Host flow remains unchanged: pass `engine` in the constructor;
-   * attach happens implicitly.
-   *
-   * Scene Command ops received between `start()` and `attachEngine()`
-   * are buffered (see {@link PreAttachOpBuffer}) and replayed here in
-   * arrival order, so a host paint / place / undo during the joiner's
-   * snapshot-load + engine-init window is not lost.
-   *
-   * Dedupe: the snapshot may already contain a buffered op's effect
-   * (host painted, then serviced our snapshot request — the op was
-   * still delivered). The snapshot's `opWatermark` (host's next
-   * command seq at capture start) lets us skip exactly those ops.
-   * Ops at-or-above the watermark replay; a command the host executed
-   * DURING its async capture can be both inside the snapshot and
-   * replayed, which is safe because every built-in command converges
-   * under re-apply:
-   *
-   *   - `tile.paint` apply sets the sprite at (tile, layer) —
-   *     replacing what's there; applying twice yields the same state.
-   *   - `tile.erase` apply clears the slot — idempotent.
-   *   - `object.place` apply replaces an existing placement with the
-   *     same id (`addPlacement`'s replace branch) — the replayed
-   *     placement is byte-identical to the snapshot's, so the replace
-   *     is a no-op (and replay never calls `revert`, so the known
-   *     place-replace revert flaw — revert deletes instead of
-   *     restoring — is not reachable from here; a LIVE revert op
-   *     arriving later corresponds to a real host undo, where
-   *     deleting the placement is the converged outcome).
-   *   - `object.remove` apply filters by id — idempotent.
-   *   - `direction: 'revert'` replays restore captured previous state
-   *     (paint/erase) or add/remove by stable id — all idempotent.
+   * Which engine shows a map right now. `null` when none does; `coming` when
+   * one is being started, so that edits wait for it. Call it before an engine
+   * is torn down, and again whenever this changes; the same engine twice is
+   * no change.
    */
-  attachEngine(engine: Engine): void {
-    if (this.closed) throw new Error('CollabSession: attachEngine called after close()')
-    if (this.engine) throw new Error('CollabSession: engine already attached')
-    this.engine = engine
+  setEngine(engine: Engine | null, coming = false): void {
+    if (this.over) return
+    if (engine !== this.engine) {
+      this.disconnectEngine()
+      this.engine = engine
+      if (engine) this.connectEngine(engine)
+    }
+    this.engineComing = coming
+    this.router.setEngine(engine, coming)
+  }
+
+  private connectEngine(engine: Engine): void {
     engine.setGuest(this.isGuest)
-    this.subscriptions.push(() => engine.setGuest(false))
     this.controller = new SessionController({
       engine,
       session: this.peer,
       peerId: this.peerId,
-      // CollabSession already routes session-protocol ops to the
-      // exchange (see `op-received` subscription in the constructor).
-      // SessionController's own filter drops them via the no-hook
-      // path; we deliberately don't double-route through here.
+      firstSeq: this.nextSeq,
+      listens: false,
+      stamp: (op) => this.stampEdit(op),
     })
-    this.replayPreAttachOps()
     this.cursorRenderer = new RemoteCursorRenderer(engine, this.awareness)
-    // Bridge engine pointer → awareness cursor stream. The engine
-    // hook fires on every Excalibur `pointermove`; the manager
-    // throttles to ~33 Hz so the unreliable channel doesn't flood.
-    const cursorDispose = engine.onPointerMoved(({ sceneId, worldX, worldY }) => {
-      this.awareness.sendCursor({ sceneId, x: worldX, y: worldY })
-    })
-    this.subscriptions.push(() => cursorDispose())
-    // Bridge engine selection → awareness selection stream, so peers see
-    // what we've selected (rendered in our colour on their side).
-    const selectionDispose = engine.onSelectionChanged((placementIds) => {
-      this.awareness.sendSelection({ placementIds })
-    })
-    this.subscriptions.push(() => selectionDispose())
+    // The manager throttles, so the unreliable channel does not flood.
+    this.engineSubs.push(
+      engine.onPointerMoved(({ sceneId, worldX, worldY }) => {
+        this.awareness.sendCursor({ sceneId, x: worldX, y: worldY })
+      }),
+      engine.onSelectionChanged((placementIds) => this.awareness.sendSelection({ placementIds })),
+      () => engine.setGuest(false),
+    )
+    const mapSub = engine.events.on(EngineEvent.MAP_LOADED, () => this.hidePointer())
+    this.engineSubs.push(() => mapSub.close())
   }
 
-  /**
-   * Replay ops buffered during the pre-attach window BEFORE any live op
-   * can interleave — `attachEngine` is synchronous, so the controller's
-   * own `op-received` subscription can't fire until we return to the
-   * event loop. Arrival order on the ordered-reliable channel equals the
-   * host's send order, so replaying in buffer order preserves host-side
-   * causality.
-   */
-  private replayPreAttachOps(): void {
-    if (this.preAttachBuffer.dropped > 0) {
-      log.warn(`pre-attach buffer overflowed — ${this.preAttachBuffer.dropped} oldest op(s) were dropped`)
-    }
-    const buffered = this.preAttachBuffer.drain(this.snapshotWatermark)
-    if (buffered.length === 0) return
-    log.info(`replaying ${buffered.length} buffered pre-attach op(s)`)
-    for (const op of buffered) this.controller?.applyRemoteOperation(op)
+  private disconnectEngine(): void {
+    if (!this.engine) return
+    this.nextSeq = this.ownSeq
+    for (const dispose of this.engineSubs.splice(0)) dispose()
+    this.cursorRenderer?.close()
+    this.cursorRenderer = null
+    this.controller?.close()
+    this.controller = null
+    this.engine = null
+    this.hidePointer()
+  }
+
+  /** Our pointer is on no map yet or any more; without this the peer keeps seeing it where it last was. */
+  private hidePointer(): void {
+    this.awareness.hideCursor()
+    this.awareness.sendSelection({ placementIds: [] })
+  }
+
+  private stampEdit(op: Operation): Operation {
+    if (op.mapId) this.edited(op.mapId)
+    if (!this.isGuest) return { ...op, seen: this.peerSeq }
+    this.unconfirmed.sent(op)
+    return op
   }
 
   /**
@@ -498,17 +568,16 @@ export class CollabSession {
    * a fat snapshot over a slow LAN, short enough to surface a
    * stalled host before the user gives up.
    *
-   * Engine-independent: works in the pre-attach phase. The host
-   * peer responds from its own captureProjectSnapshot regardless
-   * of whether the joiner has an engine yet.
-   *
-   * Side effect: records the snapshot's `opWatermark` so
-   * {@link attachEngine} can skip buffered pre-attach ops whose
-   * effects the snapshot already contains.
+   * Edits that came before the copy and are in it already are dropped; the
+   * later ones wait until the copy is open.
    */
   async requestSnapshot(timeoutMs?: number): Promise<ProjectSnapshot> {
     const snapshot = await this.snapshotExchange.request(this.roomId, timeoutMs)
-    this.snapshotWatermark = snapshot.opWatermark ?? null
+    const { opWatermark } = snapshot
+    if (opWatermark) {
+      this.router.drop((op) => isCoveredByWatermark(op, opWatermark))
+      this.peerSeq = opWatermark.nextSeq
+    }
     return snapshot
   }
 
@@ -519,7 +588,7 @@ export class CollabSession {
    * reliable op channel. No-op once closed. Works without an engine.
    */
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
-    if (this.closed) return
+    if (this.over) return
     this.peer.sendOp(build(this.stamper.next()))
   }
 
@@ -530,7 +599,7 @@ export class CollabSession {
    * No-op once closed.
    */
   sendSpriteSetAdd(payload: SpriteSetAddPayload): void {
-    if (this.closed) return
+    if (this.over) return
     const transferId = this.stamper.nextTransferId('s')
     for (const chunk of chunkSpriteSetAdd({ transferId, payload })) {
       this.peer.sendOp(this.stamper.stamp(chunk))
@@ -544,7 +613,7 @@ export class CollabSession {
    * peer). No-op once closed.
    */
   sendSpriteSetUpdate(payload: SpriteSetUpdatePayload): void {
-    if (this.closed) return
+    if (this.over) return
     const transferId = this.stamper.nextTransferId('u')
     for (const chunk of chunkSpriteSetUpdate({ transferId, payload })) {
       this.peer.sendOp(this.stamper.stamp(chunk))
@@ -558,7 +627,7 @@ export class CollabSession {
    * No-op once closed.
    */
   sendMapCreate(payload: MapCreatePayload): void {
-    if (this.closed) return
+    if (this.over) return
     const transferId = this.stamper.nextTransferId('m')
     for (const chunk of chunkMapCreate({ transferId, payload })) {
       this.peer.sendOp(this.stamper.stamp(chunk))
@@ -567,16 +636,11 @@ export class CollabSession {
 
   /** Send peers the picture the windows are drawn from, chunked like a sprite-set add. No-op once closed. */
   sendSkinPicture(payload: SkinPicturePayload): void {
-    if (this.closed) return
+    if (this.over) return
     const transferId = this.stamper.nextTransferId('w')
     for (const chunk of chunkSkinPicture({ transferId, payload })) {
       this.peer.sendOp(this.stamper.stamp(chunk))
     }
-  }
-
-  /** Whether `attachEngine` has been called yet. */
-  hasEngine(): boolean {
-    return this.engine !== null
   }
 
   /** Whether the underlying peer connection is currently connected. */
@@ -584,27 +648,46 @@ export class CollabSession {
     return this.peer.getState() === 'connected'
   }
 
-  /** Tear down. Idempotent. */
-  close(reason = 'closed'): void {
-    if (this.closed) return
-    this.closed = true
-    // Best-effort leave — if the channel is still open the peer
-    // drops our cursor immediately; otherwise PeerSession's 'closed'
-    // event is the fallback.
+  /**
+   * End the session from this side, at once: nothing the other side sends
+   * counts any more, not even what is already here and waiting. The goodbye
+   * goes out as the last message; then the line is closed.
+   */
+  end(): void {
+    if (this.over) return
+    if (!this.isConnected()) {
+      this.close('ended')
+      return
+    }
+    this.sendControl(SESSION_END_KIND, {})
+    this.stop()
+    this.goodbye = setTimeout(() => this.close('ended'), GOODBYE_MS)
+  }
+
+  /** The other side ended it, or the connection broke. What it sent before that still counts. */
+  private async endedByOther(by: 'peer' | 'lost'): Promise<void> {
+    if (this.over || this.ending) return
+    this.ending = true
+    await Promise.race([this.router.drained(), new Promise((r) => setTimeout(r, LAST_EDITS_MS))])
+    if (this.over) return
+    this.close('ended')
+    this.events.emit('ended', { by })
+  }
+
+  /** Take nothing in and send nothing more. */
+  private stop(): void {
+    if (this.over) return
+    // Before the goodbye: a pointer that moves after it brings us back as a ghost.
+    this.disconnectEngine()
     try {
       this.awareness.leave()
     } catch {
       /* channel may already be torn down */
     }
-    for (const dispose of this.subscriptions) {
-      try {
-        dispose()
-      } catch {
-        /* best-effort */
-      }
-    }
-    this.subscriptions.length = 0
-    this.preAttachBuffer.clear()
+    this.over = true
+    this.router.close()
+    this.check.close()
+    this.snapshotExchange.dispose()
     this.projectOps.clear()
     this.spriteSetAdds.clear()
     this.spriteSetUpdates.clear()
@@ -614,11 +697,21 @@ export class CollabSession {
     this.spriteSetUpdateReassembler.clear()
     this.mapCreateReassembler.clear()
     this.skinPictureReassembler.clear()
-    this.cursorRenderer?.close()
-    this.cursorRenderer = null
-    this.snapshotExchange.dispose()
-    this.controller?.close()
-    this.controller = null
+  }
+
+  /** Tear down. Idempotent. The caller knows why, so no `ended` follows. */
+  close(reason = 'closed'): void {
+    if (this.closed) return
+    this.closed = true
+    this.stop()
+    if (this.goodbye !== null) clearTimeout(this.goodbye)
+    for (const dispose of this.subscriptions.splice(0)) {
+      try {
+        dispose()
+      } catch {
+        /* best-effort */
+      }
+    }
     this.peer.close(reason)
   }
 }

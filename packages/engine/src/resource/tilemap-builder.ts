@@ -1,4 +1,4 @@
-import type { Tile, TileMap } from 'excalibur'
+import type { Tile, TileMap, TileMapOptions } from 'excalibur'
 import { Vector } from 'excalibur'
 import type { TileSpriteRef } from '../components/map-editor.component.ts'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
@@ -39,11 +39,17 @@ export type CollisionProbe = (spriteSetId: string, spriteId: number, placementSo
  * on one. The unused tilemaps cost a few KB of empty grid but let
  * `TileEditorSystem` look the plane-matching tilemap up on every click
  * without first checking whether that plane exists.
+ *
+ * `Plane` is the kind of tilemap; another one than the default is for a map
+ * no scene shows.
  */
-export function buildPlaneTileMaps(data: MapData): Map<LayerPlane, TileMap> {
+export function buildPlaneTileMaps(
+  data: MapData,
+  Plane: new (options: TileMapOptions) => TileMap = PlaneTileMap,
+): Map<LayerPlane, TileMap> {
   const byPlane = new Map<LayerPlane, TileMap>()
   for (const plane of LAYER_PLANES) {
-    const tilemap = new PlaneTileMap({
+    const tilemap = new Plane({
       name: `${data.name}:${plane}`,
       pos: data.pos ? new Vector(data.pos.x, data.pos.y) : undefined,
       tileWidth: data.tileWidth,

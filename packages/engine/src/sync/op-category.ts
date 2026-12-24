@@ -11,9 +11,7 @@
  *
  * Anything that dedupes or watermarks on `(peerId, seq)` therefore has
  * to carry the category too, or it will confuse a project op for a
- * command op. Until now that only worked because `CollabSession` routes
- * `__project/*` away before the pre-attach buffer sees it — an
- * invariant nothing enforced. It works solo and desyncs a joiner.
+ * command op. It works solo and desyncs a joiner.
  *
  * The category is derived from `kind`, which every family already
  * prefixes distinctly, so no wire-format change is needed: the
@@ -29,43 +27,11 @@ export type OpCategory = 'command' | 'project' | 'session-protocol'
 /**
  * Classify a raw inbound/outbound op. Anything that is not prefixed as
  * a project op or a session-protocol frame is a scene `Command` op —
- * including malformed values, which the command replay path rejects on
- * its own terms (see `PreAttachOpBuffer`'s tolerance for shapes without
- * a usable `seq`).
+ * including malformed values, which the command path rejects on its own
+ * terms.
  */
 export function classifyOp(op: unknown): OpCategory {
   if (isSessionProtocolOp(op)) return 'session-protocol'
   if (isProjectOp(op)) return 'project'
   return 'command'
-}
-
-/**
- * Thrown when an op of the wrong category reaches a command-only
- * structure. Loud on purpose: the alternative is a silent drop, and a
- * silently-dropped op on a joiner is precisely the desync this
- * category exists to prevent.
- */
-export class OpCategoryError extends Error {
-  constructor(
-    readonly expected: OpCategory,
-    readonly actual: OpCategory,
-    readonly kind: unknown,
-  ) {
-    super(
-      `Expected a ${expected}-category op but got a ${actual} one (kind: ${String(kind)}). ` +
-        'These share one channel and one peerId/seq keyspace, so mixing them silently corrupts dedupe.',
-    )
-    this.name = 'OpCategoryError'
-  }
-}
-
-/**
- * Assert `op` is a scene `Command` op, throwing {@link OpCategoryError}
- * otherwise. Used at the boundary of structures whose `(peerId, seq)`
- * keying is only meaningful within the command category.
- */
-export function assertCommandOp(op: unknown): void {
-  const category = classifyOp(op)
-  if (category === 'command') return
-  throw new OpCategoryError('command', category, (op as { kind?: unknown } | null)?.kind)
 }

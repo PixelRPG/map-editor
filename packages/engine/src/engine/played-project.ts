@@ -26,6 +26,7 @@ import {
 import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { CommandHistory } from './command-history.ts'
+import { EditorSession } from './editor-session.ts'
 import { ProjectLoader } from './project-loader.ts'
 
 /** The hero's placeholder picture and the loader need a canvas; the Node leg has none, so it skips. */
@@ -72,8 +73,8 @@ function makeProject(): GameProjectData {
     version: '1.0.0',
     startup: { initialMapId: 'room' },
     maps: [
-      { id: 'room', name: 'Room', path: 'maps/room.json' },
-      { id: 'cave', name: 'Cave', path: 'maps/cave.json' },
+      { id: 'room', name: 'Room', path: 'maps/room.json', type: 'map' },
+      { id: 'cave', name: 'Cave', path: 'maps/cave.json', type: 'map' },
     ],
     spriteSets: [],
     entityLibrary: [counter(1), thing('caller', { type: 'call-routine', routineId: 'r' }), hero('h1', 2)],
@@ -169,6 +170,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
     excalibur,
     loader,
     history,
+    session: new EditorSession(scene, events),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
   })

@@ -1,3 +1,4 @@
+import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
@@ -79,6 +80,7 @@ export interface TogetherHost {
  */
 export class TogetherController {
   private _dialog: TogetherDialog | null = null
+  private _differs: Adw.AlertDialog | null = null
   /** Guards the nearby switch against the write our own sync performs. */
   private _syncing = false
 
@@ -148,6 +150,36 @@ export class TogetherController {
     } finally {
       this._syncing = false
     }
+  }
+
+  /** The session is over. `close` takes Together down too: the person did not end it there. */
+  sessionEnded(close: boolean): void {
+    this._differs?.force_close()
+    this._differs = null
+    if (close && this._dialog?.get_root()) this._dialog.close()
+  }
+
+  /** The two games are not the same any more. Only a new session makes them the same again. */
+  askToBeginAgain(): void {
+    const state = this.host.getSessionService()?.getState()
+    if (state?.kind !== 'connected') return
+    const isHost = state.role === 'host'
+    const dialog = new Adw.AlertDialog({
+      heading: _('Your games are not the same any more'),
+      body: isHost
+        ? _('Stop sharing and share again. Then you both have the same game.')
+        : _('Leave and join again. Then you both have the same game.'),
+    })
+    dialog.add_response('later', _('Later'))
+    dialog.add_response('end', isHost ? _('Stop sharing') : _('Leave'))
+    dialog.set_close_response('later')
+    dialog.set_default_response('later')
+    dialog.connect('response', (_dialog, response) => {
+      this._differs = null
+      if (response === 'end') void this._stopShare()
+    })
+    this._differs = dialog
+    dialog.present(this.host.getParentWindow())
   }
 
   /** Drop the dialog's handlers on window teardown. */
@@ -222,11 +254,8 @@ export class TogetherController {
     this.refresh()
   }
 
+  /** The window says that it is over, in the same words as when the other person ends it. */
   private async _stopShare(): Promise<void> {
-    const svc = this.host.getSessionService()
-    if (!svc) return
-    await svc.stopHosting()
-    this.host.showToast(_('Stopped sharing.'))
-    this.refresh()
+    await this.host.getSessionService()?.leaveSession()
   }
 }

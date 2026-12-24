@@ -145,7 +145,10 @@ import inMemoryTransportSuite from './sync/in-memory-transport.spec.js'
 import opCategorySuite from './sync/op-category.spec.js'
 import peerSessionSuite from './sync/peer-session.spec.js'
 import pendingIceBufferSuite from './sync/pending-ice-buffer.spec.js'
-import preAttachOpBufferSuite from './sync/pre-attach-op-buffer.spec.js'
+import opWatermarkSuite from './sync/op-watermark.spec.js'
+import applyOperationSuite from './sync/apply-operation.spec.js'
+import mapDigestSuite from './sync/map-digest.spec.js'
+import engineSettledSuite from './engine/engine-settled.spec.js'
 import projectOperationsSuite from './sync/project-operations.spec.js'
 import projectSnapshotSuite from './sync/project-snapshot.spec.js'
 import sessionControllerSuite from './sync/session-controller.spec.js'
@@ -386,7 +389,10 @@ run({
   opCategorySuite,
   peerSessionSuite,
   pendingIceBufferSuite,
-  preAttachOpBufferSuite,
+  opWatermarkSuite,
+  applyOperationSuite,
+  mapDigestSuite,
+  engineSettledSuite,
   projectOperationsSuite,
   projectSnapshotSuite,
   sessionControllerSuite,

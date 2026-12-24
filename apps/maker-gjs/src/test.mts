@@ -58,6 +58,8 @@ import recentTimeSuite from './services/recent-time.spec.js'
 import projectStoreSuite from './services/project-store.spec.js'
 import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
+import sessionEndingSuite from './services/session-ending.spec.js'
+import sessionMapsSuite from './services/session-maps.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
 import sessionSnapshotSuite from './services/session-snapshot.spec.js'
 import sessionServiceE2eSuite from './services/session-service-e2e.spec.js'
@@ -73,6 +75,7 @@ import castControllerViewModelSuite from './services/cast-controller-view-model.
 import castViewModelSuite from './services/cast-view-model.spec.js'
 import connectionIndicatorSuite from './services/connection-indicator.spec.js'
 import collabInboundRouteSuite from './services/collab-inbound-route.spec.js'
+import collabMapCheckSuite from './services/collab-map-check.spec.js'
 import collabOpStamperSuite from './services/collab-op-stamper.spec.js'
 import collabPeerColourSuite from './services/collab-peer-colour.spec.js'
 import collabPeerConnectSuite from './services/collab-peer-connect.spec.js'
@@ -132,6 +135,7 @@ run({
   coachMarksServiceSuite,
   collabIdentitySuite,
   collabInboundRouteSuite,
+  collabMapCheckSuite,
   collabLogSuite,
   collabOpStamperSuite,
   collabPeerColourSuite,
@@ -205,6 +209,8 @@ run({
   relaySignallingSuite,
   sandboxPathSuite,
   sessionDiscoveryIndexSuite,
+  sessionEndingSuite,
+  sessionMapsSuite,
   sessionOpenFlowSuite,
   sessionServiceE2eSuite,
   sessionServiceSuite,

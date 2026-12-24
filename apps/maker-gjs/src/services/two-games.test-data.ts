@@ -1,0 +1,269 @@
+/**
+ * Two people with one game, for specs: two session services, two projects and
+ * real engines that come and go. Only what lies between the two is stood in
+ * for: the room, the signalling line and the WebRTC channels.
+ */
+
+import {
+  CHANNEL_AWARENESS,
+  CHANNEL_OP,
+  type Engine,
+  FakeRTCPeerConnection,
+  GameProjectResource,
+  InMemoryTransport,
+  mapDigest,
+  type MapData,
+  PaintCellsCommand,
+  type ProjectOp,
+  rtcFactoryFor,
+  type SignallingTransport,
+  wireChannelDelivery,
+} from '@pixelrpg/engine'
+import { open as playedProject } from '@pixelrpg/engine/played-project'
+
+import { closedMapsOf } from './closed-maps.ts'
+import type { CollabSession } from './collab-session.ts'
+import type { DiscoveredService } from './lan-discovery-parse.ts'
+import { type SessionBackend, type SessionEnd, SessionService } from './session-service.ts'
+
+export const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** A stroke of one cell; `sprite` 0 rubs it out. */
+export const stroke = (tileX: number, sprite: number, previous = 0) => {
+  const cell = (id: number) => (id ? [{ spriteSetId: 'terrain', spriteId: id }] : [])
+  return new PaintCellsCommand({
+    layerId: 'ground',
+    cells: [{ tileX, tileY: 0, sprites: cell(sprite), previousSprites: cell(previous) }],
+  })
+}
+
+export class Side {
+  readonly ends: SessionEnd[] = []
+  readonly errors: Error[] = []
+  readonly projectOps: ProjectOp[] = []
+  readonly savedMaps: string[] = []
+  differs = 0
+  engine: Engine | null = null
+  resource: GameProjectResource | null = null
+  readonly service: SessionService
+
+  constructor(
+    readonly name: string,
+    backend: SessionBackend,
+    readonly pc: FakeRTCPeerConnection,
+  ) {
+    this.service = new SessionService(
+      () => this.resource,
+      backend,
+      `peer-${name}`,
+      1_000,
+      1_000,
+      rtcFactoryFor(pc),
+      () => ({ displayName: name, color: '#3584e4' }),
+    )
+    this.service.on('session-ended', (end) => this.ends.push(end))
+    this.service.on('error', (error) => this.errors.push(error))
+    this.service.on('games-differ', () => this.differs++)
+    this.service.on('state-changed', () => this.bind())
+  }
+
+  get session(): CollabSession | null {
+    const state = this.service.getState()
+    return state.kind === 'connected' ? state.collab : null
+  }
+
+  /** What the window and the project store do whenever the session changes. */
+  private bind(): void {
+    const { session, resource } = this
+    if (!session || !resource) return
+    session.setEngine(this.engine)
+    session.onProjectOpReceived = (op) => this.projectOps.push(op)
+    session.closedMaps = closedMapsOf(resource, (mapId) => this.savedMaps.push(mapId))
+  }
+
+  /** Open the map in a fresh engine, as leaving and entering the editor does. */
+  async openMap(mapId: string, during?: () => void | Promise<void>): Promise<void> {
+    this.closeMap()
+    this.session?.setEngine(null, true)
+    const game = await playedProject((maps) => {
+      for (const id of Object.keys(maps)) maps[id] = this.map(id)
+    })
+    const loading = game.engine.loadMap(mapId)
+    await during?.()
+    await loading
+    this.engine = game.engine
+    this.session?.setEngine(this.engine)
+  }
+
+  closeMap(): void {
+    this.session?.setEngine(null)
+    this.collect()
+    this.engine = null
+  }
+
+  /** The other map in the engine that is there already. */
+  switchMap(mapId: string): Promise<void> {
+    if (!this.engine) throw new Error('no engine')
+    return this.engine.loadMap(mapId)
+  }
+
+  paint(tileX: number, sprite: number, previous = 0): void {
+    this.engine?.executeCommand(stroke(tileX, sprite, previous))
+  }
+
+  map(mapId: string): MapData {
+    const data = this.resource?.maps.get(mapId)?.mapData
+    if (!data) throw new Error(`${this.name} has no map ${mapId}`)
+    return data
+  }
+
+  /** Painted cells of the top row, by column: what saving would write. */
+  row(mapId: string): Record<number, number> {
+    this.collect()
+    const cells = this.map(mapId).layers[0].sprites ?? []
+    return Object.fromEntries(cells.map(({ x, spriteId }) => [x, spriteId]))
+  }
+
+  digest(mapId: string): string {
+    this.collect()
+    return mapDigest(this.map(mapId))
+  }
+
+  private collect(): void {
+    for (const id of ['room', 'cave']) {
+      this.engine?.gameProjectResource?.getMapResource(id)?.syncShadowToMapData()
+    }
+  }
+}
+
+export interface Rig {
+  host: Side
+  guest: Side
+  roomId: string
+  /** How often the room was closed. */
+  roomClosed(): number
+  /** Send a raw message as the guest, past everything its app would stop. */
+  smuggle(message: object): void
+  /** Somebody else reaches the host's room. Answers whether they were let in. */
+  knock(): boolean
+  /** Join and wait until both are in. */
+  join(): Promise<void>
+  /** Ask to join, up to where the two would connect. */
+  startJoin(): Promise<void>
+  /** Let the two connect. */
+  connect(): void
+  close(): Promise<void>
+}
+
+/** @param hangingRoom the room never finishes closing, like a server that still has somebody on the line. */
+export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
+  const hostLine = new InMemoryTransport()
+  const guestLine = new InMemoryTransport()
+  hostLine.other = guestLine
+  guestLine.other = hostLine
+  const callbacks: Array<(transport: SignallingTransport) => void> = []
+  let closed = 0
+  const nobody = async (): Promise<never> => {
+    throw new Error('not in this spec')
+  }
+  const hostBackend: SessionBackend = {
+    startBrowsing() {},
+    stopBrowsing() {},
+    startHosting: async () => ({
+      port: 1,
+      onPeerConnected: (callback) => callbacks.push(callback),
+      close: () => {
+        closed++
+        return hangingRoom ? new Promise<void>(() => {}) : Promise.resolve()
+      },
+    }),
+    connectLan: nobody,
+    connectRelay: nobody,
+  }
+  const guestBackend: SessionBackend = {
+    startBrowsing() {},
+    stopBrowsing() {},
+    startHosting: nobody,
+    connectLan: async () => {
+      for (const callback of callbacks) callback(hostLine)
+      return guestLine
+    },
+    connectRelay: nobody,
+  }
+  const host = new Side('Mia', hostBackend, new FakeRTCPeerConnection())
+  const guest = new Side('Tom', guestBackend, new FakeRTCPeerConnection())
+  const start = await playedProject()
+  host.resource = new GameProjectResource('game-project.json', {
+    projectData: start.data,
+    mapData: (id) => start.maps[id],
+    preloadAllMaps: true,
+  })
+  await host.resource.load()
+
+  guest.service.on('sandbox-project-ready', async ({ sandboxProjectPath }) => {
+    const copy = new GameProjectResource(sandboxProjectPath, { preloadAllMaps: true })
+    await copy.load()
+    guest.resource = copy
+    guest.service.copyOpened(sandboxProjectPath)
+  })
+  const roomId = await host.service.startHosting({ sessionName: 'P', projectName: 'P', hostDisplayName: 'Mia' })
+  let joining: Promise<void> | null = null
+
+  const channel = (side: Side, label: string) => {
+    const found = side.pc.channels.find((candidate) => candidate.label === label)
+    if (!found) throw new Error(`${side.name} has no channel ${label}`)
+    return found
+  }
+  const rig: Rig = {
+    host,
+    guest,
+    roomId,
+    roomClosed: () => closed,
+    smuggle: (message) => channel(host, CHANNEL_OP).deliver(message),
+    knock() {
+      let closed = false
+      const stranger = { send() {}, onMessage() {}, close: () => (closed = true) }
+      for (const callback of callbacks) callback(stranger as unknown as SignallingTransport)
+      return !closed
+    },
+    async startJoin() {
+      joining = guest.service.joinLan({ name: 'P', address: '', port: 1, txt: { room: roomId } } as DiscoveredService)
+      joining.catch(() => {})
+      await wait(5)
+    },
+    connect() {
+      for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) {
+        const ours = channel(host, label)
+        const theirs = guest.pc.simulateIncomingChannel(label)
+        wireChannelDelivery(ours, theirs)
+        // A closed line closes on both ends, and carries nothing after that.
+        const close = ours.close.bind(ours)
+        const closeTheirs = theirs.close.bind(theirs)
+        ours.close = () => {
+          if (ours.readyState === 'closed') return
+          close()
+          queueMicrotask(() => theirs.close())
+        }
+        theirs.close = () => {
+          if (theirs.readyState === 'closed') return
+          closeTheirs()
+          queueMicrotask(() => ours.close())
+        }
+      }
+      for (const side of [host, guest]) for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) channel(side, label).open()
+    },
+    async join() {
+      await rig.startJoin()
+      rig.connect()
+      await joining
+      for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
+      if (!host.session || !guest.session) throw new Error(`no session: ${[...host.errors, ...guest.errors].join()}`)
+    },
+    async close() {
+      void host.service.leaveSession()
+      void guest.service.leaveSession()
+      await wait(5)
+    },
+  }
+  return rig
+}

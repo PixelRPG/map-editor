@@ -2,7 +2,7 @@
  * Pure `SessionState` → `SessionSnapshot` projection behind the Control
  * plane's `GetSessionState`. The load-bearing property: the snapshot is a
  * scalar whitelist, so the live `CollabSession` carried on the
- * `awaiting-engine` / `connected` arms (`state.collab`) can NEVER reach the
+ * `opening-copy` / `connected` arms (`state.collab`) can NEVER reach the
  * JSON wire — a future SessionState field can't silently serialise a live
  * object over D-Bus.
  */
@@ -38,9 +38,9 @@ export default async () => {
       })
     })
 
-    await it('maps awaiting-engine without leaking the live collab', async () => {
+    await it('maps opening-copy without leaking the live collab', async () => {
       const state = {
-        kind: 'awaiting-engine',
+        kind: 'opening-copy',
         role: 'joiner',
         roomId: 'r2',
         sandboxProjectPath: '/tmp/sandbox/game-project.json',
@@ -48,7 +48,7 @@ export default async () => {
       } as unknown as SessionState
       const snap = toSessionSnapshot(state)
       expect(snap).toStrictEqual({
-        kind: 'awaiting-engine',
+        kind: 'opening-copy',
         role: 'joiner',
         roomId: 'r2',
         sandboxProjectPath: '/tmp/sandbox/game-project.json',

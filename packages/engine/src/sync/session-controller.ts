@@ -1,4 +1,5 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
+import { decodeOperation } from './apply-operation.ts'
 import type { Command, CommandRegistry, Operation } from '../commands/types.ts'
 import type { Engine } from '../engine.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -25,6 +26,19 @@ interface SessionControllerOptions {
    * kind, but without the noisy warn).
    */
   onSessionProtocol?: (op: SessionProtocolOp) => void
+  /**
+   * Sequence number of the first op sent. A session that outlives one engine
+   * goes on counting where the last controller stopped ({@link SessionController.peekNextSeq}).
+   */
+  firstSeq?: number
+  /**
+   * `false`: the owner hands ops over through {@link SessionController.applyRemoteOperation}
+   * instead of this controller listening itself. For an owner that also has
+   * ops for maps this engine does not show.
+   */
+  listens?: boolean
+  /** Last word on an op before it is sent. */
+  stamp?: (op: Operation) => Operation
 }
 
 /**
@@ -53,7 +67,8 @@ export class SessionController {
   private readonly peerId: string
   private readonly registry: CommandRegistry
   private readonly onSessionProtocol: ((op: SessionProtocolOp) => void) | null
-  private localSeq = 0
+  private readonly stamp: (op: Operation) => Operation
+  private localSeq: number
   private commandSub: { close(): void } | null = null
   private revertSub: { close(): void } | null = null
   private sessionSub: { close(): void } | null = null
@@ -65,6 +80,8 @@ export class SessionController {
     this.peerId = opts.peerId
     this.registry = opts.registry ?? BUILT_IN_COMMANDS
     this.onSessionProtocol = opts.onSessionProtocol ?? null
+    this.stamp = opts.stamp ?? ((op) => op)
+    this.localSeq = opts.firstSeq ?? 0
 
     // Local → wire (apply path: initial execute + redo). `origin`
     // (the initiating actor when not the local user — e.g. the AI
@@ -83,6 +100,7 @@ export class SessionController {
       this.session.sendOp(this.toOperation(command, 'revert', origin))
     })
 
+    if (opts.listens === false) return
     // Wire → local
     this.sessionSub = this.session.events.on('op-received', ({ op }) => {
       if (this.closed) return
@@ -109,7 +127,7 @@ export class SessionController {
    * Feed a raw inbound op through the same pipeline as a live
    * `op-received` event — registry lookup, echo/protocol/project
    * filtering, apply-vs-revert routing. Used by the CollabSession to
-   * replay ops buffered during the joiner's pre-attach window.
+   * hand over what is meant for the map on screen.
    */
   applyRemoteOperation(rawOp: unknown): void {
     if (this.closed) return
@@ -143,7 +161,7 @@ export class SessionController {
    */
   private toOperation(command: Command, direction: 'apply' | 'revert', origin?: string): Operation {
     const mapId = this.engine.currentMapId
-    return {
+    return this.stamp({
       kind: command.kind,
       payload: command.payload,
       peerId: this.peerId,
@@ -151,7 +169,7 @@ export class SessionController {
       direction,
       ...(origin !== undefined ? { origin } : {}),
       ...(mapId ? { mapId } : {}),
-    }
+    })
   }
 
   private applyInbound(rawOp: unknown): void {
@@ -181,30 +199,15 @@ export class SessionController {
     if (isProjectOp(rawOp)) {
       return
     }
-    const factory = this.registry[op.kind]
-    if (!factory) {
-      console.warn(`SessionController: unknown command kind: ${op.kind}`)
-      return
-    }
     if (op.mapId !== undefined && op.mapId !== this.engine.currentMapId) {
       // Only the open map has a scene to apply to — see `Operation.mapId`.
       console.warn(`SessionController: skipped ${op.kind} for map "${op.mapId}", which is not open here`)
       return
     }
-    const command = factory(op.payload)
-    // Attribution: forward the op's `origin` (initiating actor —
-    // e.g. the sending peer's AI collaborator) so the engine's
-    // `REMOTE_COMMAND_APPLIED` event carries it for UI attribution.
-    const origin = typeof op.origin === 'string' ? op.origin : undefined
-    // `direction` defaults to 'apply' for backward compat with
-    // older peers that didn't ship the field. A 'revert' direction
-    // routes to the symmetric `applyRemoteRevert` so peer-A's undo
-    // of their own paint reverts on every connected peer (the
-    // bug this field was introduced to close).
-    if (op.direction === 'revert') {
-      this.engine.applyRemoteRevert(command, origin)
-    } else {
-      this.engine.applyRemoteCommand(command, origin)
-    }
+    const decoded = decodeOperation(op as Operation, this.registry)
+    if (!decoded) return
+    const { command, direction, origin } = decoded
+    if (direction === 'revert') this.engine.applyRemoteRevert(command, origin)
+    else this.engine.applyRemoteCommand(command, origin)
   }
 }
