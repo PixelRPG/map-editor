@@ -1,8 +1,14 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetReference } from '../types/reference/SpriteSetReference.ts'
 import type { SpriteIndex } from '../types/SpriteIndex.ts'
-import { findSpriteInfoForTileId, getSpriteGidSpan } from './sprite-info.resolver.ts'
+import {
+  fillMissingFirstGids,
+  findSpriteInfoForTileId,
+  getSpriteGidSpan,
+  nextFirstGid,
+} from './sprite-info.resolver.ts'
 
 function makeSpriteIndex(spriteIds: number[]): SpriteIndex {
   return {
@@ -30,6 +36,9 @@ function makeMapResource(opts: {
     // biome-ignore lint/suspicious/noExplicitAny: test stub mirrors only the methods exercised
   } as any
 }
+
+const ref = (id: string, firstGid?: number) =>
+  ({ id, path: `../spritesets/${id}.json`, type: 'spriteset', firstGid }) as SpriteSetReference
 
 /**
  * Silence `console.warn` for the body of `fn`. @gjsify/unit has no
@@ -114,6 +123,33 @@ export default async () => {
 
     await it('returns 0 for an empty sprite set', async () => {
       expect(getSpriteGidSpan(makeSpriteIndex([]))).toBe(0)
+    })
+  })
+
+  await describe('nextFirstGid', async () => {
+    await it('starts at 1 where there is no set yet', async () => {
+      expect(nextFirstGid([], () => 0)).toBe(1)
+    })
+
+    await it('lands one past the highest gid any set occupies', async () => {
+      const spans: Record<string, number> = { a: 4, b: 10 }
+      expect(nextFirstGid([ref('a', 1), ref('b', 5)], (id) => spans[id] ?? 0)).toBe(15)
+    })
+
+    await it('ignores a set that is referenced but not loaded (span 0)', async () => {
+      expect(nextFirstGid([ref('a', 1), ref('unloaded', 9)], () => 0)).toBe(9)
+    })
+
+    await it('falls back to the running gid for a reference without one', async () => {
+      expect(nextFirstGid([ref('a')], () => 3)).toBe(4)
+    })
+  })
+
+  await describe('fillMissingFirstGids', async () => {
+    await it('puts the sets without an id behind the others and leaves those alone', async () => {
+      const refs = [ref('new'), ref('old', 1), ref('other', 0)]
+      fillMissingFirstGids(refs, () => 10)
+      expect(refs.map((r) => r.firstGid)).toStrictEqual([11, 1, 21])
     })
   })
 }

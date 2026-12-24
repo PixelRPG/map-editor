@@ -3,7 +3,6 @@ import { CollisionPreset, REQUIRED_ROLES, type SpriteSetData, type SpriteSetRefe
 
 import {
   buildImportedSpriteSetData,
-  nextFirstGid,
   orderSpriteSetReferences,
   withImagePath,
   writeTileCollision,
@@ -35,26 +34,6 @@ const spriteSet = (overrides: Partial<SpriteSetData> = {}): SpriteSetData =>
   }) as unknown as SpriteSetData
 
 export default async () => {
-  await describe('nextFirstGid', async () => {
-    await it('starts at 1 for an empty project', async () => {
-      expect(nextFirstGid([], () => 0)).toBe(1)
-    })
-
-    await it('lands one past the highest gid any set occupies', async () => {
-      const counts: Record<string, number> = { a: 4, b: 10 }
-      expect(nextFirstGid([ref('a', 1), ref('b', 5)], (id) => counts[id] ?? 0)).toBe(15)
-    })
-
-    await it('ignores a set that is referenced but not loaded (count 0)', async () => {
-      expect(nextFirstGid([ref('a', 1), ref('unloaded', 9)], () => 0)).toBe(9)
-    })
-
-    await it('falls back to the running gid for a reference without one', async () => {
-      const withoutGid = { ...ref('a', 0), firstGid: undefined } as unknown as SpriteSetReference
-      expect(nextFirstGid([withoutGid], () => 3)).toBe(4)
-    })
-  })
-
   await describe('orderSpriteSetReferences', async () => {
     await it('reports null when the order is already current', async () => {
       const refs = [ref('a', 1), ref('b', 2)]

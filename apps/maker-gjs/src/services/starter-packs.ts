@@ -142,9 +142,9 @@ export function mergePackCredit(list: readonly CreditEntry[], credit: CreditEntr
 }
 
 /**
- * The reference that puts sprite set `id` on a map: the project's
- * `firstGid` (already past every other set, so it cannot overlap one on
- * the map) with the path as a map file sees it.
+ * The reference that puts sprite set `id` on a map, with the path as a map
+ * file sees it. `firstGid` counts within that map: the reference in the project
+ * file is no source for it, the shipped games have none there.
  */
 export function mapReferenceForSpriteSet(id: string, firstGid: number): SpriteSetReference {
   return { id, path: `../spritesets/${id}.json`, type: 'spriteset', firstGid }

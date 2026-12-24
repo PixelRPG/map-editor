@@ -1,4 +1,5 @@
 import type { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetReference } from '../types/reference/SpriteSetReference.ts'
 import type { SpriteIndex } from '../types/SpriteIndex.ts'
 import { isValidTileId } from './sprite.validator.ts'
 
@@ -19,6 +20,37 @@ export function getSpriteGidSpan(spriteSetResource: Pick<SpriteIndex, 'data'>): 
  */
 function spriteExists(spriteSetResource: Pick<SpriteIndex, 'data'>, spriteId: number): boolean {
   return spriteSetResource.data.sprites.some(({ id }) => id === spriteId)
+}
+
+/** Tile ids count from 1: 0 paints nothing. */
+function hasFirstGid({ firstGid }: Partial<SpriteSetReference>): boolean {
+  return Number.isInteger(firstGid) && (firstGid as number) > 0
+}
+
+/**
+ * The next free `firstGid` behind `references`: one past the highest global
+ * tile id any of them takes. `spanOf` answers how many ids a set takes, 0 when
+ * it is not loaded.
+ */
+export function nextFirstGid(references: readonly SpriteSetReference[], spanOf: (id: string) => number): number {
+  let next = 1
+  for (const ref of references) {
+    const start = hasFirstGid(ref) ? ref.firstGid : next
+    next = Math.max(next, start + spanOf(ref.id))
+  }
+  return next
+}
+
+/**
+ * Give every reference without a `firstGid` a free one, in place. Without it no
+ * tile of the set can be painted on the map: maps made with "New map" were once
+ * saved that way. The ids that are there stay, and the answer depends on the
+ * map alone, so everybody in a shared session comes to the same ids.
+ */
+export function fillMissingFirstGids(references: SpriteSetReference[], spanOf: (id: string) => number): void {
+  for (const ref of references) {
+    if (!hasFirstGid(ref)) ref.firstGid = nextFirstGid(references.filter(hasFirstGid), spanOf)
+  }
 }
 
 interface SpriteSetReferenceLike {

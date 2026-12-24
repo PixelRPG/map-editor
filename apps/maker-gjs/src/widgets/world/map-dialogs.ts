@@ -1,7 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import type { SpriteSetReference } from '@pixelrpg/engine'
 import { calmNumberRow, confirmDestructive } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import {
@@ -38,11 +37,13 @@ export interface NewMapRequest {
 
 /** A tileset the Tiles row offers, with the pictures its Floor row shows. */
 export interface TilesetChoice {
-  ref: SpriteSetReference
+  id: string
   name: string
   /** One tile standing for the whole set. */
   preview: Gdk.Paintable | null
   floors: readonly { spriteId: number; paintable: Gdk.Paintable }[]
+  /** The floor chosen to begin with: the ground the set declares, else Empty. */
+  ground?: number
 }
 
 /** A starter pack the dialog offers while the project has no tileset. */
@@ -91,7 +92,7 @@ function sizeText(size: MapSize): string {
  *
  * Tiles picks the tileset the map paints with (the one the open map
  * uses is preselected) and Floor the tile that fills the ground, or
- * Empty. A project with no tileset shows the starter packs instead;
+ * Empty; the ground the tileset declares is preselected. A project with no tileset shows the starter packs instead;
  * tapping one adds it and turns the row into the normal Tiles choice.
  *
  * `onCreate` runs with a trimmed, non-empty name; cancelling calls
@@ -180,7 +181,7 @@ export function presentNewMapDialog(
 
   // Tiles + Floor. `tilesets` grows when a starter pack is added.
   const tilesets: TilesetChoice[] = [...options.tilesets]
-  let tilesetId = tilesets.find((t) => t.ref.id === options.selectedTilesetId)?.ref.id ?? tilesets[0]?.ref.id ?? null
+  let tilesetId = tilesets.find((t) => t.id === options.selectedTilesetId)?.id ?? tilesets[0]?.id ?? null
   let floorSpriteId: number | undefined
 
   const tilesGroup = new Adw.PreferencesGroup({ title: _('Tiles') })
@@ -195,7 +196,7 @@ export function presentNewMapDialog(
     })
 
   const buildFloor = () => {
-    const set = tilesets.find((t) => t.ref.id === tilesetId)
+    const set = tilesets.find((t) => t.id === tilesetId)
     floorGroup.set_visible(set != null)
     if (!set) return
     const row = rowOf()
@@ -208,8 +209,9 @@ export function presentNewMapDialog(
       row.append(button)
       choices.push([button, floor.spriteId])
     }
-    empty.set_active(true)
-    floorSpriteId = undefined
+    const [chosen, id] = choices.find(([, spriteId]) => spriteId === set.ground) ?? choices[0]
+    chosen.set_active(true)
+    floorSpriteId = id
     for (const [button, id] of choices) {
       button.connect('toggled', () => {
         if (button.get_active()) floorSpriteId = id
@@ -239,10 +241,10 @@ export function presentNewMapDialog(
         const button = pickButton(set.preview, set.name, set.name)
         if (first) button.set_group(first)
         else first = button
-        button.set_active(set.ref.id === tilesetId)
+        button.set_active(set.id === tilesetId)
         button.connect('toggled', () => {
-          if (!button.get_active() || tilesetId === set.ref.id) return
-          tilesetId = set.ref.id
+          if (!button.get_active() || tilesetId === set.id) return
+          tilesetId = set.id
           buildFloor()
         })
         row.append(button)
@@ -259,7 +261,7 @@ export function presentNewMapDialog(
               return
             }
             tilesets.push(added)
-            tilesetId = added.ref.id
+            tilesetId = added.id
             buildTiles()
             buildFloor()
           })
@@ -291,11 +293,11 @@ export function presentNewMapDialog(
   dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
     const name = nameRow.get_text().trim()
     if (response !== 'create' || !name) return
-    const set = tilesets.find((t) => t.ref.id === tilesetId)
+    const set = tilesets.find((t) => t.id === tilesetId)
     onCreate({
       name,
       size: chosenSize(),
-      ground: set ? { spriteSet: set.ref, floorSpriteId } : undefined,
+      ground: set ? { spriteSetId: set.id, floorSpriteId } : undefined,
     })
   })
 

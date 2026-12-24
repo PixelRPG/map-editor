@@ -85,6 +85,8 @@ import {
   type MapMusic,
   type MapMusicSetOp,
   type MapSpriteSetsSetOp,
+  getSpriteGidSpan,
+  nextFirstGid,
   MAP_REMOVE_KIND,
   MAP_RENAME_KIND,
   type MapCreatePayload,
@@ -98,6 +100,7 @@ import {
   SPRITESET_REMOVE_KIND,
   type SpriteSetAddPayload,
   type SpriteSetData,
+  type SpriteSetReference,
   SpriteSetResource,
   type SpriteSetUpdatePayload,
   STARTUP_SET_KIND,
@@ -203,7 +206,6 @@ import {
 import {
   buildImportedSpriteSetData,
   draftSpriteSetData,
-  nextFirstGid,
   orderSpriteSetReferences,
   type TerrainTileWrite,
   uniqueIdFrom,
@@ -1490,8 +1492,8 @@ export class ProjectStore {
    *
    * Idempotent — every step checks before it writes, so a second call
    * changes nothing and a pack the project already holds (the
-   * `blank-starter` one) is only attached. Returns the set's id and the
-   * `firstGid` the map uses for it, or `null` when the copy failed.
+   * `blank-starter` one) is only attached. Returns the set's id, or `null`
+   * when the copy failed.
    *
    * The map's reference is persisted and broadcast whole
    * (`map.spritesets.set`), so peers converge on the same map JSON.
@@ -1501,7 +1503,7 @@ export class ProjectStore {
     descriptorPath: string,
     mapId: string | null,
     options: { quiet?: boolean } = {},
-  ): Promise<{ spriteSetId: string; firstGid: number } | null> {
+  ): Promise<{ spriteSetId: string } | null> {
     const resource = this.resource
     if (!resource?.data) return null
     let spriteSetId = pack.id
@@ -1517,13 +1519,11 @@ export class ProjectStore {
     const credits = mergePackCredit(this.credits(), pack.credit)
     if (credits !== this.credits()) this.setCredits(credits)
 
-    const firstGid = resource.data.spriteSets.find((s) => s.id === spriteSetId)?.firstGid
-    if (firstGid === undefined) return null
     const mapResource = mapId ? resource.maps.get(mapId) : undefined
     const mapData = mapResource?.mapData
     if (mapResource && mapData) {
       const refs = mapData.spriteSets ?? []
-      const next = attachSpriteSetReference(refs, mapReferenceForSpriteSet(spriteSetId, firstGid))
+      const next = attachSpriteSetReference(refs, mapReferenceForSpriteSet(spriteSetId, this._gidBehind(refs)))
       if (next !== refs) {
         mapData.spriteSets = [...next]
         const live = resource.spriteSets.get(spriteSetId)
@@ -1533,7 +1533,7 @@ export class ProjectStore {
         this._events.emit('sprite-sets-changed', { spriteSetId })
       }
     }
-    return { spriteSetId, firstGid: mapData?.spriteSets?.find((r) => r.id === spriteSetId)?.firstGid ?? firstGid }
+    return { spriteSetId }
   }
 
   private _readSpriteSetFile(path: string): SpriteSetData | null {
@@ -1923,9 +1923,14 @@ export class ProjectStore {
 
   /** Next non-overlapping `firstGid` for a new sprite set in this project. */
   private _nextFirstGid(): number {
-    const resource = this.resource
-    if (!resource?.data) return 1
-    return nextFirstGid(resource.data.spriteSets, (id) => resource.spriteSets.get(id)?.data?.sprites?.length ?? 0)
+    return this._gidBehind(this.data?.spriteSets ?? [])
+  }
+
+  private _gidBehind(references: readonly SpriteSetReference[]): number {
+    return nextFirstGid(references, (id) => {
+      const set = this.resource?.spriteSets.get(id)
+      return set?.data?.sprites ? getSpriteGidSpan(set) : 0
+    })
   }
 
   /**

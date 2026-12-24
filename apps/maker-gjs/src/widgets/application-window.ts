@@ -15,6 +15,7 @@ import {
   effectiveGameSystems,
   effectiveLanguages,
   type EditorTool,
+  floorSpriteIdOf,
   isCharacterEntity,
   isLayerPlane,
   isMapMood,
@@ -95,7 +96,6 @@ import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.
 import { floorCandidates, type MapGround, type MapSize } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
-import { mapReferenceForSpriteSet } from '../services/starter-packs.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
@@ -1817,13 +1817,13 @@ export class ApplicationWindow
       createMapWith: (name, spriteSetId, floorSpriteId) => {
         const ref = this._loadedProject?.resource.data?.spriteSets.find((r) => r.id === spriteSetId)
         if (!ref) return
-        void this._tilesetChoice(ref.id, ref.firstGid).then((set) => {
+        void this._tilesetChoice(ref.id).then((set) => {
           if (!set) return
           this._createMap(
             name,
             { columns: 20, rows: 14 },
             {
-              spriteSet: set.ref,
+              spriteSetId: set.id,
               floorSpriteId: floorSpriteId >= 0 ? floorSpriteId : undefined,
             },
           )
@@ -1919,7 +1919,7 @@ export class ApplicationWindow
    * the Tiles row and the ground-like tiles for the Floor row. `null`
    * for a character sheet or one whose image cannot be read.
    */
-  private async _tilesetChoice(spriteSetId: string, firstGid: number): Promise<TilesetChoice | null> {
+  private async _tilesetChoice(spriteSetId: string): Promise<TilesetChoice | null> {
     const project = this._loadedProject
     try {
       const engineSet = await project?.resource.getSpriteSet(spriteSetId)
@@ -1931,10 +1931,11 @@ export class ApplicationWindow
         return paintable ? [{ spriteId, paintable }] : []
       })
       return {
-        ref: mapReferenceForSpriteSet(spriteSetId, firstGid),
+        id: spriteSetId,
         name: gdkSet.data.name || spriteSetId,
         preview: floors[0]?.paintable ?? paint(gdkSet.data.sprites[0]?.id ?? 0),
         floors,
+        ground: floorSpriteIdOf(gdkSet.data),
       }
     } catch (error) {
       console.warn('[ApplicationWindow] Tileset preview failed:', error)
@@ -1944,12 +1945,12 @@ export class ApplicationWindow
 
   private async _presentNewMapAsync(): Promise<void> {
     const refs = this._loadedProject?.resource.data?.spriteSets ?? []
-    const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id, ref.firstGid)))
+    const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id)))
     const tilesets = found.filter((t): t is TilesetChoice => t != null)
     // Preselect what the open map (else the start map) already paints with.
     const maps = this._projectStore.mapDatas()
     const reference = maps.find((m) => m.id === (this._scenes.currentSceneId ?? this._projectStore.startMapId()))
-    const selectedTilesetId = reference?.spriteSets?.find((r) => tilesets.some((t) => t.ref.id === r.id))?.id ?? null
+    const selectedTilesetId = reference?.spriteSets?.find((r) => tilesets.some((t) => t.id === r.id))?.id ?? null
     presentNewMapDialog(
       this,
       {
@@ -1964,7 +1965,7 @@ export class ApplicationWindow
           const entry = loadStarterPacks().find((e) => e.pack.id === packId)
           if (!entry) return null
           const added = await this._projectStore.addStarterPack(entry.pack, entry.descriptorPath, null)
-          return added ? this._tilesetChoice(added.spriteSetId, added.firstGid) : null
+          return added ? this._tilesetChoice(added.spriteSetId) : null
         },
       },
       (request) => this._createMap(request.name, request.size, request.ground),
@@ -2339,7 +2340,7 @@ export class ApplicationWindow
     this._scene_editor_view.setStarterPackBusy(packId)
     try {
       const added = await this._projectStore.addStarterPack(entry.pack, entry.descriptorPath, sceneId)
-      if (added) await this._scene_editor_view.showAddedTileset(project, sceneId, added.spriteSetId, added.firstGid)
+      if (added) await this._scene_editor_view.showAddedTileset(project, sceneId, added.spriteSetId)
     } finally {
       this._scene_editor_view.setStarterPackBusy(null)
     }

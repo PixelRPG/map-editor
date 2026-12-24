@@ -39,22 +39,6 @@ export function uniqueIdFrom(name: string, taken: ReadonlySet<string>, fallback 
 }
 
 /**
- * Next non-overlapping `firstGid` for a new sprite set: one past the
- * highest global tile id any existing set occupies. Keeps the imported
- * set usable as a tileset later without gid collisions. `spriteCountOf`
- * resolves how many sprites a referenced set holds (0 when it isn't
- * loaded yet).
- */
-export function nextFirstGid(references: readonly SpriteSetReference[], spriteCountOf: (id: string) => number): number {
-  let next = 1
-  for (const ref of references) {
-    const start = typeof ref.firstGid === 'number' ? ref.firstGid : next
-    next = Math.max(next, start + spriteCountOf(ref.id))
-  }
-  return next
-}
-
-/**
  * Repoint a descriptor's image at `imageFile` (a descriptor-relative
  * filename), preserving the rest of the image reference. Used on both
  * import and peer-add, where the image lands at a filename WE derive

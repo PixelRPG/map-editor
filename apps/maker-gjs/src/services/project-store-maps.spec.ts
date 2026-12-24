@@ -127,19 +127,21 @@ export default async () => {
     })
 
     await it('floors the whole layer and references the chosen set, so peers get both with the map', async () => {
-      const ref = { id: 'roguelike', path: '../spritesets/roguelike.json', type: 'spriteset' as const, firstGid: 1 }
       const data = draftMapData('m', 'M', { columns: 3, rows: 2 }, { x: 0, y: 0 }, 'Ground', {
-        spriteSet: ref,
+        spriteSetId: 'roguelike',
         floorSpriteId: 5,
       })
-      expect(data.spriteSets).toStrictEqual([ref])
+      expect(data.spriteSets).toStrictEqual([
+        { id: 'roguelike', path: '../spritesets/roguelike.json', type: 'spriteset', firstGid: 1 },
+      ])
       expect(data.layers[0].sprites).toHaveLength(6)
       expect(data.layers[0].sprites?.[5]).toStrictEqual({ x: 2, y: 1, spriteId: 5, spriteSetId: 'roguelike' })
     })
 
     await it('keeps the ground empty when no floor tile is chosen', async () => {
-      const ref = { id: 'roguelike', path: '../spritesets/roguelike.json', type: 'spriteset' as const, firstGid: 1 }
-      const data = draftMapData('m', 'M', { columns: 3, rows: 2 }, { x: 0, y: 0 }, 'Ground', { spriteSet: ref })
+      const data = draftMapData('m', 'M', { columns: 3, rows: 2 }, { x: 0, y: 0 }, 'Ground', {
+        spriteSetId: 'roguelike',
+      })
       expect(data.spriteSets).toHaveLength(1)
       expect(data.layers[0].sprites).toStrictEqual([])
     })
@@ -153,12 +155,12 @@ export default async () => {
 
   await describe('floorCandidates', async () => {
     const sprites = [0, 1, 2, 3].map((id) => ({ id, col: id, row: 0 }))
-    await it('lists the declared floor first, then terrain icons, without repeats', async () => {
+    await it('lists the declared floor first, then the inner tile of each terrain, without repeats', async () => {
       const ids = floorCandidates({
         sprites,
         floorSpriteId: 2,
         terrains: [
-          { id: 't', name: 'T', tiles: { '0': 3 } },
+          { id: 't', name: 'T', tiles: { '0': 1, '255': 3 } },
           { id: 'u', name: 'U', tiles: { '0': 2 } },
         ],
       } as never)
