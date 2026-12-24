@@ -12,6 +12,10 @@ export default async () => {
       expect(parsePixelrpgUrl('pixelrpg:///join/a3f2bb91')).toStrictEqual({ kind: 'join', roomId: 'a3f2bb91' })
     })
 
+    await it('takes a scheme that a phone wrote with a capital', async () => {
+      expect(parsePixelrpgUrl('Pixelrpg://join/a3f2bb91')).toStrictEqual({ kind: 'join', roomId: 'a3f2bb91' })
+    })
+
     await it('strips trailing query / fragment', async () => {
       expect(parsePixelrpgUrl('pixelrpg://join/a3f2bb91?source=chat')).toStrictEqual({
         kind: 'join',

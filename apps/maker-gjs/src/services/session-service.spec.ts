@@ -287,6 +287,20 @@ export default async () => {
       expect(backend.relayConnectArgs).toBeNull()
     })
 
+    for (const code of ['UKIU8FI3', 'Ukiu8fi3']) {
+      await it(`finds the room when the code is written ${code}`, async () => {
+        const backend = new MockBackend()
+        const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
+        service.startBrowsing()
+        backend.browseListener?.({
+          kind: 'resolved',
+          service: { name: "Bob's", host: 'bob.local', address: '127.0.0.1', port: 9999, txt: { room: 'ukiu8fi3' } },
+        })
+        await service.joinByRoomId(code).catch(() => {})
+        expect(backend.lanConnectArgs?.port).toBe(9999)
+      })
+    }
+
     await it('joinByRoomId falls back to relay when the room is NOT in the LAN discovery cache', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)

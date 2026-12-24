@@ -249,7 +249,9 @@ export class SessionService {
     await this.join(roomId, () => this.backend.connectLan(service.address, service.port))
   }
 
-  async joinByRoomId(roomId: string): Promise<void> {
+  async joinByRoomId(code: string): Promise<void> {
+    // Rooms are named in small letters only; a phone starts a field with a capital by itself.
+    const roomId = code.toLowerCase()
     // Prefer the LAN path when the room is reachable on this
     // network — the relay default URL is a placeholder today
     // (`signalling.pixelrpg.example`) and fails with
