@@ -172,6 +172,7 @@ import snapshotPathsSuite from './sync/snapshot-paths.spec.js'
 import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
+import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
@@ -497,6 +498,7 @@ run({
   combatActionSuite,
   walkersSuite,
   enemiesInARunSuite,
+  edgeInARunSuite,
   fightInARunSuite,
   defeatedInARunSuite,
   friendInARunSuite,

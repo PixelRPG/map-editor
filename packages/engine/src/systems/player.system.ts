@@ -45,13 +45,14 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
-import { isOnMap, isTileOpen } from '../services/tile-entry.ts'
+import { holdInsideEdge, isOnMap, isTileOpen } from '../services/tile-entry.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import {
   actorSpawnPosition,
   actorTile,
   FOOT_COLLIDER_HEIGHT,
+  type FootPoint,
   footOffsetY,
   type TileCoord,
 } from '../services/actor-tile.ts'
@@ -102,6 +103,10 @@ export class PlayerSystem extends System {
   private player: Actor | null = null
   private playerComponent: PlayerActorComponent | null = null
   private readonly feet: TileCoord = { tileX: 0, tileY: 0 }
+  /** Scratch and measure of {@link holdOnMap}, so it allocates nothing. */
+  private readonly footFrom: FootPoint = { x: 0, y: 0 }
+  private readonly footTo: FootPoint = { x: 0, y: 0 }
+  private readonly footHalf: FootPoint = { x: 0, y: FOOT_COLLIDER_HEIGHT / 2 }
   private readonly subscriptions = new SubscriptionScope()
 
   constructor(
@@ -177,6 +182,8 @@ export class PlayerSystem extends System {
       return
     }
 
+    this.holdOnMap(player, pc)
+
     // Transport-ready rule 3: input arrives as DATA on the session
     // singleton (written by InputSystem from the local keyboard today;
     // by network/replay/AI sources tomorrow) — never read directly
@@ -228,6 +235,7 @@ export class PlayerSystem extends System {
     // unchanged); the offset pushes the collider down to where the
     // feet are.
     const footWidth = Math.min(FOOT_COLLIDER_MAX_WIDTH, actorWidth - 2)
+    this.footHalf.x = footWidth / 2
     actor.collider.use(Colliders.Box(footWidth, FOOT_COLLIDER_HEIGHT, vec(0.5, 0.5), vec(0, foot)))
 
     actor.addComponent(new PlayerComponent())
@@ -449,6 +457,22 @@ export class PlayerSystem extends System {
   private showPlayer(scene: Scene, player: Actor, map: Extent, view: PlayView): void {
     const focus = clampCameraFocus({ x: player.pos.x, y: player.pos.y }, map, view)
     scene.camera.pos = vec(focus.x + view.offsetX, focus.y + view.offsetY)
+  }
+
+  /**
+   * Take back what the last frame moved the hero over the edge of the map,
+   * whether they walked or were thrown. Walls have colliders for that; the
+   * edge has none, because a hero who stands beside the map has to get in.
+   */
+  private holdOnMap(player: Actor, pc: PlayerActorComponent): void {
+    const { pos, oldPos } = player
+    this.footFrom.x = oldPos.x
+    this.footFrom.y = oldPos.y + pc.footOffsetY
+    this.footTo.x = pos.x
+    this.footTo.y = pos.y + pc.footOffsetY
+    holdInsideEdge(this.mapResource, this.footFrom, this.footTo, this.footHalf)
+    if (this.footTo.x !== pos.x) pos.x = this.footTo.x
+    if (this.footTo.y !== pos.y + pc.footOffsetY) pos.y = this.footTo.y - pc.footOffsetY
   }
 
   /** This scene's map the way the run camera needs it; without map data nothing is clamped. */

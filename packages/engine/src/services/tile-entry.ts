@@ -3,6 +3,7 @@ import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { LAYER_PLANES } from '../types/data/LayerData.ts'
+import type { FootPoint, TileCoord } from './actor-tile.ts'
 import { tilePropertiesAt } from './tile-surface.ts'
 
 /** Whether tile `(x, y)` is on the map. */
@@ -11,12 +12,60 @@ export function isOnMap(mapResource: MapResource, x: number, y: number): boolean
   return !!mapData && x >= 0 && y >= 0 && x < mapData.columns && y < mapData.rows
 }
 
+/** How many tiles `at` is past the ends of an axis `size` tiles long; 0 on the map. */
+function tilesOff(at: number, size: number): number {
+  return Math.max(-at, at - size + 1, 0)
+}
+
 /**
- * Whether an actor that walks from tile to tile may enter `(x, y)`: on the map, and nothing solid there on any plane.
+ * The edge of the map for whoever goes from tile to tile: a wall. Somebody who
+ * is beside the map already (`from`; an old save, a thing placed there) may go
+ * where it is no further off, so they can come in.
+ */
+export function isInsideEdge(mapResource: MapResource, x: number, y: number, from?: Readonly<TileCoord>): boolean {
+  if (isOnMap(mapResource, x, y)) return true
+  const map = mapResource.mapData
+  if (!map || !from) return false
+  return (
+    tilesOff(x, map.columns) <= tilesOff(from.tileX, map.columns) &&
+    tilesOff(y, map.rows) <= tilesOff(from.tileY, map.rows)
+  )
+}
+
+/**
+ * The same edge for the hero, who goes by pixels: take back what a step from
+ * `from` to `to` went over it. `half` is half the box they stand on.
+ */
+export function holdInsideEdge(
+  mapResource: MapResource,
+  from: Readonly<FootPoint>,
+  to: FootPoint,
+  half: Readonly<FootPoint>,
+): void {
+  const map = mapResource.mapData
+  if (!map) return
+  to.x = holdAxis(from.x, to.x, half.x, map.columns * map.tileWidth)
+  to.y = holdAxis(from.y, to.y, half.y, map.rows * map.tileHeight)
+}
+
+function holdAxis(from: number, to: number, half: number, size: number): number {
+  if (to < half) return Math.max(to, Math.min(from, half))
+  if (to > size - half) return Math.min(to, Math.max(from, size - half))
+  return to
+}
+
+/**
+ * Whether an actor that walks from tile to tile may enter `(x, y)`: inside the edge of the map, and nothing solid there on any plane.
  * Only a hero `swims`, and a friend who comes along. For everyone else water that is a wall stays one, also while the run has it open.
  */
-export function isTileOpen(mapResource: MapResource, x: number, y: number, swims = false): boolean {
-  if (!isOnMap(mapResource, x, y)) return false
+export function isTileOpen(
+  mapResource: MapResource,
+  x: number,
+  y: number,
+  swims = false,
+  from?: Readonly<TileCoord>,
+): boolean {
+  if (!isInsideEdge(mapResource, x, y, from)) return false
   for (const plane of LAYER_PLANES) {
     const tile = mapResource.getTileMapForPlane(plane)?.getTile(x, y)
     if (!tile) continue
