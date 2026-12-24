@@ -10,7 +10,7 @@ import { isSharedCopy } from './sandbox-path.ts'
 export interface RecentProject {
   /** Absolute path to `game-project.json`. */
   path: string
-  /** Display name from `game-project.json#/name` at the time of opening. */
+  /** Display name from `game-project.json#/name` at the time of opening; the list shows {@link withCurrentNames}. */
   name: string
   /** Caption (project's `properties.description`, truncated). */
   caption: string
@@ -91,6 +91,29 @@ export function markMissingRecents(
   return recents.map((recent) => ({ ...recent, missing: !exists(recent.path), shared: shared(recent.path) }))
 }
 
+/**
+ * The name each game has in its own file, whoever changed it and whenever:
+ * the stored one is from the moment it was opened. `readName` answers `null`
+ * for a file that is gone or broken, which keeps the stored one.
+ */
+export function withCurrentNames<T extends RecentProject>(
+  recents: readonly T[],
+  readName: (path: string) => string | null,
+): T[] {
+  return recents.map((recent) => ({ ...recent, name: readName(recent.path) ?? recent.name }))
+}
+
+/** The name in a game's own file; `null` when it is gone or broken. */
+function readGameName(projectPath: string): string | null {
+  try {
+    const project: unknown = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(projectPath)[1]))
+    const name = (project as { name?: unknown } | null)?.name
+    return typeof name === 'string' && name.trim() ? name : null
+  } catch {
+    return null
+  }
+}
+
 /** Whether a path exists on disk right now. */
 function pathExists(path: string): boolean {
   return Gio.File.new_for_path(path).query_exists(null)
@@ -116,7 +139,7 @@ function readStoredRecents(): RecentProject[] {
  * with whether its project file still exists.
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
-  return markMissingRecents(readStoredRecents(), pathExists, isSharedCopy)
+  return markMissingRecents(withCurrentNames(readStoredRecents(), readGameName), pathExists, isSharedCopy)
 }
 
 /**
