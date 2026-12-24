@@ -58,42 +58,6 @@ export default async () => {
       expect(probe.mapDeleteBody({ ...map, visitors: [] })).toBe('“Cave” and everything on it will be deleted.')
     })
 
-    await it('answers a deleted thing with a toast that brings it back', async () => {
-      const { title, ran } = probe.deletedThing()
-      expect(title?.includes('Chest')).toBe(true)
-      expect(ran).toStrictEqual(['undo'])
-    })
-
-    await it('goes to Paint when a tile is picked, from any tool that does not paint one', async () => {
-      for (const from of ['sheet', 'strip'] as const) {
-        for (const tool of ['select', 'eraser', 'object']) expect(probe.toolAfterTilePick(tool, from)).toBe('pencil')
-        expect(probe.toolAfterTilePick('fill', from)).toBe('fill')
-      }
-    })
-
-    await it('lets one type the name of a new map at once', async () => {
-      expect(probe.newMapDialogFocus()).toStrictEqual({ inName: true, selected: 'Map 2'.length })
-    })
-
-    await it('keeps a toast above the bottom tabs of a phone, and only there', async () => {
-      const { toast, tabs, onTheMap } = probe.toastOverTabs()
-      expect(tabs).toBeGreaterThan(40)
-      // Its height takes the margin under it along: with Adwaita's own it is below the bar's.
-      expect(toast).toBeGreaterThan(tabs + 20)
-      expect(onTheMap).toBe(false)
-    })
-
-    await it('holds the tips back while the sheet lies over the map', async () => {
-      expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
-    })
-
-    await it('opens another map with its lists at the top, and leaves the same map’s where they are', async () => {
-      expect(probe.pageScrollAcrossMaps()).toStrictEqual([
-        [80, 80, 80, 80],
-        [0, 0, 0, 0],
-      ])
-    })
-
     await it('shows a deleted zone’s name as typed, not as markup', async () => {
       const shown = probe.zoneDeletedToast('<Pond> & $& co')
       expect(shown.useMarkup).toBe(false)
@@ -153,6 +117,50 @@ export default async () => {
 
     await it('shows the newest word on the session, and a failed save beside it', async () => {
       expect(probe.noticesInARow()).toStrictEqual({ saving: true, session: 1 })
+    })
+  })
+  // A suite of its own: one has 30 seconds, and these build a window each.
+  await describe('application window: small stumbles', async () => {
+    const probe = isGjs ? await import('./application-window.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: the window reaches its own actions')
+      return
+    }
+
+    await it('answers a deleted thing with a toast that brings it back', async () => {
+      const { title, ran } = probe.deletedThing()
+      expect(title?.includes('Chest')).toBe(true)
+      expect(ran).toStrictEqual(['undo'])
+    })
+
+    await it('goes to Paint when a tile is picked, from any tool that does not paint one', async () => {
+      for (const from of ['sheet', 'strip'] as const) {
+        for (const tool of ['select', 'eraser', 'object']) expect(probe.toolAfterTilePick(tool, from)).toBe('pencil')
+        expect(probe.toolAfterTilePick('fill', from)).toBe('fill')
+      }
+    })
+
+    await it('lets one type the name of a new map at once', async () => {
+      expect(probe.newMapDialogFocus()).toStrictEqual({ inName: true, selected: 'Map 2'.length })
+    })
+
+    await it('keeps a toast above the bottom tabs of a phone, and only there', async () => {
+      const { toast, tabs, onTheMap } = probe.toastOverTabs()
+      expect(tabs).toBeGreaterThan(40)
+      // Its height takes the margin under it along: with Adwaita's own it is below the bar's.
+      expect(toast).toBeGreaterThan(tabs + 20)
+      expect(onTheMap).toBe(false)
+    })
+
+    await it('holds the tips back while the sheet lies over the map', async () => {
+      expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
+    })
+
+    await it('opens another map with its lists at the top, and leaves the same map’s where they are', async () => {
+      expect(probe.pageScrollAcrossMaps()).toStrictEqual([
+        [80, 80, 80, 80],
+        [0, 0, 0, 0],
+      ])
     })
   })
 }
