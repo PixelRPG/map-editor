@@ -324,7 +324,7 @@ export class PlayerSystem extends System {
 
   /** Neither a wall nor taken by a thing that blocks. Its tile turns solid with the first frame of a run only. */
   private isOpen(scene: Scene, { tileX, tileY }: TileCoord): boolean {
-    if (!isTileOpen(this.mapResource, tileX, tileY)) return false
+    if (!isTileOpen(this.mapResource, tileX, tileY, true)) return false
     return !scene.world.queryManager
       .createQuery([CollisionComponent, TileTransformComponent])
       .entities.some((entity) => {

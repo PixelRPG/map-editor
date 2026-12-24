@@ -55,11 +55,11 @@ export class SwimSystem extends System {
     this.heroes = world.queryManager.createQuery([PlayerComponent])
     this.subscriptions.add(
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ tileX, tileY, properties }) => {
-        this.stand(this.effectAt(scene, tileX, tileY, properties.surface))
+        this.stand(this.effectAt(tileX, tileY, properties.surface))
       }),
       this.events.on(EngineEvent.PLAYER_ARRIVED, ({ tileX, tileY }) => {
-        const { surface } = tilePropertiesAt(this.mapResource, scene, tileX, tileY)
-        this.stand(this.effectAt(scene, tileX, tileY, surface))
+        const { surface } = tilePropertiesAt(this.mapResource, tileX, tileY)
+        this.stand(this.effectAt(tileX, tileY, surface))
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         this.mapResource.setSwimming(Boolean(running))
@@ -79,9 +79,9 @@ export class SwimSystem extends System {
   }
 
   /** What the ground at the tile does to a hero, `null` for nothing. */
-  private effectAt(scene: Scene, tileX: number, tileY: number, surface: unknown): GroundEffect | null {
+  private effectAt(tileX: number, tileY: number, surface: unknown): GroundEffect | null {
     if (surface !== WATER) return null
-    const open = isSurroundedBySurface(this.mapResource, scene, tileX, tileY, WATER)
+    const open = isSurroundedBySurface(this.mapResource, tileX, tileY, WATER)
     const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     return { speedFactor: SWIM_SPEED_FACTOR, sunkPx: open ? SWIM_DEPTH_TILES * tileHeight : 0 }
   }

@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
@@ -7,12 +8,16 @@ import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
+import { rememberHome } from '../services/home-tile.ts'
+import { PlacedStepper } from '../services/placed-stepper.ts'
+import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
-import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type HostileQuery = Query<typeof HostileComponent>
 
@@ -27,6 +32,17 @@ const CONTACT_TILES = 0.75
 const CHASE_STOP_TILES = 0.65
 /** How close, in tiles, counts as having arrived at a waypoint. */
 const WAYPOINT_ARRIVE_TILES = 0.25
+/** How close, in tiles, counts as home. */
+const HOME_ARRIVE_TILES = 0.1
+/** An enemy that came no closer for this long gives its goal up. */
+const GIVE_UP_MS = 2000
+/** What counts as closer, in tiles. Every enemy that walks at all does this much in time. */
+const CLOSER_TILES = 0.25
+/**
+ * Speed along a wall per px that is left to go, in 1/s. It slows down over the
+ * last few px, so that a late frame cannot make it swing around the spot.
+ */
+const SLIDE_PER_SEC = 8
 
 /**
  * Drives every hostile: how it moves and what touching it costs.
@@ -45,34 +61,63 @@ const WAYPOINT_ARRIVE_TILES = 0.25
  *
  * Every distance is from feet to feet (`services/actor-tile.ts`).
  *
+ * **It walks in a straight line and finds no way around anything.** Walls,
+ * solid things and the edge of the map stop it, each axis on its own, so it
+ * slides along them (`PlacedStepper`). When it comes no closer for
+ * {@link GIVE_UP_MS}, a chaser goes home until the hero moves on, and a patrol
+ * goes for its next waypoint.
+ *
+ * The position is checked where the frame begins, after `MotionSystem` has
+ * moved everybody, so a knockback is held by the same walls.
+ *
  * Gated on `RuntimeModeComponent` the way `PlayerSystem` is: enemies must
  * be inert while the map is being edited, or placing one would start a
  * fight in the editor.
  *
- * Stateless — the patrol cursor and attack cooldown live on each
- * hostile's {@link HostileRuntimeComponent}, the clock on the session.
+ * Stateless — the patrol cursor, the last position and the attack cooldown
+ * live on each hostile's {@link HostileRuntimeComponent}, the clock on the
+ * session.
  */
 export class HostileAiSystem extends System {
   public readonly systemType = SystemType.Update
 
   private scene: Scene | null = null
   private hostileQuery: HostileQuery | null = null
-  /** Scratch, so measuring allocates nothing. */
-  private readonly feet: FootPoint = { x: 0, y: 0 }
+  private readonly subscriptions = new SubscriptionScope()
+  private readonly stepper: PlacedStepper
+  /** Scratch, so measuring allocates nothing. A hostile's position is its foot. */
   private readonly playerFeet: FootPoint = { x: 0, y: 0 }
-  private readonly waypoint: FootPoint = { x: 0, y: 0 }
+  private readonly goal: FootPoint = { x: 0, y: 0 }
 
   constructor(
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
   ) {
     super()
+    this.stepper = new PlacedStepper(mapResource, events)
   }
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.hostileQuery = world.queryManager.createQuery([HostileComponent])
+    this.subscriptions.add(
+      // Where a scene leaves it is where it stands, whatever was in the way.
+      this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ entityId }) => {
+        const actor = world.entityManager.getById(entityId) as Actor | undefined
+        const runtime = actor?.get(HostileRuntimeComponent)
+        if (!actor || !runtime) return
+        runtime.last.x = actor.pos.x
+        runtime.last.y = actor.pos.y
+        runtime.ashore = null
+      }),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    this.scene = null
+    this.hostileQuery = null
   }
 
   public onUpdate(_elapsedMs: number): void {
@@ -82,20 +127,47 @@ export class HostileAiSystem extends System {
 
     const player = findPlayerActor(scene)
     if (player) actorFoot(player, this.playerFeet)
-    const session = combatSession(scene)
-    const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    const { nowMs } = combatSession(scene)
+    const tileWidth = this.stepper.measure().width
 
     for (const entity of this.hostileQuery.entities) {
       const hostile = entity.get(HostileComponent)
       const actor = entity as Actor
       if (!hostile || !actor.pos || !actor.vel) continue
 
-      actorFoot(actor, this.feet)
-      const runtime = entity.get(HostileRuntimeComponent) ?? seedRuntime(actor, tileWidth)
-      // A scene is walking it: it still hurts to touch, but it does not steer.
-      if (!entity.has(MoveRouteComponent)) this.steer(actor, hostile, runtime, player !== null, tileWidth)
-      if (player) this.tryContactHit(actor, hostile, runtime, player, session.nowMs, tileWidth)
+      const runtime = this.runtimeOf(actor, tileWidth)
+      // A scene is walking it, by its own rules: it still hurts to touch, but it does not steer.
+      if (!entity.has(MoveRouteComponent)) {
+        this.stand(actor, hostile, runtime, player !== null)
+        this.steer(actor, hostile, runtime, player !== null, nowMs)
+      }
+      if (player) this.tryContactHit(actor, hostile, runtime, player, nowMs, tileWidth)
     }
+  }
+
+  /**
+   * The live AI block, attached with the speed from `movement` when a run
+   * first sees the hostile. Its home is gone once a run has ended, and then
+   * the block of that run is of no use either.
+   */
+  private runtimeOf(actor: Actor, tileWidth: number): HostileRuntimeComponent {
+    const known = actor.get(HostileRuntimeComponent)
+    if (known && (actor.has(HomeTileComponent) || !actor.has(TileTransformComponent))) return known
+    if (known) actor.removeComponent(HostileRuntimeComponent, true)
+    rememberHome(actor)
+    const tilesPerSec = actor.get(MovementComponent)?.tilesPerSec ?? FALLBACK_TILES_PER_SEC
+    const runtime = new HostileRuntimeComponent({ x: actor.pos.x, y: actor.pos.y }, tilesPerSec * tileWidth)
+    actor.addComponent(runtime)
+    return runtime
+  }
+
+  /** Hold what the last frame moved to the ground it may stand on, and take the tile there. */
+  private stand(actor: Actor, hostile: HostileComponent, runtime: HostileRuntimeComponent, hasPlayer: boolean): void {
+    // The round of a patrol is drawn by the author, over water too.
+    runtime.ashore ??= hostile.behaviour !== 'patrol' && keepsAshore(this.mapResource, actor)
+    this.stepper.take(actor, runtime.ashore)
+    this.stepper.settle(actor, runtime.last)
+    if (this.stepper.claim(actor, hasPlayer ? this.playerFeet : null)) runtime.ashore = null
   }
 
   /** Write the hostile's velocity for this tick. */
@@ -104,59 +176,103 @@ export class HostileAiSystem extends System {
     hostile: HostileComponent,
     runtime: HostileRuntimeComponent,
     hasPlayer: boolean,
-    tileWidth: number,
+    nowMs: number,
   ): void {
-    if (hostile.behaviour === 'stationary') {
-      actor.vel.x = 0
-      actor.vel.y = 0
-      return
-    }
-
-    const target =
+    actor.vel.x = 0
+    actor.vel.y = 0
+    if (hostile.behaviour === 'stationary') return
+    const goal =
       hostile.behaviour === 'patrol'
-        ? this.nextWaypoint(actor, runtime)
-        : hasPlayer && distance(this.feet, this.playerFeet) <= hostile.aggroTiles * tileWidth
-          ? this.playerFeet
-          : null
+        ? this.nextWaypoint(actor, runtime, nowMs)
+        : this.chaseGoal(actor, hostile, runtime, hasPlayer, nowMs)
+    if (goal) this.walkToward(actor, goal, runtime.speedPxPerSec)
+  }
 
-    if (!target) {
-      actor.vel.x = 0
-      actor.vel.y = 0
-      return
+  /** Where a chaser goes: to the hero it can see, home when it cannot get to them, nowhere otherwise. */
+  private chaseGoal(
+    actor: Actor,
+    hostile: HostileComponent,
+    runtime: HostileRuntimeComponent,
+    hasPlayer: boolean,
+    nowMs: number,
+  ): FootPoint | null {
+    const { width, height } = this.stepper.size
+    const away = hasPlayer ? distance(actor.pos, this.playerFeet) : Number.POSITIVE_INFINITY
+    if (away <= hostile.aggroTiles * width) {
+      const there = away < CHASE_STOP_TILES * width
+      if (there) cameCloser(runtime, this.playerFeet, away, nowMs)
+      runtime.goesHome = !there && !this.getsCloser(runtime, this.playerFeet, away, nowMs)
+      if (there) return null
+      if (!runtime.goesHome) return this.playerFeet
     }
-
-    const dx = target.x - this.feet.x
-    const dy = target.y - this.feet.y
-    const len = Math.hypot(dx, dy)
-    if (len < (target === this.playerFeet ? CHASE_STOP_TILES * tileWidth : 0.001)) {
-      actor.vel.x = 0
-      actor.vel.y = 0
-      return
-    }
-    actor.vel.x = (dx / len) * runtime.speedPxPerSec
-    actor.vel.y = (dy / len) * runtime.speedPxPerSec
+    const home = runtime.goesHome ? actor.get(HomeTileComponent) : null
+    if (!home) return null
+    this.goal.x = (home.tileX + 0.5) * width
+    this.goal.y = (home.tileY + 0.5) * height
+    return distance(actor.pos, this.goal) > HOME_ARRIVE_TILES * width ? this.goal : null
   }
 
   /**
    * The waypoint the hostile is walking toward, advancing the cursor when
-   * it has arrived. `null` when the route is empty — a `patrol` hostile
-   * with no route stands still rather than walking to the origin.
+   * it has arrived or cannot get there. `null` when the route is empty — a
+   * `patrol` hostile with no route stands still rather than walking to the
+   * origin.
    */
-  private nextWaypoint(actor: Actor, runtime: HostileRuntimeComponent): FootPoint | null {
+  private nextWaypoint(actor: Actor, runtime: HostileRuntimeComponent, nowMs: number): FootPoint | null {
     const waypoints = actor.get(NpcRouteComponent)?.waypoints ?? []
     if (waypoints.length === 0) return null
 
-    const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    const { width, height } = this.stepper.size
     const index = runtime.waypointIndex % waypoints.length
     const waypoint = waypoints[index]
-    const target = this.waypoint
-    target.x = waypoint.tileX * tileWidth + tileWidth / 2
-    target.y = waypoint.tileY * tileHeight + tileHeight / 2
-    if (distance(this.feet, target) <= WAYPOINT_ARRIVE_TILES * tileWidth) {
+    this.goal.x = (waypoint.tileX + 0.5) * width
+    this.goal.y = (waypoint.tileY + 0.5) * height
+    const away = distance(actor.pos, this.goal)
+    const arrived = away <= WAYPOINT_ARRIVE_TILES * width
+    if (arrived || !this.getsCloser(runtime, this.goal, away, nowMs)) {
       runtime.waypointIndex = (index + 1) % waypoints.length
+      runtime.closestPx = Number.POSITIVE_INFINITY
     }
-    return target
+    return this.goal
+  }
+
+  /** Whether the hostile, `away` px from `goal`, still has a chance to get there. A goal that moved on is a new one. */
+  private getsCloser(runtime: HostileRuntimeComponent, goal: FootPoint, away: number, nowMs: number): boolean {
+    const { width } = this.stepper.size
+    const moved = Math.hypot(goal.x - runtime.goalX, goal.y - runtime.goalY) > width
+    if (moved || (!runtime.goesHome && away < runtime.closestPx - CLOSER_TILES * width)) {
+      cameCloser(runtime, goal, away, nowMs)
+    }
+    return nowMs - runtime.closerAtMs <= GIVE_UP_MS
+  }
+
+  /** The straight way to `goal`, or along what is in the way of it. */
+  private walkToward(actor: Actor, goal: FootPoint, speed: number): void {
+    const { pos, vel } = actor
+    const dx = goal.x - pos.x
+    const dy = goal.y - pos.y
+    const length = Math.hypot(dx, dy)
+    if (length < 0.001) return
+    const wallX = dx !== 0 && this.stepper.isBlocked(pos, 'x', Math.sign(dx))
+    const wallY = dy !== 0 && this.stepper.isBlocked(pos, 'y', Math.sign(dy))
+    if (!wallX && !wallY) {
+      vel.x = (dx / length) * speed
+      vel.y = (dy / length) * speed
+      return
+    }
+    if (!wallX) vel.x = slide(dx, speed)
+    if (!wallY) vel.y = slide(dy, speed)
+    const { width, height } = this.stepper.size
+    const column = Math.floor(pos.x / width)
+    const row = Math.floor(pos.y / height)
+    // Half in front of a gap: line up with it. Else one waits beside every doorway whose hero stands a bit off its middle.
+    if (wallX && this.stepper.isOpen(column + Math.sign(dx), row)) {
+      const aside = (row + 0.5) * height - pos.y
+      if (Math.floor(goal.y / height) === row || aside * dy > 0) vel.y = slide(aside, speed)
+    } else if (wallY && this.stepper.isOpen(column, row + Math.sign(dy))) {
+      const aside = (column + 0.5) * width - pos.x
+      if (Math.floor(goal.x / width) === column || aside * dx > 0) vel.x = slide(aside, speed)
+    }
   }
 
   /** Emit contact damage when the hostile is touching a hittable player. */
@@ -173,7 +289,7 @@ export class HostileAiSystem extends System {
     // presence-as-data rule a swing obeys, read from the other side.
     if (!player.get(HurtboxComponent)) return
     if (nowMs < runtime.nextAttackAtMs) return
-    if (distance(this.feet, this.playerFeet) > CONTACT_TILES * tileWidth) return
+    if (distance(actor.pos, this.playerFeet) > CONTACT_TILES * tileWidth) return
     if (isInvulnerable(player, nowMs)) return
 
     runtime.nextAttackAtMs = nowMs + hostile.attackEveryMs
@@ -183,14 +299,18 @@ export class HostileAiSystem extends System {
 }
 
 /** Pixel distance between two foot points. */
-function distance(a: FootPoint, b: FootPoint): number {
+function distance(a: Readonly<FootPoint>, b: Readonly<FootPoint>): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-/** Attach the live AI block, resolving the speed from `movement` once. */
-function seedRuntime(actor: Actor, tileWidth: number): HostileRuntimeComponent {
-  const tilesPerSec = actor.get(MovementComponent)?.tilesPerSec ?? FALLBACK_TILES_PER_SEC
-  const runtime = new HostileRuntimeComponent(tilesPerSec * tileWidth)
-  actor.addComponent(runtime)
-  return runtime
+function cameCloser(runtime: HostileRuntimeComponent, goal: FootPoint, away: number, nowMs: number): void {
+  runtime.goalX = goal.x
+  runtime.goalY = goal.y
+  runtime.closestPx = away
+  runtime.closerAtMs = nowMs
+}
+
+/** The speed for the `way` that is left along a wall. */
+function slide(way: number, speed: number): number {
+  return Math.sign(way) * Math.min(speed, Math.abs(way) * SLIDE_PER_SEC)
 }

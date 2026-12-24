@@ -3,11 +3,17 @@ import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableComponent } from '../components/invulnerable.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { KnockbackComponent } from '../components/knockback.component.ts'
+import { HostileComponent } from '../components/hostile.component.ts'
+import { NpcWalkComponent } from '../components/npc-walk.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot } from '../services/actor-tile.ts'
+import { rememberHome } from '../services/home-tile.ts'
+import { PlacedStepper } from '../services/placed-stepper.ts'
+import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
-import { combatSession } from '../utils/combat.ts'
+import { combatSession, findPlayerActor } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -37,6 +43,11 @@ const KNOCKBACK_MS = 140
  *    the hero drains the whole heart row inside a second, and the player
  *    never sees what killed them.
  *
+ * No push goes through a wall: the hero has a collider, `HostileAiSystem`
+ * holds its enemies, and any other placed thing is held here. Somebody who
+ * walks from tile to tile is not pushed at all, for off its line it would
+ * never arrive at the tile it is on its way to.
+ *
  * The magnitude comes from the *source's* weapon, so a heavy sword throws
  * a slime further than a light one without either component knowing about
  * the other.
@@ -48,12 +59,14 @@ export class KnockbackSystem extends System {
   private scene: Scene | null = null
   private knockbackQuery: KnockbackQuery | null = null
   private invulnerableQuery: InvulnerableQuery | null = null
+  private readonly stepper: PlacedStepper
 
   constructor(
     private readonly mapResource: MapResource,
     private readonly events: EventEmitter<EngineEventMap>,
   ) {
     super()
+    this.stepper = new PlacedStepper(mapResource, events)
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -84,6 +97,7 @@ export class KnockbackSystem extends System {
           : CONTACT_KNOCKBACK_TILES
         if (tiles <= 0) return
 
+        if (target.has(NpcWalkComponent)) return
         const from = actorFoot(source)
         const to = actorFoot(target)
         const dx = to.x - from.x
@@ -94,7 +108,10 @@ export class KnockbackSystem extends System {
         if (len < 0.001) return
 
         const speed = (tiles * tileWidth) / (KNOCKBACK_MS / 1000)
-        const push = new KnockbackComponent((dx / len) * speed, (dy / len) * speed, nowMs + KNOCKBACK_MS)
+        const push = new KnockbackComponent((dx / len) * speed, (dy / len) * speed, nowMs + KNOCKBACK_MS, {
+          x: target.pos.x,
+          y: target.pos.y,
+        })
         const existing = target.get(KnockbackComponent)
         if (existing) target.removeComponent(KnockbackComponent, true)
         target.addComponent(push)
@@ -118,6 +135,7 @@ export class KnockbackSystem extends System {
       const push = entity.get(KnockbackComponent)
       const actor = entity as Actor
       if (!push || !actor.vel) continue
+      if (entity.has(TileTransformComponent) && !entity.has(HostileComponent)) this.hold(scene, actor, push)
       if (nowMs >= push.untilMs) {
         actor.vel.x = 0
         actor.vel.y = 0
@@ -132,5 +150,15 @@ export class KnockbackSystem extends System {
       const until = entity.get(InvulnerableUntilComponent)
       if (until && nowMs >= until.untilMs) entity.removeComponent(InvulnerableUntilComponent, true)
     }
+  }
+
+  /** Keep a pushed thing out of what is closed, and take the tile it blocks along. */
+  private hold(scene: Scene, actor: Actor, push: KnockbackComponent): void {
+    rememberHome(actor)
+    const player = findPlayerActor(scene)
+    this.stepper.measure()
+    this.stepper.take(actor, keepsAshore(this.mapResource, actor))
+    this.stepper.settle(actor, push.last)
+    this.stepper.claim(actor, player ? actorFoot(player) : null)
   }
 }

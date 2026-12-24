@@ -162,7 +162,7 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
     const foot = actorFoot(player())
     return actorTile(foot.x, foot.y, 0, map.tileWidth, map.tileHeight)
   }
-  const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, scene, x, y).surface
+  const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, x, y).surface
   /** The tiles from the hero to the nearest one that `goal` likes, around the walls. */
   const way = (goal: (x: number, y: number) => boolean): [number, number][] => {
     const start = tileOf()

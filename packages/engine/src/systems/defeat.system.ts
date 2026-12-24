@@ -11,11 +11,13 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { actorFoot } from '../services/actor-tile.ts'
+import { isHeroOnTile } from '../services/placed-stepper.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent, heldViewOf, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
-import { combatSession } from '../utils/combat.ts'
+import { combatSession, findPlayerActor } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -41,6 +43,10 @@ const GET_UP_GRACE_MS = 2000
  * it. The precedent is `PlayerSystem`, which `scene.add`s the hero the
  * same way. The map's `objectPlacements` array is read here and never
  * written.
+ *
+ * The one thing that outlasts the scene is that an enemy which does not come
+ * back is gone: `THING_REMOVED`, as for something picked up, and
+ * `InventorySystem` writes it into the save record.
  *
  * **The hero's own defeat ends the run**: it emits `GAME_OVER`, and the page
  * is `GameOverSystem`'s. A project that wants no such end says
@@ -99,9 +105,11 @@ export class DefeatSystem extends System {
     const session = combatSession(scene)
     if (session.respawns.length === 0) return
 
-    const due = session.respawns.filter((entry) => entry.atMs <= session.nowMs)
+    const due = session.respawns.filter(
+      (entry) => entry.atMs <= session.nowMs && !this.isTaken(entry.placementId, scene),
+    )
     if (due.length === 0) return
-    session.respawns = session.respawns.filter((entry) => entry.atMs > session.nowMs)
+    session.respawns = session.respawns.filter((entry) => !due.includes(entry))
     for (const entry of due) this.respawn(entry.placementId, scene)
   }
 
@@ -125,6 +133,7 @@ export class DefeatSystem extends System {
     if (hostile.respawn && placementId) {
       session.respawns.push({ placementId, atMs: session.nowMs + RESPAWN_MS })
     }
+    if (!hostile.respawn && placementId) this.events.emit(EngineEvent.THING_REMOVED, { placementId })
     scene.world.entityManager.removeEntity(entity)
     this.logger.info(`[DefeatSystem] defeated ${placementId ?? entity.id}`)
   }
@@ -167,6 +176,16 @@ export class DefeatSystem extends System {
       inline: definition,
     }
     scene.add(this.build(placement, definition))
+  }
+
+  /** Whether the hero stands where the placement comes back. It may block its tile, and they would be inside. */
+  private isTaken(placementId: string, scene: Scene): boolean {
+    const player = findPlayerActor(scene)
+    const map = this.mapResource.mapData
+    const placement = map?.objectPlacements?.find((candidate) => candidate.id === placementId)
+    if (!player || !map || !placement) return false
+    const size = { width: map.tileWidth, height: map.tileHeight }
+    return isHeroOnTile(actorFoot(player), placement.tileX, placement.tileY, size)
   }
 
   /** Rebuild a placement that was defeated earlier. */

@@ -52,6 +52,7 @@ const COMBAT_MODULES = [
 const ALLOWED_CONSUMERS = [
   `${SRC}game-systems/specs/combat-action.ts`,
   `${SRC}systems/combat-action.spec.ts`,
+  `${SRC}systems/walkers.spec.ts`,
   `${SRC}systems/attack-hint.system.spec.ts`,
 ]
 

@@ -10,9 +10,15 @@ import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { isOnMap, isTileOpen } from './tile-entry.ts'
 
-/** Whether the map lets a route enter `(x, y)`. Through walls, only its edge stops one. */
-export function isRouteTileOpen(mapResource: MapResource, x: number, y: number, throughWalls: boolean): boolean {
-  return throughWalls ? isOnMap(mapResource, x, y) : isTileOpen(mapResource, x, y)
+/** Whether the map lets a route enter `(x, y)`. Through walls, only its edge stops one; a hero `swims`. */
+export function isRouteTileOpen(
+  mapResource: MapResource,
+  x: number,
+  y: number,
+  throughWalls: boolean,
+  swims = false,
+): boolean {
+  return throughWalls ? isOnMap(mapResource, x, y) : isTileOpen(mapResource, x, y, swims)
 }
 
 /** A walk that stops short: the last tile reached and the way it could not go on. */

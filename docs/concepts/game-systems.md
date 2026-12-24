@@ -150,7 +150,13 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
 | `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent`, or is a hostile |
 
-`KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards.
+`KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards. Somebody who walks from tile to tile (`NpcWalkComponent`) is not pushed: off its line it would never arrive.
+
+**What is in the way.** The hero has a collider. Everybody else asks the map: `isTileOpen` (`services/tile-entry.ts`), which says no for a wall, a tile with shapes of its own and a tile a solid thing holds, on any plane. A tile is open or closed as a whole. A fence over half a tile stops a person or an enemy at the edge of that tile, while the hero walks up to the fence itself.
+
+- **People and routes** ask before they claim a tile.
+- **Enemies and pushed things** move by pixels (`PlacedStepper`, `services/placed-stepper.ts`). `MotionSystem` moves them first; the owner's update then takes back what went into a closed tile, each axis on its own, before anything is drawn. So a step, a late frame and any number of pushes obey one rule. What is checked is a box of ¾ of a tile around the point they stand on, whatever the size of the picture.
+- **The tile a thing holds moves with it** (`NPC_TILE_CHANGED`), with one exception: an enemy takes no tile a hero has a foot on, or the hero would stand in a wall. Until the hero steps off, it holds the tile before.
 
 **A move route is the claim itself.** `startMoveRoute(scene, actor, steps, { throughWalls })` (`services/move-route.ts`) attaches `MoveRouteComponent`, and taking it off gives the actor back. The steps are `MoveStep` (`types/data/move-route.ts`): walk 1 to 20 tiles, face a direction, pause. The component has no `ComponentSpec`, so it is never saved and never sent. The authored way to start one is the [`move-route`](action-sequencer.md#move-route) action.
 
@@ -189,7 +195,9 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 - **What lies on top counts first.** An island or a bridge over water is dry when its tile has `tileProperties`; a tile that says nothing about itself lets the water below answer, as for footsteps.
 - **The hero sinks in open water only**, half a tile deep: `sunkPx` is 0 unless all eight tiles around are water too (`isSurroundedBySurface`). Half of a shore tile is grass, no data says which half, and a hero cut off there sticks in the meadow. Next to land, an island or a bridge it therefore wades: slow, but whole. A brook two tiles wide is all shore. Beyond the edge of the map the water goes on.
 - **A move route keeps its own pace** (its legs are timers) and **a hit throws as far as on land** (`KnockbackSystem` writes the velocity itself).
-- People and enemies are not slowed.
+- **Only the hero swims**, and `services/tile-entry.ts` is where that is said. For everybody else a `swimmable` tile stays the wall it is without swimming (`isTileOpen` without `swims`): for people, enemies, pushes, and a scene's route unless it goes through walls. A hero's route swims.
+- **Water that is no wall** is open ground to `isTileOpen`, so there it depends on who chose the way (`keepsAshore`). Who wanders, follows, chases or is pushed stays ashore. A patrol and a scene's route were drawn over the water by the author and go on as drawn. Who was placed in water, or was led into it, may move in it: otherwise a duck would leave its pond once and never return. With `swimming` off, water is only a picture and nobody minds it.
+- People and enemies in the water are not slowed and do not sink in.
 
 ## HUD slots
 
@@ -287,6 +295,18 @@ offered while the system is off.
 The template enemy is made for a first fight: one heart of damage, two seconds between two hits
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it.
+
+**Enemies and the world.** `HostileAiSystem` walks in a straight line to its goal and finds no way
+around anything. It slides along what is in the way and lines itself up with a gap it stands half in
+front of; without that, one waits beside a doorway forever because the hero stands a few pixels off
+its middle. When it has come no closer for two seconds (`GIVE_UP_MS`), a chaser goes home and stays
+there until the hero has moved more than a tile, and a patrol goes for its next waypoint. An enemy
+that waits behind another one gives up in the same way.
+
+**Beaten for good.** A hostile with `respawn: false` emits `THING_REMOVED` when it is defeated, like a
+pickup that was taken, so it is gone after a door and in a loaded save. One that comes back is written
+down nowhere, and does not come back while the hero stands on its tile. A drop lies on the last tile
+the enemy held.
 
 **Finding the attack.** While an enemy is within 4 tiles, `AttackHintSystem` writes the slot
 `attack-hint`: "Press X to hit". After the first swing it is quiet for the rest of the run;

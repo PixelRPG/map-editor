@@ -41,6 +41,7 @@ function rig() {
     getTileMapForPlane: () => ({
       getTile: (x: number, y: number) => ({ isSolid: walls.has(`${x},${y}`), getColliders: () => [] }),
     }),
+    needsSwimming: () => false,
   } as unknown as MapResource
   const events = new EventEmitter<EngineEventMap>()
   const system = new RouteOverlaySystem(mapResource, events)

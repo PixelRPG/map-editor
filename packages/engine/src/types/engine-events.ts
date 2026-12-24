@@ -245,7 +245,7 @@ export interface EngineEventMap {
   [EngineEvent.PLAYER_FACING_CHANGED]: { facing: Facing }
   /**
    * Emitted by whoever moves a placed thing (`NpcMovementSystem`,
-   * `MoveRouteSystem`) when it claims its next tile, with
+   * `MoveRouteSystem`, `PlacedStepper` for enemies and pushed things) when it claims its next tile, with
    * `TileTransformComponent` already pointing at it. `SolidThingSystem`
    * moves the person's solid tile along. In-process only: a peer runs its
    * own copy of the walk, so nothing here rides the wire.
@@ -322,8 +322,8 @@ export interface EngineEventMap {
    */
   [EngineEvent.ITEM_TAKEN]: { itemId: string; qty: number; playerId?: string }
   /**
-   * A placement was consumed (a pickup taken) and must stay gone.
-   * `ItemPickupSystem` emits it; `InventorySystem` is the one writer of
+   * A placement was consumed (a pickup taken, an enemy beaten for good) and must stay gone.
+   * `ItemPickupSystem` and `DefeatSystem` emit it; `InventorySystem` is the one writer of
    * `world.removedThings`, and `ObjectSpawnSystem` skips the id when a map loads.
    */
   [EngineEvent.THING_REMOVED]: { placementId: string }

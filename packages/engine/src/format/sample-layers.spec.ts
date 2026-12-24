@@ -9,12 +9,10 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
-import { type Entity, type Scene, TileMap } from 'excalibur'
+import { TileMap } from 'excalibur'
 
 import { MapEditorComponent, type TileSpriteRef } from '../components/map-editor.component.ts'
-import { TileMapPlaneComponent } from '../components/tilemap-plane.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { MapScene } from '../scenes/map.scene.ts'
 import { setInitialSprites } from '../services/map-editor-shadow.service.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
 import { DEFAULT_LAYER_PLANE, type LayerPlane, type MapData, type SpriteSetData } from '../types/data/index.ts'
@@ -56,8 +54,8 @@ function isOverlayTerrainSprite(spriteSet: SpriteSetData | undefined, spriteId: 
   )
 }
 
-/** A scene holding the live tile shadow, so `tilePropertiesAt` answers as it does in a run. */
-function liveScene({ map, spriteSets }: ShippedMap): { scene: Scene; mapResource: MapResource } {
+/** The map with its live tile shadow, so `tilePropertiesAt` answers as it does in a run. */
+function liveMap({ map, spriteSets }: ShippedMap): MapResource {
   const planes = new Map<LayerPlane, Map<string, TileSpriteRef[]>>()
   for (const layer of map.layers) {
     const plane = layer.plane ?? DEFAULT_LAYER_PLANE
@@ -68,21 +66,20 @@ function liveScene({ map, spriteSets }: ShippedMap): { scene: Scene; mapResource
       cells.set(key, [...(cells.get(key) ?? []), { ...sprite, layerId: layer.id }])
     }
   }
-  const entities: Entity[] = [...planes].map(([plane, cells]) => {
+  const tileMaps = new Map<LayerPlane, TileMap>()
+  for (const [plane, cells] of planes) {
     const tileMap = new TileMap({ tileWidth: 16, tileHeight: 16, columns: map.columns, rows: map.rows })
-    tileMap.addComponent(new TileMapPlaneComponent(plane))
     const editor = new MapEditorComponent()
     setInitialSprites(editor, cells)
     tileMap.addComponent(editor)
-    return tileMap
-  })
-  const mapResource = {
+    tileMaps.set(plane, tileMap)
+  }
+  return {
     mapData: map,
     getSpriteSetResource: (id: string) => ({ data: spriteSets.get(id) }),
+    getTileMapForLayer: (id: string) =>
+      tileMaps.get(map.layers.find((layer) => layer.id === id)?.plane ?? DEFAULT_LAYER_PLANE),
   } as unknown as MapResource
-  const scene = Object.create(MapScene.prototype) as MapScene
-  Object.assign(scene, { mapResource, world: { entityManager: { entities } } })
-  return { scene, mapResource }
 }
 
 const cellsOf = (map: MapData, layerId: string): Set<string> =>
@@ -124,8 +121,8 @@ export default async () => {
     })
 
     await it('keep every water cell water, the shores included', async () => {
-      const { scene, mapResource } = liveScene(forest)
-      const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, scene, x, y).surface
+      const mapResource = liveMap(forest)
+      const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, x, y).surface
       let water = 0
       for (let y = 0; y < forest.map.rows; y++) {
         for (let x = 0; x < forest.map.columns; x++) {

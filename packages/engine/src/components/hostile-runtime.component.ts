@@ -2,8 +2,8 @@ import { Component } from 'excalibur'
 
 /**
  * One hostile's live AI state: where it is along its patrol, when it may
- * next land a contact hit, and the movement speed resolved once at first
- * sight.
+ * next land a contact hit, the movement speed resolved once at first
+ * sight, where it stood a frame ago and whether it is getting anywhere.
  *
  * Attached by {@link HostileAiSystem} the first time it sees a hostile,
  * for the same reason {@link StatsRuntimeComponent} exists: the authored
@@ -13,6 +13,8 @@ import { Component } from 'excalibur'
  */
 export class HostileRuntimeComponent extends Component {
   constructor(
+    /** Where it stood when the last frame ended; what it moved since then is checked against the map. */
+    public readonly last: { x: number; y: number },
     /** Speed in px/sec, resolved from `movement` (or the fallback) once. */
     public readonly speedPxPerSec: number,
     /** Index into `NpcRouteComponent.waypoints` while patrolling. */
@@ -22,4 +24,14 @@ export class HostileRuntimeComponent extends Component {
   ) {
     super()
   }
+
+  /** Whether it stays out of water; `null` = not looked up for the tile it is on. */
+  public ashore: boolean | null = null
+  /** What it was walking to when it last came closer, how near it was then, and when that was. */
+  public goalX = Number.POSITIVE_INFINITY
+  public goalY = Number.POSITIVE_INFINITY
+  public closestPx = Number.POSITIVE_INFINITY
+  public closerAtMs = 0
+  /** A chaser that could not get to the hero and walks back to where it was placed. */
+  public goesHome = false
 }

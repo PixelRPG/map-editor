@@ -16,6 +16,8 @@ export class KnockbackComponent extends Component {
     public readonly velX: number,
     public readonly velY: number,
     public readonly untilMs: number,
+    /** Where the body was a frame ago, to hold it when something is in the way. */
+    public readonly last: { x: number; y: number },
   ) {
     super()
   }
