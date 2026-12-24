@@ -1,10 +1,11 @@
 import { DIALOGUE_TAB_HEIGHT, type DialogueGeometry } from './dialogue-layout.ts'
 import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { layoutText } from './text-layout.ts'
+import { overlaps, type UiRect } from './ui-anchor.ts'
 
 /**
  * Where the `ask` rows sit: a stack above the text box, as wide as the
- * box. Sizes are UI pixels (× `k` for device pixels); the position of the
+ * box, or less beside the pause button. Sizes are UI pixels (× `k` for device pixels); the position of the
  * stack follows the box, so it clears the same bottom inset. Pure.
  */
 
@@ -17,6 +18,8 @@ export const ASK_ROW_GAP = 6
 export const ASK_STACK_GAP = 4
 /** A label longer than this many lines is cut, so four rows always fit a phone. */
 export const ASK_ROW_MAX_LINES = 3
+/** Between the rows and what they stand beside. */
+const BESIDE_GAP = 4
 /** Gap between rows that had to be made smaller. */
 const TIGHT_GAP = 2
 
@@ -46,14 +49,34 @@ export interface AskLayout {
  * the full-sized stack would leave the safe area, in a low window or a small
  * fixed picture, the rows get smaller and lose lines instead, down to one
  * line each; a stack without room even for that covers the box.
+ *
+ * A stack that would reach `keepOff` (device pixels: the pause button) stands
+ * beside it, all rows equally narrow, so that every tap means one thing.
  */
 export function askLayout(
   geometry: DialogueGeometry,
   labels: readonly string[],
   advance: (char: string) => number,
+  keepOff: UiRect | null = null,
+): AskLayout {
+  const { k, originX, boxWidth } = geometry
+  const whole = stack(geometry, labels, advance, { x: originX, width: boxWidth })
+  if (!keepOff || !whole.rows.some((row) => overlaps(row, keepOff))) return whole
+  const left = Math.floor((keepOff.x - originX) / k) - BESIDE_GAP
+  const right = boxWidth - Math.ceil((keepOff.x + keepOff.width - originX) / k) - BESIDE_GAP
+  const span = left >= right ? { x: originX, width: left } : { x: originX + (boxWidth - right) * k, width: right }
+  return stack(geometry, labels, advance, span)
+}
+
+/** The rows in `span`: its left edge in device pixels, its width in UI pixels. */
+function stack(
+  geometry: DialogueGeometry,
+  labels: readonly string[],
+  advance: (char: string) => number,
+  span: { readonly x: number; readonly width: number },
 ): AskLayout {
   const k = geometry.k
-  const maxWidth = geometry.boxWidth - 2 * ASK_ROW_PADDING_X
+  const maxWidth = span.width - 2 * ASK_ROW_PADDING_X
   const wrapped = labels.map((label) => {
     const page = layoutText(label, { maxWidth, maxLines: ASK_ROW_MAX_LINES, advance })[0]
     return [...(page?.lines ?? [''])]
@@ -72,15 +95,15 @@ export function askLayout(
   const top = geometry.originY - ((fits ? ASK_STACK_GAP : ASK_STACK_GAP - covered) + total) * k
   let y = top
   const rows = wrapped.map((lines, index): AskRowLayout => {
-    const row = { index, lines, x: geometry.originX, y, width: geometry.boxWidth * k, height: heights[index] * k }
+    const row = { index, lines, x: span.x, y, width: span.width * k, height: heights[index] * k }
     y += (heights[index] + gap) * k
     return row
   })
   return {
     rows,
-    x: geometry.originX,
+    x: span.x,
     y: top,
-    width: geometry.boxWidth * k,
+    width: span.width * k,
     height: total * k,
     fits,
   }
