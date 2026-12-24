@@ -178,7 +178,7 @@ export default async () => {
       game.engine.setRuntimeMode(true)
       applyEntityUpsert(game.data, { ...counter(2), id: 'late' })
       game.engine.projectChanged()
-      game.engine.applyRemoteCommand(new PlaceObjectCommand({ placement: place('late', 4) }))
+      game.engine.applyRemote({ command: new PlaceObjectCommand({ placement: place('late', 4) }), direction: 'apply' })
       const shown = () => game.entities().some((e) => e.get(PlacementIdComponent)?.id === 'late')
       expect(shown()).toBe(false)
       game.engine.setRuntimeMode(false)

@@ -1,7 +1,7 @@
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
-import type { Command } from '../commands/types.ts'
+import type { Command, CommandDirection } from '../commands/types.ts'
 import type { Facing, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
@@ -602,7 +602,7 @@ export interface EngineEventMap {
    * apply + cursor advance. The {@link SessionController} listens
    * here to relay the command as an `Operation` over the active
    * peer session (direction `'apply'`). **Not** fired for remote
-   * commands applied via `Engine.applyRemoteCommand` — that would
+   * commands applied via `Engine.applyRemote` — that would
    * create a feedback loop.
    *
    * `origin` is the initiating actor when it isn't the local human
@@ -614,23 +614,25 @@ export interface EngineEventMap {
    *
    * `mapId` is the map the command changed. Set only for a part of a step
    * that can lie on another map; absent = the map on screen.
+   *
+   * `redo`: it was done before and taken back. `lift` puts back what the
+   * tiles of an undo or redo covered.
    */
-  [EngineEvent.COMMAND_EXECUTED]: { command: Command; origin?: string; mapId?: string }
+  [EngineEvent.COMMAND_EXECUTED]: { command: Command; origin?: string; mapId?: string; redo?: true; lift?: Command }
   /**
    * Fired by `Engine.undo` after the local command reverts + cursor
    * decrement. The {@link SessionController} relays the command as
    * an `Operation` with `direction: 'revert'` so the receiving peer
    * runs `command.revert` (mirroring the originator's undo).
    * **Not** fired for remote reverts applied via
-   * `Engine.revertRemoteCommand`.
+   * `Engine.applyRemote`.
    *
    * `origin` mirrors `COMMAND_EXECUTED`'s — the initiating actor
-   * when it isn't the local user. `mapId` as in `COMMAND_EXECUTED`.
+   * when it isn't the local user. `mapId` and `lift` as in `COMMAND_EXECUTED`.
    */
-  [EngineEvent.COMMAND_REVERTED]: { command: Command; origin?: string; mapId?: string }
+  [EngineEvent.COMMAND_REVERTED]: { command: Command; origin?: string; mapId?: string; lift?: Command }
   /**
-   * Fired by `Engine.applyRemoteCommand` / `Engine.applyRemoteRevert`
-   * after a REMOTE peer's operation mutated the local scene — the
+   * Fired by `Engine.applyRemote` after a REMOTE peer's operation mutated the local scene — the
    * receive-side counterpart of `COMMAND_EXECUTED` (which is local-
    * only to avoid relay loops). `origin` is the remote op's
    * attribution field: `ASSISTANT_PEER_ID` when the sending peer's
@@ -641,7 +643,7 @@ export interface EngineEventMap {
    */
   [EngineEvent.REMOTE_COMMAND_APPLIED]: {
     command: Command
-    direction: 'apply' | 'revert'
+    direction: CommandDirection
     origin?: string
   }
   /**

@@ -1,10 +1,13 @@
-import type { Scene } from 'excalibur'
+import type { Scene, Tile, TileMap } from 'excalibur'
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import { MapScene } from '../scenes/map.scene.ts'
-import { addSpriteToTileForLayer, removeSpritesFromTileForLayer } from '../services/layer.manager.ts'
-import { setSpritesAt, type TileSprite } from '../services/map-editor-shadow.service.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { removeSpritesFromTileForLayer } from '../services/layer.manager.ts'
+import { copyTileSprite, getSpritesAt, setSpritesAt, type TileSprite } from '../services/map-editor-shadow.service.ts'
+import { findSpriteInfoForTileId } from '../services/sprite-info.resolver.ts'
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
+import { sameJsonValue } from '../utils/json-edit.ts'
 import type { Command, CommandFootprint } from './types.ts'
 
 /**
@@ -25,10 +28,99 @@ export interface PaintTilePayload {
   previousSprites: TileSprite[]
 }
 
+/** One cell of a tile edit: what it held before, and what the edit puts there. */
+interface CellEdit {
+  tileX: number
+  tileY: number
+  before: CellSprites
+  after: CellSprites
+}
+
+type TileContext = { tileMap: TileMap; mapResource: MapResource }
+
+/**
+ * A change of cells on one layer. Doing it writes every cell. Undo and redo
+ * write only the cells that still hold what this edit left there: a cell
+ * somebody painted since stays theirs. The rule reads the map and not the
+ * clock, so an undo that crosses a peer's stroke ends equal on both sides.
+ */
+export abstract class TileCommand<P extends { layerId: string }> implements Command<P> {
+  abstract readonly kind: string
+  abstract readonly label: string
+
+  constructor(readonly payload: P) {}
+
+  protected abstract edits(map: MapResource): CellEdit[]
+
+  apply(scene: Scene): void {
+    this.write(scene, ({ after }) => after)
+  }
+
+  revert(scene: Scene): void {
+    this.write(scene, ({ before, after }, now) => (sameCellSprites(now, after) ? before : null))
+  }
+
+  reapply(scene: Scene): void {
+    this.write(scene, ({ before, after }, now) => (sameCellSprites(now, before) ? after : null))
+  }
+
+  abstract footprint(): CommandFootprint
+
+  /** `choose` answers what a cell gets, or `null` to leave it. */
+  private write(scene: Scene, choose: (cell: CellEdit, now: CellSprites) => CellSprites | null): void {
+    const { layerId } = this.payload
+    const ctx = resolveContext(scene, layerId)
+    const editor = ctx?.tileMap.get(MapEditorComponent)
+    if (!ctx || !editor) return
+    for (const cell of this.edits(ctx.mapResource)) {
+      const tile = ctx.tileMap.getTile(cell.tileX, cell.tileY)
+      if (!tile) continue
+      const sprites = choose(cell, getSpritesAt(editor, cell.tileX, cell.tileY, layerId))
+      if (sprites) writeCellSprites(ctx, tile, layerId, sprites)
+    }
+  }
+}
+
+/** Cells as an edit that puts exactly them there. */
+function putting(layerId: string, cells: readonly { tileX: number; tileY: number; sprites: CellSprites }[]) {
+  return new PaintCellsCommand({ layerId, cells: cells.map((cell) => ({ ...cell, previousSprites: [] })) })
+}
+
+/** What the cells of a tile edit hold at this moment, to put it back later; `null` for any other command. */
+export function cellsNow(scene: Scene, command: Command): PaintCellsCommand | null {
+  if (!(command instanceof TileCommand)) return null
+  const { layerId, tiles } = command.footprint()
+  const editor = resolveContext(scene, layerId)?.tileMap.get(MapEditorComponent)
+  if (!editor) return null
+  const cells = tiles.map(({ tileX, tileY }) => ({
+    tileX,
+    tileY,
+    sprites: getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite),
+  }))
+  return putting(layerId, cells)
+}
+
+/** What the cells of a tile edit held when it was made; `null` for any other command. */
+export function cellsBefore(command: Command): PaintCellsCommand | null {
+  if (!(command instanceof TileCommand)) return null
+  const payload = command.payload as PaintTilePayload | FillTilePayload
+  const cells = 'cells' in payload ? payload.cells : [payload]
+  return putting(
+    payload.layerId,
+    cells.map(({ tileX, tileY, previousSprites }) => ({ tileX, tileY, sprites: previousSprites })),
+  )
+}
+
+/** A global tile id as a cell holds it, or `null` when no sheet of the map has it. */
+function cellOfTileId(map: MapResource, tileId: number): CellSprites | null {
+  const sprite = findSpriteInfoForTileId(map, tileId)
+  return sprite && [{ spriteSetId: sprite.spriteSetId, spriteId: sprite.spriteId }]
+}
+
 /**
  * Painting a tile = setting the sprite at (tileX, tileY) on `layerId`
  * to `spriteId`, replacing any prior sprites on the same (tile, layer)
- * slot. Revert restores the captured `previousSprites`.
+ * slot.
  *
  * Construction note: the caller is responsible for populating
  * `previousSprites` from `MapEditorComponent.getSpritesForTileAndLayer`
@@ -36,30 +128,18 @@ export interface PaintTilePayload {
  * itself — that would require running side effects in the constructor,
  * which breaks the "command is pure data" contract.
  */
-export class PaintTileCommand implements Command<PaintTilePayload> {
+export class PaintTileCommand extends TileCommand<PaintTilePayload> {
   static readonly KIND = 'tile.paint'
   readonly kind = PaintTileCommand.KIND
-
-  constructor(readonly payload: PaintTilePayload) {}
 
   get label(): string {
     return `Paint tile (${this.payload.tileX}, ${this.payload.tileY})`
   }
 
-  apply(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    const tile = ctx.tileMap.getTile(this.payload.tileX, this.payload.tileY)
-    if (!tile) return
-    addSpriteToTileForLayer(ctx.tileMap, ctx.mapResource, tile, this.payload.layerId, this.payload.spriteId)
-  }
-
-  revert(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    const tile = ctx.tileMap.getTile(this.payload.tileX, this.payload.tileY)
-    if (!tile) return
-    writeCellSprites(ctx, tile, this.payload.layerId, this.payload.previousSprites)
+  protected edits(map: MapResource): CellEdit[] {
+    const { tileX, tileY, spriteId, previousSprites } = this.payload
+    const after = cellOfTileId(map, spriteId)
+    return after ? [{ tileX, tileY, before: previousSprites, after }] : []
   }
 
   footprint(): CommandFootprint {
@@ -69,33 +149,20 @@ export class PaintTileCommand implements Command<PaintTilePayload> {
 
 /**
  * Erasing a tile = clearing the sprites at (tileX, tileY) on `layerId`.
- * Revert restores the captured `previousSprites`. Same construction
- * contract as `PaintTileCommand` for the previous-state capture.
+ * Same construction contract as `PaintTileCommand` for the previous-state
+ * capture.
  */
-export class EraseTileCommand implements Command<Omit<PaintTilePayload, 'spriteId'>> {
+export class EraseTileCommand extends TileCommand<Omit<PaintTilePayload, 'spriteId'>> {
   static readonly KIND = 'tile.erase'
   readonly kind = EraseTileCommand.KIND
-
-  constructor(readonly payload: Omit<PaintTilePayload, 'spriteId'>) {}
 
   get label(): string {
     return `Erase tile (${this.payload.tileX}, ${this.payload.tileY})`
   }
 
-  apply(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    const tile = ctx.tileMap.getTile(this.payload.tileX, this.payload.tileY)
-    if (!tile) return
-    removeSpritesFromTileForLayer(ctx.tileMap, ctx.mapResource, tile, this.payload.layerId)
-  }
-
-  revert(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    const tile = ctx.tileMap.getTile(this.payload.tileX, this.payload.tileY)
-    if (!tile) return
-    writeCellSprites(ctx, tile, this.payload.layerId, this.payload.previousSprites)
+  protected edits(): CellEdit[] {
+    const { tileX, tileY, previousSprites } = this.payload
+    return [{ tileX, tileY, before: previousSprites, after: [] }]
   }
 
   footprint(): CommandFootprint {
@@ -119,39 +186,26 @@ export interface FillTilePayload {
 /**
  * Bucket-fill: paint `spriteId` onto every cell in `cells` (the
  * contiguous region resolved by {@link computeFloodFillRegion}) on
- * `layerId`, as one atomic command. Apply/revert resolve the plane
- * tilemap once and loop — mirroring {@link PaintTileCommand} per cell —
- * so a fill is a single entry on the undo stack and a single op on the
- * collab log.
+ * `layerId`, as one atomic command: a single entry on the undo stack and
+ * a single op on the collab log.
  */
-export class FillTileCommand implements Command<FillTilePayload> {
+export class FillTileCommand extends TileCommand<FillTilePayload> {
   static readonly KIND = 'tile.fill'
   readonly kind = FillTileCommand.KIND
-
-  constructor(readonly payload: FillTilePayload) {}
 
   get label(): string {
     return `Fill ${this.payload.cells.length} tiles`
   }
 
-  apply(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    for (const cell of this.payload.cells) {
-      const tile = ctx.tileMap.getTile(cell.tileX, cell.tileY)
-      if (!tile) continue
-      addSpriteToTileForLayer(ctx.tileMap, ctx.mapResource, tile, this.payload.layerId, this.payload.spriteId)
-    }
-  }
-
-  revert(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    for (const cell of this.payload.cells) {
-      const tile = ctx.tileMap.getTile(cell.tileX, cell.tileY)
-      if (!tile) continue
-      writeCellSprites(ctx, tile, this.payload.layerId, cell.previousSprites)
-    }
+  protected edits(map: MapResource): CellEdit[] {
+    const after = cellOfTileId(map, this.payload.spriteId)
+    if (!after) return []
+    return this.payload.cells.map(({ tileX, tileY, previousSprites }) => ({
+      tileX,
+      tileY,
+      before: previousSprites,
+      after,
+    }))
   }
 
   footprint(): CommandFootprint {
@@ -186,8 +240,9 @@ export function sameCellSprites(a: CellSprites, b: CellSprites): boolean {
       sprite.spriteId === other.spriteId &&
       sprite.animationId === other.animationId &&
       sprite.solid === other.solid &&
-      sprite.properties === other.properties &&
-      sprite.colliders === other.colliders
+      // By value: one of the two may have come from a file or from a peer.
+      sameJsonValue(sprite.properties, other.properties) &&
+      sameJsonValue(sprite.colliders, other.colliders)
     )
   })
 }
@@ -230,19 +285,17 @@ export interface PaintCellsPayload {
  *
  * One command for the whole set: a single undo step, and a single op on
  * the collab log (REDESIGN §8, "one tile-paint command per stroke").
- * Per-cell `previousSprites` so revert restores the exact prior state
- * of every tile it covered.
+ * Per-cell `previousSprites` so revert knows the prior state of every
+ * tile it covered.
  *
  * **The payload carries resolved tiles.** A peer applies data; it never
  * re-runs the terrain resolver, so two peers cannot disagree because
  * one of them holds a tileset edit the other has not received yet
  * (TERRAIN §7.1).
  */
-export class PaintCellsCommand implements Command<PaintCellsPayload> {
+export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
   static readonly KIND = 'tile.cells'
   readonly kind = PaintCellsCommand.KIND
-
-  constructor(readonly payload: PaintCellsPayload) {}
 
   get label(): string {
     const verb = this.payload.label?.verb ?? 'paint'
@@ -251,24 +304,13 @@ export class PaintCellsCommand implements Command<PaintCellsPayload> {
     return what ? `${head} ${what}` : `${head} ${this.payload.cells.length} tiles`
   }
 
-  apply(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    for (const cell of this.payload.cells) {
-      const tile = ctx.tileMap.getTile(cell.tileX, cell.tileY)
-      if (!tile) continue
-      writeCellSprites(ctx, tile, this.payload.layerId, cell.sprites)
-    }
-  }
-
-  revert(scene: Scene): void {
-    const ctx = resolveContext(scene, this.payload.layerId)
-    if (!ctx) return
-    for (const cell of this.payload.cells) {
-      const tile = ctx.tileMap.getTile(cell.tileX, cell.tileY)
-      if (!tile) continue
-      writeCellSprites(ctx, tile, this.payload.layerId, cell.previousSprites)
-    }
+  protected edits(): CellEdit[] {
+    return this.payload.cells.map(({ tileX, tileY, sprites, previousSprites }) => ({
+      tileX,
+      tileY,
+      before: previousSprites,
+      after: sprites,
+    }))
   }
 
   footprint(): CommandFootprint {
@@ -294,12 +336,7 @@ export class PaintCellsCommand implements Command<PaintCellsPayload> {
  * real bug: the shadow state updated but the canvas kept showing the
  * painted sprite, so undo *appeared* to do nothing.
  */
-function writeCellSprites(
-  ctx: { tileMap: import('excalibur').TileMap; mapResource: import('../resource/MapResource.ts').MapResource },
-  tile: import('excalibur').Tile,
-  layerId: string,
-  sprites: CellSprites,
-): void {
+function writeCellSprites(ctx: TileContext, tile: Tile, layerId: string, sprites: CellSprites): void {
   if (sprites.length === 0) {
     removeSpritesFromTileForLayer(ctx.tileMap, ctx.mapResource, tile, layerId)
     return
@@ -335,7 +372,7 @@ function writeCellSprites(
  * a layer the local map no longer has), but it must NOT silently fall
  * back to another plane's tilemap.
  */
-function resolveContext(scene: Scene, layerId: string) {
+function resolveContext(scene: Scene, layerId: string): TileContext | null {
   if (!(scene instanceof MapScene)) return null
   const mapResource = scene.mapResource
   if (!mapResource) return null

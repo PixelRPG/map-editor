@@ -41,8 +41,14 @@ export interface Command<P = unknown> {
   /** Mutate the scene to match the post-state described by `payload`. */
   apply(scene: Scene): void
 
-  /** Reverse the mutation — restore the pre-state. */
+  /** Reverse the mutation — take back what is still there of it. */
   revert(scene: Scene): void
+
+  /**
+   * Do it again after an undo, where that differs from doing it for the first
+   * time: what somebody changed in between stays theirs. Absent = {@link apply}.
+   */
+  reapply?(scene: Scene): void
 
   /**
    * Where on the map this command's mutation landed, for UI that wants
@@ -69,6 +75,16 @@ export interface CommandFootprint {
   readonly tiles: ReadonlyArray<{ tileX: number; tileY: number }>
 }
 
+/** Which of the three things a step does with its command. */
+export type CommandDirection = 'apply' | 'revert' | 'redo'
+
+/** The one place that knows which method a direction stands for. */
+export function runCommand(command: Command, direction: CommandDirection, scene: Scene): void {
+  if (direction === 'revert') command.revert(scene)
+  else if (direction === 'redo' && command.reapply) command.reapply(scene)
+  else command.apply(scene)
+}
+
 /**
  * Wire-format envelope around a command. Carries the discriminator
  * + payload + the host-assigned sequence number used by the future
@@ -78,8 +94,9 @@ export interface CommandFootprint {
  * `direction` is the apply/revert discriminator used by the
  * undo/redo replication path:
  *   - `'apply'` (default when missing) — receiver runs `command.apply`.
- *     Emitted by initial command execution + redo.
+ *     Emitted by initial command execution.
  *   - `'revert'` — receiver runs `command.revert`. Emitted by undo.
+ *   - `'redo'` — receiver runs `command.reapply`. Emitted by redo.
  *
  * Older peers (pre-direction-field) sent operations without the
  * field; receivers default to `'apply'` so existing wire traffic
@@ -111,7 +128,7 @@ export interface Operation<K extends string = string, P = unknown> {
    * for remote application.
    */
   localId?: string
-  direction?: 'apply' | 'revert'
+  direction?: CommandDirection
   origin?: string
   /**
    * The map the command edited. A command acts on the open scene and maps

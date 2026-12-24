@@ -66,6 +66,7 @@ import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
+import sessionUndoSuite from './services/session-undo.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
 import sessionSnapshotSuite from './services/session-snapshot.spec.js'
@@ -234,6 +235,7 @@ run({
   sessionDiscoveryIndexSuite,
   sessionEndingSuite,
   sessionMapsSuite,
+  sessionUndoSuite,
   sessionTextsSuite,
   sessionOpenFlowSuite,
   sessionServiceE2eSuite,

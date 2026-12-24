@@ -204,9 +204,9 @@ export default async () => {
 
       await it(`${kind}: done and undone by a peer`, async () => {
         const map = await openMap()
-        map.history.applyRemote(command())
+        map.history.applyRemote({ command: command(), direction: 'apply' })
         expect(holds(map.saved())).toBe(true)
-        map.history.revertRemote(command())
+        map.history.applyRemote({ command: command(), direction: 'revert' })
         expect(holds(map.saved())).toBe(false)
         expect(map.reported()).toBe(2)
       })

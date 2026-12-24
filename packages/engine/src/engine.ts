@@ -107,7 +107,7 @@ import { PlayCameraComponent } from './components/play-camera.component.ts'
 import { SpawnOverrideComponent } from './components/spawn-override.component.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
-import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
+import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
 import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
@@ -761,14 +761,9 @@ export class Engine {
     this.history.execute(command, origin)
   }
 
-  /** Apply a command received from a peer — see {@link CommandHistory.applyRemote}. */
-  applyRemoteCommand(command: Command, origin?: string): void {
-    this.history.applyRemote(command, origin)
-  }
-
-  /** Revert a command a remote peer undid. Same guarantees as {@link applyRemoteCommand}. */
-  applyRemoteRevert(command: Command, origin?: string): void {
-    this.history.revertRemote(command, origin)
+  /** Do an edit received from a peer — see {@link CommandHistory.applyRemote}. */
+  applyRemote(edit: DecodedOperation, own?: readonly OwnEdit[]): void {
+    this.history.applyRemote(edit, own)
   }
 
   /** Revert the most recent command; peers mirror it. `origin` as in {@link executeCommand}. */
