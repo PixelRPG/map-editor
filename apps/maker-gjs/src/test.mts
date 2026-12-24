@@ -9,6 +9,7 @@ import windowActionsSuite from './actions/window-actions.gjs.spec.js'
 import instanceIdSuite from './instance-id.spec.js'
 import assistantPausePolicySuite from './services/assistant-pause-policy.spec.js'
 import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
+import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
 import mapPlacesStoreSuite from './services/map-places-store.spec.js'
 import assistantStateServiceSuite from './services/assistant-state.service.spec.js'
@@ -141,6 +142,7 @@ run({
   assistantStateServiceSuite,
   liveStateServiceSuite,
   atlasCameraStoreSuite,
+  recentBrushesStoreSuite,
   firstStepsSuite,
   mapPlacesStoreSuite,
   backOrderSuite,

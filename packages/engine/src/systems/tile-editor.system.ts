@@ -46,9 +46,9 @@ import { findTileIdForSpriteInfo } from '../services/sprite-info.resolver.ts'
 import { worldToTile } from '../services/tile-geometry.ts'
 import { isTileOutsideMap, resolveMapBounds } from '../services/tile-edit-target.ts'
 import { buildTerrainFillCommand, buildTileFillCommand } from '../services/tile-fill.service.ts'
-import { buildPeelCommand, buildTerrainPaintCommand, terrainCatalogForMap } from '../services/terrain-paint.service.ts'
+import { buildEraseCommand, buildTerrainPaintCommand, terrainCatalogForMap } from '../services/terrain-paint.service.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
-import { makeTilePaintCommand, snapshotPreviousSprites } from '../services/tile-paint.service.ts'
+import { snapshotPreviousSprites } from '../services/tile-paint.service.ts'
 import type { LayerPlane } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -581,7 +581,7 @@ export class TileEditorSystem extends System {
     const bounds = resolveMapBounds(ctx.scene.mapResource?.mapData, ctx.hit.tileMap)
 
     if (tool === 'eraser') {
-      const peel = buildPeelCommand({
+      const command = buildEraseCommand({
         editor: ctx.hit.editor,
         mapResource: ctx.scene.mapResource,
         layerId: ctx.layerId,
@@ -589,10 +589,8 @@ export class TileEditorSystem extends System {
         tileY: ctx.hit.coords.y,
         bounds,
       })
-      const command =
-        peel ?? makeTilePaintCommand(ctx.layerId, ctx.hit.coords.x, ctx.hit.coords.y, null, ctx.previousSprites)
       // Reported as tile `0`: an erase has no tile id to name.
-      return { command, tileId: 0 }
+      return command ? { command, tileId: 0 } : null
     }
 
     if (ctx.terrain) {

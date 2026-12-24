@@ -44,8 +44,8 @@ const FRAME_WIDTH = 3
  *
  * A tap picks a tile. A pointer drag marquees a rectangle and picks the
  * whole block as a stamp brush, which the pencil then lays from the
- * hovered tile. Touch drags are left to the scroller so the sheet still
- * pans on a phone — a tap there picks the one tile under the finger.
+ * hovered tile. A finger's drag belongs to the scroller, so the sheet
+ * still pans on a phone; a finger that HOLDS first marquees like a pointer.
  *
  * Pure view: it renders the sheet it is given and emits what was picked.
  */
@@ -67,7 +67,10 @@ export class TileSheet extends Gtk.Widget {
   /** Tile the current drag started on; `null` once the sequence is void. */
   private _anchor: number | null = null
   private _touch = false
+  /** The finger rested long enough: its drag marquees instead of panning. */
+  private _held = false
   private _drag: Gtk.GestureDrag | null = null
+  private _hold: Gtk.GestureLongPress | null = null
   private _signals = new SignalScope()
   /** Tile index → what that tile blocks, for the "Show walls" hatch. */
   private _collision: ReadonlyMap<number, TileCollisionRef> | null = null
@@ -136,7 +139,11 @@ export class TileSheet extends Gtk.Widget {
     // flick pans instead of painting. Clearing the anchor here is what
     // keeps the cancelled sequence from still picking a tile.
     this._signals.connect(drag, 'cancel', () => this._clearDrag())
-    if (!this._pickOne) return
+    if (!this._pickOne) {
+      this._hold ??= this._addHoldGesture()
+      this._signals.connect(this._hold, 'pressed', () => this._onHold())
+      return
+    }
     if (!this._keys) {
       this._keys = new Gtk.EventControllerKey()
       this.add_controller(this._keys)
@@ -377,6 +384,12 @@ export class TileSheet extends Gtk.Widget {
     return drag
   }
 
+  private _addHoldGesture(): Gtk.GestureLongPress {
+    const hold = new Gtk.GestureLongPress({ touchOnly: true })
+    this.add_controller(hold)
+    return hold
+  }
+
   private _onKey(keyval: number): boolean {
     const grid = this._grid
     if (!grid) return false
@@ -396,15 +409,30 @@ export class TileSheet extends Gtk.Widget {
 
   private _onDragBegin(gesture: Gtk.GestureDrag, x: number, y: number): void {
     this._touch = gesture.get_current_event_device()?.get_source() === Gdk.InputSource.TOUCHSCREEN
+    this._held = false
     this._anchor = this._grid ? tileIndexAt(this._grid, this._scale, x, y) : null
     this._marquee = null
+    // The side panel moves the window when an empty part of it is dragged.
+    // Also in the gaps between two tiles, where a drag marks nothing.
+    if (!this._touch) gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+  }
+
+  /** Take the finger from the scroller, and show at once that it now marks tiles. */
+  private _onHold(): void {
+    if (!this._touch || this._anchor === null || !this._grid) return
+    this._held = true
+    this._drag?.set_state(Gtk.EventSequenceState.CLAIMED)
+    this._marquee = spanOfIndex(this._grid, this._anchor)
+    this.queue_draw()
+  }
+
+  /** Whether the drag in flight marks tiles rather than being a tap or a pan. */
+  private get _marks(): boolean {
+    return !this._pickOne && (!this._touch || this._held)
   }
 
   private _onDragUpdate(dx: number, dy: number): void {
-    // No marquee under a finger: the same movement has to stay available
-    // for panning, and a one-finger rectangle on a phone has no way to
-    // say "I meant to select, not to scroll".
-    if (this._pickOne || this._touch || this._anchor === null || !this._grid) return
+    if (!this._marks || this._anchor === null || !this._grid) return
     const next = this._spanTo(this._anchor, dx, dy)
     if (sameSpan(next, this._marquee)) return
     this._marquee = next
@@ -414,14 +442,12 @@ export class TileSheet extends Gtk.Widget {
   private _onDragEnd(dx: number, dy: number): void {
     const grid = this._grid
     const anchor = this._anchor
-    const touch = this._touch
+    const marks = this._marks
     this._clearDrag()
     if (!grid || anchor === null) return
-    // A touch release never travelled (a travelling one was claimed by
-    // the scroller and cancelled this gesture), so it is a tap on the
-    // anchor; a pointer release picks the whole block it marqueed.
-    const span =
-      touch || this._pickOne ? spanOfIndex(grid, anchor) : (this._spanTo(anchor, dx, dy) ?? spanOfIndex(grid, anchor))
+    // A finger that did not hold never travelled (the scroller would have
+    // claimed it and cancelled this gesture), so it is a tap on the anchor.
+    const span = (marks ? this._spanTo(anchor, dx, dy) : null) ?? spanOfIndex(grid, anchor)
     const index = firstIndexOfSpan(grid, span)
     if (index === null || !span) return
     this.selectStamp(span)
@@ -459,6 +485,7 @@ export class TileSheet extends Gtk.Widget {
   private _clearDrag(): void {
     this._anchor = null
     this._touch = false
+    this._held = false
     if (!this._marquee) return
     this._marquee = null
     this.queue_draw()

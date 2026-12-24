@@ -17,7 +17,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { copyTileSprite, getSpritesAt } from './map-editor-shadow.service.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
-import { holesOnLayer, layTile } from './tile-holes.ts'
+import { floorOnLayer, holesOnLayer, layTile, onFloor } from './tile-holes.ts'
 
 /**
  * Shared tile-paint primitives — the single place that snapshots the
@@ -67,7 +67,8 @@ export function buildTilePaintCommand(
   const previousSprites = snapshotPreviousSprites(editor, layerId, tileX, tileY)
   const sprite = mapResource && spriteId ? findSpriteInfoForTileId(mapResource, spriteId) : null
   if (sprite) {
-    const sprites = layTile(previousSprites, sprite, holesOnLayer(mapResource, layerId))
+    const laid = layTile(previousSprites, sprite, holesOnLayer(mapResource, layerId))
+    const sprites = onFloor(laid, floorOnLayer(mapResource, layerId))
     if (sprites.length > 1) {
       return new PaintCellsCommand({ layerId, cells: [{ tileX, tileY, sprites, previousSprites }] })
     }

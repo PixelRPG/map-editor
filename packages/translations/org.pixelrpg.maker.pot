@@ -1789,6 +1789,9 @@ msgstr ""
 msgid "Hits take hearts away."
 msgstr ""
 
+msgid "Hold a tile, then slide to take more"
+msgstr ""
+
 msgid "Holds"
 msgstr ""
 

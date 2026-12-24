@@ -191,6 +191,9 @@ export function draftMapData(
         sprites: ground && floor !== undefined ? floorSprites(columns, rows, ground.spriteSetId, floor) : [],
       },
     ],
+    ...(ground && floor !== undefined
+      ? { floor: { layerId: 'layer_0', spriteSetId: ground.spriteSetId, spriteId: floor } }
+      : {}),
     editorData: { atlasX: slot.x, atlasY: slot.y },
   } as MapData
 }
