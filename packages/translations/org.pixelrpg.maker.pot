@@ -2069,6 +2069,9 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
+msgid "Move between map and side panel"
+msgstr ""
+
 msgid "Move down"
 msgstr ""
 
@@ -3211,6 +3214,9 @@ msgid "Show or hide layer"
 msgstr ""
 
 msgid "Show or hide the maps"
+msgstr ""
+
+msgid "Show or hide the side panel"
 msgstr ""
 
 msgid "Show text"

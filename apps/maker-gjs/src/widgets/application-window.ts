@@ -1677,6 +1677,12 @@ export class ApplicationWindow
       confirmDeleteMap: () => this._confirmDeleteMap(),
       startHere: () => this._startMapHere(),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
+      toggleSidebar: () => {
+        const view = this._router.currentView
+        if (view === 'map') group.activate_action('toggle-inspector', null)
+        else if (view === 'world') group.activate_action('toggle-map-sidebar', null)
+      },
+      nextPane: () => this._nextPane(),
     })
 
     installConnectionActions(group, {
@@ -1862,6 +1868,15 @@ export class ApplicationWindow
   }
 
   /** `win.start-map` — point `startup.initialMapId` at the selection. */
+  /** Canvas to side panel, and from anywhere else back to the canvas. */
+  private _nextPane(): void {
+    const game = this._engineCtl.engine
+    if (this._router.currentView !== 'map' || !game) return
+    const focus = this.get_focus()
+    if (focus === game || focus?.is_ancestor(game)) this._scene_editor_view.focusSidePanel()
+    else game.grab_focus()
+  }
+
   private _startMapHere(): void {
     const selected = this._selectedScene()
     if (!selected) return

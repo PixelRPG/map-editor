@@ -3,6 +3,7 @@
 import Adw from '@girs/adw-1'
 import { AtlasCanvas } from './atlas-canvas.ts'
 import { pumpUntil } from './pixel-probe.ts'
+import { SceneCard } from './scene-card.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
 
@@ -20,4 +21,17 @@ export function fitOnFirstSize(): { during: number; after: number } {
   const during = canvas.zoom
   pumpUntil(() => canvas.zoom !== 1, 'the first fit')
   return { during, after: canvas.zoom }
+}
+
+/** How often a card reports being opened after one Enter or Space. */
+export function opensFromKeyboard(): number {
+  Adw.init()
+  const card = new SceneCard()
+  const window = new Adw.Window({ content: card })
+  window.present()
+  let opened = 0
+  card.connect('scene-activated', () => opened++)
+  card.emit('activate')
+  window.destroy()
+  return opened
 }

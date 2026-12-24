@@ -2068,6 +2068,9 @@ msgstr "Weitere Spielmöglichkeiten"
 msgid "Move"
 msgstr "Verschieben"
 
+msgid "Move between map and side panel"
+msgstr "Zwischen Karte und Seitenleiste wechseln"
+
 msgid "Move down"
 msgstr "Nach unten"
 
@@ -3212,6 +3215,9 @@ msgstr "Ebene zeigen oder verstecken"
 
 msgid "Show or hide the maps"
 msgstr "Karten ein- oder ausblenden"
+
+msgid "Show or hide the side panel"
+msgstr "Seitenleiste ein- oder ausblenden"
 
 msgid "Show text"
 msgstr "Text zeigen"

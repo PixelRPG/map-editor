@@ -209,3 +209,26 @@ export async function musicOnSecondOpening(): Promise<string> {
   window.destroy()
   return rows.join()
 }
+
+/** F9 in the map editor, then in the world: what showed or hid, as `[inspector, map list]`. */
+export function sidePanelKey(): boolean[][] {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const parts = internals as unknown as {
+    _router: { setView(view: 'map' | 'world'): void }
+    _atlas_view: { sidebarSplit: { showSidebar: boolean } }
+  }
+  const shown = () => [(window as unknown as { showInspector: boolean }).showInspector, parts._atlas_view.sidebarSplit.showSidebar]
+  const seen: boolean[][] = []
+  for (const view of ['map', 'world'] as const) {
+    parts._router.setView(view)
+    settle()
+    seen.push(shown())
+    window.activateAction('win', 'toggle-sidebar')
+    settle()
+    seen.push(shown())
+  }
+  window.destroy()
+  return seen
+}

@@ -18,5 +18,9 @@ export default async () => {
       expect(during).toBe(1)
       expect(after !== 1).toBe(true)
     })
+
+    await it('opens a focused map with one press of Enter or Space', async () => {
+      expect(probe.opensFromKeyboard()).toBe(1)
+    })
   })
 }

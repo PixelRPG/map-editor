@@ -466,6 +466,12 @@ export class SceneEditor extends Adw.Bin {
     if (this._detents.detent === 'peek') this._detents.setDetent('half')
   }
 
+  /** The keyboard onto the sheet's page tabs. */
+  focusSheet(): void {
+    this.openSheet()
+    this._sheet_switcher.child_focus(Gtk.DirectionType.TAB_FORWARD)
+  }
+
   /** Which detent the sheet rests at. `peek` is the docked bar. */
   get detent(): SheetDetent {
     return this._detents.detent

@@ -327,6 +327,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
             Gtk.MenuButton overflow_button {
               icon-name: "view-more-symbolic";
               tooltip-text: _("More actions");
+              // The one menu of this page, so F10 opens it.
+              primary: true;
               styles ["flat"]
             }
 
