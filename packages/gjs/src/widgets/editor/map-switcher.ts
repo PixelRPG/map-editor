@@ -33,7 +33,8 @@ export class MapSwitcher extends Adw.Bin {
   constructor() {
     super({ valign: Gtk.Align.CENTER })
     const scroller = new Gtk.ScrolledWindow({
-      hscrollbarPolicy: Gtk.PolicyType.NEVER,
+      hscrollbarPolicy: Gtk.PolicyType.EXTERNAL,
+      maxContentWidth: 280,
       propagateNaturalHeight: true,
       propagateNaturalWidth: true,
       maxContentHeight: 360,
@@ -41,7 +42,7 @@ export class MapSwitcher extends Adw.Bin {
     })
     this._button.set_child(this._title)
     this._button.add_css_class('flat')
-    this._button.set_popover(new Gtk.Popover({ child: scroller }))
+    this._button.set_popover(new Gtk.Popover({ child: scroller, halign: Gtk.Align.START }))
     // Rows are built on opening: their pictures cost more than a map change should.
     this._button.get_popover()?.connect('show', () => this._fill())
     this._list.add_css_class('navigation-sidebar')
@@ -78,7 +79,7 @@ export class MapSwitcher extends Adw.Bin {
     for (const map of this._maps) {
       const box = new Gtk.Box({ spacing: 12, marginTop: 6, marginBottom: 6 })
       const picture = new MapPreview()
-      picture.set_size_request(56, 40)
+      picture.set_size_request(48, 36)
       if (this._resource?.maps.get(map.id)) void picture.setFromResource(this._resource, map.id)
       box.append(picture)
       box.append(
@@ -87,7 +88,7 @@ export class MapSwitcher extends Adw.Bin {
           xalign: 0,
           hexpand: true,
           ellipsize: Pango.EllipsizeMode.END,
-          maxWidthChars: 24,
+          maxWidthChars: 12,
         }),
       )
       box.append(new Gtk.Image({ iconName: 'object-select-symbolic', opacity: map.id === this._currentId ? 1 : 0 }))

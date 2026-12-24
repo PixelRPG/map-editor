@@ -20,7 +20,14 @@ export declare const GTypeName: "PixelRpgRightInspector";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["stack", "brush_slot", "layers_slot", "selected_slot"];
+export declare const InternalChildren: [
+  "stack",
+  "brush_slot",
+  "layers_slot",
+  "selected_slot",
+  "memory_slot",
+  "switcher",
+];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
@@ -28,4 +35,6 @@ export interface Children {
   _brush_slot: Adw.Bin;
   _layers_slot: Adw.Bin;
   _selected_slot: Adw.Bin;
+  _memory_slot: Adw.Bin;
+  _switcher: Adw.InlineViewSwitcher;
 }

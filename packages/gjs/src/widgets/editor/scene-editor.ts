@@ -92,6 +92,7 @@ export class SceneEditor extends Adw.Bin {
   declare _editing_handle: Gtk.WindowHandle
   declare _back_button: Gtk.Button
   declare _name_slot_top: Adw.Bin
+  declare _phone_header: Gtk.Box
   declare _name_slot_phone: Adw.Bin
   declare _undo_button: Gtk.Button
   declare _redo_button: Gtk.Button
@@ -228,6 +229,7 @@ export class SceneEditor extends Adw.Bin {
           'editing_handle',
           'back_button',
           'name_slot_top',
+          'phone_header',
           'name_slot_phone',
           'undo_button',
           'redo_button',
@@ -811,6 +813,10 @@ export class SceneEditor extends Adw.Bin {
         ? this._stage
         : effectiveStage(this._stage, canvas, contextPill, editing ? livePillPx : undefined)
     this._applyFlags(chromeFlags(stage, this._layout, this._playing, this._picking))
+    // Phone: the map's name ends before the context pill and ellipsizes.
+    const reserved = this._context_pill.get_preferred_size()[1]?.width ?? 0
+    this._phone_header.set_margin_end(this._layout === 'phone' ? reserved + 18 : 0)
+    if (!this._playing && !this._picking) this._updateOverflowMenu()
   }
 
   /**
