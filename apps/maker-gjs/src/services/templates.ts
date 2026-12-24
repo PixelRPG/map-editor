@@ -49,8 +49,12 @@ export const TEMPLATE_CAPTION_MSGIDS: readonly string[] = [
   N_('An example game — look around and change it'),
 ]
 
-/** Roguelike tile the New game opens with in hand: a flowered meadow tile, clearly not the plain floor. */
-export const NEW_GAME_BRUSH_TILE = 342
+/**
+ * Roguelike tile the New game opens with in hand: the middle of the red flower
+ * bed, clearly not the plain floor. Every other piece of the bed brings some
+ * of its stone wall along, and the wall cannot be walked over.
+ */
+export const NEW_GAME_BRUSH_TILE = 402
 
 /**
  * `kind` and the child-facing `caption` live in the template's own

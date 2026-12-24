@@ -74,6 +74,7 @@ import {
   type ZoneDialog,
   zoneRows,
 } from '@pixelrpg/gjs'
+import { type BrushMemory, storedBrushMemory } from '../services/recent-brushes-store.ts'
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
 import { type AskActionArrival, withEntityActionTarget } from '../services/action-asker.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
@@ -202,10 +203,15 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   private _lastLayerByPlane = new Map<LayerPlane, string>()
   /**
-   * Session-local LRU behind the phone bar's strip, as `tile:<index>` /
-   * `terrain:<id>` keys — the two share no id space (§7.1).
+   * The LRU behind the phone bar's strip, newest first, as `tile:<index>` /
+   * `terrain:<id>` keys — the two share no id space (§7.1). The first one is
+   * the brush in hand; {@link brushMemory} keeps the list for the next time.
    */
   private _recentBrushKeys: string[] = []
+  /** Where the brushes of a tileset are kept between two visits. */
+  brushMemory: BrushMemory = storedBrushMemory
+  /** The project whose tileset is loaded, as {@link brushMemory} names it. */
+  private _tilesetProjectPath: string | null = null
   /**
    * The LIVE `MapData` of the open map — the very object the engine
    * mutates in place and the host writes to disk, not a snapshot. The
@@ -1273,13 +1279,15 @@ export class SceneEditorView extends ResponsiveEditorView {
           id: 'brush',
           text: _('Pick your brush here'),
           target: () => this._editor.brushBadge,
-          position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.LEFT : Gtk.PositionType.BOTTOM),
+          // On a phone above the bar: beside the badge are the tools.
+          position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.TOP : Gtk.PositionType.BOTTOM),
         },
         {
           id: 'play',
           text: _('Press Play to try your game'),
           target: () => this._editor.floatingPlay,
-          position: () => Gtk.PositionType.LEFT,
+          // On a phone Undo is beside Play.
+          position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.TOP : Gtk.PositionType.LEFT),
         },
       ],
       store,
@@ -1421,7 +1429,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _startPagesAtTop(sceneId: string): void {
     if (sceneId === this._shownSceneId) return
     this._shownSceneId = sceneId
-    this._pages.brush.scrollToTop()
+    this._pages.brush.scrollToStart()
     this._editor.scrollSheetToTop()
     this._inspector.scrollToTop()
   }
@@ -1654,6 +1662,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       if (!gdkSet.spriteSheet || !texture || !layout) return
       this._tilesetFirstGid = firstGid
       this._tilesetSpriteSetId = spriteSetId
+      this._tilesetProjectPath = project.projectPath
       const tiles = this._sheetToTiles(gdkSet.spriteSheet)
       this._tiles = tiles
       this._pages.brush.setSheet(
@@ -1663,14 +1672,42 @@ export class SceneEditorView extends ResponsiveEditorView {
       )
       this._pages.brush.selectTileset(spriteSetId)
       this._loadTerrains(layout.terrains ?? [], layout.spriteWidth)
-      // A fresh sheet starts the recency list over: ids are sheet-local,
-      // so carrying the old ones across would ring the wrong swatches.
-      this._recentBrushKeys = tiles.slice(0, 8).map((tile) => tileBrushKey(tile.id))
-      this._refreshRecentTiles()
-      if (tiles.length) this._setActiveTile(tiles[0].id)
+      this._takeUpBrushes(project.projectPath, spriteSetId)
     } catch (error) {
       console.warn('[SceneEditorView] Failed to load sprite set for Brush page:', error)
     }
+  }
+
+  /**
+   * Take up the brushes last used with this sheet, the newest in hand. Ids are
+   * sheet-local, so every sheet has a list of its own; a sheet nobody painted
+   * with yet starts with its first tiles.
+   */
+  private _takeUpBrushes(projectPath: string, spriteSetId: string): void {
+    const kept = this.brushMemory.load(projectPath, spriteSetId).filter((key) => this._hasBrush(key))
+    this._recentBrushKeys = kept.length > 0 ? kept : this._tiles.slice(0, 8).map((tile) => tileBrushKey(tile.id))
+    this._refreshRecentTiles()
+    const [newest] = this._recentBrushKeys
+    if (newest === undefined) return
+    const terrainId = terrainIdOfBrushKey(newest)
+    if (terrainId != null) this._setActiveTerrain(terrainId)
+    else this._setActiveTile(tileIdOfBrushKey(newest) ?? 0)
+  }
+
+  /** Whether the loaded sheet still has the brush behind `key`. */
+  private _hasBrush(key: string): boolean {
+    const terrainId = terrainIdOfBrushKey(key)
+    if (terrainId != null) return this._terrainChips.has(terrainId)
+    const tileId = tileIdOfBrushKey(key)
+    return tileId != null && this._tiles.some((tile) => tile.id === tileId)
+  }
+
+  /** Put the brush just taken in front, and keep the list for the next visit. */
+  private _pushRecentBrush(key: string): void {
+    const [newest] = this._recentBrushKeys
+    this._recentBrushKeys = pushRecent(this._recentBrushKeys, key)
+    if (key === newest || !this._tilesetProjectPath || !this._tilesetSpriteSetId) return
+    this.brushMemory.save(this._tilesetProjectPath, this._tilesetSpriteSetId, this._recentBrushKeys)
   }
 
   /**
@@ -1757,7 +1794,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // The tile the engine just unset must stop looking armed, or the
     // sheet claims a tile the next stroke will not paint.
     if (chip) this._pages.brush.selectTile(null)
-    if (chip) this._recentBrushKeys = pushRecent(this._recentBrushKeys, terrainBrushKey(chip.id))
+    if (chip) this._pushRecentBrush(terrainBrushKey(chip.id))
     this._syncContextChip()
     this._refreshRecentTiles()
     return true
@@ -1801,7 +1838,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // chip row has to say so, or a checked chip claims a stroke it no
     // longer gets.
     this._pages.brush.selectTerrain(null)
-    this._recentBrushKeys = pushRecent(this._recentBrushKeys, tileBrushKey(tileId))
+    this._pushRecentBrush(tileBrushKey(tileId))
     this._refreshRecentTiles()
   }
 

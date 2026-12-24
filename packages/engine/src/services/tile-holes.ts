@@ -1,7 +1,7 @@
 import type { CellSprites } from '../commands/paint-tile.command.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
-import type { TileSprite } from './map-editor-shadow.service.ts'
+import { copyTileSprite, type TileSprite } from './map-editor-shadow.service.ts'
 
 /** Whether what lies under a sprite shows through its picture. */
 export type HoleTest = (sprite: TileSprite) => boolean
@@ -36,4 +36,36 @@ export function layTile(before: CellSprites, sprite: TileSprite, hasHoles: HoleT
   if (!hasHoles(sprite)) return [sprite]
   const ground = before.find((other) => !hasHoles(other))
   return ground ? [ground, sprite] : [sprite]
+}
+
+/** What lies under everything on one layer, and which tiles let it show. */
+export interface LayerFloor {
+  readonly tile: TileSprite
+  readonly hasHoles: HoleTest
+}
+
+/** The floor of `layerId`: `null` unless the map names one there ({@link MapData.floor}) and its tileset has the tile. */
+export function floorOnLayer(mapResource: MapResource | null | undefined, layerId: string): LayerFloor | null {
+  const floor = mapResource?.mapData?.floor
+  if (!mapResource || !floor || floor.layerId !== layerId) return null
+  const { spriteSetId, spriteId } = floor
+  const known = mapResource.getSpriteSetResource(spriteSetId)?.data?.sprites.some(({ id }) => id === spriteId)
+  return known ? { tile: { spriteSetId, spriteId }, hasHoles: holesOnLayer(mapResource, layerId) } : null
+}
+
+/** A cell's sprites with the floor put back where nothing else covers the ground. */
+export function onFloor(sprites: CellSprites, floor: LayerFloor | null | undefined): CellSprites {
+  if (!floor) return sprites
+  const lowest = sprites[0]
+  if (lowest && (isFloor(lowest, floor) || !floor.hasHoles(lowest))) return sprites
+  return [copyTileSprite(floor.tile), ...sprites]
+}
+
+/** Whether the cell shows the floor and nothing else: there is nothing to erase. */
+export function isBareFloor(sprites: CellSprites, floor: LayerFloor | null): boolean {
+  return floor !== null && sprites.length === 1 && isFloor(sprites[0], floor)
+}
+
+function isFloor(sprite: TileSprite, { tile }: LayerFloor): boolean {
+  return sprite.spriteSetId === tile.spriteSetId && sprite.spriteId === tile.spriteId
 }

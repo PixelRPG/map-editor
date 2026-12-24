@@ -136,6 +136,8 @@ export default async () => {
       ])
       expect(data.layers[0].sprites).toHaveLength(6)
       expect(data.layers[0].sprites?.[5]).toStrictEqual({ x: 2, y: 1, spriteId: 5, spriteSetId: 'roguelike' })
+      // What the eraser gives back.
+      expect(data.floor).toStrictEqual({ layerId: 'layer_0', spriteSetId: 'roguelike', spriteId: 5 })
     })
 
     await it('keeps the ground empty when no floor tile is chosen', async () => {
@@ -144,6 +146,7 @@ export default async () => {
       })
       expect(data.spriteSets).toHaveLength(1)
       expect(data.layers[0].sprites).toStrictEqual([])
+      expect(data.floor).toBeUndefined()
     })
 
     await it('clamps a custom size to a positive whole number of tiles', async () => {

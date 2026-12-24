@@ -65,6 +65,8 @@ The set is intentionally small — anything that doesn't qualify (see below) sta
 
 > **Tiles with holes:** on a layer "Below the hero" a tile whose picture lets something through (`SpriteSetResource.hasHoles`, read from the sheet's alpha) keeps the ground tile under it: the cell holds `[grass, flower]`. A second one replaces the first, a full tile replaces both, and the eraser takes the top one first (`buildPeelCommand`). Pencil, stamp, fill and the programmatic paint share this rule (`layTile` in `services/tile-holes.ts`). It is applied while the command is built, so the payload carries the result and a peer never looks at the picture itself. The other planes replace the cell: the ground lies on a layer of its own there. Maps made earlier keep the cells they have.
 
+> **The floor under what is erased:** a map may name the tile its ground is made of, `MapData.floor = { layerId, spriteSetId, spriteId }`. On that layer a cell is never left empty: whatever takes the last tile away puts the floor there instead (`onFloor` in `services/tile-holes.ts`, `buildEraseCommand` in `services/terrain-paint.service.ts`), and erasing the bare floor changes nothing. So "paint, then erase" gives back the meadow for a path or water too, whose own tiles replaced it. The rule is applied while the command is built: the payload carries the floor tile, undo and a peer need to know nothing. A map without `floor` behaves as before. The blank starter and every new map with a floor tile have one.
+
 ### In ECS systems (controller)
 
 Systems query the singleton instead of accepting state via callbacks:
@@ -357,6 +359,7 @@ Mutating operations (paint, erase, place-object, remove-object) emit `Command`s 
 
 - Inspector-side state (active tab, scroll position) — only if useful for layout-restore-after-reload. Probably not worth migrating.
 - View-mode state for the welcome / atlas — the atlas keeps none of it in the ECS. Card positions are project data in `MapData.editorData`; the atlas **camera** (pan + zoom) is deliberately not, because it is per-person and per-screen and `editorData` broadcasts to collab peers — it lives in local state keyed by project path (`services/atlas-camera-store.ts`).
+- **Last used brushes** are local state too: `recent-brushes.json` in the app's data folder, keyed by project path and tileset (`services/recent-brushes-store.ts`). Reopening a map brings back the strip and the brush in hand; what the tileset no longer has is left out.
 - **First steps** — a project may name a map and a sign as its place for a beginner's first five tasks: `GameProjectData.editorData.firstSteps = { mapId, signId }` (`packages/engine/src/types/data/GameProjectEditorMetadata.ts`). It says nothing else: the tasks, their order and their texts are the maker's (`apps/maker-gjs/src/services/first-steps.model.ts`), and the hero's start is the map's own spawn point. A mark whose map or sign is gone counts as no mark. What is DONE is a fact about the person, not the project: `first-steps.json` in the app's data folder, keyed by project path (`first-steps-store.ts`), so a copy starts at 1. `first-steps.ts` only listens, and only to this person: commands with an `origin`, a peer's edits, undo and redo do not count, and somebody else's shared project shows no tasks.
 
 ## Why this design survives the console-port path
