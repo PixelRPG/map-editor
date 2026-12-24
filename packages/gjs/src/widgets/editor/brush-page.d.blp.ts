@@ -36,16 +36,16 @@ export declare const InternalChildren: [
   "walls_toggle",
   "terrain_row",
   "terrain_chips",
+  "sheet_hint",
+  "sheet_bar",
   "sheet_scroller",
   "sheet",
   "starter_shelf",
   "empty_state",
   "empty_shelf",
   "object_name",
-  "things_scroller",
   "object_palette",
   "objects_empty",
-  "zones_scroller",
   "zone_list",
 ];
 
@@ -64,15 +64,15 @@ export interface Children {
   _walls_toggle: Gtk.ToggleButton;
   _terrain_row: Gtk.ScrolledWindow;
   _terrain_chips: Adw.ToggleGroup;
+  _sheet_hint: Gtk.Label;
+  _sheet_bar: Gtk.Scrollbar;
   _sheet_scroller: Gtk.ScrolledWindow;
   _sheet: GObject.Object;
   _starter_shelf: GObject.Object;
   _empty_state: Adw.StatusPage;
   _empty_shelf: GObject.Object;
   _object_name: Gtk.Label;
-  _things_scroller: Gtk.ScrolledWindow;
   _object_palette: GObject.Object;
   _objects_empty: Gtk.Label;
-  _zones_scroller: Gtk.ScrolledWindow;
   _zone_list: GObject.Object;
 }

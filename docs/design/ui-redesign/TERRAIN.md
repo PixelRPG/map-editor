@@ -317,8 +317,8 @@ like the `collision-*-symbolic` icons) over a kid name and one line:
 
    A sheet that knows better says so: **`floorSpriteId` on the sprite-set descriptor** names
    the tile its own surfaces are drawn on, and the dialog uses that instead of scanning
-   (`floorSpriteIdOf`, engine). It is editor-only data — the engine never reads it and a map
-   stores nothing about it. `roguelike.json` declares grass (sprite 5, the tile
+   (`floorSpriteIdOf`, engine). It is editor-only data — the engine never reads it. (A map's own
+   ground is `MapData.floor`, which the eraser gives back.) `roguelike.json` declares grass (sprite 5, the tile
    `blank-scene` is filled with), so the pack's water brush is previewed on land. A declared
    id the set has no sprite for, or cannot draw, falls back to the scan rather than leaving
    the sample on nothing.
@@ -426,6 +426,8 @@ the toolbar, shortcuts and the tool guard chain do not change.
 - **Eraser:** removes the terrain from the cell and re-resolves the neighbours — whatever
   is armed. On an `overlay` terrain a first erase removes the path and leaves the floor; a
   second erases the floor. That is the eraser's whole rule: *take the top thing off.*
+  On a map that names its `floor` the ground layer never goes empty: under the last thing
+  lies that tile.
 - **Plain pencil over a terrain cell:** the cell takes the plain tile and the neighbours
   re-resolve, so stamping a flower into a path closes the path around it instead of
   leaving two open stubs. A plain tile with holes keeps the floor under it, as an
@@ -457,8 +459,9 @@ Nothing "locks" a cell and no flag is stored: the picture is the state. Under a 
 brush would have drawn there before the edit, and is not one more of the tile being laid.
 Such a neighbour was drawn with the brush, so a flower in a path still closes the path, and
 plain water beside a pond still opens its shore. Any other neighbour was laid by hand.
-A stroke with the ground brush itself takes over all it borders on, hand-laid tiles too:
-that is how old water gets its shore.
+A stroke with the ground brush itself takes over all of its own kind it borders on,
+hand-laid tiles too: that is how old water gets its shore. Tiles of another ground laid by
+hand stay: a path beside a flower does not make a stone bed of it.
 
 ## 7. Engine and commands
 

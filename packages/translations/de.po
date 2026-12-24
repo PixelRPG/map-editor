@@ -1814,6 +1814,9 @@ msgstr "Trifft nur, was direkt neben dir ist, und schlägt schnell wieder zu"
 msgid "Hits take hearts away."
 msgstr "Treffer kosten Herzen."
 
+msgid "Hold a tile, then slide to take more"
+msgstr "Halte eine Kachel und zieh, um mehr zu nehmen"
+
 msgid "Holds"
 msgstr "Enthält"
 

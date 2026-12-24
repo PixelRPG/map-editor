@@ -11,7 +11,7 @@ import {
   planTerrainEdit,
   terrainCatalogForMap,
 } from './terrain-paint.service.ts'
-import { holesOnLayer, layTile } from './tile-holes.ts'
+import { floorOnLayer, holesOnLayer, layTile } from './tile-holes.ts'
 import { snapshotPreviousSprites } from './tile-paint.service.ts'
 
 /**
@@ -95,9 +95,10 @@ export function buildTileFillCommand(
   const sprite = findSpriteInfoForTileId(mapResource, spriteId)
   const catalog = terrainCatalogForMap(mapResource)
   const hasHoles = holesOnLayer(mapResource, layerId)
+  const floor = floorOnLayer(mapResource, layerId)
   if (sprite && (catalog.hasTerrains || hasHoles(sprite))) {
     const intents: TerrainPaintIntent[] = region.map((cell) => ({ kind: 'tile', x: cell.x, y: cell.y, sprite }))
-    const plan = planTerrainEdit({ editor, layerId, catalog, bounds, hasHoles, intents })
+    const plan = planTerrainEdit({ editor, layerId, catalog, bounds, hasHoles, floor, intents })
     if (plan.touchesTerrain || plan.cells.some(({ sprites }) => sprites.length > 1)) {
       return plan.cells.length === 0
         ? null
@@ -199,5 +200,6 @@ export function buildTerrainFillCommand(request: {
     y: cell.y,
     terrain,
   }))
-  return buildPaintCellsCommand({ editor, layerId, catalog, bounds, intents }, { verb: 'fill', terrain })
+  const floor = floorOnLayer(mapResource, layerId)
+  return buildPaintCellsCommand({ editor, layerId, catalog, bounds, floor, intents }, { verb: 'fill', terrain })
 }

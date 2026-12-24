@@ -15,6 +15,7 @@ import { MapPreview } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
+import type { BrushMemory } from '../services/recent-brushes-store.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -262,6 +263,75 @@ export function tipsUnderSheet(): boolean[] {
   return told
 }
 
+/** On which side of its target each first tip stands, on a phone and on a desktop. */
+export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _editor: object
+    _marks(store: object): { _steps: { position(): Gtk.PositionType }[] }
+  }
+  const { _steps } = view._marks({ isSeen: () => true, markSeen: () => {} })
+  const sides = (layout: string) => {
+    Object.defineProperty(view._editor, 'layout', { configurable: true, get: () => layout })
+    return _steps.map((step) => step.position())
+  }
+  const result = { phone: sides('phone'), wide: sides('wide') }
+  window.destroy()
+  return result
+}
+
+/** Open a map, take a brush, open the map again; report the brush in hand and the strip each time. */
+export async function brushAfterReopening(): Promise<{ hand: string | null; strip: string[] }[]> {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _engine: object | null
+    _activeBrushKey: string | null
+    _recentBrushKeys: string[]
+    brushMemory: BrushMemory
+    populateFromProject(project: object, sceneId: string): Promise<void>
+    _setActiveTerrain(id: string): boolean
+    _setActiveTile(id: number): void
+  }
+  let hand: { tile: number | null; terrain: object | null } = { tile: null, terrain: null }
+  const excalibur = {
+    getActiveTile: () => hand.tile,
+    getActiveTerrain: () => hand.terrain,
+    getActiveLayer: () => null,
+    getSelectedPlacements: () => [],
+  }
+  Object.defineProperty(view, '_engine', {
+    configurable: true,
+    value: {
+      excalibur,
+      getActiveZone: () => null,
+      setActiveTile: (tile: number) => (hand = { tile, terrain: null }),
+      setActiveTerrain: (terrain: object | null) => (hand = { tile: null, terrain }),
+      setActiveLayer: () => {},
+    },
+  })
+  const kept = new Map<string, readonly string[]>()
+  view.brushMemory = {
+    load: (path, set) => [...(kept.get(`${path} ${set}`) ?? [])],
+    save: (path, set, keys) => void kept.set(`${path} ${set}`, keys),
+  }
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const reopen = async () => {
+    // Another map has its own session: nothing is in hand there.
+    hand = { tile: null, terrain: null }
+    await view.populateFromProject(project, 'blank-scene')
+    return { hand: view._activeBrushKey, strip: view._recentBrushKeys.slice(0, 3) }
+  }
+  const first = await reopen()
+  view._setActiveTile(541)
+  view._setActiveTerrain('path')
+  const second = await reopen()
+  view._setActiveTile(526)
+  const third = await reopen()
+  Object.defineProperty(view, '_engine', { value: null })
+  window.destroy()
+  return [first, second, third]
+}
+
 /** Scroll the pages, show the same map and then another; report where the lists stand each time. */
 export function pageScrollAcrossMaps(): number[][] {
   const { window } = openWindow()
@@ -269,18 +339,17 @@ export function pageScrollAcrossMaps(): number[][] {
   const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
     _startPagesAtTop(sceneId: string): void
     _editor: Scrolled
-    _pages: { brush: Scrolled & { _things_scroller: Gtk.ScrolledWindow } }
+    _pages: { brush: Scrolled }
     _inspector: { _scroller: Gtk.ScrolledWindow }
   }
-  const scrollers = [
-    view._editor._sheet_scroller,
-    view._pages.brush._sheet_scroller,
-    view._pages.brush._things_scroller,
-    view._inspector._scroller,
+  const ways = [
+    view._editor._sheet_scroller.get_vadjustment(),
+    view._pages.brush._sheet_scroller.get_hadjustment(),
+    view._inspector._scroller.get_vadjustment(),
   ]
-  const offsets = () => scrollers.map((scroller) => scroller.get_vadjustment().get_value())
+  const offsets = () => ways.map((way) => way.get_value())
   view._startPagesAtTop('first')
-  for (const scroller of scrollers) scroller.get_vadjustment().configure(80, 0, 1000, 1, 1, 100)
+  for (const way of ways) way.configure(80, 0, 1000, 1, 1, 100)
   view._startPagesAtTop('first')
   const same = offsets()
   view._startPagesAtTop('second')

@@ -79,6 +79,14 @@ export interface MapData {
   layers: LayerData[]
 
   /**
+   * The ground this map was made with. Where the eraser would leave a hole on
+   * that layer, this tile comes back, so painting and erasing ends where it
+   * began. Absent (also in every map made before this) = the eraser leaves
+   * an empty cell.
+   */
+  floor?: MapFloor
+
+  /**
    * Object instances on this map — NPCs, teleports, items, spawn
    * points, events. Each placement is tile-snapped and references
    * either a project-level `EntityDefinition` (via `defId`) or
@@ -120,6 +128,27 @@ export interface MapData {
    * Optional editor-specific data
    */
   editorData?: MapEditorData
+}
+
+/** The tile that lies under everything on one layer of a map. */
+export interface MapFloor {
+  /** The layer it lies on. A layer deleted since simply has no floor any more. */
+  layerId: string
+  spriteSetId: string
+  spriteId: number
+}
+
+/** Why `value` is not a valid {@link MapFloor}, or `null` when it is. */
+export function mapFloorError(value: unknown): string | null {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'floor must be an object'
+  const floor = value as Record<string, unknown>
+  for (const key of ['layerId', 'spriteSetId'] as const) {
+    if (typeof floor[key] !== 'string' || floor[key].length === 0) return `floor.${key} is required`
+  }
+  if (!Number.isInteger(floor.spriteId) || (floor.spriteId as number) < 0) {
+    return 'floor.spriteId must be a whole number from 0'
+  }
+  return null
 }
 
 /** A map's music: which bank sound, and how loud (0 to 1, absent = full). */
