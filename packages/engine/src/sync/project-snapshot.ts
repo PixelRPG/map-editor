@@ -40,7 +40,8 @@ import { resolveUiSkin } from '../services/ui-skin.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/index.ts'
 import { base64ToBytes } from '../utils/base64.ts'
 import type { SnapshotOpWatermark } from './op-watermark.ts'
-import { assertProjectFilename, assertSafeRelativePath, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
+import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
+import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
 export const PROJECT_SNAPSHOT_VERSION = 1
 
@@ -161,7 +162,6 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
     if (!m || typeof m !== 'object' || typeof m.path !== 'string' || !m.data) {
       throw new Error('parseProjectSnapshot: malformed maps entry')
     }
-    assertSafeRelativePath(m.path, `maps[].path`)
   }
   // `spriteSets` is required on the wire format from 2026-06-01
   // onward, but missing on older snapshots — treat as an empty
@@ -176,7 +176,6 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
       if (!s || typeof s !== 'object' || typeof s.path !== 'string' || !s.data) {
         throw new Error('parseProjectSnapshot: malformed spriteSets entry')
       }
-      assertSafeRelativePath(s.path, `spriteSets[].path`)
       // Binary images: optional. Validate shape + path safety + that
       // base64 looks like base64 (cheap surface check — full decode
       // happens at apply time). Receiver-side strictness keeps a
@@ -191,7 +190,6 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
           if (!img || typeof img !== 'object' || typeof img.path !== 'string' || typeof img.base64 !== 'string') {
             throw new Error('parseProjectSnapshot: malformed spriteSets[].images entry')
           }
-          assertSafeRelativePath(img.path, `spriteSets[].images[].path`)
           // base64 alphabet check — RFC 4648 standard `[A-Za-z0-9+/=]`.
           // An empty string is allowed (corner case: a zero-byte
           // image), but any other invalid character fails fast.
@@ -202,6 +200,8 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
       }
     }
   }
+  assertProjectPaths(obj.project)
+  assertSnapshotFiles(obj.maps, obj.spriteSets)
   // `opWatermark` is optional (older hosts omit it — the receiver
   // then replays every held op). When present it must
   // be well-formed; a malformed watermark would silently skip the
@@ -293,15 +293,8 @@ export async function applyProjectSnapshot(
   // (parseProjectSnapshot wouldn't have run), so re-assert every
   // path is sandbox-safe BEFORE any I/O.
   assertProjectFilename(snapshot.projectFilename)
-  for (const entry of snapshot.maps) {
-    assertSafeRelativePath(entry.path, 'maps[].path')
-  }
-  for (const entry of snapshot.spriteSets ?? []) {
-    assertSafeRelativePath(entry.path, 'spriteSets[].path')
-    for (const img of entry.images ?? []) {
-      assertSafeRelativePath(img.path, 'spriteSets[].images[].path')
-    }
-  }
+  assertProjectPaths(snapshot.project)
+  assertSnapshotFiles(snapshot.maps, snapshot.spriteSets ?? [])
   // Fail fast if the snapshot carries binary payloads but no
   // binary writer was provided — silently skipping would
   // reproduce the pre-fix "joiner has JSON but no PNG" bug.

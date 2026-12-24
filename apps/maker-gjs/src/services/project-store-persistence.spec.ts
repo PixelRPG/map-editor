@@ -5,7 +5,7 @@ import { type GameProjectData, GameProjectFormat, type MapData, MapFormat, type 
 import {
   deleteMapFile,
   deleteSpriteSetFiles,
-  isPlainFilename,
+  isInProject,
   mapPaths,
   type ProjectStoreIo,
   spriteSetPaths,
@@ -77,25 +77,6 @@ const mapData = (overrides: Partial<MapData> = {}): MapData =>
   }) as MapData
 
 export default async () => {
-  await describe('isPlainFilename', async () => {
-    await it('accepts a single path segment', async () => {
-      expect(isPlainFilename('hero')).toBe(true)
-      expect(isPlainFilename('hero-2')).toBe(true)
-      expect(isPlainFilename('hero.png')).toBe(true)
-    })
-
-    await it('rejects everything a peer could use to escape spritesets/', async () => {
-      expect(isPlainFilename('')).toBe(false)
-      expect(isPlainFilename('..')).toBe(false)
-      expect(isPlainFilename('../../etc/passwd')).toBe(false)
-      expect(isPlainFilename('sub/dir')).toBe(false)
-      expect(isPlainFilename('back\\slash')).toBe(false)
-      expect(isPlainFilename('nul\0byte')).toBe(false)
-      // `..` anywhere, not just as a leading segment.
-      expect(isPlainFilename('he..ro')).toBe(false)
-    })
-  })
-
   await describe('spriteSetPaths', async () => {
     await it('places both files in the project sibling spritesets/ directory', async () => {
       if (!hasGLibPaths) return
@@ -163,9 +144,20 @@ export default async () => {
   })
 
   await describe('writeMapData', async () => {
+    await it('writes nothing outside the project folder', async () => {
+      const io = makeIo()
+      const project = '/tmp/proj/game-project.json'
+      for (const file of ['/tmp/x.json', '/tmp/proj2/x.json', '/tmp/proj/../x.json', 'maps/x.json', '/tmp/proj/']) {
+        expect(isInProject(project, file)).toBe(false)
+        expect(writeMapData(io, project, file, mapData())).toBe(false)
+      }
+      expect(isInProject(project, '/tmp/proj/worlds/deep/x.json')).toBe(true)
+      expect(io.writes).toHaveLength(0)
+    })
+
     await it('serialises through the map format and reports the write result', async () => {
       const io = makeIo()
-      expect(writeMapData(io, '/tmp/proj/maps/map-2.json', mapData())).toBe(true)
+      expect(writeMapData(io, '/tmp/proj/game-project.json', '/tmp/proj/maps/map-2.json', mapData())).toBe(true)
       expect(io.writes).toHaveLength(1)
       expect(io.writes[0].path).toBe('/tmp/proj/maps/map-2.json')
       expect(MapFormat.deserialize(io.writes[0].contents).id).toBe('map-2')
@@ -173,14 +165,16 @@ export default async () => {
 
     await it('reports a failed write instead of throwing', async () => {
       const io = makeIo(false)
-      expect(writeMapData(io, '/tmp/proj/maps/map-2.json', mapData())).toBe(false)
+      expect(writeMapData(io, '/tmp/proj/game-project.json', '/tmp/proj/maps/map-2.json', mapData())).toBe(false)
     })
 
     await it('swallows a validation throw so an unsavable map is never registered', async () => {
       const io = makeIo()
       // The create path writes BEFORE it touches `game-project.json`, so
       // `false` here is what keeps a broken map out of the project.
-      expect(writeMapData(io, '/tmp/proj/maps/map-2.json', mapData({ layers: [] }))).toBe(false)
+      expect(
+        writeMapData(io, '/tmp/proj/game-project.json', '/tmp/proj/maps/map-2.json', mapData({ layers: [] })),
+      ).toBe(false)
       expect(io.writes).toHaveLength(0)
     })
   })

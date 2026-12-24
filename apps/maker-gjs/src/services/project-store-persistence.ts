@@ -3,6 +3,7 @@ import {
   type EntityDefinition,
   type GameProjectData,
   GameProjectFormat,
+  isProjectRelativePath,
   type MapData,
   MapFormat,
   type SpriteSetData,
@@ -37,17 +38,6 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   readBinary: readBinaryFile,
   remove: deleteFile,
   exists: fileExists,
-}
-
-/**
- * True when `name` is a plain single-path-segment filename — no path
- * separators, no `..`, no NUL. Used to vet a peer-supplied sprite-set
- * or map id before it's used to build filesystem paths, so a malicious
- * peer can't write outside the project's `spritesets/` / `maps/`
- * directory.
- */
-export function isPlainFilename(name: string): boolean {
-  return name.length > 0 && !/[\\/]/.test(name) && !name.includes('..') && !name.includes('\0')
 }
 
 /** The three filenames a project sprite set owns. */
@@ -103,6 +93,8 @@ export interface MapPaths {
   referencePath: string
   /** Absolute path of `maps/<id>.json`. */
   file: string
+  /** The project file they belong to. */
+  project: string
 }
 
 /**
@@ -115,17 +107,35 @@ export function mapPaths(projectPath: string, id: string): MapPaths {
   return {
     referencePath: `./maps/${id}.json`,
     file: GLib.build_filenamev([mapDir, `${id}.json`]),
+    project: projectPath,
   }
 }
 
+/** Whether `file` lies in the folder of the project at `projectPath`. */
+export function isInProject(projectPath: string, file: string): boolean {
+  const folder = projectPath.slice(0, projectPath.lastIndexOf('/') + 1)
+  return file.startsWith(folder) && isProjectRelativePath(file.slice(folder.length))
+}
+
 /**
- * Serialise a map back to `maps/<id>.json`. Returns `false` when the
+ * Serialise a map back to its file. A map's place is read from the project
+ * file, which may be somebody else's, so one outside the project folder is
+ * refused here again. Returns `false` when it was, when the
  * write failed or the data did not survive `MapFormat.validate` — same
  * two-outcome contract as {@link writeProjectData}, so the create path
  * can write-then-commit: a map that cannot be saved is never
  * registered in `game-project.json` and never broadcast.
  */
-export function writeMapData(io: Pick<ProjectStoreIo, 'writeText'>, filePath: string, data: MapData): boolean {
+export function writeMapData(
+  io: Pick<ProjectStoreIo, 'writeText'>,
+  projectPath: string,
+  filePath: string,
+  data: MapData,
+): boolean {
+  if (!isInProject(projectPath, filePath)) {
+    console.warn('[project-store-persistence] A map outside its project is not written:', filePath)
+    return false
+  }
   try {
     return io.writeText(filePath, MapFormat.serialize(data))
   } catch (err) {

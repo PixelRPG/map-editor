@@ -613,7 +613,7 @@ export default async () => {
     await it('drops refs with an unsafe path or an id that is not one safe segment', async () => {
       const m = bare('m')
       const bad = [
-        { ...ref('a', 1), path: '../x.json' },
+        { ...ref('a', 1), path: '../../x.json' },
         { ...ref('b', 1), path: '/etc/x.json' },
         { ...ref('c', 1), path: 'C:\\x.json' },
         ref('d/e', 1),
@@ -622,6 +622,13 @@ export default async () => {
       ]
       applyMapSpriteSetsSet([m], { mapId: 'm', spriteSets: bad })
       expect(m.spriteSets?.map((r) => r.id)).toStrictEqual(['ok'])
+    })
+
+    await it('keeps the way a map file names its sets', async () => {
+      const m = bare('m')
+      const refs = [{ ...ref('a', 1), path: '../spritesets/a.json' }]
+      applyMapSpriteSetsSet([m], { mapId: 'm', spriteSets: refs })
+      expect(m.spriteSets).toStrictEqual(refs)
     })
 
     await it('ignores an op for a map this peer lacks', async () => {
@@ -744,6 +751,8 @@ export default async () => {
       // Peer metadata lands, but it can't repoint our image file.
       expect(merged.sprites[0].solid).toBe(true)
       expect(merged.image?.path).toBe('forest.png')
+      delete local.image
+      expect('image' in applySpriteSetUpdate(local, { data: peer })).toBe(false)
     })
   })
 

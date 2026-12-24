@@ -26,6 +26,8 @@ export interface MapPersistenceHost {
    * canvas' own per-cell record until somebody asks for them.
    */
   collectPaintedTiles(mapId: string): void
+  /** The file of the open project; nothing outside its folder is written. */
+  projectPath(): string
   /** Whether a stroke is being drawn that could still be taken back. */
   isStroking(): boolean
   /** Tell the person that a write failed (a toast). */
@@ -120,7 +122,7 @@ export class MapPersistenceController {
       return
     }
     this.host.collectPaintedTiles(mapId)
-    if (writeMapData(this.io, mapResource.sourcePath, mapResource.mapData)) {
+    if (writeMapData(this.io, this.host.projectPath(), mapResource.sourcePath, mapResource.mapData)) {
       this._pending.delete(mapId)
       this._failureShown = false
       return
