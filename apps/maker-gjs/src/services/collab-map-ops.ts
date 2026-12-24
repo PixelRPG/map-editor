@@ -31,6 +31,8 @@ export interface MapOpRouterOptions {
   done(op: Operation): void
   /** An edit could not be applied: this map is no longer the same as the peer's. */
   failed(mapId: string | undefined, error: unknown): void
+  /** How many edits may wait; {@link MAX_WAITING_EDITS} by default, fewer in tests. */
+  maxWaiting?: number
 }
 
 /**
@@ -69,7 +71,7 @@ export class MapOpRouter {
 
   push(op: Operation): void {
     if (this.closed) return
-    if (this.waiting.length >= MAX_WAITING_EDITS) {
+    if (this.waiting.length >= (this.options.maxWaiting ?? MAX_WAITING_EDITS)) {
       this.options.failed(op.mapId, new Error('too many edits are waiting'))
       return
     }

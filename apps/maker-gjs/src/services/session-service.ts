@@ -152,6 +152,8 @@ export class SessionService {
      * peerId-derived default.
      */
     private readonly localInfo?: () => AwarenessPeerInfo,
+    /** How many edits may wait in a session; tests pass a small number. */
+    private readonly maxWaitingEdits?: number,
   ) {}
 
   // ────────────────────────────────────────────────────────────
@@ -407,6 +409,7 @@ export class SessionService {
       localInfo: this.localInfo?.(),
       peerConnectTimeoutMs: this.peerConnectTimeoutMs,
       rtcFactory: this.rtcFactory,
+      maxWaitingEdits: this.maxWaitingEdits,
     })
   }
 

@@ -38,6 +38,9 @@ export const stroke = (tileX: number, sprite: number, previous = 0) => {
   })
 }
 
+/** How many edits a session of these games holds: the real limit takes seconds to fill. */
+export const WAITING_EDITS = 50
+
 export class Side {
   readonly ends: SessionEnd[] = []
   /** How often somebody could not join us. */
@@ -62,6 +65,7 @@ export class Side {
       1_000,
       rtcFactoryFor(pc),
       () => ({ displayName: name, color: '#3584e4' }),
+      WAITING_EDITS,
     )
     this.service.on('session-ended', (end) => this.ends.push(end))
     this.service.on('guest-failed', () => this.guestsFailed++)

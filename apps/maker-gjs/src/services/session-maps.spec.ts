@@ -1,8 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
-import { MAX_WAITING_EDITS } from './collab-map-ops.ts'
-import { type Rig, stroke, twoGames, wait } from './two-games.test-data.ts'
+import { type Rig, stroke, twoGames, wait, WAITING_EDITS } from './two-games.test-data.ts'
 
 const settle = () => wait(20)
 const same = ({ host, guest }: Rig) =>
@@ -200,10 +199,10 @@ export default async () => {
       host.session?.setEngine(null, true)
       const send = (seq: number, sprite: number) =>
         rig.smuggle({ kind: 'tile.cells', payload: stroke(1, sprite).payload, peerId: 'peer-Tom', seq, mapId: 'room' })
-      for (let seq = 0; seq < MAX_WAITING_EDITS; seq++) send(seq, seq === MAX_WAITING_EDITS - 1 ? 7 : 1)
+      for (let seq = 0; seq < WAITING_EDITS; seq++) send(seq, seq === WAITING_EDITS - 1 ? 7 : 1)
       await settle()
       expect([host.differs, guest.differs]).toStrictEqual([0, 0])
-      for (let more = 0; more < 3; more++) send(MAX_WAITING_EDITS + more, 9)
+      for (let more = 0; more < 3; more++) send(WAITING_EDITS + more, 9)
       await settle()
       expect([host.differs, guest.differs]).toStrictEqual([1, 1])
       // What did wait is not lost with it.
@@ -219,7 +218,7 @@ export default async () => {
       await rig.join()
       if (host.session) host.session.onProjectOpReceived = null
       const payload = { initialMapId: 'room' }
-      for (let seq = 0; seq <= MAX_WAITING_EDITS; seq++) {
+      for (let seq = 0; seq <= WAITING_EDITS; seq++) {
         expect(host.differs).toBe(0)
         rig.smuggle({ kind: '__project/startup.set', payload, peerId: 'peer-Tom', seq })
       }
