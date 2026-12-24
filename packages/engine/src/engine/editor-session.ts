@@ -11,10 +11,12 @@ import {
   EditorViewModeComponent,
   PendingArrivalPickComponent,
   PendingPlacementMoveComponent,
+  PendingStopsComponent,
   SelectedPlacementsComponent,
   type WalkPreview,
   WalkPreviewComponent,
 } from '../components/index.ts'
+import type { StopGap } from '../entity/round.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
 import { applyEditorViewMode } from '../services/editor-view.ts'
@@ -266,6 +268,37 @@ export class EditorSession {
       return
     }
     SessionState.set(scene, new PendingArrivalPickComponent(request.sourceMapId, request.doorPlacementId))
+  }
+
+  /** The placement whose round is being drawn, or `null`. See {@link PendingStopsComponent}. */
+  get pendingStops(): string | null {
+    const scene = this.activeScene()
+    return (scene && SessionState.get(scene, PendingStopsComponent)?.placementId) ?? null
+  }
+
+  /** One tap means one thing: drawing a round takes off a waiting move or pick. */
+  set pendingStops(placementId: string | null) {
+    const scene = this.activeScene()
+    if (!scene) return
+    if (placementId === null) {
+      SessionState.unset(scene, PendingStopsComponent)
+      return
+    }
+    SessionState.unset(scene, PendingPlacementMoveComponent)
+    SessionState.unset(scene, PendingArrivalPickComponent)
+    SessionState.set(scene, new PendingStopsComponent(placementId))
+  }
+
+  /** Where the next stop goes when the last tap took one away; forgotten with the drawing. */
+  get stopGap(): StopGap | null {
+    const scene = this.activeScene()
+    return (scene && SessionState.get(scene, PendingStopsComponent)?.gap) ?? null
+  }
+
+  set stopGap(gap: StopGap | null) {
+    const scene = this.activeScene()
+    const drawing = scene && SessionState.get(scene, PendingStopsComponent)
+    if (drawing) drawing.gap = gap
   }
 
   /** The walk whose way is drawn on the map; `null` draws none. See {@link WalkPreviewComponent}. */

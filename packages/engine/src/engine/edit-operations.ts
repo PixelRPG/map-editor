@@ -13,7 +13,9 @@ import {
   type TileEditTarget,
   resolveTileEditTarget,
 } from '../services/tile-edit-target.ts'
-import type { PlacementOverrides } from '../entity/placement-overrides.ts'
+import { basePlacementDefinition, resolvePlacementDefinition } from '../entity/data-access.ts'
+import { type PlacementOverrides, placementOverridesFrom } from '../entity/placement-overrides.ts'
+import { roundStops, tapStop, withRoundStops } from '../entity/round.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EditorSession } from './editor-session.ts'
@@ -443,6 +445,31 @@ export class EditOperations {
     if (overrides) placement.overrides = overrides
     else delete placement.overrides
     this.execute(new PlaceObjectCommand({ placement }), origin)
+    return true
+  }
+
+  /**
+   * One tap while a round is drawn: a stop comes on this tile, or the one on it
+   * goes ({@link tapStop}). One tap is one command, so an undo takes back one tap
+   * and a peer sees the round grow.
+   *
+   * The stops land in the placement's overrides. The first tap takes over those
+   * its kind carries, and stops that are off the map are dropped on the way.
+   * Gates exactly like {@link setPlacementOverrides}, which does the writing.
+   */
+  tapRoundStop(placementId: string, tileX: number, tileY: number, origin?: string): boolean {
+    const scene = this.activeScene()
+    const mapData = scene?.mapResource?.mapData
+    const placement = mapData?.objectPlacements?.find((p) => p.id === placementId)
+    if (!scene || !placement || isTileOutsideMap(mapData, tileX, tileY)) return false
+    const base = basePlacementDefinition(placement, scene.entityLibrary)
+    const now = resolvePlacementDefinition(placement, scene.entityLibrary)
+    if (!base || !now) return false
+    const before = roundStops(now.components).filter((stop) => !isTileOutsideMap(mapData, stop.tileX, stop.tileY))
+    const { stops, gap } = tapStop(before, { tileX, tileY }, this.session.stopGap)
+    const edited = { ...now, components: withRoundStops(now.components, stops) }
+    if (!this.setPlacementOverrides(placementId, placementOverridesFrom(base, edited), origin)) return false
+    this.session.stopGap = gap
     return true
   }
 

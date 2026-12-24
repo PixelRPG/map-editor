@@ -7,7 +7,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import type { Facing } from '../types/data/Facing.ts'
 import { MOVE_ROUTE_MAX_MS, type MoveStep } from '../types/data/move-route.ts'
-import { traceWalk, type WalkPath } from './move-route-path.ts'
+import { missedStops, traceWalk, type WalkPath } from './move-route-path.ts'
 
 const walk = (dir: Facing, tiles: number): MoveStep => ({ kind: 'walk', dir, tiles })
 const open = () => true
@@ -62,6 +62,41 @@ export default async () => {
       )
       expect(tiles(waiting)).toStrictEqual(['5,5', '6,5'])
       expect(cuts(waiting)).toStrictEqual(['6,5 up'])
+    })
+  })
+
+  await describe('missedStops', async () => {
+    const at = (tileX: number, tileY: number) => ({ tileX, tileY })
+    const missed = (stops: ReturnType<typeof at>[], ...walls: string[]) => [
+      ...missedStops(start, stops, (x, y) => !walls.includes(`${x},${y}`)),
+    ]
+
+    await it('misses none on open ground, and none of no stops', async () => {
+      expect(missed([at(8, 5), at(8, 8), at(5, 8)])).toStrictEqual([])
+      expect(missed([])).toStrictEqual([])
+      expect(missed([at(5, 5)])).toStrictEqual([])
+    })
+
+    await it('misses one in a wall and one behind it, and goes on to the next from there', async () => {
+      expect(missed([at(7, 5)], '7,5')).toStrictEqual([0])
+      expect(missed([at(8, 5), at(5, 8)], '7,5')).toStrictEqual([0])
+    })
+
+    await it('goes by the shorter way when the longer one is blocked', async () => {
+      expect(missed([at(8, 6)], '6,5')).toStrictEqual([])
+    })
+
+    await it('finds the first stop missed that only the way back does not reach', async () => {
+      expect(missed([at(5, 5), at(8, 5), at(8, 8), at(5, 8)], '5,7')).toStrictEqual([0])
+    })
+
+    await it('ends for a stop on half a tile, which nobody ever stands on', async () => {
+      let asked = 0
+      const stops = missedStops(start, [at(7.5, 5), at(5, 6)], () => {
+        if (++asked > 1000) throw new Error('goes on for ever')
+        return true
+      })
+      expect(stops.has(0)).toBe(true)
     })
   })
 }

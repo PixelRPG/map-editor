@@ -63,6 +63,8 @@ const ALLOWED_CONSUMERS = [
 const ALLOW_MARKER = 'combat-boundary-ok'
 
 const EXPECTED_EXEMPTIONS = {
+  [`${SRC}services/route-overlay.ts`]:
+    '2026-12-24: draws the round of a patrol, which only HostileComponent tells; removed when walkers are claimed by a neutral marker',
   [`${SRC}systems/npc-movement.system.ts`]:
     '2026-12-06: leaves hostile walkers to HostileAiSystem via HostileComponent; removed when walkers are claimed by a neutral marker',
 }

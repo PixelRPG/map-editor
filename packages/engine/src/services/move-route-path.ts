@@ -6,7 +6,7 @@
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { MOVE_ROUTE_MAX_MS, type MoveStep } from '../types/data/move-route.ts'
-import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
+import { DIR_DX, DIR_DY, DIR_OF, stepToward } from '../utils/npc-walk.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { isOnMap, isTileOpen } from './tile-entry.ts'
 
@@ -75,4 +75,35 @@ export function traceWalk(
     }
   }
   return path
+}
+
+/**
+ * The stops of a round, by index, that somebody who starts on `start` does not
+ * get to. They walk straight at the next stop and find no way around a wall,
+ * so a stop is missed when it is in one, or when something stands before it.
+ *
+ * Two times round, because the way back to the first stop is another one than
+ * the way there from `start`. An enemy walks by pixels and slides along walls
+ * (`HostileAiSystem`); for it this is a close guess.
+ */
+export function missedStops(
+  start: Readonly<TileCoord>,
+  stops: readonly TileCoord[],
+  canEnter: (x: number, y: number) => boolean,
+): Set<number> {
+  const missed = new Set<number>()
+  let { tileX, tileY } = start
+  for (let i = 0; i < stops.length * 2; i++) {
+    const goal = stops[i % stops.length]
+    // Every step comes closer. Counted all the same: on a part of a tile nobody ever arrives.
+    let left = Math.abs(goal.tileX - tileX) + Math.abs(goal.tileY - tileY)
+    for (; left > 0; left--) {
+      const dir = stepToward(goal.tileX - tileX, goal.tileY - tileY, tileX, tileY, canEnter)
+      if (dir < 0) break
+      tileX += DIR_DX[dir]
+      tileY += DIR_DY[dir]
+    }
+    if (tileX !== goal.tileX || tileY !== goal.tileY) missed.add(i % stops.length)
+  }
+  return missed
 }

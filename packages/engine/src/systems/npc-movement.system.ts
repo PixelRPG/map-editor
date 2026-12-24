@@ -27,7 +27,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen, isWaterToSwim, keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { DIR_DX, DIR_DY, directionToward, FACING_OF, hashString, mixStep } from '../utils/npc-walk.ts'
+import { DIR_DX, DIR_DY, FACING_OF, hashString, mixStep, stepToward } from '../utils/npc-walk.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -270,7 +270,7 @@ export class NpcMovementSystem extends System {
         return -1
       }
     }
-    const dir = this.stepToward(goal.tileX - at.tileX, goal.tileY - at.tileY, at)
+    const dir = stepToward(goal.tileX - at.tileX, goal.tileY - at.tileY, at.tileX, at.tileY, this.mayEnter)
     if (dir >= 0) return dir
     // Boxed in on the way: wait, and after a few tries give this waypoint up.
     if (++walk.blocked >= BLOCKED_SKIPS_WAYPOINT) {
@@ -288,19 +288,12 @@ export class NpcMovementSystem extends System {
       walk.waitMs = IDLE_RECHECK_MS / 2
       return -1
     }
-    const dir = this.stepToward(dx, dy, at)
+    const dir = stepToward(dx, dy, at.tileX, at.tileY, this.mayEnter)
     if (dir < 0) walk.waitMs = BLOCKED_RETRY_MS
     return dir
   }
 
-  /** The free direction that closes `(dx, dy)`: the longer axis first, then the shorter. */
-  private stepToward(dx: number, dy: number, at: TileTransformComponent): number {
-    for (let second = 0; second < 2; second++) {
-      const dir = directionToward(dx, dy, second === 1)
-      if (dir >= 0 && this.canEnter(at.tileX + DIR_DX[dir], at.tileY + DIR_DY[dir])) return dir
-    }
-    return -1
-  }
+  private readonly mayEnter = (x: number, y: number): boolean => this.canEnter(x, y)
 
   /** Inside the map, no wall on any plane, and no player on or against the tile. */
   private canEnter(x: number, y: number): boolean {

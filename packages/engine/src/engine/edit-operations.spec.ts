@@ -109,7 +109,7 @@ function makeScene(): MapScene {
   const scene = Object.create(MapScene.prototype) as MapScene
   Object.assign(scene, {
     mapResource,
-    entityLibrary: [{ id: 'npc', name: 'NPC' }],
+    entityLibrary: [{ id: 'npc', name: 'NPC', components: [] }],
     world: { entityManager: { entities: [makePlaneTileMap('ground'), makePlaneTileMap('hero')] } },
   })
   return scene
@@ -233,6 +233,12 @@ const CONTRACT: Record<string, GateContract> = {
     assistantPause: 'skip',
     targetLayer: TARGET_LAYER,
     invoke: (ops) => ops.setPlacementOverrides(PLACEMENT_ID, { name: 'Shopkeeper' }),
+  },
+  tapRoundStop: {
+    // A person's finger on the map, like a move.
+    assistantPause: 'skip',
+    targetLayer: TARGET_LAYER,
+    invoke: (ops) => ops.tapRoundStop(PLACEMENT_ID, 2, 2),
   },
 }
 

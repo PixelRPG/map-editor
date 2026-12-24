@@ -3,6 +3,7 @@ import {
   Circle,
   Color,
   CollisionType,
+  type Entity,
   type Graphic,
   Polygon,
   type Scene,
@@ -10,6 +11,8 @@ import {
   type Vector,
   vec,
 } from 'excalibur'
+// combat-boundary-ok: 2026-12-24, removed when walkers are claimed by a neutral marker
+import { HostileComponent } from '../components/hostile.component.ts'
 import {
   CollisionComponent,
   MovementComponent,
@@ -24,8 +27,9 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { TileCoord } from './actor-tile.ts'
-import { isRouteTileOpen, traceWalk, type WalkPath } from './move-route-path.ts'
+import { isRouteTileOpen, missedStops, traceWalk, type WalkPath } from './move-route-path.ts'
 import { findPlacementActor } from './selection-highlight.ts'
+import { isTileOpen } from './tile-entry.ts'
 
 /**
  * Route overlay — the path a selected person patrols, or the way of the walk
@@ -37,10 +41,16 @@ import { findPlacementActor } from './selection-highlight.ts'
  * allocates nothing.
  */
 
-/** Whether the person walks a route that has something to draw. */
+/** Whether somebody walks a round: a person by their route, an enemy by its own behaviour. */
+function isOnRound(target: Entity): boolean {
+  const hostile = target.get(HostileComponent)
+  return hostile ? hostile.behaviour === 'patrol' : target.get(NpcRouteComponent)?.behavior === 'route'
+}
+
+/** The stops of somebody who walks a round, or `null` when there is nothing to draw. */
 export function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
   const route = target.get(NpcRouteComponent)
-  if (route?.behavior !== 'route' || route.waypoints.length === 0) return null
+  if (!route || route.waypoints.length === 0 || !isOnRound(target)) return null
   return route.waypoints
 }
 
@@ -94,12 +104,28 @@ function ring(name: string, pos: Vector): Actor {
   return piece(name, pos, graphic, 0, 0.1)
 }
 
-/** The dots and legs of one patrol, ready to add to a scene. It is a loop, because that is what is walked. */
+/** A cross: a stop nobody gets to. Another shape than the dot, not another colour. */
+function cross(name: string, pos: Vector, size: number): Actor[] {
+  return [Math.PI / 4, -Math.PI / 4].map((rotation, i) => {
+    const bar = new Rectangle({
+      width: size,
+      height: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
+      color: overlayColor(),
+    })
+    return piece(`${name}:${i}`, pos, bar, rotation, 0.3)
+  })
+}
+
+/**
+ * The dots and legs of one patrol, ready to add to a scene. It is a loop,
+ * because that is what is walked. The stops in `missed` get a cross.
+ */
 export function createRouteOverlay(
   placementId: string,
   waypoints: readonly NpcWaypoint[],
   tileWidth: number,
   tileHeight: number,
+  missed: ReadonlySet<number> = new Set(),
 ): Actor[] {
   const actors: Actor[] = []
   const points = waypoints.map((w) => centre(w, tileWidth, tileHeight))
@@ -115,8 +141,9 @@ export function createRouteOverlay(
   }
   points.forEach((p, i) => {
     const name = `route-dot:${placementId}:${i}`
+    if (missed.has(i)) actors.push(...cross(`route-miss:${placementId}:${i}`, p, Math.min(tileWidth, tileHeight) * 0.9))
     if (i === 0) actors.push(ring(name, p))
-    else {
+    else if (!missed.has(i)) {
       const dot = new Circle({ radius: EDITOR_CONSTANTS.ROUTE_OVERLAY_DOT_RADIUS, color: overlayColor() })
       actors.push(piece(name, p, dot, 0, 0.1))
     }
@@ -175,10 +202,19 @@ function standingThingTiles(scene: Scene, mapResource: MapResource, walkerId: st
     const at = id === undefined || id === walkerId ? undefined : placements.get(id)
     if (!at) continue
     if (!entity.has(CollisionComponent)) continue
-    if ((entity.get(NpcRouteComponent)?.behavior ?? 'still') !== 'still') continue
+    if (isOnRound(entity) || (entity.get(NpcRouteComponent)?.behavior ?? 'still') !== 'still') continue
     tiles.add(`${at.tileX},${at.tileY}`)
   }
   return tiles
+}
+
+/** The stops of `target`'s round, by index, that it does not get to from where it is placed. */
+export function missedStopsOf(scene: Scene, mapResource: MapResource, target: Actor, id: string): Set<number> {
+  const stops = target.get(NpcRouteComponent)?.waypoints ?? []
+  const start = mapResource.mapData?.objectPlacements?.find((p) => p.id === id) ?? stops[0]
+  if (!start) return new Set()
+  const blocked = standingThingTiles(scene, mapResource, id)
+  return missedStops(start, stops, (x, y) => isTileOpen(mapResource, x, y) && !blocked.has(`${x},${y}`))
 }
 
 /**
@@ -237,6 +273,7 @@ function patrolStale(entry: RouteOverlayEntry): boolean {
 export function refreshRouteOverlays(
   scene: Scene,
   pool: Map<string, RouteOverlayEntry>,
+  mapResource: MapResource,
   selectedIds: readonly string[],
   tileWidth: number,
   tileHeight: number,
@@ -254,10 +291,17 @@ export function refreshRouteOverlays(
     if (!target) continue
     const waypoints = routeToDraw(target)
     if (!waypoints) continue
-    const actors = createRouteOverlay(id, waypoints, tileWidth, tileHeight)
+    const missed = missedStopsOf(scene, mapResource, target, id)
+    const actors = createRouteOverlay(id, waypoints, tileWidth, tileHeight, missed)
     for (const actor of actors) scene.add(actor)
     pool.set(id, { actors, target, drawnFrom: waypoints })
   }
+}
+
+/** Take everything out of the pool, for a map that changed under it. */
+export function clearRouteOverlays(pool: Map<string, RouteOverlayEntry>): void {
+  for (const entry of pool.values()) dropEntry(entry)
+  pool.clear()
 }
 
 /** Leave the pool holding the way of `preview` and nothing else; an unchanged way keeps its pieces. */

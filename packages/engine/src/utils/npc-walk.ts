@@ -47,3 +47,22 @@ export function directionToward(dx: number, dy: number, second: boolean): number
   if (horizontal) return dx === 0 ? -1 : dx > 0 ? 1 : 3
   return dy === 0 ? -1 : dy > 0 ? 2 : 0
 }
+
+/**
+ * The open direction that closes `(dx, dy)` from tile `(x, y)`: the longer axis
+ * first, then the shorter. `-1` when both are blocked. This is how people walk
+ * to a stop, in a run and in what the editor says about it.
+ */
+export function stepToward(
+  dx: number,
+  dy: number,
+  x: number,
+  y: number,
+  canEnter: (x: number, y: number) => boolean,
+): number {
+  for (let second = 0; second < 2; second++) {
+    const dir = directionToward(dx, dy, second === 1)
+    if (dir >= 0 && canEnter(x + DIR_DX[dir], y + DIR_DY[dir])) return dir
+  }
+  return -1
+}
