@@ -60,11 +60,13 @@ import { heartsEmptyRow } from './game/hearts-empty-row.ts'
 import { buildItemRow } from './game/items-list.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
 import { buildRoutineRow } from './game/routines-list.ts'
+import { missingWords, TextsPage } from './game/texts-page.ts'
+import type { TextsPageModel } from '../services/texts-page.model.ts'
 import { TasksPage, type TasksPageCallbacks, type TasksPageModel } from './game/tasks-page.ts'
 import { CREDIT_ROLE_LABELS, presentCreditDialog } from './game/credit-dialog.ts'
 import {
+  confirmLanguageRemoval,
   confirmRuleSwitchOff,
-  presentLanguageDialog,
   presentLanguagePicker,
   type HeroOption,
   presentHeroDialog,
@@ -191,6 +193,8 @@ export interface GameViewCallbacks {
   removeCredit: (id: string) => void
   /** Replace the whole languages block (`__project/languages.set` via the ProjectStore). */
   setLanguages: (languages: ProjectLanguages) => void
+  /** The texts of the game in one language, for its page. */
+  textsIn: (locale: string) => TextsPageModel
   /** The language a run speaks, here and on the options page of the game; `undefined` = the project default. */
   testLocale: () => string | undefined
   setTestLocale: (locale: string | undefined) => void
@@ -394,6 +398,7 @@ export class GameView extends ResponsiveEditorView {
   resetToOverview(): void {
     this._tasks_page.discard()
     this._routineDialog?.discard()
+    this._textsPage?.discard()
     this._itemDialog?.dialog.force_close()
     this._split.set_show_content(false)
   }
@@ -783,6 +788,8 @@ export class GameView extends ResponsiveEditorView {
       if (row) open.update(row, this._routineRefOptions(open.routineId))
       else open.discard()
     }
+    if (this._textsProject === (model?.projectResource?.path ?? null)) this._textsPage?.update()
+    else this._textsPage?.discard()
     if (model) this._itemDialog?.setRefOptions(this._itemRefOptions(this._itemFormId, () => this._itemDialog))
     else this._itemDialog?.dialog.force_close()
   }
@@ -1082,18 +1089,12 @@ export class GameView extends ResponsiveEditorView {
 
   private _buildLanguageRow(language: LanguageRow): Adw.ActionRow {
     const row = new Adw.ActionRow({ title: language.label, useMarkup: false })
-    const missing =
-      language.missing > 0
-        ? ngettext('%d text missing', '%d texts missing', language.missing).replace('%d', String(language.missing))
-        : null
-    if (language.isDefault) {
-      row.set_subtitle(missing ? `${_('Default')} · ${missing}` : _('Default'))
-    } else {
-      row.set_subtitle(missing ?? _('Nothing missing'))
-      row.set_activatable(true)
-      row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
-      row.connect('activated', () => this._manageLanguage(language))
-    }
+    const missing = missingWords(language.missing)
+    if (!language.isDefault) row.set_subtitle(missing)
+    else row.set_subtitle(language.missing > 0 ? `${_('Default')} · ${missing}` : _('Default'))
+    row.set_activatable(true)
+    row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
+    row.connect('activated', () => this.openTexts(language.code))
     return row
   }
 
@@ -1103,21 +1104,52 @@ export class GameView extends ResponsiveEditorView {
     if (!callbacks || !languages) return
     const taken = languages.map((l) => l.code)
     presentLanguagePicker(this, taken, (code) => {
-      const current = this._currentLanguages()
-      const next = addLanguage(current, code)
-      if (next) callbacks.setLanguages(next)
+      this._changeLanguages(addLanguage(this._currentLanguages(), code))
     })
   }
 
-  private _manageLanguage(language: LanguageRow): void {
+  private _textsPage: TextsPage | null = null
+  /** The project the open page of texts belongs to. */
+  private _textsProject: string | null = null
+
+  /** Open the page with the texts of the game in one of its languages. */
+  openTexts(code: string): void {
     const callbacks = this._callbacks
-    if (!callbacks) return
-    presentLanguageDialog(this, { label: language.label, hasText: language.hasText }, (choice) => {
-      const current = this._currentLanguages()
-      const next =
-        choice === 'make-default' ? makeDefaultLanguage(current, language.code) : removeLanguage(current, language.code)
-      if (next) callbacks.setLanguages(next)
+    const language = this._model?.languages.find((l) => l.code === code)
+    if (!callbacks || !language) return
+    this._textsPage?.close()
+    const page = new TextsPage(callbacks.textsIn(code), language, {
+      play: () => {
+        callbacks.setTestLocale(language.isDefault ? undefined : code)
+        this.activate_action('win.play-from-start', null)
+      },
+      makeDefault: () => this._changeLanguages(makeDefaultLanguage(this._currentLanguages(), code)),
+      remove: () => this._removeLanguage(code),
+      open: (link) => this._activateLink(link),
     })
+    this._textsPage = page
+    this._textsProject = this._model?.projectResource?.path ?? null
+    page.onClosed(() => {
+      if (this._textsPage === page) this._textsPage = null
+    })
+    page.present(this)
+  }
+
+  /** Store the words of a text field nobody left yet. */
+  finishTyping(): void {
+    this._textsPage?.flush()
+  }
+
+  private _removeLanguage(code: string): void {
+    const language = this._model?.languages.find((l) => l.code === code)
+    if (!language) return
+    const remove = () => this._changeLanguages(removeLanguage(this._currentLanguages(), code))
+    if (language.hasText) confirmLanguageRemoval(this, language.label, remove)
+    else remove()
+  }
+
+  private _changeLanguages(next: ProjectLanguages | null): void {
+    if (next) this._callbacks?.setLanguages(next)
   }
 
   /** The languages block the rows were built from, read fresh so a peer's edit isn't overwritten. */

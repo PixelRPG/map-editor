@@ -11,6 +11,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
@@ -53,8 +54,11 @@ import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { type ProjectStore, uiLocale } from './project-store.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
+import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { spriteSetLabel } from './figures.ts'
+
+const REBUILD_AFTER_MS = 150
 
 /**
  * The map data currently in memory. Placements in unloaded maps are not
@@ -169,6 +173,10 @@ export class GameController {
       setLanguages: (languages) => {
         this.store.setLanguages(languages)
       },
+      textsIn: (locale) =>
+        new TextsPageModel(this.store, locale, () =>
+          this.store.data ? listCharacterViewModels(this.store.data).map(({ id }) => id) : [],
+        ),
       testLocale: () => host.testLocale(),
       setTestLocale: (locale) => host.setTestLocale(locale),
       removeFlag: (flagId) => this._removeFlag(flagId, host),
@@ -249,9 +257,26 @@ export class GameController {
     store.on('sounds-changed', () => {
       if (this.store.project) this._rebuild()
     })
+    // Somebody changed a thing on a map nobody has open here: a missing text less.
+    // A hidden page is rebuilt when it is shown again.
+    store.on('closed-map-edited', () => {
+      if (this.view.get_mapped()) this._rebuildSoon()
+    })
     // New, changed or removed items.
     store.on('items-changed', () => {
       if (this.store.project) this._rebuild()
+    })
+  }
+
+  private _soon = 0
+
+  /** Once for a run of edits: a friend dragging a thing sends many. */
+  private _rebuildSoon(): void {
+    if (this._soon) return
+    this._soon = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, REBUILD_AFTER_MS, () => {
+      this._soon = 0
+      if (this.store.project) this._rebuild()
+      return GLib.SOURCE_REMOVE
     })
   }
 

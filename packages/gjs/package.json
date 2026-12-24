@@ -26,6 +26,7 @@
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",
     "./mood-picker": "./src/widgets/editor/mood-picker.model.ts",
     "./sound-picker": "./src/widgets/editor/sound-picker.model.ts",
+    "./text-language": "./src/widgets/editor/text-language.model.ts",
     ".": "./src/index.ts"
   },
   "dependencies": {

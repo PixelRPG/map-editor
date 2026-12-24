@@ -1272,6 +1272,7 @@ export class ApplicationWindow
    */
   saveEdits(): void {
     this._engineCtl.engine?.excalibur?.finishStroke(true)
+    this._game_view.finishTyping()
     this._places.save()
     this._mapPersistCtl.flush()
     this._projectStore.saveAgain()
