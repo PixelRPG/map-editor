@@ -1,0 +1,109 @@
+import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { AttackFoundComponent } from '../components/attack-found.component.ts'
+import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { HostileComponent } from '../components/hostile.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { WeaponComponent } from '../components/weapon.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
+import { MENU_WORDS } from '../services/menu-words.ts'
+import { touchInUse } from '../services/scene-touch.ts'
+import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { findPlayerActor } from '../utils/combat.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** The HUD slot that says which key hits. */
+export const ATTACK_HINT_SLOT = 'attack-hint'
+
+/** How close an enemy has to come, in tiles: as far as one notices the hero by itself. */
+const NEAR_TILES = 4
+/** How far it has to go again. Further, so the line does not blink at the edge. */
+const GONE_TILES = 6
+
+/**
+ * Says which key hits while an enemy is near, until the hero has swung once.
+ * After that it is quiet for the whole run, also behind a door
+ * ({@link AttackFoundComponent}).
+ *
+ * Somebody who plays with a finger has the button on the screen instead, and
+ * a hero without a weapon has nothing to be told.
+ */
+export class AttackHintSystem extends System {
+  public readonly systemType = SystemType.Update
+
+  private readonly subscriptions = new SubscriptionScope()
+  private scene: Scene | null = null
+  private hostiles: Query<typeof HostileComponent> | null = null
+  private shown = false
+  /** Scratch, so measuring allocates nothing. */
+  private readonly heroFeet: FootPoint = { x: 0, y: 0 }
+  private readonly feet: FootPoint = { x: 0, y: 0 }
+
+  constructor(
+    private readonly mapResource: MapResource,
+    private readonly events: EventEmitter<EngineEventMap>,
+    private readonly languages?: ProjectLanguages,
+    private locale?: string,
+  ) {
+    super()
+  }
+
+  /** Switch the language of the line; `undefined` = the project default. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
+  }
+
+  public onInitialize(world: World, scene: Scene): void {
+    if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
+    this.hostiles = world.queryManager.createQuery([HostileComponent])
+    this.subscriptions.add(
+      this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
+        if (sourceId === findPlayerActor(scene)?.id) SessionState.set(scene, new AttackFoundComponent())
+      }),
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        if (!mode) SessionState.unset(scene, AttackFoundComponent)
+      }),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    if (this.scene) setHudSlot(this.scene, ATTACK_HINT_SLOT, null)
+    this.scene = null
+    this.hostiles = null
+  }
+
+  public onUpdate(_elapsedMs: number): void {
+    if (!this.scene) return
+    this.shown = this.isWanted(this.scene)
+    setHudSlot(this.scene, ATTACK_HINT_SLOT, this.shown ? this.line() : null)
+  }
+
+  private isWanted(scene: Scene): boolean {
+    if (!SessionState.get(scene, RuntimeModeComponent) || SessionState.get(scene, AttackFoundComponent)) return false
+    // Somebody talks, or a scene plays: nobody can swing now.
+    if (SessionState.get(scene, ControlLockComponent) || touchInUse(scene.engine)) return false
+    const hero = findPlayerActor(scene)
+    return !!hero?.has(WeaponComponent) && this.isEnemyNear(hero)
+  }
+
+  private isEnemyNear(hero: Actor): boolean {
+    const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    const reach = (this.shown ? GONE_TILES : NEAR_TILES) * tileWidth
+    const from = actorFoot(hero, this.heroFeet)
+    return (this.hostiles?.entities ?? []).some((entity) => {
+      const at = actorFoot(entity as Actor, this.feet)
+      return Math.hypot(at.x - from.x, at.y - from.y) <= reach
+    })
+  }
+
+  private line(): string {
+    const fallback = effectiveLanguages(this.languages).default
+    return resolveText(MENU_WORDS.attackKey, this.locale ?? fallback, fallback)
+  }
+}

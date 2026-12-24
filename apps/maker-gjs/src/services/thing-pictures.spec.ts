@@ -1,0 +1,185 @@
+/** The sheet that comes along with a new thing. Copies the shipped packs, so most of it needs GLib (GJS). */
+
+import GLib from '@girs/glib-2.0'
+import { describe, expect, it } from '@gjsify/unit'
+import type { EntityDefinition, GameProjectData, MapData, ProjectOp, SpriteSetAddPayload } from '@pixelrpg/engine'
+
+import { createThing } from './new-thing.ts'
+import type { LoadedProject } from './project-loader.ts'
+import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
+import { parseStarterPacks } from './starter-packs.ts'
+import { bringPack, giveEnemiesPictures, packToBring, unseenEnemies } from './thing-pictures.ts'
+
+const GAMES = '../../games'
+const hasGLib = typeof (GLib as { file_get_contents?: unknown }).file_get_contents === 'function'
+
+const catalogue = () =>
+  parseStarterPacks(JSON.parse(new TextDecoder().decode(GLib.file_get_contents(`${GAMES}/starter-packs.json`)[1]))).map(
+    (pack) => ({ pack, descriptorPath: `${GAMES}/${pack.spriteSet}` }),
+  )
+
+const pack = (id: string, pictures: Record<string, number[]>) => ({
+  pack: parseStarterPacks({
+    packs: [{ id, name: id, spriteSet: 'a/b.json', license: 'CC0', credit: { id, role: 'art', name: id }, pictures }],
+  })[0],
+  descriptorPath: '/none.json',
+})
+
+const visualOf = (entity?: EntityDefinition) => entity?.components.find((c) => c.type === 'visual')
+
+/** One person's editor, of a project without any sheet. */
+function editor({ copies = true, maps = [] as MapData[] } = {}) {
+  const data = {
+    version: '1',
+    id: 'p',
+    name: 'P',
+    startup: { initialMapId: 'm' },
+    maps: [{ id: 'm', path: './maps/m.json', type: 'map' }],
+    spriteSets: [],
+    credits: [],
+    gameSystems: { 'combat-action': { enabled: true } },
+    entityLibrary: [],
+  } as unknown as GameProjectData
+  const files = new Set<string>()
+  const io = {
+    writeText: (path: string) => !!files.add(path),
+    copy: (_from: string, to: string) => copies && !!files.add(to),
+    readBinary: () => new Uint8Array([1, 2, 3]),
+    writeBinary: (path: string) => !!files.add(path),
+    exists: () => false,
+    delete: (path: string) => files.delete(path),
+    remove: (path: string) => files.delete(path),
+  }
+  const store = new ProjectStore(io as unknown as ProjectStoreIo)
+  const notices: string[] = []
+  store.on('notice', ({ kind }) => notices.push(kind))
+  store.setProject({
+    resource: {
+      path: '/tmp/thing-pictures-spec/game-project.json',
+      data,
+      spriteSets: new Map(),
+      maps: new Map(maps.map((mapData) => [mapData.id, { mapData }])),
+    },
+  } as unknown as LoadedProject)
+  const sent: (string | SpriteSetAddPayload)[] = []
+  store.setCollabSession({
+    sendProjectOp: (build: (stamp: { peerId: string; seq: number }) => ProjectOp) =>
+      sent.push(build({ peerId: 'me', seq: sent.length }).kind),
+    sendSpriteSetAdd: (payload: SpriteSetAddPayload) => sent.push(payload),
+  } as unknown as ProjectSyncSession)
+  return { store, data, sent, notices }
+}
+
+const makeEnemy = (store: ProjectStore, packs: ReturnType<typeof catalogue>) =>
+  createThing(
+    store,
+    packs.map((entry) => entry.pack),
+    'enemy',
+    (msgid) => msgid,
+  )!
+
+export default async () => {
+  await describe('the picture of a new thing', async () => {
+    await it('is looked for in a pack only when the project has none', async () => {
+      const entries = [pack('plum', { enemy: [3] }), pack('tiles', { chest: [1, 2] })]
+      const bare = { spriteSets: [] }
+      expect(packToBring(entries, bare, 'enemy')?.pack.id).toBe('plum')
+      expect(packToBring(entries, bare, 'chest')?.pack.id).toBe('tiles')
+      expect(packToBring(entries, bare, 'npc')).toBe(null)
+      const having = { spriteSets: [{ id: 'plum' }] } as unknown as GameProjectData
+      expect(packToBring(entries, having, 'enemy')).toBe(null)
+    })
+
+    await it('counts only the enemies nobody can see', async () => {
+      const look = (spriteSetId: string) => ({ type: 'visual', spriteSetId, spriteId: 0 })
+      const entityLibrary = [
+        { id: 'bare', name: '', components: [look(''), { type: 'hostile' }] },
+        { id: 'seen', name: '', components: [look('plum'), { type: 'hostile' }] },
+        { id: 'chest', name: '', components: [look('')] },
+      ]
+      expect(unseenEnemies({ entityLibrary }).map(({ id }) => id)).toStrictEqual(['bare'])
+      expect(unseenEnemies(null)).toStrictEqual([])
+    })
+
+    if (!hasGLib) return
+
+    await it('comes along for every template a pack has one for', async () => {
+      const packs = catalogue()
+      for (const template of ['enemy', 'chest', 'sign', 'door', 'lock', 'item', 'shop', 'inn']) {
+        const { store, data } = editor()
+        const entry = packToBring(packs, data, template)
+        expect(entry !== null).toBe(true)
+        if (!entry || !(await bringPack(store, entry))) throw new Error(`no picture for ${template}`)
+        const made = createThing(
+          store,
+          packs.map((p) => p.pack),
+          template,
+          (msgid) => msgid,
+        )
+        expect(visualOf(store.entities().find(({ id }) => id === made?.id))?.spriteSetId).toBe(entry.pack.id)
+      }
+    })
+
+    await it('reaches the others before the thing does, and says nothing by itself', async () => {
+      const { store, data, sent, notices } = editor()
+      const packs = catalogue()
+      await bringPack(store, packToBring(packs, data, 'enemy')!)
+      makeEnemy(store, packs)
+      const sheet = sent.findIndex((op) => typeof op === 'object' && op.data.id === 'plum')
+      expect(sheet >= 0 && sheet < sent.indexOf('__project/entity.upsert')).toBe(true)
+      expect(notices).toStrictEqual([])
+
+      const peer = editor()
+      peer.store.applyRemoteSpriteSetAdd(sent[sheet] as SpriteSetAddPayload)
+      expect(peer.data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
+    })
+
+    await it('goes with Undo, together with its credit', async () => {
+      const { store, data, sent } = editor()
+      const before = JSON.stringify(data)
+      const packs = catalogue()
+      const brought = await bringPack(store, packToBring(packs, data, 'enemy')!)
+      expect(store.credits().map(({ id }) => id)).toStrictEqual(['plum-figure'])
+      const made = makeEnemy(store, packs)
+      made.undo()
+      expect(brought?.undo()).toBe(true)
+      expect(JSON.stringify(data)).toBe(before)
+      expect(sent).toContain('__project/spriteset.remove')
+    })
+
+    await it('stays when somebody else is drawn with it, or a map paints with it', async () => {
+      const packs = catalogue()
+      const map = { id: 'm', name: 'M', spriteSets: [], layers: [] } as unknown as MapData
+      const { store, data } = editor({ maps: [map] })
+      const brought = await bringPack(store, packToBring(packs, data, 'enemy')!)
+      const [first, second] = [makeEnemy(store, packs), makeEnemy(store, packs)]
+      first.undo()
+      expect(brought?.undo()).toBe(false)
+      second.undo()
+      map.spriteSets?.push({ id: 'plum', path: '', type: 'spriteset', firstGid: 1 })
+      expect(brought?.undo()).toBe(false)
+      expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
+    })
+
+    await it('leaves a project alone when it cannot be copied', async () => {
+      const { store, data, notices } = editor({ copies: false })
+      const before = JSON.stringify(data)
+      expect(await bringPack(store, packToBring(catalogue(), data, 'enemy')!)).toBe(null)
+      expect(JSON.stringify(data)).toBe(before)
+      // The caller says it, in words that name the picture.
+      expect(notices).toStrictEqual([])
+    })
+
+    await it('is given to the enemies made without one, and taken back', async () => {
+      const { store, data } = editor()
+      const packs = catalogue()
+      const { id } = makeEnemy(store, [])
+      const before = JSON.stringify(data)
+      const undo = await giveEnemiesPictures(store, packs)
+      expect(visualOf(store.entities().find((e) => e.id === id))?.spriteSetId).toBe('plum')
+      expect(unseenEnemies(data)).toStrictEqual([])
+      undo?.()
+      expect(JSON.stringify(data)).toBe(before)
+    })
+  })
+}

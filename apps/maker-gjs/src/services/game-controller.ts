@@ -22,6 +22,8 @@ import { lookScreenModel } from './look-screen.model.ts'
 import { lookChoices, withDefaultColours, withLetters, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
+import { loadStarterPacks } from './starter-pack-catalog.ts'
+import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
@@ -88,6 +90,10 @@ export interface CreditRemoveHost {
   reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void
   /** A flag was kept because `count` places still name it. */
   reportFlagInUse(name: string, count: number): void
+  /** The enemies without a picture have one now; `undo` takes it back. */
+  reportEnemiesSeen(undo: () => void): void
+  /** The sheet a picture is on could not be copied. */
+  reportPictureFailed(): void
 }
 
 /** The window's side of removing an item, as {@link ItemRemoveHost}. */
@@ -108,6 +114,7 @@ export class GameController {
         const kit = giveHeroKit(this.store)
         if (kit) host.reportFighting(kit, _('Ready the hero'), kit.undo)
       },
+      giveEnemiesPictures: () => void this._giveEnemiesPictures(host),
       setStartMap: (mapId) => {
         this.store.setStartMap(mapId)
       },
@@ -206,6 +213,22 @@ export class GameController {
     // A hero who was ready before needs no word about it: the switch shows the rest.
     const fight = turnFightingOn(this.store)
     if (fight && fight.hero !== 'ready') host.reportFighting(fight, _('Turn on fighting'), fight.undo)
+  }
+
+  private _givingPictures = false
+
+  private async _giveEnemiesPictures(host: GameHost): Promise<void> {
+    const data = this.store.data
+    if (this._givingPictures) return
+    this._givingPictures = true
+    try {
+      const undo = await giveEnemiesPictures(this.store, loadStarterPacks())
+      if (this.store.data !== data) return
+      if (undo) host.reportEnemiesSeen(undo)
+      else host.reportPictureFailed()
+    } finally {
+      this._givingPictures = false
+    }
   }
 
   private _changeLook(host: GameHost, change: (skin: UiSkin) => UiSkin): void {
@@ -336,6 +359,7 @@ export class GameController {
         missingPictures: resource.missingPictures(),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
+        unseenEnemies: unseenEnemies(data).length,
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,

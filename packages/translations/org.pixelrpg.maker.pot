@@ -105,6 +105,12 @@ msgid "%d down"
 msgstr ""
 
 #, javascript-format
+msgid "%d enemy has no picture"
+msgid_plural "%d enemies have no picture"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d game could not be found — Tidy up"
 msgid_plural "%d games could not be found — Tidy up"
 msgstr[0] ""
@@ -413,9 +419,6 @@ msgid "Above the hero"
 msgstr ""
 
 msgid "Action button"
-msgstr ""
-
-msgid "Action combat"
 msgstr ""
 
 msgid "Action hint"
@@ -1290,7 +1293,13 @@ msgstr ""
 msgid "Fight"
 msgstr ""
 
+msgid "Fighting"
+msgstr ""
+
 msgid "Fighting enemies while you walk around"
+msgstr ""
+
+msgid "Fighting hint"
 msgstr ""
 
 msgid "Fighting is on, but your hero has nothing to hit with."
@@ -1426,6 +1435,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Give %1$s× %2$s"
+msgstr ""
+
+msgid "Give a picture"
 msgstr ""
 
 msgid "Give item"
@@ -1715,6 +1727,11 @@ msgstr ""
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr ""
 
+msgid "It hurts, but nobody can see it in the game."
+msgid_plural "They hurt, but nobody can see them in the game."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
 msgstr ""
 
@@ -1744,6 +1761,11 @@ msgid "Its own speed"
 msgstr ""
 
 msgid "Its own time"
+msgstr ""
+
+#. Translators: %s is the name of a set of pictures, such as "Roguelike".
+#, javascript-format
+msgid "Its picture came along: %s"
 msgstr ""
 
 #, javascript-format
@@ -2376,6 +2398,9 @@ msgstr ""
 msgid "Notices within (tiles)"
 msgstr ""
 
+msgid "Now everybody can see your enemies."
+msgstr ""
+
 msgid "Now hide the key"
 msgstr ""
 
@@ -2776,6 +2801,9 @@ msgid "Press Play and read the sign"
 msgstr ""
 
 msgid "Press Play to try your game"
+msgstr ""
+
+msgid "Press X to hit"
 msgstr ""
 
 msgid "Pressed button"
@@ -3556,6 +3584,9 @@ msgstr ""
 msgid "The parts of the picture"
 msgstr ""
 
+msgid "The picture could not be copied. Try again in Library › Graphics."
+msgstr ""
+
 msgid "The picture is back"
 msgid_plural "The pictures are back"
 msgstr[0] ""
@@ -3563,6 +3594,10 @@ msgstr[1] ""
 
 #, javascript-format
 msgid "The picture “%s” did not load"
+msgstr ""
+
+#, javascript-format
+msgid "The pictures “%s” stay, something else uses them."
 msgstr ""
 
 msgid "The player"

@@ -145,7 +145,7 @@ import {
   findEntityById,
   type RefOption,
 } from './project-store-entities.ts'
-import type { EntityLibraryChangeSource, ProjectStoreEvents } from './project-store-events.ts'
+import type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
 import {
   countDoorsInto,
   draftMapData,
@@ -1296,9 +1296,16 @@ export class ProjectStore {
    * resource map so it's usable without reopening the project. Returns
    * the new set as a {@link SpriteSetChoice} for the character dialog to
    * select, or `null` if the copy/write failed. Broadcasts the set to
-   * peers (chunked — carries the image bytes).
+   * peers (chunked — carries the image bytes). `quiet` leaves it to the
+   * caller to say how it went.
    */
-  async importSpriteSet({ data, sourcePath }: SpriteSetImportResult): Promise<SpriteSetChoice | null> {
+  async importSpriteSet(
+    { data, sourcePath }: SpriteSetImportResult,
+    { quiet = false }: { quiet?: boolean } = {},
+  ): Promise<SpriteSetChoice | null> {
+    const notify = (notice: ProjectStoreNotice) => {
+      if (!quiet) this._events.emit('notice', notice)
+    }
     const resource = this.resource
     if (!resource?.data) return null
     const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()))
@@ -1306,11 +1313,11 @@ export class ProjectStore {
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
 
     if (!this.io.copy(sourcePath, paths.image)) {
-      this._events.emit('notice', { kind: 'image-copy-failed' })
+      notify({ kind: 'image-copy-failed' })
       return null
     }
     if (!writeSpriteSetDescriptor(this.io, paths.descriptor, finalData)) {
-      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
+      notify({ kind: 'sprite-set-save-failed' })
       return null
     }
 
@@ -1329,7 +1336,7 @@ export class ProjectStore {
       if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(bytes))
     }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
-    this._events.emit('notice', { kind: 'sprite-set-imported', name: finalData.name })
+    notify({ kind: 'sprite-set-imported', name: finalData.name })
     return { id, name: finalData.name }
   }
 
@@ -1350,6 +1357,7 @@ export class ProjectStore {
     pack: StarterPack,
     descriptorPath: string,
     mapId: string | null,
+    options: { quiet?: boolean } = {},
   ): Promise<{ spriteSetId: string; firstGid: number } | null> {
     const resource = this.resource
     if (!resource?.data) return null
@@ -1357,10 +1365,8 @@ export class ProjectStore {
     if (!resource.data.spriteSets.some((s) => s.id === pack.id)) {
       const data = this._readSpriteSetFile(descriptorPath)
       if (!data) return null
-      const imported = await this.importSpriteSet({
-        data: { ...data, id: pack.id },
-        sourcePath: GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), data.image?.path ?? '']),
-      })
+      const sourcePath = GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), data.image?.path ?? ''])
+      const imported = await this.importSpriteSet({ data: { ...data, id: pack.id }, sourcePath }, options)
       if (!imported) return null
       spriteSetId = imported.id
       this._copyLicenseFile(descriptorPath, data, spriteSetId)

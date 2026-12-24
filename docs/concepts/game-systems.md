@@ -273,9 +273,17 @@ The template enemy is made for a first fight: one heart of damage, two seconds b
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it.
 
-**Four ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+**Finding the attack.** While an enemy is within 4 tiles, `AttackHintSystem` writes the slot
+`attack-hint`: "Press X to hit". After the first swing it is quiet for the rest of the run;
+`AttackFoundComponent` remembers that and the loader hands it on through a door. It says nothing
+during a talk, to a hero without a weapon, or once touch is in use, because then the button is on
+the screen. A device with a touchscreen counts as touch in use from the start: the maker asks the
+seat (`hasTouchscreen`), the browser page asks `navigator.maxTouchPoints`. A controller is not
+named: it has no attack button yet.
+
+**Five ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity
-writers, so its pushback survives the frame), `DefeatSystem`.
+writers, so its pushback survives the frame), `DefeatSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives

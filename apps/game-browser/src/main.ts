@@ -6,6 +6,7 @@ import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
+import { reportTouchscreen } from './touchscreen.ts'
 import { unlockAudioOnGesture } from './unlock-audio.ts'
 
 /**
@@ -34,6 +35,7 @@ async function main(): Promise<void> {
   waitForPictureOnPage(engine, canvas)
   reportSafeArea(engine)
   reportReducedMotion(engine)
+  reportTouchscreen(engine, navigator)
   pauseWhenLeft(engine)
   unlockAudioOnGesture(window, () => AudioContextFactory.create())
 

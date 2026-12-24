@@ -1066,6 +1066,27 @@ export class Engine {
   async retryMissingPictures(): Promise<boolean> {
     const resource = this.gameProjectResource
     if (!resource || !(await resource.retryMissingPictures())) return false
+    this.redrawPictures(resource)
+    return true
+  }
+
+  private syncingSheets?: Promise<void>
+
+  /**
+   * The host added a sprite set to the project it handed over, or took one
+   * out: load it and draw what was waiting for it. One call after the other,
+   * so a set is never loaded twice.
+   */
+  spriteSetsChanged(): Promise<void> {
+    this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
+      const resource = this.gameProjectResource
+      if (!resource || !(await resource.syncSpriteSets()) || resource !== this.gameProjectResource) return
+      this.redrawPictures(resource)
+    })
+    return this.syncingSheets
+  }
+
+  private redrawPictures(resource: GameProjectResource): void {
     // Every map, not only the open one: a map builds its tiles once and keeps them.
     for (const map of resource.maps.values()) {
       for (const tileMap of map.tileMaps()) refreshAllTileGraphics(tileMap, map)
@@ -1073,7 +1094,6 @@ export class Engine {
     const scene = this.activeMapScene()
     scene?.refreshPlacementGraphicsForMode(this.isRuntimeMode())
     if (scene && !this.isRuntimeMode()) applyEditorViewMode(scene)
-    return true
   }
 
   private stopOptions: (() => void) | null = null

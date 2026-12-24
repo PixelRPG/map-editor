@@ -2,6 +2,7 @@ import { hostileSpec } from '../../entity/specs/hostile.ts'
 import { hurtboxSpec } from '../../entity/specs/hurtbox.ts'
 import { invulnerableSpec } from '../../entity/specs/invulnerable.ts'
 import { weaponSpec } from '../../entity/specs/weapon.ts'
+import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.system.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
@@ -37,7 +38,7 @@ import { N_ } from '../../utils/i18n.ts'
 export const combatActionGameSystem: GameSystemSpec = {
   id: 'combat-action',
   editor: {
-    label: N_('Action combat'),
+    label: N_('Fighting'),
     kidLabel: N_('Fighting enemies while you walk around'),
     icon: 'edit-cut-symbolic',
   },
@@ -84,6 +85,8 @@ export const combatActionGameSystem: GameSystemSpec = {
   ],
   // Before `core`'s action: in a fight the thumb rests on the sword.
   touchButtons: [{ verb: 'attack', order: 0 }],
+  // Above the action's word, which stays nearest the edge.
+  hud: [{ id: ATTACK_HINT_SLOT, kind: 'prompt', icon: 'attack', anchor: 'bottom', order: 1 }],
   runtime: (ctx) => [
     new MeleeAttackSystem(ctx.mapResource, ctx.events),
     new HostileAiSystem(ctx.mapResource, ctx.events),
@@ -96,5 +99,6 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.localPlayerId,
       ctx.config.heroGetsUp === true,
     ),
+    new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale),
   ],
 }

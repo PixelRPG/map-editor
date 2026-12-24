@@ -94,6 +94,7 @@ import layerDescriptorsSuite from './services/layer-descriptors.spec.js'
 import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
 import firstEnemySuite from './services/first-enemy-in-a-run.spec.js'
+import thingPicturesSuite from './services/thing-pictures.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
@@ -183,6 +184,7 @@ run({
   mapPersistenceControllerSuite,
   firstEnemySuite,
   heroKitSuite,
+  thingPicturesSuite,
   newThingDraftSuite,
   newThingSuite,
   orphanPublisherCleanupSuite,

@@ -1,6 +1,12 @@
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 
+/** Whether the display `widget` is on has a touchscreen; `false` where nobody can say. */
+export function hasTouchscreen(widget: Gtk.Widget): boolean {
+  const seat = widget.get_display()?.get_default_seat()
+  return !!seat && (seat.get_capabilities() & Gdk.SeatCapabilities.TOUCH) !== 0
+}
+
 /** Called the first time a finger touches the widget. */
 export type TouchSeenHandler = () => void
 

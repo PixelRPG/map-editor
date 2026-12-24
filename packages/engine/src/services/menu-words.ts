@@ -59,6 +59,8 @@ export const MENU_WORDS = {
     de: 'Das Spiel kann sein Bild nicht mehr zeigen.',
   },
   reload: { en: 'Reload', de: 'Neu laden' },
+  /** When the first enemy comes near. X is one of the keys of `isAttackPressed`. */
+  attackKey: { en: 'Press X to hit', de: 'Drück X zum Zuschlagen' },
 } as const satisfies Record<string, LocalizedText>
 
 /** The heading over the people of a role. */

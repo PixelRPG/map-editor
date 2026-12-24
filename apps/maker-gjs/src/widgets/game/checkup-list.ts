@@ -93,6 +93,18 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('Your hero cannot fight yet'),
         subtitle: _('Fighting is on, but your hero has nothing to hit with.'),
       }
+    case 'enemy-unseen':
+      return {
+        title: ngettext('%d enemy has no picture', '%d enemies have no picture', fact.count).replace(
+          '%d',
+          String(fact.count),
+        ),
+        subtitle: ngettext(
+          'It hurts, but nobody can see it in the game.',
+          'They hurt, but nobody can see them in the game.',
+          fact.count,
+        ),
+      }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),

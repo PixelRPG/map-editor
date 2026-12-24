@@ -345,6 +345,7 @@ export class LookSection extends Adw.Bin {
       slots: screen.drawn.slots,
       tileSize: screen.tileSize,
       prompt: _('Talk'),
+      attackHint: _('Press X to hit'),
     }
     const key = JSON.stringify([frame, scene])
     if (this._painted?.key !== key || this._painted.drawn !== drawn) this._painted = { key, drawn }

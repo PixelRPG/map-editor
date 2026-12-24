@@ -66,6 +66,12 @@ export default async () => {
       expect(kinds(buildGameCheckup({ ...healthy, heroCannotFight: false }))).toStrictEqual(['ready'])
     })
 
+    await it('reports enemies nobody can see', async () => {
+      const rows = buildGameCheckup({ ...healthy, unseenEnemies: 2 })
+      expect([kinds(rows), factOf(rows, 'enemy-unseen').count]).toStrictEqual([['enemy-unseen'], 2])
+      expect(kinds(buildGameCheckup({ ...healthy, unseenEnemies: 0 }))).toStrictEqual(['ready'])
+    })
+
     await it('sends the missing hero to the Characters gallery', async () => {
       const rows = buildGameCheckup({ ...healthy, playerActorId: null })
       expect(kinds(rows)).toStrictEqual(['no-hero'])

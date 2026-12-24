@@ -1,0 +1,128 @@
+/** Which key hits: when the line comes, and that one swing is enough. Really played, so it needs a canvas. */
+
+import { describe, expect, it } from '@gjsify/unit'
+import { type Actor, Keys } from 'excalibur'
+
+import {
+  ControlLockComponent,
+  HudStateComponent,
+  PlacementIdComponent,
+  TouchInputComponent,
+} from '../components/index.ts'
+import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
+import { MENU_WORDS } from '../services/menu-words.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
+import { isAttackPressed } from '../utils/player-input.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { ATTACK_HINT_SLOT } from './attack-hint.system.ts'
+
+const TILE = 16
+const EN = MENU_WORDS.attackKey.en
+
+const enemy = {
+  id: 'slime',
+  name: 'Slime',
+  components: [
+    { type: 'visual', spriteSetId: 'none', spriteId: 0 },
+    { type: 'stats', maxHp: 50, hp: 50 },
+    { type: 'hostile', behaviour: 'stationary', contactDamage: 0 },
+    { type: 'hurtbox' },
+  ],
+} as unknown as EntityDefinition
+
+/** A run in the first room, with an enemy that stands where a case puts it, in both rooms. */
+async function play({ armed = true } = {}) {
+  const game = await open((maps) => {
+    for (const map of Object.values(maps)) {
+      map.objectPlacements = [{ id: 'slime', defId: 'slime', layerId: 'ground', tileX: 0, tileY: 0 }]
+    }
+  })
+  const { data, engine } = game
+  data.gameSystems = { 'combat-action': { enabled: true } }
+  data.entityLibrary?.push(enemy)
+  data.languages = { default: 'en', others: ['de'] }
+  if (armed) data.entityLibrary?.find((e) => e.id === 'h1')?.components.push({ type: 'weapon' })
+  engine.projectChanged()
+  await engine.loadMap('cave')
+  await engine.loadMap('room')
+  engine.setRuntimeMode(true)
+  game.frame(2)
+  const line = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(ATTACK_HINT_SLOT) ?? null
+  return {
+    ...game,
+    line,
+    /** The line with the enemy this many tiles from the hero. */
+    at(tiles: number) {
+      const hero = game.heroes()[0] as Actor
+      const slime = game.entities().find((e) => e.get(PlacementIdComponent)?.id === 'slime') as Actor
+      slime.pos.x = hero.pos.x + tiles * TILE
+      slime.pos.y = hero.pos.y
+      game.frame(1)
+      return line()
+    },
+    swing() {
+      const touch = SessionState.get(game.scene(), TouchInputComponent)!
+      touch.attackHeld = true
+      game.frame(1)
+      touch.attackHeld = false
+      game.frame(1)
+    },
+  }
+}
+
+export default async () => {
+  await describe('attack hint', async () => {
+    await it('names a key that hits', async () => {
+      expect(isAttackPressed({ isHeld: (key) => key === Keys.X })).toBe(true)
+      for (const words of Object.values(MENU_WORDS.attackKey)) expect(words).toContain('X')
+    })
+    if (!DOM_AVAILABLE) return
+
+    await it('comes with an enemy and goes with it, without blinking at the edge', async () => {
+      const game = await play()
+      expect(game.at(9)).toBe(null)
+      expect(game.at(5)).toBe(null)
+      expect(game.at(3)).toBe(EN)
+      expect(game.at(5)).toBe(EN)
+      expect(game.at(9)).toBe(null)
+      expect(game.at(3)).toBe(EN)
+    })
+
+    await it('is over with the first swing, also behind a door, and back in the next run', async () => {
+      const game = await play()
+      expect(game.at(3)).toBe(EN)
+      game.swing()
+      expect(game.at(3)).toBe(null)
+      await game.engine.loadMap('cave', { keepRuntimeMode: true } as never)
+      expect(game.at(3)).toBe(null)
+      game.engine.setRuntimeMode(false)
+      game.engine.setRuntimeMode(true)
+      game.frame(2)
+      expect(game.at(3)).toBe(EN)
+    })
+
+    await it('keeps out of a talk', async () => {
+      const game = await play()
+      expect(game.at(3)).toBe(EN)
+      SessionState.set(game.scene(), new ControlLockComponent())
+      expect(game.at(3)).toBe(null)
+      SessionState.unset(game.scene(), ControlLockComponent)
+      expect(game.at(3)).toBe(EN)
+    })
+
+    await it('says nothing to a hero without a weapon, or to a finger, which has the button', async () => {
+      expect((await play({ armed: false })).at(3)).toBe(null)
+      const game = await play()
+      expect(game.at(3)).toBe(EN)
+      game.engine.noteTouch()
+      expect(game.at(3)).toBe(null)
+    })
+
+    await it('speaks the language of the run, also when that changes', async () => {
+      const game = await play()
+      expect(game.at(3)).toBe(EN)
+      game.scene().setLocale('de')
+      expect(game.at(3)).toBe(MENU_WORDS.attackKey.de)
+    })
+  })
+}

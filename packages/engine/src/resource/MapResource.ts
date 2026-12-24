@@ -230,6 +230,18 @@ export class MapResource implements Loadable<TileMap> {
     for (const t of this.tileMapsByPlane.values()) yield t
   }
 
+  /** Take over the project's sets this map names and did not have yet. Answers whether there was one. */
+  takeSpriteSets(): boolean {
+    let taken = false
+    for (const { id } of this._mapData?.spriteSets ?? []) {
+      const set = this._preloadedSpriteSets.get(id)
+      if (!set || this.spriteSetResources.has(id)) continue
+      this.spriteSetResources.set(id, set)
+      taken = true
+    }
+    return taken
+  }
+
   /**
    * Look up a sprite-set resource by id: the map's own referenced sets
    * first, then the pre-loaded project-level sets. The fallback makes
