@@ -1059,6 +1059,10 @@ export class ApplicationWindow
       this._showUndoToast(_('Deleted “%s”').replace('%s', name), () => this.activateAction('win', 'undo'))
     })
 
+    this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
+      this._showUndoToast(_('Deleted “%s”').replace('%s', name), () => this.activateAction('win', 'undo'))
+    })
+
     // The § 6.2 flow's two window-bound ends: the question (from the
     // action, the canvas menu or the Selected page's row) and the pick
     // banner's Cancel.

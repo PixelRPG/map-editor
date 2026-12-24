@@ -38,6 +38,7 @@ export interface BrushPageWiring {
   selectMode(mode: BrushMode): void
   chooseZone(zoneId: string): void
   createZone(): void
+  openZoneSettings(zoneId: string): void
   /** The "choose a layer" row leads to the Layers page, wherever it is hosted. */
   openLayersPage(): void
   /**
@@ -81,6 +82,7 @@ export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
   page.connect('mode-selected', (_p: BrushPage, mode: string) => ctx.selectMode(mode as BrushMode))
   page.connect('zone-selected', (_p: BrushPage, zoneId: string) => ctx.chooseZone(zoneId))
   page.connect('new-zone-requested', () => ctx.createZone())
+  page.connect('zone-settings-requested', (_p: BrushPage, zoneId: string) => ctx.openZoneSettings(zoneId))
 }
 
 /** What the Layers page's toggles drive. */

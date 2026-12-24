@@ -26,6 +26,7 @@ import {
   type TerrainData,
   TERRAIN_PREVIEW_CENTRE,
   terrainPreviewSpriteIds,
+  effectiveGameSystems,
 } from '@pixelrpg/engine'
 import {
   type CoachStore,
@@ -63,6 +64,8 @@ import {
   type BrushMode,
   colourTexture,
   promptName,
+  presentZoneDialog,
+  type ZoneDialog,
   zoneRows,
 } from '@pixelrpg/gjs'
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
@@ -117,6 +120,7 @@ GObject.type_ensure(RightInspector.$gtype)
  */
 export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
   'layer-deleted': (layerName: string) => void
+  'zone-deleted': (zoneName: string) => void
   'pick-cancelled': () => void
   'follow-stopped': () => void
   'door-target-requested': (placementId: string) => void
@@ -216,6 +220,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _liveState: LiveStateService | null = null
   private _liveOff: (() => void) | null = null
   private _playing = false
+  private _zoneDialog: (ZoneDialog & { zoneId: string }) | null = null
   /** The project's entity library, for resolving a placement to its definition. */
   private _entityLibrary: readonly EntityDefinition[] = []
   /** Sprite sheets behind the placement sprites, keyed by sprite-set id. */
@@ -272,6 +277,8 @@ export class SceneEditorView extends ResponsiveEditorView {
           // had. The host owns the toast surface and raises the "Undo"
           // that stands in for the confirmation dialog.
           'layer-deleted': { param_types: [GObject.TYPE_STRING] },
+          // As for a layer: the toast's Undo stands in for a confirmation.
+          'zone-deleted': { param_types: [GObject.TYPE_STRING] },
           // The pick banner's Cancel, forwarded from the chrome. The
           // host owns the flow that armed the pick — and owes the
           // person the map they came from (REDESIGN § 6.2).
@@ -360,6 +367,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (zone) brush.mode = 'zones'
     else if (brush.mode === 'zones') brush.mode = 'tiles'
     brush.setZones(zoneRows(this._mapData?.zones ?? [], zone?.zoneId ?? null))
+    this._syncZoneDialog()
     this._syncContextChip()
   }
 
@@ -399,6 +407,49 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
     const zoneId = name ? this._engine?.addZone(name) : null
     if (zoneId) this._chooseZone(zoneId)
+  }
+
+  private _openZoneSettings(zoneId: string): void {
+    const zone = this._mapData?.zones?.find((z) => z.id === zoneId)
+    const project = this._refProject?.resource.data
+    if (!zone || !project || this._zoneDialog) return
+    const options = () => this.soundOptions?.() ?? {}
+    const handle = presentZoneDialog(this, {
+      name: zone.name,
+      soundId: zone.music?.soundId ?? '',
+      refOptions: {
+        get sounds() {
+          return options().sounds
+        },
+        previewSound: (id) => options().previewSound?.(id),
+        stopSound: () => options().stopSound?.(),
+        importSound: (kind, path) => options().importSound?.(kind, path) ?? null,
+      },
+      soundOn: effectiveGameSystems(project).some((system) => system.id === 'audio'),
+      onRename: (name) => this._engine?.editZone(zoneId, { name }),
+      onMusic: (soundId) => {
+        const volume = this._mapData?.zones?.find((z) => z.id === zoneId)?.music?.volume
+        const music = soundId ? { soundId, ...(volume === undefined ? {} : { volume }) } : null
+        this._engine?.editZone(zoneId, { music })
+      },
+      onDelete: () => {
+        const name = this._mapData?.zones?.find((z) => z.id === zoneId)?.name ?? zone.name
+        if (this._engine?.removeZone(zoneId)) this.emit('zone-deleted', name)
+      },
+    })
+    this._zoneDialog = { zoneId, ...handle }
+    handle.dialog.connect('closed', () => {
+      this._zoneDialog = null
+    })
+  }
+
+  /** The open dialog follows its zone, and goes with it. */
+  private _syncZoneDialog(): void {
+    const open = this._zoneDialog
+    if (!open) return
+    const zone = this._mapData?.zones?.find((z) => z.id === open.zoneId)
+    if (zone) open.update({ name: zone.name, soundId: zone.music?.soundId ?? '' })
+    else open.dialog.close()
   }
 
   /** Show the current zoom in the transient bottom-centre readout. */
@@ -1804,6 +1855,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       selectMode: (mode) => this._selectBrushMode(mode),
       chooseZone: (zoneId) => this._chooseZone(zoneId),
       createZone: () => void this._createZone(),
+      openZoneSettings: (zoneId) => this._openZoneSettings(zoneId),
       isObjectToolActive: () => this._activeTool === 'object',
       armPencilTool: () => this.activate_action('win.set-tool', GLib.Variant.new_string('pencil')),
       setActiveTile: (tileId) => this._setActiveTile(tileId),

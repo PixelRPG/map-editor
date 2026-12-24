@@ -1048,6 +1048,9 @@ msgstr "Kachelsatz löschen"
 msgid "Delete tileset?"
 msgstr "Kachelsatz löschen?"
 
+msgid "Delete zone"
+msgstr "Zone löschen"
+
 #, javascript-format
 msgid "Deleted “%s”"
 msgstr "„%s“ gelöscht"
@@ -2167,8 +2170,8 @@ msgstr "Noch keine Kacheln"
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um Karten zu malen."
 
-msgid "No zones yet. Mark an area of the map and give it a name."
-msgstr "Noch keine Zonen. Markiere einen Bereich der Karte und gib ihm einen Namen."
+msgid "No zones yet. Mark an area of the map, for example to give it its own music."
+msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik."
 
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
@@ -2883,6 +2886,9 @@ msgstr "Routine ausführen: keine gewählt"
 msgid "Run “%1$s”"
 msgstr "„%1$s“ ausführen"
 
+msgid "Same as the map"
+msgstr "Wie die Karte"
+
 msgid "Same time for all pictures"
 msgstr "Gleiche Zeit für alle Bilder"
 
@@ -3111,6 +3117,9 @@ msgstr "Geräusche"
 
 msgid "Sound files"
 msgstr "Klangdateien"
+
+msgid "Sound is off in this game"
+msgstr "In diesem Spiel ist der Ton aus"
 
 msgid "Spacing"
 msgstr "Abstand"
@@ -4093,6 +4102,12 @@ msgstr "Dein Name"
 
 msgid "Your own picture keeps its colours."
 msgstr "Dein eigenes Bild behält seine Farben."
+
+msgid "Zone"
+msgstr "Zone"
+
+msgid "Zone settings"
+msgstr "Einstellungen der Zone"
 
 #, javascript-format
 msgid "Zone: %s"

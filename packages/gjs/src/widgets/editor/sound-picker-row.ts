@@ -32,6 +32,7 @@ export function soundPickerRow(
   current: string,
   title: string,
   onPick: (soundId: string) => void,
+  none = _('(None)'),
 ): SoundPickerRow {
   const choices = (): SoundChoice[] => (refOptions.sounds ?? []).filter((s) => s.kind === kind)
   const play = previewButton()
@@ -49,7 +50,7 @@ export function soundPickerRow(
   const picker = choicePickerRow({
     title,
     current,
-    describe: (id) => soundDisplayName(choices(), id, _('Missing sound')) || _('(None)'),
+    describe: (id) => soundDisplayName(choices(), id, _('Missing sound')) || none,
     choices,
     emptyText: _('There are no sounds yet.'),
     add: refOptions.importSound

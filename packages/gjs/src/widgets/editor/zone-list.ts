@@ -4,33 +4,40 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
 import { ColourDot } from '../common/colour-dot.ts'
+import { TARGET_PX } from './choice-picker-row.ts'
 import type { ZoneRow } from './zone-list.model.ts'
+
+interface Row {
+  row: Adw.ActionRow
+  check: Gtk.Image
+}
 
 /** Typed view of the signals {@link ZoneList} registers. */
 export interface ZoneListSignals extends Adw.Bin.SignalSignatures {
   'zone-selected': (zoneId: string) => void
   'new-zone-requested': () => void
+  'zone-settings-requested': (zoneId: string) => void
 }
 
 /**
- * The zones of the open map, one row each, and "New zone…". Without zones it
- * says what they are for. Pure view: the host pushes the rows in, with the
+ * The zones of the open map, one row each with a "⋯" for its settings, and
+ * "New zone…". Without zones it says what they are for. Pure view: the host pushes the rows in, with the
  * armed one marked, and hears what was tapped.
  */
 export class ZoneList extends Adw.Bin {
   private _list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
   private _empty = new Gtk.Label({
-    label: _('No zones yet. Mark an area of the map and give it a name.'),
+    label: _('No zones yet. Mark an area of the map, for example to give it its own music.'),
     wrap: true,
     // Without it the label asks for its whole sentence as the page's width.
     maxWidthChars: 24,
     justify: Gtk.Justification.CENTER,
     cssClasses: ['dim-label'],
   })
-  private _rows = new Map<string, Gtk.Widget>()
+  private _rows = new Map<string, Row>()
   private _create = new Gtk.Button({ label: _('New zone…'), halign: Gtk.Align.CENTER, cssClasses: ['pill'] })
   private _armedId: string | null = null
-  /** What is on screen, so a stroke that changes no row does not rebuild them and lose the focus. */
+  /** Which zones have rows, in which order and colour. */
   private _shown = ''
 
   static {
@@ -40,6 +47,7 @@ export class ZoneList extends Adw.Bin {
         Signals: {
           'zone-selected': { param_types: [GObject.TYPE_STRING] },
           'new-zone-requested': { param_types: [] },
+          'zone-settings-requested': { param_types: [GObject.TYPE_STRING] },
         },
       },
       ZoneList,
@@ -61,31 +69,26 @@ export class ZoneList extends Adw.Bin {
     this.setZones([])
   }
 
+  /**
+   * The rows stay while the zones are the same ones: a rename, a stroke or
+   * another armed zone only changes what they say, so the focus stays on them,
+   * also for a dialog that gives it back afterwards.
+   */
   setZones(zones: readonly ZoneRow[]): void {
-    const next = JSON.stringify(zones)
-    if (next === this._shown) return
+    const next = JSON.stringify(zones.map(({ id, colour }) => [id, colour]))
+    if (next !== this._shown) this._rebuild(zones)
     this._shown = next
-    const root = this.get_root()
-    const focus = root?.get_focus() ?? null
-    const focused = [...this._rows].find(([, row]) => focus === row)?.[0]
-    this._list.remove_all()
-    this._rows.clear()
     this._armedId = zones.find((zone) => zone.armed)?.id ?? null
-    for (const zone of zones) {
-      const row = this._row(zone)
-      this._rows.set(zone.id, row)
-      this._list.append(row)
-    }
+    for (const zone of zones) this._fill(this._rows.get(zone.id) as Row, zone)
     this._list.set_visible(zones.length > 0)
     this._empty.set_visible(zones.length === 0)
-    if (focused) this._rows.get(focused)?.grab_focus()
   }
 
   /** Put the keyboard on the armed zone, else the first, else "New zone…" — also before the page is on screen. */
   focusList(): void {
     const focus = () => {
-      const row = this._rows.get(this._armedId ?? '') ?? this._rows.values().next().value
-      ;(row ?? this._create).grab_focus()
+      const entry = this._rows.get(this._armedId ?? '') ?? this._rows.values().next().value
+      ;(entry?.row ?? this._create).grab_focus()
     }
     if (this.get_mapped()) {
       focus()
@@ -98,24 +101,47 @@ export class ZoneList extends Adw.Bin {
     })
   }
 
-  private _row(zone: ZoneRow): Adw.ActionRow {
-    const size =
+  private _rebuild(zones: readonly ZoneRow[]): void {
+    const focus = this.get_root()?.get_focus() ?? null
+    // The focus may sit on a button inside the row.
+    const focused = [...this._rows].find(([, { row }]) => focus === row || focus?.is_ancestor(row))?.[0]
+    this._list.remove_all()
+    this._rows.clear()
+    for (const zone of zones) {
+      const entry = this._row(zone)
+      this._rows.set(zone.id, entry)
+      this._list.append(entry.row)
+    }
+    if (focused) this._rows.get(focused)?.row.grab_focus()
+  }
+
+  private _fill({ row, check }: Row, zone: ZoneRow): void {
+    row.title = zone.name
+    row.subtitle =
       zone.tiles === 0
         ? _('Not painted yet')
         : ngettext('%d tile', '%d tiles', zone.tiles).replace('%d', `${zone.tiles}`)
-    const row = new Adw.ActionRow({
-      useMarkup: false,
-      title: zone.name,
-      titleLines: 1,
-      subtitle: size,
-      activatable: true,
-    })
-    row.add_prefix(new ColourDot(zone.colour))
-    const check = new Gtk.Image({ iconName: 'object-select-symbolic', visible: zone.armed })
-    row.add_suffix(check)
+    check.visible = zone.armed
     row.update_state([Gtk.AccessibleState.SELECTED], [zone.armed])
+  }
+
+  private _row(zone: ZoneRow): Row {
+    const row = new Adw.ActionRow({ useMarkup: false, titleLines: 1, activatable: true })
+    row.add_prefix(new ColourDot(zone.colour))
+    const check = new Gtk.Image({ iconName: 'object-select-symbolic' })
+    row.add_suffix(check)
+    const settings = new Gtk.Button({
+      iconName: 'view-more-symbolic',
+      valign: Gtk.Align.CENTER,
+      cssClasses: ['flat', 'circular'],
+      widthRequest: TARGET_PX,
+      heightRequest: TARGET_PX,
+      tooltipText: _('Zone settings'),
+    })
+    settings.connect('clicked', () => this.emit('zone-settings-requested', zone.id))
+    row.add_suffix(settings)
     row.connect('activated', () => this.emit('zone-selected', zone.id))
-    return row
+    return { row, check }
   }
 }
 
