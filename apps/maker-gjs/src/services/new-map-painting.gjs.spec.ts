@@ -17,6 +17,8 @@ import {
   type MapData,
   MapScene,
   PaintTileCommand,
+  resolveTerrainTile,
+  TERRAIN_MASK_FULL,
 } from '@pixelrpg/engine'
 import type { Entity, Sprite } from 'excalibur'
 import { scaffoldProjectFrom } from './project-scaffold.ts'
@@ -24,7 +26,7 @@ import { loadProjectAsAtlas } from './project-loader.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
 import { ProjectStore } from './project-store.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
-import { TEMPLATES_ROOT } from './templates.ts'
+import { NEW_GAME_BRUSH_TILE, TEMPLATES_ROOT } from './templates.ts'
 
 const GRASS = 5
 const WATER = 0
@@ -139,6 +141,15 @@ export default async () => {
           expect(isMeadow()).toBe(true)
           expect(map.stack(2, 2)).toBe(1)
         }
+      })
+
+      await it('starts with flowers that have no stones and can be walked over', async () => {
+        const { mapResource } = await openMap(await newGame(), 'blank-scene')
+        const set = mapResource.getSpriteSetResource('roguelike')?.data
+        const bed = set?.terrains?.find(({ id }) => id === 'bed-red')
+        // Surrounded by its own kind on all sides: the one piece of a bed without a wall.
+        expect(bed && resolveTerrainTile(bed, TERRAIN_MASK_FULL)).toBe(NEW_GAME_BRUSH_TILE)
+        expect(set?.sprites.find(({ id }) => id === NEW_GAME_BRUSH_TILE)?.solid ?? false).toBe(false)
       })
 
       await it('works on a copy of that map too', async () => {
