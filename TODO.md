@@ -76,6 +76,7 @@ Conventions:
 
 ## Engine / runtime
 
+- **A very long answer can still not be read in full.** It ends in "…" and the chosen row gets the lines the others can spare, but four long answers in a low picture leave none: the chosen row would need to cover the question or scroll.
 - **No condition asks who comes along** — a list cannot say "only if Ann is with you" (`PlayerRecord.friend`); until then a flag set next to "Comes along" and "Goes home" does it. *owner: engine*
 - **One friend at a time** — a second "Comes along" sends the first one home. Several would need a list in the save record and a trail each (`companion.system.ts`). *owner: engine*
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*

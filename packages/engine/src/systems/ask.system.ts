@@ -32,6 +32,8 @@ interface RowsResource {
   pause: UiRect | null
   /** The ground of the HUD slots the rows keep off, as {@link occupiedUi} says it. */
   slots: readonly UiRect[]
+  /** The row that was laid out as the chosen one. */
+  chosen: number
   /** The skin the rows are drawn in. */
   drawn: DrawnSkin | null
   /** A tap that landed on a row, waiting for the next tick. */
@@ -120,6 +122,8 @@ export class AskSystem extends System {
     if (picked === null) picked = stepped
     res.frame.highlight = picked ?? state.highlight
     if (picked !== null) this.answer(scene, state.ids[picked])
+    // The newly chosen row gets its lines in this frame, not the next.
+    else this.refit()
   }
 
   /** Put the rows in their place again when the surface or the skin changed. Reads no input, takes no time. */
@@ -131,7 +135,11 @@ export class AskSystem extends System {
     if (!scene || !state || !res || !geometry) return
     const pause = pauseButtonRect(scene)
     const slots = occupiedUi(scene)
-    const same = sameDialogueGeometry(geometry, res.geometry) && res.pause === pause && res.slots === slots
+    const same =
+      sameDialogueGeometry(geometry, res.geometry) &&
+      res.pause === pause &&
+      res.slots === slots &&
+      res.chosen === state.highlight
     if (same && res.drawn === sceneSkin(scene)) return
     res.pause = pause
     res.slots = slots
@@ -176,6 +184,7 @@ export class AskSystem extends System {
       layout: null,
       pause: null,
       slots: [],
+      chosen: 0,
       drawn: null,
       tap: null,
     })
@@ -186,7 +195,8 @@ export class AskSystem extends System {
   private rebuild(scene: Scene, state: AskStateComponent, res: RowsResource, geometry: DialogueGeometry): void {
     const ratio = scenePixelRatio(scene)
     const pause = res.pause ? [scaled(res.pause, ratio)] : []
-    const layout = askLayout(geometry, state.labels, advance, [...pause, ...occupiedPixels(scene)])
+    res.chosen = state.highlight
+    const layout = askLayout(geometry, state.labels, advance, [...pause, ...occupiedPixels(scene)], res.chosen)
     res.geometry = geometry
     res.layout = layout
     res.drawn = sceneSkin(scene)

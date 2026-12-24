@@ -7,6 +7,7 @@ import { type AskLayout, askLayout } from './ask-layout.ts'
 import { type DialogueGeometry, dialogueGeometry } from './dialogue-layout.ts'
 import { type PictureLayout, pictureLayout } from './picture-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
+import { measureText } from './text-layout.ts'
 import { SKIP_LABEL, skipLayout } from './skip-layout.ts'
 import { overlaps, placeUi, type UiAnchor, type UiRect, uiSafeArea } from './ui-anchor.ts'
 import { touchLayout } from './touch-layout.ts'
@@ -205,6 +206,30 @@ export default async () => {
         expect(ask.fits).toBe(true)
         for (const row of ask.rows) expect((row.height - row.lines.length * 16) % 2).toBe(0)
       }
+    })
+
+    await it('ends a cut answer in "…" and gives the chosen one its whole text', async () => {
+      const g = box('320x180')
+      const answers = (count: number) =>
+        Array.from({ length: count }, (_, n) => `${LONG} and then some more about the old mill, number ${n + 1}`)
+      const fits = (line: string, width: number) => measureText(line, pixelAdvance) <= width / g.k - 28
+      const three = answers(3)
+      for (const chosen of [0, 1, 2]) {
+        const ask = askLayout(g, three, pixelAdvance, [], chosen)
+        for (const [i, row] of ask.rows.entries()) {
+          const text = row.lines.join(' ')
+          expect(text.endsWith('…')).toBe(i !== chosen)
+          if (i === chosen) expect(text).toBe(three[i])
+          expect(row.lines.every((line) => fits(line, row.width))).toBe(true)
+        }
+        expect(ask.y >= 0 && ask.y + ask.height <= g.originY).toBe(true)
+      }
+      // Four of them need more than the picture has: the chosen one is cut too, and says so.
+      for (const row of askLayout(g, answers(4), pixelAdvance, [], 0).rows) {
+        expect(row.lines.join(' ').endsWith('…')).toBe(true)
+      }
+      const short = askLayout(g, ['Ja', 'Nein'], pixelAdvance)
+      expect(short.rows.map((row) => row.lines)).toStrictEqual([['Ja'], ['Nein']])
     })
 
     await it('covers the question before it leaves the picture', async () => {
