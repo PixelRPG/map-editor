@@ -33,6 +33,7 @@ export enum EngineEvent {
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
+  ROUND_STOP_REQUESTED = 'round-stop-requested',
   PLAYER_TILE_CHANGED = 'player-tile-changed',
   PLAYER_FACING_CHANGED = 'player-facing-changed',
   PLAYER_ARRIVED = 'player-arrived',
@@ -216,6 +217,15 @@ export interface EngineEventMap {
    */
   [EngineEvent.ARRIVAL_PICK_REQUESTED]: ArrivalPickRequest & {
     targetMapId: string
+    coords: { x: number; y: number }
+  }
+  /**
+   * Emitted by `TileEditorSystem` for every tap while a round is drawn
+   * (`PendingStopsComponent`). The host answers with `Engine.tapRoundStop`,
+   * for the reason {@link EngineEvent.PLACEMENT_MOVE_REQUESTED} gives.
+   */
+  [EngineEvent.ROUND_STOP_REQUESTED]: {
+    placementId: string
     coords: { x: number; y: number }
   }
   /**

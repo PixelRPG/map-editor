@@ -29,6 +29,7 @@ import {
   effectiveGameSystems,
   type Command,
   type GameProjectResource,
+  walksRound,
 } from '@pixelrpg/engine'
 import {
   type CoachStore,
@@ -72,6 +73,7 @@ import {
 } from '@pixelrpg/gjs'
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
 import type { DoorInfo } from '../services/door-target-flow.ts'
+import { RoundDrawing } from '../services/round-drawing.ts'
 import type { LiveStateService } from '../services/live-state.service.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
@@ -92,6 +94,7 @@ import {
   loadObjectSheets,
   type ObjectBrushOption,
   type ObjectSheets,
+  roundSummaryFor,
   spriteSetIdsFor,
 } from './scene-editor/object-descriptors.ts'
 import { buildRefOptions, itemChoices, placementChoices } from '../services/project-store-entities.ts'
@@ -230,6 +233,14 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _liveState: LiveStateService | null = null
   private _liveOff: (() => void) | null = null
   private _playing = false
+  private readonly _rounds = new RoundDrawing({
+    canDraw: (placementId) => walksRound(this._definitionOf(placementId)?.components ?? []),
+    arm: (placementId) => this._engine?.excalibur?.armRoundStops(placementId),
+    setDrawing: (drawing) => this._editor.setPicking(drawing ? 'round' : null),
+    missedStops: (placementId) => this._engine?.excalibur?.missedStopCount(placementId) ?? 0,
+    showMissed: (count) => this._editor.setMissedStops(count),
+    refresh: (placementId) => this._syncSelectedObjectProps(placementId),
+  })
   private _zoneDialog: (ZoneDialog & { zoneId: string }) | null = null
   /** The project's entity library, for resolving a placement to its definition. */
   private _entityLibrary: readonly EntityDefinition[] = []
@@ -346,10 +357,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.connect('detent-changed', () => {
       this._engine?.setViewportInset({ bottom: this._editor.bottomInset })
     })
-    // Forwarded rather than handled: the pick was armed by the host's
+    // A round is this view's own. Any other pick was armed by the host's
     // flow controller, which is the only thing that knows where the
     // person came from and what they were about to answer.
-    this._editor.connect('pick-cancelled', () => this.emit('pick-cancelled'))
+    this._editor.connect('pick-cancelled', () => this.endPick())
     this._editor.connect('follow-stopped', () => this.emit('follow-stopped'))
     this._editor.firstSteps.connect('help-requested', () => this.emit('first-steps-help'))
     this._editor.firstSteps.connect('folded-changed', (_c, folded: boolean) => this.emit('first-steps-folded', folded))
@@ -547,6 +558,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    */
   setPlaying(playing: boolean): void {
     this._editor.setPlaying(playing)
+    if (playing) this._rounds.finish()
     // A restart re-enters with `playing` already true: keep what the
     // person had open before the FIRST run, not what the run left.
     if (playing === this._playing) return
@@ -852,6 +864,38 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (placementId) this.emit('door-target-requested', placementId)
   }
 
+  /** Draw the round of the selected person or enemy — `win.draw-round`. */
+  drawRoundForSelection(): void {
+    const placementId = this._selectedPlacementId()
+    if (placementId) this._drawRound(placementId)
+  }
+
+  private _drawRound(placementId: string): void {
+    // One question at a time: the tap already belongs to a door.
+    if (!this._editor.picking) this._rounds.start(placementId)
+  }
+
+  /** A tap set a stop of a round or took one away. */
+  roundStopTapped(placementId: string): void {
+    this._rounds.stopTapped(placementId)
+  }
+
+  /** Whether the next tap on the map answers a question instead of using the tool. */
+  get isPicking(): boolean {
+    return this._editor.picking
+  }
+
+  /** What the pick banner's button does: a round is done, a door's question is withdrawn. */
+  endPick(): void {
+    if (this._rounds.isDrawing) this._rounds.finish()
+    else this.emit('pick-cancelled')
+  }
+
+  /** Leaving the map ends the drawing; the stops are on the map already. */
+  finishRound(): void {
+    this._rounds.finish()
+  }
+
   /**
    * The single selected placement, or `null` when nothing (or more than
    * one thing) is selected — the menu entries act on one object, and
@@ -877,6 +921,17 @@ export class SceneEditorView extends ResponsiveEditorView {
     // A door also gets the canvas menu's "Goes to…" entry, which is the
     // same test the Selected page's row uses — a teleport component.
     this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
+    this._rounds.selectionShown(desc ? placementId : null)
+  }
+
+  /** What a placement of the open map is, its own overrides included. */
+  private _definitionOf(placementId: string): EntityDefinition | null {
+    const placement = this._mapData?.objectPlacements?.find((p) => p.id === placementId)
+    return placement ? resolvePlacementDefinition(placement, this._entityLibrary) : null
+  }
+
+  private _roundSummary(placementId: string, definition: EntityDefinition): string | null {
+    return roundSummaryFor(definition, () => this._engine?.excalibur?.missedStopCount(placementId) ?? 0)
   }
 
   /**
@@ -908,6 +963,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       // Read from the RESOLVED definition, not the base: a door's target
       // is the one field a placement almost always overrides.
       doorTarget: doorSummaryFor(definition, this._mapNames),
+      round: this._roundSummary(placementId, definition),
     }
   }
 
@@ -946,6 +1002,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       const desc = this._placementDescriptor(placementId)
       this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
       this._pages.selected.setPaintable(desc?.paintable ?? null)
+      this._pages.selected.setRound(desc?.round ?? null)
+      this._rounds.thingsChanged()
     } else {
       this._syncSelectedObjectProps(placementId)
     }
@@ -1033,7 +1091,8 @@ export class SceneEditorView extends ResponsiveEditorView {
    * back — the map is being shown for one question only (§ 6.2).
    */
   setPicking(picking: boolean): void {
-    this._editor.setPicking(picking)
+    this._rounds.finish()
+    this._editor.setPicking(picking ? 'arrival' : null)
   }
 
   /**
@@ -1383,6 +1442,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** A thing was placed, renamed or removed, here or by a peer: the actions that look at one follow. */
   refreshThingOptions(): void {
     this._pushRefOptions()
+    this._rounds.thingsChanged()
   }
 
   /** A routine was made, renamed or removed: the actions that run one show its name. */
@@ -1985,6 +2045,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         this._applyPlacementEdit(placementId, entityJson, true)
       },
       requestDoorTarget: (placementId) => this.emit('door-target-requested', placementId),
+      drawRound: (placementId) => this._drawRound(placementId),
       previewWalk: (ownerId, walksJson) =>
         this._engine?.excalibur?.previewWalk(ownerId && walksJson ? { ownerId, walks: JSON.parse(walksJson) } : null),
     })

@@ -41,6 +41,8 @@ export interface EngineEventBridgeContext {
    * tapping.
    */
   placementMoved(placementId: string, moved: boolean): void
+  /** A tap set a stop of the round that is being drawn, or took one away; not `done` when its layer is locked. */
+  roundStopTapped(placementId: string, done: boolean): void
   /**
    * A tap answered § 6.2's pick mode: `coords` on `targetMapId` is
    * where the door `doorPlacementId` on `sourceMapId` arrives. The
@@ -122,9 +124,12 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('tile-picked', ({ globalTileId, terrainId }) => ctx.adoptPickedTile(globalTileId, terrainId))
   engine.on('placement-selected', ({ placementId }) => ctx.selectPlacement(placementId))
   engine.on('placement-context', ({ screenPos }) => ctx.requestPlacementContext(screenPos.x, screenPos.y))
-  // These three come from a tap the engine reads while it draws a frame, and
+  // These come from a tap the engine reads while it draws a frame, and
   // the window answers by showing or hiding widgets, which GTK cannot take then.
   engine.on('placement-moved', ({ placementId, moved }) => ctx.afterFrame(() => ctx.placementMoved(placementId, moved)))
+  engine.on('round-stop-tapped', ({ placementId, done }) =>
+    ctx.afterFrame(() => ctx.roundStopTapped(placementId, done)),
+  )
   engine.on('arrival-picked', (request) => ctx.afterFrame(() => ctx.arrivalPicked(request)))
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())

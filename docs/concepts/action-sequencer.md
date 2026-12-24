@@ -190,7 +190,7 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 
 **What the game would skip is said on the card and on its header** (`moveProblems`): a removed thing, a thing on another map, a walker that cannot walk, no steps. "Cannot walk" is read from `definitionCanWalk`: `movement` with a speed above 0 in the definition or any of its states. About "this thing" the editor only speaks where it has that thing, so not in a routine or an item's use.
 
-**The way on the map.** While a walk's card is expanded on the *Selected* page, or its steps page is open, the way is drawn from the walker's tile and follows every edit. `RouteOverlaySystem` draws it in place of the selected thing's patrol; the widgets say which walk is open (`walk-preview.model.ts`, the last opened or edited wins) and `Engine.previewWalk` puts it on the session singleton, so it is never saved, sent or undone.
+**The way on the map.** While a walk's card is expanded on the *Selected* page, or its steps page is open, the way is drawn from the walker's tile and follows every edit. `RouteOverlaySystem` draws it in place of the selected thing's [round](game-systems.md#a-round); the widgets say which walk is open (`walk-preview.model.ts`, the last opened or edited wins) and `Engine.previewWalk` puts it on the session singleton, so it is never saved, sent or undone.
 
 - `traceWalk` (`services/move-route-path.ts`) follows the rules of `MoveRouteSystem`, `isRouteTileOpen` included: a blocked step is cut there (a cross bar) and the way goes on; an arrow head marks the end.
 - A walk starts where the same walker's earlier walks end: those before it in its own list and around the blocks it sits in. Walks inside an earlier `if`, `repeat` or `ask` are not counted.

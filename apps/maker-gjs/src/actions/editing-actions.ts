@@ -49,6 +49,8 @@ export interface EditingActionsContext {
    * when the selection is not a door.
    */
   doorTarget(): void
+  /** Draw the round of the current selection with taps; a no-op for a thing that walks none. */
+  drawRound(): void
   undo(): void
   redo(): void
   /**
@@ -166,6 +168,11 @@ export function installEditingActions(
   const doorTarget = new Gio.SimpleAction({ name: 'door-target' })
   doorTarget.connect('activate', () => ctx.doorTarget())
   addAction(group, doorTarget)
+
+  // Registered whatever is selected, like "Goes to…".
+  const drawRound = new Gio.SimpleAction({ name: 'draw-round' })
+  drawRound.connect('activate', () => ctx.drawRound())
+  addAction(group, drawRound)
 
   const undo = new Gio.SimpleAction({ name: 'undo' })
   undo.connect('activate', () => ctx.undo())

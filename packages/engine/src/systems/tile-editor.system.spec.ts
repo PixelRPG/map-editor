@@ -25,6 +25,7 @@ import { EditorModeComponent } from '../components/editor-mode.component.ts'
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import { PendingArrivalPickComponent } from '../components/pending-arrival-pick.component.ts'
 import { PendingPlacementMoveComponent } from '../components/pending-placement-move.component.ts'
+import { PendingStopsComponent } from '../components/pending-stops.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SelectedPlacementsComponent } from '../components/selection.component.ts'
 import { TileMapPlaneComponent } from '../components/tilemap-plane.component.ts'
@@ -505,6 +506,32 @@ export default async () => {
       expect(picks).toHaveLength(1)
       expect(selected).toHaveLength(1)
       expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([MOVED])
+    })
+
+    /** A round has more than one stop, so this one stays armed, and no tool gets a tap or a drag meanwhile. */
+    await it('while a round is drawn every tap asks for a stop, and a drag moves the map', async () => {
+      const scene = makeSelectScene()
+      SessionState.set(scene, new ActiveToolComponent('pencil'))
+      SessionState.set(scene, new ActiveLayerComponent(LAYER))
+      const events = new EventEmitter<EngineEventMap>()
+      const system = new TileEditorSystem(events) as unknown as { scene: Scene; currentDragIntent(): string }
+      system.scene = scene as unknown as Scene
+      SessionState.set(scene, new EditorModeComponent())
+      expect(system.currentDragIntent()).toBe('stroke')
+      SessionState.set(scene, new PendingStopsComponent(MOVED))
+      const asked: string[] = []
+      const clicked: unknown[] = []
+      events.on(EngineEvent.ROUND_STOP_REQUESTED, ({ placementId, coords }) =>
+        asked.push(`${placementId} ${coords.x},${coords.y}`),
+      )
+      events.on(EngineEvent.TILE_CLICKED, (payload) => clicked.push(payload))
+
+      tapCanvas(scene, events, 2, 3)
+      tapCanvas(scene, events, 0, 0)
+
+      expect(asked).toStrictEqual([`${MOVED} 2,3`, `${MOVED} 0,0`])
+      expect(clicked).toHaveLength(0)
+      expect(system.currentDragIntent()).toBe('pan')
     })
   })
 }

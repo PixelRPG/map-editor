@@ -93,6 +93,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'move-placement',
     'delete-placement',
     'door-target',
+    'draw-round',
     'undo',
     'redo',
     'new-layer',

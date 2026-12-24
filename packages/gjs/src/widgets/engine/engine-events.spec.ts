@@ -22,7 +22,7 @@ export default async () => {
       expect(heard).toStrictEqual(['picked:key', 'missing:'])
     })
 
-    await it('relays the taps that move a thing and point a door', async () => {
+    await it('relays the taps that move a thing, point a door and set a stop', async () => {
       const events = new EventEmitter<EngineEventMap>()
       const sink = new EventEmitter<EngineEventMap>()
       forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
@@ -33,6 +33,7 @@ export default async () => {
       const heard: string[] = []
       sink.on(EngineEvent.PLACEMENT_MOVE_REQUESTED, ({ placementId }) => heard.push(`move:${placementId}`))
       sink.on(EngineEvent.ARRIVAL_PICK_REQUESTED, ({ targetMapId }) => heard.push(`arrive:${targetMapId}`))
+      sink.on(EngineEvent.ROUND_STOP_REQUESTED, ({ placementId }) => heard.push(`stop:${placementId}`))
       const coords = { x: 3, y: 4 }
       events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId: 'sign', coords })
       events.emit(EngineEvent.ARRIVAL_PICK_REQUESTED, {
@@ -41,7 +42,8 @@ export default async () => {
         targetMapId: 'house',
         coords,
       })
-      expect(heard).toStrictEqual(['move:sign', 'arrive:house'])
+      events.emit(EngineEvent.ROUND_STOP_REQUESTED, { placementId: 'guard', coords })
+      expect(heard).toStrictEqual(['move:sign', 'arrive:house', 'stop:guard'])
     })
 
     await it('relays that a thing went off and that its text box closed', async () => {

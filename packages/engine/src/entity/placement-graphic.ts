@@ -1,7 +1,16 @@
-import { type Actor, Color, GraphicsGroup, type GraphicsGrouping, Polygon, Rectangle, vec } from 'excalibur'
+import {
+  type Actor,
+  Color,
+  type Graphic,
+  GraphicsGroup,
+  type GraphicsGrouping,
+  Polygon,
+  Rectangle,
+  vec,
+} from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
-import { renewFigure } from '../services/figure-picture.ts'
-import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
+import { renewFigure, standingPicture } from '../services/figure-picture.ts'
+import type { ComponentData, EntityDefinition, Facing } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { ComponentSpecRegistry } from './component-spec.ts'
 import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
@@ -64,6 +73,27 @@ export function frameInset(tileWidth: number, tileHeight: number): number {
   return Math.max(1, Math.round(Math.min(tileWidth, tileHeight) * 0.07))
 }
 
+/** The picture of a thing: its `visual`, or for somebody with an initial facing how they stand that way. */
+function pictureOf(components: readonly ComponentData[], mapResource: MapResource): Graphic | null {
+  const visual = components.find((c) => c.type === 'visual')
+  if (!visual) return null
+  const { spriteSetId, spriteId, animationId } = visual
+  const facing = components.find((c) => c.type === 'npc-route')?.facing as Facing | undefined
+  const standing =
+    facing && typeof spriteSetId === 'string'
+      ? standingPicture(
+          {
+            spriteSetId,
+            spriteId: typeof spriteId === 'number' ? spriteId : 0,
+            animationId: typeof animationId === 'string' ? animationId : undefined,
+          },
+          facing,
+          mapResource,
+        )
+      : null
+  return standing ?? buildVisualGraphic(visual, mapResource)
+}
+
 /** Options for {@link buildPlacementGraphic}. */
 export interface PlacementGraphicOptions {
   /**
@@ -111,8 +141,7 @@ export function buildPlacementGraphic(
     members.push({ offset: vec(0, 0), graphic: frame })
   }
 
-  const visualData = def.components.find((c) => c.type === 'visual')
-  const sprite = visualData ? buildVisualGraphic(visualData, mapResource) : null
+  const sprite = pictureOf(def.components, mapResource)
   if (sprite && options.runtime) {
     // In play the sprite keeps its sheet pixels (scale 1), exactly like the
     // player actor: a contain-fit into the tile would draw a 16×32 cell at

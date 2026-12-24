@@ -55,6 +55,8 @@ import type { SaveCardFailure } from './services/save-menu.ts'
 import type { OpenSaveStore, SaveSlotId, SaveSlotInfo, SaveStore } from './services/save-store.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
+import { missedStopsOf } from './services/route-overlay.ts'
+import { findPlacementActor } from './services/selection-highlight.ts'
 import { setPictureSize } from './services/game-picture.ts'
 import {
   chosenLocale,
@@ -553,6 +555,27 @@ export class Engine {
     this.session.pendingPlacementMove = placementId
   }
 
+  /**
+   * Draw the round of `placementId`: until `null` ends it, every tap on the
+   * canvas is a stop and reaches no tool. The system emits
+   * `ROUND_STOP_REQUESTED` and the host answers with {@link tapRoundStop}.
+   */
+  armRoundStops(placementId: string | null): void {
+    this.session.pendingStops = placementId
+  }
+
+  /** Whose round is being drawn, or `null`. */
+  getPendingStops(): string | null {
+    return this.session.pendingStops
+  }
+
+  /** How many stops of `placementId`'s round it does not get to; they are the ones with a cross. */
+  missedStopCount(placementId: string): number {
+    const scene = this.activeMapScene()
+    const target = scene && findPlacementActor(scene, placementId)
+    return target ? missedStopsOf(scene, scene.mapResource, target, placementId).size : 0
+  }
+
   /** Which placement is armed for a one-shot move, or `null`. */
   getPendingPlacementMove(): string | null {
     return this.session.pendingPlacementMove
@@ -829,6 +852,11 @@ export class Engine {
   /** Move a placement to another tile — see {@link EditOperations.movePlacement}. */
   movePlacement(placementId: string, tileX: number, tileY: number, origin?: string): boolean {
     return this.edits.movePlacement(placementId, tileX, tileY, origin)
+  }
+
+  /** Set or take away one stop of a round — see {@link EditOperations.tapRoundStop}. */
+  tapRoundStop(placementId: string, tileX: number, tileY: number, origin?: string): boolean {
+    return this.edits.tapRoundStop(placementId, tileX, tileY, origin)
   }
 
   /**

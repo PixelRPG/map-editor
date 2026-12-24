@@ -52,6 +52,10 @@ export declare const InternalChildren: [
   "inspector_toggle",
   "window_controls",
   "pick_banner",
+  "pick_icon",
+  "pick_label",
+  "pick_note",
+  "pick_undo",
   "pick_cancel",
   "follow_banner",
   "follow_label",
@@ -115,6 +119,10 @@ export interface Children {
   _inspector_toggle: Gtk.ToggleButton;
   _window_controls: Gtk.WindowControls;
   _pick_banner: Gtk.Box;
+  _pick_icon: Gtk.Image;
+  _pick_label: Gtk.Label;
+  _pick_note: Gtk.Label;
+  _pick_undo: Gtk.Button;
   _pick_cancel: Gtk.Button;
   _follow_banner: Gtk.Box;
   _follow_label: Gtk.Label;

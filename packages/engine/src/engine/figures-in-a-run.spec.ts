@@ -397,4 +397,45 @@ export default async () => {
       expect(game.picture()).toBe('40,41')
     })
   })
+
+  await describe('somebody who faces a side from the start', async () => {
+    const facing = (side: Facing, more: Record<string, unknown> = {}) => ({ type: 'npc-route', facing: side, ...more })
+    /** The picture in the editor, without the frame around the cell. */
+    const inEditor = (game: Awaited<ReturnType<typeof play>>) => {
+      game.engine.setRuntimeMode(false)
+      return game.picture().split(',').pop()
+    }
+
+    await it('stands that way in a run and in the editor', async () => {
+      for (const [side, picture] of [
+        ['up', '0'],
+        ['left', '2'],
+        ['right', '3'],
+      ] as const) {
+        const game = await play({ components: [facing(side)] })
+        expect(game.picture()).toBe(`[${picture}]`)
+        expect(inEditor(game)).toBe(`${picture}]`)
+      }
+    })
+
+    await it('turns to where they walk', async () => {
+      const game = await play({
+        components: [facing('up', { behavior: 'route', waypoints: route([10, 5]).waypoints })],
+      })
+      expect(game.shown(5).at(-1)).toBe('40,41')
+      const enemyLook = await play({ components: [enemy('stationary'), facing('left')] })
+      expect(enemyLook.shown(5)).toStrictEqual(['[2]'])
+    })
+
+    await it('keeps a pose of its own, and the authored picture where the sheet has none for that side', async () => {
+      const asleep = await play({ look: { spriteId: 50, animationId: 'asleep' }, components: [facing('left')] })
+      expect(asleep.picture()).toBe('[50,51]')
+      const flat = await play({ roles: [role('idle-down', 1)], components: [facing('left')] })
+      expect(flat.picture()).toBe('[1]')
+    })
+
+    await it('looks as authored without a side', async () => {
+      expect((await play({ components: [{ type: 'npc-route' }] })).picture()).toBe('[1]')
+    })
+  })
 }

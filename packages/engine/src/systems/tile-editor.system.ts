@@ -25,6 +25,7 @@ import {
   MapEditorComponent,
   PendingArrivalPickComponent,
   PendingPlacementMoveComponent,
+  PendingStopsComponent,
   SelectedPlacementsComponent,
   TileMapPlaneComponent,
 } from '../components/index.ts'
@@ -247,6 +248,8 @@ export class TileEditorSystem extends System {
       SessionState.subscribe(scene, ActiveTileComponent, brushChanged),
       SessionState.subscribe(scene, ActiveTerrainComponent, brushChanged),
       SessionState.subscribe(scene, ActiveZoneComponent, brushChanged),
+      // The ghost of the armed tool goes at once, not with the next move of the mouse.
+      SessionState.subscribe(scene, PendingStopsComponent, () => this.pointerAt && this.hoverAt(this.pointerAt)),
     )
 
     // The hold itself is recognised by the host (see
@@ -254,7 +257,7 @@ export class TileEditorSystem extends System {
     // tile exactly like a tap.
     this.subscriptions.add(
       this.events.on(EngineEvent.POINTER_LONG_PRESS, ({ screenPos }) => {
-        if (!this.isEditingLive()) return
+        if (!this.isEditingLive() || this.isTapSpokenFor()) return
         const hit = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
         if (hit) this.applyLongPress(hit, screenPos)
       }),
@@ -283,7 +286,7 @@ export class TileEditorSystem extends System {
   private hoverAt(screenPos: Vector): void {
     const hit = this.isEditingLive() ? this.findTileUnderPointer(screenPos) : null
     if (hit) this.applyHover(hit)
-    this.overlays.setHover(hit ? { tileMap: hit.tileMap, coords: hit.coords } : null)
+    this.overlays.setHover(hit && !this.isTapSpokenFor() ? { tileMap: hit.tileMap, coords: hit.coords } : null)
   }
 
   public dispose(): void {
@@ -428,6 +431,7 @@ export class TileEditorSystem extends System {
     // replaced by one tap", and the only way to keep that promise is to
     // decide it before anything reads `ActiveToolComponent`.
     if (this.consumePendingArrivalPick(scene, hit.coords)) return
+    if (this.requestRoundStop(scene, hit.coords)) return
     const tool: EditorTool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
 
     if (tool === 'select') {
@@ -654,7 +658,7 @@ export class TileEditorSystem extends System {
    */
   private currentDragIntent(): DragIntent {
     const scene = this.scene as MapScene | undefined
-    if (!scene) return 'pan'
+    if (!scene || this.isTapSpokenFor()) return 'pan'
     const tool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
     const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     return resolveDragIntent({
@@ -1017,6 +1021,21 @@ export class TileEditorSystem extends System {
       coords,
     })
     return true
+  }
+
+  /** If a round is being drawn, ask the host for the stop at `coords`. It stays armed. */
+  private requestRoundStop(scene: MapScene, coords: { x: number; y: number }): boolean {
+    const drawing = SessionState.get(scene, PendingStopsComponent)
+    if (!drawing) return false
+    this.events.emit(EngineEvent.ROUND_STOP_REQUESTED, { placementId: drawing.placementId, coords })
+    return true
+  }
+
+  /** Whether the next tap belongs to a question and not to the armed tool, which then neither draws nor shows a ghost. */
+  private isTapSpokenFor(): boolean {
+    const { scene } = this
+    if (!scene) return false
+    return !!SessionState.get(scene, PendingArrivalPickComponent) || !!SessionState.get(scene, PendingStopsComponent)
   }
 
   /**

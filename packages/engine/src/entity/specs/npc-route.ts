@@ -16,8 +16,6 @@ export const npcRouteSpec: ComponentSpec = {
   system: 'core',
   editor: { label: N_('NPC route'), icon: 'route-symbolic', markerColor: '#66cc66', basic: true },
   fields: [
-    // A bespoke waypoint-on-map editor is a follow-up; a JSON field is the
-    // escape hatch until then.
     {
       key: 'behavior',
       label: N_('Behavior'),
@@ -27,10 +25,11 @@ export const npcRouteSpec: ComponentSpec = {
       options: [
         { value: 'still', label: N_('Stands still') },
         { value: 'wander', label: N_('Wanders around') },
-        { value: 'route', label: N_('Walks its route') },
+        { value: 'route', label: N_('Walks its round') },
         { value: 'follow', label: N_('Follows the player') },
       ],
     },
+    // Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
     { key: 'waypoints', label: N_('Waypoints'), input: 'json' },
     { key: 'facing', label: N_('Initial facing'), input: 'facing' },
   ],
@@ -45,9 +44,9 @@ export const npcRouteSpec: ComponentSpec = {
   },
 }
 
-/** True when a value is a `{ tileX, tileY }` pair of finite numbers. */
-function isWaypoint(w: unknown): w is NpcWaypoint {
+/** True when a value is a `{ tileX, tileY }` pair of whole numbers: nobody ever arrives on half a tile. */
+export function isWaypoint(w: unknown): w is NpcWaypoint {
   if (w == null || typeof w !== 'object') return false
   const { tileX, tileY } = w as Record<string, unknown>
-  return typeof tileX === 'number' && Number.isFinite(tileX) && typeof tileY === 'number' && Number.isFinite(tileY)
+  return Number.isInteger(tileX) && Number.isInteger(tileY)
 }

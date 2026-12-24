@@ -19,6 +19,7 @@ import {
   WalkPreviewComponent,
 } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { createRouteOverlay } from '../services/route-overlay.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import type { MoveRouteTarget } from '../types/data/ActionData.ts'
@@ -166,6 +167,21 @@ export default async () => {
       system.onUpdate(16)
       // Two stops: two dots and one leg walked there and back.
       expect(pieces(scene).length).toBe(3)
+    })
+
+    // The canvas has no picture of a part of a pixel; asking for one stops the whole drawing loop.
+    await it('draws slanted legs and crosses in whole pixels', async () => {
+      const stops = [
+        { tileX: 1, tileY: 1 },
+        { tileX: 4, tileY: 3 },
+        { tileX: 2, tileY: 8 },
+      ]
+      const sizes = createRouteOverlay('ann', stops, 16, 16, new Set([2])).flatMap(({ graphics }) => {
+        const { width, height } = graphics.current ?? { width: 0, height: 0 }
+        return [width, height]
+      })
+      expect(sizes.length).toBe(14)
+      expect(sizes.filter((size) => size < 1 || !Number.isInteger(size))).toStrictEqual([])
     })
 
     await it('does no work on a quiet frame', async () => {

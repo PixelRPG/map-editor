@@ -6,7 +6,12 @@ import {
   SelectedPlacementsComponent,
   WalkPreviewComponent,
 } from '../components/index.ts'
-import { refreshRouteOverlays, refreshWalkOverlay, routeOverlaysStale } from '../services/route-overlay.ts'
+import {
+  clearRouteOverlays,
+  refreshRouteOverlays,
+  refreshWalkOverlay,
+  routeOverlaysStale,
+} from '../services/route-overlay.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -46,9 +51,12 @@ export class RouteOverlaySystem extends System {
     SessionState.subscribe(scene, RuntimeModeComponent, () => this.refresh())
     SessionState.subscribe(scene, EditorModeComponent, () => this.refresh())
     SessionState.subscribe(scene, WalkPreviewComponent, () => this.refresh())
-    // A wall, a thing or the walker itself may have changed under the way.
+    // A wall, a thing or the walker itself may have changed under the way, or
+    // somebody without a stop, who has nothing in the pool, got their first.
     const onMapChanged = () => {
-      if (this.showingWalk) this.refresh()
+      const pool = SessionState.get(scene, RouteOverlayPoolComponent)?.pool
+      if (pool && !this.showingWalk) clearRouteOverlays(pool)
+      this.refresh()
     }
     this.subscriptions.add(
       this.events.on(EngineEvent.COMMAND_EXECUTED, onMapChanged),
@@ -85,6 +93,6 @@ export class RouteOverlaySystem extends System {
     const data = this.mapResource.mapData
     const tw = data?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = data?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    refreshRouteOverlays(this.scene, pool, selected, tw, th)
+    refreshRouteOverlays(this.scene, pool, this.mapResource, selected, tw, th)
   }
 }

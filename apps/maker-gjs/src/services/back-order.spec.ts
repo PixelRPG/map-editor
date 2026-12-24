@@ -10,6 +10,7 @@ const idle: BackState = {
   questionLeavable: false,
   sidebarOpen: false,
   inMap: false,
+  picking: false,
   sheetOpen: false,
   hasSelection: false,
   pushedPage: false,
@@ -30,6 +31,7 @@ export default async () => {
         'leave-question',
         'stop-run',
         'close-sidebar',
+        'end-pick',
         'collapse-sheet',
         'clear-selection',
         'pop-page',
@@ -64,6 +66,14 @@ export default async () => {
       const open = state({ sidebarOpen: true, inMap: true, sheetOpen: true, hasSelection: true, pushedPage: true })
       expect(resolveBackStep(open)).toBe('close-sidebar')
       expect(resolveBackStep(state({ sidebarOpen: true }))).toBe('close-sidebar')
+    })
+
+    await it('ends a pick on the map before the sheet and the selection it is about', async () => {
+      const drawing = state({ inMap: true, picking: true, sheetOpen: true, hasSelection: true })
+      expect(resolveBackStep(drawing)).toBe('end-pick')
+      expect(resolveBackStep(state({ inMap: true, hasSelection: true }))).toBe('clear-selection')
+      expect(resolveBackStep(state({ running: true, inMap: true, picking: true }))).toBe('stop-run')
+      expect(resolveBackStep(state({ picking: true }))).toBe('none')
     })
 
     await it('lets a Live Run beat the sidebar overlay', async () => {

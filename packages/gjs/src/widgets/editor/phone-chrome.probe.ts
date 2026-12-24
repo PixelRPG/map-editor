@@ -338,6 +338,7 @@ export function probeConditionEditor(): ConditionWidthReport {
     paintable: null,
     baseComponentTypes: [],
     doorTarget: null,
+    round: null,
     definition: {
       id: 'gate',
       name: 'Gate',

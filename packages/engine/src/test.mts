@@ -37,6 +37,7 @@ import entityDisclosureSuite from './entity/disclosure.spec.js'
 import entityPlacementGraphicSuite from './entity/placement-graphic.spec.js'
 import entityPlacementOverridesSuite from './entity/placement-overrides.spec.js'
 import entityRegistrySuite from './entity/registry.spec.js'
+import entityRoundSuite from './entity/round.spec.js'
 import entitySpawnPlacementSuite from './entity/spawn-placement.spec.js'
 import stateOverlaySuite from './entity/state-overlay.spec.js'
 import entityValidateSuite from './entity/validate.spec.js'
@@ -235,6 +236,7 @@ import sunkAnimationSuite from './services/sunk-animation.spec.js'
 import graphicsRecoverySuite from './engine/graphics-recovery.plugin.spec.js'
 import spriteEdgeSuite from './engine/sprite-edge.plugin.spec.js'
 import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
+import drawingARoundSuite from './engine/drawing-a-round.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
@@ -305,6 +307,7 @@ run({
   entityDisclosureSuite,
   entityPlacementGraphicSuite,
   entityPlacementOverridesSuite,
+  entityRoundSuite,
   entitySpawnPlacementSuite,
   creditsValidationSuite,
   flagUsagesSuite,
@@ -495,6 +498,7 @@ run({
   graphicsRecoverySuite,
   spriteEdgeSuite,
   swimmingInARunSuite,
+  drawingARoundSuite,
   figuresInARunSuite,
   gaitSuite,
   gateInARunSuite,

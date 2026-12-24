@@ -1,10 +1,10 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { ComponentSpecRegistry, EntityDefinition, NpcBehavior } from '@pixelrpg/engine'
+import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { type ComponentRefOptions, EntityComponentsEditor, SignalScope } from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
-import { asBehaviour } from '../../services/behaviour-choice.ts'
+import type { OfferedChoices } from '../../services/behaviour-choice.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { buildRelationshipDiagram, buildTemplateTiles } from './object-gallery.ts'
 
@@ -22,8 +22,8 @@ GObject.type_ensure(BehaviourChoiceGroup.$gtype)
 export interface ObjectDetailActions {
   rename(name: string): void
   setCast(isCast: boolean): void
-  /** The "What it does" pick of a person. */
-  setBehaviour(behaviour: NpcBehavior): void
+  /** The "What it does" pick of a person or an enemy. */
+  setBehaviour(behaviour: string): void
   entityChanged(entityJson: string): void
   /** A template tile on the "no things yet" page was clicked. */
   createFromTemplate(templateId: string): void
@@ -37,8 +37,8 @@ export interface ObjectDetailContent {
   /** Whether the "Character" promotion toggle applies to this entity. */
   canBeCast: boolean
   isCast: boolean
-  /** What the person does, or `null` when the thing is not a person (the group stays hidden). */
-  behaviour: NpcBehavior | null
+  /** What a person or an enemy can do and does, or `null` for any other thing (the group stays hidden). */
+  behaviour: OfferedChoices | null
   refOptions: ComponentRefOptions
 }
 
@@ -109,7 +109,7 @@ export class ObjectDetailPane extends Adw.Bin {
     // rebuilt in `showNoThings`.
     buildRelationshipDiagram(this._none_diagram_slot)
     // "What it does" replaces the generic select of the same field.
-    this._editor.setHiddenFields(['npc-route.behavior'])
+    this._editor.setHiddenFields(['npc-route.behavior', 'hostile.behaviour'])
   }
 
   vfunc_map(): void {
@@ -126,7 +126,7 @@ export class ObjectDetailPane extends Adw.Bin {
       this._actions?.setCast(this._cast_row.get_active())
     })
     this.signals.connect(this._behaviour_choice, 'behaviour-changed', (_g: BehaviourChoiceGroup, value: string) => {
-      this._actions?.setBehaviour(asBehaviour(value))
+      this._actions?.setBehaviour(value)
     })
     this.signals.connect(this._editor, 'entity-changed', (_e: EntityComponentsEditor, json: string) => {
       this._actions?.entityChanged(json)
@@ -200,7 +200,10 @@ export class ObjectDetailPane extends Adw.Bin {
       this._silentCast = false
     }
     this._behaviour_choice.set_visible(behaviour !== null)
-    if (behaviour !== null) this._behaviour_choice.setBehaviour(behaviour)
+    if (behaviour !== null) {
+      this._behaviour_choice.setChoices(behaviour.choices)
+      this._behaviour_choice.setBehaviour(behaviour.picked)
+    }
     this._editor.setRefOptions(refOptions)
     this._editor.setEntity(object)
   }

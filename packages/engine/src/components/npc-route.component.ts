@@ -29,6 +29,7 @@ export const NPC_BEHAVIORS: readonly NpcBehavior[] = ['still', 'wander', 'route'
 export class NpcRouteComponent extends Component {
   constructor(
     public waypoints: NpcWaypoint[] = [],
+    /** How they stand until they first walk or turn (`entity/placement-graphic.ts`). */
     public facing?: Facing,
     /** `still` is the default: data that predates the field keeps standing where it was placed. */
     public behavior: NpcBehavior = 'still',

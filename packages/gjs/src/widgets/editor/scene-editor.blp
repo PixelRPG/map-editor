@@ -350,8 +350,9 @@ template $PixelRpgSceneEditor : Adw.Bin {
         }
 
         // ============================================================
-        // PICK BANNER - "tap where the hero arrives" (REDESIGN 6.2,
-        // step 2), top-centre, every layout.
+        // PICK BANNER - what the next tap means, top-centre, every
+        // layout: "tap where the hero arrives" (REDESIGN 6.2, step 2), or
+        // the stops of a round that is being drawn. `setPicking` says it.
         //
         // An overlay child and not an `Adw.Banner` above the canvas: the
         // spec asks for an OSD banner, and a banner in the flow would
@@ -364,8 +365,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // the chrome (`chrome-stages.ts`): at `valign: start` this would
         // otherwise sit between the editing pill and the context pill,
         // and a 56 px pill peeks out of a 48 px gap on a narrow canvas.
-        // The 12 px side margins are what lets the label ellipsize
-        // instead of pushing the pill past the window on a phone.
+        // The 12 px side margins and the wrapping label are what keep it
+        // inside the window on a phone.
         // ============================================================
         [overlay]
         Gtk.Box pick_banner {
@@ -378,13 +379,39 @@ template $PixelRpgSceneEditor : Adw.Bin {
           spacing: 6;
           styles ["toolbar", "osd", "pick-banner"]
 
-          Gtk.Image {
+          Gtk.Image pick_icon {
             icon-name: "map-symbolic";
           }
 
-          Gtk.Label {
-            label: _("Tap where the hero arrives");
-            ellipsize: end;
+          Gtk.Box {
+            orientation: vertical;
+            valign: center;
+            hexpand: true;
+
+            Gtk.Label pick_label {
+              xalign: 0.0;
+              wrap: true;
+              max-width-chars: 60;
+            }
+
+            Gtk.Label pick_note {
+              visible: false;
+              xalign: 0.0;
+              wrap: true;
+              max-width-chars: 60;
+              styles ["caption"]
+            }
+          }
+
+          // The bar and the pill with undo are away while this is up, and
+          // a drawing is many taps.
+          Gtk.Button pick_undo {
+            visible: false;
+            valign: center;
+            icon-name: "edit-undo-symbolic";
+            action-name: "win.undo";
+            tooltip-text: _("Undo");
+            styles ["flat"]
           }
 
           // The way out. Not "win.back-to-atlas": leaving for the world
@@ -392,7 +419,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
           // because the pick was armed on a map the person was sent to,
           // and Cancel owes them the map they came from.
           Gtk.Button pick_cancel {
-            label: _("Cancel");
+            valign: center;
             styles ["flat"]
           }
         }

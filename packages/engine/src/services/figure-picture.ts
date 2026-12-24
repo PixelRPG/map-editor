@@ -15,6 +15,9 @@ import { type Facing, REQUIRED_ROLES } from '../types/data/index.ts'
 import { buildFigureRoles } from '../utils/character.ts'
 import { roleFromState } from '../utils/player-input.ts'
 
+/** What is authored about somebody's picture. */
+type Look = Pick<SpriteRefComponent, 'spriteSetId' | 'spriteId' | 'animationId'>
+
 /** `actor` walks toward `facing`. */
 export function walkFigure(actor: Actor, mapResource: MapResource, facing: Facing): void {
   const figure = figureOf(actor, mapResource)
@@ -52,6 +55,18 @@ export function renewFigure(actor: Actor, mapResource: MapResource): void {
   show(actor, figure, !figure.moving && (figure.pictures?.hasPose ?? false))
 }
 
+/**
+ * How somebody made to face `facing` stands before they first walk or turn, as
+ * a graphic of its own. `null` keeps the authored picture: a sheet that has no
+ * picture for that side, or somebody with a pose, who is asleep whichever way
+ * they lie.
+ */
+export function standingPicture(look: Look, facing: Facing, mapResource: MapResource): Graphic | null {
+  const spriteSet = mapResource.getSpriteSetResource(look.spriteSetId)
+  if (!spriteSet || isPose(look, spriteSet)) return null
+  return buildFigureRoles(spriteSet)?.[roleFromState(facing, false)]?.clone() ?? null
+}
+
 function show(actor: Actor, { pictures, facing, moving }: FigureComponent, asAuthored: boolean): void {
   if (!pictures || !facing) return
   const picture = (asAuthored ? undefined : pictures.byRole[roleFromState(facing, moving)]) ?? pictures.authored
@@ -80,7 +95,7 @@ function picturesOf(actor: Actor, mapResource: MapResource): FigurePictures | nu
  * is one of the eight roles only says how the figure stood at first, and so
  * does a single picture out of one of them.
  */
-function isPose({ animationId, spriteId }: SpriteRefComponent, { data, animations }: SpriteSetResource): boolean {
+function isPose({ animationId, spriteId }: Look, { data, animations }: SpriteSetResource): boolean {
   const own = data?.characterAnimations ?? []
   if (animationId) {
     if ((REQUIRED_ROLES as readonly string[]).includes(animationId)) return false
