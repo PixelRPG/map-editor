@@ -13,6 +13,7 @@ import {
 } from '../../services/items-edit.ts'
 import { actionListField } from './action-list-field.ts'
 import { itemKindLabels } from './items-list.ts'
+import { calmNumberRow } from '@pixelrpg/gjs'
 
 const DIALOG_WIDTH = 420
 const PRICE_MAX = 999999
@@ -121,11 +122,13 @@ export function presentItemDialog(
     description: _('Only while you are holding or wearing it.'),
   })
   const modifierRow = (title: string): Adw.SpinRow =>
-    new Adw.SpinRow({
-      title,
-      adjustment: new Gtk.Adjustment({ lower: -MODIFIER_LIMIT, upper: MODIFIER_LIMIT, stepIncrement: 1, value: 0 }),
-      digits: 0,
-    })
+    calmNumberRow(
+      new Adw.SpinRow({
+        title,
+        adjustment: new Gtk.Adjustment({ lower: -MODIFIER_LIMIT, upper: MODIFIER_LIMIT, stepIncrement: 1, value: 0 }),
+        digits: 0,
+      }),
+    )
   const attackRow = modifierRow(_('Stronger attacks'))
   const defenseRow = modifierRow(_('Better defence'))
   const heartsRow = modifierRow(_('More hearts'))
@@ -154,21 +157,25 @@ export function presentItemDialog(
     model: Gtk.StringList.new([_('(None)'), ...sheets.map((s) => s.name)]),
     selected: Math.max(0, sheets.findIndex((s) => s.id === draft.spriteSetId) + 1),
   })
-  const pictureNumberRow = new Adw.SpinRow({
-    title: _('Picture number'),
-    adjustment: new Gtk.Adjustment({ lower: 0, upper: PICTURE_MAX, stepIncrement: 1, value: draft.spriteId }),
-    digits: 0,
-  })
+  const pictureNumberRow = calmNumberRow(
+    new Adw.SpinRow({
+      title: _('Picture number'),
+      adjustment: new Gtk.Adjustment({ lower: 0, upper: PICTURE_MAX, stepIncrement: 1, value: draft.spriteId }),
+      digits: 0,
+    }),
+  )
   pictureGroup.add(sheetRow)
   pictureGroup.add(pictureNumberRow)
 
   const priceGroup = new Adw.PreferencesGroup()
-  const priceRow = new Adw.SpinRow({
-    title: _('Price'),
-    subtitle: _('0 means it is not for sale.'),
-    adjustment: new Gtk.Adjustment({ lower: 0, upper: PRICE_MAX, stepIncrement: 1, value: draft.price }),
-    digits: 0,
-  })
+  const priceRow = calmNumberRow(
+    new Adw.SpinRow({
+      title: _('Price'),
+      subtitle: _('0 means it is not for sale.'),
+      adjustment: new Gtk.Adjustment({ lower: 0, upper: PRICE_MAX, stepIncrement: 1, value: draft.price }),
+      digits: 0,
+    }),
+  )
   priceGroup.add(priceRow)
 
   const useGroup = new Adw.PreferencesGroup({ title: _('What happens when you use it') })

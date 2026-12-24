@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SpriteSetReference } from '@pixelrpg/engine'
-import { confirmDestructive } from '@pixelrpg/gjs'
+import { calmNumberRow, confirmDestructive } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import {
   MAP_SIZE_PRESETS,
@@ -134,14 +134,18 @@ export function presentNewMapDialog(
   const sizeGroup = new Adw.PreferencesGroup({ title: _('Size') })
   sizeGroup.add(sizeBox)
 
-  const columnsRow = new Adw.SpinRow({
-    title: _('Columns'),
-    adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
-  })
-  const rowsRow = new Adw.SpinRow({
-    title: _('Rows'),
-    adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
-  })
+  const columnsRow = calmNumberRow(
+    new Adw.SpinRow({
+      title: _('Columns'),
+      adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
+    }),
+  )
+  const rowsRow = calmNumberRow(
+    new Adw.SpinRow({
+      title: _('Rows'),
+      adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
+    }),
+  )
   columnsRow.set_value(MAP_SIZE_PRESETS.small.columns)
   rowsRow.set_value(MAP_SIZE_PRESETS.small.rows)
   const customGroup = new Adw.PreferencesGroup({ visible: false })

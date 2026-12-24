@@ -347,6 +347,11 @@ jobs:
         # Known crossings need a marker in the file AND a script entry.
         run: node scripts/check-combat-boundary.mjs
 
+      # A spin button takes a finger swipe and the wheel for itself, so a row
+      # that skips `calmNumberRow` changes its number while a page scrolls.
+      - name: Check every number row is calm
+        run: node scripts/check-number-rows.mjs
+
       - name: Verify the scene editor's disclosure ladder agrees with itself
         # The ladder is declared twice — as `Adw.Breakpoint` conditions in
         # `scene-editor.blp` and as `STAGE_MIN_CANVAS_PX` in

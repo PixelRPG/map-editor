@@ -13,7 +13,7 @@ import {
   type UiSkin,
   type UiSkinEdges,
 } from '@pixelrpg/engine'
-import { ColourDot, SignalScope } from '@pixelrpg/gjs'
+import { calmNumberRow, ColourDot, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import {
@@ -239,6 +239,7 @@ export class LookSection extends Adw.Bin {
 
   constructor() {
     super()
+    calmNumberRow(this._corner_row)
     this._preview.update_property([Gtk.AccessibleProperty.LABEL], [_('How it looks in the game')])
     for (const id of BUILT_IN_SKIN_IDS) {
       const card = new Choice(skinName(id), new PixelPicture(), () => this.emit('skin-chosen', id), true)

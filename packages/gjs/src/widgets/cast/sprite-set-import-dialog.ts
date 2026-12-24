@@ -28,6 +28,7 @@ import {
 } from './sprite-set-import.model.ts'
 
 import Template from './sprite-set-import-dialog.blp'
+import { calmNumberRow } from '../common/number-row.ts'
 
 // Referenced by name in the template — ensure the gtypes exist before it parses.
 GObject.type_ensure(SheetView.$gtype)
@@ -201,6 +202,14 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   constructor() {
     super()
+    calmNumberRow(this._width_row)
+    calmNumberRow(this._height_row)
+    calmNumberRow(this._spacing_row)
+    calmNumberRow(this._margin_row)
+    calmNumberRow(this._collider_x_row)
+    calmNumberRow(this._collider_y_row)
+    calmNumberRow(this._collider_w_row)
+    calmNumberRow(this._collider_h_row)
     this._sheet_view.setLimits(PICTURE_HEIGHT, MIN_SHOWN_CELL)
     this._buildWalkViews()
     this._applyKind()

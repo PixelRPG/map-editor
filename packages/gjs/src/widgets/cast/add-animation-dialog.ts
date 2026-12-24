@@ -24,6 +24,7 @@ import { OnionSkinPreview } from './onion-skin-preview.ts'
 import { SequenceStrip } from './sequence-strip.ts'
 
 import Template from './add-animation-dialog.blp'
+import { calmNumberRow } from '../common/number-row.ts'
 
 GObject.type_ensure(TilePalette.$gtype)
 GObject.type_ensure(OnionSkinPreview.$gtype)
@@ -164,6 +165,7 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   constructor() {
     super()
+    calmNumberRow(this._duration_row)
     this._duration_adjustment.configure(MIN_FRAME_MS, MIN_FRAME_MS, MAX_FRAME_MS, 10, 100, 0)
     this._addUndoKey()
   }
