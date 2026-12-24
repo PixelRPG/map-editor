@@ -2847,7 +2847,7 @@ export class ApplicationWindow
       ? _('Your hero can hit now.')
       : hero === 'none'
         ? _('Fighting is on. Now choose a hero.')
-        : _('Fighting is on.')
+        : _('Fighting is on. Your hero can hit now.')
     this._showWrappingUndoToast(text, {
       undo: () => {
         offer.undo()

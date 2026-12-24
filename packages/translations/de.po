@@ -1530,11 +1530,12 @@ msgstr "Hinweis zum Kämpfen"
 msgid "Fighting is on, but your hero has nothing to hit with."
 msgstr "Kämpfen ist an, aber deine Spielfigur hat nichts zum Zuschlagen."
 
-msgid "Fighting is on."
-msgstr "Kämpfen ist an."
-
 msgid "Fighting is on. Now choose a hero."
 msgstr "Kämpfen ist an. Wähle jetzt eine Spielfigur."
+
+#
+msgid "Fighting is on. Your hero can hit now."
+msgstr "Kämpfen ist an. Deine Spielfigur kann jetzt zuschlagen."
 
 msgid "Fill"
 msgstr "Füllen"

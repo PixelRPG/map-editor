@@ -1531,10 +1531,10 @@ msgstr ""
 msgid "Fighting is on, but your hero has nothing to hit with."
 msgstr ""
 
-msgid "Fighting is on."
+msgid "Fighting is on. Now choose a hero."
 msgstr ""
 
-msgid "Fighting is on. Now choose a hero."
+msgid "Fighting is on. Your hero can hit now."
 msgstr ""
 
 msgid "Fill"
