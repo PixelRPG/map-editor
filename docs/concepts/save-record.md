@@ -245,7 +245,7 @@ this round fixes. A project that relied on the old behaviour — one flag, one v
 
 ```ts
 interface SaveFile {
-  projectId: string            // GameProjectData.id: whose save this is
+  projectId: string            // GameProjectData.id: whose save this is; a new game and a copy get their own (`new-project-id.ts`)
   projectName: string
   savedAt: string | null       // ISO 8601, UTC
   mapName: string
