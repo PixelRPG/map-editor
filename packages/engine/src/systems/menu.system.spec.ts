@@ -19,7 +19,7 @@ import { resolveUiSkin } from '../services/ui-skin.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InputSystem } from './input.system.ts'
-import { MenuSystem } from './menu.system.ts'
+import { MenuSystem, PAGE_SETTLE_MS } from './menu.system.ts'
 
 /** The pages need a canvas; the Node leg has none, so it skips. */
 const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -52,7 +52,12 @@ async function game() {
   const scene = new Scene()
   scene.engine = engine
   const events = new EventEmitter<EngineEventMap>()
-  const menu = new MenuSystem(events, { default: 'en', others: ['de'] })
+  // The clock stands a long while on at every reading, so a finger is heard at once.
+  const clock = { now: 0, step: 1000 }
+  const menu = new MenuSystem(events, { default: 'en', others: ['de'] }, undefined, {}, () => {
+    clock.now += clock.step
+    return clock.now
+  })
   const systems = [new InputSystem(), menu]
   for (const system of systems) {
     scene.world.add(system)
@@ -91,6 +96,7 @@ async function game() {
     middleOf,
     send,
     pointers,
+    clock,
     cursor: () => topMenuPage(SessionState.get(scene, MenuStateComponent)!).cursor,
     /** The rows on screen. */
     visible: () =>
@@ -334,6 +340,39 @@ export default async () => {
       g.send('up', one)
       expect(g.heard.slice(1)).toStrictEqual(['picked a/r1'])
       expect(g.cursor()).toBe(1)
+    })
+
+    await it('is not heard by a page that has only just appeared, while keys are', async () => {
+      const g = await game()
+      openMenu(g.scene, page('a', 4))
+      g.frame()
+      const tap = () => {
+        const at = g.middleOf(`${topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).id}-r1`)
+        g.send('down', at)
+        g.send('up', at)
+      }
+      const picked = () => g.heard.filter((line) => line.startsWith('picked'))
+      tap()
+      g.clock.step = 0
+      pushMenuPage(g.scene, page('b', 4))
+      g.frame()
+      tap()
+      expect(picked()).toStrictEqual(['picked a/r1'])
+      g.tap(Keys.Enter)
+      expect(picked()).toStrictEqual(['picked a/r1', 'picked b/r0'])
+      g.clock.now += PAGE_SETTLE_MS - 1
+      tap()
+      expect(picked().length).toBe(2)
+      g.clock.now += 1
+      // The same page built again is no new one.
+      replaceMenuPage(g.scene, page('b', 4))
+      g.frame()
+      tap()
+      expect(picked()[2]).toBe('picked b/r1')
+      popMenuPage(g.scene)
+      g.frame()
+      tap()
+      expect(picked().length).toBe(3)
     })
 
     await it('reaches the whole width of a row', async () => {

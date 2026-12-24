@@ -41,6 +41,7 @@ import { topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { MenuInputComponent } from '../components/menu-input.component.ts'
 import { noteTouch, pauseButtonRect, sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimedUi, scenePicture } from '../services/scene-ui.ts'
 import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
@@ -206,6 +207,9 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
   const hero = () => scene.world.entities.find((e) => e.has(PlayerComponent)) as Actor
   const sign = () => scene.world.entities.find((e) => e.get(PlacementIdComponent)?.id === 'sign')
   const send = (type: string, x: number, y: number, pointerType = PointerType.Touch, pointerId = 1) => {
+    // Every finger here comes after the player has seen the page.
+    const menu = SessionState.get(scene, MenuInputComponent)
+    if (menu && type === 'down') menu.hearsFrom = 0
     if (type === 'down') fingers.add(pointerId)
     else if (type !== 'move') fingers.delete(pointerId)
     pointers.emit(type, { pointerId, pointerType, screenPos: { x, y } } as never)

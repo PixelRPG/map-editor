@@ -24,4 +24,6 @@ export class MenuInputComponent extends Component implements MenuPressMemory {
   /** The direction to the side (-1, 0, 1). */
   public sideWas = 0
   public press: MenuPointerPress | null = null
+  /** When the page on top starts to hear pointers, on the menu's own clock: a pause hands out no time. */
+  public hearsFrom = 0
 }
