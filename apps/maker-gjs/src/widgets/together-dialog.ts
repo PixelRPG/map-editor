@@ -152,9 +152,9 @@ export class TogetherDialog extends Adw.Dialog {
   private _buildPersonRow(person: TogetherPerson): Adw.ActionRow {
     const row = new Adw.ActionRow({
       use_markup: false,
-      title: person.isSelf ? _('%s (you)').replace('%s', person.name) : person.name,
-      subtitle: person.location ?? '',
     })
+    row.title = person.isSelf ? _('%s (you)').replace('%s', () => person.name) : person.name
+    row.subtitle = person.location ?? ''
     row.add_prefix(new ColourDot(person.color))
 
     // No "Follow yourself", and nothing to follow on a peer who has not
@@ -189,10 +189,10 @@ export class TogetherDialog extends Adw.Dialog {
   private _buildAssistantRow(person: TogetherPerson, paused: boolean): Adw.SwitchRow {
     const row = new Adw.SwitchRow({
       use_markup: false,
-      title: person.name,
-      subtitle: paused ? _('Paused') : (person.location ?? _('Editing with you')),
       active: !paused,
     })
+    row.title = person.name
+    row.subtitle = paused ? _('Paused') : (person.location ?? _('Editing with you'))
     const prefix = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 4, valign: Gtk.Align.CENTER })
     prefix.append(new ColourDot(person.color))
     if (paused) {

@@ -46,14 +46,15 @@ export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path:
   if (recent.openedAt) parts.push(formatRelativeTime(recent.openedAt, Date.now(), TIME_WORDS))
   const row = new Adw.ActionRow({
     // Names as they are: `&` and `<` are allowed, and a shared game's name is somebody else's.
+    // Set before them, or they are read as markup once.
     use_markup: false,
-    title: recentTitle(recent),
-    subtitle: parts.join(' · ') || recent.path,
     subtitle_lines: 2,
     tooltip_text: recent.shared ? null : recent.path,
     activatable: !recent.missing,
     sensitive: !recent.missing,
   })
+  row.title = recentTitle(recent)
+  row.subtitle = parts.join(' · ') || recent.path
   if (recent.missing) {
     row.add_prefix(new Gtk.Image({ icon_name: 'dialog-warning-symbolic', pixel_size: 16 }))
     row.add_suffix(new Gtk.Image({ icon_name: 'action-unavailable-symbolic', pixel_size: 12 }))

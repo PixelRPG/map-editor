@@ -629,7 +629,11 @@ export async function joinAndStay(): Promise<{ joined: boolean; connected: numbe
     joinByRoomId(id: string): Promise<boolean>
   }
   session._svc.joinByRoomId = async () => void connected++
+  // Asked before this, the first time only; its own spec looks at that.
+  Object.defineProperty(internals, '_nameAsker', { value: { ask: async () => true } })
   const joining = session.joinByRoomId('room')
+  await Promise.resolve()
+  await Promise.resolve()
   internals._closeQuestion?.emit('response', 'keep')
   const joined = await joining
   window.destroy()
