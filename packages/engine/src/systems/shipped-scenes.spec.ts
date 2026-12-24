@@ -25,17 +25,19 @@ import {
 } from '../components/index.ts'
 import { entityToCharacter } from '../entity/convert.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
+import { MapFormat } from '../format/MapFormat.ts'
 import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { resolveTerrainTile, terrainIndexOf, terrainMaskAt } from '../resource/terrain.ts'
 import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
-import type { GameProjectData, MapData, MapMusic } from '../types/data/index.ts'
+import type { GameProjectData, MapData, MapMusic, SpriteSetData, TerrainData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { ObjectSpawnSystem } from './object-spawn.system.ts'
@@ -51,6 +53,8 @@ type Json = Record<string, unknown>
 const read = <T>(file: string): T => JSON.parse(readFileSync(`${GAMES}/${file}`, 'utf8')) as T
 
 interface Visit {
+  /** The map to be on; absent = the one the game starts on. */
+  mapId?: string
   record?: GameSaveRecord
   /** Where a door puts the hero; absent = the map's own start. */
   at?: { x: number; y: number }
@@ -76,12 +80,12 @@ function listener(): AudioPlayer {
   } as AudioPlayer
 }
 
-/** The start map of `game` as the engine brings it up, with a reader who presses when a text is done. */
-async function open(game: string, { record, at, locale, edit }: Visit = {}) {
+/** A map of `game` as the engine brings it up, with a reader who presses when a text is done. */
+async function open(game: string, { mapId, record, at, locale, edit }: Visit = {}) {
   await loadPixelFont()
   const project = read<GameProjectData>(`${game}/game-project.json`)
-  const mapRef = project.maps.find((map) => map.id === project.startup.initialMapId)
-  if (!mapRef) throw new Error(`fixture: ${game} has no start map`)
+  const mapRef = project.maps.find((map) => map.id === (mapId ?? project.startup.initialMapId))
+  if (!mapRef) throw new Error(`fixture: ${game} has no map ${mapId ?? 'to start on'}`)
   const map = read<MapData>(`${game}/${mapRef.path}`)
   edit?.(project, map)
   const setOf = (id: string): SpriteSetResource => {
@@ -217,6 +221,20 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
     frame,
     way,
     walk,
+    /** Where a thing or a person stands. */
+    at: (defId: string): [number, number] => {
+      const at = placed(defId).get(TileTransformComponent)
+      return [at?.tileX ?? -1, at?.tileY ?? -1]
+    },
+    open: (x: number, y: number) => isTileOpen(mapResource, x, y),
+    bag: () => save()?.players.me?.bag,
+    /** Press the action button, facing up. */
+    press: () => {
+      held.clear()
+      held.add(Keys.Enter)
+      frame()
+      held.clear()
+    },
     tileOf,
     surfaceAt,
     music: () => audio.currentMusic?.() ?? null,
@@ -259,6 +277,23 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
     },
     dispose: () => scene.world.clearSystems(),
   }
+}
+
+/** The placements of `game` that do something and stand in water, on all its maps. */
+async function thingsInWater(game: string): Promise<string[]> {
+  const project = read<GameProjectData>(`${game}/game-project.json`)
+  const inWater: string[] = []
+  for (const ref of project.maps) {
+    const visit = await open(game, { mapId: ref.id })
+    for (const placement of read<MapData>(`${game}/${ref.path}`).objectPlacements ?? []) {
+      if (visit.surfaceAt(placement.tileX, placement.tileY) !== 'water') continue
+      const def = placement.inline ?? project.entityLibrary?.find((d) => d.id === placement.defId)
+      const components = [...(def?.components ?? []), ...(placement.overrides?.components ?? [])]
+      if (components.length > 0) inWater.push(placement.id)
+    }
+    visit.dispose()
+  }
+  return inWater
 }
 
 export default async () => {
@@ -388,23 +423,157 @@ export default async () => {
     })
 
     await it('has nothing to use or to touch in the water, on any map', async () => {
-      const project = read<GameProjectData>('zelda-like/game-project.json')
-      const inWater: string[] = []
-      for (const ref of project.maps) {
-        const visit = await open('zelda-like', {
-          edit: (data) => {
-            data.startup.initialMapId = ref.id
-          },
-        })
-        for (const placement of read<MapData>(`zelda-like/${ref.path}`).objectPlacements ?? []) {
-          if (visit.surfaceAt(placement.tileX, placement.tileY) !== 'water') continue
-          const def = placement.inline ?? project.entityLibrary?.find((d) => d.id === placement.defId)
-          const components = [...(def?.components ?? []), ...(placement.overrides?.components ?? [])]
-          if (components.length > 0) inWater.push(placement.id)
-        }
+      expect(await thingsInWater('zelda-like')).toStrictEqual([])
+    })
+  })
+
+  await describe('shipped scenes: the first steps (first-forest)', async () => {
+    const forest = read<MapData>('first-forest/maps/clearing.json')
+
+    await it('names a map and a sign that are there, with the hero right below it', async () => {
+      const visit = await open('first-forest')
+      visit.settle()
+      const mark = visit.project.editorData?.firstSteps
+      expect(mark?.mapId).toBe(visit.project.startup.initialMapId)
+      const sign = forest.objectPlacements?.find((placement) => placement.id === mark?.signId)
+      expect(sign?.defId).toBe('welcome-sign')
+      const { tileX, tileY } = visit.tileOf()
+      expect([tileX, tileY - 1]).toStrictEqual(visit.at('welcome-sign'))
+      visit.press()
+      visit.settle()
+      expect(visit.said).toStrictEqual(['Welcome to the first forest! Look around. The pond is warm.'])
+      visit.dispose()
+    })
+
+    await it('leaves room around the start to paint and to place a chest', async () => {
+      const visit = await open('first-forest')
+      visit.settle()
+      const { tileX, tileY } = visit.tileOf()
+      const taken: string[] = []
+      for (let y = tileY + 1; y <= tileY + 5; y++) {
+        for (let x = tileX; x <= tileX + 6; x++) if (!visit.open(x, y)) taken.push(`${x},${y}`)
+      }
+      expect(taken).toStrictEqual([])
+      visit.dispose()
+    })
+
+    await it('lets the hero walk up to every person, the door and the way out', async () => {
+      const beside =
+        ([x, y]: [number, number]) =>
+        (tx: number, ty: number) =>
+          Math.abs(tx - x) + Math.abs(ty - y) === 1
+      const outside = await open('first-forest')
+      outside.settle()
+      for (const who of ['juno', 'mika']) outside.walk(outside.way(beside(outside.at(who))))
+      // The door is in a wall, so only from below.
+      const [doorX, doorY] = outside.at('house-door')
+      outside.walk(outside.way((x, y) => x === doorX && y === doorY + 1))
+      outside.dispose()
+
+      const inside = await open('first-forest', { mapId: 'house' })
+      inside.settle()
+      inside.walk(inside.way(beside(inside.at('toni'))))
+      const wayOut = read<MapData>('first-forest/maps/house.json').objectPlacements?.find((p) => p.id === 'p-way-out')
+      inside.walk(inside.way((x, y) => x === wayOut?.tileX && y === wayOut.tileY))
+      inside.dispose()
+    })
+
+    await it('puts the hero on free ground on both sides of the door', async () => {
+      const project = read<GameProjectData>('first-forest/game-project.json')
+      const inHouse = read<MapData>('first-forest/maps/house.json')
+      const doors = [...(project.entityLibrary ?? []), ...(inHouse.objectPlacements ?? []).map((p) => p.inline)]
+        .flatMap((def) => def?.components ?? [])
+        .filter((c) => c.type === 'teleport') as unknown as Record<
+        'targetMapId' | 'targetTileX' | 'targetTileY',
+        never
+      >[]
+      expect(doors.map((door) => door.targetMapId as string)).toStrictEqual(['house', 'clearing'])
+      for (const { targetMapId, targetTileX, targetTileY } of doors) {
+        const visit = await open('first-forest', { mapId: targetMapId })
+        visit.settle()
+        expect(visit.open(targetTileX, targetTileY)).toBe(true)
         visit.dispose()
       }
-      expect(inWater).toStrictEqual([])
+    })
+
+    await it('has an errand that can be finished once: swim, find the book, bring it back', async () => {
+      const visit = await open('first-forest')
+      visit.settle()
+      visit.use('juno')
+      visit.settle()
+      expect(visit.said.length).toBe(2)
+      expect(visit.bag()).toStrictEqual({})
+
+      const [bookX, bookY] = visit.at('lost-book')
+      expect(visit.walk(visit.way((x, y) => x === bookX && y === bookY)).has('water')).toBe(true)
+      visit.settle()
+      expect(visit.bag()).toStrictEqual({ 'blue-book': 1 })
+
+      const [junoX, junoY] = visit.at('juno')
+      visit.walk(visit.way((x, y) => x === junoX && y === junoY - 1))
+      for (let again = 0; again < 2; again++) {
+        visit.said.length = 0
+        visit.use('juno')
+        visit.settle()
+        expect(visit.said.length).toBe(again === 0 ? 2 : 1)
+        expect(visit.bag()).toStrictEqual({ 'shiny-stone': 1 })
+      }
+      visit.dispose()
+    })
+
+    await it('has the pond as a zone, and nothing to use in the water', async () => {
+      const visit = await open('first-forest')
+      const zoned = (forest.zones?.[0].cells ?? []).flatMap(([y, first, last]) =>
+        Array.from({ length: last - first + 1 }, (_, i) => `${first + i},${y}`),
+      )
+      const wet: string[] = []
+      for (let y = 0; y < forest.rows; y++) {
+        for (let x = 0; x < forest.columns; x++) if (visit.surfaceAt(x, y) === 'water') wet.push(`${x},${y}`)
+      }
+      expect(zoned).toStrictEqual(wet)
+      visit.dispose()
+      expect(await thingsInWater('first-forest')).toStrictEqual([])
+    })
+
+    await it('has the edges a ground brush would paint', async () => {
+      const sheet = read<SpriteSetData>('first-forest/spritesets/roguelike.json')
+      const terrainOf = terrainIndexOf(sheet)
+      const wrong: string[] = []
+      for (const map of [forest, read<MapData>('first-forest/maps/house.json')]) {
+        for (const layer of map.layers) {
+          const painted = new Map<string, { terrain: TerrainData; spriteId: number }>()
+          for (const { x, y, spriteId } of layer.sprites ?? []) {
+            const terrain = terrainOf.get(spriteId)
+            if (terrain) painted.set(`${terrain.id} ${x},${y}`, { terrain, spriteId })
+          }
+          for (const [key, { terrain, spriteId }] of painted) {
+            const [x, y] = key.split(' ')[1].split(',').map(Number)
+            const mask = terrainMaskAt(x, y, (nx, ny) => painted.has(`${terrain.id} ${nx},${ny}`), map)
+            if (resolveTerrainTile(terrain, mask) !== spriteId) wrong.push(`${map.id} ${key}`)
+          }
+        }
+      }
+      expect(wrong).toStrictEqual([])
+    })
+
+    await it('says everything in English and in German', async () => {
+      const project = read<GameProjectData>('first-forest/game-project.json')
+      GameProjectFormat.validate(project)
+      const files: unknown[] = [project]
+      for (const ref of project.maps) {
+        const map = read<MapData>(`first-forest/${ref.path}`)
+        MapFormat.validate(map)
+        files.push(map)
+      }
+      const half: unknown[] = []
+      const visit = (value: unknown): void => {
+        if (typeof value !== 'object' || value === null) return
+        const text = value as { en?: unknown; de?: unknown }
+        if ('en' in value !== 'de' in value || text.en === '' || text.de === '') half.push(value)
+        for (const inner of Object.values(value)) visit(inner)
+      }
+      files.forEach(visit)
+      expect(half).toStrictEqual([])
     })
   })
 
