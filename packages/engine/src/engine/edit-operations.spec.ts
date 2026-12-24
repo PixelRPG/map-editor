@@ -451,6 +451,17 @@ export default async () => {
       expect(placementsOf(scene)[0].overrides?.name).toBe('Shopkeeper')
     })
 
+    await it('an edit that changes nothing leaves the thing there when it is undone', async () => {
+      const harness = makeHarness()
+      placementsOf(harness.scene)[0].overrides = { name: 'Shopkeeper' }
+      harness.ops.setPlacementOverrides(PLACEMENT_ID, { name: 'Shopkeeper' })
+      const command = harness.executed[0] as PlaceObjectCommand
+      const scene = makeReplayScene(placementsOf(harness.scene))
+      command.apply(scene)
+      command.revert(scene)
+      expect(placementsOf(scene).map(({ id }) => id)).toContain(PLACEMENT_ID)
+    })
+
     await it('setPlacementOverrides drops the block when there is nothing to override', async () => {
       // `placementOverridesFrom` returns undefined once every field is
       // back at the library's value; the key must go, not become
