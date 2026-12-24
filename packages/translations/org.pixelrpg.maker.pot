@@ -89,6 +89,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d door"
 msgid_plural "%d doors"
 msgstr[0] ""
@@ -232,6 +238,12 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d up"
 msgstr ""
+
+#, javascript-format
+msgid "%d week ago"
+msgid_plural "%d weeks ago"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "%n frames"
 msgstr ""
@@ -522,6 +534,10 @@ msgstr ""
 
 #, javascript-format
 msgid "Added flag “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Added “%s”"
 msgstr ""
 
 msgid "Adds a layer here"
@@ -1840,6 +1856,10 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
+#, javascript-format
+msgid "Layer %s"
+msgstr ""
+
 msgid "Layer name"
 msgstr ""
 
@@ -2562,6 +2582,10 @@ msgid "Open web page"
 msgstr ""
 
 msgid "Open “The way” and add a step, or nobody moves."
+msgstr ""
+
+#. `open` is the state the ready-made chest, door and gate use.
+msgid "Opened"
 msgstr ""
 
 msgid "Or like this:"
@@ -3344,9 +3368,6 @@ msgid "Sprite index"
 msgstr ""
 
 msgid "Square patch"
-msgstr ""
-
-msgid "Stamp"
 msgstr ""
 
 msgid "Stands still"
@@ -4413,6 +4434,9 @@ msgstr ""
 msgid "frames"
 msgstr ""
 
+msgid "last week"
+msgstr ""
+
 msgid "look down"
 msgstr ""
 
@@ -4443,6 +4467,10 @@ msgstr ""
 msgid "placed on maps"
 msgstr ""
 
+#, javascript-format
+msgid "today, %s"
+msgstr ""
+
 msgid "wait"
 msgstr ""
 
@@ -4450,6 +4478,9 @@ msgid "who"
 msgstr ""
 
 msgid "windows"
+msgstr ""
+
+msgid "yesterday"
 msgstr ""
 
 #, javascript-format

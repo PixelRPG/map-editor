@@ -743,6 +743,14 @@ export class ApplicationWindow
         this._actions?.redo.set_enabled(canRedo)
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
+        // The Layers page counts what is on each layer; not from inside a frame.
+        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+          const mapId = this._scenes.currentSceneId
+          const engine = this._engineCtl.engine?.excalibur
+          if (mapId) engine?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
+          this._refreshLayers()
+          return GLib.SOURCE_REMOVE
+        })
       },
       adoptPickedTile: (globalTileId, terrainId) => {
         // A cell a brush drew hands back the brush, not the edge piece
@@ -770,11 +778,7 @@ export class ApplicationWindow
       },
       arrivalPicked: (request) => this._doorFlow.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
-      refreshLayers: () => {
-        const sceneId = this._scenes.currentSceneId
-        const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
-        if (mapData) this._scene_editor_view.refreshLayers(mapData)
-      },
+      refreshLayers: () => this._refreshLayers(),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
@@ -1868,6 +1872,12 @@ export class ApplicationWindow
   }
 
   /** `win.start-map` — point `startup.initialMapId` at the selection. */
+  private _refreshLayers(): void {
+    const sceneId = this._scenes.currentSceneId
+    const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
+    if (mapData) this._scene_editor_view.refreshLayers(mapData)
+  }
+
   /** Canvas to side panel, and from anywhere else back to the canvas. */
   private _nextPane(): void {
     const game = this._engineCtl.engine
@@ -2197,10 +2207,12 @@ export class ApplicationWindow
     if (!layers) return
     const activeId = this._scene_editor_view.activeLayerId
     const active = activeId ? layers.find((l) => l.id === activeId) : undefined
-    const layer = nextLayerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
+    const layer = nextLayerDraft(layers, isLayerPlane(plane) ? plane : active?.plane, (number) =>
+      _('Layer %s').replace('%s', number),
+    )
     if (!this._engineCtl.engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
-    this._showToast(_(`Added “${layer.name}”`))
+    this._showToast(_('Added “%s”').replace('%s', layer.name))
   }
 
   /**

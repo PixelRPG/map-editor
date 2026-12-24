@@ -88,6 +88,12 @@ msgstr[0] "%d Pinsel"
 msgstr[1] "%d Pinsel"
 
 #, javascript-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] "vor %d Tag"
+msgstr[1] "vor %d Tagen"
+
+#, javascript-format
 msgid "%d door"
 msgid_plural "%d doors"
 msgstr[0] "%d Tür"
@@ -231,6 +237,12 @@ msgstr[1] "%d Kacheln"
 #, javascript-format
 msgid "%d up"
 msgstr "%d nach oben"
+
+#, javascript-format
+msgid "%d week ago"
+msgid_plural "%d weeks ago"
+msgstr[0] "vor %d Woche"
+msgstr[1] "vor %d Wochen"
 
 msgid "%n frames"
 msgstr "%n Frames"
@@ -522,6 +534,10 @@ msgstr "„%s“ zu dieser Karte hinzufügen"
 #, javascript-format
 msgid "Added flag “%s”"
 msgstr "Flagge „%s“ hinzugefügt"
+
+#, javascript-format
+msgid "Added “%s”"
+msgstr "„%s“ hinzugefügt"
 
 msgid "Adds a layer here"
 msgstr "Legt hier eine Ebene an"
@@ -1839,6 +1855,10 @@ msgstr "Groß"
 msgid "Later"
 msgstr "Später"
 
+#, javascript-format
+msgid "Layer %s"
+msgstr "Ebene %s"
+
 msgid "Layer name"
 msgstr "Ebenenname"
 
@@ -2563,6 +2583,10 @@ msgstr "Webseite öffnen"
 
 msgid "Open “The way” and add a step, or nobody moves."
 msgstr "Öffne „Der Weg“ und füge einen Schritt hinzu, sonst bewegt sich niemand."
+
+#. `open` is the state the ready-made chest, door and gate use.
+msgid "Opened"
+msgstr "Geöffnet"
 
 msgid "Or like this:"
 msgstr "Oder so:"
@@ -3345,9 +3369,6 @@ msgstr "Bildnummer"
 
 msgid "Square patch"
 msgstr "Quadratisches Feld"
-
-msgid "Stamp"
-msgstr "Stempeln"
 
 msgid "Stands still"
 msgstr "Steht still"
@@ -4413,6 +4434,9 @@ msgstr "Frame"
 msgid "frames"
 msgstr "Frames"
 
+msgid "last week"
+msgstr "letzte Woche"
+
 msgid "look down"
 msgstr "nach unten schauen"
 
@@ -4443,6 +4467,10 @@ msgstr "ein Bildschirm"
 msgid "placed on maps"
 msgstr "auf Karten platziert"
 
+#, javascript-format
+msgid "today, %s"
+msgstr "heute, %s"
+
 msgid "wait"
 msgstr "warten"
 
@@ -4451,6 +4479,9 @@ msgstr "Wer"
 
 msgid "windows"
 msgstr "kaesten"
+
+msgid "yesterday"
+msgstr "gestern"
 
 #, javascript-format
 msgid "“%s” and everything on it will be deleted."

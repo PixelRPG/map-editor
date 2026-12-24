@@ -7,7 +7,7 @@ const WORDS: Record<string, (payload: unknown) => string> = {
   'tile.fill': () => N_('Fill'),
   // One kind for every brush, so the payload says which.
   'tile.cells': (payload) =>
-    ({ paint: N_('Paint'), erase: N_('Erase'), fill: N_('Fill'), stamp: N_('Stamp') })[
+    ({ paint: N_('Paint'), erase: N_('Erase'), fill: N_('Fill'), stamp: N_('Paint') })[
       (payload as PaintCellsPayload).label?.verb ?? 'paint'
     ],
   'object.place': () => N_('Place thing'),

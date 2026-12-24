@@ -30,14 +30,22 @@ export const ACTION_WORDS = {
  * swaps the word. `null` when a press would do nothing. A list whose purpose
  * cannot be told from its steps is `look`.
  */
-export function actionWord(thing: Entity, languages?: ProjectLanguages, locale?: string): LocalizedText | null {
+export function actionWord(
+  thing: Entity,
+  languages?: ProjectLanguages,
+  locale?: string,
+  mapIds?: readonly string[],
+): LocalizedText | null {
   if (thing.has(ShopComponent)) return ACTION_WORDS.shop
   if (thing.has(InnComponent)) return ACTION_WORDS.rest
   if (thing.has(ItemComponent)) return ACTION_WORDS.take
   const states = thing.get(EntityStatesComponent)
   // Something that looks different once it was used, and was not used yet.
   const closed = states?.activeStateId === null
-  if (thing.has(TeleportComponent)) return closed ? ACTION_WORDS.open : ACTION_WORDS.enter
+  const target = thing.get(TeleportComponent)?.targetMapId
+  const leadsOn = Boolean(target) && (mapIds?.includes(target as string) ?? true)
+  // A door to a map that is gone still opens; after that there is nothing to enter.
+  if (thing.has(TeleportComponent) && (closed || leadsOn)) return closed ? ACTION_WORDS.open : ACTION_WORDS.enter
 
   const dialogue = thing.get(DialogueComponent)
   const speaks = dialogueSteps(dialogue, languages, locale).length > 0

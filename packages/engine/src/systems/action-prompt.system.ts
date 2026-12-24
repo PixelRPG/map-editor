@@ -54,6 +54,8 @@ export class ActionPromptSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly languages?: ProjectLanguages,
     private locale?: string,
+    /** The project's maps: a door to any other has nothing to enter. */
+    private readonly mapIds?: readonly string[],
   ) {
     super()
   }
@@ -125,7 +127,7 @@ export class ActionPromptSystem extends System {
   }
 
   private wordOf(thing: Entity): string | null {
-    const word = actionWord(thing, this.languages, this.locale)
+    const word = actionWord(thing, this.languages, this.locale, this.mapIds)
     const fallback = effectiveLanguages(this.languages).default
     return word && resolveText(word, this.locale ?? fallback, fallback)
   }

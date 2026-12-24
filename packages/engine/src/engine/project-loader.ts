@@ -499,6 +499,7 @@ export class ProjectLoader {
     return {
       entityLibrary: projectData?.entityLibrary ?? [],
       languages: projectData?.languages,
+      mapIds: projectData?.maps.map(({ id }) => id),
       flags: projectData?.flags,
       items: projectData?.items,
       routines: projectData?.routines,

@@ -1,10 +1,18 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { MapPreview } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
-import { formatRelativeTime } from '../services/recent-time.ts'
+import { formatRelativeTime, type TimeWords } from '../services/recent-time.ts'
+
+const TIME_WORDS: TimeWords = {
+  today: (clock) => _('today, %s').replace('%s', clock),
+  yesterday: () => _('yesterday'),
+  daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', `${days}`),
+  lastWeek: () => _('last week'),
+  weeksAgo: (weeks) => ngettext('%d week ago', '%d weeks ago', weeks).replace('%d', `${weeks}`),
+}
 
 /**
  * One recent-projects row, shared by the welcome view's recents column
@@ -29,7 +37,7 @@ export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path:
   if (recent.caption) parts.push(recent.caption)
   if (recent.sceneCount)
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
-  if (recent.openedAt) parts.push(formatRelativeTime(recent.openedAt))
+  if (recent.openedAt) parts.push(formatRelativeTime(recent.openedAt, Date.now(), TIME_WORDS))
   const row = new Adw.ActionRow({
     title: recent.name,
     subtitle: parts.join(' · ') || recent.path,
