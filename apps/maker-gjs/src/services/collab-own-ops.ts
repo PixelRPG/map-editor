@@ -1,4 +1,4 @@
-import { cellsBefore, type Command, decodeOperation, type Operation, type OwnEdit } from '@pixelrpg/engine'
+import { type Command, decodeOperation, liftOf, type Operation, type OwnEdit } from '@pixelrpg/engine'
 
 /** An own edit, and what names it on the wire. */
 type SentEdit = OwnEdit & Pick<Operation, 'seq' | 'mapId'>
@@ -15,7 +15,7 @@ export class UnconfirmedOps {
   /** `lift` as in `EngineEvent.COMMAND_EXECUTED`; an edit that is made for the first time says itself what it covered. */
   sent(op: Operation, lift?: Command): void {
     const edit = decodeOperation(op)
-    if (edit) this.edits.push({ ...edit, seq: op.seq, mapId: op.mapId, lift: lift ?? cellsBefore(edit.command) })
+    if (edit) this.edits.push({ ...edit, seq: op.seq, mapId: op.mapId, lift: lift ?? liftOf(edit.command) })
   }
 
   /** The host has applied all our ops below `nextSeq`. */

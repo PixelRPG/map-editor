@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { PaintCellsCommand } from '@pixelrpg/engine'
+import { PaintCellsCommand, RenameLayerCommand } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -29,6 +29,13 @@ function draw(side: Side, columns: readonly number[], sprite: number): void {
 }
 
 const both = ({ host, guest }: Rig) => [host.row('room'), guest.row('room')]
+
+function rename(side: Side, name: string): void {
+  const previousName = side.layerName('room')
+  side.engine?.executeCommand(new RenameLayerCommand({ layerId: 'ground', name, previousName }))
+}
+
+const names = ({ host, guest }: Rig) => [host.layerName('room'), guest.layerName('room')]
 
 export default async () => {
   await describe('undo while two people draw on one map', async () => {
@@ -91,6 +98,32 @@ export default async () => {
       await rig.close()
     })
 
+    await it('leaves the name the friend gave the layer since', async () => {
+      const rig = await together()
+      rename(rig.host, 'Meadow')
+      await settle()
+      rename(rig.guest, 'Forest')
+      await settle()
+      rig.host.engine?.undo()
+      await settle()
+      expect(names(rig)).toStrictEqual(['Forest', 'Forest'])
+      await rig.close()
+    })
+
+    await it('gives a layer one name when both undo theirs in the same moment', async () => {
+      const rig = await together()
+      rename(rig.host, 'Meadow')
+      await settle()
+      rename(rig.guest, 'Forest')
+      await settle()
+      rig.host.engine?.undo()
+      rig.guest.engine?.undo()
+      await settle()
+      const [host, guest] = names(rig)
+      expect(guest).toBe(host)
+      await rig.close()
+    })
+
     await it('knows after a visit elsewhere what it may still take back', async () => {
       const rig = await together()
       draw(rig.guest, [0, 1], 1)
@@ -113,9 +146,10 @@ export default async () => {
         return Math.floor((seed / 2147483648) * below)
       }
       const act = (side: Side) => {
-        const what = pick(5)
+        const what = pick(6)
         if (what < 2) side.engine?.undo()
         else if (what === 2) side.engine?.redo()
+        else if (what === 3) rename(side, ['A', 'B', 'C'][pick(3)])
         else draw(side, [[0], [1], [0, 1]][pick(3)], pick(4))
       }
       const differing: number[] = []
@@ -126,7 +160,8 @@ export default async () => {
         }
         await wait(2)
         const [host, guest] = both(rig)
-        if (JSON.stringify(host) !== JSON.stringify(guest)) differing.push(round)
+        const [hostName, guestName] = names(rig)
+        if (hostName !== guestName || JSON.stringify(host) !== JSON.stringify(guest)) differing.push(round)
       }
       expect(differing).toStrictEqual([])
       await rig.close()

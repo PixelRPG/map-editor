@@ -147,6 +147,11 @@ export class Side {
     return Object.fromEntries(cells.map(({ x, spriteId }) => [x, spriteId]))
   }
 
+  /** The name of the one layer. */
+  layerName(mapId: string): string {
+    return this.map(mapId).layers[0].name
+  }
+
   digest(mapId: string): string {
     this.collect()
     return mapDigest(this.map(mapId))

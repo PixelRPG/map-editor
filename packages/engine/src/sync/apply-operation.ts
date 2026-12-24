@@ -1,5 +1,5 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
-import { cellsNow } from '../commands/paint-tile.command.ts'
+import { liftNow } from '../commands/lift.ts'
 import {
   type Command,
   type CommandDirection,
@@ -39,7 +39,7 @@ export function decodeOperation(
 
 /** An edit of our own that lies on top of what a peer sends. */
 export interface OwnEdit extends DecodedOperation {
-  /** Puts back what its tiles covered; `null` for an edit of anything else. */
+  /** Puts back what it changed, see `commands/lift.ts`. */
   lift: Command | null
 }
 
@@ -52,7 +52,7 @@ export function applyUnder(scene: Scene, edit: DecodedOperation, own: readonly O
   for (const { lift } of own.toReversed()) lift?.apply(scene)
   runCommand(edit.command, edit.direction, scene)
   for (const mine of own) {
-    mine.lift = cellsNow(scene, mine.command)
+    mine.lift = liftNow(scene, mine.command)
     runCommand(mine.command, mine.direction, scene)
   }
 }

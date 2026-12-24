@@ -1,5 +1,6 @@
 import type { EventEmitter } from 'excalibur'
 import type { Command, HistoryStep } from '../commands/index.ts'
+import { liftNow } from '../commands/lift.ts'
 import { cellsNow } from '../commands/paint-tile.command.ts'
 import { runCommand } from '../commands/types.ts'
 import { UndoStackComponent } from '../components/index.ts'
@@ -171,12 +172,11 @@ export class CommandHistory {
     let lift: Command | null = null
     let changed = false
     underStroke(scene, () => {
-      lift = cellsNow(scene, command)
-      const before = lift ? '' : outlineOf(scene.mapResource?.mapData)
+      lift = liftNow(scene, command)
+      const look = () => cellsNow(scene, command)?.payload ?? outlineOf(scene.mapResource?.mapData)
+      const before = look()
       runCommand(command, direction, scene)
-      changed = lift
-        ? !sameJsonValue(cellsNow(scene, command)?.payload, lift.payload)
-        : outlineOf(scene.mapResource?.mapData) !== before
+      changed = !sameJsonValue(look(), before)
     })
     this.report(command, direction, { origin, ...(lift ? { lift } : {}) })
     mirrorChange(this.events, command, direction)
