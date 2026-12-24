@@ -94,6 +94,7 @@ import {
   wakePauseButton,
   watchTouch,
 } from './services/scene-touch.ts'
+import { watchKeyboard } from './services/keyboard-seen.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
@@ -293,6 +294,7 @@ export class Engine {
       enableCanvasContextMenu: true,
     })
     watchTouch(this.excalibur)
+    watchKeyboard(this.excalibur)
 
     const activeScene = () => this.activeMapScene()
     // The loader host is an object literal, so its getter cannot use

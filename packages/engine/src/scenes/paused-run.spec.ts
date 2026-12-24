@@ -15,6 +15,7 @@ import {
   type ScreenElement,
   System,
   SystemType,
+  type Vector,
 } from 'excalibur'
 
 import {
@@ -133,6 +134,7 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
     resolution: { width: 360, height: 640 },
     contentArea: { width: 360, height: 640 },
     contentAreaOffset: { x: 0, y: 0 },
+    worldToScreenCoordinates: (at: Vector) => at,
     pixelRatio: 1,
     events: new EventEmitter(),
   }
@@ -799,10 +801,10 @@ export default async () => {
       const rows = async (project: Project) => {
         const g = await game([], project)
         pauseRun(g.scene)
-        // Every system is on here; the page of the tasks does not depend on the project.
+        // Every system is on here; the tasks and the keys do not depend on the project.
         const all = topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).rows.map(({ id }) => id)
-        expect(all.at(-1)).toBe('tasks')
-        return all.slice(0, -1)
+        expect(all.slice(-2)).toStrictEqual(['tasks', 'keys'])
+        return all.slice(0, -2)
       }
       expect(await rows({})).toStrictEqual(['continue'])
       expect(await rows({ items: [] })).toStrictEqual(['continue'])

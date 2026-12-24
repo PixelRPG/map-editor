@@ -8,6 +8,7 @@ import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
+import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import type { PausePage } from '../game-systems/game-system-spec.ts'
 import { type BagProject, bagRows, wornNames } from '../services/bag-menu.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
@@ -18,6 +19,8 @@ import {
   BAG_ROW,
   bagPage,
   CONTINUE_ROW,
+  KEYS_PAGE,
+  KEYS_ROW,
   KEEP_PLAYING_ROW,
   OPTIONS_ROW,
   PAUSE_PAGE,
@@ -33,6 +36,8 @@ import {
   type TeamHero,
   teamPage,
 } from '../services/menu-build.ts'
+import { keysPage } from '../services/key-words.ts'
+import { keysAreNamed } from '../services/keyboard-seen.ts'
 import { menuFirstDragged, menuFirstFor, menuRowsShown } from '../services/menu-layout.ts'
 import { menuPresses, wrapRow } from '../services/menu-press.ts'
 import {
@@ -77,7 +82,6 @@ import { isHeroOf } from '../services/save-snapshot.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
-import { touchInUse } from '../services/scene-touch.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
 import { shownTasks, taskStatuses } from '../services/task-list.ts'
 import { TITLE_PAGE } from '../services/title-menu.ts'
@@ -118,6 +122,9 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
     pushMenuPage(context.scene, teamPage(heroesOf(context), friendOf(context))),
   [`${PAUSE_PAGE}/${TASKS_ROW}`]: (context) => pushMenuPage(context.scene, tasksOf(context)),
   [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
+  [`${PAUSE_PAGE}/${KEYS_ROW}`]: ({ scene }) =>
+    pushMenuPage(scene, keysPage(SessionState.get(scene, TouchControlsComponent)?.verbs ?? [])),
+  [`${KEYS_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [`${PAUSE_PAGE}/${QUIT_ROW}`]: (context) => pushMenuPage(context.scene, quitOf(context)),
   [`${BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [BAG_PAGE]: pickFromBag,
@@ -281,7 +288,7 @@ export class MenuSystem extends System {
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       options: optionRows(optionsOf(this.context(scene))).length > 0,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
-      keys: !touchInUse(scene.engine),
+      keys: keysAreNamed(scene.engine),
     })
   }
 

@@ -14,6 +14,8 @@ export const MENU_WORDS = {
   continue: { en: 'Continue', de: 'Weiter' },
   /** The key that begins and ends a pause (`isPauseTapped`). */
   pauseKey: { en: 'P key', de: 'Taste P' },
+  /** The list of the keys, for whoever has a keyboard. */
+  keys: { en: 'Keys', de: 'Tasten' },
   bag: { en: 'Bag', de: 'Beutel' },
   team: { en: 'Team', de: 'Team' },
   save: { en: 'Save', de: 'Speichern' },

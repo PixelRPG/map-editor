@@ -95,7 +95,7 @@ export const coreGameSystem: GameSystemSpec = {
     // Placed things carrying `collision` mark their tile solid for the run.
     new SolidThingSystem(ctx.mapResource, ctx.events),
     // Before InputSystem, which merges what the thumbs do with the keyboard.
-    new TouchControlSystem(ctx.touchButtons),
+    new TouchControlSystem(ctx.touchButtons, ctx.languages, ctx.locale),
     // InputSystem BEFORE PlayerSystem (insertion order = tick order at
     // equal priority): the player consumes the intent the same frame.
     new InputSystem(),

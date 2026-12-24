@@ -18,6 +18,7 @@ export const TEAM_ROW = 'team'
 export const TASKS_ROW = 'tasks'
 export const SAVE_ROW = 'save'
 export const OPTIONS_ROW = 'options'
+export const KEYS_ROW = 'keys'
 export const QUIT_ROW = 'quit'
 
 export const QUIT_PAGE = 'quit'
@@ -27,6 +28,8 @@ export const SAVE_FIRST_ROW = 'save-first'
 export const BAG_PAGE = 'bag'
 export const TEAM_PAGE = 'team'
 export const TASKS_PAGE = 'tasks'
+/** The keys and what they do (`key-words.ts`). */
+export const KEYS_PAGE = 'keys'
 export const BACK_ROW = 'back'
 
 /** What the player can do from a pause. A row is there only where it does something. */
@@ -43,7 +46,7 @@ export interface PauseMenuInput {
   readonly options?: boolean
   /** The host has somewhere to go to when the run ends. */
   readonly quit?: boolean
-  /** The player has a keyboard, as far as anybody can tell: name the key. */
+  /** The player has a keyboard, as far as anybody can tell: name the key, and offer the list of the others. */
   readonly keys?: boolean
 }
 
@@ -63,6 +66,7 @@ export function pauseMenu({ bag, team, tasks, save, options, quit, keys }: Pause
     rows.push({ id: SAVE_ROW, label: MENU_WORDS.save, ...(disabled && { disabled }) })
   }
   if (options) rows.push({ id: OPTIONS_ROW, label: OPTION_WORDS.options })
+  if (keys) rows.push({ id: KEYS_ROW, label: MENU_WORDS.keys })
   if (quit) rows.push({ id: QUIT_ROW, label: MENU_WORDS.quit })
   return { id: PAUSE_PAGE, title: MENU_WORDS.paused, rows, cancel: CONTINUE_ROW, cursor: 0 }
 }

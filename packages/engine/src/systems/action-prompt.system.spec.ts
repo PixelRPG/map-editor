@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Component, Entity, EventEmitter, Scene } from 'excalibur'
+import { type Component, type Engine, Entity, EventEmitter, Scene } from 'excalibur'
 
 import {
   ControlLockComponent,
@@ -19,7 +19,9 @@ import {
   TileTransformComponent,
   TriggerComponent,
 } from '../components/index.ts'
+import { noteKeyboard } from '../services/keyboard-seen.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { noteTouch } from '../services/scene-touch.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -90,6 +92,21 @@ export default async () => {
       expect(g.shown()).toBe(null)
       g.step(6, 4)
       expect(g.shown()).toBe('Talk')
+    })
+
+    await it('names its key to somebody at a keyboard, and not where the button on the screen does', async () => {
+      const g = game(sign(6, 5))
+      const engine = {} as Engine
+      g.scene.engine = engine
+      expect(g.shown()).toBe('Read')
+      noteKeyboard(engine)
+      g.turn('right')
+      expect(g.shown()).toBe('Space: Read')
+      g.system.setLocale('de')
+      expect(g.shown()).toBe('Leertaste: Lesen')
+      noteTouch(engine)
+      g.turn('right')
+      expect(g.shown()).toBe('Lesen')
     })
 
     await it('offers nothing at a door whose map is gone', async () => {
