@@ -951,6 +951,9 @@ msgstr ""
 msgid "Chest is open"
 msgstr ""
 
+msgid "Child"
+msgstr ""
+
 msgid "Choose Paint here"
 msgstr ""
 
@@ -1667,6 +1670,9 @@ msgstr ""
 msgid "Grace period"
 msgstr ""
 
+msgid "Granny"
+msgstr ""
+
 msgid "Graphics"
 msgstr ""
 
@@ -2200,6 +2206,9 @@ msgid "Measure frame times"
 msgstr ""
 
 msgid "Medium"
+msgstr ""
+
+msgid "Merchant"
 msgstr ""
 
 msgid "Mia"

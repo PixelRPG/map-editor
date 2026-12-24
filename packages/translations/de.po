@@ -950,6 +950,9 @@ msgstr "Truhe"
 msgid "Chest is open"
 msgstr "Truhe ist offen"
 
+msgid "Child"
+msgstr "Kind"
+
 msgid "Choose Paint here"
 msgstr "Wähle hier „Malen“"
 
@@ -1666,6 +1669,9 @@ msgstr "Gut für dein erstes Spiel"
 msgid "Grace period"
 msgstr "Schonzeit"
 
+msgid "Granny"
+msgstr "Oma"
+
 msgid "Graphics"
 msgstr "Grafiken"
 
@@ -2200,6 +2206,9 @@ msgstr "Bildzeiten messen"
 
 msgid "Medium"
 msgstr "Mittel"
+
+msgid "Merchant"
+msgstr "Händler"
 
 msgid "Mia"
 msgstr "Mia"

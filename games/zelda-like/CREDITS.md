@@ -29,6 +29,9 @@ distributed as a game.
 - **Plum, Corn and Beetle figures** (`spritesets/plum.png`, `corn.png`,
   `beetle.png`) — our own drawings, CC0, made by `scripts/draw-figures.py`
   in the map-editor repository.
+- **Merchant, Granny and Child figures** (`spritesets/people-merchant.png`,
+  `people-granny.png`, `people-child.png`) — our own drawings, CC0, made by
+  the same script.
 - The original pixel art in these projects derives from Nintendo's
   *The Legend of Zelda* games; see the Nintendo notice above.
 

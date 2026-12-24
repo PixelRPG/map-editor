@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Draw the enemies a new game starts with, and write their sprite sets.
+"""Draw the people and enemies a new game starts with, and write their sprite sets.
 
 usage: scripts/draw-figures.py        (needs Pillow; writes into both games)
 
 Our own drawings, CC0. The rows below ARE the pictures: change a letter, run it
 again. One 16x16 cell per picture, three per direction (standing, left foot,
-right foot), with the walking roles of the hero's sheet. The three differ in
+right foot), with the walking roles of the hero's sheet. The figures differ in
 outline and in brightness, not in hue alone, so everybody can tell them apart.
 """
 import json
@@ -207,14 +207,439 @@ BEETLE = {
     "feet": ["..oo........oo..", "..oo............", "............oo.."],
 }
 
-FIGURES = {"plum": ("Plum", PLUM), "corn": ("Corn", CORN), "beetle": ("Beetle", BEETLE)}
+# The people: a drawing down to the shoulders, and under it the arms and legs of
+# each step. A step has a row more, because it lifts the shoulders by one pixel.
+
+# White above, dark below, and a stick. Walks her round.
+GRANNY = {
+    "colours": {
+        "o": (62, 32, 52),
+        "w": (250, 248, 250),  # hair
+        "v": (200, 198, 216),  # its shade
+        "f": (248, 208, 172),
+        "c": (232, 150, 132),  # cheeks
+        "s": (240, 196, 112),  # shawl
+        "t": (206, 148, 74),  # its shade
+        "r": (188, 52, 72),  # dress
+        "d": (136, 32, 62),  # its shade
+        "k": (150, 92, 48),  # stick
+    },
+    "down": [
+        "................",
+        "......oooo......",
+        ".....owwvvo.....",
+        "....oowwwwoo....",
+        "...owwwwwwwvo...",
+        "...owwffffwvo...",
+        "...owfoffofvo...",
+        "...owfoffofvo...",
+        "...oocffffcoo...",
+    ],
+    "up": [
+        "................",
+        "......oooo......",
+        ".....owwvvo.....",
+        "....oowvvwoo....",
+        "...owwwwwwwvo...",
+        "...owwwwwwvvo...",
+        "...owwwwwwvvo...",
+        "...owwwwwvvvo...",
+        "...oovvvvvvoo...",
+    ],
+    "left": [
+        "................",
+        "........oooo....",
+        ".......owwvvo...",
+        "....ooooowwoo...",
+        "...owwwwwwwvo...",
+        "...offfwwwwvo...",
+        "...offoffwwvo...",
+        "...offoffwvvo...",
+        "...offffcvvoo...",
+    ],
+    "legs": {
+        "down": [
+            [
+                "...ossffffsso...",
+                "..ossssssssto.k.",
+                "..orossssttorfk.",
+                "..ofrrrssrrdo.k.",
+                "..orrrrrrrddo.k.",
+                "..orrrrrrrddo.k.",
+                "...oooooooooo.k.",
+            ],
+            [
+                "...ossffffsso.k.",
+                "..ossssssssto.k.",
+                "..orossssttorfk.",
+                "..ofrrrssrrdo.k.",
+                "..orrrrrrrddo.k.",
+                "..orrrrrrrddo.k.",
+                "...oooooooooo...",
+                "....ooo.........",
+            ],
+            [
+                "...ossffffsso...",
+                "..ossssssssto...",
+                "..orossssttor.k.",
+                "..ofrrrssrrdofk.",
+                "..orrrrrrrddo.k.",
+                "..orrrrrrrddo.k.",
+                "...oooooooooo.k.",
+                ".........ooo..k.",
+            ],
+        ],
+        "up": [
+            [
+                "...osssssstto...",
+                ".k.osssssstto...",
+                ".kfrosssstorro..",
+                ".k.orrosstorro..",
+                ".k.orrrrrrrddo..",
+                ".k.orrrrrrrddo..",
+                ".k.oooooooooo...",
+            ],
+            [
+                ".k.osssssstto...",
+                ".k.osssssstto...",
+                ".kfrosssstorro..",
+                ".k.orrosstorro..",
+                ".k.orrrrrrrddo..",
+                ".k.orrrrrrrddo..",
+                "...oooooooooo...",
+                "....ooo.........",
+            ],
+            [
+                "...osssssstto...",
+                "...osssssstto...",
+                ".k.rosssstorro..",
+                ".kforrosstorro..",
+                ".k.orrrrrrrddo..",
+                ".k.orrrrrrrddo..",
+                ".k.oooooooooo...",
+                ".k.......ooo....",
+            ],
+        ],
+        "left": [
+            [
+                "....ossssstto...",
+                ".k.ossssssstto..",
+                ".kffrrrostttdo..",
+                ".k..orrrorrddo..",
+                ".k.orrrrrrrddo..",
+                ".k.orrrrrrrddo..",
+                ".k.oooooooooo...",
+            ],
+            [
+                "k...ossssstto...",
+                "k..ossssssstto..",
+                "kfffrrrostttdo..",
+                "k...orrrorrddo..",
+                "k..orrrrrrrddo..",
+                "k..orrrrrrrddo..",
+                "k..oooooooooo...",
+                "...ooo...oo.....",
+            ],
+            [
+                "....ossssstto...",
+                "..kossssssstto..",
+                "..kfrrrostttdo..",
+                "..k.orrrorrddo..",
+                "..korrrrrrrddo..",
+                "..korrrrrrrddo..",
+                "..koooooooooo...",
+                "..k...ooo.......",
+            ],
+        ],
+    },
+}
+
+# Broad: a wide hat and a pack. Stands at a stall.
+MERCHANT = {
+    "colours": {
+        "o": (42, 26, 34),
+        "h": (250, 226, 160),  # straw
+        "s": (214, 170, 92),  # its shade
+        "f": (172, 110, 74),
+        "k": (70, 42, 42),  # beard
+        "w": (255, 255, 255),
+        "c": (56, 146, 164),  # coat
+        "d": (34, 102, 126),  # its shade
+        "a": (244, 238, 220),  # apron
+        "p": (186, 118, 62),  # pack
+        "q": (136, 80, 44),  # its shade
+    },
+    "down": [
+        "................",
+        ".....oooooo.....",
+        "....ohhhhhso....",
+        "....occcccdo....",
+        ".oooohhhhhsoooo.",
+        "ohhhhhhhhhhhssso",
+        ".oossssssssssoo.",
+        "...okfoffofko...",
+        "...okfoffofko...",
+        "...okkffffkko...",
+    ],
+    "up": [
+        "................",
+        ".....oooooo.....",
+        "....ohhhhhso....",
+        "....occcccdo....",
+        ".oooohhhhhsoooo.",
+        "ohhhhhhhhhhhssso",
+        ".oossssssssssoo.",
+        "...okkkkkkkko...",
+        "..oooooooooooo..",
+        "..oppppppppqqo..",
+    ],
+    "left": [
+        "................",
+        ".....oooooo.....",
+        "....ohhhhhso....",
+        "....occcccdo....",
+        ".oooohhhhhsooo..",
+        "ohhhhhhhhhhssso.",
+        ".oosssssssssooo.",
+        "..offoffkkoppqo.",
+        "..offoffkkopppqo",
+        "..offfffkkopppqo",
+    ],
+    "legs": {
+        "down": [
+            [
+                "..ookkkffkkkoo..",
+                ".occdokkkkodcdo.",
+                ".occaaaaaaaadco.",
+                ".offaaaaaaaadffo",
+                "..oodaaaaaadoo..",
+                "....ooo..ooo....",
+            ],
+            [
+                "..ookkkffkkkoo..",
+                ".occdokkkkodcdo.",
+                ".occaaaaaaaaffo.",
+                ".occaaaaaaaadoo.",
+                ".offdaaaaaado...",
+                "..ooqqo..oqqo...",
+                "....ooo.........",
+            ],
+            [
+                "..ookkkffkkkoo..",
+                ".occdokkkkodcdo.",
+                ".offaaaaaaaadco.",
+                "..ocaaaaaaaadco.",
+                "...odaaaaaadffo.",
+                "...oqqo..oqqoo..",
+                ".........ooo....",
+            ],
+        ],
+        "up": [
+            [
+                "..oppppppppqqo..",
+                ".ooqqqqqqqqqqoo.",
+                ".ocppppooppqqdo.",
+                ".ofppppppppqqfo.",
+                "..oooooooooooo..",
+                "....ooo..ooo....",
+            ],
+            [
+                "..oppppppppqqo..",
+                ".ooqqqqqqqqqqoo.",
+                ".ocppppooppqqfo.",
+                ".ocppppppppqqoo.",
+                ".ofoooooooooo...",
+                "..o.oqqooqqo....",
+                "....ooo.........",
+            ],
+            [
+                "..oppppppppqqo..",
+                ".ooqqqqqqqqqqoo.",
+                ".ofppppooppqqdo.",
+                ".ooppppppppqqdo.",
+                "...oooooooooofo.",
+                "....oqqooqqo.o..",
+                ".........ooo....",
+            ],
+        ],
+        "left": [
+            [
+                "...offkkccopppqo",
+                "...occcccoqqqqqo",
+                "...oaaccdoppppqo",
+                "...oaaffdooqqqo.",
+                "...oaaaaddooooo.",
+                "....ooo.ooo.....",
+            ],
+            [
+                "...offkkccopppqo",
+                "...occcccoqqqqqo",
+                "...oaccddoppppqo",
+                "..offcddcooqqqo.",
+                "...ooaaaddooooo.",
+                "...oqqooqqo.....",
+                "..ooo....ooo....",
+            ],
+            [
+                "...offkkccopppqo",
+                "...occcccoqqqqqo",
+                "...oaaaccdopppqo",
+                "...oaaacffoqqqo.",
+                "...oaaaaddooooo.",
+                "....oqqqqo......",
+                ".....oooo.......",
+            ],
+        ],
+    },
+}
+
+# Small, two tufts of dark hair over a bright shirt. Runs about.
+CHILD = {
+    "colours": {
+        "o": (50, 26, 40),
+        "h": (118, 68, 60),  # hair
+        "l": (172, 110, 84),  # light on it
+        "f": (216, 152, 104),
+        "c": (190, 84, 78),  # mouth
+        "y": (255, 204, 64),  # shirt
+        "z": (232, 146, 40),  # its shade
+        "p": (84, 126, 200),  # trousers
+    },
+    "down": [
+        "................",
+        "................",
+        "................",
+        "..ooo......ooo..",
+        ".olhho.oo.olhho.",
+        ".ohhhoohhoohhho.",
+        "..ooohllhhhooo..",
+        "...ohhhhhhhho...",
+        "...ohffffffho...",
+        "...offoffoffo...",
+        "...offoffoffo...",
+    ],
+    "up": [
+        "................",
+        "................",
+        "................",
+        "..ooo......ooo..",
+        ".olhho.oo.olhho.",
+        ".ohhhoohhoohhho.",
+        "..ooohlhhhhooo..",
+        "...ohlhhhhhho...",
+        "...ohhhhhhhho...",
+        "...ohhhhhhhho...",
+        "...ohhhhhhhho...",
+    ],
+    "left": [
+        "................",
+        "................",
+        "................",
+        ".........oooo...",
+        "....oooo.olhho..",
+        "...ohllhoohhhho.",
+        "..ohlhhhhohhhho.",
+        "..ohhhhhhhoooo..",
+        "..offfhhhhhho...",
+        "..offoffhhhho...",
+        "..offoffhhhho...",
+    ],
+    "legs": {
+        "down": [
+            [
+                "....offccffo....",
+                "...oyyyyyyyzo...",
+                "..ofoyyyyyzofo..",
+                "...oopppppppoo..",
+                "....ooo..ooo....",
+            ],
+            [
+                "....offccffo....",
+                "...oyyyyyyyzfo..",
+                "...oyyyyyyzoo...",
+                "..ofopppppo.....",
+                "...oppo.oppo....",
+                "....ooo.........",
+            ],
+            [
+                "....offccffo....",
+                "..ofyyyyyyyzo...",
+                "...ooyyyyyyzo...",
+                ".....opppppofo..",
+                "....oppo.oppo...",
+                ".........ooo....",
+            ],
+        ],
+        "up": [
+            [
+                "....oohhhhoo....",
+                "...oyyyyyyyzo...",
+                "..ofoyyyyyzofo..",
+                "...ooppppppoo...",
+                "....ooo..ooo....",
+            ],
+            [
+                "....oohhhhoo....",
+                "...oyyyyyyyzfo..",
+                "...oyyyyyyzoo...",
+                "..ofoppppppo....",
+                "...ooppo.oppo...",
+                "....ooo.........",
+            ],
+            [
+                "....oohhhhoo....",
+                "..ofyyyyyyyzo...",
+                "...ooyyyyyyzo...",
+                "....oppppppofo..",
+                "...oppo.oppoo...",
+                ".........ooo....",
+            ],
+        ],
+        "left": [
+            [
+                "...ocfffffoo....",
+                "....oyyyyzo.....",
+                "....oyyffzo.....",
+                "....oppppo......",
+                "....ooooo.......",
+            ],
+            [
+                "...ocfffffoo....",
+                "....oyyyyzo.....",
+                "...ffyyyyzof....",
+                "....oppppppo....",
+                "...oppo..oppo...",
+                "...ooo....ooo...",
+            ],
+            [
+                "...ocfffffoo....",
+                "....oyyyyzo.....",
+                "....oyffyzo.....",
+                "....oppppo......",
+                ".....oppo.......",
+                "....oooo........",
+            ],
+        ],
+    },
+}
+
+FIGURES = {
+    "plum": ("Plum", PLUM),
+    "corn": ("Corn", CORN),
+    "beetle": ("Beetle", BEETLE),
+    # An id of its own kind: somebody's own sheet may well be called "merchant".
+    "people-merchant": ("Merchant", MERCHANT),
+    "people-granny": ("Granny", GRANNY),
+    "people-child": ("Child", CHILD),
+}
 
 
 def cell(figure, direction, step):
     # A step lifts the body by one pixel: without it the feet seem to slide.
     body = figure[direction][1 if step else 0 :]
-    lines = body + [figure["feet"][step]] * (16 - len(body))
-    assert all(len(line) == 16 for line in lines), (direction, [line for line in lines if len(line) != 16])
+    legs = figure["legs"][direction][step] if "legs" in figure else [figure["feet"][step]] * (16 - len(body))
+    lines = body + legs
+    assert [len(line) for line in lines] == [16] * 16, (direction, step, [line for line in lines if len(line) != 16])
     colours = {letter: (*rgb, 255) for letter, rgb in figure["colours"].items()} | {".": (0, 0, 0, 0)}
     image = Image.new("RGBA", (16, 16))
     image.putdata([colours[letter] for line in lines for letter in line])

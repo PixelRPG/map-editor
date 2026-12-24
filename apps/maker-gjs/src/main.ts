@@ -7,7 +7,7 @@ import { gettext } from 'gettext'
 import system from 'system'
 
 import { Application } from './application.ts'
-import { translateFigureNames } from './services/enemy-figures.ts'
+import { translateFigureNames } from './services/figures.ts'
 
 // Pair-Editing diagnostic flag — gates verbose [peer-session/<role>]
 // logs in @pixelrpg/engine's PeerSession (SDP exchange, ICE flow,

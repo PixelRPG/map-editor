@@ -39,8 +39,7 @@ export default async () => {
         const bare = templatesForView(offeredTemplates(project), false)
           .filter((t) => t.components.some((c) => c.type === 'visual') && !pictured.has(t.id))
           .map((t) => t.id)
-        // Which figure a person looks like is the author's choice.
-        expect(bare).toStrictEqual(['npc'])
+        expect(bare).toStrictEqual([])
         expect(pictured.has('enemy')).toBe(true)
       })
 
@@ -49,7 +48,9 @@ export default async () => {
           const path = `${GAMES}/${pack.spriteSet}`
           const set = readJson(path)
           const sheet = GdkPixbuf.Pixbuf.new_from_file(`${GLib.path_get_dirname(path)}/${set.image.path}`)
-          for (const id of Object.values(pack.pictures).flat()) {
+          // Of a figure every picture is shown, sooner or later.
+          const all = pack.figure ? set.sprites.map((s: { id: number }) => s.id) : Object.values(pack.pictures).flat()
+          for (const id of all) {
             const sprite = set.sprites.find((s: { id: number }) => s.id === id)
             expect(sprite !== undefined).toBe(true)
             const x = set.margin + sprite.col * (set.spriteWidth + set.spacing)

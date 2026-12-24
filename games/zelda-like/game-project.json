@@ -201,6 +201,24 @@
       "path": "./spritesets/beetle.json",
       "type": "spriteset",
       "category": "characters"
+    },
+    {
+      "id": "people-merchant",
+      "path": "./spritesets/people-merchant.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "people-granny",
+      "path": "./spritesets/people-granny.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "people-child",
+      "path": "./spritesets/people-child.json",
+      "type": "spriteset",
+      "category": "characters"
     }
   ],
   "properties": {
@@ -571,6 +589,27 @@
       "id": "beetle-figure",
       "role": "art",
       "name": "Beetle figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-merchant-figure",
+      "role": "art",
+      "name": "Merchant figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-granny-figure",
+      "role": "art",
+      "name": "Granny figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "people-child-figure",
+      "role": "art",
+      "name": "Child figure, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },
