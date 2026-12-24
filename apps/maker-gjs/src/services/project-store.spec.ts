@@ -63,6 +63,7 @@ import {
   type ProjectSyncSession,
   uniqueIdFrom,
 } from './project-store.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /**
  * Minimal in-memory `GameProjectData` for store tests — shaped to pass
@@ -574,14 +575,14 @@ export default async () => {
       expect(io.files.get(DIR + image.path)).toStrictEqual(PNG)
       expect(io.writes).toHaveLength(0)
 
-      const undos: (() => void)[] = []
+      const undos: UndoOffer[] = []
       editSkin(
         store,
         (skin) => withPicture(skin, image),
-        (undo) => undos.push(undo),
+        (offer) => undos.push(offer),
       )
       expect(data.ui?.skin).toStrictEqual({ base: 'wood', image } as never)
-      undos[0]()
+      undos[0].undo()
       expect(data.ui?.skin).toStrictEqual({ base: 'wood', tint: '#3584e4' } as never)
       expect(io.files.size).toBe(1)
       // The same picture again is the same file, another one is another.
@@ -673,8 +674,8 @@ export default async () => {
       const peer = makeStore(makeProjectData({ ui: { skin: { base: 'paper', tint: '#123456' } } }))
       const session = makeSession()
       mine.store.setCollabSession(session)
-      const undos: (() => void)[] = []
-      const tap = (change: Parameters<typeof editSkin>[1]) => editSkin(mine.store, change, (undo) => undos.push(undo))
+      const undos: UndoOffer[] = []
+      const tap = (change: Parameters<typeof editSkin>[1]) => editSkin(mine.store, change, (offer) => undos.push(offer))
       const shown = () => {
         for (const op of session.sent.splice(0)) peer.store.applyRemoteProjectOp(op)
         expect(peer.data.ui).toStrictEqual(mine.data.ui as never)
@@ -688,7 +689,7 @@ export default async () => {
       expect(shown()).toStrictEqual(['night', 'offered'])
       tap((skin) => withSkin(skin, 'night'))
       expect(undos).toHaveLength(2)
-      undos[1]()
+      undos[1].undo()
       expect(shown()).toStrictEqual(['night', 'own'])
     })
 
@@ -697,7 +698,7 @@ export default async () => {
       editSkin(
         store,
         (skin) => withSkin(skin, 'wood'),
-        (undo) => {
+        ({ undo }) => {
           expect(data.ui).toStrictEqual({ skin: { base: 'wood' } } as never)
           undo()
         },

@@ -33,6 +33,10 @@ interface Internals {
   _winActions: Gio.SimpleActionGroup
   _scenes: object
   _projectStore: object
+  _engineCtl: object
+  _undoToasts: { refresh(): void }
+  _uiTier: UiTierService
+  _revealFullView(): void
   _remindOfKey(): void
 }
 
@@ -76,17 +80,27 @@ function openWindow() {
   return { window, internals, ran, record }
 }
 
+/** An open map with an undo stack of which only the newest step matters. */
+function standInMap(internals: Internals, newest: { step: object }): void {
+  const excalibur = { nextStep: () => newest.step, finishStroke: () => {} }
+  Object.defineProperty(internals._engineCtl, 'engine', { configurable: true, get: () => ({ excalibur }) })
+}
+
 /** Delete a layer and press Undo in the toast that answers; report what ran. */
-export function undoFromToast(): string[] {
+export function undoFromToast({ later }: { later: boolean }): string[] {
   const { window, internals, ran, record } = openWindow()
   // The window hears its views only while it is mapped.
   window.present()
   settle()
   // No map is open, so there is no history to enable it.
   record('undo').set_enabled(true)
+  const newest = { step: {} }
+  standInMap(internals, newest)
   internals._scene_editor_view.emit('layer-deleted', 'Ground')
   const [toast] = internals._liveToasts
+  if (later) newest.step = {}
   toast?.emit('button-clicked')
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   window.destroy()
   return ran
 }
@@ -96,8 +110,10 @@ export function zoneDeletedToast(name: string): { title: string; useMarkup: bool
   const { window, internals } = openWindow()
   window.present()
   settle()
+  standInMap(internals, { step: {} })
   internals._scene_editor_view.emit('zone-deleted', name)
   const [toast] = internals._liveToasts
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   const shown = { title: toast?.get_title() ?? '', useMarkup: toast?.get_use_markup() ?? true }
   window.destroy()
   return shown
@@ -120,7 +136,7 @@ export function armFromPlace(): string[] {
 export function gateOfAnotherProject(): number {
   const { window, internals } = openWindow()
   const store = internals._projectStore as { _events: { emit(name: string, project: null): void } }
-  window.reportGateMade('gate', 'key', () => {})
+  window.reportGateMade('gate', 'key', { undo: () => {}, left: () => null })
   store._events.emit('project-changed', null)
   Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
   const before = internals._liveToasts.size
@@ -136,11 +152,24 @@ export function hideTheKey(): string[] {
   const placed: { defId: string }[] = []
   Object.defineProperty(internals._projectStore, 'mapDatas', { value: () => [{ objectPlacements: placed }] })
   record('place-thing')
-  window.reportGateMade('gate', 'key', () => {})
+  window.reportGateMade('gate', 'key', { undo: () => {}, left: () => null })
   placed.push({ defId: 'gate' })
   internals._remindOfKey()
   const toast = [...internals._liveToasts].at(-1)
   toast?.emit('button-clicked')
   window.destroy()
   return ran
+}
+
+/** Turn Full view on where a wall was hit, and off again in the menu; report how many toasts offer Undo before and after. */
+export function fullViewToast(): number[] {
+  const { window, internals } = openWindow()
+  internals._uiTier.fullView = false
+  const offered = () => (internals._undoToasts as unknown as { open: Set<unknown> }).open.size
+  internals._revealFullView()
+  const before = offered()
+  internals._uiTier.fullView = false
+  const after = offered()
+  window.destroy()
+  return [before, after]
 }

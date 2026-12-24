@@ -91,7 +91,13 @@ Transitions are user-driven and atomic. The maker UI owns them; the engine expos
 | Click "Test run" | Remove `EditorMode`, add `RuntimeMode` + `SpawnOverride` | Editor chrome hides, no painting; same window |
 | Click "Launch game" | (new window opens, fresh session with `RuntimeMode` only) | Separate process / `Gtk.ApplicationWindow` with the engine fullscreen |
 
-Crucially: re-entering edit after live-run **doesn't undo gameplay state changes**. If the user opened a chest in live mode (`ItemPickupSystem` removed the entity), the chest stays gone for that session. To get a "fresh" runtime, the user removes + re-adds the `RuntimeMode` marker, which triggers a scene reload from the map data — a "reset" button for the level.
+### Stop shows the map as it was made
+
+A run changes nothing about the map, so after Stop the editor shows the map as it was made: what was picked up, a defeated enemy, an opened gate or chest and whoever walked away are back, and what an enemy dropped is gone. `Engine.setRuntimeMode` calls `MapScene.rebuildThings` at both ends of a run, which builds every placed thing anew. The editor never reads the record of the run, not when it opens another map either (`ObjectSpawnSystem`).
+
+The record itself stays. The next Play goes on from it: a taken key is still in the bag and not on the map, an opened gate is open. Restart begins without it. A defeated enemy is in no record and stands there again with every run.
+
+Spec: `packages/engine/src/engine/stop-in-a-run.spec.ts`.
 
 ### A run takes the project as it is when it starts
 
@@ -101,7 +107,7 @@ An edit to the project during a run waits for the next one. That goes for a peer
 - **During the run** the copy stays, through every door: a scene built by a teleport gets the same one.
 - **While nothing runs** `Engine.projectChanged()` hands over a new copy after each edit, so the open map shows a changed thing at once. `setRuntimeMode(false)` does the same for what was edited during the run.
 
-The scene is never rebuilt for this, because the undo stack, the selection, the camera and the baked map live on it. `takeProject` builds again only the placed things whose definition changed, or all of them when the set of components did (a game system was switched). A thing the run took away stays away. A flag still at its old `initial` gets the new one; a flag with another value keeps it until Restart.
+The scene is never rebuilt for this, because the undo stack, the selection, the camera and the baked map live on it. `takeProject` builds again only the placed things whose definition changed, or all of them when the set of components did (a game system was switched). A flag still at its old `initial` gets the new one; a flag with another value keeps it until Restart.
 
 Two things do not wait. The map itself is one object with the canvas, so a painted tile or a placed thing is in the run at once. `UI_SKIN_CHANGED` is announced at the edit ([the look of the windows](#the-look-of-the-windows)).
 

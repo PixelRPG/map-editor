@@ -10,6 +10,7 @@ import {
 } from 'excalibur'
 import {
   EditorModeComponent,
+  EditorViewModeComponent,
   GameSaveStateComponent,
   heldViewOf,
   initialFlagValues,
@@ -29,7 +30,7 @@ import { applyPlacementGraphic } from '../entity/placement-graphic.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { areObjectsVisible } from '../services/editor-view.ts'
+import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
@@ -312,16 +313,29 @@ export class MapScene extends Scene {
   }
 
   /**
-   * Forget the run that was here: what it remembers, where it came in, and
-   * everything it did to the things of the map, which are built again. The
-   * undo stack, the selection and the zoom stay. Not during a run.
+   * Forget the run that was here: what it remembers and where it came in.
+   * What it did to the things of the map is gone since it ended, see
+   * {@link rebuildThings}. The undo stack, the selection and the zoom stay.
+   * Not during a run.
    */
   forgetRun(): void {
     SessionState.unset(this, SpawnOverrideComponent)
     SessionState.set(this, new GameSaveStateComponent(initialSaveRecord(this.flags)))
-    // With what only the run knows, like something an enemy dropped.
+  }
+
+  /**
+   * Build every placed thing anew, for a run that has just begun or ended. The
+   * editor gets the map as it was made, whatever was taken, opened, defeated
+   * or led away. A run gets it as its record has it.
+   */
+  rebuildThings(): void {
+    // With what only the run knew, like something an enemy dropped.
     for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
-    for (const placement of this.mapResource.mapData?.objectPlacements ?? []) this.spawnPlacement(placement)
+    const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
+    for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
+      if (!taken?.includes(placement.id)) this.spawnPlacement(placement)
+    }
+    if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
   }
 
   /** A flag still at its old `initial` has not been written: it starts from the new one. */
@@ -350,8 +364,6 @@ export class MapScene extends Scene {
     }
     for (const thing of things) {
       const entity = live.get(thing.id)
-      // Gone although its definition was known: a run took it away.
-      if (!entity && (thing.defId === undefined || old.has(thing.defId))) continue
       if (entity) this.removeEntity(entity)
       this.spawnPlacement(thing)
     }
@@ -396,11 +408,9 @@ export class MapScene extends Scene {
   }
 
   /**
-   * Rebuild every placement actor's graphic for editor vs runtime mode.
-   * In runtime the editor cell frame + logic markers (spawn-point /
-   * teleport / trigger diamonds) are dropped so a playtest shows only
-   * the real sprites; switching back restores the editor chrome. Called
-   * by `Engine.setRuntimeMode`.
+   * Rebuild every placement actor's graphic, for pictures that arrived late.
+   * In runtime without the editor cell frame + logic markers (spawn-point /
+   * teleport / trigger diamonds).
    */
   refreshPlacementGraphicsForMode(runtime: boolean): void {
     const placements = this.mapResource.mapData?.objectPlacements ?? []

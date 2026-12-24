@@ -26,7 +26,7 @@ import {
   deletedEntityLabel,
   type AnimationClearHost,
   type EntityDeleteHost,
-  restoreEntityDeletion,
+  entityDeletionOffer,
 } from './entity-deletion.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -245,7 +245,12 @@ export class CastController {
    */
   clearAnimation(sheetId: string, animId: string, snapshot: CharacterAnimation): void {
     this._mutateSheetAnimations(sheetId, (anims) => removeAnimation(anims, animId))
-    this.host.reportAnimationCleared(animId, () => this.editAnimation(sheetId, animId, snapshot))
+    this.host.reportAnimationCleared(animId, {
+      undo: () => this.editAnimation(sheetId, animId, snapshot),
+      left: () =>
+        this.store.resource?.spriteSets.get(sheetId)?.data?.characterAnimations?.some(({ id }) => id === animId) ??
+        false,
+    })
   }
 
   /** Every sprite sheet assignable to a character, in picker order. */
@@ -311,10 +316,10 @@ export class CastController {
     if (!this.store.removeEntity(id, 'cast')) return
     void this.refresh()
     if (!deletion) return
-    this.host.reportEntityDeleted(deletedEntityLabel(deletion), () => {
-      restoreEntityDeletion(this.store, 'cast', deletion)
-      void this.refresh()
-    })
+    this.host.reportEntityDeleted(
+      deletedEntityLabel(deletion),
+      entityDeletionOffer(this.store, 'cast', deletion, () => void this.refresh()),
+    )
   }
 
   /** Wrap a project sprite set as a GTK preview resource. */

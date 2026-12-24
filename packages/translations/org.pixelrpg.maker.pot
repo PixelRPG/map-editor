@@ -1090,6 +1090,7 @@ msgstr ""
 msgid "Delete zone"
 msgstr ""
 
+#. A function, so that a `$` in the name stays a `$`.
 #, javascript-format
 msgid "Deleted “%s”"
 msgstr ""

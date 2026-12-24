@@ -1,6 +1,7 @@
 import type { EntityDefinition } from '@pixelrpg/engine'
 import type { EntityLibraryChangeSource } from './project-store-events.ts'
 import type { ProjectStore } from './project-store.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /**
  * Deleting a character or a thing from the library, and taking it back.
@@ -49,9 +50,25 @@ export function deletedEntityLabel(deletion: EntityDeletion): string {
   return name.length > 0 ? name : deletion.entity.id
 }
 
+/** The way back from a delete, for as long as nothing else has the id. */
+export function entityDeletionOffer(
+  store: ProjectStore,
+  source: EntityLibraryChangeSource,
+  deletion: EntityDeletion,
+  restored: () => void,
+): UndoOffer {
+  return {
+    undo() {
+      restoreEntityDeletion(store, source, deletion)
+      restored()
+    },
+    left: () => store.findEntity(deletion.entity.id) === null,
+  }
+}
+
 /**
  * Put a captured deletion back: re-upsert the definition and, when it was
- * the hero, restore `playerActorId` too. Both writes are the ordinary
+ * the hero and no other hero was chosen since, restore `playerActorId` too. Both writes are the ordinary
  * project-op path, so peers converge on the same library.
  */
 export function restoreEntityDeletion(
@@ -60,19 +77,19 @@ export function restoreEntityDeletion(
   deletion: EntityDeletion,
 ): void {
   store.upsertEntity(deletion.entity, source)
-  if (deletion.wasPlayer) store.setPlayerActor(deletion.entity.id, source)
+  if (deletion.wasPlayer && !store.data?.playerActorId) store.setPlayerActor(deletion.entity.id, source)
 }
 
 /**
  * The window's side of a library delete: show the "… deleted" toast with an
- * Undo button that runs `undo`. Implemented by `ApplicationWindow`, which
+ * Undo button. Implemented by `ApplicationWindow`, which
  * owns the toast overlay; the controllers only hold this slice of it.
  */
 export interface EntityDeleteHost {
-  reportEntityDeleted(name: string, undo: () => void): void
+  reportEntityDeleted(name: string, offer: UndoOffer): void
 }
 
-/** The window's side of clearing an animation cell: a toast whose Undo runs `undo`. */
+/** The window's side of clearing an animation cell: a toast with Undo. */
 export interface AnimationClearHost {
-  reportAnimationCleared(animationId: string, undo: () => void): void
+  reportAnimationCleared(animationId: string, offer: UndoOffer): void
 }

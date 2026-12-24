@@ -1,12 +1,15 @@
 import { type CreditEntry, type CreditRole, isHttpUrl } from '@pixelrpg/engine'
 
+import type { ProjectStore } from './project-store.ts'
+import type { UndoOffer } from './undo-toasts.ts'
+
 /**
  * Editing the project's credits list — pure, so the dialog and the page
  * stay thin and the rules can be specced headlessly.
  *
  * Every function returns a NEW list: the result goes whole into
  * `ProjectStore.setCredits` (`__project/credits.set`, which replaces the
- * list on every peer), and the list it replaced is the undo snapshot.
+ * list on every peer).
  */
 
 /** What the edit dialog holds while it is open: plain text, nothing trusted yet. */
@@ -77,15 +80,33 @@ export function replaceCredit(list: readonly CreditEntry[], entry: CreditEntry):
   return list.map((c) => (c.id === entry.id ? entry : c))
 }
 
-/** The outcome of a remove: the new list, and the one that puts it back. */
-export interface CreditRemoval {
-  next: CreditEntry[]
-  /** The list as it was, for the Undo toast to write back. */
-  previous: CreditEntry[]
+/** Drop `id`; `null` when it is not in the list (nothing to remove, nothing to undo). */
+export function removeCredit(list: readonly CreditEntry[], id: string): CreditEntry[] | null {
+  return list.some((c) => c.id === id) ? list.filter((c) => c.id !== id) : null
 }
 
-/** Drop `id`; `null` when it is not in the list (nothing to remove, nothing to undo). */
-export function removeCredit(list: readonly CreditEntry[], id: string): CreditRemoval | null {
-  if (!list.some((c) => c.id === id)) return null
-  return { next: list.filter((c) => c.id !== id), previous: [...list] }
+/** The slice of the `ProjectStore` a credit is removed through. */
+type CreditStore = Pick<ProjectStore, 'data' | 'setCredits'>
+
+/** Remove a credit at once and offer Undo, which puts back that one only. */
+export function removeCreditWithUndo(
+  store: CreditStore,
+  host: { reportCreditRemoved(name: string, offer: UndoOffer): void },
+  id: string,
+): void {
+  const credits = () => store.data?.credits ?? []
+  const index = credits().findIndex((credit) => credit.id === id)
+  const removed = credits()[index]
+  const next = removeCredit(credits(), id)
+  if (!removed || !next) return
+  store.setCredits(next)
+  host.reportCreditRemoved(removed.name, {
+    undo: () => void store.setCredits(restoreCredit(credits(), removed, index)),
+    left: () => credits().some((credit) => credit.id === id),
+  })
+}
+
+/** Put a removed entry back where it stood. What was added or changed since stays. */
+export function restoreCredit(list: readonly CreditEntry[], entry: CreditEntry, index: number): CreditEntry[] {
+  return [...list.slice(0, index), entry, ...list.slice(index)]
 }

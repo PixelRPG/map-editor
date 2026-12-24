@@ -24,8 +24,6 @@ export interface ViewActionsContext {
   dismissToasts(): void
   /** Load the pictures again that did not load. */
   retryPictures(): void
-  /** Put a map's previous music back — the Undo of the "Music changed" toast. */
-  undoMapMusic(): void
   /** Dismiss the first-run tip on screen, as a tap does (scripted drivers). */
   dismissCoachMark(): void
   /** Put the keyboard on the first-steps card, unfolded. */
@@ -176,10 +174,6 @@ export function installViewActions(
   const retryPictures = new Gio.SimpleAction({ name: 'retry-pictures' })
   retryPictures.connect('activate', () => ctx.retryPictures())
   addAction(group, retryPictures)
-
-  const undoMapMusic = new Gio.SimpleAction({ name: 'undo-map-music' })
-  undoMapMusic.connect('activate', () => ctx.undoMapMusic())
-  addAction(group, undoMapMusic)
 
   const dismissCoachMark = new Gio.SimpleAction({ name: 'dismiss-coach-mark' })
   dismissCoachMark.connect('activate', () => ctx.dismissCoachMark())

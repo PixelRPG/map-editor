@@ -12,6 +12,7 @@ import {
   removeItemWithUndo,
   saveItemDraft,
 } from './items-edit.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 const potion: ItemDefinition = { id: 'potion', name: 'Potion', kind: 'thing', note: 'heals', stack: 5 }
 
@@ -54,11 +55,11 @@ function fakeStore(items: ItemDefinition[], used: string[] = []): ItemStore & { 
 
 function fakeHost() {
   const log: string[] = []
-  const undos: Array<() => void> = []
+  const undos: UndoOffer[] = []
   const host: ItemRemoveHost = {
-    reportItemRemoved: (name, undo) => {
+    reportItemRemoved: (name, offer) => {
       log.push(`removed ${name}`)
-      undos.push(undo)
+      undos.push(offer)
     },
     reportItemInUse: (name, count) => log.push(`in-use ${name} ${count}`),
   }
@@ -220,7 +221,7 @@ export default async () => {
       expect(removeItemWithUndo(store, host, 'potion', 'en').removed).toBe(true)
       expect(store.items().length).toBe(0)
       expect(log).toStrictEqual(['removed Potion'])
-      undos[0]()
+      undos[0].undo()
       expect(store.items()).toStrictEqual([potion])
     })
 

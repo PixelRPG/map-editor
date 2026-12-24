@@ -1,4 +1,5 @@
 import type { Scene } from 'excalibur'
+import { finishStroke } from '../services/open-stroke.ts'
 
 /**
  * Key of the default scene Excalibur registers in its `Director`
@@ -50,6 +51,8 @@ export interface SceneSwapHost {
  */
 export async function swapInScene(host: SceneSwapHost, key: string, scene: Scene): Promise<void> {
   const outgoing = host.currentSceneName
+  const left = host.scenes[outgoing]
+  if (left) finishStroke(left as Scene)
   if (host.scenes[key]) {
     if (outgoing === key) await host.goToScene(ROOT_SCENE_KEY)
     retireScene(host, key)

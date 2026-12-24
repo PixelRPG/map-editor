@@ -16,6 +16,8 @@ import {
   withLocaleText,
 } from '@pixelrpg/engine'
 
+import type { UndoOffer } from './undo-toasts.ts'
+
 /** What a successful item edit hands back: the entry it replaced, i.e. the undo step. */
 export interface ItemEditResult {
   /** The item as stored now. */
@@ -37,9 +39,9 @@ export interface ItemStore {
   removeItem(itemId: string): ItemRemoveResult
 }
 
-/** The window's side of removing an item: a toast whose Undo runs `undo`, or a refusal. */
+/** The window's side of removing an item: a toast with Undo, or a refusal. */
 export interface ItemRemoveHost {
-  reportItemRemoved(name: string, undo: () => void): void
+  reportItemRemoved(name: string, offer: UndoOffer): void
   reportItemInUse(name: string, count: number): void
 }
 
@@ -197,8 +199,9 @@ export function removeItemWithUndo(
   const result = store.removeItem(itemId)
   if (result.removed) {
     const previous = result.previous
-    host.reportItemRemoved(resolveText(previous.name, defaultLocale, defaultLocale), () => {
-      store.upsertItem(previous)
+    host.reportItemRemoved(resolveText(previous.name, defaultLocale, defaultLocale), {
+      undo: () => void store.upsertItem(previous),
+      left: () => store.items().some((item) => item.id === itemId),
     })
   } else if ('reason' in result && result.reason === 'in-use') {
     const name = held ? resolveText(held.name, defaultLocale, defaultLocale) : itemId

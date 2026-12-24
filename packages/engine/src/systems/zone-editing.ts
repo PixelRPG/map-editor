@@ -122,9 +122,6 @@ export class ZoneEditing {
   }
 
   private onSessionChanged(): void {
-    // A stroke paints the zone it began with or none at all.
-    const zoneId = this.stroke?.zoneId ?? null
-    if (!this.visible || (zoneId !== null && zoneId !== this.armed?.zoneId)) this.abandonStroke()
     this.refresh()
   }
 

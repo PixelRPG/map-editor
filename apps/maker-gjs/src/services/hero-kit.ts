@@ -9,6 +9,7 @@ import {
 import { defaultComponentData } from '@pixelrpg/gjs/component-data'
 
 import type { ProjectStore } from './project-store.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /**
  * What turning fighting on does to the hero.
@@ -32,16 +33,14 @@ export interface FightingChange {
   readonly hero: 'equipped' | 'ready' | 'none'
 }
 
-export interface FightingReport extends FightingChange {
-  undo(): void
-}
+export type FightingReport = FightingChange & UndoOffer
 
 /**
- * The window's side of it: a toast that says what is ready now. Its Undo runs
- * `undo` and then names `step`. `enemyId` is the enemy made in the same step.
+ * The window's side of it: a toast that says what is ready now. Its Undo names
+ * `step` once it is taken back.
  */
 export interface FightingHost {
-  reportFighting(change: FightingChange, step: string, undo: () => void, enemyId?: string): void
+  reportFighting(change: FightingChange, step: string, offer: UndoOffer): void
 }
 
 type Project = Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'gameSystems'>
@@ -76,12 +75,14 @@ export function giveHeroKit(store: HeroKitStore): FightingReport | null {
   if (!data || !before || added.length === 0) return null
   store.upsertEntity({ ...before, components: [...before.components, ...added] }, 'game')
   const isAdded = new Set(added.map((component) => JSON.stringify(component)))
+  const heroNow = () =>
+    store.data === data ? data.entityLibrary?.find((entity) => entity.id === before.id) : undefined
   return {
     turnedOn: false,
     hero: 'equipped',
+    left: () => heroNow()?.components.some((component) => isAdded.has(JSON.stringify(component))) ?? false,
     undo() {
-      if (store.data !== data) return
-      const now = data.entityLibrary?.find((entity) => entity.id === before.id)
+      const now = heroNow()
       if (!now) return
       // Only what still is as it was given: a part somebody changed meanwhile is theirs now.
       const components = now.components.filter((component) => !isAdded.has(JSON.stringify(component)))
@@ -120,6 +121,7 @@ export function turnFightingOn(store: HeroKitStore): FightingReport | null {
   return {
     turnedOn: true,
     hero: kit ? 'equipped' : heroOf(store.data) ? 'ready' : 'none',
+    left: () => JSON.stringify([store.data?.gameSystems?.[FIGHTING], kit?.left()]),
     undo() {
       kit?.undo()
       turnOff()

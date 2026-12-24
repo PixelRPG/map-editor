@@ -1,4 +1,4 @@
-import type { CreditEntry } from '@pixelrpg/engine'
+import type { CreditEntry, GameProjectData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 import {
@@ -9,9 +9,12 @@ import {
   emptyCreditDraft,
   newCreditId,
   removeCredit,
+  removeCreditWithUndo,
+  restoreCredit,
   replaceCredit,
   safeCreditUrl,
 } from './credits-edit.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 const a: CreditEntry = { id: 'a', role: 'art', name: 'Forest tiles', license: 'CC0', url: 'https://example.org/a' }
 const b: CreditEntry = { id: 'b', role: 'music', name: 'Theme' }
@@ -69,20 +72,37 @@ export default async () => {
       expect(replaceCredit([b], a).map((c) => c.id)).toStrictEqual(['b', 'a'])
     })
 
-    await it('removes one entry and hands back the list that undoes it', async () => {
-      const removal = removeCredit([a, b], 'a')
-      expect(removal?.next.map((c) => c.id)).toStrictEqual(['b'])
-      expect(removal?.previous.map((c) => c.id)).toStrictEqual(['a', 'b'])
+    await it('removes one entry', async () => {
+      expect(removeCredit([a, b], 'a')).toStrictEqual([b])
     })
 
     await it('reports nothing to remove for an unknown id', async () => {
       expect(removeCredit([a], 'zzz')).toBe(null)
     })
 
-    await it('undo restores the exact previous list', async () => {
-      const list = [a, b]
-      const removal = removeCredit(list, 'b')
-      expect(removal?.previous).toStrictEqual(list)
+    await it('takes back the one removal, and only while that credit is gone', async () => {
+      const data: { credits?: CreditEntry[] } = { credits: [a, b] }
+      const store = {
+        data: data as GameProjectData,
+        setCredits: (credits: readonly CreditEntry[]) => {
+          data.credits = [...credits]
+        },
+      }
+      const offers: UndoOffer[] = []
+      removeCreditWithUndo(store, { reportCreditRemoved: (_name, offer) => void offers.push(offer) }, 'a')
+      const [offer] = offers
+      const was = offer.left()
+      store.setCredits([b, { ...b, id: 'later' }])
+      expect(offer.left()).toBe(was)
+      offer.undo()
+      expect(data.credits?.map((credit) => credit.id)).toStrictEqual(['a', 'b', 'later'])
+      expect(offer.left() === was).toBe(false)
+    })
+
+    await it('puts a removed entry back in its place, beside one added since', async () => {
+      const later = { ...b, id: 'later' }
+      expect(restoreCredit([b, later], a, 0)).toStrictEqual([a, b, later])
+      expect(restoreCredit([], b, 1)).toStrictEqual([b])
     })
   })
 

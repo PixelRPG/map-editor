@@ -1,6 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Scene } from 'excalibur'
-import { GameSaveStateComponent, initialSaveRecord, ItemComponent, PlacementIdComponent } from '../components/index.ts'
+import {
+  GameSaveStateComponent,
+  initialSaveRecord,
+  ItemComponent,
+  PlacementIdComponent,
+  RuntimeModeComponent,
+} from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition, ItemDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -70,9 +76,10 @@ export default async () => {
       expect(store.revision).toBe(r1)
     })
 
-    const build = (store: GameSaveStateComponent) => {
+    const build = (store: GameSaveStateComponent, running = true) => {
       const scene = new Scene()
       SessionState.set(scene, store)
+      if (running) SessionState.set(scene, new RuntimeModeComponent())
       new ObjectSpawnSystem(mapResource).onInitialize(scene.world, scene)
       return scene.actors.some((a) => a.name.endsWith(':pickup-1'))
     }
@@ -84,6 +91,8 @@ export default async () => {
       fire()
       // A map change carries the record into the next scene.
       expect(build(new GameSaveStateComponent(store.record))).toBe(false)
+      // The editor shows the map, not what a run has left of it.
+      expect(build(new GameSaveStateComponent(store.record), false)).toBe(true)
       // What Engine.newGame() does.
       expect(build(new GameSaveStateComponent(initialSaveRecord([])))).toBe(true)
     })

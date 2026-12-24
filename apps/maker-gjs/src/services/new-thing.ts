@@ -30,6 +30,7 @@ import { findEntityTemplate, type EntityTemplate, LOCK_TEMPLATE_ID, type Offered
 import { nextThingName } from './new-thing-draft.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import type { StarterPack, ThingPictureIds } from './starter-packs.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /** The part of the {@link ProjectStore} a new thing is written through. */
 export type NewThingStore = Pick<
@@ -55,7 +56,7 @@ export interface NewThingChoices {
   readonly keyItemId?: string
 }
 
-export interface CreatedThing {
+export interface CreatedThing extends UndoOffer {
   readonly id: string
   /** The game system this creation switched on, if it did. */
   readonly turnedOn: GameSystemSpec | null
@@ -202,6 +203,12 @@ export function createThing(
     turnedOn,
     fighting: fighting && { turnedOn: fighting.turnedOn, hero: fighting.hero },
     keyThingId: key?.thing.id ?? null,
+    left() {
+      if (store.data !== data) return null
+      const made = (data.entityLibrary ?? []).filter((entity) => entity.id === id || entity.id === key?.thing.id)
+      const switches = turnedOn && !isEnemy ? data.gameSystems?.[turnedOn.id] : fighting?.left()
+      return JSON.stringify([made, usersOf(system, data), switches])
+    },
     undo() {
       // The toast can outlive its project.
       if (store.data !== data) return

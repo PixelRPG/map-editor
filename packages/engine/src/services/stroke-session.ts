@@ -7,7 +7,8 @@ import {
 } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
-import { snapshotPreviousSprites } from './tile-paint.service.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import { findTileMapForLayer, snapshotPreviousSprites } from './tile-paint.service.ts'
 
 /**
  * One in-progress brush stroke: the cells it has already painted, what
@@ -54,7 +55,7 @@ export class StrokeSession {
 
   constructor(
     private readonly scene: Scene,
-    private readonly editor: MapEditorComponent,
+    private editor: MapEditorComponent,
     public readonly layerId: string,
     private readonly label: PaintCellsPayload['label'],
   ) {}
@@ -135,12 +136,35 @@ export class StrokeSession {
   }
 
   /**
+   * Make somebody else's `change` below the stroke: with its paint lifted off,
+   * and laid again afterwards. So the change is what an undo of the stroke
+   * comes back to. `false` when the layer is gone, and the paint with it.
+   */
+  public under(change: () => void): boolean {
+    const cells = this.toCommand()?.payload.cells ?? []
+    this.restore()
+    change()
+    // It may have moved the layer to another tilemap.
+    const found = findTileMapForLayer(this.scene as MapScene, this.layerId)
+    if (!found) return false
+    this.editor = found.editor
+    if (cells.length > 0) this.apply(new PaintCellsCommand({ layerId: this.layerId, cells }))
+    return true
+  }
+
+  /**
    * Put every touched cell back the way it was and leave the stroke
    * spent. The second finger's path (§6.3), and the one that must not
    * leave a trace: nothing was ever dispatched, so there is no undo
    * entry to clean up and no peer that saw anything.
    */
   public revert(): void {
+    this.restore()
+    this.painted.clear()
+  }
+
+  /** Put the cells back; the origins stay claimed. */
+  private restore(): void {
     const cells: PaintCellsPayload['cells'] = []
     for (const cell of this.before.values()) {
       cells.push({
@@ -151,7 +175,6 @@ export class StrokeSession {
       })
     }
     this.before.clear()
-    this.painted.clear()
     if (cells.length === 0) return
     // Reverting through the same command the stroke would have become
     // is what keeps the un-paint on the one write path that also

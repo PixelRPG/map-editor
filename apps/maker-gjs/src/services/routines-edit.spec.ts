@@ -2,6 +2,7 @@ import type { RoutineDefinition } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 import { type RoutineStore, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 const rest: RoutineDefinition = { id: 'rest', name: 'Rest', actions: [] }
 
@@ -23,10 +24,10 @@ export default async () => {
           return { removed: true, previous }
         },
       }
-      const reports: { name: string; undo: () => void }[] = []
+      const reports: { name: string; offer: UndoOffer }[] = []
       const refusals: string[] = []
       const host = {
-        reportRoutineRemoved: (name: string, undo: () => void) => void reports.push({ name, undo }),
+        reportRoutineRemoved: (name: string, offer: UndoOffer) => void reports.push({ name, offer }),
         reportRoutineInUse: (name: string, count: number) => void refusals.push(`${name} ${count}`),
       }
       expect(removeRoutineWithUndo(store, host, 'gone').removed).toBe(false)
@@ -34,7 +35,7 @@ export default async () => {
       removeRoutineWithUndo(store, host, 'rest')
       expect(list).toStrictEqual([])
       expect(reports[0].name).toBe('Rest')
-      reports[0].undo()
+      reports[0].offer.undo()
       expect(list).toStrictEqual([rest])
       list = [{ id: 'used', name: 'Busy', actions: [] }]
       expect(removeRoutineWithUndo(store, host, 'used').removed).toBe(false)

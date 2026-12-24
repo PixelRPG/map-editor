@@ -175,11 +175,23 @@ export default async () => {
       const packs = catalogue()
       const { id } = makeEnemy(store, [])
       const before = JSON.stringify(data)
-      const undo = await giveEnemiesPictures(store, packs)
+      const offer = await giveEnemiesPictures(store, packs)
       expect(visualOf(store.entities().find((e) => e.id === id))?.spriteSetId).toBe('plum')
       expect(unseenEnemies(data)).toStrictEqual([])
-      undo?.()
+      offer?.undo()
       expect(JSON.stringify(data)).toBe(before)
+    })
+
+    await it('offers no way back once somebody chose another picture', async () => {
+      const { store } = editor()
+      const { id } = makeEnemy(store, [])
+      const offer = await giveEnemiesPictures(store, catalogue())
+      const was = offer?.left()
+      store.setCredits([])
+      expect(offer?.left()).toBe(was)
+      const enemy = store.entities().find((e) => e.id === id)!
+      store.upsertEntity({ ...enemy, components: enemy.components.filter((c) => c.type !== 'visual') }, 'game')
+      expect(offer?.left() === was).toBe(false)
     })
   })
 }

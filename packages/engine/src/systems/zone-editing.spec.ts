@@ -23,6 +23,7 @@ import { CommandHistory } from '../engine/command-history.ts'
 import { EditorSession } from '../engine/editor-session.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { RegionGraphic } from '../services/region-graphic.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { zoneCellsWithin } from '../services/zone-cells.ts'
 import type { MapData, ZoneRun } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -60,6 +61,7 @@ function open() {
   Object.assign(scene, {
     engine,
     camera: { zoom: 1 },
+    physics: { config: {} },
     entityLibrary: [],
     mapResource: {
       mapData: map,
@@ -295,28 +297,29 @@ export default async () => {
       expect(t.session.activeZone).toStrictEqual({ zoneId: null })
     })
 
-    await it('drops the stroke when a test run begins, and shows the zones after it', async () => {
+    await it('keeps the stroke when a test run begins, and shows the zones after it', async () => {
       const t = open()
       t.use('pencil')
       t.down([3, 1])
-      SessionState.unset(t.scene, EditorModeComponent)
+      applyRuntimeMode(t.scene, true)
       expect(t.overlayShown()).toBe(false)
       expect(t.strokeShown()).toBe(false)
       t.up()
-      expect(t.commands.length).toBe(0)
-      SessionState.set(t.scene, new EditorModeComponent())
+      expect(t.cells('pond')).toStrictEqual([[1, 0, 3]])
+      applyRuntimeMode(t.scene, false)
       expect(t.overlayShown()).toBe(true)
       expect(t.session.activeZone).toStrictEqual({ zoneId: 'pond' })
     })
 
-    await it('drops the stroke when a tile is armed', async () => {
+    await it('keeps the stroke when a tile is armed', async () => {
       const t = open()
       t.use('pencil')
       t.down([3, 1])
       t.session.activeTile = 1
       t.move([4, 1])
       t.up()
-      expect(t.commands.length).toBe(0)
+      expect(t.cells('pond')).toStrictEqual([[1, 0, 3]])
+      expect(t.commands.length).toBe(1)
       expect(t.overlayShown()).toBe(false)
     })
 

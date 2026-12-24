@@ -1089,6 +1089,7 @@ msgstr "Kachelsatz löschen?"
 msgid "Delete zone"
 msgstr "Zone löschen"
 
+#. A function, so that a `$` in the name stays a `$`.
 #, javascript-format
 msgid "Deleted “%s”"
 msgstr "„%s“ gelöscht"

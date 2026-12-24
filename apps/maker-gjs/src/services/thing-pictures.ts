@@ -3,6 +3,7 @@ import type { ComponentData, EntityDefinition, GameProjectData, MapData } from '
 import { type ThingPicture, thingPicture } from './new-thing.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { StarterPackEntry } from './starter-pack-catalog.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /**
  * The sheet a new thing's picture is on, brought into a project that lacks it.
@@ -88,7 +89,7 @@ function painted(entity: EntityDefinition, { spriteSetId, ids }: ThingPicture): 
 export async function giveEnemiesPictures(
   store: PictureStore,
   entries: readonly PackFiles[],
-): Promise<(() => void) | null> {
+): Promise<UndoOffer | null> {
   const data = store.data
   if (!data) return null
   const entry = packToBring(entries, data, 'enemy')
@@ -99,13 +100,16 @@ export async function giveEnemiesPictures(
   if (!picture) return null
   const changes = unseenEnemies(data).map((before) => ({ before, after: painted(before, picture) }))
   for (const { after } of changes) store.upsertEntity(after, 'game')
-  return () => {
-    if (store.data !== data) return
-    for (const { before, after } of changes) {
-      // One that somebody changed meanwhile is theirs now.
-      const now = data.entityLibrary?.find(({ id }) => id === before.id)
-      if (JSON.stringify(now) === JSON.stringify(after)) store.upsertEntity(before, 'game')
-    }
-    brought?.undo()
+  const now = (id: string) => data.entityLibrary?.find((entity) => entity.id === id)
+  return {
+    left: () => store.data === data && JSON.stringify(changes.map(({ before }) => now(before.id))),
+    undo() {
+      if (store.data !== data) return
+      for (const { before, after } of changes) {
+        // One that somebody changed meanwhile is theirs now.
+        if (JSON.stringify(now(before.id)) === JSON.stringify(after)) store.upsertEntity(before, 'game')
+      }
+      brought?.undo()
+    },
   }
 }

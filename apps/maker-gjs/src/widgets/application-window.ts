@@ -14,7 +14,6 @@ import {
   effectiveLanguages,
   type EditorTool,
   isLayerPlane,
-  type MapMusic,
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
@@ -99,6 +98,7 @@ import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
+import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
 import { ViewRouter } from '../services/view-router.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
@@ -267,9 +267,8 @@ export class ApplicationWindow
 
   private signals = new SignalScope()
   private _liveToasts = new Set<Adw.Toast>()
-  /** What "Undo" on the music toast puts back; map music is project data, off the scene's undo stack. */
-  private _musicToast: Adw.Toast | null = null
-  private _musicUndo: { mapId: string; previous: MapMusic | null } | null = null
+  /** The toasts with an Undo in them, and the one rule for all of these. */
+  private readonly _undoToasts = new UndoToasts<Adw.Toast>()
   /**
    * The `win` action group, kept for the Control D-Bus interface to
    * enumerate + drive. `Adw.ApplicationWindow` (unlike
@@ -770,6 +769,7 @@ export class ApplicationWindow
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
         this._mapPersistCtl.markEdited(mapId)
+        this._undoToasts.refresh()
         this._atlasStale = true
       },
       commandDone: (mapId, command, origin) => this._firstSteps.commandDone(mapId, command, origin),
@@ -779,8 +779,7 @@ export class ApplicationWindow
         this._refreshFirstSteps()
         this._scene_editor_view.refreshThingOptions()
         this._remindOfKey()
-        // Its Undo would now leave an enemy on the map that the library does not know.
-        if (this._fight?.enemyId && this._isPlaced(this._fight.enemyId)) this._forgetFight()
+        this._undoToasts.refresh()
       },
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
@@ -910,6 +909,21 @@ export class ApplicationWindow
     }
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', () => this._engineCtl.engine?.spriteSetsChanged())
+    // Whatever an Undo in a toast would write over, whoever changed it.
+    for (const event of [
+      'entity-library-changed',
+      'sprite-sets-changed',
+      'game-systems-changed',
+      'credits-changed',
+      'flags-changed',
+      'items-changed',
+      'routines-changed',
+      'ui-changed',
+      'map-music-changed',
+      'maps-changed',
+    ] as const) {
+      this._projectStore.on(event, () => this._undoToasts.refresh())
+    }
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
@@ -919,7 +933,7 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', refreshHiddenContent)
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._forgetGateKey())
-    this._projectStore.on('project-changed', () => this._forgetFight())
+    this._projectStore.on('project-changed', () => this._undoToasts.clear())
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
     // Tile-property edits (Solid / Surface), local or inbound from a peer,
     // may change live collision; with a scene open, refresh the engine so
@@ -1041,8 +1055,12 @@ export class ApplicationWindow
     this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
   }
 
-  /** Write unsaved map edits now. Every way out of a map, or of the app, goes through here. */
+  /**
+   * Write unsaved map edits now. Every way out of a map, or of the app, goes
+   * through here. A stroke being drawn is one of them, and may go on after it.
+   */
   saveEdits(): void {
+    this._engineCtl.engine?.excalibur?.finishStroke(true)
     this._places.save()
     this._mapPersistCtl.flush()
   }
@@ -1052,6 +1070,7 @@ export class ApplicationWindow
     this.saveEdits()
     this._places.reset()
     this._engineCtl.dispose()
+    this._undoToasts.refresh()
   }
 
   vfunc_map(): void {
@@ -1093,15 +1112,10 @@ export class ApplicationWindow
       if (
         this._projectStore.setMapMusic(id, soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null)
       ) {
-        this._musicUndo = { mapId: id, previous }
-        this._musicToast?.dismiss()
-        const toast = new Adw.Toast({
-          title: _('Music changed'),
-          buttonLabel: _('Undo'),
-          actionName: 'win.undo-map-music',
+        this._showUndoToast(_('Music changed'), {
+          undo: () => void this._projectStore.setMapMusic(id, previous),
+          left: () => JSON.stringify(this._projectStore.mapMusic(id)),
         })
-        this._musicToast = toast
-        this._addToast(toast)
       }
     })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
@@ -1145,18 +1159,14 @@ export class ApplicationWindow
     // item is open, so a peer's dot follows them onto the row.
     this.signals.connect(this._library_view, 'notify::active-item-id', () => this._broadcastPlace())
 
-    // A layer was deleted from its row menu. Scene state, so Undo is the
-    // regular undo stack (the library's deletes restore a snapshot).
+    // A layer was deleted from its row menu.
     this.signals.connect(this._scene_editor_view, 'layer-deleted', (_v: unknown, name: string) => {
-      this._showUndoToast(_('Deleted “%s”').replace('%s', name), () => this.activateAction('win', 'undo'))
+      this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
     })
 
     this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
       // A function, so that a `$` in the name stays a `$`.
-      this._showUndoToast(
-        _('Deleted “%s”').replace('%s', () => name),
-        () => this.activateAction('win', 'undo'),
-      )
+      this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
     })
 
     // The § 6.2 flow's two window-bound ends: the question (from the
@@ -1373,6 +1383,7 @@ export class ApplicationWindow
     if (this._fullView === value) return
     this._fullView = value
     this.notify('full-view')
+    this._undoToasts.refresh()
   }
 
   /**
@@ -1384,11 +1395,12 @@ export class ApplicationWindow
    */
   private _revealFullView(): void {
     this._uiTier.fullView = true
-    const toast = new Adw.Toast({ title: _('Full view on'), buttonLabel: _('Undo') })
-    toast.connect('button-clicked', () => {
-      this._uiTier.fullView = false
+    this._showUndoToast(_('Full view on'), {
+      undo: () => {
+        this._uiTier.fullView = false
+      },
+      left: () => this._uiTier.fullView,
     })
-    this._addToast(toast)
   }
 
   /**
@@ -1416,7 +1428,6 @@ export class ApplicationWindow
       },
       dismissToasts: () => this._dismissToasts(),
       retryPictures: () => void this._missingPictures.retry(),
-      undoMapMusic: () => this._undoMapMusic(),
       dismissCoachMark: () => this._scene_editor_view.dismissCoachMark(),
       focusFirstSteps: () => {
         if (!this._shownFirstStep()) return
@@ -2214,7 +2225,10 @@ export class ApplicationWindow
    */
   private _addToast(toast: Adw.Toast): void {
     this._liveToasts.add(toast)
-    toast.connect('dismissed', () => this._liveToasts.delete(toast))
+    toast.connect('dismissed', () => {
+      this._liveToasts.delete(toast)
+      this._undoToasts.closed(toast)
+    })
     if (this._toast_overlay.get_width() > 0) {
       this._toast_overlay.add_toast(toast)
       return
@@ -2224,17 +2238,6 @@ export class ApplicationWindow
       this._toast_overlay.add_toast(toast)
       return GLib.SOURCE_REMOVE
     })
-  }
-
-  /** `win.undo-map-music`: one step back for the last music pick. */
-  private _undoMapMusic(): void {
-    const step = this._musicUndo
-    this._musicUndo = null
-    // A toast button does not close its toast, so it would stay up with nothing left to undo.
-    this._musicToast?.dismiss()
-    this._musicToast = null
-    if (!step) return
-    this._projectStore.setMapMusic(step.mapId, step.previous)
   }
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
@@ -2260,8 +2263,6 @@ export class ApplicationWindow
         return GLib.SOURCE_REMOVE
       }),
   )
-
-  private _lookToast: Adw.Toast | null = null
 
   private _showRunToast(message: string): void {
     this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)
@@ -2292,63 +2293,79 @@ export class ApplicationWindow
   }
 
   /**
-   * A "Deleted “x”" toast whose Undo button runs `undo`. The destructive
-   * flows in the redesign ask nothing first and answer afterwards, so this
-   * toast IS the confirmation — and the window owns the toast surface.
+   * A toast with an Undo button, see {@link UndoToasts} for its rule. The
+   * destructive flows in the redesign ask nothing first and answer
+   * afterwards, so this toast IS the confirmation.
    */
-  private _showUndoToast(message: string, undo: () => void): Adw.Toast {
-    const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
-    toast.connect('button-clicked', undo)
-    this._addToast(toast)
-    return toast
+  private _showUndoToast(message: string, offer: UndoOffer): Adw.Toast {
+    return this._undoToasts.offer(offer, (press) => {
+      const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
+      toast.connect('button-clicked', press)
+      this._addToast(toast)
+      return toast
+    })
+  }
+
+  /**
+   * An Undo toast for the newest step of the open map. The undo stack only
+   * goes back from its end, so the toast is gone with the next step.
+   */
+  private _offerStepBack(message: string): void {
+    const newest = () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null
+    const step = newest()
+    if (!step) return
+    this._showUndoToast(message, {
+      undo: () => {
+        // A finger may be drawing meanwhile, and that would be the newest step.
+        this._engineCtl.engine?.excalibur?.finishStroke()
+        if (newest() === step) this.activateAction('win', 'undo')
+      },
+      left: newest,
+    })
   }
 
   /**
    * {@link EntityDeleteHost} — a character or thing left the library.
    * Undo re-upserts the snapshot the controller captured.
    */
-  reportEntityDeleted(name: string, undo: () => void): void {
-    this._showUndoToast(_('Deleted “%s”').replace('%s', name), undo)
+  reportEntityDeleted(name: string, offer: UndoOffer): void {
+    this._showUndoToast(
+      _('Deleted “%s”').replace('%s', () => name),
+      offer,
+    )
   }
 
   /** {@link NewThingHost} — picking a thing switched its game system on. */
-  reportSystemTurnedOn(label: string, undo: () => void): void {
+  reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
     const text = _('Turned on: %s').replace('%s', label)
     // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
-    this._showUndoToast(text, undo).set_custom_title(
+    this._showUndoToast(text, offer).set_custom_title(
       new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }),
     )
   }
 
   /** {@link FightingHost} — everything a fight needs is there, by one tap; Undo takes that tap back. */
-  reportFighting({ turnedOn, hero }: FightingChange, step: string, undo: () => void, enemyId?: string): void {
+  reportFighting({ turnedOn, hero }: FightingChange, step: string, offer: UndoOffer): void {
     const text = !turnedOn
       ? _('Your hero can hit now.')
       : hero === 'none'
         ? _('Fighting is on. Now choose a hero.')
         : _('Fighting is on. Your hero can hit now.')
-    this._forgetFight()
-    const toast = this._showWrappingUndoToast(text, () => {
-      this._forgetFight()
-      undo()
-      this._showToast(_('Undid: %s').replace('%s', step))
+    this._showWrappingUndoToast(text, {
+      undo: () => {
+        offer.undo()
+        this._showToast(_('Undid: %s').replace('%s', step))
+      },
+      left: () => offer.left(),
     })
-    this._fight = { toast, enemyId }
   }
 
-  private _fight: { toast: Adw.Toast; enemyId?: string } | null = null
-
   /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
-  reportPictureBrought(name: string, thingId: string, undo: () => void): void {
+  reportPictureBrought(name: string, offer: UndoOffer): void {
     // Translators: %s is the name of a set of pictures, such as "Roguelike".
     const text = _('Its picture came along: %s').replace('%s', () => name)
-    this._forgetFight()
-    const toast = this._showWrappingUndoToast(text, () => {
-      this._forgetFight()
-      undo()
-    })
-    this._fight = { toast, enemyId: thingId }
+    this._showWrappingUndoToast(text, offer)
   }
 
   /** {@link NewThingHost} — said before what else the tap did, so it does not wait behind that toast. */
@@ -2362,13 +2379,8 @@ export class ApplicationWindow
   }
 
   /** {@link GameHost} — the Checkup gave the enemies a picture. */
-  reportEnemiesSeen(undo: () => void): void {
-    this._forgetFight()
-    const toast = this._showWrappingUndoToast(_('Now everybody can see your enemies.'), () => {
-      this._forgetFight()
-      undo()
-    })
-    this._fight = { toast }
+  reportEnemiesSeen(offer: UndoOffer): void {
+    this._showWrappingUndoToast(_('Now everybody can see your enemies.'), offer)
   }
 
   /** A toast's own title is one line and cuts off on a phone; a wide window has room for one line. */
@@ -2383,17 +2395,10 @@ export class ApplicationWindow
     toast.set_timeout(6)
   }
 
-  private _showWrappingUndoToast(text: string, undo: () => void): Adw.Toast {
-    const toast = this._showUndoToast(text, undo)
+  private _showWrappingUndoToast(text: string, offer: UndoOffer): void {
+    const toast = this._showUndoToast(text, offer)
     toast.set_custom_title(this._wrappingTitle(text, 14))
     toast.set_timeout(10)
-    return toast
-  }
-
-  /** Take the toast away: its Undo may not reach into another project. */
-  private _forgetFight(): void {
-    this._fight?.toast.dismiss()
-    this._fight = null
   }
 
   private _isPlaced(id: string): boolean {
@@ -2404,11 +2409,14 @@ export class ApplicationWindow
   private _gateKey: { gateId: string; keyThingId: string; toast: Adw.Toast; reminded: boolean } | null = null
 
   /** {@link NewThingHost} — a gate was made with its key. */
-  reportGateMade(gateId: string, keyThingId: string, undo: () => void): void {
+  reportGateMade(gateId: string, keyThingId: string, offer: UndoOffer): void {
     this._gateKey?.toast.dismiss()
-    const toast = this._showUndoToast(_('Made a gate and its key'), () => {
-      this._gateKey = null
-      undo()
+    const toast = this._showUndoToast(_('Made a gate and its key'), {
+      undo: () => {
+        this._gateKey = null
+        offer.undo()
+      },
+      left: () => offer.left(),
     })
     this._gateKey = { gateId, keyThingId, toast, reminded: false }
   }
@@ -2428,7 +2436,6 @@ export class ApplicationWindow
       return
     }
     if (waiting.reminded || !this._isPlaced(waiting.gateId)) return
-    // Its Undo would now leave a gate on the map that the library does not know.
     waiting.toast.dismiss()
     const toast = new Adw.Toast({ title: _('Now hide the key'), buttonLabel: _('Place the key'), timeout: 10 })
     toast.connect('button-clicked', () => this.activateAction('win', 'place-thing', waiting.keyThingId))
@@ -2447,25 +2454,29 @@ export class ApplicationWindow
   }
 
   /** {@link CreditRemoveHost} — a credit was removed; Undo writes the previous list back. */
-  reportCreditRemoved(name: string, undo: () => void): void {
-    this._showUndoToast(_('Removed “%s”').replace('%s', name), undo)
+  reportCreditRemoved(name: string, offer: UndoOffer): void {
+    this._showUndoToast(
+      _('Removed “%s”').replace('%s', () => name),
+      offer,
+    )
   }
 
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
-  reportFlagRemoved(name: string, undo: () => void): void {
-    this._showUndoToast(_('Removed flag “%s”').replace('%s', name), undo)
+  reportFlagRemoved(name: string, offer: UndoOffer): void {
+    this._showUndoToast(
+      _('Removed flag “%s”').replace('%s', () => name),
+      offer,
+    )
   }
 
   /** {@link CreditRemoveHost} — the text colours are the default ones again; Undo brings the own ones back. */
-  reportDefaultColours(undo: () => void): void {
-    this._showUndoToast(_('The text has its default colours again'), undo)
+  reportDefaultColours(offer: UndoOffer): void {
+    this._showUndoToast(_('The text has its default colours again'), offer)
   }
 
   /** {@link CreditRemoveHost} — the windows look different; Undo takes the last tap back. */
-  reportLookChanged(undo: () => void): void {
-    // Trying out colours is many taps: only the last one keeps its toast.
-    this._lookToast?.dismiss()
-    this._lookToast = this._showUndoToast(_('Changed the look'), undo)
+  reportLookChanged(offer: UndoOffer): void {
+    this._showUndoToast(_('Changed the look'), offer)
   }
 
   chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void {
@@ -2483,10 +2494,10 @@ export class ApplicationWindow
   }
 
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
-  reportRoutineRemoved(name: string, undo: () => void): void {
+  reportRoutineRemoved(name: string, offer: UndoOffer): void {
     this._showUndoToast(
       _('Removed routine “%s”').replace('%s', () => name),
-      undo,
+      offer,
     )
   }
 
@@ -2500,8 +2511,11 @@ export class ApplicationWindow
   }
 
   /** {@link ItemRemoveHost} — an item was removed; Undo puts it back. */
-  reportItemRemoved(name: string, undo: () => void): void {
-    this._showUndoToast(_('Removed item “%s”').replace('%s', name), undo)
+  reportItemRemoved(name: string, offer: UndoOffer): void {
+    this._showUndoToast(
+      _('Removed item “%s”').replace('%s', () => name),
+      offer,
+    )
   }
 
   /** {@link ItemRemoveHost} — a used item stays; the Items list says where. */
@@ -2531,8 +2545,11 @@ export class ApplicationWindow
   }
 
   /** {@link AnimationClearHost} — a cell was emptied; Undo restores its pictures. */
-  reportAnimationCleared(animationId: string, undo: () => void): void {
-    this._showUndoToast(_('Cleared “%s”').replace('%s', animationId), undo)
+  reportAnimationCleared(animationId: string, offer: UndoOffer): void {
+    this._showUndoToast(
+      _('Cleared “%s”').replace('%s', () => animationId),
+      offer,
+    )
   }
 
   /** Bump the engine camera zoom and mirror the new value into the OSD. */

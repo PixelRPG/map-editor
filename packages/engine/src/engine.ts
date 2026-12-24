@@ -711,12 +711,18 @@ export class Engine {
    * move the camera. Returns the command, or `null` if there was none.
    */
   stepByHand(direction: 'undo' | 'redo'): Command | null {
+    this.finishStroke()
     const command = this.history.next(direction)
     const scene = this.activeMapScene()
     if (!command || !scene || !this.history[direction]()) return null
     const { resolution } = this.excalibur.screen
     revealEdit(scene, command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
     return command
+  }
+
+  /** The command an undo or redo would act on now. */
+  nextStep(direction: 'undo' | 'redo'): Command | null {
+    return this.history.next(direction)
   }
 
   canUndo(): boolean {
@@ -933,11 +939,17 @@ export class Engine {
 
   /**
    * Whether a brush stroke is being drawn right now. Its tiles are on the
-   * canvas but may still be taken back (a second finger), so a save waits.
+   * canvas but may still be taken back (a second finger), so a save waits,
+   * or calls {@link finishStroke}.
    */
   isStroking(): boolean {
     const scene = this.activeMapScene()
     return scene !== null && SessionState.get(scene, DragIntentComponent)?.intent === 'stroke'
+  }
+
+  /** Make the stroke being drawn an undo step now. With `goOn` the finger draws on, as the next one. */
+  finishStroke(goOn = false): void {
+    this.history.finishStroke(goOn)
   }
 
   // ──────────────────────────────────────────────────────────────
@@ -982,8 +994,8 @@ export class Engine {
 
   /**
    * Toggle between editor and runtime mode on the active `MapScene`.
-   * Position state is continuous across toggles, so re-entering runtime
-   * feels seamless. No-op without an active scene.
+   * Ending a run shows the map as it was made; the next one goes on from
+   * what the last remembers, see {@link newGame}. No-op without an active scene.
    */
   setRuntimeMode(active: boolean): void {
     if (!active) this.loader.stopped()
@@ -993,7 +1005,8 @@ export class Engine {
   private switchRuntimeMode(active: boolean, withSound = true): void {
     const scene = this.activeMapScene()
     if (!scene) return
-    if (active && !this.isRuntimeMode()) {
+    const isTurning = active !== this.isRuntimeMode()
+    if (active && isTurning) {
       this.loader.updateScene(scene)
       scene.renewGameSystems()
     }
@@ -1005,9 +1018,9 @@ export class Engine {
     // What was edited while the run was on waited until here.
     if (!active) this.loader.updateScene(scene)
     this.paintClearColour()
-    // Swap placement chrome (cell frames + logic markers) out of / back
-    // into the render so a playtest shows only the real sprites.
-    scene.refreshPlacementGraphicsForMode(active)
+    // With them goes or comes the placement chrome (cell frames + logic
+    // markers), so a playtest shows only the real sprites.
+    if (isTurning) scene.rebuildThings()
   }
 
   /**
