@@ -99,6 +99,21 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('Your hero cannot fight yet'),
         subtitle: _('Fighting is on, but your hero has nothing to hit with.'),
       }
+    case 'system-off': {
+      const { firstUser, others } = fact
+      const users =
+        others === 0
+          ? _('“%s” uses it.').replace('%s', () => firstUser)
+          : // Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
+            ngettext('“%s” and %d more use it.', '“%s” and %d more use it.', others)
+              .replace('%d', String(others))
+              .replace('%s', () => firstUser)
+      return {
+        // Translators: %s is a part of the game from the Rules page, like Friends or Fighting.
+        title: _('“%s” is switched off').replace('%s', () => _(fact.label)),
+        subtitle: `${users} ${_('The game skips that part.')}`,
+      }
+    }
     case 'enemy-unseen':
       return {
         title: ngettext('%d enemy has no picture', '%d enemies have no picture', fact.count).replace(

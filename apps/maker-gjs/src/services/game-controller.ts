@@ -25,6 +25,7 @@ import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
+import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -399,6 +400,7 @@ export class GameController {
         ? props.defaultTileSize
         : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
+    const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -416,6 +418,7 @@ export class GameController {
         missingPictures: resource.missingPictures(),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
+        systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         lostTaskRefs: lostTaskRefs(data),
         withoutStops: walkersWithoutStops(data, maps),
@@ -439,9 +442,9 @@ export class GameController {
         letters: lettersOn(drawn),
         screen: lookScreenModel(data, tileSize),
       },
-      flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
-      items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
-      routines: buildRoutineRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
+      flags: buildFlagRows(users),
+      items: buildItemRows(users),
+      routines: buildRoutineRows(users),
       tasks: {
         project: resource.path,
         tasks: this.store.tasks(),

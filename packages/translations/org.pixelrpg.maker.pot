@@ -3896,6 +3896,9 @@ msgstr ""
 msgid "The game now starts on “%s”"
 msgstr ""
 
+msgid "The game skips that part."
+msgstr ""
+
 msgid "The game skips this step. Pick another thing."
 msgstr ""
 
@@ -4240,6 +4243,10 @@ msgid "Turn on fighting"
 msgstr ""
 
 msgid "Turn on what your game has."
+msgstr ""
+
+#, javascript-format
+msgid "Turn on “%s”"
 msgstr ""
 
 msgid "Turn to look down"
@@ -4823,6 +4830,13 @@ msgstr ""
 msgid "yesterday"
 msgstr ""
 
+#. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
+#, javascript-format
+msgid "“%s” and %d more use it."
+msgid_plural "“%s” and %d more use it."
+msgstr[0] ""
+msgstr[1] ""
+
 #, javascript-format
 msgid "“%s” and everything on it will be deleted."
 msgstr ""
@@ -4872,6 +4886,15 @@ msgid "“%s” is still used in %d place. See Game › Items."
 msgid_plural "“%s” is still used in %d places. See Game › Items."
 msgstr[0] ""
 msgstr[1] ""
+
+#. Translators: %s is a part of the game from the Rules page, like Friends or Fighting.
+#, javascript-format
+msgid "“%s” is switched off"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” uses it."
+msgstr ""
 
 #, javascript-format
 msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."

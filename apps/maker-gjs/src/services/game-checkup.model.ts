@@ -20,6 +20,7 @@
  */
 
 import type { LostTaskRef } from './lost-task-refs.ts'
+import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
@@ -55,6 +56,14 @@ export type CheckupFact =
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
   | { readonly kind: 'hero-cannot-fight' }
+  /** A game system is off, and `firstUser` and `others` more in the project use it. `label` is a msgid. */
+  | {
+      readonly kind: 'system-off'
+      readonly systemId: string
+      readonly label: string
+      readonly firstUser: string
+      readonly others: number
+    }
   /** Enemies without a picture: a run does not show them. */
   | { readonly kind: 'enemy-unseen'; readonly count: number }
   /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
@@ -129,6 +138,8 @@ export interface GameCheckupInput {
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** What is switched off although the project uses it (`systemsOffButUsed`). */
+  readonly systemsOff?: readonly SystemOffButUsed[]
   /** What tasks ask about in vain (`lostTaskRefs`). */
   readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** How many enemies have no picture (`unseenEnemies`). */
@@ -226,6 +237,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (input.heroCannotFight) {
     // A hint: the game runs, and a hero who only runs away can be meant.
     hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
+  }
+
+  // A hint: the game runs, and somebody can try it out without fighting. But
+  // never "Ready to play": the key only the guard has is out of reach then.
+  for (const { link, ...off } of input.systemsOff ?? []) {
+    hints.push({ id: `system-off:${off.systemId}`, fact: { kind: 'system-off', ...off }, severity: 'hint', link })
   }
 
   if (input.unseenEnemies) {

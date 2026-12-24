@@ -587,6 +587,15 @@ export class GameView extends ResponsiveEditorView {
       if (row.fact.kind === 'hero-cannot-fight') {
         this._checkup_list.append(buildCheckupFixRow(_('Fix'), () => this._callbacks?.giveHeroKit()))
       }
+      if (row.fact.kind === 'system-off') {
+        const { systemId, label } = row.fact
+        this._checkup_list.append(
+          buildCheckupFixRow(
+            _('Turn on “%s”').replace('%s', () => _(label)),
+            () => this._callbacks?.setGameSystemEnabled(systemId, true),
+          ),
+        )
+      }
       if (row.fact.kind === 'enemy-unseen') {
         this._checkup_list.append(buildCheckupFixRow(_('Give a picture'), () => this._callbacks?.giveEnemiesPictures()))
       }

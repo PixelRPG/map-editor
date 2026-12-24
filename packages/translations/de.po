@@ -3896,6 +3896,9 @@ msgstr "Das Spiel ist vorbei"
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
 
+msgid "The game skips that part."
+msgstr "Das Spiel überspringt diesen Teil."
+
 msgid "The game skips this step. Pick another thing."
 msgstr "Das Spiel überspringt den Schritt. Wähle ein anderes Ding."
 
@@ -4241,6 +4244,10 @@ msgstr "Kämpfen einschalten"
 
 msgid "Turn on what your game has."
 msgstr "Schalte ein, was dein Spiel hat."
+
+#, javascript-format
+msgid "Turn on “%s”"
+msgstr "„%s“ einschalten"
 
 msgid "Turn to look down"
 msgstr "Nach unten schauen"
@@ -4823,6 +4830,13 @@ msgstr "kaesten"
 msgid "yesterday"
 msgstr "gestern"
 
+#. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
+#, javascript-format
+msgid "“%s” and %d more use it."
+msgid_plural "“%s” and %d more use it."
+msgstr[0] "„%s“ und %d weiteres brauchen das."
+msgstr[1] "„%s“ und %d weitere brauchen das."
+
 #, javascript-format
 msgid "“%s” and everything on it will be deleted."
 msgstr "„%s“ und alles darauf wird gelöscht."
@@ -4872,6 +4886,15 @@ msgid "“%s” is still used in %d place. See Game › Items."
 msgid_plural "“%s” is still used in %d places. See Game › Items."
 msgstr[0] "„%s“ wird noch an %d Stelle benutzt. Siehe Spiel › Gegenstände."
 msgstr[1] "„%s“ wird noch an %d Stellen benutzt. Siehe Spiel › Gegenstände."
+
+#. Translators: %s is a part of the game from the Rules page, like Friends or Fighting.
+#, javascript-format
+msgid "“%s” is switched off"
+msgstr "„%s“ ist ausgeschaltet"
+
+#, javascript-format
+msgid "“%s” uses it."
+msgstr "„%s“ braucht das."
 
 #, javascript-format
 msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."
