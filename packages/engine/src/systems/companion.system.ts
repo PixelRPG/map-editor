@@ -196,12 +196,11 @@ export class CompanionSystem extends System {
       known.waits = false
     } else {
       rememberHome(entity)
-      // It may be on its way somewhere: it still gets to that tile, now by the steps of this system.
-      const wasWalking = entity.get(NpcWalkComponent)?.moving ?? false
+      // A round it walks is over. Between two tiles it still gets to the one it has taken, by the steps of this system.
       entity.removeComponent(NpcWalkComponent, true)
       this.take(entity, home, this.nameOf(home))
       const state = entity.get(CompanionComponent)
-      if (state) state.walking = wasWalking
+      if (state) state.walking = !this.isOnMiddle(entity, state, at)
     }
     if (!entity.has(MoveRouteComponent)) entity.vel.setTo(0, 0)
     this.remember(scene, home)
@@ -341,6 +340,11 @@ export class CompanionSystem extends System {
     friend.pos.x = (at.tileX + 0.5) * width
     friend.pos.y = (at.tileY + 0.5) * height - state.footOffsetY
     state.walking = false
+  }
+
+  private isOnMiddle({ pos }: Actor, { footOffsetY }: CompanionComponent, { tileX, tileY }: TileCoord): boolean {
+    const { width, height } = this.tileSize()
+    return pos.x === (tileX + 0.5) * width && pos.y + footOffsetY === (tileY + 0.5) * height
   }
 
   private hero(): Entity | undefined {

@@ -302,6 +302,7 @@ declares `tasks`.
 - **It can be talked to** and runs the same list as at home; asked to come along again, nothing happens and the list goes on. Being stepped on starts nothing, and an `auto` list does not begin where it arrives.
 - **It does not fight**: it hits nobody and nobody hits it, even if it is an enemy at home. It swims like the hero.
 - **After a goodbye it stands where it is** until the next door, and can come along again. The record has already forgotten it, so from the next map on it is at home.
+- **[A round](#a-round) it walks ends when it comes along**, for a person and for a patrolling enemy: it still gets to the tile it has taken. A walk that an action gave it runs to its end first. Neither a goodbye nor the end of a later walk brings the round back. After the next door it is at home and begins the round from there.
 - **Taken away by the author** (the person, their map, or somebody else in their place), a save loads without a friend (`friendOfPlayer`). The record keeps the name, so an undo in the editor brings them back. A renamed map keeps its id and changes nothing.
 - **Everybody in a shared session has a friend of their own.** A run belongs to one player and no part of it crosses the network, so nobody sees another player's friend.
 - **Switched off**, both actions do nothing and a friend in a save stands at home; the save keeps them. The first use of an action switches `companion` on and says so with Undo (`win.use-game-system`).

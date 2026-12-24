@@ -44,6 +44,8 @@ interface Cast {
   on?: boolean
   /** The hero has a weapon and Ann is somebody who could be fought. */
   fighting?: boolean
+  /** What Ann does as an enemy. */
+  behaviour?: string
   /** Water right of column 2, in both maps. */
   water?: boolean
 }
@@ -52,7 +54,14 @@ interface Cast {
  * Two maps of 6 × 6. The hero begins at (1, 1), Ann lives right beside them
  * at (2, 1) and Ben at (4, 4), all in the room.
  */
-async function play({ actions = [JOIN], components = [], on = true, water = false, fighting = false }: Cast = {}) {
+async function play({
+  actions = [JOIN],
+  components = [],
+  on = true,
+  water = false,
+  fighting = false,
+  behaviour = 'chase',
+}: Cast = {}) {
   Logger.getInstance().clearAppenders()
   const game = await open((maps) => {
     for (const map of Object.values(maps)) {
@@ -96,7 +105,7 @@ async function play({ actions = [JOIN], components = [], on = true, water = fals
     ...(fighting ? [{ type: 'stats', maxHp: 3 }, { type: 'hurtbox' }, { type: 'weapon' }] : []),
   ])
   define('spawn', [{ type: 'spawn-point', spawnId: 'player' }])
-  const enemy = { type: 'hostile', behaviour: 'chase', aggroTiles: 9, contactDamage: 1, respawn: false }
+  const enemy = { type: 'hostile', behaviour, aggroTiles: 9, contactDamage: 1, respawn: false }
   const foe = [{ type: 'stats', maxHp: 1 }, { type: 'hurtbox' }, enemy]
   define('ann', person(actions, fighting ? [...components, ...foe] : components))
   define('ben', person([JOIN]))
@@ -360,6 +369,98 @@ export default async () => {
       game.rest()
       expect(game.where('p-ann')).toStrictEqual([[1, 2]])
     })
+  })
+
+  await describe('a friend who walks a drawn round at home', async () => {
+    if (!DOM_AVAILABLE) return
+
+    // Around the room, past where the hero stands.
+    const waypoints = [
+      { tileX: 4, tileY: 1 },
+      { tileX: 4, tileY: 3 },
+      { tileX: 2, tileY: 3 },
+      { tileX: 2, tileY: 1 },
+    ]
+    const round = { type: 'npc-route', behavior: 'route', waypoints }
+    type Game = Awaited<ReturnType<typeof play>>
+    const join = (game: Game) =>
+      game.engine.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: game.ann().id, playerId: 'local' })
+    const leave = (game: Game) => game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })
+    /** How far her feet are from the middle of the tile they are on. */
+    const offTile = (ann: Actor) => {
+      const { x, y } = ann.pos
+      const away = (px: number) => (((px % 16) + 16) % 16) - 8
+      return Math.hypot(away(x), away(y + actorFootOffset(ann)))
+    }
+    /** Frame by frame until she is well between two tiles. */
+    const untilMidStep = (game: Game) => {
+      for (let i = 0; i < 200 && offTile(game.ann()) < 5; i++) game.frame()
+      expect(offTile(game.ann()) >= 5).toBe(true)
+    }
+    /** The tiles she is on in the next `frames`, and the longest way she goes in one of them. */
+    const watch = (game: Game, frames: number) => {
+      const tiles = new Set<string>()
+      let jump = 0
+      for (let i = 0; i < frames; i++) {
+        const { x, y } = game.ann().pos
+        game.frame()
+        jump = Math.max(jump, Math.hypot(game.ann().pos.x - x, game.ann().pos.y - y))
+        tiles.add(String(game.where('p-ann')[0]))
+      }
+      return { tiles: [...tiles], jump }
+    }
+    const kinds: [string, Cast][] = [
+      ['a person', { components: [round] }],
+      ['an enemy', { components: [round], fighting: true, behaviour: 'patrol' }],
+    ]
+
+    for (const [who, cast] of kinds) {
+      await it(`${who} leaves it on the next tile, and does not go on with it after a goodbye`, async () => {
+        const game = await play(cast)
+        game.start()
+        expect(watch(game, 200).tiles.length > 3).toBe(true)
+        untilMidStep(game)
+        join(game)
+        const stop = watch(game, 100)
+        expect([stop.jump < 3, offTile(game.ann())]).toStrictEqual([true, 0])
+        expect(watch(game, 200).tiles.length).toBe(1)
+        leave(game)
+        expect(watch(game, 200).tiles.length).toBe(1)
+      })
+
+      await it(`${who} walks it from the start again after a goodbye and a door`, async () => {
+        const game = await play(cast)
+        game.start()
+        untilMidStep(game)
+        join(game)
+        await game.go('cave')
+        leave(game)
+        await game.go('room', 0, 5)
+        expect([game.follows(), game.where('p-ann').length]).toStrictEqual([[], 1])
+        expect(watch(game, 400).tiles).toStrictEqual(['2,1', '3,1', '4,1', '4,2', '4,3', '3,3', '2,3', '2,2'])
+      })
+
+      await it(`${who} asked during the walk of an action ends that walk and then follows`, async () => {
+        const game = await play(cast)
+        game.start()
+        untilMidStep(game)
+        startMoveRoute(game.scene(), game.ann(), [walk('down', 4)])
+        game.frame(5)
+        join(game)
+        const led = watch(game, 200)
+        const [[, end]] = game.where('p-ann') as number[][]
+        expect([led.jump < 3, end, offTile(game.ann())]).toStrictEqual([true, 5, 0])
+        game.steer('left', 1)
+        game.steer('down', 2)
+        game.rest()
+        expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[0, 3], [[0, 2]]])
+        // Nor does the end of a walk after the goodbye bring the round back.
+        leave(game)
+        startMoveRoute(game.scene(), game.ann(), [walk('right', 1)])
+        game.rest()
+        expect(watch(game, 200).tiles).toStrictEqual(['1,2'])
+      })
+    }
   })
 
   await describe('a friend and a hero who is moved', async () => {
