@@ -332,7 +332,8 @@ export function closeInAStroke() {
     },
   })
   const maps = new Map(['open', 'closed'].map((id) => [id, map(id)]))
-  Object.defineProperty(internals, '_loadedProject', { value: { resource: { maps } } })
+  const path = GLib.build_filenamev([dir, 'game-project.json'])
+  Object.defineProperty(internals, '_loadedProject', { value: { resource: { path, maps } } })
   const store = internals._projectStore as { _events: { emit(name: string, change: { mapId: string }): void } }
   // What the end of a stroke does: its command marks the map.
   const finishStroke = () => internals._mapPersistCtl.markEdited('open')
