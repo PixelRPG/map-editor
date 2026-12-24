@@ -324,8 +324,8 @@ msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
 #, javascript-format
-msgid "%s is gone, the connection broke. You keep your own copy of the game."
-msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du behältst deine eigene Kopie des Spiels."
+msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
+msgstr "%s ist weg, die Verbindung ist abgebrochen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 #, javascript-format
 msgid "%s is in this session"
@@ -348,8 +348,8 @@ msgid "%s px, %s px apart"
 msgstr "%s px, %s px Abstand"
 
 #, javascript-format
-msgid "%s stopped sharing. You keep your own copy of the game."
-msgstr "%s teilt das Spiel nicht mehr. Du behältst deine eigene Kopie des Spiels."
+msgid "%s stopped sharing. A copy of the game stays with you, on the start page."
+msgstr "%s teilt nicht mehr. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 #, javascript-format
 msgid "%s tile visible"
@@ -414,6 +414,9 @@ msgstr "Ein großer Block mit Wegen, Ecken und Enden."
 
 msgid "A big screen shows more of the map"
 msgstr "Ein großer Bildschirm zeigt mehr von der Karte"
+
+msgid "A copy of the game stays with you, on the start page."
+msgstr "Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 msgid "A creature that chases the player and hurts on contact."
 msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
@@ -4811,8 +4814,8 @@ msgstr "Du hast „%s“ bekommen."
 msgid "You joined with this code."
 msgstr "Mit diesem Code machst du mit."
 
-msgid "You left. You keep your own copy of the game."
-msgstr "Du bist raus. Du behältst deine eigene Kopie des Spiels."
+msgid "You left. A copy of the game stays with you, on the start page."
+msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 msgid "Your colour"
 msgstr "Deine Farbe"
@@ -5051,6 +5054,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "You left. You keep your own copy of the game."
+#~ msgstr "Du bist raus. Du behältst deine eigene Kopie des Spiels."
 
 #~ msgid "Not ready to join yet — try again in a moment."
 #~ msgstr "Beitritt noch nicht möglich — versuch es gleich nochmal."

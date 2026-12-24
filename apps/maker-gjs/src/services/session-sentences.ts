@@ -12,9 +12,9 @@ export function endSentence({ role, by, peerName }: SessionEnd): string {
           lost: _('The connection to %s broke. You are still sharing, with the same code.'),
         }
       : {
-          me: _('You left. You keep your own copy of the game.'),
-          peer: _('%s stopped sharing. You keep your own copy of the game.'),
-          lost: _('%s is gone, the connection broke. You keep your own copy of the game.'),
+          me: _('You left. A copy of the game stays with you, on the start page.'),
+          peer: _('%s stopped sharing. A copy of the game stays with you, on the start page.'),
+          lost: _('%s is gone, the connection broke. A copy of the game stays with you, on the start page.'),
         }
   return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
 }

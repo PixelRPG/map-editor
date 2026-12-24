@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { endSentence } from './session-sentences.ts'
+import { endSentence, joinedSentence, ownVersionName } from './session-sentences.ts'
 
 export default async () => {
   await describe('what is said when a session is over', async () => {
@@ -14,8 +14,26 @@ export default async () => {
       expect(endSentence({ role: 'host', by: 'me', peerName: 'Tom' })).toBe('You are not sharing any more.')
     })
 
+    await it('tells a guest that a copy stays, and where', async () => {
+      for (const by of ['me', 'peer', 'lost'] as const) {
+        expect(endSentence({ role: 'joiner', by, peerName: 'Mia' })).toContain(
+          'A copy of the game stays with you, on the start page.',
+        )
+      }
+    })
+
     await it('takes a name as it is', async () => {
       expect(endSentence({ role: 'joiner', by: 'peer', peerName: '$& %s' })).toContain('$& %s stopped sharing.')
+    })
+  })
+
+  await describe('what is said to a guest who is in', async () => {
+    await it('names the version they had made alone', async () => {
+      expect(ownVersionName('$& %s', 1)).toBe('$& %s (your version)')
+      expect(joinedSentence(ownVersionName('Meadow', 2))).toBe(
+        'You are in! Your own version stays: “Meadow (your version 2)”. You find it on the start page.',
+      )
+      expect(joinedSentence(null)).toBe('You are in! Open a map and build together.')
     })
   })
 }

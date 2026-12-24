@@ -12,7 +12,14 @@ const snapshot = (gameId?: string, name = 'Meadow') =>
   ({
     version: PROJECT_SNAPSHOT_VERSION,
     projectFilename: 'game-project.json',
-    project: { version: '1.0.0', id: 'g', name, maps: [{ id: 'm', type: 'map', name: 'M', path: 'm.json' }], spriteSets: [], startup: { initialMapId: 'm' } },
+    project: {
+      version: '1.0.0',
+      id: 'g',
+      name,
+      maps: [{ id: 'm', type: 'map', name: 'M', path: 'm.json' }],
+      spriteSets: [],
+      startup: { initialMapId: 'm' },
+    },
     maps: [],
     spriteSets: [],
     ...(gameId ? { gameId } : {}),

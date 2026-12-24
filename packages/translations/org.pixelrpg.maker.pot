@@ -325,7 +325,7 @@ msgid "%s deleted the map “%s”."
 msgstr ""
 
 #, javascript-format
-msgid "%s is gone, the connection broke. You keep your own copy of the game."
+msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
 msgstr ""
 
 #, javascript-format
@@ -349,7 +349,7 @@ msgid "%s px, %s px apart"
 msgstr ""
 
 #, javascript-format
-msgid "%s stopped sharing. You keep your own copy of the game."
+msgid "%s stopped sharing. A copy of the game stays with you, on the start page."
 msgstr ""
 
 #, javascript-format
@@ -414,6 +414,9 @@ msgid "A big block with paths, corners and ends."
 msgstr ""
 
 msgid "A big screen shows more of the map"
+msgstr ""
+
+msgid "A copy of the game stays with you, on the start page."
 msgstr ""
 
 msgid "A creature that chases the player and hurts on contact."
@@ -4811,7 +4814,7 @@ msgstr ""
 msgid "You joined with this code."
 msgstr ""
 
-msgid "You left. You keep your own copy of the game."
+msgid "You left. A copy of the game stays with you, on the start page."
 msgstr ""
 
 msgid "Your colour"

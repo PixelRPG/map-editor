@@ -234,6 +234,9 @@ export class TogetherDialog extends Adw.Dialog {
     // The whole group: an empty one is still drawn, as a stray line.
     this._nearby_group.set_visible(view.mode !== 'joined')
     this._stop_group.set_visible(view.mode !== 'solo')
+    this._stop_group.set_description(
+      view.mode === 'joined' ? _('A copy of the game stays with you, on the start page.') : '',
+    )
     this._stop_row.set_title(
       view.mode === 'sharing' ? _('Stop sharing') : view.mode === 'joined' ? _('Leave') : _('Cancel'),
     )
