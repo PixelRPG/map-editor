@@ -264,6 +264,23 @@ export function tipsUnderSheet(): boolean[] {
   return told
 }
 
+/** Open a dialog over the map while the tips run, and close it; report what they are told. */
+export function tipsUnderDialog(): boolean[] {
+  const { window } = openWindow()
+  const view = (window as unknown as { _scene_editor_view: { _coachMarks: object } })._scene_editor_view
+  window.present()
+  settle()
+  const told: boolean[] = []
+  view._coachMarks = { hold: (held: boolean) => told.push(held), visibleId: null }
+  const dialog = new Adw.Dialog({ child: new Gtk.Label({ label: 'Together' }) })
+  dialog.present(window)
+  settle()
+  dialog.force_close()
+  settle()
+  window.destroy()
+  return [...new Set(told)]
+}
+
 /** On which side of its target each first tip stands, on a phone and on a desktop. */
 export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
   const { window, internals } = openWindow()

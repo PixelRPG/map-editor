@@ -1369,6 +1369,9 @@ export class ApplicationWindow
     super.vfunc_map()
     this._places.start()
 
+    this.signals.connect(this, 'notify::visible-dialog', () => {
+      this._scene_editor_view.setUnderDialog(this.get_visible_dialog() !== null)
+    })
     // On a phone an app in the background can be stopped without a word.
     this.signals.connect(this, 'notify::is-active', () => {
       if (!this.is_active) this.saveEdits()

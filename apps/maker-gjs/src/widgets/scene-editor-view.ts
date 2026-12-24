@@ -393,7 +393,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.connect('detent-changed', () => {
       this._pushViewportInset()
       // The tips point at things the sheet lies over.
-      this._coachMarks?.hold(this._editor.sheetOpen)
+      this._holdTips()
     })
     // A round is this view's own. Any other pick was armed by the host's
     // flow controller, which is the only thing that knows where the
@@ -1284,6 +1284,19 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._marks(store).start()
   }
 
+  private _underDialog = false
+
+  /** A dialog lies over the map: a tip would lie on top of it. What "Show me" pointed at is asked for again. */
+  setUnderDialog(under: boolean): void {
+    this._underDialog = under
+    if (under) this._dropFirstStepsMark()
+    this._holdTips()
+  }
+
+  private _holdTips(): void {
+    this._coachMarks?.hold(this._editor.sheetOpen || this._underDialog)
+  }
+
   /** One set of marks for the tips and for "Show me", so there is never more than one up. */
   private _marks(store: CoachStore): CoachMarks {
     this._coachMarks ??= new CoachMarks(
@@ -1313,7 +1326,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ],
       store,
     )
-    this._coachMarks.hold(this._editor.sheetOpen)
+    this._holdTips()
     return this._coachMarks
   }
 

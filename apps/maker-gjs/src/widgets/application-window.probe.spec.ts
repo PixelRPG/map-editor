@@ -160,6 +160,10 @@ export default async () => {
       expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
     })
 
+    await it('holds the tips back while a dialog is open', async () => {
+      expect(probe.tipsUnderDialog()).toStrictEqual([true, false])
+    })
+
     await it('puts the first tips above the bar on a phone, off the tools and Undo', async () => {
       const [LEFT, , TOP, BOTTOM] = [0, 1, 2, 3]
       expect(probe.tipSides()).toStrictEqual({ phone: [TOP, TOP, TOP], wide: [TOP, BOTTOM, LEFT] })
