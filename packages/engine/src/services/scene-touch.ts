@@ -23,6 +23,26 @@ export function touchInUse(engine: ExcaliburEngine): boolean {
   return touched.has(engine)
 }
 
+/** How long the pause button stays for a mouse that rests. */
+export const PAUSE_BUTTON_REST_MS = 3000
+
+const awake = new WeakMap<ExcaliburEngine, number>()
+
+/**
+ * Show the pause button to somebody who has not touched the screen: as a run
+ * begins, so it can be found, and whenever the mouse moves. Per engine, because a
+ * door is no new run.
+ */
+export function wakePauseButton(engine: ExcaliburEngine): void {
+  awake.set(engine, PAUSE_BUTTON_REST_MS)
+}
+
+/** Let time pass for {@link wakePauseButton}. */
+export function restPauseButton(engine: ExcaliburEngine, elapsedMs: number): void {
+  const left = awake.get(engine) ?? 0
+  if (left > 0) awake.set(engine, left - elapsedMs)
+}
+
 const hands = new WeakMap<ExcaliburEngine, TouchHand>()
 
 /** The hand on the buttons, from the player's options. Kept here because every frame asks. */
@@ -45,6 +65,7 @@ interface LaidOut {
   readonly covered: readonly UiRect[]
   readonly picture: UiRect | null
   readonly handed: TouchHand | undefined
+  readonly touched: boolean
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
@@ -54,18 +75,19 @@ const layouts = new WeakMap<Scene, LaidOut>()
 
 /**
  * The controls as they are now, the same object until something moves them;
- * `null` while nobody has touched the screen, no run is on or it is paused.
+ * `null` while no run is on or it is paused. For somebody who has not touched
+ * the screen it is the pause button alone, and `null` while the mouse rests.
  */
 export function sceneTouchLayout(scene: Scene): TouchLayout | null {
   const laidOut = isRunPaused(scene) ? null : layOut(scene)
-  if (!laidOut) return null
+  if (!laidOut || !(laidOut.touched || (awake.get(scene.engine) ?? 0) > 0)) return null
   return SessionState.get(scene, ControlLockComponent) ? laidOut.locked : laidOut.free
 }
 
 /**
  * Where the pause button of a run is, in CSS pixels, the same object until it
- * moves. Also while the pause window has taken it off the screen, so nothing
- * that keeps off it moves with that.
+ * moves. Also while the pause window or a resting mouse has taken it off the
+ * screen, so nothing that keeps off it moves with that.
  */
 export function pauseButtonRect(scene: Scene): UiRect | null {
   return layOut(scene)?.free.pause ?? null
@@ -74,13 +96,14 @@ export function pauseButtonRect(scene: Scene): UiRect | null {
 function layOut(scene: Scene): LaidOut | null {
   const engine = scene.engine
   const controls = SessionState.get(scene, TouchControlsComponent)
-  if (!controls || !touched.has(engine) || !isRuntimeModeActive(scene)) return null
+  if (!controls || !isRuntimeModeActive(scene)) return null
   const { width, height } = engine.screen.resolution
   const ratio = scenePixelRatio(scene)
   const inset = getHostInset(engine)
   const covered = getCoveredAreas(engine)
   const picture = scenePicture(scene)
   const handed = hands.get(engine)
+  const isTouched = touched.has(engine)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
@@ -89,15 +112,16 @@ function layOut(scene: Scene): LaidOut | null {
     last.inset === inset &&
     last.covered === covered &&
     last.picture === picture &&
-    last.handed === handed
+    last.handed === handed &&
+    last.touched === isTouched
   if (!last || !same) {
     // The thumbs hold the device, not the game's picture.
     const surface = deviceSurface(scene)
     if (!surface) return null
-    const request = { ...surface, covered, picture, handed, verbs: controls.verbs }
+    const request = { ...surface, covered, picture, handed, verbs: controls.verbs, mouse: !isTouched }
     const free = touchLayout(request)
     const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
-    last = { width, height, ratio, inset, covered, picture, handed, free, locked }
+    last = { width, height, ratio, inset, covered, picture, handed, touched: isTouched, free, locked }
     layouts.set(scene, last)
   }
   return last

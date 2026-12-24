@@ -32,11 +32,11 @@ function shortcut(window: Gtk.Window, phase: Gtk.PropagationPhase, key: string):
 
 /**
  * Press `key` the way each controller would, with the focus on the game
- * or beside it, and report what ran.
+ * or beside it, and report what ran. `times` above 1 is a key that stays down.
  */
 export function press(
   key: string,
-  options: { phase: 'capture' | 'bubble'; focus: 'game' | 'beside'; running?: boolean },
+  options: { phase: 'capture' | 'bubble'; focus: 'game' | 'beside'; running?: boolean; times?: number },
 ): string[] {
   // An application window on purpose: it is a `Gio.ActionGroup` as well.
   const window = new Adw.ApplicationWindow()
@@ -55,6 +55,7 @@ export function press(
   window.insert_action_group('win', group)
   installWindowShortcuts(window, {
     performBack: () => ran.push('back') > 0,
+    togglePause: () => ran.push('pause') > 0,
     game: () => game,
     running: () => options.running ?? false,
   })
@@ -64,7 +65,8 @@ export function press(
   settle()
   const phase = options.phase === 'capture' ? Gtk.PropagationPhase.CAPTURE : Gtk.PropagationPhase.BUBBLE
   const bound = shortcut(window, phase, key)
-  bound.get_action()?.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, bound.get_arguments())
+  for (let i = 0; i < (options.times ?? 1); i++)
+    bound.get_action()?.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, bound.get_arguments())
   window.destroy()
   return ran
 }
@@ -78,7 +80,12 @@ export function focusAfterHidden(): { taken: boolean; left: boolean } {
   box.append(shown)
   box.append(hidden)
   window.set_content(box)
-  installWindowShortcuts(window, { performBack: () => false, game: () => null, running: () => false })
+  installWindowShortcuts(window, {
+    performBack: () => false,
+    togglePause: () => false,
+    game: () => null,
+    running: () => false,
+  })
   window.present()
   shown.grab_focus()
   settle()

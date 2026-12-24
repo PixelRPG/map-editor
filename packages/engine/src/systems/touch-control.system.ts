@@ -15,7 +15,13 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
-import { pauseButtonRect, sceneTouchLayout } from '../services/scene-touch.ts'
+import {
+  pauseButtonRect,
+  restPauseButton,
+  sceneTouchLayout,
+  touchInUse,
+  wakePauseButton,
+} from '../services/scene-touch.ts'
 import { claimUi, sceneSurface } from '../services/scene-ui.ts'
 import { toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
@@ -88,7 +94,8 @@ const claimed = new WeakMap<Scene, UiRect>()
  *
  * While `ControlLockComponent` is there, when a pause begins and when the run
  * ends, every finger is let go of: it has to come down again to count. The
- * pause button stays under a lock, and goes while the run is paused.
+ * pause button stays under a lock, and goes while the run is paused. Without a
+ * touch it is all there is, and comes and goes with the mouse.
  */
 export class TouchControlSystem extends System {
   public readonly systemType = SystemType.Update
@@ -138,6 +145,7 @@ export class TouchControlSystem extends System {
     const controls = scene && SessionState.get(scene, TouchControlsComponent)
     if (!scene || !controls) return
     claimPauseButton(scene)
+    restPauseButton(scene.engine, elapsedMs)
     const layout = sceneTouchLayout(scene)
     if (!layout) {
       this.hide(scene)
@@ -153,6 +161,7 @@ export class TouchControlSystem extends System {
   }
 
   private press(scene: Scene, event: PointerEvent): void {
+    if (event.pointerType !== PointerType.Touch) wakePauseButton(scene.engine)
     const controls = SessionState.get(scene, TouchControlsComponent)
     const layout = sceneTouchLayout(scene)
     if (!controls || !layout) return
@@ -170,7 +179,8 @@ export class TouchControlSystem extends System {
     }
   }
 
-  private move(scene: Scene, { pointerId, screenPos }: PointerEvent): void {
+  private move(scene: Scene, { pointerId, pointerType, screenPos }: PointerEvent): void {
+    if (pointerType !== PointerType.Touch) wakePauseButton(scene.engine)
     const controls = SessionState.get(scene, TouchControlsComponent)
     if (!controls) return
     if (controls.stick?.pointerId === pointerId) {
@@ -205,11 +215,13 @@ export class TouchControlSystem extends System {
     const input = SessionState.get(scene, TouchInputComponent)
     if (!input) return
     const { moveX, moveY } = controls.stick ? stickVector(controls.stick.knob) : { moveX: 0, moveY: 0 }
+    input.pauseHeld = isHeld(controls, 'pause')
+    // A mouse has the pause button alone; the rest is not this system's to clear.
+    if (!touchInUse(scene.engine)) return
     input.moveX = moveX
     input.moveY = moveY
     input.actionHeld = isHeld(controls, 'action')
     input.attackHeld = isHeld(controls, 'attack')
-    input.pauseHeld = isHeld(controls, 'pause')
   }
 
   /** The controls' pictures, drawn anew only when the layout or the skin is another one. */

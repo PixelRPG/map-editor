@@ -29,6 +29,8 @@ export type TouchHand = 'right' | 'left'
 
 /** Smallest side of anything a thumb has to hit. */
 export const TOUCH_MIN_TARGET = 48
+/** In sheet pixels, the least a button needs to show its icon inside its border. A mouse hits that. */
+const ICON_BUTTON_SIZE = SKIN_ICON_SIZE + 4
 /** The button the thumb rests on, and the one up and inwards from it. */
 export const TOUCH_BUTTON_SIZES = [64, 56] as const
 export const TOUCH_SIDE_MARGIN = 24
@@ -59,6 +61,8 @@ export interface TouchLayoutRequest {
   readonly handed?: TouchHand
   /** The player's controls are taken: there is nothing to press but pause. */
   readonly locked?: boolean
+  /** Nobody has touched the screen: there is the pause button alone, in its smaller size. */
+  readonly mouse?: boolean
 }
 
 export interface TouchButtonRect extends UiRect {
@@ -79,7 +83,8 @@ export interface TouchLayout {
 }
 
 export function touchLayout(request: TouchLayoutRequest): TouchLayout {
-  const { viewport, picture, ratio, verbs, handed = 'right', locked = false } = request
+  const { viewport, picture, ratio, verbs, handed = 'right', mouse = false } = request
+  const locked = mouse || request.locked
   const k = uiScale(viewport)
   const area = uiSafeArea(viewport, k, request.inset)
   const { safe, originX, originY } = area
@@ -115,7 +120,7 @@ export function touchLayout(request: TouchLayoutRequest): TouchLayout {
   return { stick: locked ? null : stickRegion(), buttons, pause: pauseButton(), scale: grain * k, ratio }
 
   function pauseButton(): UiRect {
-    const size = Math.ceil(ui(TOUCH_MIN_TARGET) / grain) * grain
+    const size = Math.max(ICON_BUTTON_SIZE, mouse ? 0 : Math.ceil(ui(TOUCH_MIN_TARGET) / grain)) * grain
     const margin = ui(TOUCH_PAUSE_MARGIN)
     const reserved = areas.map(({ x, y, width, height }) => ({
       x: x - margin,

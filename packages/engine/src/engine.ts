@@ -81,7 +81,14 @@ import {
 } from './services/viewport-inset.ts'
 import { revealEdit } from './services/history-reveal.ts'
 import { followUiSkin } from './services/scene-skin.ts'
-import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
+import {
+  holdsTouchControl,
+  isOnTouchControl,
+  noteTouch,
+  setTouchHand,
+  wakePauseButton,
+  watchTouch,
+} from './services/scene-touch.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
@@ -994,6 +1001,7 @@ export class Engine {
     if (!active) this.loader.disposeAudio()
     else if (withSound) void this.loader.loadAudio()
     applyRuntimeMode(scene, active)
+    if (active) wakePauseButton(this.excalibur)
     // What was edited while the run was on waited until here.
     if (!active) this.loader.updateScene(scene)
     this.paintClearColour()
@@ -1281,6 +1289,7 @@ export class Engine {
    * a newer build's save there: it is the one the player went on with.
    */
   loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
+    wakePauseButton(this.excalibur)
     return this.loader.loadSave(file, slotId)
   }
 

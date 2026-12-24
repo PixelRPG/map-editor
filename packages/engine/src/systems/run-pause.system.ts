@@ -9,9 +9,9 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
- * Begins a pause when the player asks for one: the pause button on screen and
+ * Begins a pause when the player asks for one: P, the pause button on screen and
  * a controller's start button always, Escape when nothing nearer wants it.
- * The two buttons end it too. What is shown meanwhile, and what else ends it,
+ * The first three end it too. What is shown meanwhile, and what else ends it,
  * is up to `MenuSystem`.
  *
  * Runs right after `InputSystem` and before Skip and the question read the

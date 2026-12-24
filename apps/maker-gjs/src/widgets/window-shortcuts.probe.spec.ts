@@ -32,6 +32,14 @@ export default async () => {
       expect(probe.press('Escape', { phase: 'capture', focus: 'game', running: true })).toStrictEqual(['back'])
     })
 
+    await it('pauses a run once with P from a button beside the game, and leaves the key to the game', async () => {
+      const beside = { phase: 'bubble', focus: 'beside', running: true } as const
+      expect(probe.press('p', beside)).toStrictEqual(['pause'])
+      expect(probe.press('p', { ...beside, times: 3 })).toStrictEqual(['pause'])
+      expect(probe.press('p', { phase: 'capture', focus: 'game', running: true })).toStrictEqual([])
+      expect(probe.press('p', { phase: 'bubble', focus: 'beside' })).toStrictEqual([])
+    })
+
     await it('takes the focus off a widget that is not shown, so keys arrive again', async () => {
       expect(probe.focusAfterHidden()).toStrictEqual({ taken: true, left: false })
     })

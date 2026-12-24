@@ -5,6 +5,7 @@ import { askLayout } from './ask-layout.ts'
 import { dialogueGeometry } from './dialogue-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SKIP_LABEL, skipLayout } from './skip-layout.ts'
+import { SKIN_ICON_SIZE } from './skin-sheet.ts'
 import {
   TOUCH_BOTTOM_MARGIN,
   TOUCH_BUTTON_GAP,
@@ -90,6 +91,31 @@ export default async () => {
       const inTheLeft = [{ x: 12, y: 584, width: 98, height: 44 }]
       const lifted = touchLayout({ ...phone, handed: 'left', covered: inTheLeft })
       expect(left.buttons[0].y - lifted.buttons[0].y).toBe(56)
+    })
+  })
+
+  await describe('the pause button of a mouse', async () => {
+    await it('is alone, smaller than for a thumb, and has room for its icon on every screen', async () => {
+      for (const [width, height] of [
+        [360, 640],
+        [1280, 720],
+        [1920, 1200],
+      ])
+        for (const ratio of [1, 2]) {
+          const at = {
+            viewport: { width: width * ratio, height: height * ratio },
+            ratio,
+            verbs: ['action'] as TouchVerb[],
+          }
+          const [thumb, mouse] = [touchLayout(at), touchLayout({ ...at, mouse: true })]
+          expect([mouse.buttons, mouse.stick]).toStrictEqual([[], null])
+          expect(mouse.pause.width <= thumb.pause.width && mouse.pause.width >= 24).toBe(true)
+          for (const { scale, pause } of [thumb, mouse])
+            expect((pause.width * ratio) / scale >= SKIN_ICON_SIZE + 4).toBe(true)
+          expect(width - mouse.pause.x - mouse.pause.width).toBe(width - thumb.pause.x - thumb.pause.width)
+        }
+      const phone = { viewport: { width: 360, height: 640 }, ratio: 1, verbs: ['action'] as TouchVerb[] }
+      expect(touchLayout({ ...phone, mouse: true }).pause.width < touchLayout(phone).pause.width).toBe(true)
     })
   })
 

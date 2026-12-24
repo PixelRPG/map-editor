@@ -1533,6 +1533,7 @@ export class ApplicationWindow
     const { play } = installPlaytestActions(group, {
       saveEdits: () => this.saveEdits(),
       setRuntimeMode: (playing) => this._testRun.setPlaying(playing),
+      togglePause: () => void this._togglePause(),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
         // Sampled at once, so what the run left is not taken for a later pan.
@@ -1650,6 +1651,7 @@ export class ApplicationWindow
     installWindowAccels(this.get_application())
     installWindowShortcuts(this, {
       performBack: () => performBack() !== 'none',
+      togglePause: () => this._togglePause(),
       game: () => this._engineCtl.engine,
       running: () => this._actions?.play.get_state()?.get_boolean() ?? false,
     })
@@ -1977,6 +1979,14 @@ export class ApplicationWindow
   /** End the run: Stop, a back out of it, "Quit" in its pause menu, leaving the editor. */
   private _stopRun(): void {
     this._actions?.play.change_state(GLib.Variant.new_boolean(false))
+  }
+
+  /** Whoever pauses wants the game's menu next, so the keyboard goes there too. */
+  private _togglePause(): boolean {
+    const engine = this._engineCtl.engine
+    const toggled = !!engine && (engine.excalibur?.pauseRun() || engine.excalibur?.resumeRun() || false)
+    if (toggled) engine.grab_focus()
+    return toggled
   }
 
   /**

@@ -10,6 +10,8 @@ import { onePerPress } from './one-per-press.ts'
 export interface WindowShortcutsHost {
   /** One back step; `false` when there was nothing to undo. */
   performBack(): boolean
+  /** Pause the run or go on with it; `false` when neither happened. */
+  togglePause(): boolean
   /** The widget the game runs in. It keeps every key that reaches it. */
   game(): Gtk.Widget | null
   /** A test run is on. */
@@ -27,6 +29,7 @@ export interface WindowShortcutsHost {
 export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcutsHost): void {
   dropHiddenFocus(window)
   const back = onePerPress(window, [Gdk.KEY_Escape, Gdk.KEY_Left], () => host.performBack())
+  const pause = onePerPress(window, [Gdk.KEY_p, Gdk.KEY_P], () => host.running() && host.togglePause())
   const gameHasFocus = (): boolean => {
     const game = host.game()
     const focus = window.get_focus()
@@ -42,7 +45,8 @@ export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcuts
     const [, name, target] = Gio.Action.parse_detailed_name(detailed)
     // Not `window.activate_action`: a `Gtk.ApplicationWindow` is a
     // `Gio.ActionGroup` too, GJS picks that method, and it finds no `win.` name.
-    const action = name === 'win.back' ? Gtk.CallbackAction.new(() => back()) : Gtk.NamedAction.new(name)
+    const perform = { 'win.back': back, 'win.pause': pause }[name]
+    const action = perform ? Gtk.CallbackAction.new(() => perform()) : Gtk.NamedAction.new(name)
     for (const key of keys) {
       const trigger = Gtk.ShortcutTrigger.parse_string(key)
       if (!trigger) {

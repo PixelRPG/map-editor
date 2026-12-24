@@ -2618,6 +2618,9 @@ msgstr "Nur Wege"
 msgid "Pause"
 msgstr "Pause"
 
+msgid "Pause a run or go on"
+msgstr "Spiel anhalten oder weiterspielen"
+
 msgid "Pause — show idle pose for the active direction"
 msgstr "Pause — Ruhepose für die aktive Richtung zeigen"
 

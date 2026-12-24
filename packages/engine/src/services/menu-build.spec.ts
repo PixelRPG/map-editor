@@ -40,6 +40,14 @@ export default async () => {
       })
     }
 
+    await it('name the key where there is a keyboard, under the row it picks', async () => {
+      expect(pauseMenu({ keys: true, quit: true }).rows.map(({ details }) => details)).toStrictEqual([
+        [{ text: MENU_WORDS.pauseKey }],
+        undefined,
+      ])
+      expect('details' in pauseMenu({ quit: true }).rows[0]).toBe(false)
+    })
+
     await it('say why saving waits, each reason in its own words, and nothing when it can', async () => {
       expect('disabled' in saveRow(null)).toBe(false)
       const reasons = Object.values(SaveRefusal).map((refusal) => JSON.stringify(saveRow(refusal).disabled))

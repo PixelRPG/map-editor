@@ -179,12 +179,12 @@ export default async () => {
       expect(middle('attack').x).toBe(before.x)
     })
 
-    await it('is not there for a mouse', async () => {
+    await it('is the pause button alone for a mouse', async () => {
       const { scene, send, tick, visible } = run({ touchedBefore: false })
       send('down', 0, STICK, PointerType.Mouse)
       send('move', 0, { x: STICK.x + 40, y: STICK.y }, PointerType.Mouse)
       expect(tick()).toStrictEqual(NEUTRAL)
-      expect(visible()).toStrictEqual([])
+      expect(visible()).toStrictEqual(['touch-pause'])
       noteTouch(scene.engine)
       tick()
       expect(visible()).toStrictEqual(['touch-action', 'touch-attack', 'touch-pause'])
