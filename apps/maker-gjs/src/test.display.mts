@@ -17,6 +17,7 @@ import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
 import lookSectionProbeSuite from './widgets/game/look-section.probe.spec.js'
 import playerOptionsRowProbeSuite from './widgets/game/player-options-row.probe.spec.js'
 import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js'
+import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
@@ -36,6 +37,7 @@ run({
   lookSectionProbeSuite,
   playerOptionsRowProbeSuite,
   routineDialogProbeSuite,
+  ruleUsageSuite,
   tasksPageProbeSuite,
   newThingDialogProbeSuite,
   firstStepsHelpSuite,

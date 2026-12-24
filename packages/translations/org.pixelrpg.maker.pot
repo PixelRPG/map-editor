@@ -201,12 +201,6 @@ msgid_plural "%d more things are like that."
 msgstr[0] ""
 msgstr[1] ""
 
-#, javascript-format
-msgid "%d object"
-msgid_plural "%d objects"
-msgstr[0] ""
-msgstr[1] ""
-
 #. Translators: which of the first tasks this is, "2 of 5".
 #, javascript-format
 msgid "%d of %d"

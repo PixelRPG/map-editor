@@ -2,11 +2,11 @@ import { gettext as _, ngettext } from 'gettext'
 
 import { type GameRuleUsage, isUnused, type OtherUser } from '../../services/game-rules-model.ts'
 
-/** "3 objects · 12 placed on 2 maps · 1 routine", or "Nothing uses it yet". */
+/** "3 things · 12 placed on 2 maps · 1 routine", or "Nothing uses it yet". */
 export function describeUsage(usage: GameRuleUsage): string {
   if (isUnused(usage)) return _('Nothing uses it yet')
   const { things, placements, maps, others } = usage
-  const parts = things > 0 ? [ngettext('%d object', '%d objects', things).replace('%d', String(things))] : []
+  const parts = things > 0 ? [ngettext('%d thing', '%d things', things).replace('%d', String(things))] : []
   if (placements > 0) {
     const placed = ngettext('%d placed', '%d placed', placements).replace('%d', String(placements))
     parts.push(`${placed} ${ngettext('on %d map', 'on %d maps', maps).replace('%d', String(maps))}`)
