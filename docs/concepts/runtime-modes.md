@@ -340,7 +340,7 @@ When the hero this device plays has no hit points left, the run is over. `GAME_O
 
 | Row | There when | Does |
 |---|---|---|
-| Continue | a save can be loaded; the same row as on the title | goes on from it |
+| Continue | a save can be loaded: the newest, as on the title, but the button says only the word (and that the save is from a newer version) | goes on from it; for two seconds nothing hurts the hero, who may stand beside the enemy |
 | To the title screen | the game was opened on its title page | `TITLE_REQUESTED`, then `Engine.openGame` |
 | New game | it was opened with `startup.title.skip` | a new game on the start map |
 | Try again | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew where the run began ([a new game](save-record.md#a-new-game)) |
@@ -577,7 +577,7 @@ Text, the question rows, the menus, the Skip control, the sound captions, the HU
 
 **A talk leaves the hero and whoever they talk to in sight** (`services/talk-place.ts`). The box hangs at the bottom and the answers are stacked on it, unless that covers one of the two; then the first place that covers nobody is taken: the answers in a column at the right or the left side, the box at the top edge with the answers under it, or both. The answers count as the box opens, so it does not move when they appear, and the longest stack counts, with the chosen answer shown in full. The place is data on the session (`TalkPlaceComponent`), written by `DialogueSystem` alone when a box opens and again after the window changed; box, answers and Skip read it through `sceneDialogueGeometry`. Nothing moves the camera, so the map shows no void and no motion is added. It belongs to one screen: two players may see the box in different places.
 
-**The hero is see-through in front of what they use** (`HeroOpacitySystem`). A figure is taller than its tile, so below a sign, a chest or a door its head is over the thing. While the action button reaches a thing that is covered by four fifths or more, the hero is half see-through, until they step or turn away.
+**The hero is see-through in front of what they use** (`HeroOpacitySystem`). A figure is taller than its tile, so below a sign, a chest or a door its head is over the thing. While the action button reaches a thing that is covered by four fifths or more, the hero is half see-through, until they step or turn away. The system is the only writer of the hero's opacity; the blink of a grace period reaches it as an `OpacityFactorComponent`.
 
 On an upright phone the text box stays inside the picture instead of moving into the free space. The eye is on the game, the box covers no control, and its place is the one the author saw. At the usual phone densities the letters are at least about as large as in dynamic mode, whose scale is bound by the same width.
 

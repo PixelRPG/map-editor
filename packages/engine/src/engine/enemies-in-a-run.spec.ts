@@ -125,5 +125,28 @@ export default async () => {
         ?.get(TileTransformComponent)
       expect([left?.tileX, left?.tileY]).toStrictEqual(fell)
     })
+
+    await it('leaves a hero alone for a moment who goes on from a save right beside it', async () => {
+      const game = await play({ respawn: false, contactDamage: 1, attackEveryMs: 100 })
+      const hero = game.data.entityLibrary?.find(({ id }) => id === 'h1') as EntityDefinition
+      applyEntityUpsert(game.data, {
+        ...hero,
+        components: [...hero.components, { type: 'stats', maxHp: 3 }, { type: 'hurtbox' }],
+      } as unknown as EntityDefinition)
+      await game.engine.loadMap('room', { keepRuntimeMode: true })
+      const hp = () => game.heroes()[0]?.get(StatsRuntimeComponent)?.hp
+      game.frame(2)
+      game.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await settled()
+      const content = await game.engine.saveStore?.read('1')
+      if (!content || !('file' in content)) throw new Error('nothing was saved')
+      // Where the slime comes from is where the hero stood.
+      Object.assign(content.file.record.players.local, { tileX: 4, tileY: 0 })
+      expect(await game.engine.loadSave(content.file)).toBe(null)
+      game.frame(110)
+      expect(hp()).toBe(3)
+      game.frame(60)
+      expect((hp() ?? 3) < 3).toBe(true)
+    })
   })
 }

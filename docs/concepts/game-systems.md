@@ -390,6 +390,8 @@ swing reaches out, and lets what was hit blink twice. The arc is as wide as the 
 hero's foot, so it fits a sheet of any height. It shows in the hero's own plane: over the walking pictures, but
 behind the hero who strikes upwards. With reduced motion each of the two is one still picture. Both
 are drawn and forgotten: nothing of them is saved or sent. The last hit shows no blink, because the body goes.
+The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit, on getting
+up with `heroGetsUp`, and for two seconds after going on from a save.
 
 **Six ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity

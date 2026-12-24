@@ -8,6 +8,8 @@ import { Actor, EventEmitter, Graphic, Scene } from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HitBlinkComponent } from '../components/hit-blink.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
+import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
+import { OpacityFactorComponent } from '../components/opacity-factor.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SwingArcComponent } from '../components/swing-arc.component.ts'
@@ -19,7 +21,7 @@ import { arcExtent, arcPixels, STILL_STEP, SWING_STEPS } from '../services/swing
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { ARC_MS, BLINK_HALF_MS, HitEffectSystem } from './hit-effect.system.ts'
+import { ARC_MS, BLINK_HALF_MS, HERO_BLINK_HALF_MS, HitEffectSystem } from './hit-effect.system.ts'
 
 /** A picture that needs no canvas, which Node has not. */
 class Picture extends Graphic {
@@ -181,6 +183,40 @@ export default async () => {
       expect([game.enemy.graphics.opacity < 1, game.hero.graphics.opacity]).toStrictEqual([true, 1])
       SessionState.unset(game.scene, RuntimeModeComponent)
       expect([game.enemy.graphics.opacity, game.arcs().length]).toStrictEqual([1, 0])
+    })
+  })
+
+  await describe('the hero whom nothing hurts for a moment', async () => {
+    const factors = (reduced: boolean) => {
+      const game = rig({ reduced })
+      game.hero.addComponent(new InvulnerableUntilComponent(6 * HERO_BLINK_HALF_MS))
+      const seen: number[] = []
+      for (let i = 0; i < 7; i++) {
+        game.step(i === 0 ? 1 : HERO_BLINK_HALF_MS)
+        seen.push(game.hero.get(OpacityFactorComponent).factor)
+      }
+      return { ...game, seen }
+    }
+
+    await it('blinks until it is over, and is there then', async () => {
+      const { seen } = factors(false)
+      expect(seen.map((factor) => factor < 1)).toStrictEqual([true, false, true, false, true, false, false])
+      expect(Math.min(...seen) > 0.2).toBe(true)
+    })
+
+    await it('is one still picture with reduced motion', async () => {
+      const { seen } = factors(true)
+      expect(new Set(seen.slice(0, 6)).size).toBe(1)
+      expect([seen[0] < 1, seen[6]]).toStrictEqual([true, 1])
+    })
+
+    await it('is there again when it ends before its time', async () => {
+      const { hero, step } = factors(true)
+      hero.addComponent(new InvulnerableUntilComponent(1e6), true)
+      step(1)
+      expect(hero.get(OpacityFactorComponent).factor < 1).toBe(true)
+      hero.removeComponent(InvulnerableUntilComponent, true)
+      expect(hero.get(OpacityFactorComponent).factor).toBe(1)
     })
   })
 }

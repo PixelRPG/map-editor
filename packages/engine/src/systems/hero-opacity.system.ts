@@ -9,6 +9,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { OpacityFactorComponent } from '../components/opacity-factor.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
@@ -23,7 +24,8 @@ export const SEE_THROUGH_OPACITY = 0.5
 const COVERED_SHARE = 0.8
 
 /**
- * The only writer of the hero's opacity.
+ * The only writer of the hero's opacity. Who wants the hero to blink sets an
+ * {@link OpacityFactorComponent}.
  *
  * Whoever stands below a sign, a chest or a door has their head over it, for
  * the figure is taller than its tile. So they are see-through while the action
@@ -59,7 +61,8 @@ export class HeroOpacitySystem extends System {
     const scene = this.scene
     const hero = this.heroes?.entities[0] as Actor | undefined
     if (!scene || !hero) return
-    const opacity = isRuntimeModeActive(scene) && this.isInTheWay(scene, hero) ? SEE_THROUGH_OPACITY : 1
+    const own = isRuntimeModeActive(scene) && this.isInTheWay(scene, hero) ? SEE_THROUGH_OPACITY : 1
+    const opacity = own * (hero.get(OpacityFactorComponent)?.factor ?? 1)
     if (hero.graphics.opacity !== opacity) hero.graphics.opacity = opacity
   }
 
