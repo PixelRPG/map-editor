@@ -72,8 +72,7 @@ import { captureSnapshot } from './services/save-snapshot.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { clearColour } from './services/clear-colour.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
-import { actorFootOffset, actorTile, type TileCoord } from './services/actor-tile.ts'
-import { findPlayerSpawn } from './services/player-spawn.ts'
+import { actorFootOffset, actorTile } from './services/actor-tile.ts'
 import { refreshAllTileGraphics } from './services/tile-graphics.manager.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import {
@@ -104,7 +103,6 @@ import type { WalkPreview } from './components/walk-preview.component.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
-import { SpawnOverrideComponent } from './components/spawn-override.component.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
@@ -1339,22 +1337,16 @@ export class Engine {
 
   /**
    * Begin a new game where the run that is on began: on that map, whatever
-   * door or save it went through since, and there on the spawn point or, on a
-   * map without one, on the tile the hero stood on first. Without a run it
-   * begins on the open map. Answers like {@link newGame}.
+   * door or save it went through since. Without a run it begins on the open map.
+   * Answers like {@link newGame}.
    */
   restart(): Promise<boolean> {
-    return this.loader.restart((tile) => this.beginAnew(true, tile))
+    return this.loader.restart(() => this.beginAnew())
   }
 
-  private beginAnew(withSound = true, tile?: TileCoord): void {
+  private beginAnew(withSound = true): void {
     if (this.isRuntimeMode()) this.switchRuntimeMode(false)
-    const scene = this.activeMapScene()
-    scene?.forgetRun()
-    // The camera decides on a map without a spawn point, and it has moved since.
-    if (scene && tile && !findPlayerSpawn(scene.world)) {
-      SessionState.set(scene, new SpawnOverrideComponent(tile.tileX, tile.tileY))
-    }
+    this.activeMapScene()?.forgetRun()
     this.switchRuntimeMode(true, withSound)
   }
 
@@ -1397,7 +1389,6 @@ export class Engine {
     this.events.on(EngineEvent.NEW_GAME_REQUESTED, ({ here }) => {
       void begin(here ? this.restart() : this.newGame())
     })
-    this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.loader.arrived(tile))
     this.events.on(EngineEvent.TITLE_REQUESTED, () => void begin(this.openGame()))
     this.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => void this.loadSlot(slotId))
   }

@@ -102,8 +102,6 @@ export default async () => {
     await it('finds the first tile again on a map without a spawn point, after a walk and after a door', async () => {
       const game = await playInCave(false)
       const { engine } = game
-      // The author was looking at this tile when they pressed Play.
-      game.scene().camera.pos = vec(3 * 16 + 8, 2 * 16 + 8)
       engine.setRuntimeMode(true)
       game.frame(3)
       const first = game.stands()
