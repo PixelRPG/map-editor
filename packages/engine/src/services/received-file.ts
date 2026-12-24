@@ -151,11 +151,13 @@ const PNG_URL = 'data:image/png;base64,'
  * A sheet from somebody else as it may be stored. Its picture is a file beside
  * it or inside it. An address on the web would tell its owner who opens the
  * game, so it is replaced by the name of a file that is not there: the picture
- * counts as missing, now and whenever the copy is opened again.
+ * counts as missing, now and whenever the copy is opened again. That name is
+ * fixed, because an id can be made to read as an address. A ":" anywhere counts
+ * as one: a URL parser passes over spaces and tabs in front of it.
  */
 export function receivedSheet(set: SpriteSetData): SpriteSetData {
   const path: unknown = set.image?.path
-  if (!set.image || typeof path !== 'string' || !URL_START.test(path)) return set
+  if (!set.image || typeof path !== 'string' || !/^\/|[:\\]/.test(path)) return set
   if (path.startsWith(PNG_URL) && receivedFile('sheet.png', 'picture', path.slice(PNG_URL.length))) return set
-  return { ...set, image: { ...set.image, path: `${set.id}.missing.png` } }
+  return { ...set, image: { ...set.image, path: 'missing.png' } }
 }

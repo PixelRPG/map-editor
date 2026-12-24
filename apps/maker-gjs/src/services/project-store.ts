@@ -68,6 +68,7 @@ import {
   type ImageReference,
   FILE_PART_KIND,
   FILE_WANTED_KIND,
+  isProjectRelativePath,
   isSkinFile,
   isSkinFilePath,
   licenceFileOf,
@@ -1485,7 +1486,8 @@ export class ProjectStore {
     // peer's `image.path`, and normalise the descriptor to match — so
     // the only peer string that touches the FS is the vetted id.
     const paths = this._spriteSetPaths(id)
-    if (!paths) {
+    // `http:a.example?x` is one plain segment, and an address once `.png` is behind it.
+    if (!paths || !isProjectRelativePath(paths.imageFile)) {
       console.warn('[ProjectStore] Rejected peer sprite-set with unsafe id:', id)
       return
     }

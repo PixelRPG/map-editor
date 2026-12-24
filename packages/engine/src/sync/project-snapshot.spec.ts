@@ -525,7 +525,7 @@ export default async () => {
 
     await it('from the web are not named in the copy, so nothing is ever loaded from there', async () => {
       const got = await received(await capture('https://a.example/tiles.png', reader()))
-      expect(got).toStrictEqual({ path: 'tiles.missing.png', picture: undefined, files: 3 })
+      expect(got).toStrictEqual({ path: 'missing.png', picture: undefined, files: 3 })
     })
   })
 

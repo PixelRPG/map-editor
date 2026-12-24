@@ -831,17 +831,35 @@ export default async () => {
       return
     }
 
+    const sheet = (id: string) =>
+      ({
+        id,
+        name: 'Plum',
+        version: '1.0.0',
+        image: { id: 'main', type: 'image', path: 'https://a.example/plum.png' },
+        rows: 1,
+        columns: 1,
+        spriteWidth: 16,
+        spriteHeight: 16,
+        sprites: [{ id: 0, col: 0, row: 0 }],
+      }) as unknown as SpriteSetAddPayload['data']
+    const noPicture = GLib.base64_encode(new TextEncoder().encode('#!/bin/sh'))
+
     await it('is there without its picture when that is none, and the person is told', async () => {
       const { store, io, data, toasts } = makeStore()
-      const sheet = { id: 'plum', name: 'Plum', image: { path: 'https://a.example/plum.png' } }
-      store.applyRemoteSpriteSetAdd({
-        data: sheet as unknown as SpriteSetAddPayload['data'],
-        imageBase64: GLib.base64_encode(new TextEncoder().encode('#!/bin/sh')),
-      })
+      store.applyRemoteSpriteSetAdd({ data: sheet('plum'), imageBase64: noPicture })
       expect(io.files.size).toBe(0)
       expect(toasts).toStrictEqual(['files-left-out'])
       expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
-      expect(io.writes.some(({ contents }) => contents.includes('a.example'))).toBe(false)
+      const descriptor = io.writes.find(({ path }) => path.endsWith('plum.json'))
+      expect(JSON.parse(descriptor?.contents ?? '{}').image.path).toBe('plum.png')
+    })
+
+    await it('is refused when its id reads as an address on the web', async () => {
+      const { store, io, data } = makeStore()
+      store.applyRemoteSpriteSetAdd({ data: sheet('http:a.example?plum'), imageBase64: noPicture })
+      expect(data.spriteSets).toHaveLength(0)
+      expect(io.writes).toHaveLength(0)
     })
   })
 
