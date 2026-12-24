@@ -53,7 +53,7 @@ import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { type ProjectStore, uiLocale } from './project-store.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { spriteSetLabel } from './enemy-figures.ts'
+import { spriteSetLabel } from './figures.ts'
 
 /**
  * The map data currently in memory. Placements in unloaded maps are not

@@ -1,16 +1,25 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
+import { BUILT_IN_COMPONENT_SPECS, NPC_BEHAVIORS } from '@pixelrpg/engine'
 
-import { ENEMY_FIGURES, figureFor, spriteSetLabel, translateFigureNames } from './enemy-figures.ts'
+import { figureFor, spriteSetLabel, translateFigureNames } from './figures.ts'
 
 export default async () => {
-  await describe('the figure of a new enemy', async () => {
-    await it('is another one for everything the engine knows an enemy to do', async () => {
+  await describe('the figure of a new person or enemy', async () => {
+    await it('is another one for everything an enemy can do', async () => {
       const field = BUILT_IN_COMPONENT_SPECS.hostile.fields.find((f) => f.key === 'behaviour')
       const known = field && 'options' in field ? (field.options ?? []).map((option) => String(option.value)) : []
-      expect(new Set(known.map(figureFor)).size).toBe(ENEMY_FIGURES.length)
       expect(known.map(figureFor)).toStrictEqual(['corn', 'beetle', 'plum'])
       expect(figureFor('dance')).toBe(undefined)
+    })
+
+    await it('is there for everything a person can do', async () => {
+      const suggested = Object.fromEntries(NPC_BEHAVIORS.map((behaviour) => [behaviour, figureFor(behaviour)]))
+      expect(suggested).toStrictEqual({
+        still: 'people-merchant',
+        wander: 'people-child',
+        route: 'people-granny',
+        follow: 'people-child',
+      })
     })
 
     await it('has a translated name, and nobody else has', async () => {
@@ -21,6 +30,7 @@ export default async () => {
         // Drawn and named by a person, who cannot know our id.
         expect(spriteSetLabel('corn', { name: 'Corn' })).toBe('Corn')
         expect(spriteSetLabel('corn', { name: 'Beetle', properties })).toBe('Beetle')
+        expect(spriteSetLabel('people-granny', { name: 'Granny', properties })).toBe('<Granny>')
         expect(spriteSetLabel('hero', { name: 'Corn', properties })).toBe('Corn')
         expect(spriteSetLabel('hero')).toBe('hero')
       } finally {

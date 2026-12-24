@@ -18,5 +18,13 @@ export default async () => {
     await it('suggests a figure until one is chosen', async () => {
       expect(probe.figureThroughSuggestions()).toStrictEqual(['plum', 'corn', 'beetle', 'beetle'])
     })
+
+    await it('lets a person choose how a new person looks', async () => {
+      const { asked, offered, suggested, created } = probe.newPersonWithFigure('people-granny')
+      expect(asked).toStrictEqual(['npc'])
+      expect(offered).toStrictEqual(['people-merchant', 'people-granny', 'people-child'])
+      expect(suggested).toBe('people-merchant')
+      expect(created).toStrictEqual({ template: 'npc', behaviour: 'still', figure: 'people-granny' })
+    })
   })
 }

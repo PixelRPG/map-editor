@@ -11,7 +11,7 @@ import {
   type SpriteSetAddPayload,
 } from '@pixelrpg/engine'
 
-import { ENEMY_FIGURES } from './enemy-figures.ts'
+import { FIGURES } from './figures.ts'
 import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
@@ -78,14 +78,17 @@ function editor({ copies = true, maps = [] as MapData[] } = {}) {
   return { store, data, sent, notices }
 }
 
-const makeEnemy = (store: ProjectStore, packs: ReturnType<typeof catalogue>, figure?: string) =>
+const make = (store: ProjectStore, packs: ReturnType<typeof catalogue>, template: string, figure?: string) =>
   createThing(
     store,
     packs.map((entry) => entry.pack),
-    'enemy',
+    template,
     (msgid) => msgid,
     { figure },
   )!
+
+const makeEnemy = (store: ProjectStore, packs: ReturnType<typeof catalogue>, figure?: string) =>
+  make(store, packs, 'enemy', figure)
 
 export default async () => {
   await describe('the picture of a new thing', async () => {
@@ -122,7 +125,7 @@ export default async () => {
 
     await it('comes along for every template a pack has one for', async () => {
       const packs = catalogue()
-      for (const template of ['enemy', 'chest', 'sign', 'door', 'lock', 'item', 'shop', 'inn']) {
+      for (const template of ['npc', 'enemy', 'chest', 'sign', 'door', 'lock', 'item', 'shop', 'inn']) {
         const { store, data } = editor()
         const entry = packToBring(packs, data, template)
         expect(entry !== null).toBe(true)
@@ -150,13 +153,40 @@ export default async () => {
 
     await it('can be every figure, and each of them can walk', async () => {
       const packs = catalogue()
-      for (const { id, label } of ENEMY_FIGURES) {
+      for (const { id, label } of FIGURES) {
         const entry = packs.find((p) => p.pack.id === id)
-        expect([entry?.pack.name, entry?.pack.figure, entry?.pack.pictures.enemy]).toStrictEqual([label, true, [3]])
+        expect([entry?.pack.name, entry?.pack.figure]).toStrictEqual([label, true])
+        // One template each, and a picture of standing: with any other it would keep that one while it walks.
+        expect(Object.values(entry?.pack.pictures ?? {})).toStrictEqual([[3]])
         const sheet = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(entry!.descriptorPath)[1]))
         expect([sheet.id, sheet.name, sheet.properties.author]).toStrictEqual([id, label, 'PixelRPG'])
         const roles = sheet.characterAnimations.map((animation: { id: string }) => animation.id)
         for (const role of REQUIRED_ROLES) expect(roles).toContain(role)
+        const standing = sheet.characterAnimations.find((animation: { id: string }) => animation.id === 'idle-down')
+        expect(standing.frames.map((frame: { spriteId: number }) => frame.spriteId)).toStrictEqual([3])
+      }
+    })
+
+    await it('is there for a person: for the others too, and gone with Undo', async () => {
+      const packs = catalogue()
+      for (const figure of ['people-merchant', 'people-granny', 'people-child']) {
+        const { store, data, sent } = editor()
+        const before = JSON.stringify(data)
+        const brought = await bringPack(store, packToBring(packs, data, 'npc', figure)!)
+        const made = make(store, packs, 'npc', figure)
+        const look = visualOf(store.entities().find(({ id }) => id === made.id))
+        expect([look?.spriteSetId, look?.spriteId]).toStrictEqual([figure, 3])
+        expect(store.credits().map(({ id }) => id)).toStrictEqual([`${figure}-figure`])
+
+        const sheet = sent.findIndex((op) => typeof op === 'object' && op.data.id === figure)
+        expect(sheet >= 0 && sheet < sent.indexOf('__project/entity.upsert')).toBe(true)
+        const peer = editor()
+        peer.store.applyRemoteSpriteSetAdd(sent[sheet] as SpriteSetAddPayload)
+        expect(peer.data.spriteSets.map(({ id }) => id)).toStrictEqual([figure])
+
+        made.undo()
+        expect(brought?.undo()).toBe(true)
+        expect(JSON.stringify(data)).toBe(before)
       }
     })
 

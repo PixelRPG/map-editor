@@ -73,6 +73,57 @@
         "license": "CC0",
         "url": "https://github.com/PixelRPG/map-editor"
       }
+    },
+    {
+      "id": "people-merchant",
+      "name": "Merchant",
+      "spriteSet": "blank-starter/spritesets/people-merchant.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-merchant-figure",
+        "role": "art",
+        "name": "Merchant figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "people-granny",
+      "name": "Granny",
+      "spriteSet": "blank-starter/spritesets/people-granny.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-granny-figure",
+        "role": "art",
+        "name": "Granny figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "people-child",
+      "name": "Child",
+      "spriteSet": "blank-starter/spritesets/people-child.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "npc": [3]
+      },
+      "credit": {
+        "id": "people-child-figure",
+        "role": "art",
+        "name": "Child figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
     }
   ]
 }

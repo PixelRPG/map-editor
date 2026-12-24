@@ -54,7 +54,7 @@ export interface NewThingChoices {
   readonly behaviour?: string
   /** The item that opens a new gate; without one a key is made for it. */
   readonly keyItemId?: string
-  /** Id of the starter pack whose figure a new enemy wears; without one, any that fits. */
+  /** Id of the starter pack whose figure a new person or enemy wears; without one, any that fits. */
   readonly figure?: string
 }
 

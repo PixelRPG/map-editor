@@ -8,7 +8,7 @@ import {
 import type { SpriteSetChoice } from '@pixelrpg/gjs'
 
 import { characterSpriteSetIds, isCharacterSpriteSet } from './sprite-set-classification.ts'
-import { spriteSetLabel, type SpriteSetNaming } from './enemy-figures.ts'
+import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /** The slice of the project data the cast list is derived from. */
 export interface CastProjectData {

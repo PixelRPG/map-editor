@@ -23,7 +23,7 @@ import {
   routineMayAsk,
   routinesRunBy,
 } from '@pixelrpg/engine'
-import { spriteSetLabel, type SpriteSetNaming } from './enemy-figures.ts'
+import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /**
  * Pure entity-library reads and the entity-library slice of the
