@@ -4,6 +4,8 @@ import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { WeaponComponent } from '../components/weapon.component.ts'
+import type { FootPoint } from '../services/actor-tile.ts'
+import { HALF_BOX } from '../services/foot-step.ts'
 import type { Facing } from '../types/data/index.ts'
 import { SessionState } from './session-state.ts'
 
@@ -14,14 +16,6 @@ import { SessionState } from './session-state.ts'
  * without spinning up Excalibur — the same split `player-input.ts` makes
  * for `PlayerSystem`.
  */
-
-/** An axis-aligned box in world pixels. */
-export interface Box {
-  left: number
-  top: number
-  right: number
-  bottom: number
-}
 
 /** The unit vector a facing points along, in screen coordinates (y grows down). */
 export function facingVector(facing: Facing): { x: number; y: number } {
@@ -37,51 +31,44 @@ export function facingVector(facing: Facing): { x: number; y: number } {
   }
 }
 
+/** Where one stands and looks, in world pixels. */
+export interface Swing {
+  from: Readonly<FootPoint>
+  facing: Facing
+  reachTiles: number
+}
+
 /**
- * The box a swing sweeps: from the attacker's feet along `facing`, ending
- * `reachTiles` past their edge, one tile wide across.
+ * Whether a swing hits somebody who stands at `at`.
  *
- * It starts at the feet and not at the edge: an enemy that has run into the
- * attacker would stand inside every swing. What is *behind* them stays
- * untouched either way. The across-axis width is a full tile so a slime half
- * a tile off the axis still gets clipped — a sword that only connects on perfect alignment
- * reads as broken long before it reads as precise.
+ * It sweeps from the attacker's feet along `facing`, ending `reachTiles` past
+ * their edge, one tile wide. It starts at the feet and not at the edge: an
+ * enemy that has run into the attacker would stand inside every swing. What is
+ * *behind* them stays untouched either way.
+ *
+ * In front of the attacker's edge it is enough to touch the body, the box
+ * everybody who walks freely is (`services/foot-step.ts`). An attacker who is
+ * stopped by the tile of an enemy can stand most of a tile off its line, and
+ * by its feet alone it could then be neither hit nor come closer to.
  */
-export function swingBox(
-  attackerX: number,
-  attackerY: number,
-  facing: Facing,
-  reachTiles: number,
+export function isInSwing(
+  { from, facing, reachTiles }: Swing,
+  at: Readonly<FootPoint>,
   tileWidth: number,
   tileHeight: number,
-): Box {
-  const dir = facingVector(facing)
-  const alongX = dir.x !== 0
-  const reachPx = reachTiles * (alongX ? tileWidth : tileHeight)
-  const halfDepth = (alongX ? tileWidth : tileHeight) / 2
-  const halfWidth = (alongX ? tileHeight : tileWidth) / 2
-
-  const nearX = attackerX
-  const nearY = attackerY
-  const farX = nearX + dir.x * (halfDepth + reachPx)
-  const farY = nearY + dir.y * (halfDepth + reachPx)
-
-  return {
-    left: Math.min(nearX, farX) - (alongX ? 0 : halfWidth),
-    right: Math.max(nearX, farX) + (alongX ? 0 : halfWidth),
-    top: Math.min(nearY, farY) - (alongX ? halfWidth : 0),
-    bottom: Math.max(nearY, farY) + (alongX ? halfWidth : 0),
-  }
+): boolean {
+  const { x, y } = facingVector(facing)
+  const [depth, width] = x !== 0 ? [tileWidth, tileHeight] : [tileHeight, tileWidth]
+  const along = (at.x - from.x) * x + (at.y - from.y) * y
+  const aside = Math.abs((at.x - from.x) * y) + Math.abs((at.y - from.y) * x)
+  const far = (0.5 + reachTiles) * depth
+  if (along >= 0 && along <= far && aside <= width / 2) return true
+  return along >= depth / 2 && along <= far + HALF_BOX * depth && aside < (0.5 + HALF_BOX) * width
 }
 
 /** How far `attacker` reaches past their edge, in tiles: what they hold decides, else the weapon. */
 export function swingReach(attacker: Entity, weapon: WeaponComponent): number {
   return attacker.get(EquippedHandComponent)?.reachTiles ?? weapon.reachTiles
-}
-
-/** Is the point inside the box (edges count as inside)? */
-export function boxContains(box: Box, x: number, y: number): boolean {
-  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
 }
 
 /**

@@ -5,6 +5,7 @@ import { InvulnerableUntilComponent } from '../components/invulnerable-until.com
 import { KnockbackComponent } from '../components/knockback.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
+import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot } from '../services/actor-tile.ts'
@@ -13,7 +14,7 @@ import { PlacedStepper } from '../services/placed-stepper.ts'
 import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
-import { combatSession, findPlayerActor } from '../utils/combat.ts'
+import { combatSession, facingVector, findPlayerActor } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -32,8 +33,10 @@ const KNOCKBACK_MS = 140
  * than to whoever swung — which is why they live in one system instead of
  * being duplicated into every damage source:
  *
- * 1. **Pushback.** The target is shoved along the source → target axis,
- *    feet to feet, for {@link KNOCKBACK_MS}. It is re-asserted every tick from
+ * 1. **Pushback.** The target is shoved for {@link KNOCKBACK_MS}: by the
+ *    hero's swing straight the way they face, so it stays on the line they
+ *    hit it on, by anything else along the source → target axis, feet to
+ *    feet. It is re-asserted every tick from
  *    {@link KnockbackComponent} rather than applied as a single impulse,
  *    because `PlayerSystem` and `HostileAiSystem` both overwrite their
  *    actor's velocity each frame — a one-shot impulse would be gone
@@ -98,17 +101,11 @@ export class KnockbackSystem extends System {
         if (tiles <= 0) return
 
         if (target.has(NpcWalkComponent)) return
-        const from = actorFoot(source)
-        const to = actorFoot(target)
-        const dx = to.x - from.x
-        const dy = to.y - from.y
-        const len = Math.hypot(dx, dy)
-        // Perfectly overlapping actors have no axis to be pushed along;
-        // skipping is better than picking an arbitrary direction.
-        if (len < 0.001) return
+        const way = pushDirection(source, target, weapon !== undefined)
+        if (!way) return
 
         const speed = (tiles * tileWidth) / (KNOCKBACK_MS / 1000)
-        const push = new KnockbackComponent((dx / len) * speed, (dy / len) * speed, nowMs + KNOCKBACK_MS, {
+        const push = new KnockbackComponent(way.x * speed, way.y * speed, nowMs + KNOCKBACK_MS, {
           x: target.pos.x,
           y: target.pos.y,
         })
@@ -161,4 +158,16 @@ export class KnockbackSystem extends System {
     this.stepper.settle(actor, push.last)
     this.stepper.claim(actor, player ? actorFoot(player) : null)
   }
+}
+
+/** The unit vector `target` is thrown along, `null` when it stands exactly on `source`. */
+function pushDirection(source: Actor, target: Actor, bySwing: boolean): { x: number; y: number } | null {
+  const facing = bySwing ? source.get(PlayerActorComponent)?.facing : undefined
+  if (facing) return facingVector(facing)
+  const from = actorFoot(source)
+  const to = actorFoot(target)
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const length = Math.hypot(dx, dy)
+  return length < 0.001 ? null : { x: dx / length, y: dy / length }
 }
