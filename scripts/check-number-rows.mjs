@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Guard: every number row goes through `calmNumberRow`, or a finger that
-// scrolls past it changes its number. Code wraps `new Adw.SpinRow(...)` in
-// the call; a template's row is passed to it by the class (`this._<id>`).
+// Guard: every number row goes through `calmNumberRow` and every slider
+// through `calmScale`, or a finger or wheel that scrolls past changes its
+// value. Code wraps the `new …(...)` in the call; a template's widget is
+// passed to it by the class (`this._<id>`).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,18 +25,25 @@ for (const dir of ['packages', 'apps']) {
     const name = relative(root, path)
     if (/(new |^\s*)Gtk\.SpinButton\b/m.test(text))
       problems.push(`${name}: use an Adw.SpinRow, not a bare Gtk.SpinButton`)
-    if (path.endsWith('.blp')) {
-      const tsPath = path.replace(/\.blp$/, '.ts')
-      const ts = existsSync(tsPath) ? readFileSync(tsPath, 'utf8') : ''
-      for (const [, id] of text.matchAll(/Adw\.SpinRow\s+(\w*)/g)) {
-        if (!id || !ts.includes(`calmNumberRow(this._${id})`)) {
-          problems.push(`${name}: row "${id}" is not passed to calmNumberRow in ${relative(root, tsPath)}`)
+    for (const [widget, calm, what] of [
+      ['Adw.SpinRow', 'calmNumberRow', 'row'],
+      ['Gtk.Scale', 'calmScale', 'slider'],
+    ]) {
+      const type = widget.replace('.', '\\.')
+      if (path.endsWith('.blp')) {
+        const tsPath = path.replace(/\.blp$/, '.ts')
+        const ts = existsSync(tsPath) ? readFileSync(tsPath, 'utf8') : ''
+        // A declaration, not a mention in a comment or a binding.
+        for (const [, id] of text.matchAll(new RegExp(`${type}(?:\\s+(\\w+))?\\s*\\{`, 'g'))) {
+          if (!id || !ts.includes(`${calm}(this._${id})`)) {
+            problems.push(`${name}: ${what} "${id ?? ''}" is not passed to ${calm} in ${relative(root, tsPath)}`)
+          }
         }
-      }
-    } else {
-      for (const match of text.matchAll(/new Adw\.SpinRow\b/g)) {
-        if (!/calmNumberRow\(\s*$/.test(text.slice(0, match.index))) {
-          problems.push(`${name}: wrap new Adw.SpinRow in calmNumberRow`)
+      } else {
+        for (const match of text.matchAll(new RegExp(`new ${type}\\b|${type}\\.new\\w*\\(`, 'g'))) {
+          if (!new RegExp(`${calm}\\(\\s*$`).test(text.slice(0, match.index))) {
+            problems.push(`${name}: wrap new ${widget} in ${calm}`)
+          }
         }
       }
     }
@@ -46,4 +54,4 @@ if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
 }
-console.log('check:number-rows: every number row is calm')
+console.log('check:number-rows: every number row and slider is calm')

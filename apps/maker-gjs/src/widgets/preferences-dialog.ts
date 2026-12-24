@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { ColourDot } from '@pixelrpg/gjs'
+import { calmScale, ColourDot } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { COLLAB_COLOURS } from '../services/collab-identity.ts'
@@ -53,6 +53,9 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
           'volume_master_adjustment',
           'volume_music_adjustment',
           'volume_effects_adjustment',
+          'volume_master_scale',
+          'volume_music_scale',
+          'volume_effects_scale',
           'audio_muted_row',
           'sound_cue_row',
           'collab_name_row',
@@ -75,6 +78,9 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
   private declare _volume_master_adjustment: Gtk.Adjustment
   private declare _volume_music_adjustment: Gtk.Adjustment
   private declare _volume_effects_adjustment: Gtk.Adjustment
+  private declare _volume_master_scale: Gtk.Scale
+  private declare _volume_music_scale: Gtk.Scale
+  private declare _volume_effects_scale: Gtk.Scale
   private declare _audio_muted_row: Adw.SwitchRow
   private declare _sound_cue_row: Adw.SwitchRow
   private declare _collab_name_row: Adw.EntryRow
@@ -89,6 +95,9 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
 
   constructor(params: Partial<Adw.PreferencesDialog.ConstructorProps> = {}) {
     super(params)
+    calmScale(this._volume_master_scale)
+    calmScale(this._volume_music_scale)
+    calmScale(this._volume_effects_scale)
   }
 
   /** Bind the dialog to the app's theme service; call before presenting. */

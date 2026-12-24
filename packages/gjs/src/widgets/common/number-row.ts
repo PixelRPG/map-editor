@@ -20,16 +20,31 @@ export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
     }
   }
 
-  const wheels = controllersOf(spin, Gtk.EventControllerScroll)
+  wheelOnlyWithFocus(spin)
+  return row
+}
+
+/**
+ * The same for a slider: a wheel that scrolls the page past it must not move
+ * it (`check:number-rows`). A click or Tab gives it the focus, and then the
+ * wheel is its own again.
+ */
+export function calmScale(scale: Gtk.Scale): Gtk.Scale {
+  wheelOnlyWithFocus(scale)
+  return scale
+}
+
+/** Without the focus the wheel goes on to whatever scrolls around `widget`. */
+function wheelOnlyWithFocus(widget: Gtk.Widget): void {
+  const wheels = controllersOf(widget, Gtk.EventControllerScroll)
   const focus = new Gtk.EventControllerFocus()
   const followFocus = () => {
     const phase = focus.containsFocus ? Gtk.PropagationPhase.BUBBLE : Gtk.PropagationPhase.NONE
     for (const wheel of wheels) wheel.set_propagation_phase(phase)
   }
   focus.connect('notify::contains-focus', followFocus)
-  spin.add_controller(focus)
+  widget.add_controller(focus)
   followFocus()
-  return row
 }
 
 function findSpinButton(root: Gtk.Widget): Gtk.SpinButton | null {
