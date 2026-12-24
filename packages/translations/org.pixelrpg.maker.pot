@@ -1546,6 +1546,9 @@ msgstr ""
 msgid "Go back, then make a chest in the Library"
 msgstr ""
 
+msgid "Go on anyway"
+msgstr ""
+
 msgid "Go to another map"
 msgstr ""
 
@@ -1729,6 +1732,9 @@ msgid "If %1$s"
 msgstr ""
 
 msgid "If you close now, that change is lost."
+msgstr ""
+
+msgid "If you open another game now, that change is lost."
 msgstr ""
 
 msgid "Image"

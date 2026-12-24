@@ -90,8 +90,21 @@ export default async () => {
         open: true,
         ran: ['open-object shop'],
       })
-      expect(probe.closeWithUnsaved('close')).toStrictEqual({ stayed: true, names: true, open: false, ran: [] })
+      expect(probe.closeWithUnsaved('leave')).toStrictEqual({ stayed: true, names: true, open: false, ran: [] })
       expect(probe.closeWithNothingUnsaved()).toBe(false)
+    })
+
+    await it('asks before another game opens, and leaves the open one as it is for who stays', async () => {
+      expect(await probe.openAnotherGame('back')).toStrictEqual({ outcome: 'stayed', asked: true, kept: true })
+      expect(await probe.openAnotherGame('leave')).toStrictEqual({ outcome: 'opened', asked: true, kept: false })
+    })
+
+    await it('takes a question that another one replaces for staying', async () => {
+      expect(await probe.askedTwice()).toBe('stayed')
+    })
+
+    await it('connects to nobody while the person would lose something and stays', async () => {
+      expect(await probe.joinAndStay()).toStrictEqual({ joined: false, connected: 0 })
     })
 
     await it('saves a stroke and what a peer just did instead of asking', async () => {

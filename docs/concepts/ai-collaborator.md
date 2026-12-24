@@ -158,7 +158,10 @@ agent stops before hitting the errors. Mutating Control calls that
 cannot act for *other* reasons also fail typed instead of silently
 "succeeding": `no-engine` (e.g. `SetZoom`, `win.undo`, `win.play`
 without an open scene) and `nothing-to-undo` / `nothing-to-redo` on
-empty stacks.
+empty stacks. `unsaved-changes` answers `OpenProject`, `JoinSession`,
+`win.create-project` and `win.close-project` when the open project holds a
+change that could not be saved: a person is asked, a driver has nobody to
+answer.
 
 ## State ownership & engine recreation
 

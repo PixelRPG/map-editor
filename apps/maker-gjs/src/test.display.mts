@@ -7,6 +7,7 @@ import { run } from '@gjsify/unit'
 
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
+import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
 import lookSectionProbeSuite from './widgets/game/look-section.probe.spec.js'
@@ -21,6 +22,7 @@ import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 run({
   newThingPicturesSuite,
   ownCopySuite,
+  projectLifecycleSuite,
   applicationWindowProbeSuite,
   lookScreenProbeSuite,
   lookSectionProbeSuite,

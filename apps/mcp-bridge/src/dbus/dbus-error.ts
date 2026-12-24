@@ -17,9 +17,11 @@ const REMOTE_MESSAGE = /GDBus\.Error:[^\s:]*:\s*([\s\S]+)/
  * mutating calls are rejected until the user resumes), human-only-action
  * (win.toggle-assistant-paused is the user's switch — never driveable from
  * here), no-engine / nothing-to-undo / nothing-to-redo (the call would have
- * been a silent no-op).
+ * been a silent no-op), unsaved-changes (the open project holds a change that
+ * could not be saved, and the call would replace that project).
  */
-const EDITOR_REJECTION = /^(assistant-paused|human-only-action|no-engine|nothing-to-undo|nothing-to-redo):/
+const EDITOR_REJECTION =
+  /^(assistant-paused|human-only-action|no-engine|nothing-to-undo|nothing-to-redo|unsaved-changes):/
 
 /** What a failed Control call turned out to be. */
 export type DbusFailure =

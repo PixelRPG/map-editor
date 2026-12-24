@@ -1545,6 +1545,9 @@ msgstr "Gibt ihn her, auf %s"
 msgid "Go back, then make a chest in the Library"
 msgstr "Geh zurück und mach in der Bibliothek eine Truhe"
 
+msgid "Go on anyway"
+msgstr "Trotzdem weitermachen"
+
 msgid "Go to another map"
 msgstr "Zu einer anderen Karte"
 
@@ -1729,6 +1732,9 @@ msgstr "Wenn: %1$s"
 
 msgid "If you close now, that change is lost."
 msgstr "Wenn du jetzt schließt, ist diese Änderung weg."
+
+msgid "If you open another game now, that change is lost."
+msgstr "Wenn du jetzt ein anderes Spiel öffnest, ist diese Änderung weg."
 
 msgid "Image"
 msgstr "Bild"

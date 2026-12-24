@@ -9,6 +9,7 @@ import {
   guardControlAction,
   guardControlMethod,
   guardEngineAction,
+  guardUnsaved,
   HUMAN_ONLY_ACTIONS,
   HumanOnlyActionError,
 } from './assistant-pause-policy.ts'
@@ -156,6 +157,13 @@ export default async () => {
       expect(() => guardEngineAction('win', 'toggle-grid', noEngine)).not.toThrow()
       expect(() => guardEngineAction('win', 'set-tool', noEngine)).not.toThrow()
       expect(() => guardEngineAction('app', 'undo', noEngine)).not.toThrow()
+    })
+  })
+
+  await describe('guardUnsaved (no question without a person)', async () => {
+    await it('refuses with the reason, and only when something would be lost', async () => {
+      expect(() => guardUnsaved('OpenProject', null)).not.toThrow()
+      expect(() => guardUnsaved('OpenProject', 'Shop')).toThrow(/^unsaved-changes: OpenProject .*Shop/)
     })
   })
 

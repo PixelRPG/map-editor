@@ -1,6 +1,5 @@
 // Pure draw-op assembly for {@link MapPreview}: which tiles a bake
-// paints, which atlas region each reads from, and where the snapshot has
-// to be translated to line that region up with the tile. GTK-free (the
+// paints, which atlas region each reads from and where it lands. GTK-free (the
 // Gdk import is type-only) so it can be unit-tested — `map-preview.bake.ts`
 // pulls in Gsk/Gtk for the actual rasterisation and cannot.
 
@@ -89,44 +88,15 @@ export function buildDrawOps(mapData: MapData, ranges: readonly SheetRange[]): D
   return ops
 }
 
-/** Where one tile's clip rect, atlas translation and full-atlas rect land. */
-export interface TileTransform {
-  /** Clip rect for the tile, in bake pixels. */
-  targetX: number
-  targetY: number
-  targetW: number
-  targetH: number
-  /** Snapshot translation that lines the atlas sub-region up with the clip. */
-  translateX: number
-  translateY: number
-  /** Factor the whole atlas is drawn at so `sw` source px cover `targetW`. */
-  atlasScale: number
-}
-
-/**
- * Bake-space placement of a single tile.
- *
- * The atlas texture is painted WHOLE and clipped down to the tile, so the
- * translation has to cancel the sprite's own atlas offset at the same
- * scale the atlas is drawn at — `atlasScale` is that factor, not the bake
- * scale. A source width of 0 (a malformed sheet entry) would make it
- * infinite, so it degrades to `scale` and the tile paints from the atlas
- * origin instead of poisoning the snapshot with NaN geometry.
- */
-export function tileTransform(op: DrawOp, placement: BakeOffset): TileTransform {
-  const { scale, offsetXMapPx, offsetYMapPx } = placement
-  const targetX = (op.tx + offsetXMapPx) * scale
-  const targetY = (op.ty + offsetYMapPx) * scale
-  const targetW = op.tw * scale
-  const targetH = op.th * scale
-  const atlasScale = op.sw > 0 ? targetW / op.sw : scale
+/** Where a tile lands, in bake pixels. */
+export function tileTarget(
+  op: DrawOp,
+  { scale, offsetXMapPx, offsetYMapPx }: BakeOffset,
+): { x: number; y: number; w: number; h: number } {
   return {
-    targetX,
-    targetY,
-    targetW,
-    targetH,
-    translateX: targetX - op.sx * atlasScale,
-    translateY: targetY - op.sy * atlasScale,
-    atlasScale,
+    x: (op.tx + offsetXMapPx) * scale,
+    y: (op.ty + offsetYMapPx) * scale,
+    w: op.tw * scale,
+    h: op.th * scale,
   }
 }

@@ -10,6 +10,7 @@ import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
 import { generatePeerId, type SessionEnd, SessionService, type SessionState } from './session-service.ts'
+import { blocksJoin } from './session-state.ts'
 import { TogetherController } from './together-controller.ts'
 
 /** What pair-editing needs from the window that hosts it. */
@@ -31,6 +32,8 @@ export interface SessionCoordinatorContext {
   /** A LAN host appeared / vanished — the welcome view lists them. */
   addDiscoveredService(service: DiscoveredService): void
   removeDiscoveredService(name: string): void
+  /** Run `join` when the open game may go; it is replaced once the copy is here. `'stayed'` when it may not. */
+  leaveGame(join: () => Promise<boolean>): Promise<boolean | 'stayed'>
   /** Open the copy of the host's game. Answers whether it did. */
   openSharedCopy(projectPath: string): Promise<boolean>
   /** Project-op channel: the store broadcasts + applies inbound peer ops. */
@@ -67,6 +70,8 @@ export class SessionCoordinator {
   private _linkUnsub: (() => void) | null = null
   /** Drained atomically on `stop()` — every subscription opened by `start()`. */
   private _unsubscribes: Array<() => void> = []
+  /** The copy of a host's game that is being opened. */
+  private _opening: Promise<void> | null = null
   private readonly _together: TogetherController
   /**
    * The local peer id. Generated once here (the service takes it at
@@ -133,7 +138,9 @@ export class SessionCoordinator {
       svc.on('guest-failed', () => {
         this.ctx.showNotice(_('Somebody could not get into your game. Try it once more.'))
       }),
-      svc.on('sandbox-project-ready', (event) => void this._openCopy(event.sandboxProjectPath)),
+      svc.on('sandbox-project-ready', (event) => {
+        this._opening = this._openCopy(event.sandboxProjectPath)
+      }),
       svc.on('state-changed', (state) => this._wireSession(state)),
       svc.on('session-ended', (end) => {
         // On a phone the open dialog would cover the sentence.
@@ -222,17 +229,36 @@ export class SessionCoordinator {
    * `sandbox-project-ready`, which the window loads.
    */
   async joinLan(service: DiscoveredService): Promise<void> {
-    this.ctx.showToast(_('Joining “%s”…').replace('%s', () => service.txt.project ?? service.name))
-    await this._tellProblem(this._svc?.joinLan(service), _('This game is not shared any more.'))
+    await this._join(
+      _('Joining “%s”…').replace('%s', () => service.txt.project ?? service.name),
+      () => this._svc?.joinLan(service),
+      _('This game is not shared any more.'),
+    )
   }
 
   /** Answers whether it worked. */
   async joinByRoomId(roomId: string): Promise<boolean> {
-    this.ctx.showToast(_('Joining…'))
-    return this._tellProblem(
-      this._svc?.joinByRoomId(roomId),
+    return this._join(
+      _('Joining…'),
+      () => this._svc?.joinByRoomId(roomId),
       _('No game found with this code. Are you on the same network?'),
     )
+  }
+
+  /** Asks about the open game first, so nobody connects to a host only to turn back. */
+  private async _join(message: string, join: () => Promise<void> | undefined, notFound: string): Promise<boolean> {
+    const connect = async () => {
+      this.ctx.showToast(message)
+      this._opening = null
+      const joined = await this._tellProblem(join(), notFound)
+      // One answer counts until the copy is open.
+      await this._opening
+      return joined
+    }
+    const state = this._svc?.getState()
+    // Refused anyway, with a sentence that says why.
+    if (state && blocksJoin(state.kind)) return connect()
+    return (await this.ctx.leaveGame(connect)) === true
   }
 
   private async _tellProblem(joining: Promise<void> | undefined, notFound: string): Promise<boolean> {

@@ -111,6 +111,23 @@ export const ENGINE_REQUIRED_ACTIONS: ReadonlySet<string> = new Set([
   'play',
 ])
 
+/** `win.*` actions that put away the open project. */
+export const PROJECT_LEAVING_ACTIONS: ReadonlySet<string> = new Set(['create-project', 'close-project'])
+
+/**
+ * Reject a call that would replace the open project while something in it could
+ * not be saved. The person's own click asks; a driver has nobody to answer.
+ * `lost` is what the window says is unsaved, `null` for nothing.
+ */
+export function guardUnsaved(call: string, lost: string | null): void {
+  if (lost === null) return
+  throw new ControlUnavailableError(
+    'unsaved-changes',
+    `${call} would lose a change of the open project that could not be saved: ${lost} ` +
+      'Repair the cause and retry, or let the user decide in the editor.',
+  )
+}
+
 /** The slice of editor state {@link guardEngineAction} needs. */
 export interface EngineActionContext {
   engineReady: boolean

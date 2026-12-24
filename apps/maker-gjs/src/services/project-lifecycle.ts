@@ -1,7 +1,7 @@
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
-import { chooseProjectFile } from './project-dialogs.ts'
+import { chooseProjectFile, type WayOut } from './project-dialogs.ts'
 import { type LoadedProject, loadProjectAsAtlas } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
 import { nameNewGame } from './new-game-names.ts'
@@ -11,10 +11,15 @@ import { uiLocale } from './project-store.ts'
 import { loadRecentProjects, recordRecentProject } from './recent-projects.ts'
 import { findBlankTemplate, findTemplateById, type ProjectTemplate } from './templates.ts'
 
+/** What became of a request to open a game. `stayed`: the person kept the one that was open. */
+export type LoadOutcome = 'opened' | 'failed' | 'stayed'
+
 /** What opening and closing a project needs from the window. */
 export interface ProjectLifecycleContext {
-  /** Write the open project's unsaved map edits. */
-  saveEdits(): void
+  /** Write what is unsaved, and say what could not be written; `null` when all is. */
+  saveOrTell(): string | null
+  /** Ask whether the open game may go without what {@link saveOrTell} named. */
+  askToLeave(lost: string, way: WayOut): Promise<boolean>
   /** Modal parent for the file pickers. */
   getWindow(): Gtk.Window
   /** Returns how to take the toast down again. */
@@ -51,17 +56,49 @@ export interface ProjectLifecycleContext {
   detachCollab(): void
 }
 
+interface LoadOptions {
+  openStartMap?: boolean
+  quietFailure?: boolean
+  shared?: boolean
+}
+
 /** Opening, creating, scaffolding and closing the active project. */
 export class ProjectLifecycle {
   /** Takes down the "Start fresh" offer: it belongs to the project it came with. */
   private withdrawOffer: (() => void) | null = null
+  /** What the person said may be lost, for as long as that way out takes. */
+  private givenUp: string | null = null
 
   constructor(
     private readonly ctx: ProjectLifecycleContext,
     private readonly documentsDir: () => string = () =>
       GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
     private readonly locale: () => string = uiLocale,
+    private readonly remember: typeof recordRecentProject = recordRecentProject,
   ) {}
+
+  /**
+   * The one way out of the open game while the window stays. Runs `then` when
+   * nothing would be lost or the person goes on without it, else answers
+   * `'stayed'` with everything as it was. May be nested: one answer counts for
+   * the whole way, and only something else that could not be saved asks again.
+   */
+  async leave<T>(way: WayOut, then: () => Promise<T>): Promise<T | 'stayed'> {
+    if (!(await this.mayGo(way))) return 'stayed'
+    try {
+      return await then()
+    } finally {
+      this.givenUp = null
+    }
+  }
+
+  private async mayGo(way: WayOut): Promise<boolean> {
+    const lost = this.ctx.saveOrTell()
+    if (lost === null || lost === this.givenUp) return true
+    if (!(await this.ctx.askToLeave(lost, way))) return false
+    this.givenUp = lost
+    return true
+  }
 
   /** "Open Project" → real file picker. */
   openFromDialog(): void {
@@ -74,17 +111,22 @@ export class ProjectLifecycle {
    * is one tap from the map. Opening the template in place would silently
    * overwrite the repo's `games/blank-starter` files.
    */
-  create(): void {
+  async create(): Promise<void> {
     if (!findBlankTemplate()) {
       this.ctx.showToast(_('No blank template available'))
       return
     }
     const exists = (path: string) => GLib.file_test(path, GLib.FileTest.EXISTS)
-    this.createIn(nextFreeGameDir(this.documentsDir(), _('New game'), exists))
+    await this.createIn(nextFreeGameDir(this.documentsDir(), _('New game'), exists))
   }
 
   /** Scaffold the new game into `dir` and open its start map (also the folder-less Control path). */
-  createIn(dir: string): void {
+  async createIn(dir: string): Promise<void> {
+    // Before anything is written: who stays gets no folder.
+    await this.leave('other-game', () => this.scaffoldAndLoad(dir))
+  }
+
+  private async scaffoldAndLoad(dir: string): Promise<void> {
     const blank = findBlankTemplate()
     if (!blank) {
       this.ctx.showToast(_('No blank template available'))
@@ -100,7 +142,7 @@ export class ProjectLifecycle {
     }
     speakFirst(dir, this.locale())
     nameNewGame(dir)
-    void this.load(GLib.build_filenamev([dir, 'game-project.json']), { openStartMap: true })
+    await this.load(GLib.build_filenamev([dir, 'game-project.json']), { openStartMap: true })
   }
 
   /**
@@ -114,16 +156,21 @@ export class ProjectLifecycle {
       this.ctx.showToast(_('Template not found'))
       return
     }
+    await this.leave('other-game', () => this.openOwnCopy(template))
+  }
+
+  private async openOwnCopy(template: ProjectTemplate): Promise<void> {
     // The untranslated name: the same copy must be found in every language.
     const copy = findOwnCopy(this.documentsDir(), template.name)
     if (!copy) {
       await this.openFreshCopy(template)
       return
     }
-    const opened = await this.load(GLib.build_filenamev([copy, 'game-project.json']), { quietFailure: true })
+    const outcome = await this.load(GLib.build_filenamev([copy, 'game-project.json']), { quietFailure: true })
+    if (outcome === 'stayed') return
     this.withdrawOffer = this.ctx.offerStartFresh(
-      opened ? _('This is your copy') : _('Your copy did not open'),
-      () => void this.openFreshCopy(template),
+      outcome === 'opened' ? _('This is your copy') : _('Your copy did not open'),
+      () => void this.leave('other-game', () => this.openFreshCopy(template)),
     )
   }
 
@@ -141,22 +188,20 @@ export class ProjectLifecycle {
   /**
    * `openStartMap` lands straight in the editor on the project's start
    * map (a new game); otherwise on the World overview. `quietFailure`
-   * leaves it to the caller to say that it did not open. Answers whether
-   * it did.
+   * leaves it to the caller to say that it did not open.
    */
-  async load(
-    projectPath: string,
-    options: { openStartMap?: boolean; quietFailure?: boolean; shared?: boolean } = {},
-  ): Promise<boolean> {
+  async load(projectPath: string, options: LoadOptions = {}): Promise<LoadOutcome> {
+    return this.leave('other-game', () => this.replaceWith(projectPath, options))
+  }
+
+  private async replaceWith(projectPath: string, options: LoadOptions): Promise<LoadOutcome> {
     this.withdrawOffer?.()
     this.withdrawOffer = null
     const loaded = this.ctx.showToast(_('Loading project…'))
-    // Before reading: this may be the project that is open right now.
-    this.ctx.saveEdits()
     try {
       const project = await loadProjectAsAtlas(projectPath)
       // Again for edits made while it loaded: from here on the old project is gone.
-      this.ctx.saveEdits()
+      if (!(await this.mayGo('other-game'))) return 'stayed'
       // What is shared is the game that was open until now.
       if (!options.shared) void this.ctx.leaveSession()
       this.ctx.setShareEnabled(true)
@@ -165,7 +210,7 @@ export class ProjectLifecycle {
       this.ctx.resetViews()
       this.ctx.invalidateEngine()
       const caption = (project.resource.data?.properties?.description as string | undefined) ?? ''
-      recordRecentProject({
+      this.remember({
         path: projectPath,
         name: project.projectName,
         caption,
@@ -173,16 +218,16 @@ export class ProjectLifecycle {
       })
       this.ctx.refreshRecentProjects(loadRecentProjects())
       this.ctx.showAtlas()
-      if (this.ctx.openFirstSteps(options.shared ? null : projectPath)) return true
+      if (this.ctx.openFirstSteps(options.shared ? null : projectPath)) return 'opened'
       if (options.openStartMap) {
         const startId = project.resource.data?.startup?.initialMapId ?? project.scenes[0]?.id
         if (startId) this.ctx.openMap(startId)
       }
-      return true
+      return 'opened'
     } catch (error) {
       console.error('[ProjectLifecycle] Failed to load project:', error)
       if (!options.quietFailure) this.ctx.showToast(_('Failed to load project'))
-      return false
+      return 'failed'
     } finally {
       loaded()
     }
@@ -190,7 +235,7 @@ export class ProjectLifecycle {
 
   /** Open the copy of a host's game that was just written. Answers whether it did. */
   async loadSandbox(projectPath: string): Promise<boolean> {
-    return this.load(projectPath, { shared: true })
+    return (await this.load(projectPath, { shared: true })) === 'opened'
   }
 
   /**
@@ -200,6 +245,10 @@ export class ProjectLifecycle {
    * any reopened project on stale state.
    */
   async close(): Promise<void> {
+    await this.leave('close', () => this.tearDown())
+  }
+
+  private async tearDown(): Promise<void> {
     this.withdrawOffer?.()
     this.withdrawOffer = null
     try {
@@ -207,6 +256,8 @@ export class ProjectLifecycle {
     } catch (err) {
       console.warn('[ProjectLifecycle] leaveSession during close failed:', err)
     }
+    // For edits made while the other person was told.
+    if (!(await this.mayGo('close'))) return
     this.ctx.detachCollab()
     this.ctx.disposeEngine()
     this.ctx.setProject(null)

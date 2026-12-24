@@ -32,6 +32,14 @@ export default async () => {
       ).toStrictEqual({ kind: 'rejected', message: 'assistant-paused: the user paused the assistant' })
     })
 
+    await it('passes on that a call would lose something unsaved', async () => {
+      const said = 'unsaved-changes: OpenProject would lose a change'
+      expect(classifyDbusError(`GDBus.Error:org.gnome.gjs.JSError.Error: ${said}`)).toStrictEqual({
+        kind: 'rejected',
+        message: said,
+      })
+    })
+
     await it('treats an unknown remote message as a plain failure, unwrapped', async () => {
       expect(classifyDbusError('GDBus.Error:org.gnome.gjs.JSError.Error: something else broke')).toStrictEqual({
         kind: 'failed',

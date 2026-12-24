@@ -287,6 +287,8 @@ One unfinished or wrong entry never keeps the rest of the game from being saved.
 
 `ProjectStore.unsaved` says what is missing. The window names it once, until the cause changes, and offers to open it; every way out of a map and the loss of focus try again (`saveEdits()`). Closing the window or quitting with something unsaved asks first (`ApplicationWindow.mayClose`), for a map the disk refused as well.
 
+Every way to another game asks the same question while the window stays: a file, a recent game, a template, a new game, a fresh copy, joining a shared game and closing the project all go through `ProjectLifecycle.leave()`. It asks before anything is copied or connected, and once more only when something else could not be saved while the new game loaded. Whoever stays keeps the open game untouched. Going on drops the refused maps (`MapPersistenceController.forget()`), so they are never written into the next project. A call over the Control plane is refused with `unsaved-changes` instead.
+
 ### A sheet whose picture did not load
 
 A sprite set is two files, and the picture can be missing or broken while the JSON is fine. The sprite *definitions* (`SpriteSetResource.data.sprites`) then still say which tiles exist, so every question about a tile's identity is answered from them, never from the decoded graphics: painting, saving, undo and sync work as usual and only the drawing is empty. Asking the graphics instead is how a painted tile was once dropped while the save looked good.
