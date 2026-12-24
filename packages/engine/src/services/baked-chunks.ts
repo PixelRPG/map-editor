@@ -1,4 +1,5 @@
 import { context2d } from './canvas-2d.ts'
+import { pixelsOf, type SheetPixels } from './sheet-pixels.ts'
 import { Color, type ExcaliburGraphicsContext, Sprite, vec, type Tile, type TileMap } from 'excalibur'
 import type { BakedChunksComponent, ChunkSlot } from '../components/baked-chunks.component.ts'
 import {
@@ -153,13 +154,6 @@ function placeholderOf(map: TileMap, baked: BakedChunksComponent, chunkX: number
   return n === 0 ? null : Color.fromRGB(Math.round(r / n), Math.round(g / n), Math.round(b / n))
 }
 
-interface SheetPixels {
-  width: number
-  data: ImageData
-  words: Uint32Array
-}
-
-const sourcePixels = new WeakMap<object, SheetPixels | null>()
 const downscaledTiles: WeakMap<SheetPixels, Map<number, SheetPixels>>[] = Array.from(
   { length: LOD_LEVELS },
   () => new WeakMap(),
@@ -200,29 +194,6 @@ function downscaledTile(
   }
   tiles.set(key, result)
   return result
-}
-
-/**
- * Pixels of a sprite sheet, read once. Drawing tile by tile with
- * `drawImage` would make the GJS canvas convert the WHOLE sheet per call
- * (~370 ms per chunk), so chunks are composed from this copy instead.
- */
-export function pixelsOf(image: CanvasImageSource & { width: number; height: number }): SheetPixels | null {
-  const cached = sourcePixels.get(image)
-  if (cached !== undefined) return cached
-  let data: SheetPixels | null = null
-  const canvas = document.createElement('canvas') as HTMLCanvasElement
-  canvas.width = image.width
-  canvas.height = image.height
-  const ctx = context2d(canvas)
-  if (ctx) {
-    ctx.drawImage(image, 0, 0)
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const bytes = img.data
-    data = { width: img.width, data: img, words: new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.length >> 2) }
-  }
-  sourcePixels.set(image, data)
-  return data
 }
 
 /**

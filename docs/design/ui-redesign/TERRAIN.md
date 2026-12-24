@@ -428,7 +428,8 @@ the toolbar, shortcuts and the tool guard chain do not change.
   second erases the floor. That is the eraser's whole rule: *take the top thing off.*
 - **Plain pencil over a terrain cell:** the cell takes the plain tile and the neighbours
   re-resolve, so stamping a flower into a path closes the path around it instead of
-  leaving two open stubs.
+  leaving two open stubs. A plain tile with holes keeps the floor under it, as an
+  `overlay` terrain does.
 
 The rule behind the last three: **any edit that adds or removes a terrain member
 re-resolves what a brush drew in the ring around it.** It is one planner (§7.1), not

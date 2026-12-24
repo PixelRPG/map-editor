@@ -5,11 +5,19 @@ import { TileMap } from 'excalibur'
 // closes that into a cycle where the registry can run before the class
 // exists — a load-time `can't access property "KIND"` that appears and
 // disappears with the bundler's module order, not with any code change here.
-import { EraseTileCommand, PaintTileCommand, type PaintTilePayload } from '../commands/paint-tile.command.ts'
+import {
+  EraseTileCommand,
+  PaintCellsCommand,
+  PaintTileCommand,
+  type PaintTilePayload,
+} from '../commands/paint-tile.command.ts'
 import { MapEditorComponent, TileMapPlaneComponent } from '../components/index.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { copyTileSprite, getSpritesAt } from './map-editor-shadow.service.ts'
+import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
+import { holesOnLayer, layTile } from './tile-holes.ts'
 
 /**
  * Shared tile-paint primitives — the single place that snapshots the
@@ -43,15 +51,28 @@ export function makeTilePaintCommand(
   return new EraseTileCommand({ layerId, tileX, tileY, previousSprites })
 }
 
-/** Snapshot + build in one step — convenience for the programmatic paint path. */
+/**
+ * Snapshot + build in one step — the single-tile stroke. `tile.paint` and
+ * `tile.erase` leave one sprite or none in the cell, so a tile that keeps
+ * the ground under it comes back as `tile.cells`.
+ */
 export function buildTilePaintCommand(
   editor: MapEditorComponent,
   layerId: string,
   tileX: number,
   tileY: number,
   spriteId: number | null,
-): PaintTileCommand | EraseTileCommand {
-  return makeTilePaintCommand(layerId, tileX, tileY, spriteId, snapshotPreviousSprites(editor, layerId, tileX, tileY))
+  mapResource?: MapResource | null,
+): PaintTileCommand | EraseTileCommand | PaintCellsCommand {
+  const previousSprites = snapshotPreviousSprites(editor, layerId, tileX, tileY)
+  const sprite = mapResource && spriteId ? findSpriteInfoForTileId(mapResource, spriteId) : null
+  if (sprite) {
+    const sprites = layTile(previousSprites, sprite, holesOnLayer(mapResource, layerId))
+    if (sprites.length > 1) {
+      return new PaintCellsCommand({ layerId, cells: [{ tileX, tileY, sprites, previousSprites }] })
+    }
+  }
+  return makeTilePaintCommand(layerId, tileX, tileY, spriteId, previousSprites)
 }
 
 /**
