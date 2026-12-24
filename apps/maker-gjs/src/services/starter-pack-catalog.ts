@@ -1,6 +1,10 @@
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
+import type { SpriteSetData } from '@pixelrpg/engine'
 
+import { GdkSprite } from '@pixelrpg/gjs'
+
+import { ENEMY_FIGURES } from './enemy-figures.ts'
 import { parseStarterPacks, type StarterPack } from './starter-packs.ts'
 import { TEMPLATES_ROOT } from './templates.ts'
 
@@ -45,6 +49,19 @@ export function loadStarterPacks(): readonly StarterPackEntry[] {
     return { pack, descriptorPath, preview: loadPreview(descriptorPath) }
   })
   return catalog
+}
+
+/** The figures a new enemy can wear, each as it looks at you. One that cannot be read is left out. */
+export function loadEnemyFigures(): { id: string; label: string; picture: Gdk.Paintable }[] {
+  return ENEMY_FIGURES.flatMap(({ id, label }) => {
+    const entry = loadStarterPacks().find(({ pack }) => pack.id === id)
+    const sheet = entry && (readJson(entry.descriptorPath) as SpriteSetData | null)
+    const sprite = sheet?.sprites.find((cell) => cell.id === entry?.pack.pictures.enemy?.[0])
+    if (!entry?.preview || !sheet || !sprite) return []
+    const { spriteWidth: width, spriteHeight: height } = sheet
+    const cell = GdkSprite.fromSubTexture(entry.preview, sprite.col * width, sprite.row * height, width, height)
+    return [{ id, label, picture: cell.createPaintable({ keepAspectRatio: true }) }]
+  })
 }
 
 /** The packs one paints a map with. */

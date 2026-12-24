@@ -54,6 +54,8 @@ export interface NewThingChoices {
   readonly behaviour?: string
   /** The item that opens a new gate; without one a key is made for it. */
   readonly keyItemId?: string
+  /** Id of the starter pack whose figure a new enemy wears; without one, any that fits. */
+  readonly figure?: string
 }
 
 export interface CreatedThing extends UndoOffer {
@@ -73,18 +75,20 @@ export interface ThingPicture {
   ids: ThingPictureIds
 }
 
-/** The picture a pack of this project has for `templateId`; `null` without such a pack. */
+/**
+ * The picture a pack of this project has for `templateId`, from the pack
+ * `figure` if that is one of them; `null` without any.
+ */
 export function thingPicture(
   packs: readonly StarterPack[],
   project: Pick<GameProjectData, 'spriteSets'>,
   templateId: string,
+  figure?: string,
 ): ThingPicture | null {
   const present = new Set(project.spriteSets.map((set) => set.id))
-  for (const pack of packs) {
-    const ids = pack.pictures[templateId]
-    if (ids && present.has(pack.id)) return { spriteSetId: pack.id, ids }
-  }
-  return null
+  const fitting = packs.filter((pack) => pack.pictures[templateId] && present.has(pack.id))
+  const pack = fitting.find(({ id }) => id === figure) ?? fitting[0]
+  return pack ? { spriteSetId: pack.id, ids: pack.pictures[templateId] } : null
 }
 
 /** A fresh entity from `template`, sharing nothing with it. */
@@ -176,7 +180,7 @@ export function createThing(
   packs: readonly StarterPack[],
   templateId: string,
   translate: (msgid: string) => string,
-  { name, behaviour, keyItemId }: NewThingChoices = {},
+  { name, behaviour, keyItemId, figure }: NewThingChoices = {},
 ): CreatedThing | null {
   const data = store.data
   if (!data) return null
@@ -193,7 +197,8 @@ export function createThing(
   const id = uniqueIdFrom(template.label, new Set((data.entityLibrary ?? []).map((e) => e.id)), 'object')
   const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
   for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })
-  const plain = seedThing(id, template, name ?? translate(template.label), thingPicture(packs, data, template.id))
+  const picture = thingPicture(packs, data, template.id, figure)
+  const plain = seedThing(id, template, name ?? translate(template.label), picture)
   const opener = keyItemId || key?.item.id
   const seeded = template.id === LOCK_TEMPLATE_ID && opener ? withKey(plain, opener) : plain
   store.upsertEntity(behaviour ? withChoice(seeded, behaviour) : seeded, 'objects')

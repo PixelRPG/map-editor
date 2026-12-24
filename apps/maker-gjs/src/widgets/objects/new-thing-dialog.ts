@@ -6,8 +6,10 @@ import { gettext as _ } from 'gettext'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
 import type { NewThingChoices } from '../../services/new-thing.ts'
 import { choicesFor } from '../../services/behaviour-choice.ts'
+import { figureFor } from '../../services/enemy-figures.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
+import { type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
 
 /**
  * The "New thing" dialog of REDESIGN.md § 6.6: page one a grid of
@@ -34,6 +36,8 @@ export interface NewThingOptions {
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
   /** The project's keys, any of which may open a new gate. */
   readonly keys: readonly { value: string; label: string }[]
+  /** What a new enemy can look like. */
+  readonly figures?: readonly FigureCard[]
 }
 
 /**
@@ -171,7 +175,7 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 /** Page two: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, keys }: NewThingOptions,
+  { existingNames, keys, figures = [] }: NewThingOptions,
   onCreate: (choices: NewThingChoices) => void,
 ): Adw.NavigationPage {
   const suggestion = nextThingName(_(template.label), existingNames)
@@ -195,9 +199,20 @@ function namePage(
   const choice = offered && new BehaviourChoiceGroup({}, offered.choices)
   if (offered) choice?.setBehaviour(offered.picked)
 
+  // Each behaviour brings its own look to mind, until the person picks one.
+  const isEnemy = template.components.some((component) => component.type === 'hostile')
+  const figure = isEnemy && figures.length > 0 ? new FigureChoiceGroup({}, figures) : null
+  if (offered) figure?.suggest(figureFor(offered.picked))
+  choice?.connect('behaviour-changed', (_group, behaviour) => figure?.suggest(figureFor(behaviour)))
+
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
   const commit = () =>
-    onCreate({ name: resolveThingName(entry.get_text(), suggestion), behaviour: choice?.getBehaviour(), keyItemId })
+    onCreate({
+      name: resolveThingName(entry.get_text(), suggestion),
+      behaviour: choice?.getBehaviour(),
+      keyItemId,
+      figure: figure?.getFigure(),
+    })
   create.connect('clicked', commit)
   entry.connect('entry-activated', commit)
 
@@ -207,6 +222,7 @@ function namePage(
   const page = new Adw.PreferencesPage()
   page.add(group)
   if (choice) page.add(choice)
+  if (figure) page.add(figure)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(header)
 

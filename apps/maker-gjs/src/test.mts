@@ -90,6 +90,7 @@ import gameItemsModelSuite from './services/game-items.model.spec.js'
 import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
 import languagesEditSuite from './services/languages-edit.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
+import enemyFiguresSuite from './services/enemy-figures.spec.js'
 import entityTemplatesSuite from './services/entity-templates.spec.js'
 import behaviourChoiceSuite from './services/behaviour-choice.spec.js'
 import entityVisualsSuite from './services/entity-visuals.spec.js'
@@ -162,6 +163,7 @@ run({
   sceneNavigatorSuite,
   engineStateSyncSuite,
   entityDeletionSuite,
+  enemyFiguresSuite,
   entityTemplatesSuite,
   behaviourChoiceSuite,
   entityVisualsSuite,

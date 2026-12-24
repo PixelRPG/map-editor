@@ -48,6 +48,7 @@ import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { type ProjectStore, uiLocale } from './project-store.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { spriteSetLabel } from './enemy-figures.ts'
 
 /**
  * The map data currently in memory. Placements in unloaded maps are not
@@ -442,7 +443,7 @@ export class GameController {
         languages: effectiveLanguages(data.languages),
         isOn: tasksOn(data),
       },
-      itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: set.data?.name ?? id })),
+      itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: spriteSetLabel(id, set.data) })),
     }
     this.view.setData(model)
     void this._loadItemIcons(resource, model.items)

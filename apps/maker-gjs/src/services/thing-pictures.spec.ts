@@ -2,8 +2,16 @@
 
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
-import type { EntityDefinition, GameProjectData, MapData, ProjectOp, SpriteSetAddPayload } from '@pixelrpg/engine'
+import {
+  type EntityDefinition,
+  type GameProjectData,
+  type MapData,
+  type ProjectOp,
+  REQUIRED_ROLES,
+  type SpriteSetAddPayload,
+} from '@pixelrpg/engine'
 
+import { ENEMY_FIGURES } from './enemy-figures.ts'
 import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
@@ -70,12 +78,13 @@ function editor({ copies = true, maps = [] as MapData[] } = {}) {
   return { store, data, sent, notices }
 }
 
-const makeEnemy = (store: ProjectStore, packs: ReturnType<typeof catalogue>) =>
+const makeEnemy = (store: ProjectStore, packs: ReturnType<typeof catalogue>, figure?: string) =>
   createThing(
     store,
     packs.map((entry) => entry.pack),
     'enemy',
     (msgid) => msgid,
+    { figure },
   )!
 
 export default async () => {
@@ -88,6 +97,14 @@ export default async () => {
       expect(packToBring(entries, bare, 'npc')).toBe(null)
       const having = { spriteSets: [{ id: 'plum' }] } as unknown as GameProjectData
       expect(packToBring(entries, having, 'enemy')).toBe(null)
+    })
+
+    await it('is brought when it was chosen, even beside another that fits', async () => {
+      const entries = [pack('plum', { enemy: [3] }), pack('corn', { enemy: [3] }), pack('tiles', { chest: [1] })]
+      const having = (...ids: string[]) => ({ spriteSets: ids.map((id) => ({ id })) }) as unknown as GameProjectData
+      expect(packToBring(entries, having('plum'), 'enemy', 'corn')?.pack.id).toBe('corn')
+      expect(packToBring(entries, having('plum', 'corn'), 'enemy', 'corn')).toBe(null)
+      expect(packToBring(entries, having('plum'), 'enemy', 'tiles')).toBe(null)
     })
 
     await it('counts only the enemies nobody can see', async () => {
@@ -117,6 +134,29 @@ export default async () => {
           (msgid) => msgid,
         )
         expect(visualOf(store.entities().find(({ id }) => id === made?.id))?.spriteSetId).toBe(entry.pack.id)
+      }
+    })
+
+    await it('is the chosen figure, or another one when that is not there', async () => {
+      const packs = catalogue()
+      const { store, data } = editor()
+      const wears = (id: string) => visualOf(store.entities().find((e) => e.id === id))?.spriteSetId
+      await bringPack(store, packToBring(packs, data, 'enemy')!)
+      expect(wears(makeEnemy(store, packs, 'corn').id)).toBe('plum')
+      await bringPack(store, packToBring(packs, data, 'enemy', 'corn')!)
+      expect(wears(makeEnemy(store, packs, 'corn').id)).toBe('corn')
+      expect(wears(makeEnemy(store, packs).id)).toBe('plum')
+    })
+
+    await it('can be every figure, and each of them can walk', async () => {
+      const packs = catalogue()
+      for (const { id, label } of ENEMY_FIGURES) {
+        const entry = packs.find((p) => p.pack.id === id)
+        expect([entry?.pack.name, entry?.pack.figure, entry?.pack.pictures.enemy]).toStrictEqual([label, true, [3]])
+        const sheet = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(entry!.descriptorPath)[1]))
+        expect([sheet.id, sheet.name, sheet.properties.author]).toStrictEqual([id, label, 'PixelRPG'])
+        const roles = sheet.characterAnimations.map((animation: { id: string }) => animation.id)
+        for (const role of REQUIRED_ROLES) expect(roles).toContain(role)
       }
     })
 

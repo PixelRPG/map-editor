@@ -21,6 +21,7 @@ import {
   routineMayAsk,
   routinesRunBy,
 } from '@pixelrpg/engine'
+import { spriteSetLabel, type SpriteSetNaming } from './enemy-figures.ts'
 
 /**
  * Pure entity-library reads and the entity-library slice of the
@@ -81,7 +82,7 @@ export function placementChoices(maps: Iterable<MapData>, library: readonly Enti
  */
 export function buildRefOptions(
   maps: readonly MapReference[] | undefined,
-  spriteSets: ReadonlyMap<string, { data?: { name?: string } }> | undefined,
+  spriteSets: ReadonlyMap<string, { data?: SpriteSetNaming }> | undefined,
   languages?: ProjectLanguages,
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
   items?: readonly RefOption[],
@@ -109,7 +110,7 @@ export function buildRefOptions(
     flags: (flags ?? []).map((f) => ({ value: f.id, label: f.name, ...(f.kind ? { kind: f.kind } : {}) })),
     maps: (maps ?? []).map((m) => ({ value: m.id, label: m.name ?? m.id })),
     appearances: spriteSets
-      ? [...spriteSets.entries()].map(([id, set]) => ({ value: id, label: set.data?.name ?? id }))
+      ? [...spriteSets.entries()].map(([id, set]) => ({ value: id, label: spriteSetLabel(id, set.data) }))
       : [],
   }
 }

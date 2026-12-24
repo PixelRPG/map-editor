@@ -189,6 +189,18 @@
       "path": "./spritesets/plum.json",
       "type": "spriteset",
       "category": "characters"
+    },
+    {
+      "id": "corn",
+      "path": "./spritesets/corn.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "beetle",
+      "path": "./spritesets/beetle.json",
+      "type": "spriteset",
+      "category": "characters"
     }
   ],
   "properties": {
@@ -545,6 +557,20 @@
       "id": "plum-figure",
       "role": "art",
       "name": "Plum figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "corn-figure",
+      "role": "art",
+      "name": "Corn figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
+    },
+    {
+      "id": "beetle-figure",
+      "role": "art",
+      "name": "Beetle figure, drawn for PixelRPG",
       "license": "CC0",
       "url": "https://github.com/PixelRPG/map-editor"
     },

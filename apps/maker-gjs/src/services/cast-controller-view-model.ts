@@ -8,6 +8,7 @@ import {
 import type { SpriteSetChoice } from '@pixelrpg/gjs'
 
 import { characterSpriteSetIds, isCharacterSpriteSet } from './sprite-set-classification.ts'
+import { spriteSetLabel, type SpriteSetNaming } from './enemy-figures.ts'
 
 /** The slice of the project data the cast list is derived from. */
 export interface CastProjectData {
@@ -17,7 +18,7 @@ export interface CastProjectData {
 
 /** The slice of a loaded sprite-set the picker needs (structural — engine or GTK resource). */
 export interface SpriteSetEntry {
-  data?: { kind?: SpriteSetKind; name?: string } | null
+  data?: (SpriteSetNaming & { kind?: SpriteSetKind }) | null
 }
 
 /**
@@ -50,6 +51,6 @@ export function listAssignableSpriteSets(
   const usedByCharacter = characterSpriteSetIds(entityLibrary)
   return [...spriteSets.entries()]
     .filter(([id, set]) => isCharacterSpriteSet(set.data?.kind, usedByCharacter.has(id)))
-    .map(([id, set]) => ({ id, name: set.data?.name ?? id }))
+    .map(([id, set]) => ({ id, name: spriteSetLabel(id, set.data) }))
     .sort((a, b) => Number(usedByCharacter.has(b.id)) - Number(usedByCharacter.has(a.id)))
 }

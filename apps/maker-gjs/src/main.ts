@@ -3,9 +3,11 @@ import '@gjsify/dom-elements/register'
 import '@gjsify/webrtc/register'
 
 import GLib from '@girs/glib-2.0'
+import { gettext } from 'gettext'
 import system from 'system'
 
 import { Application } from './application.ts'
+import { translateFigureNames } from './services/enemy-figures.ts'
 
 // Pair-Editing diagnostic flag — gates verbose [peer-session/<role>]
 // logs in @pixelrpg/engine's PeerSession (SDP exchange, ICE flow,
@@ -24,6 +26,8 @@ export function main(argv: string[]) {
   const application = new Application()
   return application.runAsync(argv)
 }
+
+translateFigureNames(gettext)
 
 const exit_code = await main([imports.system.programInvocationName].concat(ARGV))
 log(`exit_code: ${exit_code}`)

@@ -706,6 +706,9 @@ msgstr "Beutel"
 msgid "Basics"
 msgstr "Grundlagen"
 
+msgid "Beetle"
+msgstr "Käfer"
+
 msgid "Behavior"
 msgstr "Verhalten"
 
@@ -1036,6 +1039,9 @@ msgstr "Einladungslink kopieren"
 
 msgid "Core"
 msgstr "Grundlagen"
+
+msgid "Corn"
+msgstr "Mais"
 
 msgid "Corner size"
 msgstr "Größe der Ecken"
@@ -2942,6 +2948,9 @@ msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
 msgid "Plays while this map is on screen"
 msgstr "Spielt, solange du diese Karte siehst"
 
+msgid "Plum"
+msgstr "Pflaume"
+
 msgid "Polygon"
 msgstr "Polygon"
 
@@ -4341,6 +4350,9 @@ msgstr "Wie heißt dieser Bereich?"
 
 msgid "What it does"
 msgstr "Was es bewirkt"
+
+msgid "What it looks like"
+msgstr "Wie es aussieht"
 
 msgid "What it says"
 msgstr "Was gesagt wird"

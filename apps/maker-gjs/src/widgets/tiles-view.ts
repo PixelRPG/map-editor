@@ -595,7 +595,11 @@ export class TilesView extends Adw.Bin {
       new Set((project.data?.spriteSets ?? []).map((r) => r.id)),
       null,
     )
-    this._packCards = cards.map((card, i) => ({ ...card, preview: entries[i].preview }))
+    this._packCards = cards.map((card, i) => ({
+      ...card,
+      name: _(card.name),
+      preview: entries[i].preview,
+    }))
     this._detail?.setStarterPacks(this._packCards)
     this._starter_shelf.setCards(this._packCards)
     this._syncPackShelf()

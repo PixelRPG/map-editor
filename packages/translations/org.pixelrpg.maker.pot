@@ -707,6 +707,9 @@ msgstr ""
 msgid "Basics"
 msgstr ""
 
+msgid "Beetle"
+msgstr ""
+
 msgid "Behavior"
 msgstr ""
 
@@ -1036,6 +1039,9 @@ msgid "Copy the invite link"
 msgstr ""
 
 msgid "Core"
+msgstr ""
+
+msgid "Corn"
 msgstr ""
 
 msgid "Corner size"
@@ -2942,6 +2948,9 @@ msgstr ""
 msgid "Plays while this map is on screen"
 msgstr ""
 
+msgid "Plum"
+msgstr ""
+
 msgid "Polygon"
 msgstr ""
 
@@ -4340,6 +4349,9 @@ msgid "What is this area called?"
 msgstr ""
 
 msgid "What it does"
+msgstr ""
+
+msgid "What it looks like"
 msgstr ""
 
 msgid "What it says"

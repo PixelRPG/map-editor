@@ -54,11 +54,12 @@ export class ObjectsController {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect(
       'object-create-requested',
-      (_v: ObjectsView, templateId: string, name: string, behaviour: string, keyItemId: string) =>
+      (_v: ObjectsView, templateId: string, name: string, behaviour: string, keyItemId: string, figure: string) =>
         this.createFromTemplate(templateId, {
           name: name || undefined,
           behaviour: behaviour || undefined,
           keyItemId: keyItemId || undefined,
+          figure: figure || undefined,
         }),
     )
     view.connect('object-delete-requested', (_v: ObjectsView, id: string) => this._deleteObject(id))
@@ -143,7 +144,7 @@ export class ObjectsController {
     // A second tap while the sheet is copied is the same tap.
     if (!data || this._bringing) return
     const entry = offeredTemplates(data).some(({ id }) => id === templateId)
-      ? packToBring(loadStarterPacks(), data, templateId)
+      ? packToBring(loadStarterPacks(), data, templateId, choices?.figure)
       : null
     if (!entry) {
       this._create(templateId, choices, null)
