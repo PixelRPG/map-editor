@@ -302,6 +302,10 @@ msgstr[0] "%s × %s Kachel, je %s px"
 msgstr[1] "%s × %s Kacheln, je %s px"
 
 #, javascript-format
+msgid "%s × %s, %s px apart"
+msgstr "%s × %s, %s px Abstand"
+
+#, javascript-format
 msgid "%s → nowhere"
 msgstr "%s → ins Leere"
 

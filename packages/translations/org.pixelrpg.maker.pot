@@ -303,6 +303,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%s × %s, %s px apart"
+msgstr ""
+
+#, javascript-format
 msgid "%s → nowhere"
 msgstr ""
 

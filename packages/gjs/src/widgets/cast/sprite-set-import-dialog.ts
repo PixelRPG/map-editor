@@ -374,7 +374,12 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       height: texture.get_height(),
       stride,
     }
-    return this._kind === 'character' ? guessFigure(picture) : guessTiles(picture, USUAL_TILE_SIZE)
+    if (this._kind !== 'character') return guessTiles(picture, USUAL_TILE_SIZE)
+    const figures = guessFigure(picture)
+    if (figures[0].sure) return figures
+    // A sheet laid out in a way no figure rule knows still shows its cells.
+    const cells = guessTiles(picture, USUAL_TILE_SIZE).map(({ slicing }) => ({ slicing, sure: false }))
+    return [...figures, ...cells]
   }
 
   /** Write a guess into the size fields without counting it as typed. */
@@ -490,7 +495,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       const caption = isCharacter
         ? grid.columns * grid.rows === 1
           ? _('One picture')
-          : `${grid.columns} × ${grid.rows}`
+          : gridCaption(grid, slicing.spacing)
         : (spaced?.replace('%s', String(slicing.spacing)) ?? _('%s px').replace('%s', sizeText(slicing)))
       const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4 })
       box.append(view)
@@ -687,6 +692,15 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       sourcePath: this._sourcePath,
     }
   }
+}
+
+/** "4 × 4", and the gap when there is one: two guesses can count the same. */
+function gridCaption({ columns, rows }: SpriteGrid, spacing: number): string {
+  if (spacing === 0) return `${columns} × ${rows}`
+  return _('%s × %s, %s px apart')
+    .replace('%s', String(columns))
+    .replace('%s', String(rows))
+    .replace('%s', String(spacing))
 }
 
 /** "16", or "16 × 32" for a cell that is not square. */

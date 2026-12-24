@@ -76,6 +76,32 @@ export function figureSheet(
   })
 }
 
+export interface Gaps {
+  readonly spacing: number
+  readonly margin: number
+  readonly gutter?: Colour
+}
+
+/** `picture`, cut into cells and laid out again with gaps and a border. */
+export function withGaps(
+  picture: SheetPicture,
+  cellWidth: number,
+  cellHeight: number,
+  { spacing, margin, gutter = CLEAR }: Gaps,
+): SheetPicture {
+  const [columns, rows] = [Math.floor(picture.width / cellWidth), Math.floor(picture.height / cellHeight)]
+  const [stepX, stepY] = [cellWidth + spacing, cellHeight + spacing]
+  return paintPicture(2 * margin + columns * stepX - spacing, 2 * margin + rows * stepY - spacing, (x, y) => {
+    const [column, row] = [Math.floor((x - margin) / stepX), Math.floor((y - margin) / stepY)]
+    const [inX, inY] = [x - margin - column * stepX, y - margin - row * stepY]
+    if (column < 0 || row < 0 || column >= columns || row >= rows || inX >= cellWidth || inY >= cellHeight)
+      return gutter
+    const at = ((row * cellHeight + inY) * picture.width + column * cellWidth + inX) * 4
+    const { data } = picture
+    return [data[at], data[at + 1], data[at + 2], data[at + 3]]
+  })
+}
+
 /** Suites run from their package folder. */
 const GAMES = '../../games/'
 

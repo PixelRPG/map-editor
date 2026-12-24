@@ -1,12 +1,22 @@
 // How is this picture cut into the pictures of a walking figure? Figures
 // have air around them, so the grid lines are the places where the drawing
 // does NOT run on. That is no sign of its own (any gap looks like it), so
-// only a short list of common layouts is tried. GTK-free, unit-tested.
+// only a short list of common layouts is tried. A sheet may also have gaps
+// between the pictures and a border around them: see `gappedCuts`.
+// GTK-free, unit-tested.
 
 import type { CharacterAnimationRole } from '@pixelrpg/engine'
 
 import type { DirectionRole } from './character-animation.ts'
-import { type AxisProfile, backgroundOf, pixelAt, readSheetProfile, type SheetPicture } from './sheet-profile.ts'
+import { readDrift, readGaps, widestBorder, widestGap } from './sheet-gaps.ts'
+import {
+  type AxisProfile,
+  backgroundOf,
+  pixelAt,
+  readSheetProfile,
+  type SheetPicture,
+  type SheetProfile,
+} from './sheet-profile.ts'
 import type { SheetSlicing } from './sprite-set-import.model.ts'
 
 export enum FigureLayout {
@@ -114,6 +124,12 @@ const MIN_CELL = 8
 const MAX_TALLNESS = 2
 /** On the grid lines the drawing may run on at most this often, 1 = as anywhere else. */
 const CLEAN_CUT = 0.5
+/** Sizes a figure is usually drawn in, for its width and its height. */
+const USUAL_SIZES: ReadonlySet<number> = new Set([8, 16, 24, 32, 48, 64])
+/** A cut the drawings wander off by this many px more than in another one is the wrong one. */
+const DRIFT = 2
+/** Air around the figures lets many cuts pass; the first few say it all. */
+const MAX_GAPPED = 2
 
 /** The cells of `layout` when its directions come in `order`. */
 export function figureRoles(layout: FigureLayout, order: readonly DirectionRole[]): FigureRoles {
@@ -176,21 +192,114 @@ function isFilled(picture: SheetPicture, { columns, rows }: LayoutRule, width: n
   return true
 }
 
-function toGuess(picture: SheetPicture, rule: LayoutRule, sure: boolean): FigureGuess {
-  const { layout, columns, rows, order } = rule
-  const slicing = {
+function tightCut(picture: SheetPicture, { columns, rows }: LayoutRule): Required<SheetSlicing> {
+  return {
     spriteWidth: Math.max(1, picture.width / columns),
     spriteHeight: Math.max(1, picture.height / rows),
     spacing: 0,
     margin: 0,
   }
+}
+
+function toGuess(rule: LayoutRule, slicing: Required<SheetSlicing>, sure: boolean): FigureGuess {
+  const { layout, columns, rows, order } = rule
   return { layout, slicing, columns, rows, order, roles: figureRoles(layout, order), sure }
 }
 
+function isFigureSize(width: number, height: number): boolean {
+  if (!Number.isInteger(width) || !Number.isInteger(height)) return false
+  return width >= MIN_CELL && height >= width && height <= width * MAX_TALLNESS
+}
+
 function isPlausible({ width, height }: SheetPicture, { columns, rows }: LayoutRule): boolean {
-  if (width % columns !== 0 || height % rows !== 0) return false
-  const [cellWidth, cellHeight] = [width / columns, height / rows]
-  return cellWidth >= MIN_CELL && cellHeight >= cellWidth && cellHeight <= cellWidth * MAX_TALLNESS
+  return isFigureSize(width / columns, height / rows)
+}
+
+const isUsual = ({ spriteWidth, spriteHeight }: SheetSlicing) =>
+  USUAL_SIZES.has(spriteWidth) && USUAL_SIZES.has(spriteHeight)
+
+// --- Gaps and a border -----------------------------------------------------
+
+interface GappedCut {
+  readonly rule: LayoutRule
+  readonly slicing: Required<SheetSlicing>
+  readonly usual: boolean
+  /** The gaps show by themselves, see `readGaps`. */
+  readonly edged: boolean
+  readonly drift: number
+}
+
+/** Every cell holds more than one colour. */
+function hasPictures(picture: SheetPicture, { columns, rows }: LayoutRule, slicing: Required<SheetSlicing>): boolean {
+  const { spriteWidth, spriteHeight, spacing, margin } = slicing
+  const isDrawn = (left: number, top: number) => {
+    const ground = pixelAt(picture, left, top)
+    for (let y = top; y < top + spriteHeight; y++) {
+      for (let x = left; x < left + spriteWidth; x++) if (pixelAt(picture, x, y) !== ground) return true
+    }
+    return false
+  }
+  for (let cell = 0; cell < columns * rows; cell++) {
+    const left = margin + (cell % columns) * (spriteWidth + spacing)
+    if (!isDrawn(left, margin + Math.floor(cell / columns) * (spriteHeight + spacing))) return false
+  }
+  return true
+}
+
+/** A line of one colour through the middle of all cells: each holds two figures. */
+function holdsTwo({ across, down }: SheetProfile, { columns, rows }: LayoutRule, slicing: Required<SheetSlicing>) {
+  const { spriteWidth, spriteHeight, spacing, margin } = slicing
+  const isSplit = (axis: AxisProfile, cells: number, size: number) => {
+    for (let cell = 0; cell < cells; cell++) {
+      if (axis.fill[margin + cell * (size + spacing) + Math.floor(size / 2)] === null) return false
+    }
+    return true
+  }
+  return isSplit(across, columns, spriteWidth) || isSplit(down, rows, spriteHeight)
+}
+
+/**
+ * The cuts with gaps or a border that fit the picture to the last px and
+ * run through nothing drawn, best one first. Air around the figures can pass
+ * for a gap, so the usual sizes come first, and then the cut in which every
+ * figure sits at the same place of its cell.
+ */
+function gappedCuts(picture: SheetPicture, profile: SheetProfile): GappedCut[] {
+  const cuts: GappedCut[] = []
+  for (const rule of RULES) {
+    const { columns, rows } = rule
+    const [mostWide, mostTall] = [picture.width / columns, picture.height / rows]
+    for (let spacing = 0; spacing <= widestGap(mostWide); spacing++) {
+      for (let margin = spacing === 0 ? 1 : 0; margin <= widestBorder(mostWide); margin++) {
+        const spriteWidth = (picture.width - 2 * margin - (columns - 1) * spacing) / columns
+        const spriteHeight = (picture.height - 2 * margin - (rows - 1) * spacing) / rows
+        if (!isFigureSize(spriteWidth, spriteHeight) || mostTall < MIN_CELL) continue
+        if (spacing > widestGap(spriteWidth) || margin > widestBorder(spriteWidth)) continue
+        const slicing = { spriteWidth, spriteHeight, spacing, margin }
+        const gaps = readGaps(profile, slicing)
+        if (!gaps || gaps.bare > 0 || holdsTwo(profile, rule, slicing) || !hasPictures(picture, rule, slicing)) continue
+        cuts.push({ rule, slicing, usual: isUsual(slicing), edged: gaps.edged, drift: gaps.drift })
+      }
+    }
+  }
+  /** Most sheets have no border, or one as wide as the gaps. */
+  const oddBorder = ({ slicing }: GappedCut) => slicing.margin !== 0 && slicing.margin !== slicing.spacing
+  return cuts.sort(
+    (a, b) =>
+      Number(b.usual) - Number(a.usual) ||
+      Number(b.edged) - Number(a.edged) ||
+      Math.round(a.drift) - Math.round(b.drift) ||
+      Number(oddBorder(a)) - Number(oddBorder(b)) ||
+      a.slicing.margin + a.slicing.spacing - b.slicing.margin - b.slicing.spacing,
+  )
+}
+
+/** The best cut has the usual size, and no other one explains the picture as well. */
+function isSureCut([best, ...others]: readonly GappedCut[]): boolean {
+  if (!best) return false
+  // Four pictures in a row can be steps or directions, so that is never sure.
+  if (!best.usual || best.rule.layout === FigureLayout.RowOfFour) return false
+  return others.every((other) => !other.usual || (best.edged && !other.edged) || other.drift >= best.drift + DRIFT)
 }
 
 /**
@@ -198,29 +307,50 @@ function isPlausible({ width, height }: SheetPicture, { columns, rows }: LayoutR
  * empty; the last resort is the whole picture as one standing figure.
  */
 export function guessFigure(picture: SheetPicture): FigureGuess[] {
-  const single = toGuess(picture, SINGLE, false)
-  const plausible = RULES.filter((rule) => isPlausible(picture, rule))
-  if (plausible.length === 0) return [single]
+  const single = toGuess(SINGLE, tightCut(picture, SINGLE), false)
+  const profile = readSheetProfile(picture)
+  const gapped = gappedCuts(picture, profile)
+  const tight = tightCuts(picture, profile)
+  const clean = tight.filter((cut) => cut.clean)
 
-  const { across, down } = readSheetProfile(picture)
-  const rated = plausible.map((rule) => {
-    const width = picture.width / rule.columns
-    const height = picture.height / rule.rows
-    const cut = Math.max(cutThrough(across, width, width), rule.rows > 1 ? cutThrough(down, height, height) : 0)
-    // A gap through the middle of every cell means two figures in one cell.
-    const whole =
-      cutThrough(across, width, Math.floor(width / 2)) > CLEAN_CUT &&
-      cutThrough(down, height, Math.floor(height / 2)) > CLEAN_CUT
-    return { rule, cut, clean: whole && cut <= CLEAN_CUT && isFilled(picture, rule, width, height) }
-  })
-  const onlyOneClean = rated.filter(({ clean }) => clean).length === 1
-  return [
-    ...rated
-      .sort((a, b) => Number(b.clean) - Number(a.clean) || a.cut - b.cut)
-      // Four pictures in a row can be steps or directions, so that is never sure.
-      .map(({ rule, clean }) =>
-        toGuess(picture, rule, clean && onlyOneClean && rule.layout !== FigureLayout.RowOfFour),
-      ),
-    single,
-  ]
+  // A clean cut without gaps is another good answer, so ask.
+  const sure = clean.length === 0 && isSureCut(gapped)
+  const gappedGuesses = gapped.slice(0, sure ? 1 : MAX_GAPPED).map(({ rule, slicing }) => toGuess(rule, slicing, sure))
+  // Cut without its gaps, a sheet can still divide evenly, but into an odd
+  // size that slips a bit further off with every cell.
+  const isSlipped = ({ slicing, drift }: TightCut) =>
+    gapped.length > 0 && gapped[0].usual && !isUsual(slicing) && drift >= gapped[0].drift + DRIFT
+  const slipped = clean.some(isSlipped)
+  const tightGuesses = tight.map(({ rule, slicing, clean: isClean }) =>
+    toGuess(rule, slicing, isClean && clean.length === 1 && !slipped && rule.layout !== FigureLayout.RowOfFour),
+  )
+  if (clean.length === 0 || slipped) return [...gappedGuesses, ...tightGuesses, single]
+  return [...tightGuesses, single]
+}
+
+interface TightCut {
+  readonly rule: LayoutRule
+  readonly slicing: Required<SheetSlicing>
+  /** How much the drawing runs on across the cuts, 1 = as anywhere else. */
+  readonly cut: number
+  readonly clean: boolean
+  readonly drift: number
+}
+
+/** The layouts that divide the picture evenly without gaps, best one first. */
+function tightCuts(picture: SheetPicture, profile: SheetProfile): TightCut[] {
+  const { across, down } = profile
+  return RULES.filter((rule) => isPlausible(picture, rule))
+    .map((rule) => {
+      const slicing = tightCut(picture, rule)
+      const { spriteWidth: width, spriteHeight: height } = slicing
+      const cut = Math.max(cutThrough(across, width, width), rule.rows > 1 ? cutThrough(down, height, height) : 0)
+      // A gap through the middle of every cell means two figures in one cell.
+      const whole =
+        cutThrough(across, width, Math.floor(width / 2)) > CLEAN_CUT &&
+        cutThrough(down, height, Math.floor(height / 2)) > CLEAN_CUT
+      const clean = whole && cut <= CLEAN_CUT && isFilled(picture, rule, width, height)
+      return { rule, slicing, cut, clean, drift: readDrift(profile, slicing) }
+    })
+    .sort((a, b) => Number(b.clean) - Number(a.clean) || a.cut - b.cut)
 }
