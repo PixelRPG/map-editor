@@ -338,6 +338,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     // layout has to be hosted by hand — otherwise the pages stay
     // unparented until the first breakpoint crossing.
     this._pages.host(this.inspectorCollapsed ? this._editor.pageSlots : this._inspector.pageSlots)
+    // The same goes for the tier: the pages start in Full view.
+    this._onFullViewChanged(this.fullView)
     this._wireInspectorSignals()
     this._wireEditorSignals()
   }
