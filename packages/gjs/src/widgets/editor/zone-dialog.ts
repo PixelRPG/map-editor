@@ -61,7 +61,7 @@ export function presentZoneDialog(parent: Gtk.Widget, options: ZoneDialogOptions
     options.soundId,
     _('Music'),
     (soundId) => options.onMusic(soundId),
-    _('Same as the map'),
+    { none: _('Same as the map') },
   )
   const musicGroup = new Adw.PreferencesGroup({ description: options.soundOn ? '' : _('Sound is off in this game') })
   musicGroup.add(music.row)

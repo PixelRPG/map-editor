@@ -327,6 +327,19 @@ export default async () => {
       })
     })
 
+    await it('an open list ticks what the friend picked', async () => {
+      await shared(async (t) => {
+        await PAGES['the name of a zone'].open(t)
+        t.rows('Mood')[0].activate()
+        t.settle()
+        expect(t.ticked()).toStrictEqual(['Same as the map'])
+        t.friendsEngine().editZone('pond', { mood: 'night' })
+        await t.arrive()
+        expect(t.ticked()).toStrictEqual(['Night'])
+        t.closeDialog()
+      })
+    })
+
     await it('says what is gone, and hands out what was typed', async () => {
       await shared(async (t) => {
         const task = PAGES['the title of a task']

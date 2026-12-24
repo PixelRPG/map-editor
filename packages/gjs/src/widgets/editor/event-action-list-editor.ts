@@ -881,7 +881,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           spinRow(_('Change by'), action.amount, FLAG_NUMBER_RANGE, (n) => patch({ amount: n })),
         ]
       case 'play-sfx':
-        return [soundPickerRow(this._refOptions, 'sfx', action.sound, _('Sound'), (id) => patch({ sound: id })).row]
+        return [
+          soundPickerRow(this._refOptions, 'sfx', action.sound, _('Sound'), (id) => patch({ sound: id }), {
+            place: `${action.id}/sound`,
+          }).row,
+        ]
       case 'wait':
         return [spinRow(_('Milliseconds'), action.ms, WAIT_RANGE, (v) => patch({ ms: v }))]
       case 'heal':
@@ -1024,8 +1028,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** The routine picker, and what a run would do with the routine picked when it may not stand here. */
   private _buildCallRows(list: ActionData[], index: number, routineId: string): Adw.PreferencesRow[] {
     const { id } = list[index]
-    const picker = routinePickerRow(this._refOptions, routineId, this._place(), this._ctx.hostRoutine(), (picked) =>
-      this._replaceLater(id, (action) => ({ ...action, routineId: picked }) as ActionData),
+    const picker = routinePickerRow(
+      this._refOptions,
+      routineId,
+      this._place(),
+      this._ctx.hostRoutine(),
+      (picked) => this._replaceLater(id, (action) => ({ ...action, routineId: picked }) as ActionData),
+      `${id}/routine`,
     )
     const problem = this._routineProblem(routineId)
     return problem ? [picker, this._warningRow(routineWarning(problem))] : [picker]
@@ -1083,8 +1092,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   private _buildLookThingRows(action: LookAction): Adw.PreferencesRow[] {
     const current = action.targetPlacementId ?? ''
-    const picker = thingPickerRow(this._refOptions, _('Thing'), current, (picked) =>
-      this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+    const picker = thingPickerRow(
+      this._refOptions,
+      _('Thing'),
+      current,
+      (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+      `${action.id}/thing`,
     ).row
     const { placements = [], currentMap } = this._refOptions
     if (current && !findThing(placements, current)) {
@@ -1143,8 +1156,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (action.target === 'placement') {
       const current = action.targetPlacementId ?? ''
       rows.push(
-        thingPickerRow(this._refOptions, _('Thing'), current, (picked) =>
-          this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+        thingPickerRow(
+          this._refOptions,
+          _('Thing'),
+          current,
+          (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+          `${action.id}/thing`,
         ).row,
       )
     }
@@ -1205,8 +1222,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const rows: Adw.PreferencesRow[] = [who]
     if (action.target === 'placement') {
       rows.push(
-        thingPickerRow(this._refOptions, _('Thing'), action.targetPlacementId ?? '', (picked) =>
-          this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+        thingPickerRow(
+          this._refOptions,
+          _('Thing'),
+          action.targetPlacementId ?? '',
+          (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+          `${action.id}/thing`,
         ).row,
       )
     }

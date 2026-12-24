@@ -594,7 +594,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     row.add_prefix(thumbnail)
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
 
+    let picker: { mark(value: string): void } | null = null
     const render = () => {
+      picker?.mark(current)
       const match = options.find((o) => o.value === current)
       row.set_subtitle(match?.label ?? current)
       thumbnail.visible = current !== ''
@@ -602,7 +604,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     render()
 
     row.connect('activated', () => {
-      presentReferencePicker(this, { title: label, options, selected: current, icon }, (value) => {
+      picker = presentReferencePicker(this, { title: label, options, selected: current, icon }, (value) => {
         if (value === current) return
         current = value
         render()

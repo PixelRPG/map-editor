@@ -20,6 +20,7 @@ export function thingPickerRow(
   title: string,
   current: string,
   onPick: (placementId: string) => void,
+  place?: string,
 ): PickerRow {
   const entries = () => thingEntries(refOptions.placements ?? [], thingWords(), refOptions.currentMap?.id)
   return choicePickerRow({
@@ -34,5 +35,6 @@ export function thingPickerRow(
     choices: entries,
     emptyText: _('There are no things on the maps yet.'),
     onPick,
+    place,
   })
 }
