@@ -31,23 +31,21 @@ export function itemPickerRow(
     missing: _('Missing item'),
   })
   let settled = current
-  let reverting = false
   const row = comboRow(title, options, current, (value) => {
-    if (reverting) return
+    // Also what handing the row back below reports, which can come late.
+    if (value === settled) return
     if (!isNewItemChoice(value)) {
       settled = value
       onPick(value, false)
       return
     }
     // Hand the row back to what it held while the name is asked for.
-    reverting = true
     row.set_selected(
       Math.max(
         0,
         options.findIndex((o) => o.value === settled),
       ),
     )
-    reverting = false
     void createItemFor(row, refOptions, items, (id) => {
       settled = id
       onPick(id, true)

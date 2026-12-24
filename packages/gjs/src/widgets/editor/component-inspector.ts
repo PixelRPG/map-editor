@@ -598,13 +598,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   }
 
   /**
-   * An item of the project, picked by name. After "New…" the host re-sends
-   * the ref options, which rebuilds the rows with the new item listed.
+   * An item of the project, picked by name. "New…" makes the host re-send the
+   * ref options, which rebuilds the rows with the new item listed.
    */
   private _buildItemRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     let current = typeof field.default === 'string' ? field.default : ''
     const row = itemPickerRow(this._refOptions, current, label, (id) => {
-      current = id
+      this._setLiveRow(field, id)
       onEdit()
     })
     this._appendRow(row)
@@ -618,11 +618,23 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     }
   }
 
+  /**
+   * Put `value` into the row that shows `field` now. Making an item or adding a
+   * sound can replace the rows before the pick arrives, so the row that asked
+   * may be gone.
+   */
+  private _setLiveRow(field: FieldDescriptor, value: string): void {
+    const wasSilent = this._silent
+    this._silent = true
+    this._rows.find((r) => r.field.key === field.key)?.set(value)
+    this._silent = wasSilent
+  }
+
   /** A sound of the bank, picked by name with a preview. */
   private _buildSoundRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     let current = typeof field.default === 'string' ? field.default : ''
     const picker = soundPickerRow(this._refOptions, 'sfx', current, label, (id) => {
-      current = id
+      this._setLiveRow(field, id)
       onEdit()
     })
     this._appendRow(picker.row)
