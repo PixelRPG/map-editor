@@ -574,7 +574,9 @@ export class AtlasCanvas extends Adw.Bin {
     // The surface padding centres a small world in the CURRENT viewport,
     // and a fitted camera is only valid for the size it was fitted to —
     // so a resized viewport has to re-run both.
-    this._signals.connect(this._scroller.hadjustment, 'notify::page-size', () => this._afterAllocation(() => this._onViewportResized()))
+    this._signals.connect(this._scroller.hadjustment, 'notify::page-size', () =>
+      this._afterAllocation(() => this._onViewportResized()),
+    )
     this._signals.connect(this._scroller.vadjustment, 'notify::page-size', () =>
       this._afterAllocation(() => this._onViewportResized()),
     )

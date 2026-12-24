@@ -35,7 +35,15 @@ export class RightInspector extends Adw.Bin {
       {
         GTypeName: 'PixelRpgRightInspector',
         Template,
-        InternalChildren: ['stack', 'brush_slot', 'layers_slot', 'selected_slot', 'memory_slot', 'switcher', 'scroller'],
+        InternalChildren: [
+          'stack',
+          'brush_slot',
+          'layers_slot',
+          'selected_slot',
+          'memory_slot',
+          'switcher',
+          'scroller',
+        ],
         Properties: {
           'visible-page': GObject.ParamSpec.string(
             'visible-page',

@@ -177,7 +177,7 @@ export function fullViewToast(): number[] {
   return [before, after]
 }
 
-/** Open the example, pick its start map, close it and open it again; report what the Music row reads. */
+/** Open the starter game, pick its start map, close it and open it again; report what the Music row reads. */
 export async function musicOnSecondOpening(): Promise<string> {
   const { window, internals } = openWindow()
   window.present()
@@ -188,7 +188,7 @@ export async function musicOnSecondOpening(): Promise<string> {
   }
   const { ctx } = parts._projects
   const open = async () => {
-    const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/zelda-like/game-project.json`)
+    const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
     ctx.adoptProject(project)
     ctx.setProject(project)
     settle()
@@ -219,7 +219,10 @@ export function sidePanelKey(): boolean[][] {
     _router: { setView(view: 'map' | 'world'): void }
     _atlas_view: { sidebarSplit: { showSidebar: boolean } }
   }
-  const shown = () => [(window as unknown as { showInspector: boolean }).showInspector, parts._atlas_view.sidebarSplit.showSidebar]
+  const shown = () => [
+    (window as unknown as { showInspector: boolean }).showInspector,
+    parts._atlas_view.sidebarSplit.showSidebar,
+  ]
   const seen: boolean[][] = []
   for (const view of ['map', 'world'] as const) {
     parts._router.setView(view)
