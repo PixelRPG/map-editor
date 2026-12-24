@@ -398,6 +398,9 @@ export class TileSheet extends Gtk.Widget {
     this._touch = gesture.get_current_event_device()?.get_source() === Gdk.InputSource.TOUCHSCREEN
     this._anchor = this._grid ? tileIndexAt(this._grid, this._scale, x, y) : null
     this._marquee = null
+    // The side panel moves the window when an empty part of it is dragged.
+    // Also in the gaps between two tiles, where a drag marks nothing.
+    if (!this._touch) gesture.set_state(Gtk.EventSequenceState.CLAIMED)
   }
 
   private _onDragUpdate(dx: number, dy: number): void {

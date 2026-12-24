@@ -21,5 +21,9 @@ export default async () => {
       expect(reach.sideways).toBe(1)
       expect(reach.lastColumn).toBe(true)
     })
+
+    await it('a mouse takes a block of tiles, and nothing around the sheet gets the press', async () => {
+      expect(probe.pullOverTiles('mouse')).toStrictEqual({ claimed: true, picked: '3 × 2' })
+    })
   })
 }

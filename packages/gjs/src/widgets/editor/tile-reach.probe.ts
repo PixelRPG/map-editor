@@ -1,5 +1,7 @@
 /** The widget half of `tile-reach.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
 
+import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 
@@ -7,7 +9,8 @@ import { EditorPages } from './editor-pages.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
 import { pumpUntil, solidPaintableRect } from './pixel-probe.ts'
 import { SceneEditor } from './scene-editor.ts'
-import { sheetGridOf, sheetSize } from './tile-sheet.geometry.ts'
+import { type SheetStampPick, sheetGridOf, sheetSize } from './tile-sheet.geometry.ts'
+import { TileSheet } from './tile-sheet.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
 
@@ -75,4 +78,47 @@ export function fingerReach(): ReachReport {
   }
   window.destroy()
   return result
+}
+
+interface SheetParts {
+  _touch: boolean
+  _drag: { set_state(state: Gtk.EventSequenceState): boolean }
+  _onDragBegin(gesture: unknown, x: number, y: number): void
+  _onDragUpdate(dx: number, dy: number): void
+  _onDragEnd(dx: number, dy: number): void
+}
+
+export interface DragReport {
+  /** Whether the sheet took the press away from everything around it. */
+  claimed: boolean
+  /** `columns × rows` of the block that was picked, `null` for one tile. */
+  picked: string | null
+}
+
+/** Pull from the first tile two to the right and one down. */
+export function pullOverTiles(by: 'mouse' | 'finger'): DragReport {
+  Adw.init()
+  const sheet = new TileSheet()
+  sheet.setSheet(solidPaintableRect(57 * 17 - 1, 31 * 17 - 1, BLUE), starterGrid())
+  let claimed = false
+  let picked: string | null = null
+  sheet.connect('stamp-selected', (_s: TileSheet, { span }: SheetStampPick) => {
+    picked = `${span.columns} × ${span.rows}`
+  })
+  const gesture = {
+    get_current_event_device: () => null,
+    set_state: (state: Gtk.EventSequenceState) => {
+      claimed ||= state === Gtk.EventSequenceState.CLAIMED
+      return true
+    },
+  }
+  const parts = sheet as unknown as SheetParts
+  parts._drag = gesture
+  // No real finger in a test: the device a press came from is all that differs.
+  const device = { get_source: () => Gdk.InputSource.TOUCHSCREEN }
+  parts._onDragBegin(by === 'mouse' ? gesture : { ...gesture, get_current_event_device: () => device }, 10, 10)
+  const step = 17 * sheet.scale
+  parts._onDragUpdate(2 * step, step)
+  parts._onDragEnd(2 * step, step)
+  return { claimed, picked }
 }
