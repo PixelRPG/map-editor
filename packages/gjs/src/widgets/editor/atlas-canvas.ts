@@ -25,6 +25,7 @@ import {
   clampAtlasZoom,
   drawnRects,
   fitZoom,
+  worldFitsViewport,
   isCardFloored,
   surfacePadding,
   zoomAroundPointer,
@@ -439,13 +440,20 @@ export class AtlasCanvas extends Adw.Bin {
     })
   }
 
-  /** Scroll one scene's card into the centre of the viewport. */
+  /**
+   * Scroll one scene's card into the centre of the viewport. A fitted camera
+   * shows every map already, and centring one would push another off the edge.
+   */
   focusScene(sceneId: string): void {
     this._whenAllocated(() => {
       const rect = this._drawn.get(sceneId)
       if (!rect) return
       const h = this._scroller.hadjustment
       const v = this._scroller.vadjustment
+      if (this._fitted && worldFitsViewport([...this._drawn.values()], { w: h.page_size, h: v.page_size })) {
+        this._applyFit()
+        return
+      }
       this._applyScroll(
         centeredScroll(rect.x, rect.w, this._surfaceW, h.page_size),
         centeredScroll(rect.y, rect.h, this._surfaceH, v.page_size),
