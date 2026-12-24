@@ -2,9 +2,10 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type GameProjectResource, localesToAdd } from '@pixelrpg/engine'
 import { MapPreview } from '@pixelrpg/gjs'
-import { gettext as _, ngettext } from 'gettext'
+import { gettext as _ } from 'gettext'
 
 import type { GameRuleRow } from '../../services/game-rules-model.ts'
+import { describeUsage } from './rule-usage.ts'
 
 /**
  * The Game page's dialogs — the start-map picker, the hero picker and
@@ -193,7 +194,7 @@ export function confirmRuleSwitchOff(
 ): void {
   const dialog = new Adw.AlertDialog({
     heading: _('Turn off %s?').replace('%s', _(rule.label)),
-    body: `${describeDormantUsage(rule)} ${_('Nothing is deleted — their settings stay, and start working again the moment you turn this back on.')}`,
+    body: `${_('Used by: %s.').replace('%s', describeUsage(rule.usage))} ${_('Nothing is deleted — their settings stay, and start working again the moment you turn this back on.')}`,
   })
   dialog.add_response('cancel', _('Cancel'))
   dialog.add_response('turn-off', _('Turn off'))
@@ -201,25 +202,6 @@ export function confirmRuleSwitchOff(
   dialog.set_close_response('cancel')
   dialog.connect('response', (_d: Adw.AlertDialog, response: string) => onDecided(response === 'turn-off'))
   dialog.present(parent)
-}
-
-/**
- * "3 objects stop using it, 12 of them placed on 2 maps." — the honest
- * count, because "they keep their settings" is only reassuring when the
- * number next to it is right.
- */
-function describeDormantUsage(rule: GameRuleRow): string {
-  const { entities, placements, maps } = rule.usage
-  const objects = ngettext('%d object stops using it.', '%d objects stop using it.', entities).replace(
-    '%d',
-    String(entities),
-  )
-  if (placements === 0) return objects
-  // Concatenated rather than one msgid with three placeholders: each
-  // part pluralises on a different number.
-  const placed = ngettext('%d of them is placed', '%d of them are placed', placements).replace('%d', String(placements))
-  const onMaps = ngettext('on %d map.', 'on %d maps.', maps).replace('%d', String(maps))
-  return `${objects} ${placed} ${onMaps}`
 }
 
 /** A pickable row: the name, and a tick when it is the current choice. */

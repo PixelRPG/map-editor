@@ -20,6 +20,7 @@ export const companionGameSystem: GameSystemSpec = {
     icon: 'system-users-symbolic',
   },
   components: [],
+  reads: { actions: ['friend-join', 'friend-leave'] },
   pausePages: ['team'],
   runtime: (ctx) => [new CompanionSystem(ctx)],
 }

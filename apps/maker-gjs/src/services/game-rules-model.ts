@@ -2,10 +2,12 @@ import {
   BUILT_IN_GAME_SYSTEMS,
   effectiveGameSystems,
   enabledDependentsOf,
-  type EntityDefinition,
-  type GameProjectData,
   type GameSystemSpec,
-  type MapData,
+  type GameSystemUse,
+  type GameSystemUsesInput,
+  gameSystemUses,
+  type GameProjectData,
+  type UsageOwner,
 } from '@pixelrpg/engine'
 
 import { FIGHTING } from './hero-kit.ts'
@@ -54,15 +56,22 @@ export interface GameRuleRow {
   usage: GameRuleUsage
 }
 
-/** "3 objects · 12 placed on 2 maps" — the cost of switching a system off. */
+/** How much of the project a system carries, as `gameSystemUses` finds it. */
 export interface GameRuleUsage {
-  /** Library entities carrying at least one component this system owns. */
-  entities: number
-  /** Placements of those entities across the maps that are loaded. */
+  /** Things that use it, each once however often it is placed. */
+  things: number
+  /** Placements of those things. */
   placements: number
   /** How many maps carry at least one such placement. */
   maps: number
+  /** Everything else that uses it, by kind; a kind nothing is of is left out. */
+  others: { kind: OtherUser; count: number }[]
 }
+
+export type OtherUser = Exclude<UsageOwner['kind'], 'thing'>
+
+/** The order the kinds are told in. */
+const OTHER_USERS: readonly OtherUser[] = ['item', 'routine', 'task', 'map', 'area']
 
 /**
  * How many names the "Adds: …" caption spells out before it starts
@@ -86,10 +95,8 @@ export interface GameRulesModel {
 }
 
 /** What {@link buildGameRulesModel} needs — narrow so a test can pass literals. */
-export interface GameRulesInput {
-  project?: Pick<GameProjectData, 'gameSystems' | 'entityLibrary'> | null
-  /** The map data currently loaded; placements in unloaded maps are not counted. */
-  maps?: Iterable<Pick<MapData, 'objectPlacements'>>
+export interface GameRulesInput extends Omit<GameSystemUsesInput, 'project'> {
+  project?: (GameSystemUsesInput['project'] & Pick<GameProjectData, 'gameSystems'>) | null
   systems?: Record<string, GameSystemSpec>
 }
 
@@ -100,7 +107,6 @@ export interface GameRulesInput {
 export function buildGameRulesModel(input: GameRulesInput = {}): GameRulesModel {
   const systems = input.systems ?? BUILT_IN_GAME_SYSTEMS
   const project = input.project ?? null
-  const maps = [...(input.maps ?? [])]
   const effective = new Set(effectiveGameSystems(project, systems).map((s) => s.id))
   const getsUp = project?.gameSystems?.[FIGHTING]?.config?.heroGetsUp === true
   const model: GameRulesModel = {
@@ -119,7 +125,7 @@ export function buildGameRulesModel(input: GameRulesInput = {}): GameRulesModel 
       alsoEnables: (spec.requires ?? []).map((id) => systems[id]?.editor.label ?? id),
       neededBy: enabledDependentsOf(spec.id, project, systems).map((s) => s.editor.label),
       ...addsOf(spec),
-      usage: usageOf(spec, project?.entityLibrary ?? [], maps),
+      usage: usageOf(gameSystemUses(spec, { ...input, project: project ?? {} })),
     }
     if (spec.editor.base) model.alwaysOn.push(row)
     else model.switchable.push(row)
@@ -144,36 +150,21 @@ function addsOf(spec: GameSystemSpec): Pick<GameRuleRow, 'adds' | 'addsMore'> {
   return { adds: unique.slice(0, RULE_ADDS_MAX), addsMore: Math.max(0, unique.length - RULE_ADDS_MAX) }
 }
 
-/**
- * How much of the project depends on one system: the library entities
- * carrying a component it owns, and how often those are placed.
- *
- * This is the number the switch-off dialogue quotes, so it has to be the
- * honest one — "12 objects keep their fighting settings but stop
- * fighting" is only reassuring if 12 is right.
- */
-function usageOf(
-  spec: GameSystemSpec,
-  library: readonly EntityDefinition[],
-  maps: readonly Pick<MapData, 'objectPlacements'>[],
-): GameRuleUsage {
-  const owned = new Set(spec.components.map((c) => c.type))
-  const users = new Set<string>()
-  for (const def of library) {
-    const carries =
-      def.components.some((c) => owned.has(c.type)) ||
-      (def.states ?? []).some((state) => state.components.some((c) => owned.has(c.type)))
-    if (carries) users.add(def.id)
+/** The uses of one system as the numbers a row and the question tell. */
+function usageOf(uses: readonly GameSystemUse[]): GameRuleUsage {
+  const things = uses.filter(({ owner }) => owner.kind === 'thing')
+  const placed = things.filter(({ placementId }) => placementId !== null)
+  return {
+    things: new Set(things.map(({ owner }) => owner.id)).size,
+    placements: placed.length,
+    maps: new Set(placed.map(({ mapId }) => mapId)).size,
+    others: OTHER_USERS.map((kind) => ({ kind, count: uses.filter(({ owner }) => owner.kind === kind).length })).filter(
+      ({ count }) => count > 0,
+    ),
   }
+}
 
-  let placements = 0
-  let mapsWithPlacements = 0
-  for (const map of maps) {
-    const hits = (map.objectPlacements ?? []).filter(
-      (p) => (p.defId && users.has(p.defId)) || (p.inline?.components ?? []).some((c) => owned.has(c.type)),
-    ).length
-    placements += hits
-    if (hits > 0) mapsWithPlacements++
-  }
-  return { entities: users.size, placements, maps: mapsWithPlacements }
+/** Whether nothing in the project uses the system. */
+export function isUnused({ things, others }: GameRuleUsage): boolean {
+  return things === 0 && others.length === 0
 }

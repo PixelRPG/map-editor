@@ -419,6 +419,7 @@ export default async () => {
         id: 'gold',
         editor: { label: 'Gold', kidLabel: 'Gold', icon: 'x' },
         components: [],
+        reads: {},
         hud: [{ id: 'gold', kind: 'counter', icon: 'coin', anchor: 'top-right', order: 0 }],
         runtime: () => [],
       }

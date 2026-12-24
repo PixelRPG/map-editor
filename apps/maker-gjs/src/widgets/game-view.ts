@@ -31,7 +31,7 @@ import { openRoutineRow, type RoutineRow } from '../services/game-routines.model
 import type { ItemRow } from '../services/game-items.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft } from '../services/items-edit.ts'
 import { FIGHTING } from '../services/hero-kit.ts'
-import type { GameRuleRow, GameRulesModel, HeartsEmpty } from '../services/game-rules-model.ts'
+import { type GameRuleRow, type GameRulesModel, type HeartsEmpty, isUnused } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
 import { DEFAULT_GAME_SECTION, GAME_SECTIONS, type GameSection, isGameSection } from '../services/game-section.ts'
 import {
@@ -67,6 +67,7 @@ import {
   presentStartMapDialog,
   type StartMapOption,
 } from './game/game-dialogs.ts'
+import { describeUsage } from './game/rule-usage.ts'
 import Template from './game-view.blp'
 import { ResponsiveEditorView } from './responsive-editor-view.ts'
 import { applyShellSidebarWidth, ShellSidebarHeader } from './shell-sidebar-header.ts'
@@ -913,7 +914,7 @@ export class GameView extends ResponsiveEditorView {
         new Adw.ActionRow({ title: _('Also turns on'), subtitle: rule.alsoEnables.map((name) => _(name)).join(', ') }),
       )
     }
-    row.add_row(new Adw.ActionRow({ title: _('Used by'), subtitle: describeUsage(rule) }))
+    row.add_row(new Adw.ActionRow({ title: _('Used by'), subtitle: describeUsage(rule.usage) }))
 
     // A system another enabled system requires cannot be switched off:
     // doing so would leave the dependent half-wired. The subtitle
@@ -930,7 +931,7 @@ export class GameView extends ResponsiveEditorView {
 
   /**
    * A switch flip. Turning ON is immediate. Turning OFF is dormant, not
-   * destructive — it writes `enabled: false` and removes no component —
+   * destructive — it writes `enabled: false` and removes nothing —
    * so the only question is whether anything in the project will go
    * quiet, and the dialog exists to say nothing is lost. A system
    * nothing uses asks nothing.
@@ -938,8 +939,7 @@ export class GameView extends ResponsiveEditorView {
   private _onRuleToggled(rule: GameRuleRow, row: Adw.ExpanderRow): void {
     if (this._loading) return
     const enabled = row.get_enable_expansion()
-    const unused = rule.usage.entities === 0 && rule.usage.placements === 0
-    if (enabled || unused) {
+    if (enabled || isUnused(rule.usage)) {
       this._callbacks?.setGameSystemEnabled(rule.id, enabled)
       return
     }
@@ -1160,17 +1160,6 @@ function ruleSubtitle(rule: GameRuleRow): string {
   if (rule.neededBy.length > 0)
     lines.push(_('Needed by %s').replace('%s', rule.neededBy.map((name) => _(name)).join(', ')))
   return lines.join('\n')
-}
-
-/** "3 objects · 12 placed on 2 maps" — or "Nothing uses it yet". */
-function describeUsage(rule: GameRuleRow): string {
-  const { entities, placements, maps } = rule.usage
-  if (entities === 0 && placements === 0) return _('Nothing uses it yet')
-  const objects = ngettext('%d object', '%d objects', entities).replace('%d', String(entities))
-  if (placements === 0) return objects
-  const placed = ngettext('%d placed', '%d placed', placements).replace('%d', String(placements))
-  const on = ngettext('on %d map', 'on %d maps', maps).replace('%d', String(maps))
-  return `${objects} · ${placed} ${on}`
 }
 
 GObject.type_ensure(GameView.$gtype)

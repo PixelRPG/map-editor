@@ -4,14 +4,17 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type {
   CharacterDefinition,
+  ActionData,
   ComponentData,
   EntityDefinition,
   EntityState,
   FlagData,
   ItemDefinition,
+  MapData,
   ProjectLanguages,
   RoutineDefinition,
   SoundEntry,
+  SpriteDataSet,
   TaskData,
   UiHud,
 } from '../types/data/index.ts'
@@ -174,6 +177,23 @@ export interface EntityTemplate {
 }
 
 /**
+ * What in a project is there for one game system, apart from its own
+ * components: with the system off, it does nothing. `gameSystemUses` reads it
+ * for Game › Rules, the question before switching off and the Checkup.
+ */
+export interface GameSystemReads {
+  /** Its actions. Every action type belongs to exactly one system (`registry.spec.ts`). */
+  readonly actions?: readonly ActionData['type'][]
+  /** Whether a component, of whatever system, has something for this one. */
+  readonly component?: (data: ComponentData) => boolean
+  readonly task?: (task: TaskData) => boolean
+  /** Whether a map or an area of one has something for it. */
+  readonly place?: (place: Pick<MapData, 'mood' | 'music'>) => boolean
+  /** Whether a tile painted on a map has something for it. */
+  readonly tile?: (sprite: Pick<SpriteDataSet, 'solid' | 'tileProperties'>) => boolean
+}
+
+/**
  * One switchable bundle of gameplay: components, settings, templates and
  * the ECS systems that make them do something.
  *
@@ -212,6 +232,11 @@ export interface GameSystemSpec {
    * `BUILT_IN_COMPONENT_SPECS` can be derived rather than hand-listed.
    */
   components: readonly ComponentSpec[]
+  /**
+   * What else in a project is there for it. Required, so a new system has to
+   * say it: what is missing here is a use nobody is told of.
+   */
+  reads: GameSystemReads
   /** Editor templates the "New object" chooser offers while this system is on. */
   templates?: readonly EntityTemplate[]
   /**

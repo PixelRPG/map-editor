@@ -16,6 +16,7 @@ const system = (id: string, extra: Partial<GameSystemSpec['editor']> = {}): Game
   id,
   editor: { label: `S:${id}`, kidLabel: `K:${id}`, icon: `${id}-symbolic`, ...extra },
   components: [],
+  reads: {},
   runtime: () => [],
 })
 

@@ -146,8 +146,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d left"
 msgstr ""
+
+#, javascript-format
+msgid "%d map"
+msgid_plural "%d maps"
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "%d maps"
@@ -195,24 +207,10 @@ msgid_plural "%d objects"
 msgstr[0] ""
 msgstr[1] ""
 
-#, javascript-format
-msgid "%d object stops using it."
-msgid_plural "%d objects stop using it."
-msgstr[0] ""
-msgstr[1] ""
-
 #. Translators: which of the first tasks this is, "2 of 5".
 #, javascript-format
 msgid "%d of %d"
 msgstr ""
-
-#. Concatenated rather than one msgid with three placeholders: each
-#. part pluralises on a different number.
-#, javascript-format
-msgid "%d of them is placed"
-msgid_plural "%d of them are placed"
-msgstr[0] ""
-msgstr[1] ""
 
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
@@ -240,8 +238,20 @@ msgid "%d right"
 msgstr ""
 
 #, javascript-format
+msgid "%d routine"
+msgid_plural "%d routines"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d stop"
 msgid_plural "%d stops"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d task"
+msgid_plural "%d tasks"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -270,6 +280,12 @@ msgstr ""
 #, javascript-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d zone"
+msgid_plural "%d zones"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -4315,6 +4331,10 @@ msgstr[1] ""
 msgid "Used by 1 character"
 msgstr ""
 
+#, javascript-format
+msgid "Used by: %s."
+msgstr ""
+
 msgid "Used in"
 msgstr ""
 
@@ -4778,12 +4798,6 @@ msgstr ""
 #, javascript-format
 msgid "on %d map"
 msgid_plural "on %d maps"
-msgstr[0] ""
-msgstr[1] ""
-
-#, javascript-format
-msgid "on %d map."
-msgid_plural "on %d maps."
 msgstr[0] ""
 msgstr[1] ""
 

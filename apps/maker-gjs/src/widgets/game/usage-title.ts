@@ -16,5 +16,8 @@ export function usageTitle(owner: Pick<UsageOwnerRow, 'ownerKind' | 'ownerName'>
     case 'task':
       // Translators: a task is something there is to do in the game; %s is its title.
       return _('Task “%s”').replace('%s', () => owner.ownerName)
+    case 'map':
+    case 'area':
+      return owner.ownerName
   }
 }

@@ -406,7 +406,7 @@ export class GameController {
       description: typeof props.description === 'string' ? props.description : '',
       tileSize,
       path: resource.path,
-      gameRules: buildGameRulesModel({ project: data, maps }),
+      gameRules: buildGameRulesModel({ project: data, maps, spriteSets: resource.spriteSets }),
       checkup: buildGameCheckup({
         playerActorId: heroId,
         startMapId,

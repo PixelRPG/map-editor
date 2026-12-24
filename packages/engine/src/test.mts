@@ -66,6 +66,7 @@ import gameSystemsCatalogueSuite from './game-systems/catalogue.spec.js'
 import firstStepsMarkSuite from './format/first-steps-mark.spec.js'
 import sampleLayersSuite from './format/sample-layers.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
+import gameSystemUsesSuite from './game-systems/uses.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
 import mapEditsSuite from './resource/map-edits.spec.js'
 import mapResourceSuite from './resource/map-resource.spec.js'
@@ -300,6 +301,7 @@ run({
   entityRegistrySuite,
   gameSystemsCatalogueSuite,
   gameSystemsRegistrySuite,
+  gameSystemUsesSuite,
   actionsSpecSuite,
   conditionSuite,
   entityValidateSuite,

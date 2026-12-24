@@ -145,8 +145,20 @@ msgstr[0] "%d Stunde"
 msgstr[1] "%d Stunden"
 
 #, javascript-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d Gegenstand"
+msgstr[1] "%d Gegenstände"
+
+#, javascript-format
 msgid "%d left"
 msgstr "%d nach links"
+
+#, javascript-format
+msgid "%d map"
+msgid_plural "%d maps"
+msgstr[0] "%d Karte"
+msgstr[1] "%d Karten"
 
 #, javascript-format
 msgid "%d maps"
@@ -194,24 +206,10 @@ msgid_plural "%d objects"
 msgstr[0] "%d Objekt"
 msgstr[1] "%d Objekte"
 
-#, javascript-format
-msgid "%d object stops using it."
-msgid_plural "%d objects stop using it."
-msgstr[0] "%d Objekt verwendet es dann nicht mehr."
-msgstr[1] "%d Objekte verwenden es dann nicht mehr."
-
 #. Translators: which of the first tasks this is, "2 of 5".
 #, javascript-format
 msgid "%d of %d"
 msgstr "%d von %d"
-
-#. Concatenated rather than one msgid with three placeholders: each
-#. part pluralises on a different number.
-#, javascript-format
-msgid "%d of them is placed"
-msgid_plural "%d of them are placed"
-msgstr[0] "%d davon ist platziert"
-msgstr[1] "%d davon sind platziert"
 
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
@@ -239,10 +237,22 @@ msgid "%d right"
 msgstr "%d nach rechts"
 
 #, javascript-format
+msgid "%d routine"
+msgid_plural "%d routines"
+msgstr[0] "%d Routine"
+msgstr[1] "%d Routinen"
+
+#, javascript-format
 msgid "%d stop"
 msgid_plural "%d stops"
 msgstr[0] "%d Station"
 msgstr[1] "%d Stationen"
+
+#, javascript-format
+msgid "%d task"
+msgid_plural "%d tasks"
+msgstr[0] "%d Aufgabe"
+msgstr[1] "%d Aufgaben"
 
 #, javascript-format
 msgid "%d text missing"
@@ -271,6 +281,12 @@ msgid "%d week ago"
 msgid_plural "%d weeks ago"
 msgstr[0] "vor %d Woche"
 msgstr[1] "vor %d Wochen"
+
+#, javascript-format
+msgid "%d zone"
+msgid_plural "%d zones"
+msgstr[0] "%d Zone"
+msgstr[1] "%d Zonen"
 
 msgid "%n frames"
 msgstr "%n Frames"
@@ -4315,6 +4331,10 @@ msgstr[1] "Von %d Karten verwendet"
 msgid "Used by 1 character"
 msgstr "Von 1 Figur verwendet"
 
+#, javascript-format
+msgid "Used by: %s."
+msgstr "Verwendet von: %s."
+
 msgid "Used in"
 msgstr "Benutzt in"
 
@@ -4781,12 +4801,6 @@ msgid_plural "on %d maps"
 msgstr[0] "auf %d Karte"
 msgstr[1] "auf %d Karten"
 
-#, javascript-format
-msgid "on %d map."
-msgid_plural "on %d maps."
-msgstr[0] "auf %d Karte."
-msgstr[1] "auf %d Karten."
-
 msgid "one screen"
 msgstr "ein Bildschirm"
 
@@ -4876,3 +4890,27 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#, javascript-format
+#~ msgid "%d area"
+#~ msgid_plural "%d areas"
+#~ msgstr[0] "%d Bereich"
+#~ msgstr[1] "%d Bereiche"
+
+#, javascript-format
+#~ msgid "%d object stops using it."
+#~ msgid_plural "%d objects stop using it."
+#~ msgstr[0] "%d Objekt verwendet es dann nicht mehr."
+#~ msgstr[1] "%d Objekte verwenden es dann nicht mehr."
+
+#, javascript-format
+#~ msgid "%d of them is placed"
+#~ msgid_plural "%d of them are placed"
+#~ msgstr[0] "%d davon ist platziert"
+#~ msgstr[1] "%d davon sind platziert"
+
+#, javascript-format
+#~ msgid "on %d map."
+#~ msgid_plural "on %d maps."
+#~ msgstr[0] "auf %d Karte."
+#~ msgstr[1] "auf %d Karten."

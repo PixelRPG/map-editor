@@ -50,6 +50,8 @@ export const combatActionGameSystem: GameSystemSpec = {
   requires: ['stats', 'inventory'],
   provides: 'combat',
   components: [weaponSpec, hostileSpec, hurtboxSpec, invulnerableSpec],
+  // Not an item's swing: a stick can be held without a fight.
+  reads: {},
   templates: [
     {
       id: 'enemy',

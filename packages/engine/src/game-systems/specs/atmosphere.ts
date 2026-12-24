@@ -1,4 +1,5 @@
 import { MoodSystem } from '../../systems/mood.system.ts'
+import { isMapMood } from '../../types/data/MapMood.ts'
 import { N_ } from '../../utils/i18n.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 
@@ -19,6 +20,8 @@ export const atmosphereGameSystem: GameSystemSpec = {
     icon: 'weather-clear-night-symbolic',
   },
   components: [],
+  // Full light looks the same without it.
+  reads: { place: ({ mood }) => isMapMood(mood) && mood !== 'clear' },
   runtime: (ctx) => [
     new MoodSystem(ctx.events, { map: () => ctx.mapResource.mapData, reducedMotion: ctx.reducedMotion }),
   ],
