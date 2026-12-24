@@ -70,6 +70,8 @@ import type { ClosedMaps } from './collab-map-ops.ts'
  * constructing a real WebRTC session.
  */
 export interface ProjectSyncSession {
+  /** The game came from the other side, so files it names may still be missing here. */
+  readonly isGuest?: boolean
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void
   sendSpriteSetAdd(payload: SpriteSetAddPayload): void
   sendSpriteSetUpdate(payload: SpriteSetUpdatePayload): void

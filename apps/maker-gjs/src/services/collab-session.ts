@@ -263,7 +263,7 @@ export class CollabSession {
   private readonly subscriptions: Array<() => void> = []
 
   /** The host's game is played here: only the host saves it. */
-  private readonly isGuest: boolean
+  readonly isGuest: boolean
 
   constructor(opts: CollabSessionOptions) {
     this.whenClosed = new Promise((resolve) => {

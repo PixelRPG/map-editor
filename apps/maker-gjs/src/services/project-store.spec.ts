@@ -55,6 +55,7 @@ import {
   type SpriteSetUpdatePayload,
   SOUNDS_SET_KIND,
   createSoundsSetOp,
+  createFileWantedOp,
   STARTUP_SET_KIND,
 } from '@pixelrpg/engine'
 
@@ -681,7 +682,7 @@ export default async () => {
       store.applyRemoteProjectOp(op)
       store.applyRemoteProjectOp(op)
       expect(data.sounds).toStrictEqual([sound])
-      expect(session.sent).toHaveLength(0)
+      expect(session.sent.filter(({ kind }) => kind === SOUNDS_SET_KIND)).toHaveLength(0)
     })
   })
 
@@ -821,6 +822,9 @@ export default async () => {
       send({ path: 'ui/a.png', imageBase64: GLib.base64_encode(OTHER) })
       expect([...io.files]).toStrictEqual([[`${DIR}ui/a.png`, PNG]])
       expect(data.ui).toBe(undefined)
+    })
+  })
+
   await describe('ProjectStore — a sheet that somebody adds', async () => {
     if (!hasGLibPaths) {
       await it.skip('needs GLib paths (GJS): a sheet from a peer')
@@ -841,6 +845,207 @@ export default async () => {
     })
   })
 
+  // What the exchange itself does is in file-exchange.spec.ts.
+  await describe('ProjectStore — the sounds of two people', async () => {
+    if (!hasGLibPaths) {
+      await it.skip('needs GLib paths (GJS): give and get the files of a game')
+      return
+    }
+    const DIR = '/tmp/project-store-spec/'
+    const wav = (letter: string) => new TextEncoder().encode(`RIFF....WAVE${letter}`)
+    const bank = (...names: string[]) =>
+      names.map((id) => ({ id, name: id.toUpperCase(), kind: 'sfx' as const, path: `sounds/${id}.wav` }))
+
+    /** Two editors with a line between them. `older` ones do not know the two operations. */
+    function pair(host: Partial<GameProjectData>, { older = [] as string[] } = {}) {
+      const make = (name: string, data: GameProjectData, isGuest: boolean) => {
+        const editor = makeStore(data)
+        const notices: ProjectStoreNotice[] = []
+        editor.store.on('notice', (notice) => notices.push(notice))
+        const session = { ...makeSession(), isGuest }
+        return { ...editor, name, notices, session, seen: [] as string[] }
+      }
+      const mia = make('mia', makeProjectData(host), false)
+      const tom = make('tom', makeProjectData(JSON.parse(JSON.stringify(host))), true)
+      const carry = () => {
+        while (mia.session.sent.length + tom.session.sent.length > 0) {
+          for (const [from, to] of [
+            [mia, tom],
+            [tom, mia],
+          ]) {
+            const op = from.session.sent.shift()
+            if (!op) continue
+            to.seen.push(op.kind)
+            if (older.includes(to.name) && op.kind.startsWith('__project/file.')) continue
+            to.store.applyRemoteProjectOp(JSON.parse(JSON.stringify(op)))
+          }
+        }
+      }
+      const join = () => {
+        mia.store.setCollabSession(mia.session)
+        tom.store.setCollabSession(tom.session)
+        carry()
+      }
+      return { mia, tom, carry, join }
+    }
+
+    await it('the guest gets the files the game names, once it is open', async () => {
+      const { mia, tom, join } = pair({
+        sounds: [{ ...bank('dog')[0], licenseFile: 'sounds/dog.txt' }],
+        startup: { initialMapId: 'map-1', title: { image: { id: 't', type: 'image', path: 'ui/title.png' } } },
+      } as Partial<GameProjectData>)
+      const title = GLib.base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAJAAAAAoCAYAAAAR33OgAAAAZElEQVR42u3SMREAAAjEMEQgAk349wEefs4QA71Wzx6kSgQMhIEwEAYCA2EgDISBwEAYCANhIDAQBsJAGAgMhIEwEAbCQGAgDISBMBAYCANhIAwEBsJAGAgDgYEwEAbCQBgIUg+exZqOLcQB+gAAAABJRU5ErkJggg==',
+      )
+      mia.io.files.set(`${DIR}sounds/dog.wav`, wav('dog')).set(`${DIR}ui/title.png`, title)
+      mia.io.files.set(`${DIR}sounds/dog.txt`, new TextEncoder().encode('CC0')).set(`${DIR}diary.txt`, wav('secret'))
+      join()
+      expect(Object.fromEntries(tom.io.files)).toStrictEqual({
+        [`${DIR}sounds/dog.wav`]: wav('dog'),
+        [`${DIR}sounds/dog.txt`]: new TextEncoder().encode('CC0'),
+        [`${DIR}ui/title.png`]: title,
+      })
+      expect(tom.notices).toHaveLength(0)
+    })
+
+    await it('nobody asks for anything when the game has no files of its own', async () => {
+      const { mia, tom, join } = pair({ sounds: [{ id: 's', name: 'S', kind: 'sfx', path: 'builtin:step' }] })
+      join()
+      expect([...mia.seen, ...tom.seen]).toHaveLength(0)
+    })
+
+    await it('one that does not come is named to the guest once, and the host is not bothered', async () => {
+      const { mia, tom, join, carry } = pair({ sounds: bank('dog', 'cat') })
+      mia.io.files.set(`${DIR}sounds/cat.wav`, wav('cat'))
+      join()
+      expect(tom.notices).toStrictEqual([{ kind: 'files-left-out', names: ['DOG'] }])
+      mia.store.setSounds(bank('dog'))
+      carry()
+      expect(tom.notices).toHaveLength(1)
+      expect(mia.notices).toHaveLength(0)
+    })
+
+    await it('one added, taken out, put back and replaced goes along, from either side', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      for (const [from, to, letter] of [
+        [mia, tom, 'a'],
+        [tom, mia, 'b'],
+      ] as const) {
+        const [sound] = bank(letter)
+        from.io.files.set(`${DIR}${sound.path}`, wav(letter))
+        from.store.setSounds([sound])
+        carry()
+        expect(to.io.files.get(`${DIR}${sound.path}`)).toStrictEqual(wav(letter))
+
+        from.store.setSounds([])
+        carry()
+        expect(to.data.sounds ?? []).toStrictEqual([])
+        const asked = from.seen.length
+        from.store.setSounds([sound])
+        carry()
+        expect(to.data.sounds).toStrictEqual([sound])
+        // Its file never went away.
+        expect(from.seen.length).toBe(asked)
+
+        const other = { ...sound, path: `sounds/${letter}-new.wav` }
+        from.io.files.set(`${DIR}${other.path}`, wav('new'))
+        from.store.setSounds([other])
+        carry()
+        expect(to.data.sounds).toStrictEqual([other])
+        expect(to.io.files.get(`${DIR}${other.path}`)).toStrictEqual(wav('new'))
+      }
+    })
+
+    await it('an Undo brings a sound to somebody who joined after it was taken out', async () => {
+      const { mia, tom, join, carry } = pair({})
+      mia.io.files.set(`${DIR}sounds/dog.wav`, wav('dog'))
+      join()
+      expect(tom.io.files.size).toBe(0)
+      mia.store.setSounds(bank('dog'))
+      carry()
+      expect(tom.io.files.get(`${DIR}sounds/dog.wav`)).toStrictEqual(wav('dog'))
+    })
+
+    await it('somebody who left while a sound was on its way gets it when they come back', async () => {
+      const { mia, tom, join, carry } = pair({ sounds: bank('dog') })
+      mia.io.files.set(`${DIR}sounds/dog.wav`, wav('dog'))
+      mia.store.setCollabSession(mia.session)
+      tom.store.setCollabSession(tom.session)
+      tom.store.setCollabSession(null)
+      carry()
+      expect(tom.io.files.size).toBe(0)
+      join()
+      expect(tom.io.files.get(`${DIR}sounds/dog.wav`)).toStrictEqual(wav('dog'))
+    })
+
+    await it('a file here that only the other side names is not given to them, also not later', async () => {
+      const { mia, tom, join, carry } = pair({ sounds: bank('dog') })
+      mia.io.files.set(`${DIR}sounds/dog.wav`, wav('dog')).set(`${DIR}sounds/diary.wav`, wav('diary'))
+      mia.io.files.set(`${DIR}sounds/diary.txt`, new TextEncoder().encode('Dear diary'))
+      join()
+      const [dog, diary] = bank('dog', 'diary')
+      tom.store.setSounds([{ ...dog, licenseFile: 'sounds/diary.txt' }, diary])
+      tom.session.sent.push(createFileWantedOp({ peerId: 'tom', seq: 9, path: 'sounds/diary.wav', from: 0 }))
+      carry()
+      expect(mia.data.sounds).toStrictEqual([dog])
+
+      // Mia closes the game and opens it again.
+      mia.store.setProject(makeProject(mia.data))
+      tom.store.setCollabSession(null)
+      tom.io.files.clear()
+      join()
+      expect([...tom.io.files.keys()]).toStrictEqual([`${DIR}sounds/dog.wav`])
+    })
+
+    await it('nor when a sheet of the other side names it as its licence', async () => {
+      const { mia, tom } = pair({})
+      mia.io.files.set(`${DIR}spritesets/diary.txt`, new TextEncoder().encode('Dear diary'))
+      mia.store.setCollabSession(mia.session)
+      mia.store.applyRemoteSpriteSetAdd({
+        data: {
+          id: 'plum',
+          name: 'Plum',
+          version: '1.0.0',
+          image: { id: 'plum', type: 'image', path: 'plum.png' },
+          rows: 1,
+          columns: 1,
+          spriteWidth: 16,
+          spriteHeight: 16,
+          sprites: [{ id: 0, col: 0, row: 0 }],
+          properties: { licenseFile: 'diary.txt', author: 'Tom' },
+        } as unknown as SpriteSetAddPayload['data'],
+        imageBase64: '',
+      })
+      const descriptor = mia.io.writes.find(({ path }) => path.endsWith('plum.json'))
+      expect(JSON.parse(descriptor?.contents ?? '{}').properties).toStrictEqual({ author: 'Tom' })
+      expect(tom.io.files.size).toBe(0)
+    })
+
+    await it('a file that came from the other side is given to them again', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      tom.io.files.set(`${DIR}sounds/dog.wav`, wav('dog'))
+      tom.store.setSounds(bank('dog'))
+      carry()
+      tom.store.setCollabSession(null)
+      tom.io.files.clear()
+      join()
+      expect(tom.io.files.get(`${DIR}sounds/dog.wav`)).toStrictEqual(wav('dog'))
+      expect(mia.notices).toHaveLength(0)
+    })
+
+    await it('an older app on either side stays silent, and the rest goes on', async () => {
+      for (const older of ['mia', 'tom']) {
+        const { mia, tom, join, carry } = pair({ sounds: bank('dog') }, { older: [older] })
+        mia.io.files.set(`${DIR}sounds/dog.wav`, wav('dog'))
+        join()
+        expect(tom.io.files.size).toBe(0)
+        mia.store.upsertEntity(npc, 'cast')
+        carry()
+        expect(tom.data.entityLibrary).toStrictEqual([npc])
+        expect(tom.notices).toHaveLength(0)
+      }
     })
   })
 
