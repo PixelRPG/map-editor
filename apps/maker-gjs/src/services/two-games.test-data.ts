@@ -24,6 +24,7 @@ import { open as playedProject } from '@pixelrpg/engine/played-project'
 import { closedMapsOf } from './closed-maps.ts'
 import type { CollabSession } from './collab-session.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
+import { JoinError, type JoinProblem } from './join-error.ts'
 import { type SessionBackend, type SessionEnd, SessionService } from './session-service.ts'
 
 export const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -39,7 +40,8 @@ export const stroke = (tileX: number, sprite: number, previous = 0) => {
 
 export class Side {
   readonly ends: SessionEnd[] = []
-  readonly errors: Error[] = []
+  /** How often somebody could not join us. */
+  guestsFailed = 0
   readonly projectOps: ProjectOp[] = []
   readonly savedMaps: string[] = []
   differs = 0
@@ -62,7 +64,7 @@ export class Side {
       () => ({ displayName: name, color: '#3584e4' }),
     )
     this.service.on('session-ended', (end) => this.ends.push(end))
-    this.service.on('error', (error) => this.errors.push(error))
+    this.service.on('guest-failed', () => this.guestsFailed++)
     this.service.on('games-differ', () => this.differs++)
     this.service.on('state-changed', () => this.bind())
   }
@@ -152,6 +154,12 @@ export interface Rig {
   startJoin(): Promise<void>
   /** Let the two connect. */
   connect(): void
+  /** Why the last join did not work, or `null`. */
+  joinProblem(): JoinProblem | null
+  /** The host's app is killed: nothing comes from it any more, and the system closes its sockets. */
+  killHost(): void
+  /** The host's line hangs up before the two are connected. */
+  hangUp(code: number): void
   close(): Promise<void>
 }
 
@@ -208,6 +216,7 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
   })
   const roomId = await host.service.startHosting({ sessionName: 'P', projectName: 'P', hostDisplayName: 'Mia' })
   let joining: Promise<void> | null = null
+  let problem: JoinProblem | null = null
 
   const channel = (side: Side, label: string) => {
     const found = side.pc.channels.find((candidate) => candidate.label === label)
@@ -228,7 +237,9 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
     },
     async startJoin() {
       joining = guest.service.joinLan({ name: 'P', address: '', port: 1, txt: { room: roomId } } as DiscoveredService)
-      joining.catch(() => {})
+      joining.catch((error: unknown) => {
+        problem = error instanceof JoinError ? error.problem : null
+      })
       await wait(5)
     },
     connect() {
@@ -252,12 +263,18 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
       }
       for (const side of [host, guest]) for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) channel(side, label).open()
     },
+    joinProblem: () => problem,
+    killHost() {
+      for (const line of host.pc.channels) line.send = () => {}
+      hostLine.cut()
+    },
+    hangUp: (code) => hostLine.cut(code),
     async join() {
       await rig.startJoin()
       rig.connect()
       await joining
       for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
-      if (!host.session || !guest.session) throw new Error(`no session: ${[...host.errors, ...guest.errors].join()}`)
+      if (!host.session || !guest.session) throw new Error(`no session: ${problem}`)
     },
     async close() {
       void host.service.leaveSession()

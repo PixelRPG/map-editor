@@ -1629,7 +1629,11 @@ export default async () => {
       store.applyRemoteProjectOp(createStartupSetOp({ peerId: 'peer', seq: 2, initialMapId: 'map-2' }))
       expect(data.startup?.initialMapId).toBe('map-2')
 
+      const removals: object[] = []
+      store.on('maps-changed', (change) => removals.push(change))
       store.applyRemoteProjectOp(createMapRemoveOp({ peerId: 'peer', seq: 3, mapId: 'map-2' }))
+      // Whoever is on that map has to be told who took it away.
+      expect(removals).toStrictEqual([{ removed: 'map-2', byPeer: true }])
       expect(data.maps?.map((m) => m.id)).toStrictEqual(['map-1'])
       expect(data.startup?.initialMapId).toBe('map-1') // repointed at the survivor
       expect(io.removes).toStrictEqual([mapFile('map-2')])

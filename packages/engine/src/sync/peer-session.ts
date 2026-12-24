@@ -3,6 +3,7 @@ import { formatErrorMessage } from '../utils/format-error.ts'
 
 import { DisconnectGrace } from './disconnect-grace.ts'
 import { peerLog } from './peer-debug.ts'
+import { PeerPulse } from './peer-pulse.ts'
 import { PendingIceBuffer } from './pending-ice-buffer.ts'
 import { resolveRtcFactory } from './rtc-factory.ts'
 import {
@@ -13,6 +14,7 @@ import {
   type PeerSessionEventMap,
   type PeerSessionState,
   type RTCPeerConnectionFactory,
+  SignallingClosedError,
   type SignallingMessage,
   type SignallingTransport,
 } from './types.ts'
@@ -39,10 +41,16 @@ export interface PeerSessionOptions {
    * to exercise the elapse path on the next macrotask.
    */
   disconnectGraceMs?: number
+  /** Time between two signs of life, 1 s unless a test wants it faster. See {@link PeerPulse}. */
+  pulseMs?: number
 }
 
 /** Default grace before a transient `disconnected` becomes a hard close. */
 const DEFAULT_DISCONNECT_GRACE_MS = 5_000
+
+const DEFAULT_PULSE_MS = 1_000
+/** The sign of life. Travels with the ops and stays in here. */
+const PULSE_KIND = '__pulse'
 
 /**
  * Owns the WebRTC peer-connection for one editor / game session.
@@ -84,12 +92,17 @@ export class PeerSession {
   private opChannel: RTCDataChannel | null = null
   private awarenessChannel: RTCDataChannel | null = null
   private state: PeerSessionState = 'idle'
-  private reconnecting = false
+  /** WebRTC reports the connection as interrupted. */
+  private linkDown = false
+  /** The other side has not said a word for a while. */
+  private quiet = false
+  private error: Error | null = null
   private closed = false
   private iceLocalCount = 0
   private iceRemoteCount = 0
   private readonly pendingIce = new PendingIceBuffer()
   private readonly disconnectGrace: DisconnectGrace
+  private readonly pulse: PeerPulse
 
   constructor(opts: PeerSessionOptions) {
     this.role = opts.role
@@ -97,6 +110,12 @@ export class PeerSession {
     this.disconnectGrace = new DisconnectGrace(opts.disconnectGraceMs ?? DEFAULT_DISCONNECT_GRACE_MS, () =>
       this.onDisconnectGraceElapsed(),
     )
+    this.pulse = new PeerPulse({
+      beatMs: opts.pulseMs ?? DEFAULT_PULSE_MS,
+      send: () => this.sendPulse(),
+      onQuiet: (quiet) => this.updateLink({ quiet }),
+      onGone: () => this.close('peer-gone'),
+    })
 
     const factory = resolveRtcFactory(opts.rtcFactory)
     this.pc = new factory({ iceServers: [...(opts.iceServers ?? DEFAULT_ICE_SERVERS)] })
@@ -144,7 +163,7 @@ export class PeerSession {
           // Recovered (possibly from a transient `disconnected`) —
           // cancel any pending grace close.
           this.disconnectGrace.cancel()
-          this.setReconnecting(false)
+          this.updateLink({ linkDown: false })
           break
         case 'failed':
           this.fail(new Error('peer connection failed'))
@@ -153,13 +172,14 @@ export class PeerSession {
           // Transient by spec — see DisconnectGrace.
           if (!this.closed) {
             this.disconnectGrace.schedule()
-            if (this.state === 'connected') this.setReconnecting(true)
+            if (this.state === 'connected') this.updateLink({ linkDown: true })
           }
           break
       }
     }
 
     this.signalling.onMessage((msg) => this.handleSignal(msg))
+    this.signalling.onClose?.((code) => this.onLineClosed(code))
   }
 
   /**
@@ -208,7 +228,9 @@ export class PeerSession {
     if (this.closed) return
     this.closed = true
     this.disconnectGrace.cancel()
-    this.reconnecting = false
+    this.pulse.stop()
+    this.linkDown = false
+    this.quiet = false
     try {
       this.signalling.send({ type: 'bye', payload: { reason } })
     } catch {
@@ -228,6 +250,11 @@ export class PeerSession {
     }
     this.transitionTo('closed')
     this.events.emit('closed', { reason })
+  }
+
+  /** What broke the session, or `null`. */
+  get failure(): Error | null {
+    return this.error
   }
 
   /** Current session state — handy for UI / tests without listening on the event. */
@@ -275,6 +302,7 @@ export class PeerSession {
       this.events.emit('error', { error: err })
     }
     channel.onmessage = (event) => {
+      this.pulse.heard()
       const raw = typeof event.data === 'string' ? event.data : ''
       peerLog(this.role, `← channel "${channel.label}" recv frame (len=${raw.length})`)
       let parsed: unknown
@@ -287,6 +315,7 @@ export class PeerSession {
         })
         return
       }
+      if ((parsed as { kind?: unknown } | null)?.kind === PULSE_KIND) return
       peerLog(
         this.role,
         `channel "${channel.label}" delivered (kind=${(parsed as { kind?: string })?.kind ?? '<no kind>'})`,
@@ -353,7 +382,18 @@ export class PeerSession {
     if (this.state === 'connected' || this.closed) return
     if (this.opChannel?.readyState === 'open' && this.awarenessChannel?.readyState === 'open') {
       this.transitionTo('connected')
+      this.pulse.start()
     }
+  }
+
+  private sendPulse(): void {
+    if (this.opChannel?.readyState === 'open') this.opChannel.send(JSON.stringify({ kind: PULSE_KIND }))
+  }
+
+  /** Once connected, nothing travels on this line any more, but it is cut at once when the other app is gone. */
+  private onLineClosed(code: number): void {
+    if (this.state === 'connected') this.pulse.lineCut()
+    else this.fail(new SignallingClosedError(code))
   }
 
   /** Flush ICE candidates buffered before the remote description was set. */
@@ -386,15 +426,17 @@ export class PeerSession {
     }
   }
 
-  private setReconnecting(reconnecting: boolean): void {
-    if (this.reconnecting === reconnecting) return
-    this.reconnecting = reconnecting
-    this.events.emit('link-changed', { reconnecting })
+  private updateLink(change: { linkDown?: boolean; quiet?: boolean }): void {
+    const before = this.isReconnecting()
+    this.linkDown = change.linkDown ?? this.linkDown
+    this.quiet = change.quiet ?? this.quiet
+    const reconnecting = this.isReconnecting()
+    if (reconnecting !== before) this.events.emit('link-changed', { reconnecting })
   }
 
-  /** Whether the link is in the transient `disconnected` blip right now. */
+  /** Whether the other side is out of reach right now, though the session goes on. */
   isReconnecting(): boolean {
-    return this.reconnecting
+    return this.linkDown || this.quiet
   }
 
   private transitionTo(state: PeerSessionState): void {
@@ -406,6 +448,7 @@ export class PeerSession {
 
   private fail(error: Error): void {
     if (this.closed) return
+    this.error = error
     this.events.emit('error', { error })
     this.transitionTo('error')
     this.close(`error: ${error.message}`)

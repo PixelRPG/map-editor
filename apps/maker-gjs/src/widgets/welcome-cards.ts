@@ -95,7 +95,8 @@ export function buildContinueCard(recent: RecentProjectEntry, onContinue: (path:
     margin_start: 14,
     margin_end: 14,
   })
-  footer.append(buildTitleBlock(recent.name, recent.caption))
+  const caption = recent.shared ? [_('Built together'), recent.caption].filter(Boolean).join(' · ') : recent.caption
+  footer.append(buildTitleBlock(recent.name, caption))
 
   const cta = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6, valign: Gtk.Align.CENTER })
   const ctaLabel = new Gtk.Label({ label: _('Continue') })

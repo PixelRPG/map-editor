@@ -1,4 +1,4 @@
-import type { SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
+import { LINE_BUSY_CODE, type SignallingMessage, type SignallingTransport } from '@pixelrpg/engine'
 import { WebSocket, WebSocketServer, type WebSocketServer as WsServer } from 'ws'
 
 import { CollabTimeoutError, scopedLogger, withTimeout } from './collab-log.ts'
@@ -92,6 +92,9 @@ export const LAN_CONNECT_TIMEOUT_MS = 5_000
 export function wrapWebSocket(ws: Pick<WebSocket, 'send' | 'close' | 'on'>): SignallingTransport {
   let inboundHandler: ((msg: SignallingMessage) => void) | null = null
   let closed = false
+  /** The code the other end closed with. */
+  let cutWith: number | null = null
+  let closeHandler: ((code: number) => void) | null = null
   const pendingInbound: SignallingMessage[] = []
   const wrapId = `#${++wrapCounter}`
   let rawFrameCount = 0
@@ -155,7 +158,10 @@ export function wrapWebSocket(ws: Pick<WebSocket, 'send' | 'close' | 'on'>): Sig
       `ws closed (code=${code ?? '<none>'}, reason="${reasonText}", ` +
         `delivered ${rawFrameCount} frames, sent ${sendCount}, ${pendingInbound.length} unflushed in buffer)`,
     )
+    if (closed) return
     closed = true
+    cutWith = code ?? 1006
+    closeHandler?.(cutWith)
   })
 
   // The ws library exposes 'error' as a separate event from 'close'.
@@ -188,6 +194,11 @@ export function wrapWebSocket(ws: Pick<WebSocket, 'send' | 'close' | 'on'>): Sig
         const drain = pendingInbound.splice(0)
         for (const message of drain) handler(message)
       }
+    },
+    onClose(handler): void {
+      closeHandler = handler
+      // The host may have hung up before anybody listened.
+      if (cutWith !== null) queueMicrotask(() => handler(cutWith ?? 1006))
     },
     close(): void {
       if (closed) return
@@ -257,7 +268,7 @@ export async function startLanHostServer(opts: LanHostServerOptions): Promise<La
 
   wss.on('connection', (ws: WebSocket) => {
     if (activePeer) {
-      ws.close(1013, 'host-busy')
+      ws.close(LINE_BUSY_CODE, 'host-busy')
       return
     }
     activePeer = ws

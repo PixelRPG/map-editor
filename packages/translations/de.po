@@ -262,6 +262,10 @@ msgid "%s copy"
 msgstr "%s Kopie"
 
 #, javascript-format
+msgid "%s deleted the map “%s”."
+msgstr "%s hat die Karte „%s“ gelöscht."
+
+#, javascript-format
 msgid "%s is gone, the connection broke. You are not sharing any more."
 msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du teilst jetzt nicht mehr."
 
@@ -272,6 +276,10 @@ msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du behältst deine eigene Ko
 #, javascript-format
 msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
+
+#, javascript-format
+msgid "%s is on this map right now."
+msgstr "%s ist gerade auf dieser Karte."
 
 #, javascript-format
 msgid "%s left. You are not sharing any more."
@@ -753,6 +761,9 @@ msgstr "Pinsel"
 msgid "Built in"
 msgstr "Eingebaut"
 
+msgid "Built together"
+msgstr "Zusammen gebaut"
+
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr "Gebaut mit Excalibur.js, das über die Web-/DOM-Kompatibilitätsschicht von gjsify nativ in GJS läuft, und einer GTK4/libadwaita-Oberfläche."
 
@@ -1027,10 +1038,6 @@ msgstr "Der Klang konnte nicht ins Projekt kopiert werden"
 msgid "Could not create the project."
 msgstr "Das Projekt konnte nicht erstellt werden."
 
-#, javascript-format
-msgid "Could not join: %s"
-msgstr "Beitritt nicht möglich: %s"
-
 msgid "Could not load image"
 msgstr "Bild konnte nicht geladen werden"
 
@@ -1054,10 +1061,6 @@ msgstr "Die Vorlage ließ sich nicht speichern"
 
 msgid "Could not set where this door leads"
 msgstr "Das Ziel dieser Tür konnte nicht gesetzt werden"
-
-#, javascript-format
-msgid "Could not start sharing: %s"
-msgstr "Teilen konnte nicht gestartet werden: %s"
 
 msgid "Create"
 msgstr "Erstellen"
@@ -1835,6 +1838,16 @@ msgstr "Einem Spiel beitreten"
 msgid "Join with a code…"
 msgstr "Mit einem Code beitreten …"
 
+msgid "Joining did not work. Please try again."
+msgstr "Das Mitmachen hat nicht geklappt. Versuch es bitte noch einmal."
+
+#, javascript-format
+msgid "Joining “%s”…"
+msgstr "Du kommst gleich zu „%s“ …"
+
+msgid "Joining…"
+msgstr "Gleich bist du dabei …"
+
 msgid "Jump"
 msgstr "Sprung"
 
@@ -2280,6 +2293,9 @@ msgstr "Noch keine Flaggen"
 
 msgid "No frames"
 msgstr "Keine Frames"
+
+msgid "No game found with this code. Are you on the same network?"
+msgstr "Kein Spiel mit diesem Code gefunden. Seid ihr im selben Netzwerk?"
 
 msgid "No graphics yet"
 msgstr "Noch keine Grafiken"
@@ -3238,6 +3254,9 @@ msgstr "Teile dieses Projekt, und ein Freund oder eine Freundin kann mit dir dar
 msgid "Share “%s” and a friend can edit it with you."
 msgstr "Teile „%s“, und ein Freund oder eine Freundin kann mit dir daran arbeiten."
 
+msgid "Sharing did not start. Please try again."
+msgstr "Das Teilen hat nicht geklappt. Versuch es bitte noch einmal."
+
 msgid "Shop"
 msgstr "Laden"
 
@@ -3352,6 +3371,12 @@ msgstr "Manche Kacheln sind Wände"
 
 msgid "Somebody"
 msgstr "Jemand"
+
+msgid "Somebody could not get into your game. Try it once more."
+msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
+
+msgid "Somebody else is building there already. Try again later."
+msgstr "Dort baut schon jemand anderes mit. Versuch es später noch einmal."
 
 msgid "Something else"
 msgstr "Etwas anderes"
@@ -3823,6 +3848,9 @@ msgstr "Diese Datei geht hier nicht"
 
 msgid "This game has no flags yet. The ones it sets will show up here."
 msgstr "Dieses Spiel hat noch keine Flaggen. Die, die es setzt, erscheinen hier."
+
+msgid "This game is not shared any more."
+msgstr "Dieses Spiel wird nicht mehr geteilt."
 
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
@@ -4387,6 +4415,9 @@ msgstr "Ja, komm!"
 
 msgid "You"
 msgstr "Du"
+
+msgid "You are already building together. Leave that game first."
+msgstr "Ihr baut schon zusammen. Geh erst aus dem anderen Spiel raus."
 
 msgid "You are in! Open a map and build together."
 msgstr "Du bist dabei! Öffne eine Karte und baut zusammen."

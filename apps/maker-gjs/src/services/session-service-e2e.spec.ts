@@ -247,11 +247,8 @@ export default async () => {
           joiner.on('sandbox-project-ready', (payload) => resolve(payload))
         })
 
-        // Capture any session-service errors so test failures surface
-        // with the underlying cause instead of just a hang.
-        const errors: Error[] = []
-        joiner.on('error', (err) => errors.push(err))
-        host.on('error', (err) => errors.push(err))
+        let failed = 0
+        host.on('guest-failed', () => failed++)
 
         // Start the join — completes asynchronously (peer.connect +
         // snapshot round-trip). We DELAY the channel wiring just long
@@ -277,12 +274,8 @@ export default async () => {
         expect(joiner.getState().kind).toBe('opening-copy')
         expect(host.getState().kind).toBe('connected')
 
-        // — No errors surfaced on either side
-        if (errors.length > 0) {
-          throw new Error(
-            `session-service e2e: ${errors.length} error(s) surfaced: ${errors.map((e) => e.message).join(' | ')}`,
-          )
-        }
+        // — Nobody was told that it failed
+        expect(failed).toBe(0)
 
         // — The window has opened the copy
         expect(joiner.copyOpened(payload.sandboxProjectPath)).toBe(true)

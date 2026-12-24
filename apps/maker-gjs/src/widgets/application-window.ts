@@ -79,7 +79,7 @@ import { nextLayerDraft } from '../services/layer-draft.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
-import { buildPlaceMarkers, describePlace, type PlaceMarkers } from '../services/peer-places.ts'
+import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.ts'
 import { floorCandidates, type MapGround, type MapSize } from '../services/project-store-maps.ts'
@@ -117,6 +117,9 @@ import { confirmMapDelete, presentNewMapDialog, type TilesetChoice } from './wor
 // references in the blueprint resolve at parse time.
 GObject.type_ensure(LibraryView.$gtype)
 GObject.type_ensure(GameView.$gtype)
+
+/** How long closing the app waits for the other person's app to hear of it. */
+const GOODBYE_LIMIT_MS = 1_000
 
 /**
  * Read-only snapshot of the editor's live state, surfaced to external
@@ -519,11 +522,7 @@ export class ApplicationWindow
     isEngineComing: () => this._engineCtl.phase === 'coming',
     getProject: () => this._projectStore.resource,
     showToast: (message) => this._showToast(message),
-    showNotice: (message) => {
-      // The newest is true, the one before it may not be any more.
-      this._sessionNotice?.dismiss()
-      this._sessionNotice = this._showNotice(message)
-    },
+    showNotice: (message) => this._showSessionNotice(message),
     getProjectName: () => this._loadedProject?.projectName ?? null,
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
@@ -1015,7 +1014,7 @@ export class ApplicationWindow
    * Kept as the awaitable {@link _mapsRefresh} so `_createMap` can open
    * the map it asked for only once the navigator knows about it.
    */
-  private async _applyMapsChanged(change: { added?: string; removed?: string }): Promise<void> {
+  private async _applyMapsChanged(change: { added?: string; removed?: string; byPeer?: boolean }): Promise<void> {
     const project = this._loadedProject
     if (!project) return
     if (change.added) {
@@ -1026,13 +1025,24 @@ export class ApplicationWindow
         this._showToast(_('Failed to load map'))
       }
     }
-    if (change.removed && this._scenes.selectedAtlasSceneId === change.removed) {
-      this._scenes.selectedAtlasSceneId = null
-    }
+    if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
     this._rebuildAtlasWorld()
     // A picker says which map each thing is on.
     this._scene_editor_view.refreshThingOptions()
     this._refreshMapActions()
+  }
+
+  /** Nobody can stay on a map that is gone. */
+  private _mapRemoved(mapId: string, byPeer: boolean): void {
+    const wasHere = this._router.currentView === 'map' && this._scenes.currentSceneId === mapId
+    const name = this._mapNameOf(mapId)
+    this._scenes.forget(mapId)
+    if (!wasHere) return
+    this._leaveMap()
+    if (!byPeer) return
+    const who = this._session.connectedCollab()?.peerName ?? _('Somebody')
+    const names = [who, name]
+    this._showSessionNotice(_('%s deleted the map “%s”.').replace(/%s/g, () => names.shift() ?? ''))
   }
 
   /** A map was edited since the atlas last read the maps: its cards and doors are out of date. */
@@ -1124,14 +1134,13 @@ export class ApplicationWindow
     this._closeQuestion?.force_close()
     this._closeQuestion = askBeforeClosing(this, unsaved ? this._noticeText(unsaved) : this._mapNotSaved(map ?? ''), {
       // `close()` would only close the question, which is still up.
-      onClose: () => this.destroy(),
+      onClose: () => {
+        void this.goodbye()
+        this.destroy()
+      },
       ...(entityId ? { onOpen: () => this._openEntity(entityId) } : {}),
     })
     return false
-  }
-
-  vfunc_close_request(): boolean {
-    return !this.mayClose() || super.vfunc_close_request()
   }
 
   /** Painted tiles live in the engine until they are saved, so it never goes before that. */
@@ -1284,9 +1293,30 @@ export class ApplicationWindow
     })
   }
 
+  vfunc_close_request(): boolean {
+    const stays = !this.mayClose() || super.vfunc_close_request()
+    if (!stays) void this.goodbye()
+    return stays
+  }
+
+  /**
+   * End a shared session because this window goes for good. Only once that is
+   * decided: whoever stays in the app stays in the session. The app lives on
+   * until the other person was told, at most {@link GOODBYE_LIMIT_MS}.
+   */
+  async goodbye(): Promise<void> {
+    const app = this.get_application()
+    app?.hold()
+    const told = this._session.goodbye().catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
+    await Promise.race([told, new Promise((resolve) => setTimeout(resolve, GOODBYE_LIMIT_MS))])
+    app?.release()
+  }
+
   vfunc_unmap(): void {
     if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
     this._layerRecountId = 0
+    if (this._atlasRefresh) GLib.source_remove(this._atlasRefresh)
+    this._atlasRefresh = 0
     this.saveEdits()
     this._places.stop()
     this.signals.disconnectAll()
@@ -1906,7 +1936,9 @@ export class ApplicationWindow
   private _confirmDeleteMap(): void {
     const selected = this._selectedScene()
     if (!selected) return
-    confirmMapDelete(this, { name: selected.name, doorsInto: this._projectStore.doorsInto(selected.id) }, () => {
+    const visitors = markersAt(this._placeMarkers(), 'map', selected.id).map(({ name }) => name)
+    const doorsInto = this._projectStore.doorsInto(selected.id)
+    confirmMapDelete(this, { name: selected.name, doorsInto, visitors }, () => {
       this._projectStore.removeMap(selected.id)
     })
   }
@@ -2393,9 +2425,15 @@ export class ApplicationWindow
     return toast
   }
 
+  private _showSessionNotice(message: string): void {
+    // The newest is true, the one before it may not be any more.
+    this._sessionNotice?.dismiss()
+    this._sessionNotice = this._showNotice(message)
+  }
+
   /** A sentence that has to be read: in full on a phone too, and before other toasts. */
   private _showNotice(message: string, button?: { label: string; press: () => void }): Adw.Toast {
-    const title = this._wrappingTitle(message, button ? 18 : 28)
+    const title = this._wrappingTitle(message, button ? 18 : 24)
     title.add_css_class('heading')
     const toast = new Adw.Toast({ customTitle: title, timeout: 10, priority: Adw.ToastPriority.HIGH })
     if (button) {

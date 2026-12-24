@@ -29,6 +29,31 @@ export default async () => {
       expect(probe.fullViewToast()).toStrictEqual([1, 0])
     })
 
+    await it('lands on the world page and says who it was when a peer deletes the map', async () => {
+      const { page, text } = probe.deletedMap('here', true)
+      expect(page).toBe('world')
+      expect(text).toContain('“Cave 100 %s”')
+    })
+
+    await it('says nothing about a map deleted here, or one nobody is on', async () => {
+      expect(probe.deletedMap('here', false)).toStrictEqual({ page: 'world', text: null })
+      expect(probe.deletedMap('elsewhere', true)).toStrictEqual({ page: 'map', text: null })
+    })
+
+    await it('goes on with a shared session when the close was refused', async () => {
+      expect(probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
+    })
+
+    await it('takes the World page’s timer along when it closes', async () => {
+      expect(probe.atlasTimerAfterClosing()).toStrictEqual({ waiting: true, left: 0 })
+    })
+
+    await it('names who is on a map before it is deleted', async () => {
+      const map = { name: 'Cave', doorsInto: 0 }
+      expect(probe.mapDeleteBody({ ...map, visitors: ['Tom'] })).toContain('Tom')
+      expect(probe.mapDeleteBody({ ...map, visitors: [] })).toBe('“Cave” and everything on it will be deleted.')
+    })
+
     await it('shows a deleted zone’s name as typed, not as markup', async () => {
       const shown = probe.zoneDeletedToast('<Pond> & $& co')
       expect(shown.useMarkup).toBe(false)

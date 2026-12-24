@@ -2,6 +2,7 @@ import type { AwarenessPeerInfo, GameProjectResource, PeerRole, SignallingTransp
 
 import { scopedLogger } from './collab-log.ts'
 import { CollabSession } from './collab-session.ts'
+import { JoinError, joinProblemOf } from './join-error.ts'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { generateRoomId } from './relay-signalling.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom } from './session-discovery-index.ts'
@@ -84,7 +85,8 @@ export interface SessionEvents {
   'session-ended': SessionEnd
   /** The two games are no longer the same, and nothing here can repair it. */
   'games-differ': undefined
-  error: Error
+  /** Host only: somebody wanted to join, and it did not work. A join of our own rejects with a {@link JoinError}. */
+  'guest-failed': undefined
 }
 
 /**
@@ -226,21 +228,10 @@ export class SessionService {
         transport.close()
         return
       }
-      // Wrap openSession's rejection in an explicit `.catch` so
-      // hand-test users get a typed error instead of GJS's
-      // generic "Unhandled promise rejection" stack-only warning.
-      // {@link handleError} both logs (via the centralised collab
-      // logger) AND emits the typed `'error'` event — the welcome-
-      // view toast handler subscribes to that event, so the user
-      // sees the actual failure reason instead of a stack trace
-      // they can't act on.
+      // The room stays open: the next one may have more luck.
       this.openHostSession(roomId, transport).catch((err) => {
         log.warn('host-side openSession failed', err)
-        this.handleError(err)
-        // Host-path failures leave the session in `hosting` state
-        // (the server is still bound; a new joiner could try again).
-        // Don't reset state here — only the user pressing "Stop
-        // sharing" should do that.
+        this.emit('guest-failed', undefined)
       })
     })
     this.setState({ kind: 'hosting', roomId, port: handle.port })
@@ -274,14 +265,16 @@ export class SessionService {
 
   private async join(roomId: string, connect: () => Promise<SignallingTransport>): Promise<void> {
     if (blocksJoin(this.state.kind)) {
-      throw new Error(`SessionService: cannot join from state "${this.state.kind}"`)
+      throw new JoinError('busy')
     }
     // One session at a time: our own room would go on being announced.
     if (this.state.kind === 'hosting') await this.leaveSession()
     const attempt = ++this.joinAttempt
     this.setState({ kind: 'connecting' })
     try {
-      const transport = await connect()
+      const transport = await connect().catch((err: unknown) => {
+        throw new JoinError('not-found', err)
+      })
       if (attempt !== this.joinAttempt) {
         transport.close()
         throw new JoinCalledOff()
@@ -289,9 +282,10 @@ export class SessionService {
       await this.openJoinerSession(roomId, transport)
     } catch (err) {
       if (err instanceof JoinCalledOff) return
-      this.handleError(err)
+      if (attempt !== this.joinAttempt) return
+      log.warn('could not join', err instanceof JoinError ? err.cause : err)
       this.resetToPreSession()
-      throw err
+      throw err instanceof JoinError ? err : new JoinError('failed', err)
     }
   }
 
@@ -329,6 +323,14 @@ export class SessionService {
       this.resetToPreSession()
     }
     await hostingHandle?.close().catch((err: unknown) => log.warn('the room did not close', err))
+  }
+
+  /** {@link leaveSession} for an app that is about to close: resolves when the other side was told. */
+  async goodbye(): Promise<void> {
+    const { state } = this
+    const left = this.leaveSession()
+    if (hasLiveCollab(state)) await state.collab.whenClosed
+    await left
   }
 
   private finish(end: SessionEnd): void {
@@ -381,9 +383,9 @@ export class SessionService {
       this.emit('sandbox-project-ready', { roomId, sandboxProjectPath })
     } catch (err) {
       if (err instanceof JoinCalledOff || !this.opening.delete(collab)) throw new JoinCalledOff()
-      log.warn('joiner: could not open the session', err)
+      const problem = joinProblemOf(collab.peer.failure)
       collab.close('join-failed')
-      throw err
+      throw new JoinError(problem, err)
     }
   }
 
@@ -436,11 +438,6 @@ export class SessionService {
 
   private emit<K extends keyof SessionEvents>(event: K, payload: SessionEvents[K]): void {
     this.events.emit(event, payload)
-  }
-
-  private handleError(err: unknown): void {
-    const error = err instanceof Error ? err : new Error(String(err))
-    this.emit('error', error)
   }
 }
 

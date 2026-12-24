@@ -148,6 +148,7 @@ import cursorThrottleSuite from './sync/cursor-throttle.spec.js'
 import disconnectGraceSuite from './sync/disconnect-grace.spec.js'
 import inMemoryTransportSuite from './sync/in-memory-transport.spec.js'
 import opCategorySuite from './sync/op-category.spec.js'
+import peerPulseSuite from './sync/peer-pulse.spec.js'
 import peerSessionSuite from './sync/peer-session.spec.js'
 import pendingIceBufferSuite from './sync/pending-ice-buffer.spec.js'
 import opWatermarkSuite from './sync/op-watermark.spec.js'
@@ -397,6 +398,7 @@ run({
   collabIntegrationSuite,
   cursorThrottleSuite,
   disconnectGraceSuite,
+  peerPulseSuite,
   inMemoryTransportSuite,
   opCategorySuite,
   peerSessionSuite,

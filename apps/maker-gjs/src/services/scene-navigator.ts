@@ -70,6 +70,12 @@ export class SceneNavigator {
     this._scenesById = new Map(scenes.map((s) => [s.id, s]))
   }
 
+  /** The map is gone: nothing may ask for it any more. */
+  forget(sceneId: string): void {
+    if (this._currentSceneId === sceneId) this._currentSceneId = null
+    if (this._lastAtlasSelection === sceneId) this._lastAtlasSelection = null
+  }
+
   /** The atlas card the user last clicked — what `win.open-scene` opens. */
   get selectedAtlasSceneId(): string | null {
     return this._lastAtlasSelection

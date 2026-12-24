@@ -23,6 +23,7 @@ import { UiTierService } from '../services/ui-tier.service.ts'
 import { ApplicationWindow } from './index.ts'
 
 export { hasDisplay } from './display.probe.ts'
+export { mapDeleteBody } from './world/map-dialogs.ts'
 
 function settle(): void {
   const context = GLib.MainContext.default()
@@ -44,6 +45,13 @@ interface Internals {
   _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
   _remindOfKey(): void
+  _mapRemoved(mapId: string, byPeer: boolean): void
+  _router: { currentView: string | null; setView(name: string): void }
+  _closeQuestion: Adw.AlertDialog | null
+  _sessionNotice: Adw.Toast | null
+  _atlasRefresh: number
+  _session: { goodbye(): Promise<void> }
+  _refreshShownAtlas(): void
 }
 
 /** The one thing the window needs of the app beyond `Adw.Application`, without the real one's startup. */
@@ -90,6 +98,51 @@ function openWindow() {
 function standInMap(internals: Internals, newest: { step: object }): void {
   const excalibur = { nextStep: () => newest.step, finishStroke: () => {} }
   Object.defineProperty(internals._engineCtl, 'engine', { configurable: true, get: () => ({ excalibur }) })
+}
+
+/** Delete the map the person is on, or another one; report the page they land on and what they read. */
+export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page: string | null; text: string | null } {
+  const { window, internals } = openWindow()
+  const scenes = internals._scenes as { setScenes(scenes: object[]): void; _currentSceneId: string }
+  scenes.setScenes([
+    { id: 'cave', name: 'Cave 100 %s' },
+    { id: 'room', name: 'Room' },
+  ])
+  internals._router.setView('map')
+  scenes._currentSceneId = 'cave'
+  internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer)
+  const label = internals._sessionNotice?.get_custom_title() as Gtk.Label | null | undefined
+  const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
+  window.destroy()
+  return answer
+}
+
+/** Close the window when something is unsaved, then choose "Close anyway"; report the goodbyes after each. */
+export function refusedClose(): { refused: number; closed: number } {
+  const { window, internals } = openWindow()
+  let goodbyes = 0
+  internals._session.goodbye = async () => void goodbyes++
+  Object.defineProperty(internals._projectStore, 'unsaved', { value: { kind: 'project-save-failed' } })
+  window.present()
+  settle()
+  window.close()
+  settle()
+  const refused = goodbyes
+  internals._closeQuestion?.emit('response', 'close')
+  settle()
+  return { refused, closed: goodbyes }
+}
+
+/** Close the window while the World page waits for its refresh; report the timer before and after. */
+export function atlasTimerAfterClosing(): { waiting: boolean; left: number } {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  internals._router.setView('world')
+  internals._refreshShownAtlas()
+  const waiting = internals._atlasRefresh !== 0
+  window.destroy()
+  return { waiting, left: internals._atlasRefresh }
 }
 
 /** Delete a layer and press Undo in the toast that answers; report what ran. */

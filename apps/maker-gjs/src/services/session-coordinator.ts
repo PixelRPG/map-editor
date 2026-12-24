@@ -5,6 +5,7 @@ import { gettext as _ } from 'gettext'
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
 import type { CollabIdentityService } from './collab-identity.service.ts'
 import type { CollabSession } from './collab-session.ts'
+import { JoinError, type JoinProblem } from './join-error.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
@@ -90,6 +91,7 @@ export class SessionCoordinator {
       isAssistantPaused: () => this.ctx.isAssistantPaused(),
       setAssistantPaused: (paused) => this.ctx.setAssistantPaused(paused),
       getIdentity: () => this.ctx.getIdentity(),
+      joinByCode: (roomId) => this.joinByRoomId(roomId),
       registerSessionUnsub: (unsub) => this._unsubscribes.push(unsub),
     })
   }
@@ -128,7 +130,9 @@ export class SessionCoordinator {
     this._unsubscribes = [
       svc.on('service-discovered', (service) => this.ctx.addDiscoveredService(service)),
       svc.on('service-gone', (name) => this.ctx.removeDiscoveredService(name)),
-      svc.on('error', (err) => this.ctx.showToast(_(`Session error: ${err.message}`))),
+      svc.on('guest-failed', () => {
+        this.ctx.showNotice(_('Somebody could not get into your game. Try it once more.'))
+      }),
       svc.on('sandbox-project-ready', (event) => void this._openCopy(event.sandboxProjectPath)),
       svc.on('state-changed', (state) => this._wireSession(state)),
       svc.on('session-ended', (end) => {
@@ -218,20 +222,32 @@ export class SessionCoordinator {
    * `sandbox-project-ready`, which the window loads.
    */
   async joinLan(service: DiscoveredService): Promise<void> {
-    this.ctx.showToast(_(`Joining ${service.txt.project ?? service.name}…`))
-    try {
-      await this._svc?.joinLan(service)
-    } catch (err) {
-      this.ctx.showToast(_(`Could not join: ${(err as Error).message}`))
-    }
+    this.ctx.showToast(_('Joining “%s”…').replace('%s', () => service.txt.project ?? service.name))
+    await this._tellProblem(this._svc?.joinLan(service), _('This game is not shared any more.'))
   }
 
-  async joinByRoomId(roomId: string): Promise<void> {
-    this.ctx.showToast(_(`Joining room ${roomId}…`))
+  /** Answers whether it worked. */
+  async joinByRoomId(roomId: string): Promise<boolean> {
+    this.ctx.showToast(_('Joining…'))
+    return this._tellProblem(
+      this._svc?.joinByRoomId(roomId),
+      _('No game found with this code. Are you on the same network?'),
+    )
+  }
+
+  private async _tellProblem(joining: Promise<void> | undefined, notFound: string): Promise<boolean> {
     try {
-      await this._svc?.joinByRoomId(roomId)
+      await joining
+      return true
     } catch (err) {
-      this.ctx.showToast(_(`Could not join: ${(err as Error).message}`))
+      const sentences: Record<JoinProblem, string> = {
+        'not-found': notFound,
+        full: _('Somebody else is building there already. Try again later.'),
+        busy: _('You are already building together. Leave that game first.'),
+        failed: _('Joining did not work. Please try again.'),
+      }
+      this.ctx.showNotice(sentences[err instanceof JoinError ? err.problem : 'failed'])
+      return false
     }
   }
 
@@ -268,6 +284,11 @@ export class SessionCoordinator {
 
   async leave(): Promise<void> {
     await this._svc?.leaveSession()
+  }
+
+  /** End the session because the app closes. Resolves when the other person was told. */
+  async goodbye(): Promise<void> {
+    await this._svc?.goodbye()
   }
 
   getState(): SessionState | null {

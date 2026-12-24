@@ -178,15 +178,13 @@ export default async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
       await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
-      const errors: Error[] = []
-      service.on('error', (err) => errors.push(err))
+      let failed = 0
+      service.on('guest-failed', () => failed++)
 
       for (const cb of backend.peerCallbacks) cb(new MockTransport())
       await new Promise<void>((r) => setTimeout(r, 150))
 
-      expect(errors).toHaveLength(1)
-      expect(errors[0].message.length).toBeGreaterThan(0)
-      expect(errors[0].message).not.toBe('{}')
+      expect(failed).toBe(1)
       // The room stays open: the next one may have more luck.
       expect(service.getState().kind).toBe('hosting')
       await service.leaveSession()
@@ -217,7 +215,6 @@ export default async () => {
       // responds to the snapshot request).
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
 
-      service.on('error', () => {})
       try {
         await service.joinLan({
           name: "Bob's",
@@ -242,7 +239,6 @@ export default async () => {
       // Short snapshot timeout — see joinLan test above for context.
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
 
-      service.on('error', () => {})
       try {
         await service.joinByRoomId('a3f2bb91')
       } catch {
@@ -261,7 +257,6 @@ export default async () => {
       // relay; they have a working LAN path right there.
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
-      service.on('error', () => {})
 
       // Start browsing + deliver a fake LAN service that advertises
       // room id "abc". The service's connect target is irrelevant —
@@ -295,7 +290,6 @@ export default async () => {
     await it('joinByRoomId falls back to relay when the room is NOT in the LAN discovery cache', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
-      service.on('error', () => {})
 
       // Start browsing but DON'T deliver any service with the room
       // we're about to join.
@@ -324,7 +318,6 @@ export default async () => {
     await it('joinByRoomId falls back to relay when the LAN service has gone away', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
-      service.on('error', () => {})
 
       service.startBrowsing()
       backend.browseListener?.({

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
+import { JoinError } from './join-error.ts'
 import { stroke, twoGames, wait } from './two-games.test-data.ts'
 
 /** The message a guest's stroke travels as. */
@@ -112,7 +113,7 @@ export default async () => {
       await wait(50)
       expect(host.service.getState().kind).toBe('idle')
       expect(guest.service.getState().kind).toBe('idle')
-      expect(host.errors).toHaveLength(0)
+      expect(host.guestsFailed).toBe(0)
       await rig.close()
     })
 
@@ -137,6 +138,55 @@ export default async () => {
       await rig.close()
     })
 
+    await it('is noticed within seconds when the host’s app is killed', async () => {
+      const rig = await twoGames()
+      await rig.join()
+      rig.killHost()
+      const since = Date.now()
+      while (rig.guest.ends.length === 0 && Date.now() - since < 6_000) await wait(50)
+      expect(rig.guest.ends).toStrictEqual([{ role: 'joiner', by: 'lost', peerName: 'Mia' }])
+      expect(Date.now() - since < 5_000).toBe(true)
+      await rig.close()
+    })
+
+    await it('says goodbye before the app closes, and does not wait longer than for that', async () => {
+      const rig = await twoGames()
+      await rig.join()
+      const since = Date.now()
+      await rig.host.service.goodbye()
+      expect(Date.now() - since < 400).toBe(true)
+      await wait(10)
+      expect(rig.guest.ends).toStrictEqual([{ role: 'joiner', by: 'peer', peerName: 'Mia' }])
+      await rig.close()
+    })
+
+    await it('gives the goodbye time to get out when the other side does not answer', async () => {
+      const rig = await twoGames()
+      await rig.join()
+      for (const line of rig.host.pc.channels) line.send = () => {}
+      const since = Date.now()
+      await rig.host.service.goodbye()
+      const took = Date.now() - since
+      expect(took > 300 && took < 900).toBe(true)
+      await rig.close()
+    })
+
+    await it('knows why a join did not work, and does not wait for a timeout', async () => {
+      const rig = await twoGames()
+      await rig.startJoin()
+      rig.hangUp(1013)
+      await wait(20)
+      expect(rig.joinProblem()).toBe('full')
+      expect(rig.guest.service.getState().kind).toBe('idle')
+      await rig.close()
+
+      const nowhere = await twoGames()
+      await nowhere.guest.service.joinByRoomId('nobody').catch((error) => {
+        expect(error instanceof JoinError && error.problem).toBe('not-found')
+      })
+      await nowhere.close()
+    })
+
     await it('calls a join off without a complaint', async () => {
       const rig = await twoGames()
       const { guest } = rig
@@ -146,7 +196,7 @@ export default async () => {
       rig.connect()
       await wait(50)
       expect(guest.service.getState().kind).toBe('idle')
-      expect([guest.errors.length, guest.ends.length]).toStrictEqual([0, 0])
+      expect([guest.ends.length, rig.joinProblem()]).toStrictEqual([0, null])
       await rig.close()
     })
   })

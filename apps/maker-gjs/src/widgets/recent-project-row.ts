@@ -34,6 +34,7 @@ export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path:
   // recorded before the field existed).
   const parts: string[] = []
   if (recent.missing) parts.push(_('Missing — file not found'))
+  if (recent.shared) parts.push(_('Built together'))
   if (recent.caption) parts.push(recent.caption)
   if (recent.sceneCount)
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
@@ -42,7 +43,7 @@ export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path:
     title: recent.name,
     subtitle: parts.join(' · ') || recent.path,
     subtitle_lines: 2,
-    tooltip_text: recent.path,
+    tooltip_text: recent.shared ? null : recent.path,
     activatable: !recent.missing,
     sensitive: !recent.missing,
   })

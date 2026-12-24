@@ -44,8 +44,24 @@ export interface SignallingTransport {
   send(message: SignallingMessage): void
   /** Register the inbound handler. Called at most once. */
   onMessage(handler: (message: SignallingMessage) => void): void
+  /**
+   * The other end, or the network, closed the line (never our own `close`).
+   * Called at most once, also when it happened before the handler was there.
+   */
+  onClose?(handler: (code: number) => void): void
   /** Close the underlying socket / connection. Idempotent. */
   close(): void
+}
+
+/** A host's signalling line hangs up with this WebSocket code when somebody else is already there. */
+export const LINE_BUSY_CODE = 1013
+
+/** The signalling line was closed before the two were connected. */
+export class SignallingClosedError extends Error {
+  constructor(public readonly code: number) {
+    super(`the signalling line was closed (code ${code})`)
+    this.name = 'SignallingClosedError'
+  }
 }
 
 /**
@@ -73,7 +89,7 @@ export interface PeerSessionEventMap {
   /**
    * The link dropped (`reconnecting: true`) or came back (`false`) while the
    * session stays `connected` — the ICE `disconnected` blip a Wi-Fi hiccup
-   * causes. A separate event, not a state: a `connected` session still buffers
+   * causes, or a peer that has been silent for some seconds. A separate event, not a state: a `connected` session still buffers
    * ops, and a new state would make `isConnected()` lie during the blip.
    */
   'link-changed': { reconnecting: boolean }
