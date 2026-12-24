@@ -15,6 +15,7 @@ import {
   type EditorTool,
   isCharacterEntity,
   isLayerPlane,
+  resolvePlayerCharacter,
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
@@ -89,6 +90,7 @@ import { mapReferenceForSpriteSet } from '../services/starter-packs.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
+import { PlayFromStart } from '../services/play-from-start.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
@@ -419,12 +421,26 @@ export class ApplicationWindow
     // re-enter: the view is already being set explicitly.
     setModeState: (mode) => this._actions?.mode.set_state(GLib.Variant.new_string(mode)),
     onLeaveSceneEditor: () => {
+      this._playFromStart.leftMap()
       this._disposeEngine()
       if (this._atlasStale) this._rebuildAtlasWorld()
       // The engine is gone; a re-entry starts a fresh MapScene in editor
       // mode, so leaving "playing" set would cost an extra click.
       this._stopRun()
     },
+  })
+  private readonly _playFromStart: PlayFromStart = new PlayFromStart({
+    view: () => this._router.currentView,
+    playing: () => this._actions?.play.get_state()?.get_boolean() ?? false,
+    setView: (view) => this._router.setView(view),
+    project: () => {
+      const data = this._projectStore.data
+      return data ? { startMapId: this._projectStore.startMapId(), hasHero: !!resolvePlayerCharacter(data) } : null
+    },
+    openMap: (mapId, ready) => this._scenes.open(mapId, ready),
+    hasMap: (mapId) => !!this._scenes.getScene(mapId),
+    reportNoStartMap: () => this._showToast(_('Choose a start map first')),
+    reportNoHero: () => this._showToast(_('Choose a hero first')),
   })
   private readonly _places: MapPlaces = new MapPlaces({
     engine: () => this._engineCtl.engine,
@@ -1657,8 +1673,10 @@ export class ApplicationWindow
         } else {
           this._liveState.stop()
           this._runToasts.clear()
+          this._playFromStart.runEnded()
         }
       },
+      reachStartMap: () => this._playFromStart.reachMap(),
       newGame: () => {
         // Restart does not pass through "stopped": the old run's held toasts go here.
         this._runToasts.clear()

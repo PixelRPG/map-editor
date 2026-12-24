@@ -112,6 +112,7 @@ function fakeExcalibur() {
     isLoaded: true,
     clock: { elapsed: () => 0 },
     lighting: { enabled: false },
+    canvas: { offsetWidth: 96, offsetHeight: 96 },
     screen: {
       resolution: { width: 96, height: 96 },
       contentArea: { width: 96, height: 96 },

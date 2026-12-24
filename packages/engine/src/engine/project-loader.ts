@@ -242,13 +242,20 @@ export class ProjectLoader {
     // Excalibur does not await. Await it here so the project is fully on
     // screen — and `currentMapId` truthful — before this returns.
     await this.startupMapLoad
-    // Re-apply resolution + viewport after the canvas size is settled
-    // (the gjsify widget emits the final size asynchronously).
-    try {
-      this.host.excalibur.screen.applyResolutionAndViewport()
-    } catch {
-      // screen not ready yet — ignore
-    }
+    this.takeCanvasSize()
+  }
+
+  /**
+   * Excalibur's loader keeps the canvas size it found and puts it back when
+   * done, so a resize in between is lost: the game is stretched into the
+   * canvas, and what the host covers is measured in other units than the game's.
+   */
+  private takeCanvasSize(): void {
+    const { screen, canvas } = this.host.excalibur
+    const { offsetWidth: width, offsetHeight: height } = canvas
+    // A canvas that is not on screen has no size to take.
+    if (width > 0 && height > 0) screen.resolution = { width, height }
+    screen.applyResolutionAndViewport()
   }
 
   /**

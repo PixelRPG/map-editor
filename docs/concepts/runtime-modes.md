@@ -473,6 +473,10 @@ After a stop the zoom is the editor's again but the position stays on the hero, 
 
 An unknown `resolution` stays in the file, is reported at load and drawn as the preset. An unusable `zoom` is reported and read as `dynamic`. `__project/ui.set` refuses a malformed value and takes an unknown size, which may be one of a newer build. A change during a run counts at once, like the skin.
 
+**The canvas size** after a project load is read from the canvas again (`ProjectLoader`): Excalibur's loader puts
+back the size it found, so a resize during the load would be lost, and everything measured in canvas pixels,
+`setCoveredAreas` included, would be off.
+
 ## Windowing (Full Run only)
 
 Live Run + Test Run reuse the **same** `Gtk.GLArea` widget the maker already hosts — no extra window, that's the whole point: you never leave the editor.
