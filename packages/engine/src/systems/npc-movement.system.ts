@@ -37,14 +37,14 @@ type PlayerQuery = Query<typeof PlayerComponent>
 type MovedQuery = Query<typeof HomeTileComponent>
 
 /**
- * A person this many tiles (Chebyshev) from every player stands still.
- * The smallest view a run opens with is 15 × 10 tiles (`PLAY_MIN_TILES`) and
- * a desktop window shows about 17 × 11, so nothing inside half of that is
- * ever off screen; 20 leaves a margin wide enough that a person arriving
- * from outside the view is already underway, and keeps the work to the few
- * people near a player on a large map.
+ * A person this many tiles (Chebyshev) from every player stands still, unless
+ * the view shows them. A desktop window at rest shows about 17 × 11 tiles, so
+ * 20 has a person arriving from outside the view already underway, and keeps
+ * the work to the few people near a player on a large map.
  */
 export const NPC_ACTIVE_TILES = 20
+/** How far outside the view a person walks too, so one coming in is underway. */
+export const NPC_VIEW_MARGIN_TILES = 2
 /** A `follow` person only trails a player this close; beyond it, it waits. */
 export const NPC_FOLLOW_TILES = 12
 /** A `wander` person never strays further than this from where it was placed. */
@@ -101,6 +101,8 @@ export class NpcMovementSystem extends System {
   private nearX = 0
   private nearY = 0
   private nearDist = Number.POSITIVE_INFINITY
+  /** Scratch: the tiles the view shows, with the margin; written once a tick. */
+  private readonly seen = { left: 0, top: 0, right: -1, bottom: -1 }
   /** Scratch: whether the person that decides right now has to stay out of water. */
   private ashore = false
 
@@ -143,6 +145,7 @@ export class NpcMovementSystem extends System {
     const walkers = this.walkers
     if (!scene || !walkers) return
     if (!isRuntimeModeActive(scene)) return
+    this.lookAround(scene)
 
     for (const entity of walkers.entities) {
       const route = entity.get(NpcRouteComponent)
@@ -192,7 +195,7 @@ export class NpcMovementSystem extends System {
   /** Pick the next step; claim its tile and start walking, or wait and look again. */
   private decide(actor: Actor, route: NpcRouteComponent, walk: NpcWalkComponent, at: TileTransformComponent): void {
     this.nearestPlayer(actor)
-    if (this.nearDist > NPC_ACTIVE_TILES) {
+    if (this.nearDist > NPC_ACTIVE_TILES && !this.isSeen(at)) {
       walk.waitMs = IDLE_RECHECK_MS
       standFigure(actor)
       return
@@ -312,6 +315,28 @@ export class NpcMovementSystem extends System {
       if (pos && Math.abs(pos.x - cx) < tw && Math.abs(pos.y + actorFootOffset(player) - cy) < th) return false
     }
     return true
+  }
+
+  /**
+   * A step out, a tall screen or a camera held at the edge of the map shows
+   * more than {@link NPC_ACTIVE_TILES} to one side of the hero.
+   */
+  private lookAround(scene: Scene): void {
+    const { engine, camera } = scene
+    const tw = this.tileWidth()
+    const th = this.tileHeight()
+    const halfWidth = (engine?.drawWidth ?? 0) / 2
+    const halfHeight = (engine?.drawHeight ?? 0) / 2
+    if (!(halfWidth > 0) || !(halfHeight > 0)) return
+    this.seen.left = Math.floor((camera.pos.x - halfWidth) / tw) - NPC_VIEW_MARGIN_TILES
+    this.seen.top = Math.floor((camera.pos.y - halfHeight) / th) - NPC_VIEW_MARGIN_TILES
+    this.seen.right = Math.floor((camera.pos.x + halfWidth) / tw) + NPC_VIEW_MARGIN_TILES
+    this.seen.bottom = Math.floor((camera.pos.y + halfHeight) / th) + NPC_VIEW_MARGIN_TILES
+  }
+
+  private isSeen({ tileX, tileY }: TileTransformComponent): boolean {
+    const { left, top, right, bottom } = this.seen
+    return tileX >= left && tileX <= right && tileY >= top && tileY <= bottom
   }
 
   /** Tile and distance of the player nearest to `actor`, into the scratch fields. */
