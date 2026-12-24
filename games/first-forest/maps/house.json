@@ -1,0 +1,242 @@
+{
+  "id": "house",
+  "name": "The house",
+  "version": "1.0.0",
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 11,
+  "rows": 9,
+  "backgroundColor": "#2b1d14",
+  "music": {
+    "soundId": "forest-ambience",
+    "volume": 0.15
+  },
+  "spriteSets": [
+    {
+      "id": "roguelike",
+      "path": "../spritesets/roguelike.json",
+      "type": "spriteset",
+      "firstGid": 1
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer_ground",
+      "name": "Floor",
+      "visible": true,
+      "plane": "ground",
+      "sprites": [
+        { "x": 1, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 3, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 4, "spriteId": 751, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 4, "spriteId": 752, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 4, "spriteId": 753, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 4, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 5, "spriteId": 808, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 5, "spriteId": 809, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 5, "spriteId": 810, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 5, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 6, "spriteId": 865, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 6, "spriteId": 866, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 6, "spriteId": 867, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 6, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 7, "spriteId": 123, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 8, "spriteId": 123, "spriteSetId": "roguelike" }
+      ]
+    },
+    {
+      "id": "layer_things",
+      "name": "Things",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 0, "y": 0, "spriteId": 721, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 0, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 0, "spriteId": 722, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 1, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 1, "spriteId": 951, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 1, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 2, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 2, "spriteId": 889, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 2, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 3, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 3, "spriteId": 183, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 3, "spriteId": 727, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 3, "spriteId": 29, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 3, "spriteId": 28, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 3, "spriteId": 31, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 3, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 4, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 4, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 5, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 5, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 6, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 6, "spriteId": 357, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 6, "spriteId": 361, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 6, "spriteId": 362, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 6, "spriteId": 250, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 6, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 7, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 7, "spriteId": 23, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 7, "spriteId": 777, "spriteSetId": "roguelike" },
+        { "x": 0, "y": 8, "spriteId": 778, "spriteSetId": "roguelike" },
+        { "x": 1, "y": 8, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 2, "y": 8, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 3, "y": 8, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 4, "y": 8, "spriteId": 720, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 8, "spriteId": 718, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 8, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 8, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 8, "spriteId": 719, "spriteSetId": "roguelike" },
+        { "x": 10, "y": 8, "spriteId": 779, "spriteSetId": "roguelike" }
+      ]
+    },
+    {
+      "id": "layer_small",
+      "name": "Small things",
+      "visible": true,
+      "plane": "hero",
+      "sprites": [
+        { "x": 2, "y": 1, "spriteId": 274, "spriteSetId": "roguelike" },
+        { "x": 6, "y": 1, "spriteId": 482, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 1, "spriteId": 274, "spriteSetId": "roguelike" },
+        { "x": 9, "y": 1, "spriteId": 202, "spriteSetId": "roguelike" },
+        { "x": 5, "y": 2, "spriteId": 510, "spriteSetId": "roguelike" },
+        { "x": 7, "y": 6, "spriteId": 968, "spriteSetId": "roguelike" },
+        { "x": 8, "y": 6, "spriteId": 419, "spriteSetId": "roguelike" }
+      ]
+    }
+  ],
+  "objectPlacements": [
+    {
+      "id": "p-house-start",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 7,
+      "inline": {
+        "id": "p-house-start-def",
+        "name": "Start",
+        "components": [
+          {
+            "type": "spawn-point",
+            "spawnId": "player",
+            "facing": "up"
+          }
+        ],
+        "editorData": {
+          "template": "spawn-point"
+        }
+      }
+    },
+    {
+      "id": "p-way-out",
+      "layerId": "layer_things",
+      "tileX": 5,
+      "tileY": 8,
+      "inline": {
+        "id": "p-way-out-def",
+        "name": "Way out",
+        "components": [
+          {
+            "type": "trigger",
+            "on": "walk-onto"
+          },
+          {
+            "type": "teleport",
+            "targetMapId": "clearing",
+            "targetTileX": 7,
+            "targetTileY": 8,
+            "facing": "down"
+          },
+          {
+            "type": "actions",
+            "actions": [
+              {
+                "id": "a-sound",
+                "type": "play-sfx",
+                "sound": "open"
+              }
+            ]
+          }
+        ],
+        "editorData": {
+          "template": "teleport"
+        }
+      }
+    },
+    {
+      "id": "p-toni",
+      "layerId": "layer_things",
+      "tileX": 6,
+      "tileY": 4,
+      "defId": "toni"
+    }
+  ],
+  "editorData": {
+    "atlasX": 560,
+    "atlasY": 100
+  }
+}

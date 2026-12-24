@@ -1,0 +1,16 @@
+{
+  "name": "@pixelrpg/games-first-forest",
+  "version": "0.0.1",
+  "description": "First forest: a small example game and the place of the five first steps",
+  "type": "module",
+  "private": true,
+  "pixelrpg": {
+    "kind": "example",
+    "caption": "Start here: five first steps in a small game"
+  },
+  "exports": {
+    "./*": "./*",
+    "./spritesets/*": "./spritesets/*",
+    "./maps/*": "./maps/*"
+  }
+}

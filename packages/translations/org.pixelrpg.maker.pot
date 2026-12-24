@@ -1305,6 +1305,9 @@ msgstr ""
 msgid "Fire once per visit"
 msgstr ""
 
+msgid "First forest"
+msgstr ""
+
 msgid "First steps"
 msgstr ""
 
@@ -3263,6 +3266,9 @@ msgid "Start here, then walk up to the sign"
 msgstr ""
 
 msgid "Start here, then walk up to your chest"
+msgstr ""
+
+msgid "Start here: five first steps in a small game"
 msgstr ""
 
 #. Built before the rows so their handlers can close it — the rows go

@@ -235,7 +235,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 
 `systems/skip-scene.spec.ts` holds the contract: it plays a list and skips the same list at several points and compares the save record, health, gear, positions, facing, solidity, teleports and route ends. It runs over every list in `games/`, over written scenes and over generated ones, and fails when an action type is in none of them.
 
-The two scenes in `games/` are also played whole on their real files in `systems/shipped-scenes.spec.ts`: the opening scene of `zelda-like` (first visit, skip, second visit, Stop, Play, Restart) and the sign of `blank-starter`, which shows a new author one `if`, one routine and one flag.
+The scenes in `games/` are also played whole on their real files in `systems/shipped-scenes.spec.ts`: the opening scene of `zelda-like` (first visit, skip, second visit, Stop, Play, Restart), the sign of `blank-starter`, which shows a new author one `if`, one routine and one flag, and the errand of `first-forest` (swim, find the book, bring it back).
 
 ### The Skip control
 

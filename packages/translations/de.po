@@ -1304,6 +1304,9 @@ msgstr "Suche den Kachelblock, in dem dein Boden gezeichnet ist, und wähle die 
 msgid "Fire once per visit"
 msgstr "Pro Besuch nur einmal auslösen"
 
+msgid "First forest"
+msgstr "Der erste Wald"
+
 msgid "First steps"
 msgstr "Erste Schritte"
 
@@ -3264,6 +3267,9 @@ msgstr "Starte hier und geh dann zum Schild"
 
 msgid "Start here, then walk up to your chest"
 msgstr "Starte hier und geh dann zu deiner Truhe"
+
+msgid "Start here: five first steps in a small game"
+msgstr "Fang hier an: fünf erste Schritte in einem kleinen Spiel"
 
 #. Built before the rows so their handlers can close it — the rows go
 #. into the group after it is already inside the page, which libadwaita

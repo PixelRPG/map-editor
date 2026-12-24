@@ -1,0 +1,630 @@
+{
+  "version": "1.0.0",
+  "id": "first-forest",
+  "name": "First forest",
+  "gameSystems": {
+    "audio": {
+      "enabled": true
+    },
+    "swimming": {
+      "enabled": true
+    }
+  },
+  "sounds": [
+    {
+      "id": "step",
+      "name": { "en": "Footstep", "de": "Schritt" },
+      "path": "builtin:step",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "open",
+      "name": { "en": "Open door", "de": "Tür öffnen" },
+      "path": "builtin:open",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "chest",
+      "name": { "en": "Open chest", "de": "Truhe öffnen" },
+      "path": "builtin:chest",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "pick-up",
+      "name": { "en": "Pick up", "de": "Aufheben" },
+      "path": "builtin:pick-up",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "confirm",
+      "name": { "en": "Confirm", "de": "Bestätigen" },
+      "path": "builtin:confirm",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "cancel",
+      "name": { "en": "Cancel", "de": "Abbrechen" },
+      "path": "builtin:cancel",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "bump",
+      "name": { "en": "Bump", "de": "Anstoßen" },
+      "path": "builtin:bump",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "hurt",
+      "name": { "en": "Hurt", "de": "Treffer" },
+      "path": "builtin:hurt",
+      "kind": "sfx",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "forest-ambience",
+      "name": { "en": "Forest ambience", "de": "Waldgeräusche" },
+      "path": "builtin:forest-ambience",
+      "kind": "music",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience",
+      "loop": true
+    }
+  ],
+  "startup": {
+    "initialMapId": "clearing",
+    "initialX": 0,
+    "initialY": 0,
+    "initialDirection": "down"
+  },
+  "maps": [
+    {
+      "id": "clearing",
+      "name": "The clearing",
+      "path": "./maps/clearing.json",
+      "type": "map",
+      "category": "overworld"
+    },
+    {
+      "id": "house",
+      "name": "The house",
+      "path": "./maps/house.json",
+      "type": "map",
+      "category": "interiors"
+    }
+  ],
+  "mapCategories": [
+    {
+      "id": "overworld",
+      "name": "Overworld"
+    },
+    {
+      "id": "interiors",
+      "name": "Interiors"
+    }
+  ],
+  "spriteSets": [
+    {
+      "id": "scientist",
+      "path": "./spritesets/scientist.json",
+      "type": "spriteset",
+      "category": "characters"
+    },
+    {
+      "id": "roguelike",
+      "path": "./spritesets/roguelike.json",
+      "type": "spriteset",
+      "category": "environments"
+    }
+  ],
+  "properties": {
+    "gameTitle": "First forest",
+    "author": "PixelRPG Team",
+    "version": "0.1.0",
+    "description": "A small forest to look around in, to change and to play",
+    "defaultTileSize": 16
+  },
+  "editorData": {
+    "firstSteps": {
+      "mapId": "clearing",
+      "signId": "p-welcome-sign"
+    }
+  },
+  "entityLibrary": [
+    {
+      "id": "hero",
+      "name": "Hero",
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "scientist",
+          "spriteId": 0,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "movement",
+          "tilesPerSec": 6
+        }
+      ],
+      "editorData": {
+        "template": "character",
+        "category": "hero"
+      }
+    },
+    {
+      "id": "welcome-sign",
+      "name": "Welcome sign",
+      "components": [
+        {
+          "type": "dialogue",
+          "lines": [
+            { "en": "Welcome to the first forest! Look around. The pond is warm.", "de": "Willkommen im ersten Wald! Schau dich um. Der Teich ist warm." }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "roguelike",
+          "spriteId": 19
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "sign"
+      }
+    },
+    {
+      "id": "chest",
+      "name": "Chest",
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "a-give",
+              "type": "give-item",
+              "itemId": "",
+              "qty": 1
+            },
+            {
+              "id": "a-flag",
+              "type": "set-flag",
+              "flag": "chest-open",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "roguelike",
+          "spriteId": 608
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "states": [
+        {
+          "id": "open",
+          "when": {
+            "flag": "chest-open"
+          },
+          "components": [
+            {
+              "type": "visual",
+              "spriteSetId": "roguelike",
+              "spriteId": 665
+            },
+            {
+              "type": "actions",
+              "actions": [
+                {
+                  "id": "a-empty",
+                  "type": "show-text",
+                  "text": { "en": "It is empty.", "de": "Sie ist leer." }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "editorData": {
+        "template": "chest",
+        "icon": "package-x-generic-symbolic"
+      }
+    },
+    {
+      "id": "house-door",
+      "name": "House door",
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "a-sound",
+              "type": "play-sfx",
+              "sound": "open"
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "roguelike",
+          "spriteId": 32
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        },
+        {
+          "type": "teleport",
+          "targetMapId": "house",
+          "targetTileX": 5,
+          "targetTileY": 7,
+          "facing": "up"
+        }
+      ],
+      "editorData": {
+        "template": "door"
+      }
+    },
+    {
+      "id": "juno",
+      "name": "Juno",
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-done",
+              "type": "if",
+              "condition": {
+                "type": "flag-is",
+                "flag": "juno-has-the-book",
+                "equals": true
+              },
+              "then": [
+                {
+                  "id": "t-after",
+                  "type": "show-text",
+                  "text": { "en": "It is a book about swimming. I am on page two.", "de": "Es ist ein Buch übers Schwimmen. Ich bin auf Seite zwei." },
+                  "speaker": { "en": "Juno", "de": "Juno" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "if-book",
+                  "type": "if",
+                  "condition": {
+                    "type": "has-item",
+                    "itemId": "blue-book"
+                  },
+                  "then": [
+                    {
+                      "id": "t-found",
+                      "type": "show-text",
+                      "text": { "en": "My book! And it is only a little bit wet.", "de": "Mein Buch! Und es ist nur ein kleines bisschen nass." },
+                      "speaker": { "en": "Juno", "de": "Juno" }
+                    },
+                    {
+                      "id": "a-take",
+                      "type": "take-item",
+                      "itemId": "blue-book",
+                      "qty": 1
+                    },
+                    {
+                      "id": "a-remember",
+                      "type": "set-flag",
+                      "flag": "juno-has-the-book",
+                      "value": true
+                    },
+                    {
+                      "id": "t-thanks",
+                      "type": "show-text",
+                      "text": { "en": "Thank you! Take my shiny stone. It is the best one I have.", "de": "Danke! Nimm meinen Glitzerstein. Er ist der schönste, den ich habe." },
+                      "speaker": { "en": "Juno", "de": "Juno" }
+                    },
+                    {
+                      "id": "a-reward",
+                      "type": "give-item",
+                      "itemId": "shiny-stone",
+                      "qty": 1
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "id": "t-lost",
+                      "type": "show-text",
+                      "text": { "en": "I am Juno. I left my blue book on the little island.", "de": "Ich bin Juno. Mein blaues Buch liegt noch auf der kleinen Insel." },
+                      "speaker": { "en": "Juno", "de": "Juno" }
+                    },
+                    {
+                      "id": "t-ask",
+                      "type": "show-text",
+                      "text": { "en": "Can you swim there and bring it back to me?", "de": "Kannst du hinschwimmen und es mir holen?" },
+                      "speaker": { "en": "Juno", "de": "Juno" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "scientist",
+          "spriteId": 5,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "mika",
+      "name": "Mika",
+      "components": [
+        {
+          "type": "actions",
+          "actions": [
+            {
+              "id": "if-found",
+              "type": "if",
+              "condition": {
+                "type": "any",
+                "of": [
+                  {
+                    "type": "has-item",
+                    "itemId": "blue-book"
+                  },
+                  {
+                    "type": "flag-is",
+                    "flag": "juno-has-the-book",
+                    "equals": true
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "id": "t-swam",
+                  "type": "show-text",
+                  "text": { "en": "You swim like a duck! That is a good thing.", "de": "Du schwimmst wie eine Ente! Das ist etwas Gutes." },
+                  "speaker": { "en": "Mika", "de": "Mika" }
+                }
+              ],
+              "otherwise": [
+                {
+                  "id": "t-swim",
+                  "type": "show-text",
+                  "text": { "en": "Just walk into the water. Then you swim.", "de": "Geh einfach ins Wasser. Dann schwimmst du." },
+                  "speaker": { "en": "Mika", "de": "Mika" }
+                },
+                {
+                  "id": "t-island",
+                  "type": "show-text",
+                  "text": { "en": "Something blue is lying on the island. It is not a fish. I asked it.", "de": "Auf der Insel liegt etwas Blaues. Es ist kein Fisch. Ich habe es gefragt." },
+                  "speaker": { "en": "Mika", "de": "Mika" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "scientist",
+          "spriteId": 10,
+          "animationId": "idle-left"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "toni",
+      "name": "Toni",
+      "components": [
+        {
+          "type": "dialogue",
+          "speaker": { "en": "Toni", "de": "Toni" },
+          "lines": [
+            { "en": "Come in! The soup is almost ready. It has been almost ready since Monday.", "de": "Komm rein! Die Suppe ist fast fertig. Sie ist schon seit Montag fast fertig." },
+            { "en": "Yes, we all have the same hair. I cut it, and I only know one haircut.", "de": "Ja, wir haben alle die gleichen Haare. Ich schneide sie, und ich kann nur eine Frisur." }
+          ]
+        },
+        {
+          "type": "visual",
+          "spriteSetId": "scientist",
+          "spriteId": 5,
+          "animationId": "idle-down"
+        },
+        {
+          "type": "collision"
+        },
+        {
+          "type": "trigger",
+          "on": "action-button"
+        }
+      ],
+      "editorData": {
+        "template": "npc",
+        "category": "npc"
+      }
+    },
+    {
+      "id": "lost-book",
+      "name": "Lost book",
+      "components": [
+        {
+          "type": "visual",
+          "spriteSetId": "roguelike",
+          "spriteId": 904
+        },
+        {
+          "type": "item",
+          "itemId": "blue-book",
+          "qty": 1,
+          "pickupSound": "pick-up"
+        },
+        {
+          "type": "trigger",
+          "on": "walk-onto"
+        }
+      ],
+      "editorData": {
+        "template": "item"
+      }
+    }
+  ],
+  "playerActorId": "hero",
+  "items": [
+    {
+      "id": "shiny-stone",
+      "name": { "en": "Shiny stone", "de": "Glitzerstein" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "roguelike",
+        "spriteId": 547
+      }
+    },
+    {
+      "id": "berry-juice",
+      "name": { "en": "Berry juice", "de": "Beerensaft" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "roguelike",
+        "spriteId": 738
+      },
+      "use": {
+        "consumed": true,
+        "actions": [
+          {
+            "id": "t-drink",
+            "type": "show-text",
+            "text": { "en": "Mmm! Now your tongue is blue.", "de": "Mmh! Jetzt ist deine Zunge blau." }
+          }
+        ]
+      }
+    },
+    {
+      "id": "red-flower",
+      "name": { "en": "Red flower", "de": "Rote Blume" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "roguelike",
+        "spriteId": 542
+      }
+    },
+    {
+      "id": "blue-book",
+      "name": { "en": "Blue book", "de": "Blaues Buch" },
+      "kind": "thing",
+      "icon": {
+        "spriteSetId": "roguelike",
+        "spriteId": 904
+      }
+    }
+  ],
+  "flags": [
+    {
+      "id": "juno-has-the-book",
+      "name": "Juno has the book",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "game"
+    },
+    {
+      "id": "chest-open",
+      "name": "Chest is open",
+      "kind": "yes-no",
+      "initial": false,
+      "scope": "thing"
+    }
+  ],
+  "credits": [
+    {
+      "id": "roguelike-pack",
+      "role": "art",
+      "name": "Roguelike/RPG pack by Kenney",
+      "license": "CC0",
+      "url": "https://kenney.nl"
+    },
+    {
+      "id": "kenney-impact-sounds",
+      "role": "sound",
+      "name": "Impact Sounds by Kenney (footstep, bump, hurt)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "kenney-rpg-audio",
+      "role": "sound",
+      "name": "RPG Audio by Kenney (door, chest, pick up)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "kenney-interface-sounds",
+      "role": "sound",
+      "name": "Interface Sounds by Kenney (confirm, cancel)",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "tinyworlds-forest-ambience",
+      "role": "music",
+      "name": "Forest Ambience by TinyWorlds (Ludum Dare 29 entry)",
+      "license": "CC0",
+      "url": "https://opengameart.org/content/forest-ambience"
+    }
+  ],
+  "languages": {
+    "default": "en",
+    "others": [
+      "de"
+    ]
+  }
+}
