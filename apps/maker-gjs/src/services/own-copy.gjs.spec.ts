@@ -7,7 +7,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
-import { creditNames } from './new-game-names.ts'
+import { creditNames, nameNewGame } from './new-game-names.ts'
 import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
 import { findTemplateById, TEMPLATES_ROOT } from './templates.ts'
@@ -192,6 +192,18 @@ export default async () => {
         const said = starter.credits.filter(({ id }: { id: string }) => !titled.includes(id))
         const names = Object.fromEntries(said.map(({ id, name }: { id: string; name: string }) => [id, name]))
         expect(creditNames()).toStrictEqual(names)
+      })
+
+      await it('are written into it, a work with a title of its own as it is', async () => {
+        const dir = tempDir()
+        const credits = [
+          { id: 'corn-figure', name: 'Corn figure' },
+          { id: 'song', name: 'Song' },
+        ]
+        write(`${dir}/game-project.json`, JSON.stringify({ maps: [], credits }))
+        nameNewGame(dir, { 'corn-figure': 'Mais-Figur' })
+        const named = JSON.parse(read(`${dir}/game-project.json`)).credits
+        expect(named.map(({ name }: { name: string }) => name)).toStrictEqual(['Mais-Figur', 'Song'])
       })
     })
 

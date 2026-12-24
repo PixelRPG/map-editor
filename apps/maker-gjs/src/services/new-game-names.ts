@@ -32,7 +32,7 @@ export const creditNames = (): Record<string, string> => ({
 })
 
 /** Name the freshly copied blank starter in `dir`; the game is called like its folder. */
-export function nameNewGame(dir: string): void {
+export function nameNewGame(dir: string, credits = creditNames()): void {
   const file = (path: string) => GLib.build_filenamev([dir, path])
   const name = GLib.path_get_basename(dir)
   const entities: Record<string, string> = { scientist: _('Hero'), sign: _('Sign'), start: _('Start') }
@@ -44,7 +44,6 @@ export function nameNewGame(dir: string): void {
       for (const map of project.maps) map.name = mapName
       for (const category of project.mapCategories ?? []) category.name = _('World')
       for (const entity of project.entityLibrary ?? []) entity.name = entities[entity.id] ?? entity.name
-      const credits = creditNames()
       for (const credit of project.credits ?? []) credit.name = credits[credit.id] ?? credit.name
       for (const flag of project.flags ?? []) flag.name = _('Knows me')
       for (const routine of project.routines ?? []) {
