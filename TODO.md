@@ -83,6 +83,7 @@ Conventions:
 ## Engine / runtime
 
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
+- **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **People and enemies walk over water** — `swimming` slows the hero only; a person who should stay out needs a wall there, which keeps the hero out too. *owner: engine*
 - **In-game credits scene** — `GameProjectData.credits` (role / name / licence / http(s) url, edited via `__project/credits.set`) has one reader so far, the editor; the credits scene in the exported game is the second. Open only `http`/`https` urls. *owner: engine + game-browser*
 - **Unused window pictures are never removed** — each picture imported on the Look page stays in the project's `ui/`, because Undo and other people's projects may still name it. A few KB each; clean up when a project is opened alone. *owner: maker*
