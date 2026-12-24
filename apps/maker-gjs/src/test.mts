@@ -7,6 +7,7 @@ import windowActionsSuite from './actions/window-actions.gjs.spec.js'
 import instanceIdSuite from './instance-id.spec.js'
 import assistantPausePolicySuite from './services/assistant-pause-policy.spec.js'
 import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
+import mapPlacesStoreSuite from './services/map-places-store.spec.js'
 import assistantStateServiceSuite from './services/assistant-state.service.spec.js'
 import liveStateServiceSuite from './services/live-state.service.spec.js'
 import backOrderSuite from './services/back-order.spec.js'
@@ -114,6 +115,7 @@ run({
   assistantStateServiceSuite,
   liveStateServiceSuite,
   atlasCameraStoreSuite,
+  mapPlacesStoreSuite,
   backOrderSuite,
   brushKeysSuite,
   castControllerAnimationsSuite,

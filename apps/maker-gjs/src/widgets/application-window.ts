@@ -85,6 +85,7 @@ import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import { mapReferenceForSpriteSet } from '../services/starter-packs.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
+import { MapPlaces } from '../services/map-places.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
@@ -419,7 +420,13 @@ export class ApplicationWindow
       this._stopRun()
     },
   })
-  private readonly _scenes = new SceneNavigator({
+  private readonly _places: MapPlaces = new MapPlaces({
+    engine: () => this._engineCtl.engine,
+    projectPath: () => this._loadedProject?.projectPath ?? null,
+    activeLayerId: () => this._scene_editor_view.activeLayerId,
+    following: () => this._collabPresenceCtl.followedPeerId != null,
+  })
+  private readonly _scenes: SceneNavigator = new SceneNavigator({
     getProject: () => this._loadedProject,
     reportMapMissing: () => this._showToast(_('Map not found')),
     reportMapLoadFailed: () => this._showToast(_('Failed to load map')),
@@ -434,6 +441,7 @@ export class ApplicationWindow
     followScene: (scene) => {
       this._scene_editor_view.followScene(scene)
       this._broadcastPlace()
+      this._refreshMapList()
     },
     ensureEngineForMap: (projectPath, sceneId) => {
       this.saveEdits()
@@ -442,6 +450,8 @@ export class ApplicationWindow
     onEngineReady: () => {
       this._syncEngineUiState()
       const sceneId = this._scenes.currentSceneId
+      // Before a parked focus below, which pans on from there.
+      if (sceneId && this._loadedProject) this._places.show(this._loadedProject, sceneId)
       const map = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
       this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
       this._session.attachEngineIfAwaiting()
@@ -452,7 +462,12 @@ export class ApplicationWindow
       this._pendingPlacementFocus = null
       if (placementId) this._scene_editor_view.focusPlacement(placementId)
     },
-    populateInspector: (project, sceneId) => this._scene_editor_view.populateFromProject(project, sceneId),
+    populateInspector: async (project, sceneId) => {
+      const layerId = this._places.remembered(sceneId)?.layerId
+      await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
+      this._places.arrive(sceneId)
+      this._refreshMapList()
+    },
     refreshAtlasWorld: (project) =>
       this._atlas_view.setWorld(project.scenes, project.teleports, project.resource, project.projectPath),
   })
@@ -759,6 +774,8 @@ export class ApplicationWindow
       // followed, so the common case is one comparison per tap.
       pointerInput: () => {
         if (this._collabPresenceCtl.followedPeerId) this._collabPresenceCtl.followParticipant(null)
+        // After Follow ended: the camera is the person's again.
+        this._places.touch()
       },
       itemPickedUp: (itemId, qty) => this._pickupToasts.picked(itemId, qty),
       itemMissing: () => this._showRunToast(itemMissingToastText()),
@@ -950,21 +967,32 @@ export class ApplicationWindow
     project.teleports = world.teleports
     this._scenes.setScenes(world.scenes)
     this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
+    this._refreshMapList()
+  }
+
+  private _refreshMapList(): void {
+    const project = this._loadedProject
+    const sceneId = this._scenes.currentSceneId
+    if (!project || !sceneId) return
+    this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
   }
 
   /** Write unsaved map edits now. Every way out of a map, or of the app, goes through here. */
   saveEdits(): void {
+    this._places.save()
     this._mapPersistCtl.flush()
   }
 
   /** Painted tiles live in the engine until they are saved, so it never goes before that. */
   private _disposeEngine(): void {
     this.saveEdits()
+    this._places.reset()
     this._engineCtl.dispose()
   }
 
   vfunc_map(): void {
     super.vfunc_map()
+    this._places.start()
 
     // On a phone an app in the background can be stopped without a word.
     this.signals.connect(this, 'notify::is-active', () => {
@@ -1108,6 +1136,7 @@ export class ApplicationWindow
 
   vfunc_unmap(): void {
     this.saveEdits()
+    this._places.stop()
     this.signals.disconnectAll()
     this._session.stop()
     this._session.release()
@@ -1430,6 +1459,8 @@ export class ApplicationWindow
       setRuntimeMode: (playing) => this._testRun.setPlaying(playing),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
+        // Sampled at once, so what the run left is not taken for a later pan.
+        this._places.save()
         if (playing) {
           this._liveState.start()
           this._refreshAfterTick()

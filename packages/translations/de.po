@@ -1408,6 +1408,9 @@ msgstr "Gibt ihn her"
 msgid "Gives it, on %s"
 msgstr "Gibt ihn her, auf %s"
 
+msgid "Go to another map"
+msgstr "Zu einer anderen Karte"
+
 msgid "Go to the door"
 msgstr "Zur Tür gehen"
 

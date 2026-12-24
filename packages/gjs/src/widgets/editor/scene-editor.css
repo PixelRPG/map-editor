@@ -125,6 +125,15 @@
  * Phone: the "‹" is the ONLY supported exit (decision 20), so it is a
  * 44px touch target rather than the 34px an OSD button defaults to.
  */
+.map-switcher {
+  min-height: 34px;
+  padding: 5px 12px;
+}
+
+.map-switcher button {
+  min-height: 34px;
+}
+
 .back-circle {
   min-width: 34px;
   min-height: 34px;

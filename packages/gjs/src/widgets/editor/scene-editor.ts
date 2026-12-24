@@ -4,7 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { Command, UiRect } from '@pixelrpg/engine'
+import type { Command, GameProjectResource, UiRect } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { BADGE_SIZES } from './brush-badge.geometry.ts'
@@ -27,6 +27,7 @@ import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
 import { UndoOsd } from './undo-osd.ts'
+import { MapSwitcher, type SwitcherMap } from './map-switcher.ts'
 import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
@@ -90,7 +91,8 @@ export class SceneEditor extends Adw.Bin {
 
   declare _editing_handle: Gtk.WindowHandle
   declare _back_button: Gtk.Button
-  declare _back_label: Gtk.Label
+  declare _name_slot_top: Adw.Bin
+  declare _name_slot_phone: Adw.Bin
   declare _undo_button: Gtk.Button
   declare _redo_button: Gtk.Button
   declare _tools_slot_top: Adw.Bin
@@ -164,6 +166,7 @@ export class SceneEditor extends Adw.Bin {
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
   private _toolGroup = new ToolGroup()
   private _rosterChip = new RosterChip()
+  private _mapSwitcher = new MapSwitcher()
   private _phoneBadgeButton = new Gtk.Button()
 
   /**
@@ -224,7 +227,8 @@ export class SceneEditor extends Adw.Bin {
           'engine_holder',
           'editing_handle',
           'back_button',
-          'back_label',
+          'name_slot_top',
+          'name_slot_phone',
           'undo_button',
           'redo_button',
           'tools_slot_top',
@@ -331,6 +335,7 @@ export class SceneEditor extends Adw.Bin {
     this._sheet_stack.connect('notify::visible-child', () => this.emit('sheet-page-changed'))
     this._badge_slot_top.set_child(this._badge)
     this._tools_slot_top.set_child(this._toolGroup)
+    this._name_slot_top.set_child(this._mapSwitcher)
     this._roster_slot.set_child(this._rosterChip)
 
     // Blueprint has no GVariant literal, so every `win.sheet-page`
@@ -573,7 +578,14 @@ export class SceneEditor extends Adw.Bin {
     if (this._mapName === value) return
     this._mapName = value
     this.notify('map-name')
+    this._mapSwitcher.mapName = value
     if (this._ladder) this._applyVisibility()
+  }
+
+  /** The project's maps for the name's list, in the order to show them. */
+  setMaps(maps: readonly SwitcherMap[], currentId: string, resource: GameProjectResource | null): void {
+    this._mapSwitcher.setMaps(maps, currentId, resource)
+    this._updateOverflowMenu()
   }
 
   get brushLabel(): string {
@@ -739,6 +751,12 @@ export class SceneEditor extends Adw.Bin {
       this._badge_slot_top.set_child(this._badge)
     }
     this._badge.size = phone ? BADGE_SIZES.phone : BADGE_SIZES.wide
+    // The map's name: in the editing pill ↔ beside the back circle.
+    reparent(this._mapSwitcher, phone ? this._name_slot_phone : this._name_slot_top)
+    for (const style of ['toolbar', 'osd', 'map-switcher']) {
+      if (phone) this._mapSwitcher.add_css_class(style)
+      else this._mapSwitcher.remove_css_class(style)
+    }
     // 3. Four tools instead of six.
     this._toolGroup.phone = phone
     // 4. The sheet stops being inert.
@@ -819,7 +837,7 @@ export class SceneEditor extends Adw.Bin {
   private _applyFlags(f: ChromeFlags): void {
     this._editing_handle.set_visible(f.editingPill)
     this._back_circle.set_visible(f.backCircle)
-    this._back_label.set_visible(f.backLabel)
+    this._mapSwitcher.set_visible(f.backCircle || f.backLabel)
     this._undo_button.set_visible(f.undoButton)
     this._redo_button.set_visible(f.redoButton)
     this._badge_label.set_visible(f.badgeLabel)
@@ -968,6 +986,20 @@ export class SceneEditor extends Adw.Bin {
     // view that hid the item would hide the things with it.
     view.append(_('Show Things'), 'win.toggle-objects')
     root.append_section(null, view)
+
+    // A canvas too narrow for the name keeps the list of maps here.
+    const maps = this._mapSwitcher.maps
+    if (!this._playing && !this._picking && !this._mapSwitcher.visible && maps.length > 1) {
+      const submenu = new Gio.Menu()
+      for (const map of maps) {
+        const item = Gio.MenuItem.new(map.name.replaceAll('_', '__'), null)
+        item.set_action_and_target_value('win.open-scene-by-id', GLib.Variant.new_string(map.id))
+        submenu.append_item(item)
+      }
+      const section = new Gio.Menu()
+      section.append_submenu(_('Go to another map'), submenu)
+      root.append_section(null, section)
+    }
 
     const zoom = new Gio.Menu()
     zoom.append(_('Zoom in'), 'win.zoom-in')
