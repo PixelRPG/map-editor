@@ -1,0 +1,25 @@
+/** Every tile of a big tileset can be reached and taken: by a finger and by a mouse. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('the tile sheet under a finger and a mouse', async () => {
+    const probe = isGjs ? await import('./tile-reach.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: every tile can be reached')
+      return
+    }
+
+    await it('one scroller goes up and down, from the first row of the page to the last tile', async () => {
+      const reach = probe.fingerReach()
+      expect(reach.upAndDown).toBe(1)
+      expect(reach.firstRow).toBe(true)
+      expect(reach.lastRow).toBe(true)
+      expect(reach.sideways).toBe(1)
+      expect(reach.lastColumn).toBe(true)
+    })
+  })
+}

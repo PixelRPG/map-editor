@@ -825,7 +825,10 @@ with GTK's `measure()` rather than by eye:
   as its minimum — a scaled texture squeezed to 360 px would be a
   misdrawn tileset, not a narrow one — so it sits in a
   `Gtk.ScrolledWindow` that absorbs that minimum and pans instead,
-  which is the same reason the tileset chips are `can-shrink: false`
+  **sideways only**: up and down belongs to the page's own scroller,
+  because of two nested scrollers with the same direction only the
+  inner one ever gets the finger, and the rest of the page (or of the
+  sheet) is out of reach. The minimum is also why the tileset chips are `can-shrink: false`
   inside a scroller of their own. The Layers page clears the floor with
   three 44 px targets per row (eye, lock, "⋯") because the layer name
   beside them is a `Gtk.Inscription`-style ellipsizing label, not a

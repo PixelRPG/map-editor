@@ -162,8 +162,8 @@ export default async () => {
 
     await it('opens another map with its lists at the top, and leaves the same map’s where they are', async () => {
       expect(probe.pageScrollAcrossMaps()).toStrictEqual([
-        [80, 80, 80, 80],
-        [0, 0, 0, 0],
+        [80, 80, 80],
+        [0, 0, 0],
       ])
     })
   })

@@ -136,8 +136,7 @@ export class BrushPage extends Adw.Bin {
   declare _terrain_row: Gtk.ScrolledWindow
   declare _terrain_chips: Adw.ToggleGroup
   declare _sheet_scroller: Gtk.ScrolledWindow
-  declare _things_scroller: Gtk.ScrolledWindow
-  declare _zones_scroller: Gtk.ScrolledWindow
+  declare _sheet_bar: Gtk.Scrollbar
   declare _sheet: TileSheet
   declare _empty_state: Adw.StatusPage
   declare _starter_shelf: StarterPackShelf
@@ -182,8 +181,7 @@ export class BrushPage extends Adw.Bin {
           'terrain_row',
           'terrain_chips',
           'sheet_scroller',
-          'things_scroller',
-          'zones_scroller',
+          'sheet_bar',
           'sheet',
           'empty_state',
           'starter_shelf',
@@ -362,7 +360,7 @@ export class BrushPage extends Adw.Bin {
     this._sheet.setSheet(texture, grid)
     this._sheet.setCollision(collision)
     this._tileset_row.set_visible(has)
-    this._sheet_scroller.set_visible(has)
+    for (const part of [this._sheet_bar, this._sheet_scroller]) part.set_visible(has)
     this._empty_state.set_visible(!has)
     this._syncTerrainRow()
     this._syncShelves()
@@ -529,12 +527,9 @@ export class BrushPage extends Adw.Bin {
     this.mode = 'things'
   }
 
-  /** The sheet and the two lists from their start, as for a map not looked at yet. */
-  scrollToTop(): void {
-    for (const scroller of [this._sheet_scroller, this._things_scroller, this._zones_scroller]) {
-      scroller.get_vadjustment().set_value(0)
-      scroller.get_hadjustment().set_value(0)
-    }
+  /** The sheet from its left edge, as for a map not looked at yet; up and down the page around it scrolls. */
+  scrollToStart(): void {
+    this._sheet_scroller.get_hadjustment().set_value(0)
   }
 
   /**

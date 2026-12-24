@@ -269,18 +269,17 @@ export function pageScrollAcrossMaps(): number[][] {
   const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
     _startPagesAtTop(sceneId: string): void
     _editor: Scrolled
-    _pages: { brush: Scrolled & { _things_scroller: Gtk.ScrolledWindow } }
+    _pages: { brush: Scrolled }
     _inspector: { _scroller: Gtk.ScrolledWindow }
   }
-  const scrollers = [
-    view._editor._sheet_scroller,
-    view._pages.brush._sheet_scroller,
-    view._pages.brush._things_scroller,
-    view._inspector._scroller,
+  const ways = [
+    view._editor._sheet_scroller.get_vadjustment(),
+    view._pages.brush._sheet_scroller.get_hadjustment(),
+    view._inspector._scroller.get_vadjustment(),
   ]
-  const offsets = () => scrollers.map((scroller) => scroller.get_vadjustment().get_value())
+  const offsets = () => ways.map((way) => way.get_value())
   view._startPagesAtTop('first')
-  for (const scroller of scrollers) scroller.get_vadjustment().configure(80, 0, 1000, 1, 1, 100)
+  for (const way of ways) way.configure(80, 0, 1000, 1, 1, 100)
   view._startPagesAtTop('first')
   const same = offsets()
   view._startPagesAtTop('second')

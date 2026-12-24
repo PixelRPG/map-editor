@@ -1420,7 +1420,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _startPagesAtTop(sceneId: string): void {
     if (sceneId === this._shownSceneId) return
     this._shownSceneId = sceneId
-    this._pages.brush.scrollToTop()
+    this._pages.brush.scrollToStart()
     this._editor.scrollSheetToTop()
     this._inspector.scrollToTop()
   }
