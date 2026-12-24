@@ -7,6 +7,8 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { emptySaveRecord, type SaveFile, SaveWrite } from '@pixelrpg/engine'
+import { FileSaveStore } from './file-save-store.ts'
 import { GameShelf } from './game-shelf.ts'
 import { binGame, gameCopyName, isOwnGame } from './own-game-files.ts'
 import type { RecentProject } from './recent-projects.ts'
@@ -17,7 +19,10 @@ const read = (path: string): string => new TextDecoder().decode(GLib.file_get_co
 function makeGame(dir: string, name: string): string {
   GLib.mkdir_with_parents(`${dir}/maps`, 0o755)
   const path = `${dir}/game-project.json`
-  GLib.file_set_contents(path, JSON.stringify({ name, properties: { gameTitle: name, description: 'mine' } }))
+  GLib.file_set_contents(
+    path,
+    JSON.stringify({ id: 'forest', name, properties: { gameTitle: name, description: 'mine' } }),
+  )
   GLib.file_set_contents(`${dir}/maps/one.json`, '{"id":"one"}')
   return path
 }
@@ -84,6 +89,31 @@ export default async () => {
         expect(listed()).toStrictEqual([copy, path])
         expect(notices).toStrictEqual(['The copy is called “Copy of Forest”'])
         expect(count()).toBe(1)
+      })
+
+      await it('files the saves of the copy apart from those of the original', async () => {
+        const { shelf, documents, path } = shelfWith()
+        const saves = GLib.dir_make_tmp('pixelrpg-shelf-saves-XXXXXX')
+        const idOf = (file: string): string => JSON.parse(read(file)).id
+        const play = async (id: string, mapName: string) => {
+          const file: SaveFile = {
+            projectId: id,
+            projectName: 'Forest',
+            savedAt: null,
+            mapName,
+            playTimeMs: 0,
+            playerId: null,
+            record: emptySaveRecord(),
+          }
+          return new FileSaveStore(id, saves).write('1', file)
+        }
+        await play(idOf(path), 'Far away')
+        shelf.copy(path)
+        const copy = idOf(`${documents}/PixelRPG/Copy of Forest/game-project.json`)
+        expect(await new FileSaveStore(copy, saves).read('1')).toBeNull()
+        expect(await play(copy, 'At the start')).toBe(SaveWrite.Written)
+        const kept = await new FileSaveStore(idOf(path), saves).read('1')
+        expect(kept && 'file' in kept ? kept.file.mapName : kept).toBe('Far away')
       })
 
       await it('writes into no folder that is there already', async () => {

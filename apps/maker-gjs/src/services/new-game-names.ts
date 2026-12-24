@@ -7,6 +7,7 @@
 import GLib from '@girs/glib-2.0'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { newProjectId } from './new-project-id.ts'
 
 function rewrite<T>(path: string, change: (data: T) => void): void {
   const data = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])) as T
@@ -31,7 +32,7 @@ export const creditNames = (): Record<string, string> => ({
   'kenney-interface-sounds': _('Interface Sounds by Kenney (confirm, cancel)'),
 })
 
-/** Name the freshly copied blank starter in `dir`; the game is called like its folder. */
+/** Make the freshly copied blank starter in `dir` a game of its own, called like its folder. */
 export function nameNewGame(dir: string, credits = creditNames()): void {
   const file = (path: string) => GLib.build_filenamev([dir, path])
   const name = GLib.path_get_basename(dir)
@@ -39,6 +40,7 @@ export function nameNewGame(dir: string, credits = creditNames()): void {
   const mapName = _('My first map')
   try {
     rewrite<GameProjectData>(file('game-project.json'), (project) => {
+      project.id = newProjectId()
       project.name = name
       project.properties = { ...project.properties, gameTitle: name, description: _('My own game') }
       for (const map of project.maps) map.name = mapName

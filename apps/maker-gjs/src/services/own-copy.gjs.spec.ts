@@ -7,6 +7,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { saveFolderName } from './file-save-store.ts'
 import { creditNames, nameNewGame } from './new-game-names.ts'
 import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
@@ -181,6 +182,18 @@ export default async () => {
 
         expect(project.languages).toStrictEqual({ default: 'de', others: ['en'] })
         expect(names).toStrictEqual(['My pond', 'My pond', 'My first map', 'My first map', 'Hero', 'Hero'])
+      })
+    })
+
+    await describe('the id of a new game', async () => {
+      await it('is its own, and names its saves folder as it is', async () => {
+        const ids = [tempDir(), tempDir()].map((dir) => {
+          write(`${dir}/game-project.json`, JSON.stringify({ id: 'blank-starter', maps: [] }))
+          nameNewGame(dir)
+          return JSON.parse(read(`${dir}/game-project.json`)).id as string
+        })
+        expect(new Set([...ids, 'blank-starter']).size).toBe(3)
+        expect(ids.map(saveFolderName)).toStrictEqual(ids)
       })
     })
 

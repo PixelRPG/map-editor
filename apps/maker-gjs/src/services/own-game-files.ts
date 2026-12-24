@@ -8,6 +8,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import type { GameProjectData } from '@pixelrpg/engine'
 import { folderNameFor, GAMES_FOLDER, nextFreeGameDir } from './new-game-folder.ts'
+import { newProjectId } from './new-project-id.ts'
 import { removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
 import { duplicateMapName } from './project-store-maps.ts'
 
@@ -55,7 +56,8 @@ export function gameCopyName(name: string, taken: readonly string[], template: s
 }
 
 /**
- * Copy the game to a folder of its own and call the copy `name`. Gathered
+ * Copy the game to a folder of its own and call the copy `name`. It gets an
+ * id of its own, so it begins without the saves of the original. Gathered
  * under a hidden name first, so a copy that is cut off is never taken for a
  * game. Answers its project file, `null` when it failed and nothing is left.
  */
@@ -71,6 +73,7 @@ export function copyGame(projectPath: string, documents: string, name: string): 
     if (!scaffoldProjectFrom(GLib.path_get_dirname(projectPath), partial)) throw new Error('not every file was copied')
     const file = GLib.build_filenamev([partial, PROJECT_FILE])
     const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(file)[1])) as GameProjectData
+    project.id = newProjectId()
     project.name = name
     project.properties = { ...project.properties, gameTitle: name }
     GLib.file_set_contents(file, `${JSON.stringify(project, null, 2)}\n`)
