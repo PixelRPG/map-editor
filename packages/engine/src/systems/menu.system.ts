@@ -114,7 +114,8 @@ interface MenuContext {
 const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => void>> = {
   [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
   [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
-  [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) => pushMenuPage(context.scene, teamPage(heroesOf(context), friendOf(context))),
+  [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) =>
+    pushMenuPage(context.scene, teamPage(heroesOf(context), friendOf(context))),
   [`${PAUSE_PAGE}/${TASKS_ROW}`]: (context) => pushMenuPage(context.scene, tasksOf(context)),
   [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   [`${PAUSE_PAGE}/${QUIT_ROW}`]: (context) => pushMenuPage(context.scene, quitOf(context)),

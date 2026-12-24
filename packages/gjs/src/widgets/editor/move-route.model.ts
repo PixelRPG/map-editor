@@ -112,7 +112,14 @@ export function moveProblems(action: MoveAction, facts: MovePlaceFacts): MovePro
   return problems
 }
 
-function walkerProblem(action: MoveAction, facts: MovePlaceFacts): MoveProblem | null {
+/** Why nobody would walk, or come along. */
+export type WalkerProblem = Exclude<MoveProblem, 'no-steps'>
+
+/** What is wrong with whom an action picks to walk. */
+export function walkerProblem(
+  action: Pick<MoveAction, 'target' | 'targetPlacementId'>,
+  facts: MovePlaceFacts,
+): WalkerProblem | null {
   if (action.target === 'this') return facts.ownerWalks === false ? 'self-cannot-walk' : null
   const { placements, currentMapId } = facts
   const id = action.targetPlacementId

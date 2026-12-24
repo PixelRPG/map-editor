@@ -346,9 +346,8 @@ export class MapScene extends Scene {
     // With what only the run knew, like something an enemy dropped.
     for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
     const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
-    const away = this.awayId()
     for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
-      if (!taken?.includes(placement.id) && placement.id !== away) this.spawnPlacement(placement)
+      if (!taken?.includes(placement.id)) this.spawnPlacement(placement)
     }
     if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
   }

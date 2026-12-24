@@ -6,6 +6,7 @@ import {
   applyEntityUpsert,
   applyPlayerSet,
   ENTITY_REMOVE_KIND,
+  effectiveGameSystems,
   effectiveLanguages,
   ENTITY_UPSERT_KIND,
   type EntityDefinition,
@@ -29,6 +30,9 @@ import { spriteSetLabel, type SpriteSetNaming } from './enemy-figures.ts'
  * under the node target; the store keeps persistence, broadcast and
  * event ordering.
  */
+
+/** The game system that lets somebody come along with the hero. */
+const FRIENDS = 'companion'
 
 /** One choice in a component inspector's ref picker. */
 export interface RefOption {
@@ -113,6 +117,12 @@ export function buildRefOptions(
       ? [...spriteSets.entries()].map(([id, set]) => ({ value: id, label: spriteSetLabel(id, set.data) }))
       : [],
   }
+}
+
+/** Said to the action lists only while it holds, so a project that uses friends has the options it always had. */
+export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): { friendsOff?: true } {
+  const isOn = !project || effectiveGameSystems(project).some(({ id }) => id === FRIENDS)
+  return isOn ? {} : { friendsOff: true }
 }
 
 /**

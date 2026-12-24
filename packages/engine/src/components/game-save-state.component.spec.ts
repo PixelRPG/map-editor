@@ -253,6 +253,14 @@ export default async () => {
       }
     })
 
+    await it('hands out a copy of who comes along', async () => {
+      const state = new GameSaveStateComponent()
+      state.playerRecord('ana').friend = { mapId: 'm', placementId: 'p', entityId: 'e' }
+      const copy = saveSnapshot(state.record, 'ana').players.ana
+      expect(copy.friend).toStrictEqual({ mapId: 'm', placementId: 'p', entityId: 'e' })
+      expect(copy.friend === state.playerRecord('ana').friend).toBe(false)
+    })
+
     await it('prefers the new world over a flat bag carried alongside it', async () => {
       const migrated = migrateSaveRecord({ flags: { a: 1 }, world: { flags: { a: 2, b: 3 } } })
       expect(migrated.world.flags).toStrictEqual({ a: 2, b: 3 })

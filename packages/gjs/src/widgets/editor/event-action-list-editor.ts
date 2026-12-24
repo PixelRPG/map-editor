@@ -9,6 +9,7 @@ import {
   type CameraLookTarget,
   type ComponentData,
   type FlagKind,
+  type FriendTarget,
   ITEM_SLOTS,
   type LocalizedText,
   type MoveRouteTarget,
@@ -36,6 +37,7 @@ import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
+import { type FriendJoinAction, FRIENDS, needsFriends, setFriendTarget } from './friend.model.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { type RoutineProblem, routineProblem } from './routine-picker.model.ts'
@@ -45,7 +47,15 @@ import { soundDisplayName } from './sound-picker.model.ts'
 import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
-import { type MoveAction, type MoveProblem, moveProblems, setMoveTarget } from './move-route.model.ts'
+import {
+  type MoveAction,
+  type MoveProblem,
+  moveProblems,
+  type MovePlaceFacts,
+  setMoveTarget,
+  walkerProblem,
+  type WalkerProblem,
+} from './move-route.model.ts'
 import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
@@ -486,6 +496,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     list.push(defaultAction(type, id, firstMapId, this._ctx.ownerWalks()))
     this._expanded.add(id)
     this._commit()
+    // The first use is the wish to have it; the window says so, with the way back.
+    if (needsFriends(type)) this.activate_action('win.use-game-system', GLib.Variant.new_string(FRIENDS))
   }
 
   /** Reorder inside `list` in place — rows hold the array by reference. */
@@ -765,6 +777,17 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         return this._buildLookRows(list, index, afterEdit)
       case 'move-route':
         return this._buildMoveRows(list, index)
+      case 'friend-join':
+        return [...this._buildFriendRows(action), ...this._friendsOffRows()]
+      case 'friend-leave':
+        return [
+          new Adw.ActionRow({
+            title: _('Whoever comes along stops here'),
+            subtitle: _('After the next door they are at home again'),
+            subtitleLines: 0,
+          }),
+          ...this._friendsOffRows(),
+        ]
       case 'end-game':
         return this._buildEndRows(list, index, patch)
     }
@@ -961,8 +984,55 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private _moveProblems(action: MoveAction): MoveProblem[] {
+    return moveProblems(action, this._placeFacts())
+  }
+
+  private _placeFacts(): MovePlaceFacts {
     const { placements, currentMap } = this._refOptions
-    return moveProblems(action, { placements, currentMapId: currentMap?.id, ownerWalks: this._ctx.ownerWalks() })
+    return { placements, currentMapId: currentMap?.id, ownerWalks: this._ctx.ownerWalks() }
+  }
+
+  /** "Comes along": who, and why they would not. */
+  private _buildFriendRows(action: FriendJoinAction): Adw.PreferencesRow[] {
+    const targets: { value: FriendTarget; label: string }[] = [
+      { value: 'this', label: _('This thing') },
+      { value: 'placement', label: _('Another thing') },
+    ]
+    const who = comboRow(_('Who comes along'), targets, action.target, (value) =>
+      this._replaceLater(action.id, (held) => setFriendTarget(held as FriendJoinAction, value as FriendTarget)),
+    )
+    if (action.target === 'this') {
+      if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that runs this routine'))
+      else if (!this._ctx.session.questions) who.set_subtitle(_('The thing whose list opened the bag'))
+    }
+    const rows: Adw.PreferencesRow[] = [who]
+    if (action.target === 'placement') {
+      rows.push(
+        thingPickerRow(this._refOptions, _('Thing'), action.targetPlacementId ?? '', (picked) =>
+          this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+        ).row,
+      )
+    }
+    const problem = walkerProblem(action, this._placeFacts())
+    const warnings: Record<WalkerProblem, string> = {
+      removed: _('Pick another thing, or the game skips this step.'),
+      'other-map': _('Pick a thing on this map, or the game skips this step here.'),
+      'thing-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
+      'self-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
+    }
+    if (problem) rows.push(this._warningRow(warnings[problem]))
+    return rows
+  }
+
+  /** Friends were switched off after this action came: why nothing happens, and the way back. */
+  private _friendsOffRows(): Adw.PreferencesRow[] {
+    if (!this._refOptions.friendsOff) return []
+    const row = this._warningRow(_('“Friends” is switched off in Game › Rules, so nobody comes along.'))
+    const button = new Gtk.Button({ label: _('Turn on'), valign: Gtk.Align.CENTER })
+    button.set_action_name('win.enable-game-system')
+    button.set_action_target_value(GLib.Variant.new_string(FRIENDS))
+    row.add_suffix(button)
+    return [row]
   }
 
   /** A combo over named timings; picking one stores its milliseconds, which are never shown. */
@@ -1009,6 +1079,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _isSkipped(action: ActionData): boolean {
     if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
     if (action.type === 'move-route') return this._moveProblems(action).length > 0
+    if (needsFriends(action.type) && this._refOptions.friendsOff) return true
+    if (action.type === 'friend-join') return walkerProblem(action, this._placeFacts()) !== null
     if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false
     const { placements, currentMap } = this._refOptions
     if (!placements) return false

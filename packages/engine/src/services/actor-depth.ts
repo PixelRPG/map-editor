@@ -1,4 +1,5 @@
 import type { Actor } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { DepthSortComponent } from '../components/depth-sort.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
@@ -21,6 +22,11 @@ export function applyActorDepth(
   elevation = 0,
   footOffset?: number,
 ): void {
+  // A friend who comes along is on no layer of the map it visits.
+  if (actor.has(CompanionComponent) && plane !== 'hero') {
+    applyActorDepth(actor, 'hero', mapHeight, 0, footOffset)
+    return
+  }
   // A thing pinned behind / in front is flat like an off-plane one: no
   // marker, so `DepthSortSystem` never revisits it.
   const depth = actor.get(SpriteRefComponent)?.depth ?? 'sorted'
@@ -31,9 +37,11 @@ export function applyActorDepth(
     return
   }
   const existing = actor.get(DepthSortComponent)
+  // On one tile with the hero a friend is behind them.
+  const foot = (footOffset ?? actor.height / 2) - (actor.has(CompanionComponent) ? 0.5 : 0)
   // A swapped picture can change where the foot is.
-  if (existing && footOffset !== undefined) existing.footOffset = footOffset
-  const sort = existing ?? new DepthSortComponent(footOffset ?? actor.height / 2, actor.pos.y, elevation)
+  if (existing && footOffset !== undefined) existing.footOffset = foot
+  const sort = existing ?? new DepthSortComponent(foot, actor.pos.y, elevation)
   if (!existing) actor.addComponent(sort)
   sort.lastY = actor.pos.y
   actor.z = depthZ({ plane, footY: actor.pos.y + sort.footOffset, mapHeightPx: mapHeight, elevation })

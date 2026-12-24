@@ -53,6 +53,10 @@ export function summaryText(): SummaryText {
     thisThing: () => _('This thing'),
     thePlayer: () => _('The player'),
     walksMissingThing: () => _('A thing that was removed walks'),
+    // Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
+    comesAlong: (who) => fill(_('%1$s comes along'), who),
+    missingComesAlong: () => _('A thing that was removed comes along'),
+    friendGoesHome: () => _('The friend goes home'),
     // Translators: the title of the action that ends the game; %1$s is the text the player reads then.
     endGame: (words) => (words ? fill(_('The game ends: %1$s'), words) : _('The game ends')),
   }
@@ -128,6 +132,10 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Look at something')
     case 'move-route':
       return _('Make someone walk')
+    case 'friend-join':
+      return _('Comes along')
+    case 'friend-leave':
+      return _('Goes home')
     case 'end-game':
       return _('The game ends')
   }

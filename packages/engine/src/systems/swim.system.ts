@@ -1,4 +1,13 @@
-import { type Actor, type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type Actor,
+  type Entity,
+  type EventEmitter,
+  type Query,
+  type Scene,
+  System,
+  SystemType,
+  type World,
+} from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'

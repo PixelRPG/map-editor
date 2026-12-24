@@ -22,6 +22,7 @@ import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
+import { footOffsetOf } from '../entity/state-overlay.ts'
 import type { FriendRecord } from '../format/save-record.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
@@ -81,7 +82,6 @@ export class CompanionSystem extends System {
   public readonly systemType = SystemType.Update
 
   private readonly subscriptions = new SubscriptionScope()
-  private scene: Scene | null = null
   private companions: Query<typeof CompanionComponent> | null = null
   private heroes: Query<typeof PlayerComponent> | null = null
 
@@ -91,7 +91,6 @@ export class CompanionSystem extends System {
 
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
-    this.scene = scene
     this.companions = world.queryManager.createQuery([CompanionComponent])
     this.heroes = world.queryManager.createQuery([PlayerComponent])
     const { events } = this.game
@@ -118,7 +117,6 @@ export class CompanionSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
-    this.scene = null
     this.companions = null
     this.heroes = null
   }
@@ -178,7 +176,6 @@ export class CompanionSystem extends System {
     if (state) {
       state.footOffsetY = state.fullFootOffsetY
       friend.pos.y -= state.footOffsetY
-      this.sortByFeet(friend, state)
     }
     // The visit goes on after a load, and this body is new.
     const isSpent = store?.players[localPlayerId]?.wentOff.includes(home.placementId)
@@ -227,13 +224,15 @@ export class CompanionSystem extends System {
 
   private take(entity: Actor, home: FriendRecord, name: string): void {
     const at = entity.get(TileTransformComponent)
-    const height = entity.graphics.current?.height ?? 0
+    const feet = footOffsetOf(entity)
     entity.addComponent(
-      new CompanionComponent({ ...home }, name, Math.max(0, footOffsetY(height)), {
+      new CompanionComponent({ ...home }, name, Math.max(0, footOffsetY(feet * 2)), {
         tileX: at?.tileX ?? 0,
         tileY: at?.tileY ?? 0,
       }),
     )
+    // Among everybody who walks, whatever layer it was placed on.
+    applyActorDepth(entity, 'hero', mapHeightPx(this.game.mapResource.mapData), 0, feet)
   }
 
   private remember(scene: Scene, friend: FriendRecord | null): void {
@@ -254,7 +253,8 @@ export class CompanionSystem extends System {
     const placementId = entity.get(PlacementIdComponent)?.id
     const placement = mapId && placementId ? this.find(mapId, placementId) : undefined
     const definition = placement && resolvePlacementDefinition(placement, this.game.entityLibrary)
-    if (!mapId || !placementId || !definition || !entity.has(MovementComponent)) return null
+    if (!mapId || !placementId || !definition) return null
+    if (!((entity.get(MovementComponent)?.tilesPerSec ?? 0) > 0)) return null
     return { mapId, placementId, entityId: definition.id }
   }
 
@@ -306,7 +306,6 @@ export class CompanionSystem extends System {
       state.walking = true
       walkFigure(friend, this.game.mapResource, pickFacing(dx, dy, 'down'))
     }
-    this.sortByFeet(friend, state)
     this.game.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: friend.id })
     return true
   }
@@ -342,12 +341,6 @@ export class CompanionSystem extends System {
     friend.pos.x = (at.tileX + 0.5) * width
     friend.pos.y = (at.tileY + 0.5) * height - state.footOffsetY
     state.walking = false
-  }
-
-  /** Among everybody who walks, whatever layer it was placed on; on one tile the hero is in front. */
-  private sortByFeet(friend: Actor, state: CompanionComponent): void {
-    const height = (state.fullFootOffsetY - footOffsetY(0)) * 2
-    applyActorDepth(friend, 'hero', mapHeightPx(this.game.mapResource.mapData), 0, height / 2 - 0.5)
   }
 
   private hero(): Entity | undefined {
