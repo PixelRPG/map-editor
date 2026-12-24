@@ -7,7 +7,7 @@ export interface UsageOwnerRow {
   readonly ownerKind: UsageOwner['kind']
   /** The owner's own name (a placement's name wins over its definition's). */
   readonly ownerName: string
-  /** The map the thing stands on, or `null` for a library thing, an item, a routine or a task. */
+  /** The map it is on, or `null` for a library thing, an item, a routine or a task. */
   readonly mapName: string | null
   /** Where a tap goes; `null` when no page shows the owner. */
   readonly link: CheckupLink | null
@@ -59,6 +59,16 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
       return { ownerKind: kind, ownerName: title ? resolveText(title, locale, locale) : id, mapName: null, link }
     }
     const map = mapId ? mapById.get(mapId) : undefined
+    const mapName = map ? map.name?.trim() || map.id : null
+    if (kind === 'map' || kind === 'area') {
+      const area = kind === 'area' ? map?.zones?.find((zone) => zone.id === id) : undefined
+      return {
+        ownerKind: kind,
+        ownerName: area?.name ?? mapName ?? id,
+        mapName,
+        link: map ? { action: 'win.open-scene-by-id', target: map.id } : null,
+      }
+    }
     const placement = map?.objectPlacements?.find((p) => p.id === placementId)
     const link: CheckupLink | null =
       mapId && placementId
@@ -69,7 +79,7 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
     return {
       ownerKind: kind,
       ownerName: placement?.overrides?.name?.trim() || placement?.inline?.name || defs.get(id)?.name || id,
-      mapName: map ? map.name?.trim() || map.id : null,
+      mapName,
       link,
     }
   }

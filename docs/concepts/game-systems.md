@@ -22,6 +22,7 @@ interface GameSystemSpec {
   requires?: readonly string[]
   provides?: string                       // 'combat' — one provider per capability
   components: readonly ComponentSpec[]    // exactly one owner per component type
+  reads: GameSystemReads                  // what else in a project is there for it: actions, a mood, a task, a sound …
   templates?: readonly EntityTemplate[]
   hud?: readonly HudSlotSpec[]            // what it shows at the edge of the screen
   pausePages?: readonly PausePage[]       // the pages of the pause menu it fills
@@ -34,6 +35,12 @@ interface GameSystemSpec {
 `kidLabel` is not decoration. It is the sentence a nine-year-old reads instead of the label, and every system has to be able to produce one — a system whose purpose cannot be said in one sentence is the wrong size.
 
 **Texts and translation.** Every string a game system or component spec shows a person (labels, `kidLabel`, template names and descriptions, field and option labels) is an English msgid wrapped in `N_()` (`utils/i18n.ts`). The specs and every model derived from them carry the msgid; the widget that shows it calls `_()`, once. `game-systems/catalogue.spec.ts` fails on a text that is not in the catalogue.
+
+## Who uses a system: one answer
+
+`gameSystemUses(spec, { project, maps, spriteSets })` (`game-systems/uses.ts`) lists everything in a project that does nothing while a system is off, once per thing, placement, item, routine, task, map and area. Game › Rules ("Used by"), the question before switching off and the Checkup all ask it; `missedGameSystems` is the Checkup's half: systems that are off and used.
+
+It knows no system by name. A system owns its components already, and declares the rest in `reads`: its `actions` (looked for at any depth, in things, states, routines and item uses), and small tests for what it reads off other data (`component`: a pickup's sound; `task`; `place`: a map's or area's mood and music; `tile`: water, footsteps). `reads` is required, so a new system cannot leave it out, and `registry.spec.ts` fails unless **every action type is claimed by exactly one system** and every switchable system names something that is there for it.
 
 ## Ownership: a component cannot exist without a system
 
@@ -97,7 +104,7 @@ The most important line here: **disabled data is preserved and inert; unknown da
 | Project naming a **game system this build does not have** | `GameProjectFormat.validate` reports it (`unknownGameSystemIds`) and the project still opens, with that system's components dormant. A template made in a newer editor must open. |
 | A peer that predates a system | Ignores the unknown `__project/*` kind and keeps editing as if the system were off — which *is* the dormant behaviour, so nothing diverges beyond "that peer sees fewer rows". |
 
-Switching a system off writes `enabled: false` and removes no component. A switch takes effect with the next run ([`runtime-modes.md`](runtime-modes.md#a-run-takes-the-project-as-it-is-when-it-starts)). That is why the switch needs no confirmation: nothing is lost.
+Switching a system off writes `enabled: false` and removes no component. A switch takes effect with the next run ([`runtime-modes.md`](runtime-modes.md#a-run-takes-the-project-as-it-is-when-it-starts)). Nothing is lost, so switching off asks only when something in the project uses the system, and says that nothing is deleted.
 
 ## Where the enabled set lives, and how it moves
 
@@ -287,7 +294,7 @@ declares `tasks`.
 - **A run begins knowing how things stand**, a new one and one from a save, so it says nothing old. A door hands `TaskNewsComponent` on: a change on the way out is told on the other side.
 - **A condition that names something gone counts as "no"** and the run goes on. The checkup names the task and what it asks for (`lostTaskRefs` in the maker). While something is named by a task, its removal is refused as for any other use.
 - **Ops:** `__project/task.upsert` and `__project/task.remove`, one task each, so two people can edit two tasks. The list's order is the author's and rides `__project/task.order`, which carries ids only, so a move never overwrites a text somebody else is writing.
-- **The page in the maker** (Game › Tasks; `widgets/game/tasks-page.ts` and `task-dialog.ts`, the edits in `services/tasks-edit.ts`) asks for a title and nothing else. A new task gets a flag of its own (`<task id>-done`, shown as the title plus "done") as its `doneWhen`, so it can be ticked off with the action "Set flag" right away. The first task switches `tasks` on and says so.
+- **The page in the maker** (Game › Tasks; `widgets/game/tasks-page.ts` and `task-dialog.ts`, the edits in `services/tasks-edit.ts`) asks for a title and nothing else. A new task gets a flag of its own (`<task id>-done`, shown as the title plus "done") as its `doneWhen`, so it can be ticked off with the action "Set flag" right away. When the page closes and the task waits for something else, that flag goes again (`dropLeftoverFlag`), unless somebody named it or uses it. The first task switches `tasks` on and says so.
 - **The flag follows the task.** A new title renames it unless a person has renamed the flag. Deleting the task removes the flag only when nothing else uses it, and Undo brings back both, at the old place.
 
 ## A friend who comes along
@@ -368,7 +375,8 @@ named: it has no attack button yet.
 
 **When it is defeated.** A trigger with `on: 'defeated'` starts the thing's list when its hit points are
 gone ("When… › It is defeated" in the editor, offered only on a thing with `hostile`). The enemy template
-brings the trigger and an empty list. The body goes at once; the list goes on without it, see
+brings the trigger and an empty list. The list says it as well, right under its title ("This happens when it
+is defeated."), because the trigger stands far below it. The body goes at once; the list goes on without it, see
 [lists on a defeat](action-sequencer.md#lists-on-a-defeat).
 
 **Seeing the fight.** `HitEffectSystem` draws a short white arc with a dark edge in front of the hero while a

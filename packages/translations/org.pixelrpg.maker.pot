@@ -146,8 +146,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d left"
 msgstr ""
+
+#, javascript-format
+msgid "%d map"
+msgid_plural "%d maps"
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "%d maps"
@@ -172,6 +184,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more list is like that."
+msgid_plural "%d more lists are like that."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] ""
@@ -189,30 +207,10 @@ msgid_plural "%d more things are like that."
 msgstr[0] ""
 msgstr[1] ""
 
-#, javascript-format
-msgid "%d object"
-msgid_plural "%d objects"
-msgstr[0] ""
-msgstr[1] ""
-
-#, javascript-format
-msgid "%d object stops using it."
-msgid_plural "%d objects stop using it."
-msgstr[0] ""
-msgstr[1] ""
-
 #. Translators: which of the first tasks this is, "2 of 5".
 #, javascript-format
 msgid "%d of %d"
 msgstr ""
-
-#. Concatenated rather than one msgid with three placeholders: each
-#. part pluralises on a different number.
-#, javascript-format
-msgid "%d of them is placed"
-msgid_plural "%d of them are placed"
-msgstr[0] ""
-msgstr[1] ""
 
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
@@ -240,8 +238,20 @@ msgid "%d right"
 msgstr ""
 
 #, javascript-format
+msgid "%d routine"
+msgid_plural "%d routines"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d stop"
 msgid_plural "%d stops"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d task"
+msgid_plural "%d tasks"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -270,6 +280,12 @@ msgstr ""
 #, javascript-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d zone"
+msgid_plural "%d zones"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -349,6 +365,10 @@ msgstr ""
 #. The tick is a picture: the words have to say it too.
 #, javascript-format
 msgid "%s, chosen"
+msgstr ""
+
+#, javascript-format
+msgid "%s: a part of it never happens"
 msgstr ""
 
 #. Translators: the name of a flag that says a task is done; %s is the task's title.
@@ -3561,6 +3581,9 @@ msgstr ""
 msgid "Something small that brings luck"
 msgstr ""
 
+msgid "Something stands behind the step that takes the hero away or ends the game."
+msgstr ""
+
 msgid "Something you wear or hold"
 msgstr ""
 
@@ -3892,6 +3915,9 @@ msgstr ""
 msgid "The game now starts on “%s”"
 msgstr ""
 
+msgid "The game skips that part."
+msgstr ""
+
 msgid "The game skips this step. Pick another thing."
 msgstr ""
 
@@ -4056,7 +4082,13 @@ msgstr ""
 msgid "This game is not shared any more."
 msgstr ""
 
+msgid "This happens when it is defeated."
+msgstr ""
+
 msgid "This is your copy"
+msgstr ""
+
+msgid "This never happens: the list ends before it."
 msgstr ""
 
 msgid "This picture could not be read."
@@ -4238,6 +4270,10 @@ msgstr ""
 msgid "Turn on what your game has."
 msgstr ""
 
+#, javascript-format
+msgid "Turn on “%s”"
+msgstr ""
+
 msgid "Turn to look down"
 msgstr ""
 
@@ -4325,6 +4361,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Used by 1 character"
+msgstr ""
+
+#, javascript-format
+msgid "Used by: %s."
 msgstr ""
 
 msgid "Used in"
@@ -4797,12 +4837,6 @@ msgid_plural "on %d maps"
 msgstr[0] ""
 msgstr[1] ""
 
-#, javascript-format
-msgid "on %d map."
-msgid_plural "on %d maps."
-msgstr[0] ""
-msgstr[1] ""
-
 msgid "one screen"
 msgstr ""
 
@@ -4824,6 +4858,13 @@ msgstr ""
 
 msgid "yesterday"
 msgstr ""
+
+#. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
+#, javascript-format
+msgid "“%s” and %d more use it."
+msgid_plural "“%s” and %d more use it."
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "“%s” and everything on it will be deleted."
@@ -4875,12 +4916,21 @@ msgid_plural "“%s” is still used in %d places. See Game › Items."
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: %s is a part of the game from the Rules page, like Friends or Fighting.
+#, javascript-format
+msgid "“%s” is switched off"
+msgstr ""
+
 #, javascript-format
 msgid "“%s” may send the hero round and round"
 msgstr ""
 
 #, javascript-format
 msgid "“%s” sends the hero round and round"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” uses it."
 msgstr ""
 
 #, javascript-format

@@ -29,6 +29,7 @@ export const inventoryGameSystem: GameSystemSpec = {
     base: true,
   },
   components: [itemSpec],
+  reads: { actions: ['give-item', 'take-item', 'change-gold', 'equip', 'unequip', 'open-bag'] },
   pausePages: ['bag'],
   runtime: (ctx) => [
     new ItemPickupSystem(ctx.events, ctx.items),

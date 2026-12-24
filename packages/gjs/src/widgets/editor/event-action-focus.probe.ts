@@ -8,7 +8,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
-import { BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
+import { type ActionData, BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
 import { ActionListSession, STEPS_BODY } from './action-list-path.model.ts'
 import { ComponentInspector } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -251,10 +251,11 @@ export function editFirstCardOfSign(): { first: string; stored: unknown } {
   return { first: group.get_title(), stored }
 }
 
-/** What the card of "The game ends" says, and where its link leads. */
-export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean }): {
+/** What the card of a step that ends the list says (without `end`: "The game ends"), what the step behind it says, and where the link leads. */
+export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean; end?: ActionData }): {
   rows: string[]
   skippedSteps: number
+  behind: string
   went: string[]
 } {
   Adw.init()
@@ -262,7 +263,7 @@ export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean })
   editor.setData({
     type: 'actions',
     actions: [
-      { id: 'end', type: 'end-game', text: 'Goodbye' },
+      options.end ?? { id: 'end', type: 'end-game', text: 'Goodbye' },
       ...(options.stepBehind ? [{ id: 'late', type: 'wait', ms: 500 }] : []),
     ],
   } as never)
@@ -281,9 +282,11 @@ export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean })
 
   const rows: Adw.PreferencesRow[] = []
   let skippedSteps = 0
+  let behind = ''
   find(editor, (w) => {
     if (w instanceof Adw.ActionRow || w instanceof Adw.EntryRow) rows.push(w)
     if (w instanceof Adw.ExpanderRow && w.title.startsWith('Wait')) {
+      behind = w.subtitle
       find(w, (inner) => {
         if (inner instanceof Gtk.Image && inner.iconName === 'dialog-warning-symbolic') skippedSteps++
         return false
@@ -296,5 +299,5 @@ export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean })
   if (link instanceof Adw.ActionRow) link.activate()
   settle()
   window.destroy()
-  return { rows: titles, skippedSteps, went }
+  return { rows: titles, skippedSteps, behind, went }
 }

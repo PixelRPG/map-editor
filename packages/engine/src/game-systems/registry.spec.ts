@@ -13,6 +13,7 @@ import {
   withGameSystemEnabled,
 } from './registry.ts'
 import { TOUCH_BUTTON_SIZES } from '../services/touch-layout.ts'
+import { ACTION_TYPES } from '../types/data/ActionData.ts'
 import * as Specs from './specs/index.ts'
 
 /**
@@ -33,6 +34,7 @@ function fixture(id: string, requires?: string[], components: GameSystemSpec['co
     editor: { label: id, kidLabel: id, icon: 'x-symbolic' },
     ...(requires ? { requires } : {}),
     components,
+    reads: {},
     runtime: () => [],
   }
 }
@@ -95,6 +97,20 @@ export default async () => {
       for (const type of ownersByType.keys()) {
         expect(discoveredTypes).toContain(type)
       }
+    })
+
+    await it('every action type belongs to exactly one game system', async () => {
+      // A new action nobody claims would be a use that Rules, the question
+      // before switching off and the Checkup never tell of.
+      const claimed = Object.values(BUILT_IN_GAME_SYSTEMS).flatMap(({ reads }) => reads.actions ?? [])
+      expect([...claimed].sort()).toStrictEqual([...ACTION_TYPES].sort())
+    })
+
+    await it('every switchable system says what in a project is there for it', async () => {
+      const silent = Object.values(BUILT_IN_GAME_SYSTEMS).filter(
+        ({ editor, components, reads }) => !editor.base && components.length === 0 && Object.keys(reads).length === 0,
+      )
+      expect(silent.map(({ id }) => id)).toStrictEqual([])
     })
 
     await it('every owning system id is registered', async () => {

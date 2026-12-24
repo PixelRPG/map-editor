@@ -38,6 +38,12 @@ export default async () => {
       expect(tasks.focusInEntry()).toBe(false)
     })
 
+    await it('says when a page was closed', async () => {
+      const before = tasks.left.length
+      tasks.focusInEntry()
+      expect(tasks.left.slice(before)).toStrictEqual(['lantern'])
+    })
+
     await it('goes back to the title it had when it is left empty', async () => {
       expect(tasks.emptyTitleAndClose()).toBe('Finde die Laterne am Teich hinter dem alten Haus')
     })

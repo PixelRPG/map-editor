@@ -17,6 +17,7 @@ export const tasksGameSystem: GameSystemSpec = {
     icon: 'checkbox-checked-symbolic',
   },
   components: [],
+  reads: { task: () => true },
   pausePages: ['tasks'],
   // Last at the top, so it makes room for hearts and purse and they never move for it.
   hud: [{ id: TASK_SLOT, kind: 'line', anchor: 'top', order: 10 }],

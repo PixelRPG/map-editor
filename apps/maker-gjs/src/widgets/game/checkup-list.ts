@@ -3,6 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupFact, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
+import { usageTitle } from './usage-title.ts'
 
 /**
  * The Checkup group's wording — the other half of
@@ -99,6 +100,21 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('Your hero cannot fight yet'),
         subtitle: _('Fighting is on, but your hero has nothing to hit with.'),
       }
+    case 'system-off': {
+      const { firstUser, others } = fact
+      const users =
+        others === 0
+          ? _('“%s” uses it.').replace('%s', () => firstUser)
+          : // Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
+            ngettext('“%s” and %d more use it.', '“%s” and %d more use it.', others)
+              .replace('%d', String(others))
+              .replace('%s', () => firstUser)
+      return {
+        // Translators: %s is a part of the game from the Rules page, like Friends or Fighting.
+        title: _('“%s” is switched off').replace('%s', () => _(fact.label)),
+        subtitle: `${users} ${_('The game skips that part.')}`,
+      }
+    }
     case 'enemy-unseen':
       return {
         title: ngettext('%d enemy has no picture', '%d enemies have no picture', fact.count).replace(
@@ -136,6 +152,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
           : _('On %s. It starts by itself and can go to the same map, where it starts again.')
         ).replace('%s', () => fact.mapName),
       }
+    case 'never-happens': {
+      const what = _('Something stands behind the step that takes the hero away or ends the game.')
+      const more = ngettext('%d more list is like that.', '%d more lists are like that.', fact.others)
+      return {
+        title: _('%s: a part of it never happens').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'no-stops':
       return {
         title: _('“%s” has no round to walk yet').replace('%s', () => fact.name),

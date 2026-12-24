@@ -32,6 +32,11 @@ export const MENU_WORDS = {
   tasksEmpty: { en: 'Nothing to do right now.', de: 'Gerade gibt es nichts zu tun.' },
   oneMoment: { en: 'One moment…', de: 'Einen Moment…' },
   savesUnreadable: { en: 'The saves could not be read', de: 'Die Spielstände waren nicht zu lesen' },
+  /** On the save page of a test run in the maker. */
+  savesOfTestRun: {
+    en: 'Only for trying things out. They are gone when the test run ends.',
+    de: 'Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet.',
+  },
   saveEmpty: { en: 'Empty', de: 'Leer' },
   saveNewer: { en: 'From a newer version of the game', de: 'Aus einer neueren Version des Spiels' },
   saveDamaged: { en: 'This save is damaged', de: 'Dieser Spielstand ist beschädigt' },

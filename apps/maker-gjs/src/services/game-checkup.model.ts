@@ -21,6 +21,8 @@
 
 import type { LostTaskRef } from './lost-task-refs.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
+import type { NeverHappens } from './never-happens.ts'
+import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
@@ -56,12 +58,22 @@ export type CheckupFact =
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
   | { readonly kind: 'hero-cannot-fight' }
+  /** A game system is off, and `firstUser` and `others` more in the project use it. `label` is a msgid. */
+  | {
+      readonly kind: 'system-off'
+      readonly systemId: string
+      readonly label: string
+      readonly firstUser: string
+      readonly others: number
+    }
   /** Enemies without a picture: a run does not show them. */
   | { readonly kind: 'enemy-unseen'; readonly count: number }
   /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
   | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
+  /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
+  | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
   | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }
   /** A thing that starts by itself and sends the hero to its own map again. */
@@ -132,6 +144,8 @@ export interface GameCheckupInput {
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** What is switched off although the project uses it (`systemsOffButUsed`). */
+  readonly systemsOff?: readonly SystemOffButUsed[]
   /** What tasks ask about in vain (`lostTaskRefs`). */
   readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** How many enemies have no picture (`unseenEnemies`). */
@@ -140,6 +154,8 @@ export interface GameCheckupInput {
   readonly withoutStops?: readonly WalkerWithoutStops[]
   /** Who sends the hero to the own map again and again (`selfTeleports`). */
   readonly selfTeleports?: Iterable<SelfTeleport>
+  /** Whose list has a step nothing ever reaches (`neverHappens`). */
+  readonly neverHappens?: readonly NeverHappens[]
   /** The things with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly { readonly name: string; readonly link: CheckupLink }[]
 }
@@ -233,6 +249,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
   }
 
+  // A hint: the game runs, and somebody can try it out without fighting. But
+  // never "Ready to play": the key only the guard has is out of reach then.
+  for (const { link, ...off } of input.systemsOff ?? []) {
+    hints.push({ id: `system-off:${off.systemId}`, fact: { kind: 'system-off', ...off }, severity: 'hint', link })
+  }
+
   if (input.unseenEnemies) {
     const fact = { kind: 'enemy-unseen', count: input.unseenEnemies } as const
     problems.push({ id: 'enemy-unseen', fact, severity: 'problem', link: null })
@@ -255,6 +277,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
     hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+  }
+
+  const [cutOff, ...othersCutOff] = input.neverHappens ?? []
+  if (cutOff) {
+    const fact = { kind: 'never-happens', owner: cutOff.owner, others: othersCutOff.length } as const
+    hints.push({ id: 'never-happens', fact, severity: 'hint', link: cutOff.link })
   }
 
   // A hint: they stand there, and nothing is broken.

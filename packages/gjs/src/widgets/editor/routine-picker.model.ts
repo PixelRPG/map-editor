@@ -12,6 +12,8 @@ export interface RoutineChoice {
   readonly mayAsk?: boolean
   /** Itself and every routine it can reach (`routinesRunBy`). */
   readonly runs?: readonly string[]
+  /** Nothing after a call of it ever happens (`routineEndsIn`). */
+  readonly ends?: boolean
 }
 
 /** Why a call of a routine would be skipped by a run. */

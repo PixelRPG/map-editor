@@ -22,6 +22,7 @@ export const economyGameSystem: GameSystemSpec = {
   },
   requires: ['inventory'],
   components: [shopSpec, innSpec],
+  reads: {},
   templates: [
     {
       id: 'shop',

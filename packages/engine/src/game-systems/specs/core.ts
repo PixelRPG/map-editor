@@ -68,6 +68,22 @@ export const coreGameSystem: GameSystemSpec = {
     scriptSpec,
     actionsSpec,
   ],
+  reads: {
+    actions: [
+      'show-text',
+      'ask',
+      'set-flag',
+      'change-counter',
+      'teleport',
+      'wait',
+      'camera-look-at',
+      'move-route',
+      'if',
+      'repeat',
+      'stop',
+      'call-routine',
+    ],
+  },
   touchButtons: [{ verb: 'action', order: 10 }],
   hud: [{ id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 }],
   runtime: (ctx) => [

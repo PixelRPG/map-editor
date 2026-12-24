@@ -16,6 +16,7 @@ import {
 
 /** Saves that are gone with the object: a test run can save and load, and nothing reaches the disk. */
 export class MemorySaveStore implements SaveStore {
+  readonly isForTestRun = true
   private readonly texts = new Map<SaveSlotId, string>()
   private readonly olderTexts = new Map<SaveSlotId, string>()
 

@@ -376,7 +376,8 @@ the session ends.
 **A test run in the maker saves into memory** (`MemorySaveStore`), so saving and loading can be tried. The saves
 are there from Play to Stop, Restart included, and nothing reaches the disk, where the player's real saves of the
 same project may be. `TestRun` (`apps/maker-gjs/src/services/test-run.ts`) hands the store over; its spec also
-pins that nothing in the maker uses the `FileSaveStore`.
+pins that nothing in the maker uses the `FileSaveStore`. The save page says that they go: the store has
+`isForTestRun`, and the page a line above the cards.
 
 **The Game memory panel shows them** under "Saves": the four slots, "Save now" and "Load". "Save now" says where it
 will go before it is pressed: into the first free slot, or over the oldest save when none is free. It never picks

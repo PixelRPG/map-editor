@@ -4,6 +4,7 @@
  * stay where they were. Needs GTK and a display, like the other probes.
  */
 
+import type { ActionData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 /** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
@@ -87,6 +88,24 @@ export default async () => {
       const { rows, skippedSteps } = probe.endingCard({ stepBehind: true })
       expect(rows.includes(LATE)).toBe(true)
       expect(skippedSteps).toBe(1)
+    })
+
+    await it('says it of a door, and of an "if" that is a door both ways', async () => {
+      const door = { id: 'd', type: 'teleport', targetMapId: 'm', targetTileX: 0, targetTileY: 0 } as const
+      const condition = { type: 'flag-is', flag: 'f', equals: true } as const
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block, never a function.
+      const both = { id: 'i', type: 'if', condition, then: [door], otherwise: [{ ...door, id: 'o' }] } as const
+      for (const end of [door, both] as unknown as ActionData[]) {
+        const { rows, skippedSteps, behind } = probe.endingCard({ stepBehind: true, end })
+        expect(rows.includes(LATE)).toBe(true)
+        expect(skippedSteps).toBe(1)
+        expect(behind).toBe('This never happens: the list ends before it.')
+      }
+      // biome-ignore lint/suspicious/noThenProperty: see above.
+      const maybe = { id: 'i', type: 'if', condition, then: [door] } as unknown as ActionData
+      const card = probe.endingCard({ stepBehind: true, end: maybe })
+      expect(card.rows.includes(LATE)).toBe(false)
+      expect(card.behind).toBe('')
     })
 
     await it('offers no way out of a dialog with an unsaved draft', async () => {

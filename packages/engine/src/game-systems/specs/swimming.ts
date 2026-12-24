@@ -24,5 +24,10 @@ export const swimmingGameSystem: GameSystemSpec = {
     icon: 'swimming-symbolic',
   },
   components: [],
+  // Water that stays a wall is the same with it and without.
+  reads: {
+    tile: ({ solid, tileProperties }) =>
+      tileProperties?.swimmable === true || (tileProperties?.surface === 'water' && !solid),
+  },
   runtime: (ctx) => [new SwimSystem(ctx.mapResource, ctx.events)],
 }

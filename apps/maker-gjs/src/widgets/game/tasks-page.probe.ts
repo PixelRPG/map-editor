@@ -77,6 +77,7 @@ export function openTasks() {
   const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640, content: page })
   window.present()
   const saved: TaskData[] = []
+  const left: string[] = []
   let model: TasksPageModel = MODEL
   const callbacks: Parameters<TasksPage['bindCallbacks']>[0] = {
     create: () => null,
@@ -85,6 +86,7 @@ export function openTasks() {
       model = { ...model, tasks: model.tasks.map((t) => (t.id === task.id ? task : t)) }
       page.setData(model)
     },
+    left: (id) => void left.push(id),
     move: () => {},
     remove: (id) => {
       model = { ...model, tasks: model.tasks.filter((t) => t.id !== id) }
@@ -106,6 +108,7 @@ export function openTasks() {
   const least = (widget: Gtk.Widget) => widget.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
   return {
     saved,
+    left,
     listWidth() {
       const words = translate(page)
       return { width: least(page), words }

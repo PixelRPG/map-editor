@@ -72,7 +72,15 @@ import {
   type ProjectSyncSession,
   uniqueIdFrom,
 } from './project-store.ts'
-import { createTask, moveTask, removeTaskWithUndo, saveTask, tasksOn, taskTitle } from './tasks-edit.ts'
+import {
+  createTask,
+  dropLeftoverFlag,
+  moveTask,
+  removeTaskWithUndo,
+  saveTask,
+  tasksOn,
+  taskTitle,
+} from './tasks-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -1903,6 +1911,37 @@ export default async () => {
       store.upsertFlag({ ...store.flags()[0], name: 'Lantern found' })
       saveTask(store, { ...task(id), title: 'Fetch the lantern' }, flagName)
       expect(flags()).toStrictEqual(['Lantern found'])
+    })
+
+    await it('drops the flag a task was made with once it waits for another one', async () => {
+      const { store, add, task, flags } = edits()
+      const id = add('Rest')
+      const waitFor = (flag: string) =>
+        saveTask(store, { ...task(id), doneWhen: { type: 'flag-is', flag, equals: true } }, flagName)
+      const leave = () => dropLeftoverFlag(store, id, flagName)
+      leave()
+      expect(flags()).toStrictEqual(['Rest: done'])
+      store.upsertFlag({ id: 'slept', name: 'Slept', kind: 'yes-no', initial: false, scope: 'game' })
+      waitFor('')
+      leave()
+      expect(flags()).toStrictEqual(['Rest: done', 'Slept'])
+      waitFor('slept')
+      leave()
+      expect(flags()).toStrictEqual(['Slept'])
+    })
+
+    await it('keeps such a flag when it has its own name or something else uses it', async () => {
+      const { store, add, task, flags } = edits()
+      const [one, two] = [add('One'), add('Two')]
+      const doneWhen = { type: 'flag-is', flag: `${two}-done`, equals: true } as const
+      saveTask(store, { ...task(one), doneWhen }, flagName)
+      saveTask(store, { ...task(two), showWhen: { ...doneWhen, flag: `${one}-done` } }, flagName)
+      dropLeftoverFlag(store, one, flagName)
+      expect(flags()).toStrictEqual(['One: done', 'Two: done'])
+      saveTask(store, { ...task(two), showWhen: undefined }, flagName)
+      store.upsertFlag({ ...store.flags()[0], name: 'My own' })
+      dropLeftoverFlag(store, one, flagName)
+      expect(flags()).toStrictEqual(['My own', 'Two: done'])
     })
 
     await it('deletes the flag with the task, and Undo brings both back to their place', async () => {

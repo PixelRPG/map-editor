@@ -39,6 +39,8 @@ export enum SaveWrite {
  * `docs/concepts/save-record.md` § The save store.
  */
 export interface SaveStore {
+  /** The saves are for trying things out and go when the test run ends; the save page says so. */
+  readonly isForTestRun?: boolean
   /** Every slot in the order of {@link SAVE_SLOT_IDS}. One bad file never hides the others. */
   list(): Promise<SaveSlotInfo[]>
   /** The save in a slot, why it cannot be loaded, or `null` for an empty slot. */

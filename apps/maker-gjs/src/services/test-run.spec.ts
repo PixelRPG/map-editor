@@ -42,6 +42,8 @@ export default async () => {
       run.setPlaying(true)
       const first = engine.saves
       expect(first?.('p') instanceof MemorySaveStore).toBe(true)
+      // The save page says that they go.
+      expect(first?.('p')?.isForTestRun).toBe(true)
       // Restart is the same run to the person who tests: what they saved is still there.
       expect(await run.beginAnew()).toBe(true)
       expect(engine.saves).toBe(first)
