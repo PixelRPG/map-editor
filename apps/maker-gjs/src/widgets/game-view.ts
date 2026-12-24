@@ -147,6 +147,8 @@ export interface GameViewCallbacks {
   setProjectField: (field: GameProjectField, value: string) => void
   /** Switch one game system on or off (`__project/systems.set` via the ProjectStore). */
   setGameSystemEnabled: (id: string, enabled: boolean) => void
+  /** Give the hero what a fight needs; the window shows a toast with Undo. */
+  giveHeroKit: () => void
   /** Point the game at a different start map. */
   setStartMap: (mapId: string) => void
   /** Make one character the hero. */
@@ -564,6 +566,9 @@ export class GameView extends ResponsiveEditorView {
         this._checkup_list.append(
           buildCheckupFixRow(_('Use the default colours'), () => this._callbacks?.useDefaultColours()),
         )
+      }
+      if (row.fact.kind === 'hero-cannot-fight') {
+        this._checkup_list.append(buildCheckupFixRow(_('Fix'), () => this._callbacks?.giveHeroKit()))
       }
     }
     this._checkup_list.set_visible(rows.length > 0)

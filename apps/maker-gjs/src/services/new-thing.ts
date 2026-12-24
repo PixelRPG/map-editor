@@ -8,6 +8,7 @@
  */
 
 import {
+  BUILT_IN_GAME_SYSTEMS,
   type EntityDefinition,
   type FlagData,
   type GameProjectData,
@@ -15,9 +16,16 @@ import {
   type ItemDefinition,
   N_,
   newItemId,
-  type NpcBehavior,
 } from '@pixelrpg/engine'
-import { withBehaviour } from './behaviour-choice.ts'
+import { withChoice } from './behaviour-choice.ts'
+import {
+  type FightingChange,
+  type FightingReport,
+  FIGHTING,
+  type HeroKitStore,
+  readyForEnemy,
+  turnSystemOn,
+} from './hero-kit.ts'
 import { findEntityTemplate, type EntityTemplate, LOCK_TEMPLATE_ID, type OfferedTemplate } from './entity-templates.ts'
 import { nextThingName } from './new-thing-draft.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
@@ -35,13 +43,14 @@ export type NewThingStore = Pick<
   | 'removeItem'
   | 'upsertEntity'
   | 'removeEntity'
-  | 'setGameSystemEnabled'
->
+> &
+  HeroKitStore
 
 /** What the chooser's name page settled on; without an answer the template's own stands. */
 export interface NewThingChoices {
   readonly name?: string
-  readonly behaviour?: NpcBehavior
+  /** One of {@link choicesFor} the template. */
+  readonly behaviour?: string
   /** The item that opens a new gate; without one a key is made for it. */
   readonly keyItemId?: string
 }
@@ -50,6 +59,8 @@ export interface CreatedThing {
   readonly id: string
   /** The game system this creation switched on, if it did. */
   readonly turnedOn: GameSystemSpec | null
+  /** What a new enemy changed besides, or `null` when everything was ready for it. */
+  readonly fighting: FightingChange | null
   /** The thing to pick up that was made along with a gate, if one was. */
   readonly keyThingId: string | null
   /** Take out again all that was made, and switch off what was switched on for it. */
@@ -105,10 +116,12 @@ export function seedThing(
   return entity
 }
 
-/** Whether anything in the library needs a component of `system`. */
-function isInUse(system: GameSystemSpec, library: readonly EntityDefinition[]): boolean {
-  const owned = new Set(system.components.map((spec) => spec.type))
-  return library.some((entity) => entity.components.some((component) => owned.has(component.type)))
+/** The things in the library that need a component of `system`. The hero is none: it only follows the enemies. */
+function usersOf(system: GameSystemSpec | undefined, { entityLibrary = [], playerActorId }: GameProjectData): string[] {
+  const owned = new Set(system?.components.map((spec) => spec.type))
+  return entityLibrary
+    .filter(({ id, components }) => id !== playerActorId && components.some(({ type }) => owned.has(type)))
+    .map(({ id }) => id)
 }
 
 /** The gate `entity`, opened by `itemId`: every step and condition that names no item yet names this one. */
@@ -169,8 +182,12 @@ export function createThing(
   const template: OfferedTemplate | undefined = findEntityTemplate(templateId, data)
   if (!template) return null
   const turnedOn = template.turnsOn ?? null
+  const isEnemy = template.components.some((component) => component.type === 'hostile')
+  const system = isEnemy ? BUILT_IN_GAME_SYSTEMS[FIGHTING] : (turnedOn ?? undefined)
+  const users = usersOf(system, data)
   // Before the thing: a peer must know the system when the thing arrives.
-  if (turnedOn) store.setGameSystemEnabled(turnedOn.id, true)
+  const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
+  const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
   const key = template.id === LOCK_TEMPLATE_ID && !keyItemId ? makeKey(store, data, packs, translate) : null
   const id = uniqueIdFrom(template.label, new Set((data.entityLibrary ?? []).map((e) => e.id)), 'object')
   const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
@@ -178,11 +195,12 @@ export function createThing(
   const plain = seedThing(id, template, name ?? translate(template.label), thingPicture(packs, data, template.id))
   const opener = keyItemId || key?.item.id
   const seeded = template.id === LOCK_TEMPLATE_ID && opener ? withKey(plain, opener) : plain
-  store.upsertEntity(behaviour ? withBehaviour(seeded, behaviour) : seeded, 'objects')
+  store.upsertEntity(behaviour ? withChoice(seeded, behaviour) : seeded, 'objects')
 
   return {
     id,
     turnedOn,
+    fighting: fighting && { turnedOn: fighting.turnedOn, hero: fighting.hero },
     keyThingId: key?.thing.id ?? null,
     undo() {
       // The toast can outlive its project.
@@ -191,8 +209,8 @@ export function createThing(
       if (key) takeKeyBack(store, key)
       // One that a second chest made meanwhile uses stays: the store refuses.
       for (const flag of newFlags) store.removeFlag(flag.id)
-      // A second shop made meanwhile still needs it.
-      if (turnedOn && !isInUse(turnedOn, data.entityLibrary ?? [])) store.setGameSystemEnabled(turnedOn.id, false)
+      // A second shop or enemy made meanwhile still needs it.
+      if (usersOf(system, data).every((user) => users.includes(user))) undoSystem?.()
     },
   }
 }

@@ -1,7 +1,16 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type EntityDefinition, NPC_BEHAVIORS } from '@pixelrpg/engine'
+import { BUILT_IN_COMPONENT_SPECS, type EntityDefinition, NPC_BEHAVIORS } from '@pixelrpg/engine'
 
-import { asBehaviour, BEHAVIOUR_CHOICES, behaviourOf, offersBehaviour, withBehaviour } from './behaviour-choice.ts'
+import {
+  asBehaviour,
+  BEHAVIOUR_CHOICES,
+  behaviourOf,
+  choicesFor,
+  ENEMY_CHOICES,
+  offersBehaviour,
+  withBehaviour,
+  withChoice,
+} from './behaviour-choice.ts'
 import { ENTITY_TEMPLATES } from './entity-templates.ts'
 
 const walker = (extra: Record<string, unknown> = {}): EntityDefinition => ({
@@ -13,7 +22,44 @@ const walker = (extra: Record<string, unknown> = {}): EntityDefinition => ({
   ],
 })
 
+const plum = (): EntityDefinition => ({
+  id: 'plum',
+  name: 'Plum',
+  components: [
+    { type: 'visual', spriteSetId: 's', spriteId: 1 },
+    { type: 'hostile', behaviour: 'chase', aggroTiles: 4 },
+  ],
+})
+
 export default async () => {
+  await describe('behaviour choice — what a new enemy does', async () => {
+    await it('offers an enemy its own choices, a person theirs and a chest none', async () => {
+      expect(choicesFor(plum())).toStrictEqual({ choices: ENEMY_CHOICES, picked: 'chase' })
+      const npc = ENTITY_TEMPLATES.find((t) => t.id === 'npc')
+      const chest = ENTITY_TEMPLATES.find((t) => t.id === 'chest')
+      if (!npc || !chest) throw new Error('template gone')
+      expect(choicesFor(npc)?.choices).toBe(BEHAVIOUR_CHOICES)
+      expect(choicesFor(chest)).toBe(null)
+    })
+
+    await it('offers only what the engine knows an enemy to do', async () => {
+      const field = BUILT_IN_COMPONENT_SPECS.hostile.fields.find((f) => f.key === 'behaviour')
+      const known = field && 'options' in field ? (field.options ?? []).map((option) => option.value) : []
+      for (const choice of ENEMY_CHOICES) expect(known).toContain(choice.value)
+    })
+
+    await it('writes the pick into the enemy and leaves the rest alone', async () => {
+      const next = withChoice(plum(), 'stationary')
+      expect(next.components[1]).toStrictEqual({ type: 'hostile', behaviour: 'stationary', aggroTiles: 4 })
+      expect(next.components.length).toBe(2)
+      expect(withChoice(plum(), 'dance')).toStrictEqual(plum())
+    })
+
+    await it('still writes a person their own way', async () => {
+      expect(behaviourOf(withChoice(walker(), 'wander'))).toBe('wander')
+    })
+  })
+
   await describe('behaviour choice — plain words over npc-route.behavior', async () => {
     await it('offers exactly the four engine behaviours, in the engine order', async () => {
       expect(BEHAVIOUR_CHOICES.map((c) => c.value)).toStrictEqual([...NPC_BEHAVIORS])

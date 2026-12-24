@@ -20,7 +20,8 @@ const DEFAULTS = {
   behaviour: 'chase',
   aggroTiles: 4,
   contactDamage: 1,
-  attackEveryMs: 1000,
+  // Time to find the button between two hits, for somebody's first fight.
+  attackEveryMs: 2000,
   dropChance: 0.5,
   respawn: true,
   expReward: 1,
@@ -100,7 +101,7 @@ export const hostileSpec: ComponentSpec = {
       max: 1,
       step: 0.05,
     },
-    { key: 'respawn', label: N_('Comes back'), input: 'bool', default: DEFAULTS.respawn },
+    { key: 'respawn', label: N_('Comes back'), input: 'bool', basic: true, default: DEFAULTS.respawn },
     { key: 'expReward', label: N_('Experience reward'), input: 'int', default: DEFAULTS.expReward, min: 0, max: 999 },
   ],
   build: (data) => buildHostileComponent(data as HostileData),

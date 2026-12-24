@@ -5,7 +5,7 @@ import { comboRow, type ComponentRefOptions } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
 import type { NewThingChoices } from '../../services/new-thing.ts'
-import { behaviourOf, offersBehaviour } from '../../services/behaviour-choice.ts'
+import { choicesFor } from '../../services/behaviour-choice.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 
@@ -190,12 +190,10 @@ function namePage(
     )
   }
 
-  // A person is asked what it does right here, with the same four choices
-  // the detail offers, so a new one never starts out unexplained.
-  const choice = offersBehaviour({ components: template.components, editorData: { template: template.id } })
-    ? new BehaviourChoiceGroup()
-    : null
-  choice?.setBehaviour(behaviourOf(template))
+  // Asked right here, so a new person or enemy never starts out unexplained.
+  const offered = choicesFor(template)
+  const choice = offered && new BehaviourChoiceGroup({}, offered.choices)
+  if (offered) choice?.setBehaviour(offered.picked)
 
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
   const commit = () =>

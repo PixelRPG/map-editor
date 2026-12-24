@@ -273,6 +273,14 @@ export default async () => {
       applyGameSystemsSet(data, op.payload.gameSystems)
       expect(data.gameSystems).toStrictEqual(once)
     })
+
+    await it('leaves no record behind when the sender has none', async () => {
+      const data = projectData([])
+      const before = structuredClone(data)
+      applyGameSystemsSet(data, { economy: { enabled: true } })
+      applyGameSystemsSet(data, {})
+      expect(data).toStrictEqual(before)
+    })
   })
 
   await describe('languages.set', async () => {

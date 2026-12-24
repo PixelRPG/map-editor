@@ -137,7 +137,7 @@ The base layer's payload this round is the thing that makes the simple view able
 
 The hero's sprite is taller than a tile and only its 8 px foot box collides (`player.system.ts`), so the actor's centre sits a row above the ground it stands on. Terrain, and a solid thing (`SolidThingSystem` marks the thing's tile solid for the length of a run), meet that foot box, so every reader of "which tile is the hero on" must ask the same point. `services/actor-tile.ts` is the single source: `actorTile` maps a position plus the foot offset to a tile, `actorSpawnPosition` is its inverse. `playerTile` in the status snapshot, `PLAYER_TILE_CHANGED` (and through it walk-on triggers, pickups, teleporters, footsteps and the save record's position), the spawn and the teleport landing, and the distance and blocking checks of `NpcMovementSystem` all go through it. A teleport to tile (x, y) lands the feet on (x, y); saving at rest and reloading puts the hero on the same tile, never a row lower. Things that are not the hero keep centre = tile, because they have no foot offset. That holds for a hostile or a person with a picture taller than a tile too: a placement stands on the middle of its tile, whatever is drawn there.
 
-Combat measures between the same points (`actorFoot`): the swing starts at the hero's feet and looks for the targets' feet, and a hostile's aggro range, chase, waypoints and contact, and the direction of a knockback, all go from feet to feet.
+Combat measures between the same points (`actorFoot`): the swing starts at the hero's feet, ends `reachTiles` past their edge (`swingBox`), and looks for the targets' feet, and a hostile's aggro range, chase, waypoints and contact, and the direction of a knockback, all go from feet to feet.
 
 ## Who moves an actor
 
@@ -258,6 +258,20 @@ now builds a `MovementComponent`. And `PlayerSystem` now composes the hero from 
 handed to that system as a flat view model carrying only a look and a speed, so a stat block or a
 weapon authored on the hero used to be silently dropped. Because it goes through the *effective*
 registry, a dormant component stays dormant on the hero exactly as it does on a placement.
+
+**A first enemy, ready to play.** A hero is not born with a weapon, so an enemy alone would be a
+game nobody can win. Two taps mean "I want fighting": picking "Enemy" in the "New thing" chooser,
+which offers it while the system is off, and the switch in Game › Rules. Both go through
+`hero-kit.ts` in the maker: it gives the hero whichever of `stats`, `weapon`, `hurtbox` and
+`invulnerable` is missing, with the defaults of its spec, and never touches one that is there. The
+toast's Undo takes back what was added, but leaves a part somebody edited in the meantime. With
+fighting already on, a hero without a weapon is a hint in the Checkup with a button. Opening a
+project never gives anybody anything: a hero without a weapon can be meant. `weapon` itself is not
+offered while the system is off.
+
+The template enemy is made for a first fight: one heart of damage, two seconds between two hits
+(the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
+distance, but still in front of the hero, where it is seen and where a swing reaches it.
 
 **Four ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity

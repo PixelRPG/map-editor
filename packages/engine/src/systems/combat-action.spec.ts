@@ -378,6 +378,7 @@ export default async () => {
       expect(slime.vel.x).toBe(7)
       expect(seen.some((entry) => entry.startsWith('dmg:'))).toBe(true)
       slime.removeComponent(MoveRouteComponent, true)
+      slime.pos.x += TILE
       for (let frame = 0; frame < 20; frame += 1) tick()
       expect(slime.vel.x < 0).toBe(true)
     })
@@ -490,11 +491,18 @@ export default async () => {
         expect(notices(5)).toBe(false)
       })
 
-      await it('is chased to its feet', async () => {
+      await it('is chased up to arm’s length, where it is seen, touched and hit', async () => {
         const r = rig({ heroHeight, hostileTile: { x: 5, y: 2 }, behaviour: 'chase' })
         walk(r, 150)
-        expect(Math.abs(r.slime.pos.x - 2.5 * TILE) < 1).toBe(true)
+        expect(Math.abs(r.slime.pos.x - 3.15 * TILE) < 1).toBe(true)
         expect(Math.abs(r.slime.pos.y - 2.5 * TILE) < 1).toBe(true)
+        expect(r.seen).toContain(`dmg:${r.hero.id}:1`)
+        r.swing()
+        expect(r.slime.get(StatsRuntimeComponent)?.hp).toBe(1)
+      })
+
+      await it('hits a hostile it has run into, whichever way it looks', async () => {
+        for (const facing of ['up', 'down', 'left', 'right'] as const) expect(hpAfterSwing(facing, 2, 2)).toBe(2)
       })
 
       await it('does not bend a patrol: the hostile reaches the middle of its tile', async () => {

@@ -59,6 +59,13 @@ export default async () => {
       expect(factOf(rows, 'no-hero').characterCount).toBe(0)
     })
 
+    await it('hints at a hero who cannot fight, and only then', async () => {
+      const rows = buildGameCheckup({ ...healthy, heroCannotFight: true })
+      expect(kinds(rows)).toStrictEqual(['hero-cannot-fight'])
+      expect(rows[0].severity).toBe('hint')
+      expect(kinds(buildGameCheckup({ ...healthy, heroCannotFight: false }))).toStrictEqual(['ready'])
+    })
+
     await it('sends the missing hero to the Characters gallery', async () => {
       const rows = buildGameCheckup({ ...healthy, playerActorId: null })
       expect(kinds(rows)).toStrictEqual(['no-hero'])

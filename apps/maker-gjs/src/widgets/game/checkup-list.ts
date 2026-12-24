@@ -88,6 +88,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('The text is hard to read'),
         subtitle: _('Its colours are too much like the window behind it.'),
       }
+    case 'hero-cannot-fight':
+      return {
+        title: _('Your hero cannot fight yet'),
+        subtitle: _('Fighting is on, but your hero has nothing to hit with.'),
+      }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),

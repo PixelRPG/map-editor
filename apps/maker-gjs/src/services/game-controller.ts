@@ -8,6 +8,7 @@ import {
   type UiSkin,
   missingTextCount,
 } from '@pixelrpg/engine'
+import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
 import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 
@@ -21,6 +22,7 @@ import { lookScreenModel } from './look-screen.model.ts'
 import { lookChoices, withDefaultColours, withLetters, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
+import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
@@ -89,7 +91,7 @@ export interface CreditRemoveHost {
 }
 
 /** The window's side of removing an item, as {@link ItemRemoveHost}. */
-export type GameHost = CreditRemoveHost & ItemRemoveHost & RoutineRemoveHost
+export type GameHost = CreditRemoveHost & ItemRemoveHost & RoutineRemoveHost & FightingHost
 
 export class GameController {
   private readonly skinCheck = new SkinCheck(() => this._rebuild())
@@ -101,7 +103,11 @@ export class GameController {
   ) {
     view.bindCallbacks({
       setProjectField: (field, value) => this.setProjectField(field, value),
-      setGameSystemEnabled: (id, enabled) => this.store.setGameSystemEnabled(id, enabled),
+      setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
+      giveHeroKit: () => {
+        const kit = giveHeroKit(this.store)
+        if (kit) host.reportFighting(kit, _('Ready the hero'), kit.undo)
+      },
       setStartMap: (mapId) => {
         this.store.setStartMap(mapId)
       },
@@ -190,6 +196,16 @@ export class GameController {
     store.on('items-changed', () => {
       if (this.store.project) this._rebuild()
     })
+  }
+
+  private _switchSystem(id: string, enabled: boolean, host: GameHost): void {
+    if (id !== FIGHTING || !enabled) {
+      this.store.setGameSystemEnabled(id, enabled)
+      return
+    }
+    // A hero who was ready before needs no word about it: the switch shows the rest.
+    const fight = turnFightingOn(this.store)
+    if (fight && fight.hero !== 'ready') host.reportFighting(fight, _('Turn on fighting'), fight.undo)
   }
 
   private _changeLook(host: GameHost, change: (skin: UiSkin) => UiSkin): void {
@@ -319,6 +335,7 @@ export class GameController {
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),
         hardToRead: this.skinCheck.hardToRead(resource),
+        heroCannotFight: heroCannotFight(data),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,

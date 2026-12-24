@@ -798,6 +798,9 @@ msgstr ""
 msgid "Chases the player"
 msgstr ""
 
+msgid "Chases your hero"
+msgstr ""
+
 msgid "Checks for it"
 msgstr ""
 
@@ -1287,6 +1290,15 @@ msgstr ""
 msgid "Fighting enemies while you walk around"
 msgstr ""
 
+msgid "Fighting is on, but your hero has nothing to hit with."
+msgstr ""
+
+msgid "Fighting is on. Now choose a hero."
+msgstr ""
+
+msgid "Fighting is on. Your hero can hit now."
+msgstr ""
+
 msgid "Fill"
 msgstr ""
 
@@ -1312,6 +1324,9 @@ msgid "Fit"
 msgstr ""
 
 msgid "Fit all maps in view"
+msgstr ""
+
+msgid "Fix"
 msgstr ""
 
 msgid "Fix single pieces"
@@ -2076,6 +2091,9 @@ msgstr ""
 msgid "New character"
 msgstr ""
 
+msgid "New enemy"
+msgstr ""
+
 msgid "New figure"
 msgstr ""
 
@@ -2799,6 +2817,9 @@ msgstr ""
 msgid "Reach (tiles)"
 msgstr ""
 
+msgid "Ready the hero"
+msgstr ""
+
 msgid "Ready to play"
 msgstr ""
 
@@ -2971,6 +2992,9 @@ msgstr ""
 #. Translators: the title of an action that runs a routine; %1$s is the routine's name.
 #, javascript-format
 msgid "Run “%1$s”"
+msgstr ""
+
+msgid "Runs after your hero when they come near."
 msgstr ""
 
 msgid "Same as the map"
@@ -3778,6 +3802,9 @@ msgstr ""
 msgid "Turn on"
 msgstr ""
 
+msgid "Turn on fighting"
+msgstr ""
+
 msgid "Turn on what your game has."
 msgstr ""
 
@@ -4201,6 +4228,12 @@ msgid "Your game has its own picture for the boxes. If you pick another one, it 
 msgstr ""
 
 msgid "Your hero can buy and sell things here."
+msgstr ""
+
+msgid "Your hero can hit now."
+msgstr ""
+
+msgid "Your hero cannot fight yet"
 msgstr ""
 
 msgid "Your hero goes through it to another place."

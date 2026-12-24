@@ -46,3 +46,8 @@ export function loadStarterPacks(): readonly StarterPackEntry[] {
   })
   return catalog
 }
+
+/** The packs one paints a map with. */
+export function loadTilesetPacks(): readonly StarterPackEntry[] {
+  return loadStarterPacks().filter(({ pack }) => !pack.figure)
+}

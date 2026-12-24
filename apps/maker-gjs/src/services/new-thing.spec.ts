@@ -133,14 +133,17 @@ export default async () => {
   })
 
   await describe('new thing — a system that is off', async () => {
-    await it('offers Shop and Inn last, saying what they turn on, and nothing else that is off', async () => {
+    await it('offers Enemy, Shop and Inn last, saying what they turn on, and nothing else that is off', async () => {
       const offered = offeredTemplates(newGame())
       expect(offered.slice(-2).map((t) => [t.id, t.turnsOn?.id])).toStrictEqual([
         ['shop', 'economy'],
         ['inn', 'economy'],
       ])
-      expect(offered.some((t) => t.id === 'enemy')).toBe(false)
-      const on = offeredTemplates({ gameSystems: { economy: { enabled: true } } })
+      // The weapon is an item to find; it would turn on fighting for nothing.
+      expect(offered.filter((t) => t.turnsOn?.id === 'combat-action').map((t) => t.id)).toStrictEqual(['enemy'])
+      const on = offeredTemplates({
+        gameSystems: { economy: { enabled: true }, 'combat-action': { enabled: true } },
+      })
       expect(on.filter((t) => t.id === 'shop').length).toBe(1)
       expect(on.some((t) => t.turnsOn)).toBe(false)
     })

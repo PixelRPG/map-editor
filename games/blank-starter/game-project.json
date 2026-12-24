@@ -118,6 +118,12 @@
       "path": "./spritesets/roguelike.json",
       "type": "spriteset",
       "category": "environments"
+    },
+    {
+      "id": "plum",
+      "path": "./spritesets/plum.json",
+      "type": "spriteset",
+      "category": "characters"
     }
   ],
   "properties": {
@@ -219,6 +225,13 @@
       "name": "Roguelike/RPG pack by Kenney",
       "license": "CC0",
       "url": "https://kenney.nl"
+    },
+    {
+      "id": "plum-figure",
+      "role": "art",
+      "name": "Plum figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
     },
     {
       "id": "kenney-impact-sounds",

@@ -892,13 +892,15 @@ export function applyProjectMetaUpdate(data: GameProjectData, payload: ProjectMe
  * Wholesale on purpose: an entry the sender does not have is an entry the
  * project no longer has. Note that this preserves `enabled: false`
  * entries — switching a system off is dormancy, not deletion, and the
- * record is what remembers it.
+ * record is what remembers it. An empty record leaves no key, as in a
+ * project that never switched anything on.
  */
 export function applyGameSystemsSet(
   data: GameProjectData,
   gameSystems: NonNullable<GameProjectData['gameSystems']>,
 ): void {
-  data.gameSystems = { ...gameSystems }
+  if (Object.keys(gameSystems).length > 0) data.gameSystems = { ...gameSystems }
+  else delete data.gameSystems
 }
 
 /**

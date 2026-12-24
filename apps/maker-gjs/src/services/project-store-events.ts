@@ -15,7 +15,7 @@ import type { LoadedProject } from './project-loader.ts'
  * view already reflects the change optimistically) while every OTHER
  * lens refreshes. `'remote'` (an inbound peer op) refreshes everyone.
  */
-export type EntityLibraryChangeSource = 'cast' | 'objects' | 'remote'
+export type EntityLibraryChangeSource = 'cast' | 'objects' | 'game' | 'remote'
 
 /**
  * User-facing notification from the store. The store is UI-free (it also

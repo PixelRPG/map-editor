@@ -50,6 +50,8 @@ export type CheckupFact =
   | { readonly kind: 'picture-missing'; readonly name: string; readonly file: string }
   /** A text colour the project chose cannot be read on its windows. */
   | { readonly kind: 'hard-to-read' }
+  /** Fighting is on, and the hero has nothing to hit with. */
+  | { readonly kind: 'hero-cannot-fight' }
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -112,6 +114,8 @@ export interface GameCheckupInput {
   readonly missingPictures?: Iterable<{ readonly spriteSetId: string; readonly name: string; readonly file: string }>
   /** `true` when the project's own text colours are hard to read on its windows (`SkinCheck`). */
   readonly hardToRead?: boolean
+  /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
+  readonly heroCannotFight?: boolean
 }
 
 /**
@@ -196,6 +200,11 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
 
   if (input.hardToRead) {
     problems.push({ id: 'hard-to-read', fact: { kind: 'hard-to-read' }, severity: 'problem', link: null })
+  }
+
+  if (input.heroCannotFight) {
+    // A hint: the game runs, and a hero who only runs away can be meant.
+    hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
   }
 
   const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null)

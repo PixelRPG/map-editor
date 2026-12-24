@@ -26,6 +26,12 @@ export default async () => {
       expect(parseStarterPacks({ packs: [pack] })).toStrictEqual([pack])
     })
 
+    await it('knows a figure from ground to paint with', async () => {
+      const read = (figure: unknown) => parseStarterPacks({ packs: [{ ...pack, figure }] })[0].figure
+      expect(read(true)).toBe(true)
+      expect(read('yes')).toBe(undefined)
+    })
+
     await it('keeps the pictures that name one or two sprites and drops the rest', async () => {
       const pictures = { chest: [3, 4], sign: [5], door: [], inn: [1, 2, 3], shop: [-1], item: 'x' }
       const [parsed] = parseStarterPacks({ packs: [{ ...pack, pictures }] })

@@ -17,6 +17,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./node-test-globals": "./src/node-test-globals.mts",
+    "./played-project": "./src/engine/played-project.ts",
     "./package.json": "./package.json"
   },
   "author": "Pascal Garber <pascal@artandcode.studio>",

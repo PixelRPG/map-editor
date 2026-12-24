@@ -11,16 +11,16 @@ import { NPC_BEHAVIORS } from '@pixelrpg/engine'
  * and reports a pick, everything that decides lives here with its spec.
  */
 
-/** One of the four things a person can do, in the words a child reads. */
-export interface BehaviourChoice {
-  readonly value: NpcBehavior
+/** One of the things a person or an enemy can do, in the words a child reads. */
+export interface BehaviourChoice<T extends string = string> {
+  readonly value: T
   readonly title: string
   readonly subtitle: string
   readonly icon: string
 }
 
 /** Every choice, in the order the editor lists them. */
-export const BEHAVIOUR_CHOICES: readonly BehaviourChoice[] = [
+export const BEHAVIOUR_CHOICES: readonly BehaviourChoice<NpcBehavior>[] = [
   {
     value: 'still',
     title: N_('Stands still'),
@@ -46,6 +46,43 @@ export const BEHAVIOUR_CHOICES: readonly BehaviourChoice[] = [
     icon: 'avatar-default-symbolic',
   },
 ]
+
+/**
+ * What a new enemy can do. Walking a route is not among them: a new one has
+ * no route yet, so it would only stand there. The detail offers it.
+ */
+export const ENEMY_CHOICES: readonly BehaviourChoice<'chase' | 'stationary'>[] = [
+  {
+    value: 'chase',
+    title: N_('Chases your hero'),
+    subtitle: N_('Runs after your hero when they come near.'),
+    icon: 'avatar-default-symbolic',
+  },
+  {
+    value: 'stationary',
+    title: N_('Stands still'),
+    subtitle: N_('Waits right where you put it.'),
+    icon: 'media-playback-pause-symbolic',
+  },
+]
+
+/** The choices a new thing from `template` starts with, and the one that is picked; `null` for a thing that just is. */
+export function choicesFor(
+  template: Pick<EntityDefinition, 'components'> & { id: string },
+): { choices: readonly BehaviourChoice[]; picked: string } | null {
+  const hostile = template.components.find((c) => c.type === 'hostile')
+  if (hostile) return { choices: ENEMY_CHOICES, picked: String(hostile.behaviour) }
+  if (!offersBehaviour({ components: template.components, editorData: { template: template.id } })) return null
+  return { choices: BEHAVIOUR_CHOICES, picked: behaviourOf(template) }
+}
+
+/** `entity` doing `behaviour`, be it an enemy or a person. */
+export function withChoice<T extends Pick<EntityDefinition, 'components'>>(entity: T, behaviour: string): T {
+  if (!entity.components.some((c) => c.type === 'hostile')) return withBehaviour(entity, asBehaviour(behaviour))
+  const known = ENEMY_CHOICES.some((choice) => choice.value === behaviour)
+  if (!known) return entity
+  return { ...entity, components: entity.components.map((c) => (c.type === 'hostile' ? { ...c, behaviour } : c)) }
+}
 
 const ROUTE_TYPE = 'npc-route'
 

@@ -1,16 +1,15 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { NpcBehavior } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-import { asBehaviour, BEHAVIOUR_CHOICES } from '../../services/behaviour-choice.ts'
+import { type BehaviourChoice, BEHAVIOUR_CHOICES } from '../../services/behaviour-choice.ts'
 
 export interface BehaviourChoiceSignals extends Adw.PreferencesGroup.SignalSignatures {
   'behaviour-changed': (behaviour: string) => void
 }
 
 /**
- * "What it does" — four plain radio rows over a person's behaviour.
+ * "What it does" — plain radio rows, a person's four unless told otherwise.
  *
  * An `Adw.PreferencesGroup` of `Adw.ActionRow`s rather than a toggle
  * group: four titled segments do not fit a 360 px phone, while a row
@@ -19,7 +18,7 @@ export interface BehaviourChoiceSignals extends Adw.PreferencesGroup.SignalSigna
  * same way. The mapping choice ↔ data lives in `services/behaviour-choice`.
  */
 export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
-  private readonly _checks = new Map<NpcBehavior, Gtk.CheckButton>()
+  private readonly _checks = new Map<string, Gtk.CheckButton>()
   private _silent = false
 
   static {
@@ -36,10 +35,13 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
   declare connect_after: GObject.SignalMethods<this, BehaviourChoiceSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, BehaviourChoiceSignals>['emit']
 
-  constructor(params?: Partial<Adw.PreferencesGroup.ConstructorProps>) {
+  constructor(
+    params?: Partial<Adw.PreferencesGroup.ConstructorProps>,
+    choices: readonly BehaviourChoice[] = BEHAVIOUR_CHOICES,
+  ) {
     super({ title: _('What it does'), ...params })
     let first: Gtk.CheckButton | null = null
-    for (const choice of BEHAVIOUR_CHOICES) {
+    for (const choice of choices) {
       const check = new Gtk.CheckButton({ valign: Gtk.Align.CENTER, group: first })
       first ??= check
       const row = new Adw.ActionRow({
@@ -59,19 +61,19 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
   }
 
   /** Show `behaviour` as picked, without reporting it back. */
-  setBehaviour(behaviour: NpcBehavior): void {
+  setBehaviour(behaviour: string): void {
     this._silent = true
     try {
-      this._checks.get(asBehaviour(behaviour))?.set_active(true)
+      this._checks.get(behaviour)?.set_active(true)
     } finally {
       this._silent = false
     }
   }
 
   /** The pick on screen. */
-  getBehaviour(): NpcBehavior {
+  getBehaviour(): string {
     for (const [value, check] of this._checks) if (check.get_active()) return value
-    return 'still'
+    return ''
   }
 }
 
