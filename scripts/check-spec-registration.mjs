@@ -17,12 +17,18 @@
  * run twice, and a display entry the package's `test` script never runs
  * would be the same silent skip one level up, so both are failures too.
  *
+ * An entry may split its suites into `PARTS` that run side by side (see
+ * `test-parts.mjs`); then every suite must be in exactly one part. For the
+ * same reason a spec may not call `describe`/`it`/`on` at its top level: that
+ * runs on import, in every process.
+ *
  * Runs in CI (Node is already provisioned for the gjsify CLI bootstrap)
  * and locally via `gjsify run check:specs` at the workspace root.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readParts } from './test-parts.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -53,7 +59,7 @@ const DISPLAY_ENTRY = 'test.display.mts'
 /**
  * What one entry registers: spec path → binding name for every
  * `import <name> from './path/to/file.spec.js'`, and the identifiers
- * actually handed to `run({...})`.
+ * actually handed to `run({...})`, or listed in `PARTS`.
  */
 function readEntry(entryPath) {
   const source = readFileSync(entryPath, 'utf8')
@@ -70,7 +76,9 @@ function readEntry(entryPath) {
       .filter(Boolean)
       .map((token) => token.replace(/:.*$/, '')),
   )
-  return { importedNameByPath, runNames }
+  const parts = readParts(source)
+  if (!parts) return { importedNameByPath, runNames, parts }
+  return { importedNameByPath, runNames: new Set([...parts.values()].flat()), parts }
 }
 
 let failures = 0
@@ -101,8 +109,27 @@ for (const pkg of PACKAGES) {
   }
   const registered = entries.map((entry) => ({ ...entry, ...readEntry(entry.path) }))
 
+  for (const { file, parts } of registered) {
+    const homeOf = new Map()
+    for (const [part, names] of parts ?? []) {
+      for (const name of names) {
+        if (homeOf.has(name)) {
+          console.error(
+            `✗ [${pkg}] "${name}" is in part "${homeOf.get(name)}" and part "${part}" of ${file} — it would run twice`,
+          )
+          failures++
+        }
+        homeOf.set(name, part)
+      }
+    }
+  }
+
   for (const specFile of collectSpecs(srcDir)) {
     const rel = relative(srcDir, specFile).split('\\').join('/')
+    if (/^(await )?(describe|it|on)[.(]/m.test(readFileSync(specFile, 'utf8'))) {
+      console.error(`✗ [${pkg}] ${rel} calls describe/it/on outside its default export — it runs in every process`)
+      failures++
+    }
     const homes = registered.filter((entry) => entry.importedNameByPath.has(rel))
     if (homes.length === 0) {
       console.error(
@@ -117,7 +144,7 @@ for (const pkg of PACKAGES) {
       const name = home.importedNameByPath.get(rel)
       if (!home.runNames.has(name)) {
         console.error(
-          `✗ [${pkg}] ${rel} is imported in ${home.file} as "${name}" but NOT passed to run({...}) — it will silently never run`,
+          `✗ [${pkg}] ${rel} is imported in ${home.file} as "${name}" but ${home.parts ? 'is in no part' : 'NOT passed to run({...})'} — it will silently never run`,
         )
         failures++
       }
