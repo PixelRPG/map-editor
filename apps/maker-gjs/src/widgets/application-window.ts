@@ -90,7 +90,7 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { declaredItemName } from '../services/run-toast-name.ts'
 import { PickupToasts } from '../services/pickup-toasts.ts'
-import { itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
+import { goldToastText, itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -971,6 +971,10 @@ export class ApplicationWindow
         this._places.touch()
       },
       itemPickedUp: (itemId, qty) => this._pickupToasts.picked(itemId, qty),
+      goldGained: (playerId, amount) => {
+        if (playerId === this._engineCtl.engine?.getRuntimeSnapshot()?.localPlayerId)
+          this._showRunToast(goldToastText(amount))
+      },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
       equipmentChanged: (itemId, auto) => {
         if (itemId !== null && auto) this._pickupToasts.heldNow(itemId)

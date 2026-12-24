@@ -82,6 +82,8 @@ export interface EngineEventBridgeContext {
    * text box is open (`RunToastQueue`): on a phone both sit at the bottom edge.
    */
   itemPickedUp(itemId: string, qty: number): void
+  /** A player's purse got fuller, by `amount`. Whose it is decides who is told. */
+  goldGained(playerId: string, amount: number): void
   /** A chest or pickup of the running game had no item to give. The window says so to the author. */
   itemMissing(): void
   /** A player's gear changed; `auto` = the pickup equipped itself (one toast, see `PickupToasts`). */
@@ -108,7 +110,7 @@ export interface EngineEventBridgeContext {
  * Forward the {@link EngineController}'s events into the window's UI.
  *
  * Runtime event-script effects fire in runtime mode only. `item-picked-up`
- * surfaces as a toast until an inventory layer exists (see TODO.md); sound
+ * and a `gold-changed` upwards surface as a toast until an inventory layer exists (see TODO.md); sound
  * is the engine's `audio` system, not the window's. `flag-set` has no toast: the Game memory panel shows the
  * value live. `show-text` is not among them: the engine draws its own
  * in-game text box.
@@ -145,7 +147,10 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
     ctx.heldChanged()
   })
   engine.on('inventory-changed', () => ctx.heldChanged())
-  engine.on('gold-changed', () => ctx.heldChanged())
+  engine.on('gold-changed', ({ playerId, amount }) => {
+    if (amount > 0) ctx.goldGained(playerId, amount)
+    ctx.heldChanged()
+  })
   engine.on('flag-set', ({ flag, value, thing }) => ctx.flagSet(flag, value, thing))
   engine.on('thing-triggered', ({ placementId }) => ctx.thingSetOff(placementId))
   engine.on('dialogue-closed', () => ctx.dialogueClosed())

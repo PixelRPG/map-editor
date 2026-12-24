@@ -4858,6 +4858,10 @@ msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
 #, javascript-format
+msgid "You got %d gold."
+msgstr "Du hast %d Gold bekommen."
+
+#, javascript-format
 msgid "You got %d × “%s”."
 msgstr "Du hast %d × „%s“ bekommen."
 
