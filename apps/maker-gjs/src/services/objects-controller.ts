@@ -1,5 +1,5 @@
 import { gettext as _ } from 'gettext'
-import { type EntityDefinition, type GameProjectData, isCharacterEntity, type NpcBehavior } from '@pixelrpg/engine'
+import { type EntityDefinition, type GameProjectData, isCharacterEntity } from '@pixelrpg/engine'
 import { type ComponentRefOptions, loadPictureSheet } from '@pixelrpg/gjs'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import {
@@ -10,8 +10,9 @@ import {
 } from './entity-deletion.ts'
 import { asBehaviour } from './behaviour-choice.ts'
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
-import { createThing, thingPicture } from './new-thing.ts'
+import { createThing, type NewThingChoices, thingPicture } from './new-thing.ts'
 import type { ProjectStore } from './project-store.ts'
+import { itemChoices } from './project-store-entities.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import type { StarterPack } from './starter-packs.ts'
 
@@ -19,6 +20,8 @@ import type { StarterPack } from './starter-packs.ts'
 export interface NewThingHost {
   /** A game system was switched on for the new thing; `undo` takes both back. */
   reportSystemTurnedOn(label: string, undo: () => void): void
+  /** A gate was made with a key of its own, which wants a place on the map too; `undo` takes both back. */
+  reportGateMade(gateId: string, keyThingId: string, undo: () => void): void
 }
 
 /**
@@ -41,8 +44,14 @@ export class ObjectsController {
     private readonly host: EntityDeleteHost & NewThingHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
-    view.connect('object-create-requested', (_v: ObjectsView, templateId: string, name: string, behaviour: string) =>
-      this.createFromTemplate(templateId, name || undefined, behaviour ? asBehaviour(behaviour) : undefined),
+    view.connect(
+      'object-create-requested',
+      (_v: ObjectsView, templateId: string, name: string, behaviour: string, keyItemId: string) =>
+        this.createFromTemplate(templateId, {
+          name: name || undefined,
+          behaviour: behaviour ? asBehaviour(behaviour) : undefined,
+          keyItemId: keyItemId || undefined,
+        }),
     )
     view.connect('object-delete-requested', (_v: ObjectsView, id: string) => this._deleteObject(id))
     view.connect('object-rename-requested', (_v: ObjectsView, id: string, name: string) => this._renameObject(id, name))
@@ -88,6 +97,8 @@ export class ObjectsController {
     // off must not be offered in the Add menu even though the spec exists.
     this.view.setComponentRegistry(this.store.componentRegistry())
     this.view.setTemplates(this._templates(this.store.data))
+    const { items = [], languages } = this.store.data
+    this.view.setKeys(itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }))
     this.view.setObjects(this._objects())
   }
 
@@ -108,22 +119,21 @@ export class ObjectsController {
    * thing" dialog, the empty state's tiles AND the `win.new-object`
    * action.
    *
-   * `name` is what the dialog's second page settled on. It stays
+   * `choices` is what the dialog's second page settled on. It stays
    * optional: the one-tap paths (empty-state tile, action, MCP) never
-   * ask for a name, and then the thing is called after its template as
-   * it always was. `behaviour` is what a person was told to do on the
-   * dialog's name page; absent, the template's own default stands.
+   * ask, and then the thing is called after its template as it always was.
    */
-  createFromTemplate(templateId: string, name?: string, behaviour?: NpcBehavior): void {
-    const created = createThing(this.store, this._packs(), templateId, _, name, behaviour)
+  createFromTemplate(templateId: string, choices?: NewThingChoices): void {
+    const created = createThing(this.store, this._packs(), templateId, _, choices)
     if (!created) return
     this.refresh()
     this.view.focusNewObject(created.id)
-    if (!created.turnedOn) return
-    this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), () => {
+    const undo = () => {
       created.undo()
       this.refresh()
-    })
+    }
+    if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, undo)
+    if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), undo)
   }
 
   private _packs(): StarterPack[] {

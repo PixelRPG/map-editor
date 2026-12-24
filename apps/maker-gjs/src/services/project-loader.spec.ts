@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, MapData } from '@pixelrpg/engine'
+import { ENTITY_TEMPLATES } from './entity-templates.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 
 const makeMap = (id: string, objectPlacements: MapData['objectPlacements']): MapData =>
@@ -30,6 +31,15 @@ export default async () => {
       const teleports = collectAtlasTeleports(maps, [])
       expect(teleports).toStrictEqual([
         { from: 'overworld', fx: 3, fy: 4, to: 'cave', tx: 1, ty: 2, label: 'Cave Door', placementId: 'p1' },
+      ])
+    })
+
+    await it('surfaces a door as the "Door" template makes it, first without a target', async () => {
+      const template = ENTITY_TEMPLATES.find((t) => t.id === 'door')
+      const door = { id: 'door', name: 'Door', components: template?.components ?? [] }
+      const maps = [makeMap('overworld', [{ id: 'p1', layerId: 'l1', tileX: 3, tileY: 4, defId: 'door' }])]
+      expect(collectAtlasTeleports(maps, [door])).toStrictEqual([
+        { from: 'overworld', fx: 3, fy: 4, to: null, tx: 0, ty: 0, label: 'Door', placementId: 'p1' },
       ])
     })
 

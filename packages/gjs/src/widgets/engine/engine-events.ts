@@ -51,6 +51,10 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     // the placement AND where it was touched, which no single GObject
     // argument carries.
     fwd(EngineEvent.PLACEMENT_CONTEXT_REQUESTED),
+    // The tap that says where a thing moves to, and where a door leads.
+    // The engine only asks; without the relay the host never answers.
+    fwd(EngineEvent.PLACEMENT_MOVE_REQUESTED),
+    fwd(EngineEvent.ARRIVAL_PICK_REQUESTED),
     // Layer eye/padlock mirroring — fires on every application path
     // of the layer-flag commands (local, undo/redo, remote peer), so
     // the host's Layers tab follows changes it didn't originate.

@@ -3,6 +3,7 @@ import type { Command } from '../commands/types.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { mirrorChange } from './layer-flag-event.ts'
 
 /**
  * Single-owner command dispatch: apply the command, push it onto the
@@ -54,4 +55,5 @@ export function executeCommandOnScene(
   }
 
   events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin })
+  mirrorChange(events, command, 'apply')
 }

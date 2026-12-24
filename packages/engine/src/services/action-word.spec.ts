@@ -54,6 +54,15 @@ export default async () => {
       expect(wordFor(list(LEAVE), states(null))).toBe(ACTION_WORDS.open)
       expect(wordFor(list(LEAVE), states('open'))).toBe(ACTION_WORDS.enter)
       expect(wordFor(list(GIVE))).toBe(ACTION_WORDS.take)
+      const door = () => new TeleportComponent('m', 0, 0)
+      expect(wordFor(door(), states(null))).toBe(ACTION_WORDS.open)
+      expect(wordFor(door(), states('open'))).toBe(ACTION_WORDS.enter)
+    })
+
+    await it('opens a gate, whose list only says that it is locked', async () => {
+      const way = { id: 'open', when: { flag: 'f' }, components: [{ type: 'collision', blocking: false }] }
+      const states = Object.assign(new EntityStatesComponent([way], []), { activeStateId: null })
+      expect(wordFor(list(SAY), states)).toBe(ACTION_WORDS.open)
     })
 
     await it('has no word where a press does nothing', async () => {

@@ -32,6 +32,8 @@ interface Internals {
   _liveToasts: Set<Adw.Toast>
   _winActions: Gio.SimpleActionGroup
   _scenes: object
+  _projectStore: object
+  _remindOfKey(): void
 }
 
 /** The one thing the window needs of the app beyond `Adw.Application`, without the real one's startup. */
@@ -98,6 +100,35 @@ export function armFromPlace(): string[] {
   record('set-object-brush')
   window.activateAction('win', 'place-character', 'hero')
   window.activateAction('win', 'place-thing', 'chest')
+  window.destroy()
+  return ran
+}
+
+/** Make a gate, open another project that has a thing of the same id on a map; report how many toasts that adds. */
+export function gateOfAnotherProject(): number {
+  const { window, internals } = openWindow()
+  const store = internals._projectStore as { _events: { emit(name: string, project: null): void } }
+  window.reportGateMade('gate', 'key', () => {})
+  store._events.emit('project-changed', null)
+  Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
+  const before = internals._liveToasts.size
+  internals._remindOfKey()
+  const added = internals._liveToasts.size - before
+  window.destroy()
+  return added
+}
+
+/** Make a gate, place it, and answer the toast that asks for its key; report the actions run. */
+export function hideTheKey(): string[] {
+  const { window, internals, ran, record } = openWindow()
+  const placed: { defId: string }[] = []
+  Object.defineProperty(internals._projectStore, 'mapDatas', { value: () => [{ objectPlacements: placed }] })
+  record('place-thing')
+  window.reportGateMade('gate', 'key', () => {})
+  placed.push({ defId: 'gate' })
+  internals._remindOfKey()
+  const toast = [...internals._liveToasts].at(-1)
+  toast?.emit('button-clicked')
   window.destroy()
   return ran
 }

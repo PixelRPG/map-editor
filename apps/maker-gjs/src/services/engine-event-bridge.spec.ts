@@ -22,8 +22,8 @@ function wire() {
     adoptPickedTile: noop,
     selectPlacement: noop,
     requestPlacementContext: noop,
-    placementMoved: noop,
-    arrivalPicked: noop,
+    placementMoved: (id) => toasts.push(`moved:${id}`),
+    arrivalPicked: ({ doorPlacementId }) => toasts.push(`arrival:${doorPlacementId}`),
     setLayerFlag: noop,
     refreshLayers: noop,
     mapEdited: (mapId) => edited.push(mapId),
@@ -79,9 +79,19 @@ export default () => {
       b.fire('flag-set', { flag: 'coins', value: 3 })
       expect(b.held()).toBe(3)
     })
-    it('tells the window when the things on the map change', () => {
+    it('hands on a tap that moves a thing or points a door, once the frame is drawn', () => {
+      const b = wire()
+      b.fire('placement-moved', { placementId: 'sign', moved: true })
+      b.fire('arrival-picked', { doorPlacementId: 'door' })
+      expect(b.toasts).toStrictEqual([])
+      b.endFrame()
+      expect(b.toasts).toStrictEqual(['moved:sign', 'arrival:door'])
+    })
+    it('tells the window when the things on the map change, once the frame is drawn', () => {
       const b = wire()
       b.fire('placements-changed', undefined)
+      expect(b.placements()).toBe(0)
+      b.endFrame()
       expect(b.placements()).toBe(1)
     })
     it('tells the window which map was edited', () => {

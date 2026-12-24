@@ -11,7 +11,8 @@ import {
   SetLayerPlaneCommand,
   SetLayerVisibilityCommand,
 } from '../commands/index.ts'
-import type { EngineEvent, EngineEventMap } from '../types/index.ts'
+import type { EventEmitter } from 'excalibur'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
 /** The `LAYER_FLAG_CHANGED` event payload shape, re-exported for callers. */
 export type LayerFlagChange = EngineEventMap[EngineEvent.LAYER_FLAG_CHANGED]
@@ -83,4 +84,22 @@ export function placementsChange(command: Command): EngineEventMap[EngineEvent.P
     return { placementId: command.payload.placement.id }
   }
   return null
+}
+
+/**
+ * Tell the host what a command changed that it lists itself: a layer flag,
+ * the layer list, the things on the map. Every path that applies or reverts
+ * a command ends with this, a tap on the canvas included.
+ */
+export function mirrorChange(
+  events: EventEmitter<EngineEventMap>,
+  command: Command,
+  direction: 'apply' | 'revert',
+): void {
+  const flag = layerFlagChange(command, direction)
+  if (flag) events.emit(EngineEvent.LAYER_FLAG_CHANGED, flag)
+  const list = layerListChange(command)
+  if (list) events.emit(EngineEvent.LAYER_LIST_CHANGED, list)
+  const things = placementsChange(command)
+  if (things) events.emit(EngineEvent.PLACEMENTS_CHANGED, things)
 }

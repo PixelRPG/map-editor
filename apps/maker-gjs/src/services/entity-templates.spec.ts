@@ -41,7 +41,7 @@ export default async () => {
     })
   })
 
-  await describe('entity templates — chest and door states', async () => {
+  await describe('entity templates — chest, door and gate states', async () => {
     const template = (id: string) => {
       const found = ENTITY_TEMPLATES.find((t) => t.id === id)
       if (!found) throw new Error(`no template ${id}`)
@@ -53,7 +53,7 @@ export default async () => {
     }
 
     await it('seed thing-scoped flags that their actions and states name', async () => {
-      for (const id of ['chest', 'door']) {
+      for (const id of ['chest', 'door', 'lock']) {
         const t = template(id)
         const flag = t.flags?.[0]
         expect(flag?.scope).toBe('thing')

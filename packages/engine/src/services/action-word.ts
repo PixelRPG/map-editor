@@ -33,7 +33,10 @@ export function actionWord(thing: Entity, languages?: ProjectLanguages, locale?:
   if (thing.has(ShopComponent)) return ACTION_WORDS.shop
   if (thing.has(InnComponent)) return ACTION_WORDS.rest
   if (thing.has(ItemComponent)) return ACTION_WORDS.take
-  if (thing.has(TeleportComponent)) return ACTION_WORDS.enter
+  const states = thing.get(EntityStatesComponent)
+  // Something that looks different once it was used, and was not used yet.
+  const closed = states?.activeStateId === null
+  if (thing.has(TeleportComponent)) return closed ? ACTION_WORDS.open : ACTION_WORDS.enter
 
   const dialogue = thing.get(DialogueComponent)
   const speaks = dialogueSteps(dialogue, languages, locale).length > 0
@@ -46,9 +49,9 @@ export function actionWord(thing: Entity, languages?: ProjectLanguages, locale?:
 
   const leads = actions.some(({ type }) => type === 'teleport')
   const gives = actions.some(({ type }) => type === 'give-item')
-  // Something that looks different once it was used, and was not used yet.
-  const closed = thing.get(EntityStatesComponent)?.activeStateId === null
-  if (closed && (leads || gives)) return ACTION_WORDS.open
+  // A gate: one of its states stops blocking the way.
+  const clears = states?.states.some((s) => s.components.some((c) => c.type === 'collision' && c.blocking === false))
+  if (closed && (leads || gives || clears)) return ACTION_WORDS.open
   if (leads) return ACTION_WORDS.enter
   return gives ? ACTION_WORDS.take : ACTION_WORDS.look
 }

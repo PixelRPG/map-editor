@@ -28,7 +28,8 @@ Roguelike/RPG pack — the licence shipped with the pack, verbatim:
 
 Source:    https://opengameart.org/content/roguelike-pack
 Retrieved: 2026-11-16
-File:      Spritesheet/roguelikeSheet_transparent.png, copied unmodified
+File:      Spritesheet/roguelikeSheet_transparent.png, copied unmodified but for one cell:
+           PixelRPG drew the gold key in the empty cell 266 (column 38, row 4). It is CC0 too.
 
 CC0 requires no credit. PixelRPG credits Kenney in the About dialog of
 the editor anyway.

@@ -117,13 +117,15 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('tile-picked', ({ globalTileId, terrainId }) => ctx.adoptPickedTile(globalTileId, terrainId))
   engine.on('placement-selected', ({ placementId }) => ctx.selectPlacement(placementId))
   engine.on('placement-context', ({ screenPos }) => ctx.requestPlacementContext(screenPos.x, screenPos.y))
-  engine.on('placement-moved', ({ placementId, moved }) => ctx.placementMoved(placementId, moved))
-  engine.on('arrival-picked', (request) => ctx.arrivalPicked(request))
+  // These three come from a tap the engine reads while it draws a frame, and
+  // the window answers by showing or hiding widgets, which GTK cannot take then.
+  engine.on('placement-moved', ({ placementId, moved }) => ctx.afterFrame(() => ctx.placementMoved(placementId, moved)))
+  engine.on('arrival-picked', (request) => ctx.afterFrame(() => ctx.arrivalPicked(request)))
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())
   engine.on('map-edited', ({ mapId }) => ctx.mapEdited(mapId))
   engine.on('active-zone-changed', () => ctx.activeZoneChanged())
-  engine.on('placements-changed', () => ctx.placementsChanged())
+  engine.on('placements-changed', () => ctx.afterFrame(() => ctx.placementsChanged()))
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
   engine.on('item-missing', () => ctx.itemMissing())

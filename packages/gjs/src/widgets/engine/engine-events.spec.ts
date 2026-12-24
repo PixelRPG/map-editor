@@ -21,5 +21,27 @@ export default async () => {
       events.emit(EngineEvent.ITEM_MISSING, { itemId: '' })
       expect(heard).toStrictEqual(['picked:key', 'missing:'])
     })
+
+    await it('relays the taps that move a thing and point a door', async () => {
+      const events = new EventEmitter<EngineEventMap>()
+      const sink = new EventEmitter<EngineEventMap>()
+      forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
+        events: sink,
+        emit: () => {},
+        status: undefined as never,
+      })
+      const heard: string[] = []
+      sink.on(EngineEvent.PLACEMENT_MOVE_REQUESTED, ({ placementId }) => heard.push(`move:${placementId}`))
+      sink.on(EngineEvent.ARRIVAL_PICK_REQUESTED, ({ targetMapId }) => heard.push(`arrive:${targetMapId}`))
+      const coords = { x: 3, y: 4 }
+      events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId: 'sign', coords })
+      events.emit(EngineEvent.ARRIVAL_PICK_REQUESTED, {
+        sourceMapId: 'yard',
+        doorPlacementId: 'door',
+        targetMapId: 'house',
+        coords,
+      })
+      expect(heard).toStrictEqual(['move:sign', 'arrive:house'])
+    })
   })
 }

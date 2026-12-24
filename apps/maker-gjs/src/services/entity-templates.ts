@@ -48,6 +48,16 @@ const DOOR_OPEN_FLAG: FlagData = {
   initial: false,
   scope: 'thing',
 }
+const GATE_OPEN_FLAG: FlagData = {
+  id: 'gate-open',
+  name: N_('Gate is open'),
+  kind: 'yes-no',
+  initial: false,
+  scope: 'thing',
+}
+
+/** The template that asks for a key; `createThing` fills in which one. */
+export const LOCK_TEMPLATE_ID = 'lock'
 
 /**
  * The v1 built-in template set. `character` is owned by the Cast view;
@@ -157,11 +167,10 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
       { type: 'trigger', on: 'action-button' },
       {
         type: 'actions',
-        actions: [
-          { id: 'a-open', type: 'set-flag', flag: DOOR_OPEN_FLAG.id, value: true },
-          { id: 'a-tp', type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
-        ],
+        actions: [{ id: 'a-open', type: 'set-flag', flag: DOOR_OPEN_FLAG.id, value: true }],
       },
+      // The component and not the action: "Goes to" and the lines in World read it.
+      { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
     ],
     // Once opened it looks open and stops blocking; the way through stays.
     states: [
@@ -171,14 +180,53 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
         components: [
           { type: 'visual', spriteSetId: '', spriteId: 0 },
           { type: 'collision', blocking: false },
-          {
-            type: 'actions',
-            actions: [{ id: 'a-tp', type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 }],
-          },
+          { type: 'actions', actions: [] },
         ],
       },
     ],
     flags: [DOOR_OPEN_FLAG],
+  },
+  {
+    id: LOCK_TEMPLATE_ID,
+    label: N_('Gate'),
+    icon: 'changes-prevent-symbolic',
+    description: N_('Blocks the way until your hero has the key.'),
+    components: [
+      { type: 'visual', spriteSetId: '', spriteId: 0 },
+      { type: 'collision' },
+      { type: 'trigger', on: 'action-button' },
+      {
+        type: 'actions',
+        actions: [
+          {
+            id: 'a-if',
+            type: 'if',
+            condition: { type: 'has-item', itemId: '' },
+            // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+            then: [
+              // A gate uses up its key. Without this step the hero keeps it.
+              { id: 'a-take', type: 'take-item', itemId: '', qty: 1 },
+              { id: 'a-open', type: 'set-flag', flag: GATE_OPEN_FLAG.id, value: true },
+            ],
+            otherwise: [
+              { id: 'a-shut', type: 'show-text', text: { en: 'It is locked.', de: 'Es ist abgeschlossen.' } },
+            ],
+          },
+        ],
+      },
+    ],
+    states: [
+      {
+        id: 'open',
+        when: { flag: GATE_OPEN_FLAG.id },
+        components: [
+          { type: 'visual', spriteSetId: '', spriteId: 0 },
+          { type: 'collision', blocking: false },
+          { type: 'actions', actions: [] },
+        ],
+      },
+    ],
+    flags: [GATE_OPEN_FLAG],
   },
   {
     id: 'trigger',

@@ -215,7 +215,6 @@ export type EngineHook = (typeof ENGINE_HOOKS)[number]
 export class EngineController {
   private _engine: Engine | null = null
   private _projectPath: string | null = null
-  private _mapId: string | null = null
   private _lastReportedZoom = 1
   /**
    * Which of {@link ENGINE_HOOKS} are live on the CURRENT engine — the
@@ -287,7 +286,7 @@ export class EngineController {
    * `SceneNavigator.open`, which starts hydration with `void
    * this._hydrate(…)`, so two map opens in quick succession (an atlas
    * double-click, two `win.open-scene-by-id` in a row) used to run
-   * concurrently over `_engine`, `_projectPath` and `_mapId`. Both then
+   * concurrently over `_engine` and `_projectPath`. Both then
    * read `_projectPath === null`, both called `loadProject`, and two
    * `excalibur.start()` calls on one Excalibur engine deadlock: neither
    * loader ever reaches `afterload`, so no map is ever loaded and BOTH
@@ -326,18 +325,10 @@ export class EngineController {
       if (this._projectPath !== projectPath) {
         await engine.loadProject(projectPath, { projectData: this.projectData(), mapData: this.projectMapData })
         this._projectPath = projectPath
-        // `loadProject` activates the project's `startup.initialMapId`
-        // by itself. Record which map that was instead of assuming
-        // none: assuming `null` here re-loaded the startup map a second
-        // time on every project open — a full scene rebuild thrown
-        // away, and until `swapInScene` learned to step off the active
-        // scene, an outright throw (TODO.md, resolved with this).
-        this._mapId = engine.currentMapId
       }
-      if (this._mapId !== mapId) {
-        await engine.loadMap(mapId)
-        this._mapId = mapId
-      }
+      // Ask the engine which map is up, never remember it here: loading a
+      // project opens its start map, and a door in a run opens another one.
+      if (engine.currentMapId !== mapId) await engine.loadMap(mapId)
     } catch (error) {
       // `dispose()` landed mid-bring-up — the user left the map editor
       // before its project finished loading, so the widget rejected the
@@ -400,13 +391,12 @@ export class EngineController {
   }
 
   /**
-   * Invalidate the cached project/map paths without tearing the engine
+   * Invalidate the cached project path without tearing the engine
    * down — used after a project reload so the next `ensureForMap`
    * call re-runs `loadProject` against the same path.
    */
   invalidateCache(): void {
     this._projectPath = null
-    this._mapId = null
   }
 
   /** Tear the engine down. Idempotent. */
@@ -429,7 +419,6 @@ export class EngineController {
     this.slot(null)
     this._engine = null
     this._projectPath = null
-    this._mapId = null
     this._attachedHooks.clear()
     // Drop the cached undo state on the host side too — without an
     // engine, both actions should be disabled regardless of what the

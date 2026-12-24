@@ -293,7 +293,7 @@ not an event.
   `engine/project-loader.ts` (`loadMap` carries the record), `engine.ts` (`newGame` as the
   one reset).
 - **The allow-list** — `entity/specs/collision.ts` (`blocking`), `entity/validate.ts`.
-- **The templates** — `apps/maker-gjs/src/services/entity-templates.ts` (`chest`, `door`: `states` + the thing-scoped flag they name), `objects-controller.ts` (adds the template's flags to the project when a fresh entity is seeded).
+- **The templates** — `apps/maker-gjs/src/services/entity-templates.ts` (`chest`, `door`, and `lock`, the gate, whose `open` state also stops it blocking: `states` + the thing-scoped flag they name), `objects-controller.ts` (adds the template's flags to the project when a fresh entity is seeded).
 
 ## Related concepts
 

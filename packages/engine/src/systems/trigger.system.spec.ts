@@ -95,8 +95,8 @@ function map(things: Thing[], { running = false, hero = false } = {}) {
     new StateSystem(),
     ...(hero ? [new PlayerSystem(mapResource, events)] : []),
     new TriggerSystem(events),
-    new TeleportSystem(events),
     new EventActionSystem(events, undefined, undefined, undefined, ITEMS),
+    new TeleportSystem(events),
     new FlagSystem(events),
   ]
   for (const system of systems) {

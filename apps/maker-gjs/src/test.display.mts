@@ -11,6 +11,7 @@ import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
 import lookSectionProbeSuite from './widgets/game/look-section.probe.spec.js'
 import playerOptionsRowProbeSuite from './widgets/game/player-options-row.probe.spec.js'
 import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js'
+import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 
@@ -21,6 +22,7 @@ run({
   lookSectionProbeSuite,
   playerOptionsRowProbeSuite,
   routineDialogProbeSuite,
+  newThingDialogProbeSuite,
   windowShortcutsProbeSuite,
   zonesPageProbeSuite,
 })

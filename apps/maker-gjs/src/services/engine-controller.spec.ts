@@ -133,6 +133,10 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     },
     /** Every map id handed to `loadMap`, in order. */
     loadedMaps,
+    /** The hero walks through a door in a run: the engine opens a map by itself. */
+    walkThroughDoor: (mapId: string) => {
+      currentMapId = mapId
+    },
     /** Every project path handed to `loadProject`, in order. */
     loadedProjects,
     /** The project data that went with each. */
@@ -235,6 +239,17 @@ export default async function () {
       await controller.ensureForMap('/project.json', 'tree-house')
 
       expect(fake.loadedMaps.join(',')).toBe('tree-house')
+    })
+
+    await it('opens the map again after a door led out of it in a run', async () => {
+      const fake = makeFakeEngine({ startupMapId: 'yard' })
+      const controller = makeController(fake)
+      await controller.ensureForMap('/project.json', 'yard')
+      fake.walkThroughDoor('house')
+
+      await controller.ensureForMap('/project.json', 'yard')
+
+      expect(fake.loadedMaps.join(',')).toBe('yard')
     })
 
     await it('runs one project load when two opens overlap', async () => {
