@@ -717,6 +717,24 @@ export function closeWithNothingUnsaved(): boolean {
   window.destroy()
   return open
 }
+/** A long sentence with and without Undo on a window that is `width` wide; whether each toast may take a second line. */
+export function toastsWrap(width: number): boolean[] {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  // No frame is drawn everywhere, so the window is told its width.
+  Object.defineProperty(window, 'get_width', { value: () => width })
+  const parts = internals as unknown as {
+    _showToast(message: string): Adw.Toast
+    _showUndoToast(message: string, offer: object): Adw.Toast
+  }
+  const text = 'This door now leads to “Grandma’s house”'
+  const toasts = [parts._showToast(text), parts._showUndoToast(text, { undo: () => {}, left: () => null })]
+  const wraps = toasts.map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.wrap === true)
+  window.destroy()
+  return wraps
+}
+
 /** Ask where a door goes, choose "New map" there, and report which map the answer names. */
 export function doorToNewMap(): { rows: string[]; answer: unknown } {
   const { window } = openWindow()

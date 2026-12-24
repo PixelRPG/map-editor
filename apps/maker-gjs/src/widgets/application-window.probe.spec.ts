@@ -180,6 +180,11 @@ export default async () => {
         [0, 0, 0],
       ])
     })
+    await it('gives a sentence a second line on a phone, one line where there is room', async () => {
+      expect(probe.toastsWrap(360)).toStrictEqual([true, true])
+      expect(probe.toastsWrap(1280)).toStrictEqual([false, false])
+    })
+
     await it('makes the map a door leads to on the way', async () => {
       const { rows, answer } = probe.doorToNewMap()
       expect(rows).toStrictEqual(['New map'])

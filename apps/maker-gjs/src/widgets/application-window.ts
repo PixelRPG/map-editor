@@ -135,6 +135,9 @@ import { confirmMapDelete, type NewMapRequest, presentNewMapDialog, type Tileset
 GObject.type_ensure(LibraryView.$gtype)
 GObject.type_ensure(GameView.$gtype)
 
+/** Narrower than this, a toast's one line does not hold a sentence. */
+const PHONE_WIDTH = 600
+
 /** How long closing the app waits for the other person's app to hear of it. */
 const GOODBYE_LIMIT_MS = 1_000
 
@@ -2676,7 +2679,16 @@ export class ApplicationWindow
 
   /** Plain text: messages carry names a person or a peer typed. */
   private _plainToast(title: string): Adw.Toast {
-    return new Adw.Toast({ title, timeout: 3, useMarkup: false })
+    const toast = new Adw.Toast({ title, timeout: 3, useMarkup: false })
+    this._wrapOnPhone(toast, title, 24)
+    return toast
+  }
+
+  /** A toast's own title is one line, and a phone cuts it off. */
+  private _wrapOnPhone(toast: Adw.Toast, text: string, narrow: number): void {
+    // 0: not on screen yet, so nobody knows how wide it will be.
+    const width = this.get_width()
+    if (width > 0 && width < PHONE_WIDTH) toast.set_custom_title(this._wrappingTitle(text, narrow))
   }
 
   private _showSessionNotice(message: string): void {
@@ -2726,6 +2738,7 @@ export class ApplicationWindow
   private _showUndoToast(message: string, offer: UndoOffer, overlay = this._toast_overlay): Adw.Toast {
     return this._undoToasts.offer(offer, (press) => {
       const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
+      this._wrapOnPhone(toast, message, 14)
       toast.connect('button-clicked', press)
       this._addToast(toast, overlay)
       return toast
@@ -2805,7 +2818,7 @@ export class ApplicationWindow
       ? _('Your hero can hit now.')
       : hero === 'none'
         ? _('Fighting is on. Now choose a hero.')
-        : _('Fighting is on. Your hero can hit now.')
+        : _('Fighting is on.')
     this._showWrappingUndoToast(text, {
       undo: () => {
         offer.undo()
@@ -2843,7 +2856,7 @@ export class ApplicationWindow
    * The toast takes its height from this width: wider than `narrow`, and a phone cuts the last line off.
    */
   private _wrappingTitle(text: string, narrow: number): Gtk.Label {
-    const maxWidthChars = this.get_width() < 600 ? narrow : 48
+    const maxWidthChars = this.get_width() < PHONE_WIDTH ? narrow : 48
     return new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars })
   }
 
