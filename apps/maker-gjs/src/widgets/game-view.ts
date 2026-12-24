@@ -149,6 +149,7 @@ export interface GameViewCallbacks {
   setGameSystemEnabled: (id: string, enabled: boolean) => void
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
+  giveEnemiesPictures: () => void
   /** Point the game at a different start map. */
   setStartMap: (mapId: string) => void
   /** Make one character the hero. */
@@ -569,6 +570,9 @@ export class GameView extends ResponsiveEditorView {
       }
       if (row.fact.kind === 'hero-cannot-fight') {
         this._checkup_list.append(buildCheckupFixRow(_('Fix'), () => this._callbacks?.giveHeroKit()))
+      }
+      if (row.fact.kind === 'enemy-unseen') {
+        this._checkup_list.append(buildCheckupFixRow(_('Give a picture'), () => this._callbacks?.giveEnemiesPictures()))
       }
     }
     this._checkup_list.set_visible(rows.length > 0)

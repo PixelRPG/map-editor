@@ -2,6 +2,7 @@
 
 export * from './action-prompt.system'
 export * from './ask.system'
+export * from './attack-hint.system'
 export * from './audio.system'
 export * from './camera-control.system'
 export * from './collision-region.system'

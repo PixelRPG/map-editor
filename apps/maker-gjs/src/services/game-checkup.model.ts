@@ -52,6 +52,8 @@ export type CheckupFact =
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
   | { readonly kind: 'hero-cannot-fight' }
+  /** Enemies without a picture: a run does not show them. */
+  | { readonly kind: 'enemy-unseen'; readonly count: number }
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -116,6 +118,8 @@ export interface GameCheckupInput {
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** How many enemies have no picture (`unseenEnemies`). */
+  readonly unseenEnemies?: number
 }
 
 /**
@@ -205,6 +209,11 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (input.heroCannotFight) {
     // A hint: the game runs, and a hero who only runs away can be meant.
     hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
+  }
+
+  if (input.unseenEnemies) {
+    const fact = { kind: 'enemy-unseen', count: input.unseenEnemies } as const
+    problems.push({ id: 'enemy-unseen', fact, severity: 'problem', link: null })
   }
 
   const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null)

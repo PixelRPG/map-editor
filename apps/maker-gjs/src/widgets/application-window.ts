@@ -908,6 +908,8 @@ export class ApplicationWindow
     ] as const) {
       this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
     }
+    // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
+    this._projectStore.on('sprite-sets-changed', () => this._engineCtl.engine?.spriteSetsChanged())
     this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
@@ -2317,19 +2319,66 @@ export class ApplicationWindow
         ? _('Fighting is on. Now choose a hero.')
         : _('Fighting is on. Your hero can hit now.')
     this._forgetFight()
-    const toast = this._showUndoToast(text, () => {
+    const toast = this._showWrappingUndoToast(text, () => {
       this._forgetFight()
       undo()
       this._showToast(_('Undid: %s').replace('%s', step))
     })
-    // Wraps on a phone, like the toast above; a wide window has room for one line.
-    const maxWidthChars = this.get_width() < 600 ? 14 : 48
-    toast.set_custom_title(new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars }))
-    toast.set_timeout(10)
     this._fight = { toast, enemyId }
   }
 
   private _fight: { toast: Adw.Toast; enemyId?: string } | null = null
+
+  /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
+  reportPictureBrought(name: string, thingId: string, undo: () => void): void {
+    // Translators: %s is the name of a set of pictures, such as "Roguelike".
+    const text = _('Its picture came along: %s').replace('%s', () => name)
+    this._forgetFight()
+    const toast = this._showWrappingUndoToast(text, () => {
+      this._forgetFight()
+      undo()
+    })
+    this._fight = { toast, enemyId: thingId }
+  }
+
+  /** {@link NewThingHost} — said before what else the tap did, so it does not wait behind that toast. */
+  reportPictureFailed(): void {
+    this._showWrappingToast(_('The picture could not be copied. Try again in Library › Graphics.'))
+  }
+
+  /** {@link NewThingHost} — an Undo left the sheet where it is. */
+  reportPictureStays(name: string): void {
+    this._showWrappingToast(_('The pictures “%s” stay, something else uses them.').replace('%s', () => name))
+  }
+
+  /** {@link GameHost} — the Checkup gave the enemies a picture. */
+  reportEnemiesSeen(undo: () => void): void {
+    this._forgetFight()
+    const toast = this._showWrappingUndoToast(_('Now everybody can see your enemies.'), () => {
+      this._forgetFight()
+      undo()
+    })
+    this._fight = { toast }
+  }
+
+  /** A toast's own title is one line and cuts off on a phone; a wide window has room for one line. */
+  private _wrappingTitle(text: string, narrow: number): Gtk.Label {
+    const maxWidthChars = this.get_width() < 600 ? narrow : 48
+    return new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars })
+  }
+
+  private _showWrappingToast(text: string): void {
+    const toast = this._showToast(text)
+    toast.set_custom_title(this._wrappingTitle(text, 24))
+    toast.set_timeout(6)
+  }
+
+  private _showWrappingUndoToast(text: string, undo: () => void): Adw.Toast {
+    const toast = this._showUndoToast(text, undo)
+    toast.set_custom_title(this._wrappingTitle(text, 14))
+    toast.set_timeout(10)
+    return toast
+  }
 
   /** Take the toast away: its Undo may not reach into another project. */
   private _forgetFight(): void {

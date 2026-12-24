@@ -104,6 +104,12 @@ msgid "%d down"
 msgstr "%d nach unten"
 
 #, javascript-format
+msgid "%d enemy has no picture"
+msgid_plural "%d enemies have no picture"
+msgstr[0] "%d Gegner hat kein Bild"
+msgstr[1] "%d Gegner haben kein Bild"
+
+#, javascript-format
 msgid "%d game could not be found — Tidy up"
 msgid_plural "%d games could not be found — Tidy up"
 msgstr[0] "%d Spiel wurde nicht gefunden — Aufräumen"
@@ -413,9 +419,6 @@ msgstr "Über der Heldin oder dem Helden"
 
 msgid "Action button"
 msgstr "Aktionstaste"
-
-msgid "Action combat"
-msgstr "Kämpfe"
 
 msgid "Action hint"
 msgstr "Aktionshinweis"
@@ -1289,8 +1292,14 @@ msgstr "Schnell"
 msgid "Fight"
 msgstr "Kämpfen"
 
+msgid "Fighting"
+msgstr "Kämpfen"
+
 msgid "Fighting enemies while you walk around"
 msgstr "Gegner bekämpfen, während du herumläufst"
+
+msgid "Fighting hint"
+msgstr "Hinweis zum Kämpfen"
 
 msgid "Fighting is on, but your hero has nothing to hit with."
 msgstr "Kämpfen ist an, aber deine Spielfigur hat nichts zum Zuschlagen."
@@ -1426,6 +1435,9 @@ msgstr "Sanft"
 #, javascript-format
 msgid "Give %1$s× %2$s"
 msgstr "%1$s× %2$s geben"
+
+msgid "Give a picture"
+msgstr "Bild geben"
 
 msgid "Give item"
 msgstr "Gegenstand geben"
@@ -1714,6 +1726,11 @@ msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeic
 msgid "It has to be a PNG file. The template is one: save it and paint on it."
 msgstr "Es muss eine PNG-Datei sein. Die Vorlage ist eine: Speicher sie und mal darauf."
 
+msgid "It hurts, but nobody can see it in the game."
+msgid_plural "They hurt, but nobody can see them in the game."
+msgstr[0] "Er tut weh, aber niemand kann ihn im Spiel sehen."
+msgstr[1] "Sie tun weh, aber niemand kann sie im Spiel sehen."
+
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
 msgstr "Es ist %s Pixel groß, muss aber %t groß sein. Speicher die Vorlage und mal darauf, dann passt es."
 
@@ -1744,6 +1761,11 @@ msgstr "Eigenes Tempo"
 
 msgid "Its own time"
 msgstr "Eigene Dauer"
+
+#. Translators: %s is the name of a set of pictures, such as "Roguelike".
+#, javascript-format
+msgid "Its picture came along: %s"
+msgstr "Das Bild dazu ist jetzt da: %s"
 
 #, javascript-format
 msgid "Its settings are kept, and work again once “%s” is on"
@@ -2375,6 +2397,9 @@ msgstr "Noch nichts"
 msgid "Notices within (tiles)"
 msgstr "Bemerkt dich ab (Kacheln)"
 
+msgid "Now everybody can see your enemies."
+msgstr "Jetzt kann man deine Gegner sehen."
+
 msgid "Now hide the key"
 msgstr "Schlüssel fehlt"
 
@@ -2777,6 +2802,9 @@ msgstr "Drück Spielen, lies das Schild"
 
 msgid "Press Play to try your game"
 msgstr "Drücke „Spielen“, um dein Spiel auszuprobieren"
+
+msgid "Press X to hit"
+msgstr "Drück X zum Zuschlagen"
 
 msgid "Pressed button"
 msgstr "Gedrückter Knopf"
@@ -3556,6 +3584,9 @@ msgstr "Die Karte, auf der die Heldenfigur aufwacht."
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"
 
+msgid "The picture could not be copied. Try again in Library › Graphics."
+msgstr "Das Bild ließ sich nicht kopieren. Versuch es noch einmal unter Bibliothek › Grafiken."
+
 msgid "The picture is back"
 msgid_plural "The pictures are back"
 msgstr[0] "Das Bild ist wieder da"
@@ -3564,6 +3595,10 @@ msgstr[1] "Die Bilder sind wieder da"
 #, javascript-format
 msgid "The picture “%s” did not load"
 msgstr "Das Bild „%s“ lädt nicht"
+
+#, javascript-format
+msgid "The pictures “%s” stay, something else uses them."
+msgstr "Die Bilder „%s“ bleiben, etwas anderes braucht sie noch."
 
 msgid "The player"
 msgstr "Die Spielfigur"

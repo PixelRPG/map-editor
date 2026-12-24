@@ -11,6 +11,7 @@ import {
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { createThing, type NewThingChoices, thingPicture } from './new-thing.ts'
+import { bringPack, type BroughtPack, packToBring } from './thing-pictures.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
@@ -22,6 +23,12 @@ export interface NewThingHost {
   reportSystemTurnedOn(label: string, undo: () => void): void
   /** A gate was made with a key of its own, which wants a place on the map too; `undo` takes both back. */
   reportGateMade(gateId: string, keyThingId: string, undo: () => void): void
+  /** The sheet called `name` came along with the new thing `thingId`; `undo` takes both back. */
+  reportPictureBrought(name: string, thingId: string, undo: () => void): void
+  /** The thing is there, but the sheet its picture is on could not be copied. */
+  reportPictureFailed(): void
+  /** An Undo left the sheet called `name` in the project, because something else is drawn with it. */
+  reportPictureStays(name: string): void
 }
 
 /**
@@ -64,6 +71,11 @@ export class ObjectsController {
     store.on('items-changed', () => this.refresh())
     store.on('routines-changed', () => this.refresh())
     store.on('game-systems-changed', () => this.refresh())
+    store.on('sprite-sets-changed', () => {
+      if (!store.data) return
+      this.view.setRefOptions(this._refOptions())
+      this.view.setTemplates(this._templates(store.data))
+    })
     // The other lens (Cast) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below
     // refresh inline exactly where the old behaviour did).
@@ -122,19 +134,48 @@ export class ObjectsController {
    * `choices` is what the dialog's second page settled on. It stays
    * optional: the one-tap paths (empty-state tile, action, MCP) never
    * ask, and then the thing is called after its template as it always was.
+   *
+   * In a project without the sheet its picture is on, that comes along first.
    */
   createFromTemplate(templateId: string, choices?: NewThingChoices): void {
+    const data = this.store.data
+    // A second tap while the sheet is copied is the same tap.
+    if (!data || this._bringing) return
+    const entry = offeredTemplates(data).some(({ id }) => id === templateId)
+      ? packToBring(loadStarterPacks(), data, templateId)
+      : null
+    if (!entry) {
+      this._create(templateId, choices, null)
+      return
+    }
+    this._bringing = true
+    void bringPack(this.store, entry)
+      .then((brought) => {
+        if (this.store.data !== data) return
+        if (!brought) this.host.reportPictureFailed()
+        this._create(templateId, choices, brought)
+      })
+      .finally(() => {
+        this._bringing = false
+      })
+  }
+
+  private _bringing = false
+
+  private _create(templateId: string, choices: NewThingChoices | undefined, brought: BroughtPack | null): void {
     const created = createThing(this.store, this._packs(), templateId, _, choices)
     if (!created) return
     this.refresh()
     this.view.focusNewObject(created.id)
     const undo = () => {
       created.undo()
+      if (brought && !brought.undo()) this.host.reportPictureStays(brought.name)
       this.refresh()
     }
     if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, undo)
     if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), undo, created.id)
     else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), undo)
+    else if (brought && !created.keyThingId) this.host.reportPictureBrought(brought.name, created.id, undo)
   }
 
   private _packs(): StarterPack[] {

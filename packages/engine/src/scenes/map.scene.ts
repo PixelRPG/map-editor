@@ -37,18 +37,12 @@ import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
-  ActionPromptSystem,
-  AudioSystem,
   CameraControlSystem,
-  EventActionSystem,
-  MenuSystem,
-  SaveMenuSystem,
   ObjectSpawnSystem,
   PictureBorderSystem,
   PointerGestureSystem,
   RouteOverlaySystem,
   SelectionHighlightSystem,
-  SkipControlSystem,
   TileEditorSystem,
 } from '../systems/index.ts'
 import type {
@@ -158,6 +152,11 @@ export interface MapSceneOptions {
  * `docs/concepts/editor-architecture.md` and
  * `docs/concepts/game-systems.md`.
  */
+/** Whether `system` shows text of its own, in the language of the run. */
+function speaksToPlayer(system: object): system is { setLocale(locale: string | undefined): void } {
+  return 'setLocale' in system && typeof system.setLocale === 'function'
+}
+
 export class MapScene extends Scene {
   private logger = Logger.getInstance()
 
@@ -370,16 +369,7 @@ export class MapScene extends Scene {
    */
   setLocale(locale: string | undefined): void {
     for (const system of this.world.systemManager.systems) {
-      if (
-        system instanceof EventActionSystem ||
-        system instanceof AudioSystem ||
-        system instanceof SkipControlSystem ||
-        system instanceof ActionPromptSystem ||
-        system instanceof MenuSystem ||
-        system instanceof SaveMenuSystem
-      ) {
-        system.setLocale(locale)
-      }
+      if (speaksToPlayer(system)) system.setLocale(locale)
     }
   }
 

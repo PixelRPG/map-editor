@@ -67,7 +67,7 @@ export interface CreatedThing {
   undo(): void
 }
 
-interface ThingPicture {
+export interface ThingPicture {
   spriteSetId: string
   ids: ThingPictureIds
 }

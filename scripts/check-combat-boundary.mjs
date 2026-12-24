@@ -40,6 +40,7 @@ const COMBAT_MODULES = [
   'systems/hostile-ai.system.ts',
   'systems/knockback.system.ts',
   'systems/defeat.system.ts',
+  'systems/attack-hint.system.ts',
   'utils/combat.ts',
   'entity/specs/weapon.ts',
   'entity/specs/hostile.ts',
@@ -47,8 +48,12 @@ const COMBAT_MODULES = [
   'entity/specs/invulnerable.ts',
 ].map((p) => SRC + p)
 
-/** Files that may import the set without being in it: the provider and its own test. */
-const ALLOWED_CONSUMERS = [`${SRC}game-systems/specs/combat-action.ts`, `${SRC}systems/combat-action.spec.ts`]
+/** Files that may import the set without being in it: the provider and the tests of the set. */
+const ALLOWED_CONSUMERS = [
+  `${SRC}game-systems/specs/combat-action.ts`,
+  `${SRC}systems/combat-action.spec.ts`,
+  `${SRC}systems/attack-hint.system.spec.ts`,
+]
 
 const ALLOW_MARKER = 'combat-boundary-ok'
 

@@ -51,6 +51,8 @@ export interface LookScene {
   readonly slots: readonly HudSlotSpec[]
   /** The word beside a `prompt`. */
   readonly prompt: string
+  /** The line an enemy brings up. */
+  readonly attackHint: string
 }
 
 interface Extent {
@@ -148,11 +150,12 @@ function paintUi(
   ctx: CanvasRenderingContext2D,
   drawn: DrawnSkin,
   surface: Extent & { k?: number },
-  { talking, slots, prompt }: LookScene,
+  scene: LookScene,
   k: number,
 ): void {
+  const { talking, slots } = scene
   // As in a run: while somebody talks there is nothing in reach to name.
-  paintSlots(ctx, drawn, surface, talking ? slots.filter(({ kind }) => kind !== 'prompt') : slots, prompt, k)
+  paintSlots(ctx, drawn, surface, talking ? slots.filter(({ kind }) => kind !== 'prompt') : slots, scene, k)
   if (!talking) return
   const at = dialogueGeometry(surface)
   const geometry = { ...at, k, originX: at.originX * k, originY: at.originY * k, safeTop: at.safeTop * k }
@@ -169,13 +172,13 @@ function paintSlots(
   drawn: DrawnSkin,
   surface: Extent,
   slots: readonly HudSlotSpec[],
-  prompt: string,
+  words: Pick<LookScene, 'prompt' | 'attackHint'>,
   k: number,
 ): void {
   const ground = { safe: uiSafeArea(surface, 1).safe }
   const pictures = new Map<string, HudPicture>()
   for (const slot of slots) {
-    const picture = rasterHudSlot(drawn, slot, sampleValue(slot, prompt), k, hudSlotRoom(slot, ground))
+    const picture = rasterHudSlot(drawn, slot, sampleValue(slot, words), k, hudSlotRoom(slot, ground))
     if (picture) pictures.set(slot.id, picture)
   }
   for (const [id, { x, y }] of placeHudSlots(slots, (id) => pictures.get(id), ground).places) {
@@ -184,9 +187,10 @@ function paintSlots(
   }
 }
 
-function sampleValue({ kind }: HudSlotSpec, prompt: string): HudSlotValue {
+function sampleValue({ id, kind }: HudSlotSpec, words: Pick<LookScene, 'prompt' | 'attackHint'>): HudSlotValue {
   if (kind === 'pips') return { filled: 3, total: 5 }
-  return kind === 'counter' ? 25 : prompt
+  if (kind === 'counter') return 25
+  return id === 'attack-hint' ? words.attackHint : words.prompt
 }
 
 /** A small text box, {@link SKIN_SAMPLE} large. */

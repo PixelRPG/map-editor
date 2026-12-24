@@ -2,7 +2,7 @@ import { Logger } from 'excalibur'
 import { GameProjectFormat } from '../format/GameProjectFormat'
 import { migrateMapFlags } from '../format/migrate-flags'
 import { migrateMapItems } from '../format/migrate-items'
-import type { GameProjectData, GameProjectResourceOptions, MapData } from '../types'
+import type { GameProjectData, GameProjectResourceOptions, MapData, SpriteSetReference } from '../types'
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { MapResource } from './MapResource'
@@ -280,6 +280,38 @@ export class GameProjectResource {
    */
   async getSpriteSet(id: string): Promise<SpriteSetResource | null> {
     return this.spriteSetResources.get(id) || null
+  }
+
+  /**
+   * Follow the project's list of sprite sets after somebody changed it: load
+   * the new ones, forget the ones that are gone, and give every loaded map
+   * those it names. Answers whether anything is different now.
+   */
+  async syncSpriteSets(): Promise<boolean> {
+    const refs = this.data.spriteSets ?? []
+    const listed = new Set(refs.map(({ id }) => id))
+    const gone = [...this.spriteSetResources.keys()].filter((id) => !listed.has(id))
+    for (const id of gone) this.spriteSetResources.delete(id)
+    const loaded = await Promise.all(
+      refs.filter(({ id }) => !this.spriteSetResources.has(id)).map((ref) => this.loadLateSpriteSet(ref)),
+    )
+    const attached = [...this.mapResources.values()].map((map) => map.takeSpriteSets())
+    return gone.length > 0 || loaded.includes(true) || attached.includes(true)
+  }
+
+  /** One that does not load costs its own pictures only, not the open map. */
+  private async loadLateSpriteSet({ id, path }: SpriteSetReference): Promise<boolean> {
+    const set = new SpriteSetResource(joinPaths(this.baseDir, path), { headless: this.headless })
+    try {
+      await set.load()
+    } catch (error) {
+      this.logger.warn(`Failed to load sprite set ${id}: ${error}`)
+      return false
+    }
+    // Taken out again while it loaded.
+    if (!this.data.spriteSets.some((ref) => ref.id === id)) return false
+    this.spriteSetResources.set(id, set)
+    return true
   }
 
   /** The sprite sets nothing can be drawn from, because their picture did not load. */

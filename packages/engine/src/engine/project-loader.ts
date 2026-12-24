@@ -1,4 +1,5 @@
 import { type Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
+import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import {
   PlayCameraComponent,
@@ -387,6 +388,9 @@ export class ProjectLoader {
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
     this.announce(mapId, mapResource)
+    if (carryRuntime && SessionState.get(current, AttackFoundComponent)) {
+      SessionState.set(scene, new AttackFoundComponent())
+    }
     // A last hit was dealt on the way out, or the story ended there.
     const over = carryRuntime ? SessionState.get(current, GameOverStateComponent) : null
     if (over) SessionState.set(scene, new GameOverStateComponent(over.ending))

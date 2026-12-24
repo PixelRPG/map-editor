@@ -39,7 +39,7 @@ import { attachControlTouch } from './control-touch.ts'
 import { attachLongPress } from './long-press.ts'
 import { attachMultiFingerTap } from './multi-finger-tap.ts'
 import { attachPinchZoom } from './pinch-zoom.ts'
-import { watchTouchSeen } from './touch-seen.ts'
+import { hasTouchscreen, watchTouchSeen } from './touch-seen.ts'
 import { EngineUnavailableError } from './engine-unavailable.error.ts'
 import Template from './engine.blp'
 
@@ -476,6 +476,11 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.projectChanged` — the host edited the project it handed over. */
   public projectChanged(): void {
     this._excalibur?.projectChanged()
+  }
+
+  /** Forward to `Engine.spriteSetsChanged` — a sheet came to the project, or left it. */
+  public spriteSetsChanged(): void {
+    void this._excalibur?.spriteSetsChanged()
   }
 
   /** Forward to `Engine.leaveMenu`. */
@@ -1071,7 +1076,8 @@ export class Engine extends Adw.Bin {
   }
 
   /**
-   * Tell the engine once a finger is used anywhere in the window: whoever
+   * Tell the engine about a touchscreen, or else once a finger is used
+   * anywhere in the window: whoever
    * starts a run by tapping Play needs its controls from the first frame,
    * and the canvas alone would only learn of it at the next tap.
    */
@@ -1079,6 +1085,11 @@ export class Engine extends Adw.Bin {
     this._releaseTouchWatcher()
     const root = this.get_root() as unknown as Gtk.Widget | null
     if (!root || this._touchSeen) return
+    if (hasTouchscreen(root)) {
+      this._touchSeen = true
+      this._excalibur?.noteTouch()
+      return
+    }
     this._touchWatcher = watchTouchSeen(root, () => {
       this._touchSeen = true
       this._excalibur?.noteTouch()

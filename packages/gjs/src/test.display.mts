@@ -26,6 +26,7 @@ import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
 import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
+import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
@@ -46,5 +47,6 @@ run({
   tileInspectorProbeSuite,
   toastClearanceProbeSuite,
   zoneDialogProbeSuite,
+  touchSeenSuite,
   signalScopeSuite,
 })
