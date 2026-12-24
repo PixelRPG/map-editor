@@ -6,7 +6,7 @@
 
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
-import { type GameProjectData, listedLocales } from '@pixelrpg/engine'
+import { applyLanguagesSet, type GameProjectData, listedLocales } from '@pixelrpg/engine'
 import { copyNumber, folderNameFor, GAMES_FOLDER, numberedGameDir } from './new-game-folder.ts'
 import { hasProjectFile, removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
 
@@ -85,7 +85,9 @@ export function speakFirst(dir: string, locale: string): void {
   try {
     const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])) as GameProjectData
     const languages = spokenFirst(project.languages, locale)
-    if (languages) GLib.file_set_contents(path, `${JSON.stringify({ ...project, languages }, null, 2)}\n`)
+    if (languages && applyLanguagesSet(project, languages)) {
+      GLib.file_set_contents(path, `${JSON.stringify(project, null, 2)}\n`)
+    }
   } catch (error) {
     // The copy still opens, in the language it was shipped in.
     console.warn(`[OwnCopy] Could not choose the language of ${dir}:`, error)

@@ -11,6 +11,9 @@ import {
   ITEM_UPSERT_KIND,
   createRoutineRemoveOp,
   createRoutineUpsertOp,
+  type LocalizedText,
+  missingTextCount,
+  projectTexts,
   ROUTINE_REMOVE_KIND,
   createTaskRemoveOp,
   createTaskUpsertOp,
@@ -57,6 +60,7 @@ import {
   createSoundsSetOp,
   createFileWantedOp,
   STARTUP_SET_KIND,
+  withLocaleText,
 } from '@pixelrpg/engine'
 
 import { editSkin } from './look-edit.ts'
@@ -693,7 +697,7 @@ export default async () => {
       store.setCollabSession(session)
       let notified = 0
       store.on('languages-changed', () => notified++)
-      expect(store.languages()).toStrictEqual({ default: 'en', others: [] })
+      expect(store.languages()).toStrictEqual({ default: 'en', others: [], plain: 'en' })
 
       expect(store.setLanguages({ default: 'en', others: ['de'] })).toBe(true)
 
@@ -727,6 +731,80 @@ export default async () => {
       store.applyRemoteProjectOp(bad)
       expect(data.languages).toStrictEqual({ default: 'de', others: ['en'] })
       expect(session.sent).toHaveLength(0)
+    })
+  })
+
+  await describe('ProjectStore — another first language', async () => {
+    const english = { default: 'en', others: ['de'] }
+    const german = { default: 'de', others: ['en'] }
+    const sign = (text: LocalizedText): EntityDefinition => ({
+      id: 'sign',
+      name: 'Sign',
+      components: [{ type: 'dialogue', lines: [text] }],
+    })
+
+    /** Two people in one game with a sign in English; `cross` hands each what the other sent meanwhile. */
+    function two() {
+      const people = [0, 1].map(() => {
+        const made = makeStore({ ...makeProjectData(), languages: english, entityLibrary: [sign('Hi')] })
+        const session = makeSession()
+        made.store.setCollabSession(session)
+        const languages = () => made.store.languages()
+        const text = () => projectTexts(made.data)[0]
+        const write = (locale: string, value: string) =>
+          void made.store.upsertEntity(sign(withLocaleText(text(), locale, value, languages())), 'objects')
+        return { ...made, session, text, write }
+      })
+      const seen = [0, 0]
+      const cross = () => {
+        const sent = people.map(({ session }, i) => session.sent.slice(seen[i]))
+        people.forEach(({ store }, i) => {
+          for (const op of sent[1 - i]) store.applyRemoteProjectOp(JSON.parse(JSON.stringify(op)) as ProjectOp)
+        })
+        people.forEach(({ session }, i) => {
+          seen[i] = session.sent.length
+        })
+      }
+      return { mine: people[0], theirs: people[1], cross }
+    }
+
+    await it('is one small operation, one write, and undone by setting the old list', async () => {
+      const { mine } = two()
+      expect(mine.store.setLanguages(german)).toBe(true)
+      expect(mine.session.sent.map((op) => op.payload)).toStrictEqual([{ languages: german, plainTextLanguage: 'en' }])
+      expect(mine.text()).toBe('Hi')
+      expect(missingTextCount(mine.data, [], 'de')).toBe(1)
+      expect(missingTextCount(mine.data, [], 'en')).toBe(0)
+      mine.store.setLanguages(english)
+      expect(mine.data.languages).toStrictEqual(english)
+      expect(mine.store.languages().plain).toBe('en')
+      expect(missingTextCount(mine.data, [], 'de')).toBe(1)
+      expect(missingTextCount(mine.data, [], 'en')).toBe(0)
+    })
+
+    await it('leaves both games the same when the other person edits a text meanwhile', async () => {
+      for (const [locale, value, text] of [
+        ['en', 'Hey', 'Hey'],
+        ['de', 'Hallo', { en: 'Hi', de: 'Hallo' }],
+      ] as const) {
+        const { mine, theirs, cross } = two()
+        mine.store.setLanguages(german)
+        theirs.write(locale, value)
+        cross()
+        expect(mine.text()).toStrictEqual(text)
+        expect(theirs.data).toStrictEqual(mine.data)
+        theirs.write('de', 'Servus')
+        cross()
+        expect(theirs.data).toStrictEqual(mine.data)
+        expect(missingTextCount(mine.data, [], 'en') + missingTextCount(mine.data, [], 'de')).toBe(0)
+      }
+    })
+
+    await it('names a new item in the first language', async () => {
+      const { mine } = two()
+      mine.store.setLanguages(german)
+      const id = mine.store.createItem('Seil')
+      expect(mine.store.items().find((item) => item.id === id)?.name).toStrictEqual({ de: 'Seil' })
     })
   })
 
@@ -2241,6 +2319,14 @@ export default async () => {
       expect(task(id).title).toStrictEqual(title)
       saveTask(store, { ...task(id), title: { ...title, en: 'Sleep' } }, flagName)
       expect(flags()).toStrictEqual(['Sleep: done'])
+    })
+
+    await it('writes a new title in the first language after another one took that place', async () => {
+      const { store, add, task } = edits()
+      const old = add('Rest')
+      store.setLanguages({ default: 'de', others: ['en'] })
+      expect(task(old).title).toBe('Rest')
+      expect(task(add('Such das Seil')).title).toStrictEqual({ de: 'Such das Seil' })
     })
 
     await it('reaches another person: create, edit, move, delete and Undo', async () => {

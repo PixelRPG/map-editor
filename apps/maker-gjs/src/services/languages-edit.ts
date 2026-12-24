@@ -5,6 +5,7 @@ import { type ProjectLanguages, isLocaleCode } from '@pixelrpg/engine'
  * the rules can be specced headlessly. Every function returns a NEW
  * value that goes whole into `ProjectStore.setLanguages`
  * (`__project/languages.set`); the value it replaced is the undo step.
+ * The store records which language older plain strings are in.
  */
 
 /** `code` added as another language; `null` when it is invalid or already there. */

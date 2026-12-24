@@ -16,6 +16,8 @@ import {
   type ItemDefinition,
   N_,
   newItemId,
+  newText,
+  textLanguages,
 } from '@pixelrpg/engine'
 import { withChoice } from './behaviour-choice.ts'
 import {
@@ -155,7 +157,7 @@ function makeKey(
   const name = nextThingName(translate(N_('Key')), taken)
   const made = store.upsertItem({
     id: newItemId(store.items(), name),
-    name,
+    name: newText(name, textLanguages(data)),
     kind: 'key',
     ...(picture ? { icon: { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] } } : {}),
   })

@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type Condition, type LocalizedText, type ProjectLanguages, resolveText, type TaskData } from '@pixelrpg/engine'
+import { type Condition, type LocalizedText, resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine'
 import { type ComponentRefOptions, ConditionEditor, localizedEntryRow, TextLanguageState } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -14,7 +14,7 @@ export interface TaskPageData {
   /** Its place in the author's order, from 0. */
   readonly index: number
   readonly count: number
-  readonly languages: ProjectLanguages
+  readonly languages: TextLanguages
   readonly refOptions: ComponentRefOptions
 }
 

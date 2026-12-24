@@ -1079,14 +1079,14 @@ export class GameView extends ResponsiveEditorView {
 
   private _buildLanguageRow(language: LanguageRow): Adw.ActionRow {
     const row = new Adw.ActionRow({ title: language.label, useMarkup: false })
+    const missing =
+      language.missing > 0
+        ? ngettext('%d text missing', '%d texts missing', language.missing).replace('%d', String(language.missing))
+        : null
     if (language.isDefault) {
-      row.set_subtitle(_('Default'))
+      row.set_subtitle(missing ? `${_('Default')} · ${missing}` : _('Default'))
     } else {
-      row.set_subtitle(
-        language.missing > 0
-          ? ngettext('%d text missing', '%d texts missing', language.missing).replace('%d', String(language.missing))
-          : _('Nothing missing'),
-      )
+      row.set_subtitle(missing ?? _('Nothing missing'))
       row.set_activatable(true)
       row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
       row.connect('activated', () => this._manageLanguage(language))

@@ -5,6 +5,7 @@ import {
   localeLabel,
   type GameProjectData,
   type MapData,
+  textLanguages,
   type UiSkin,
   missingTextCount,
 } from '@pixelrpg/engine'
@@ -316,7 +317,7 @@ export class GameController {
 
   private _saveItem(draft: ItemDraft, itemId: string | null): void {
     const base = itemId ? (this.store.items().find((i) => i.id === itemId) ?? null) : null
-    const saved = saveItemDraft(this.store, draft, base, this._defaultLocale())
+    const saved = saveItemDraft(this.store, draft, base, this.store.languages())
     const project = this.store.data
     if (!saved?.previous || !project) return
     const packs = loadStarterPacks().map(({ pack }) => pack)
@@ -457,7 +458,7 @@ export class GameController {
       tasks: {
         project: resource.path,
         tasks: this.store.tasks(),
-        languages: effectiveLanguages(data.languages),
+        languages: textLanguages(data),
         isOn: tasksOn(data),
       },
       itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: spriteSetLabel(id, set.data) })),

@@ -5,10 +5,11 @@ import {
   type GameProjectData,
   isCondition,
   newTaskId,
+  newText,
   resolveText,
   type TaskData,
   taskFlagId,
-  withLocaleText,
+  textLanguages,
 } from '@pixelrpg/engine'
 
 import type { UndoOffer } from './undo-toasts.ts'
@@ -18,7 +19,7 @@ export const TASKS = 'tasks'
 
 /** The slice of the `ProjectStore` tasks are edited through. */
 export interface TaskStore {
-  readonly data: Pick<GameProjectData, 'gameSystems' | 'languages'> | null | undefined
+  readonly data: Pick<GameProjectData, 'gameSystems' | 'languages' | 'plainTextLanguage'> | null | undefined
   tasks(): readonly TaskData[]
   flags(): readonly FlagData[]
   upsertTask(task: TaskData): unknown
@@ -60,7 +61,6 @@ export function createTask(
   const data = store.data
   const words = title.trim()
   if (!data || !words) return null
-  const { default: locale } = effectiveLanguages(data.languages)
   const turnedOn = store.tasks().length === 0 && !tasksOn(data)
   const taskId = newTaskId(store.tasks(), store.flags(), words)
   const flag = taskFlagId(taskId)
@@ -68,7 +68,7 @@ export function createTask(
   store.upsertFlag({ id: flag, name: flagName(words), kind: 'yes-no', initial: false, scope: 'game' })
   store.upsertTask({
     id: taskId,
-    title: withLocaleText(undefined, locale, words, locale),
+    title: newText(words, textLanguages(data)),
     doneWhen: { type: 'flag-is', flag, equals: true },
   })
   if (turnedOn) store.setGameSystemEnabled(TASKS, true)

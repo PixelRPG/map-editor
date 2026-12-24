@@ -1,12 +1,11 @@
 import {
-  DEFAULT_LANGUAGES,
-  effectiveLanguages,
   listedLocales,
   type LocalizedText,
-  localesOfText,
-  type ProjectLanguages,
+  ownText,
   resolveText,
+  type TextLanguages,
   withLocaleText,
+  textLanguages,
 } from '@pixelrpg/engine'
 
 // Which language a text row is writing in — GTK-free so the rules are
@@ -17,12 +16,12 @@ import {
 export function textShown(
   text: LocalizedText | undefined,
   locale: string,
-  fallback: string,
+  languages: TextLanguages,
 ): { value: string; hint: string } {
-  const hint = resolveText(text, fallback, fallback)
-  if (locale === fallback) return { value: hint, hint: '' }
-  const own = localesOfText(text).includes(locale) ? resolveText(text, locale, fallback) : ''
-  return { value: own, hint }
+  const own = ownText(text, locale, languages)
+  // Emptied in the default language is a choice; never written in it is a gap to fill.
+  if (locale === languages.default && own !== undefined) return { value: own, hint: '' }
+  return { value: own ?? '', hint: resolveText(text, languages.default, languages.default) }
 }
 
 /**
@@ -33,15 +32,15 @@ export function textShown(
 export function textWritten(
   text: LocalizedText | undefined,
   locale: string,
-  fallback: string,
+  languages: TextLanguages,
   value: string,
 ): LocalizedText {
-  if (locale !== fallback && value === '') {
-    if (text === undefined || typeof text === 'string') return text ?? ''
+  if (locale === languages.default || value !== '') return withLocaleText(text, locale, value, languages)
+  if (typeof text === 'object') {
     const { [locale]: _dropped, ...rest } = text
     return rest
   }
-  return withLocaleText(text, locale, value, fallback)
+  return locale === languages.plain ? '' : (text ?? '')
 }
 
 /**
@@ -51,8 +50,8 @@ export function textWritten(
  * rebuilds its rows.
  */
 export class TextLanguageState {
-  languages: ProjectLanguages = { ...DEFAULT_LANGUAGES, others: [] }
-  locale: string = DEFAULT_LANGUAGES.default
+  languages: TextLanguages = textLanguages(null)
+  locale: string = this.languages.default
   private readonly _rows = new Set<() => void>()
 
   /** More than one language: only then does a text row offer the switch. */
@@ -65,9 +64,9 @@ export class TextLanguageState {
   }
 
   /** A choice made with {@link cycle} is kept until its language goes or another one comes first. */
-  setLanguages(languages: ProjectLanguages | undefined): void {
+  setLanguages(languages: TextLanguages | undefined): void {
     const before = this.languages.default
-    this.languages = effectiveLanguages(languages)
+    this.languages = languages ?? textLanguages(null)
     const { default: first } = this.languages
     if (first !== before || !listedLocales(this.languages).includes(this.locale)) this.locale = first
   }

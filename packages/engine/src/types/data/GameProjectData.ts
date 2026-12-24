@@ -160,6 +160,16 @@ export interface GameProjectData {
   languages?: ProjectLanguages
 
   /**
+   * The language of every plain-string {@link LocalizedText}. Absent = the
+   * default one. Written once, when another language first becomes the
+   * default, and kept from then on, so old words keep their language. Not a
+   * key of `languages`: an older version rebuilds that block when somebody
+   * edits it, and would drop it. Rides `__project/languages.set`; read it
+   * through `textLanguages`.
+   */
+  plainTextLanguage?: string
+
+  /**
    * How the running game presents itself. Absent = the defaults, so older
    * projects open unchanged. Bad data is reported at load and drawn with the
    * defaults, never rejected. Edits ride `__project/ui.set`, one section at

@@ -4689,7 +4689,7 @@ msgstr ""
 msgid "Wood"
 msgstr ""
 
-msgid "Words written in it stay in your game files, but nobody sees them until you add the language again."
+msgid "Words written in it stay in your game files. Players only see them where nothing else is written."
 msgstr ""
 
 msgid "World"

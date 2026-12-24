@@ -29,6 +29,7 @@ import {
   effectiveGameSystems,
   type Command,
   type GameProjectResource,
+  textLanguages,
   walksRound,
 } from '@pixelrpg/engine'
 import {
@@ -1486,7 +1487,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ...buildRefOptions(
         data?.maps,
         project.resource.spriteSets,
-        data?.languages,
+        textLanguages(data),
         data?.flags,
         itemChoices(data),
         data?.routines,

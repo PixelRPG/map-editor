@@ -2,12 +2,13 @@ import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { ActionData, GameProjectData, LocalizedText, MapData } from '../types'
 import {
-  effectiveLanguages,
   isLocalizedText,
   listedLocales,
   localesOfText,
+  ownText,
   rawNamedBodies,
-  resolveText,
+  type TextLanguages,
+  textLanguages,
 } from '../types/data/index'
 import { placementOwner, type UsageOwner } from './usage-owner'
 
@@ -150,37 +151,37 @@ export function projectTexts(data: GameProjectData, maps: readonly MapData[] = [
   return textPlaces(data, maps).map(({ text }) => text)
 }
 
-/** Locales some text spells out that the project does not list. Sorted, unique. */
+/** Locales some text has words in that the project does not list. Sorted, unique. */
 export function unlistedLocalesOf(data: GameProjectData, maps: readonly MapData[] = []): string[] {
-  const listed = new Set(listedLocales(data.languages))
+  const languages = textLanguages(data)
+  const listed = new Set(listedLocales(languages))
   const found = new Set<string>()
   for (const text of projectTexts(data, maps)) {
-    for (const code of localesOfText(text)) if (!listed.has(code)) found.add(code)
+    for (const code of localesOfText(text, languages)) if (!listed.has(code)) found.add(code)
   }
   return [...found].sort()
 }
 
 /**
- * Whether `text` has nothing in `locale` yet. A plain string is written
- * in the default language only; an empty entry is still missing. A text
- * that is empty in the default language has nothing to translate.
+ * Whether `text` has nothing in `locale` yet; an empty entry is still
+ * missing. A text that is empty everywhere, or was emptied in the default
+ * language, has nothing to translate. The default language can lack a text
+ * too: its words may be older than its place at the top of the list.
  */
-export function isTextMissing(text: LocalizedText, locale: string, fallback: string): boolean {
-  if (resolveText(text, fallback, fallback) === '') return false
-  if (typeof text === 'string') return locale !== fallback
-  return !Object.hasOwn(text, locale) || text[locale] === ''
+export function isTextMissing(text: LocalizedText, locale: string, languages: TextLanguages): boolean {
+  if (ownText(text, languages.default, languages) === '') return false
+  const hasWords = localesOfText(text, languages).some((code) => ownText(text, code, languages) !== '')
+  return hasWords && !ownText(text, locale, languages)
 }
 
-/** How many authored texts have no wording in `locale` yet. Never blocking — the default shows instead. */
+/** How many authored texts have no wording in `locale` yet. Never blocking — another language shows instead. */
 export function missingTextCount(data: GameProjectData, maps: readonly MapData[], locale: string): number {
-  const { default: fallback } = effectiveLanguages(data.languages)
-  if (locale === fallback) return 0
-  let count = 0
-  for (const text of projectTexts(data, maps)) if (isTextMissing(text, locale, fallback)) count += 1
-  return count
+  const languages = textLanguages(data)
+  return projectTexts(data, maps).filter((text) => isTextMissing(text, locale, languages)).length
 }
 
 /** Whether the project has any authored text at all in `locale` (drives the "remove this language?" confirm). */
 export function hasTextIn(data: GameProjectData, maps: readonly MapData[], locale: string): boolean {
-  return projectTexts(data, maps).some((t) => typeof t === 'object' && (t[locale] ?? '') !== '')
+  const languages = textLanguages(data)
+  return projectTexts(data, maps).some((text) => !!ownText(text, locale, languages))
 }

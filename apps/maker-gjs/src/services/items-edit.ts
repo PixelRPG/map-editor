@@ -13,6 +13,7 @@ import {
   type ItemUsage,
   newItemId,
   resolveText,
+  type TextLanguages,
   withLocaleText,
 } from '@pixelrpg/engine'
 
@@ -136,18 +137,20 @@ export function itemDraftComplete(draft: ItemDraft): boolean {
 /**
  * The item a draft makes. A new one gets a free id; an edit keeps the id,
  * the note, the stack size and the other languages' names, and changes the
- * name only in the default language.
+ * name only in the default language. A name left as the dialog showed it stays
+ * as it was: it may be another language's, shown because this one has none.
  */
 export function itemFromDraft(
   draft: ItemDraft,
   base: ItemDefinition | null,
   list: readonly ItemDefinition[],
-  defaultLocale: string,
+  languages: TextLanguages,
 ): ItemDefinition {
   const name = draft.name.trim()
+  const untouched = base !== null && name === draftOfItem(base, languages.default).name.trim()
   const item: ItemDefinition = {
     id: base?.id ?? newItemId(list, name),
-    name: withLocaleText(base?.name, defaultLocale, name, defaultLocale),
+    name: untouched ? base.name : withLocaleText(base?.name, languages.default, name, languages),
     kind: draft.kind,
   }
   if (base?.note !== undefined) item.note = base.note
@@ -179,10 +182,10 @@ export function saveItemDraft(
   store: ItemStore,
   draft: ItemDraft,
   base: ItemDefinition | null,
-  defaultLocale: string,
+  languages: TextLanguages,
 ): ItemEditResult | null {
   if (!itemDraftComplete(draft)) return null
-  return store.upsertItem(itemFromDraft(draft, base, store.items(), defaultLocale))
+  return store.upsertItem(itemFromDraft(draft, base, store.items(), languages))
 }
 
 /**

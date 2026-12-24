@@ -14,6 +14,7 @@ import {
   isEntityDefinition,
   itemError,
   itemWarning,
+  isLocaleCode,
   languagesError,
   routineError,
   taskError,
@@ -186,6 +187,9 @@ export class GameProjectFormat {
     if (data.languages !== undefined) {
       const error = languagesError(data.languages)
       if (error) throw new Error(`Invalid game project languages: ${error}`)
+    }
+    if (data.plainTextLanguage !== undefined && !isLocaleCode(data.plainTextLanguage)) {
+      throw new Error(`Invalid game project plainTextLanguage: "${String(data.plainTextLanguage)}"`)
     }
 
     GameProjectFormat.reportUnlistedLocales(data)
