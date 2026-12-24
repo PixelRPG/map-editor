@@ -70,7 +70,10 @@ export async function loadProjectAsAtlas(projectPath: string): Promise<LoadedPro
     projectName: resource.data?.name ?? 'Untitled Project',
     ...buildAtlasWorld(resource),
     resource,
-    editHistories: new EditHistories(),
+    editHistories: new EditHistories(undefined, {
+      hasSheet: (id) => resource.data?.spriteSets?.some((sheet) => sheet.id === id) ?? false,
+      hasEntity: (id) => resource.data?.entityLibrary?.some((entity) => entity.id === id) ?? false,
+    }),
   }
 }
 

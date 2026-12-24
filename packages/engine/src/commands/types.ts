@@ -151,3 +151,10 @@ export interface Operation<K extends string = string, P = unknown> {
  */
 export type CommandFactory<P> = (payload: P) => Command<P>
 export type CommandRegistry = Record<string, CommandFactory<unknown>>
+
+/** A step that was taken back or done again. */
+export interface HistoryStep {
+  readonly command: Command
+  /** `false` when nothing on the map was as the step had left it. */
+  readonly changed: boolean
+}

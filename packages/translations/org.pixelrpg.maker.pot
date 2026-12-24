@@ -4156,6 +4156,12 @@ msgstr ""
 msgid "This happens when it is defeated."
 msgstr ""
 
+msgid "This is different now. Nothing was redone."
+msgstr ""
+
+msgid "This is different now. Nothing was undone."
+msgstr ""
+
 msgid "This is your copy"
 msgstr ""
 

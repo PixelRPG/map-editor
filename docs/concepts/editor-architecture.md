@@ -256,6 +256,8 @@ Each map has its own undo stack, for as long as the project is open: a visit to 
 
 It has two limits: 200 steps a map (`MAX_STEPS`), and a number of values all maps hold together (`MAX_VALUES`, about 120,000 painted cells). Without the second one, 200 fills of a 100 x 100 map held 420 MB. The oldest steps go first, those of the map that was left longest ago before the others; the newest step always stays. A map that is deleted takes its steps along.
 
+**A step may find nothing to do**, because a friend painted over it since, or because the project has lost what it would bring back: a tile of a removed sheet or a thing that is no longer in the library (`engine/step-effect.ts`; `ProjectContent` says what the project has). Such a step is used up and the screen says "Nothing was undone". It never goes on to the step before, which would be a change nobody asked for. `CommandHistory.step` finds out by comparing the map before and after.
+
 ### Undo in a toast
 
 A delete asks nothing first and answers with a toast that has an Undo button. One rule, in `apps/maker-gjs/src/services/undo-toasts.ts`: the button takes back what the toast names, or the toast is gone.

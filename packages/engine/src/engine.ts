@@ -23,6 +23,7 @@ import {
 } from './components/index.ts'
 import { StatsComponent } from './components/stats.component.ts'
 import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
+import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
 import { EditorSession } from './engine/editor-session.ts'
@@ -780,16 +781,15 @@ export class Engine {
   /**
    * {@link undo} / {@link redo} by the person at this screen: also points at
    * what changed. Peers and the assistant use the plain methods, which never
-   * move the camera. Returns the command, or `null` if there was none.
+   * move the camera. Returns what came of it, or `null` if there was no step.
    */
-  stepByHand(direction: 'undo' | 'redo'): Command | null {
-    this.finishStroke()
-    const command = this.history.next(direction)
+  stepByHand(direction: 'undo' | 'redo'): HistoryStep | null {
+    const step = this.history.step(direction === 'undo' ? 'revert' : 'redo')
     const scene = this.activeMapScene()
-    if (!command || !scene || !this.history[direction]()) return null
+    if (!step?.changed || !scene) return step
     const { resolution } = this.excalibur.screen
-    revealEdit(scene, command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
-    return command
+    revealEdit(scene, step.command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
+    return step
   }
 
   /** The command an undo or redo would act on now. */

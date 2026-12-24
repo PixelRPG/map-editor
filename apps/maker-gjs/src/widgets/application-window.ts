@@ -1794,12 +1794,12 @@ export class ApplicationWindow
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       undo: () => {
-        const command = this._engineCtl.engine?.undo()
-        if (command) this._scene_editor_view.showHistoryStep('undo', command)
+        const step = this._engineCtl.engine?.undo()
+        if (step) this._scene_editor_view.showHistoryStep('undo', step)
       },
       redo: () => {
-        const command = this._engineCtl.engine?.redo()
-        if (command) this._scene_editor_view.showHistoryStep('redo', command)
+        const step = this._engineCtl.engine?.redo()
+        if (step) this._scene_editor_view.showHistoryStep('redo', step)
       },
       createLayer: (plane) => this._createLayer(plane),
     })

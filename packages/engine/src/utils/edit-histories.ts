@@ -11,6 +11,12 @@ export const MAX_STEPS = 200
  */
 export const MAX_VALUES = 1_500_000
 
+/** What the project has now. A step may be older than the removal of a sheet or a kind of thing. */
+export interface ProjectContent {
+  hasSheet(id: string): boolean
+  hasEntity(id: string): boolean
+}
+
 /** A command that belongs to a step but is not on the stack itself. */
 export interface JoinedCommand {
   readonly mapId: string
@@ -30,7 +36,10 @@ export class EditHistories {
   private readonly joined = new WeakMap<Command, readonly JoinedCommand[]>()
   private readonly sizes = new WeakMap<Command, number>()
 
-  constructor(private readonly limits: { steps: number; values: number } = { steps: MAX_STEPS, values: MAX_VALUES }) {}
+  constructor(
+    private readonly limits: { steps: number; values: number } = { steps: MAX_STEPS, values: MAX_VALUES },
+    readonly project: ProjectContent = { hasSheet: () => true, hasEntity: () => true },
+  ) {}
 
   /** The stack of a map that is being opened. */
   open(mapId: string): UndoStackComponent {

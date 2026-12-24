@@ -18,6 +18,10 @@ export default async () => {
       expect(probe.toastCovers('phone', 360, 640).covered).toStrictEqual([])
     })
 
+    await it('covers no word of a long sentence after an undo either', async () => {
+      expect(probe.toastCovers('phone', 360, 640, { nothingUndone: true }).covered).toStrictEqual([])
+    })
+
     await it('stays above the buttons of the game in a run on a phone', async () => {
       const buttons = touchLayout({
         viewport: { width: 360, height: 640 },

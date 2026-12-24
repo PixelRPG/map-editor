@@ -1,9 +1,10 @@
 /** Where the undo steps of a map are after everything that takes a person away from it. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { PaintCellsCommand } from '../commands/index.ts'
+import { PaintCellsCommand, RemoveObjectCommand } from '../commands/index.ts'
 import type { Engine } from '../engine.ts'
 import type { MapData } from '../types/data/index.ts'
+import { EngineEvent } from '../types/index.ts'
 import { EditHistories } from '../utils/edit-histories.ts'
 import { DOM_AVAILABLE, open } from './played-project.ts'
 
@@ -74,6 +75,91 @@ export default async () => {
       expect(painted(second, 'room')).toStrictEqual([1])
       second.undo()
       expect(painted(second, 'room')).toStrictEqual([])
+    })
+  })
+
+  await describe('a step that can do nothing any more', async () => {
+    if (!DOM_AVAILABLE) return
+
+    /** The row as tiles of `sheet`, over `previous`. */
+    const row = (columns: number[], sheet: string, previous?: string) =>
+      new PaintCellsCommand({
+        layerId: 'ground',
+        cells: columns.map((tileX) => ({
+          tileX,
+          tileY: 0,
+          sprites: [{ spriteSetId: sheet, spriteId: 1 }],
+          previousSprites: previous ? [{ spriteSetId: previous, spriteId: 1 }] : [],
+        })),
+      })
+    /** A project that has lost the sheet "old" and the thing "counter". */
+    const without = async () => {
+      const { engine } = await open()
+      const gone = { sheets: ['old'], things: ['counter'] }
+      engine.setEditHistories(
+        new EditHistories(undefined, {
+          hasSheet: (id) => !gone.sheets.includes(id),
+          hasEntity: (id) => !gone.things.includes(id),
+        }),
+      )
+      await engine.loadMap('room')
+      const sent: number[] = []
+      engine.events.on(EngineEvent.COMMAND_REVERTED, ({ command }) => {
+        sent.push((command.payload as { cells?: unknown[] }).cells?.length ?? 1)
+      })
+      return { engine, sent }
+    }
+    const sheets = (engine: Engine) => {
+      const map = engine.gameProjectResource?.getMapResource('room')
+      map?.syncShadowToMapData()
+      return map?.mapData.layers[0].sprites?.map(({ x, spriteSetId }) => `${x} ${spriteSetId}`)
+    }
+
+    await it('says so and leaves the step before alone', async () => {
+      const { engine } = await open()
+      paint(engine, 1)
+      engine.executeCommand(row([2], 'tiles'))
+      engine.applyRemote({ command: row([2], 'friend', 'tiles'), direction: 'apply' })
+      expect(engine.stepByHand('undo')?.changed).toBe(false)
+      expect(painted(engine, 'room')).toStrictEqual([1, 2])
+      expect(engine.stepByHand('undo')?.changed).toBe(true)
+      expect(painted(engine, 'room')).toStrictEqual([2])
+      expect(engine.stepByHand('undo')).toBe(null)
+    })
+
+    await it('brings back no tile of a sheet that was removed', async () => {
+      const { engine, sent } = await without()
+      engine.executeCommand(row([1], 'old'))
+      engine.executeCommand(row([1, 2], 'tiles', undefined))
+      const over = row([1], 'new', 'old')
+      engine.executeCommand(over)
+      expect(engine.stepByHand('undo')?.changed).toBe(false)
+      expect(sheets(engine)).toStrictEqual(['1 new', '2 tiles'])
+      expect(sent).toStrictEqual([])
+    })
+
+    await it('takes back the rest of a step when one of its tiles is of a removed sheet', async () => {
+      const { engine, sent } = await without()
+      const [lost, kept] = [row([1], 'tiles', 'old'), row([2], 'tiles')]
+      engine.executeCommand(
+        new PaintCellsCommand({ layerId: 'ground', cells: [...lost.payload.cells, ...kept.payload.cells] }),
+      )
+      expect(engine.stepByHand('undo')?.changed).toBe(true)
+      expect(sheets(engine)).toStrictEqual(['1 tiles'])
+      expect(sent).toStrictEqual([1])
+      engine.stepByHand('redo')
+      expect(sheets(engine)).toStrictEqual(['1 tiles', '2 tiles'])
+    })
+
+    await it('brings back no thing whose kind is gone from the library', async () => {
+      const { engine, sent } = await without()
+      const map = engine.gameProjectResource?.getMapResource('room')?.mapData
+      const placement = map?.objectPlacements?.find(({ id }) => id === 'counter')
+      if (!placement) throw new Error('no counter')
+      engine.executeCommand(new RemoveObjectCommand({ placement }))
+      expect(engine.stepByHand('undo')?.changed).toBe(false)
+      expect(map?.objectPlacements?.some(({ id }) => id === 'counter')).toBe(false)
+      expect(sent).toStrictEqual([])
     })
   })
 }

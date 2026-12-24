@@ -66,6 +66,24 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
 
   abstract footprint(): CommandFootprint
 
+  /** This edit without the cells that `direction` would fill from a sheet that is gone; `null` when none is left. */
+  withSheets(
+    hasSheet: (id: string) => boolean,
+    direction: 'redo' | 'revert',
+  ): TileCommand<P> | PaintCellsCommand | null {
+    const { layerId } = this.payload
+    const payload = this.payload as unknown as PaintTilePayload | FillTilePayload | PaintCellsPayload
+    const known = (cells: CellSprites) => cells.every(({ spriteSetId }) => hasSheet(spriteSetId))
+    if (!('cells' in payload)) return direction === 'redo' || known(payload.previousSprites) ? this : null
+    const stays = (cell: PaintCellsPayload['cells'][number] | FillTilePayload['cells'][number]) =>
+      known(direction === 'revert' ? cell.previousSprites : 'sprites' in cell ? cell.sprites : [])
+    const cells = payload.cells.filter(stays)
+    if (cells.length === payload.cells.length) return this
+    if (cells.length === 0) return null
+    const Same = this.constructor as new (payload: unknown) => TileCommand<P>
+    return new Same({ ...payload, layerId, cells })
+  }
+
   /** `choose` answers what a cell gets, or `null` to leave it. */
   private write(scene: Scene, choose: (cell: CellEdit, now: CellSprites) => CellSprites | null): void {
     const { layerId } = this.payload

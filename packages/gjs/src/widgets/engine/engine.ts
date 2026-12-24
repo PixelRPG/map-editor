@@ -6,6 +6,7 @@ import { WebGLBridge } from '@gjsify/webgl'
 import {
   type ActiveZone,
   type EditHistories,
+  type HistoryStep,
   type EditorTool,
   type EditorViewFlags,
   EMPTY_VIEWPORT_INSET,
@@ -343,12 +344,12 @@ export class Engine extends Adw.Bin {
   }
 
   /** Undo the most recent editor command and show where. `null` if there was none. */
-  public undo(): Command | null {
+  public undo(): HistoryStep | null {
     return this._excalibur?.stepByHand('undo') ?? null
   }
 
   /** Redo the next command in the stack and show where. `null` if there was none. */
-  public redo(): Command | null {
+  public redo(): HistoryStep | null {
     return this._excalibur?.stepByHand('redo') ?? null
   }
 
