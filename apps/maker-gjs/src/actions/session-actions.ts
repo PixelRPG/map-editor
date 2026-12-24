@@ -5,6 +5,8 @@ import { addAction } from './action-registry.ts'
 /** What the collaboration actions need from the window. */
 export interface SessionActionsContext {
   presentShareDialog(): void
+  /** "Join a game", with and without an open one. */
+  presentJoinDialog(): void
   /** The single source of truth for the user's pause switch. */
   setAssistantPaused(paused: boolean): void
   /** Push-down cache on the engine — gates its canvas edit channel. */
@@ -31,6 +33,10 @@ export function installSessionActions(
   share.set_enabled(false)
   share.connect('activate', () => ctx.presentShareDialog())
   addAction(group, share)
+
+  const join = new Gio.SimpleAction({ name: 'join-session' })
+  join.connect('activate', () => ctx.presentJoinDialog())
+  addAction(group, join)
 
   const assistantPaused = Gio.SimpleAction.new_stateful(
     'toggle-assistant-paused',

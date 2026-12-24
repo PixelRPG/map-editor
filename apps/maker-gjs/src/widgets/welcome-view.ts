@@ -9,9 +9,9 @@ import { forgetMissingRecents, loadRecentProjects } from '../services/recent-pro
 import { STARTER_TEMPLATES } from '../services/templates.ts'
 import { buildWelcomeRecents } from '../services/welcome-model.ts'
 
+import { buildNearbyGameRow } from './nearby-game-row.ts'
 import { buildRecentProjectRow } from './recent-project-row.ts'
 import { buildContinueCard, buildTemplateCard } from './welcome-cards.ts'
-import { presentJoinByCodeDialog } from './welcome-join-dialog.ts'
 import Template from './welcome-view.blp'
 
 /**
@@ -39,7 +39,6 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
   'template-selected': (templateId: string) => void
   'recent-selected': (projectPath: string) => void
   'session-selected': (service: DiscoveredService) => void
-  'join-by-code': (roomId: string) => void
 }
 
 /**
@@ -64,7 +63,6 @@ export class WelcomeView extends Adw.Bin {
   declare _recents_section: Gtk.Box
   declare _recents_list: Gtk.ListBox
   declare _sessions_list: Gtk.ListBox
-  declare _join_row: Adw.ButtonRow
 
   private _recentRows: Gtk.Widget[] = []
   /** `name` → row, so `service-gone` events can remove the right entry. */
@@ -84,7 +82,6 @@ export class WelcomeView extends Adw.Bin {
           'recents_section',
           'recents_list',
           'sessions_list',
-          'join_row',
         ],
         Signals: {
           // The blank template card: scaffolds a copy of
@@ -101,10 +98,6 @@ export class WelcomeView extends Adw.Bin {
           // bus delivered — `SessionService.joinLan(service)` reads
           // every field straight off it.
           'session-selected': { param_types: [GObject.TYPE_JSOBJECT] },
-          // Emitted when the join-by-code dialog is accepted. Param is
-          // the room id extracted from either a bare code or a
-          // `pixelrpg://join/<roomid>` URL.
-          'join-by-code': { param_types: [GObject.TYPE_STRING] },
         },
       },
       WelcomeView,
@@ -123,9 +116,6 @@ export class WelcomeView extends Adw.Bin {
   vfunc_map(): void {
     super.vfunc_map()
     this.signals.connect(this._open_button, 'clicked', () => this.emit('open-project'))
-    this.signals.connect(this._join_row, 'activated', () =>
-      presentJoinByCodeDialog(this, (roomId) => this.emit('join-by-code', roomId)),
-    )
   }
 
   vfunc_unmap(): void {
@@ -180,17 +170,7 @@ export class WelcomeView extends Adw.Bin {
     const existing = this._sessionRows.get(service.name)
     if (existing) this._sessions_list.remove(existing)
 
-    const peerCount = service.txt.peers ?? '–'
-    const projectLabel = service.txt.project ?? service.name
-    const hostLabel = service.txt.host ?? service.host
-    const action = new Adw.ActionRow({
-      title: projectLabel,
-      subtitle: `${hostLabel} · ${peerCount}`,
-      activatable: true,
-    })
-    action.add_prefix(new Gtk.Image({ icon_name: 'network-workgroup-symbolic', pixel_size: 22 }))
-    action.add_suffix(new Gtk.Image({ icon_name: 'go-next-symbolic', pixel_size: 12 }))
-    action.connect('activated', () => this.emit('session-selected', service))
+    const action = buildNearbyGameRow(service, () => this.emit('session-selected', service))
     this._sessions_list.append(action)
 
     // Adw.ActionRow IS a Gtk.ListBoxRow (via Adw.PreferencesRow) —

@@ -5,6 +5,7 @@ import { gettext as _ } from 'gettext'
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
 import type { CollabIdentityService } from './collab-identity.service.ts'
 import type { CollabSession } from './collab-session.ts'
+import { JoinController, type JoinSurface } from './join-controller.ts'
 import { JoinError, type JoinProblem } from './join-error.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
@@ -75,6 +76,16 @@ export class SessionCoordinator {
   /** The copy of a host's game that is being opened. */
   private _opening: Promise<void> | null = null
   private readonly _together: TogetherController
+  private readonly _joining: JoinController
+  /** The games nearby that are known right now, by name. */
+  private readonly _nearby = new Map<string, DiscoveredService>()
+  /** Who wants to know them: the start page's list, the join dialog. */
+  private _listShown = false
+  private _joinOpen = false
+  private readonly _toasts: JoinSurface = {
+    progress: (message) => this.ctx.showToast(message),
+    problem: (sentence) => this.ctx.showNotice(sentence),
+  }
   /**
    * The local peer id. Generated once here (the service takes it at
    * construction) and read back by Together, which has to add the local
@@ -101,8 +112,21 @@ export class SessionCoordinator {
       isAssistantPaused: () => this.ctx.isAssistantPaused(),
       setAssistantPaused: (paused) => this.ctx.setAssistantPaused(paused),
       getIdentity: () => this.ctx.getIdentity(),
-      joinByCode: (roomId) => this.joinByRoomId(roomId),
       registerSessionUnsub: (unsub) => this._unsubscribes.push(unsub),
+    })
+    this._joining = new JoinController({
+      getParentWindow: () => this.ctx.getParentWindow(),
+      hasOpenGame: () => this.ctx.getProject() !== null,
+      getNearby: () => this._nearby.values(),
+      setLooking: (looking) => {
+        this._joinOpen = looking
+        this._refreshBrowsing()
+      },
+      joinCode: (roomId, on) => this.joinByRoomId(roomId, on),
+      joinGame: (service, on) => this.joinLan(service, on),
+      callOff: () => {
+        if (this._svc?.getState().kind === 'connecting') void this._svc.leaveSession()
+      },
     })
   }
 
@@ -144,8 +168,16 @@ export class SessionCoordinator {
     // SessionService is not a GObject, so its unsubscribe closures go in
     // this list rather than the window's `SignalScope`.
     this._unsubscribes = [
-      svc.on('service-discovered', (service) => this.ctx.addDiscoveredService(service)),
-      svc.on('service-gone', (name) => this.ctx.removeDiscoveredService(name)),
+      svc.on('service-discovered', (service) => {
+        this._nearby.set(service.name, service)
+        this.ctx.addDiscoveredService(service)
+        this._joining.added(service)
+      }),
+      svc.on('service-gone', (name) => {
+        this._nearby.delete(name)
+        this.ctx.removeDiscoveredService(name)
+        this._joining.removed(name)
+      }),
       svc.on('guest-failed', () => {
         this.ctx.showNotice(_('Somebody could not get into your game. Try it once more.'))
       }),
@@ -185,23 +217,26 @@ export class SessionCoordinator {
    * welcome view being visible rather than left running while editing.
    */
   setBrowsing(enabled: boolean): void {
-    if (!this._svc) return
-    if (enabled) this._svc.startBrowsing()
-    else this._svc.stopBrowsing()
+    this._listShown = enabled
+    this._refreshBrowsing()
+  }
+
+  private _refreshBrowsing(): void {
+    if (this._listShown || this._joinOpen) this._svc?.startBrowsing()
+    else this._svc?.stopBrowsing()
+  }
+
+  /**
+   * Open "Join a game". With the `roomId` of a `pixelrpg://join/<code>` link
+   * the join starts at once: following the link is the consent.
+   */
+  presentJoin(roomId?: string): void {
+    this._joining.present(roomId)
   }
 
   /** Open Together (REDESIGN.md § 4.7). */
   presentTogether(): void {
     this._together.present()
-  }
-
-  /**
-   * Open Together and join `roomId` — the `pixelrpg://join/<code>` deep
-   * link's landing surface. Following the link is the consent, so this
-   * joins straight away and shows the handshake.
-   */
-  presentTogetherForJoin(roomId: string): void {
-    this._together.presentForJoin(roomId)
   }
 
   /**
@@ -239,8 +274,9 @@ export class SessionCoordinator {
    * pulls the host's snapshot into a sandbox and emits
    * `sandbox-project-ready`, which the window loads.
    */
-  async joinLan(service: DiscoveredService): Promise<void> {
-    await this._join(
+  async joinLan(service: DiscoveredService, on: JoinSurface = this._toasts): Promise<boolean> {
+    return this._join(
+      on,
       _('Joining “%s”…').replace('%s', () => service.txt.project ?? service.name),
       () => this._svc?.joinLan(service),
       _('This game is not shared any more.'),
@@ -248,8 +284,9 @@ export class SessionCoordinator {
   }
 
   /** Answers whether it worked. */
-  async joinByRoomId(roomId: string): Promise<boolean> {
+  async joinByRoomId(roomId: string, on: JoinSurface = this._toasts): Promise<boolean> {
     return this._join(
+      on,
       _('Joining…'),
       () => this._svc?.joinByRoomId(roomId),
       _('No game found with this code. Are you on the same network?'),
@@ -257,12 +294,18 @@ export class SessionCoordinator {
   }
 
   /** Asks about the open game first, so nobody connects to a host only to turn back. */
-  private async _join(message: string, join: () => Promise<void> | undefined, notFound: string): Promise<boolean> {
+  private async _join(
+    on: JoinSurface,
+    message: string,
+    join: () => Promise<void> | undefined,
+    notFound: string,
+  ): Promise<boolean> {
     const connect = async () => {
-      const hopeful = this.ctx.showToast(message)
+      const hopeful = on.progress(message)
       this._opening = null
       // Taken down before anything else is said: it would wait behind that and come up again.
-      const joined = await this._tellProblem(join()?.finally(hopeful), notFound)
+      const joined = await this._tellProblem(join()?.finally(hopeful), notFound, on)
+      if (joined) on.joined?.()
       // One answer counts until the copy is open.
       await this._opening
       return joined
@@ -273,7 +316,7 @@ export class SessionCoordinator {
     return (await this.ctx.leaveGame(connect)) === true
   }
 
-  private async _tellProblem(joining: Promise<void> | undefined, notFound: string): Promise<boolean> {
+  private async _tellProblem(joining: Promise<void> | undefined, notFound: string, on: JoinSurface): Promise<boolean> {
     try {
       await joining
       return true
@@ -284,7 +327,7 @@ export class SessionCoordinator {
         busy: _('You are already building together. Leave that game first.'),
         failed: _('Joining did not work. Please try again.'),
       }
-      this.ctx.showNotice(sentences[err instanceof JoinError ? err.problem : 'failed'])
+      on.problem(sentences[err instanceof JoinError ? err.problem : 'failed'])
       return false
     }
   }

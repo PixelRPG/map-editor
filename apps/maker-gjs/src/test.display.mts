@@ -8,6 +8,7 @@ import { run } from '@gjsify/unit'
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
+import joinControllerSuite from './services/join-controller.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
@@ -34,6 +35,7 @@ run({
   actionAskerSuite,
   arrivalFlowSuite,
   coverKeySuite,
+  joinControllerSuite,
   newThingPicturesSuite,
   ownCopySuite,
   projectLifecycleSuite,

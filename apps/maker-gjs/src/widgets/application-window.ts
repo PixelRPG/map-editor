@@ -1474,9 +1474,6 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'session-selected', (_v: WelcomeView, service: DiscoveredService) => {
       void this._session.joinLan(service)
     })
-    this.signals.connect(this._welcome_view, 'join-by-code', (_v: WelcomeView, roomId: string) => {
-      void this._session.joinByRoomId(roomId)
-    })
     this._session.start()
 
     this._refreshSessionBrowsing()
@@ -1615,8 +1612,8 @@ export class ApplicationWindow
    * one re-dispatched into the running instance.
    *
    * Following the link IS the consent — there is no "someone wants you
-   * to join, is that ok?" step — so this opens Together and joins, and
-   * the dialog shows the handshake. The pending intent is consumed on
+   * to join, is that ok?" step — so this opens "Join a game" and joins,
+   * and the dialog shows how it goes. The pending intent is consumed on
    * map rather than here: at construction time the window has nothing
    * to present a dialog over.
    *
@@ -1628,7 +1625,7 @@ export class ApplicationWindow
     const app = this.application as unknown as JoinIntentSource | null
     if (typeof app?.connect !== 'function') return
     app.connect('pixelrpg-intent', (_app: unknown, kind: string, roomId: string) => {
-      if (kind === 'join' && roomId) this._session.presentTogetherForJoin(roomId)
+      if (kind === 'join' && roomId) this._session.presentJoin(roomId)
     })
   }
 
@@ -1637,7 +1634,7 @@ export class ApplicationWindow
     const app = this.application as unknown as JoinIntentSource | null
     if (typeof app?.consumePendingIntent !== 'function') return
     const intent = app.consumePendingIntent()
-    if (intent?.kind === 'join' && intent.roomId) this._session.presentTogetherForJoin(intent.roomId)
+    if (intent?.kind === 'join' && intent.roomId) this._session.presentJoin(intent.roomId)
   }
 
   /**
@@ -1879,6 +1876,7 @@ export class ApplicationWindow
 
     const { share, assistantPaused } = installSessionActions(group, {
       presentShareDialog: () => this._session.presentTogether(),
+      presentJoinDialog: () => this._session.presentJoin(),
       setAssistantPaused: (paused) => {
         this._assistantState.setPaused(paused)
         // Persist, so the Preferences row, Together's switch and the

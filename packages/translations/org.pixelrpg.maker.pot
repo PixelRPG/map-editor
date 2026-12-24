@@ -1594,6 +1594,9 @@ msgstr ""
 msgid "Game menus"
 msgstr ""
 
+msgid "Games nearby"
+msgstr ""
+
 msgid "Gate"
 msgstr ""
 
@@ -1979,6 +1982,9 @@ msgid "Join"
 msgstr ""
 
 msgid "Join a game"
+msgstr ""
+
+msgid "Join a game…"
 msgstr ""
 
 msgid "Join with a code…"
@@ -2589,9 +2595,6 @@ msgstr ""
 msgid "Not painted yet"
 msgstr ""
 
-msgid "Not ready to join yet — try again in a moment."
-msgstr ""
-
 msgid "Not saved"
 msgstr ""
 
@@ -2907,9 +2910,6 @@ msgid "Parameters (JSON)"
 msgstr ""
 
 msgid "Part of every game."
-msgstr ""
-
-msgid "Paste the code or link a friend sent you."
 msgstr ""
 
 msgid "Path"
@@ -3989,6 +3989,9 @@ msgstr ""
 msgid "The game starts on this map"
 msgstr ""
 
+msgid "The game you have open is saved and closed first."
+msgstr ""
+
 msgid "The hero can walk on it"
 msgstr ""
 
@@ -4375,6 +4378,9 @@ msgid "Turquoise"
 msgstr ""
 
 msgid "Type"
+msgstr ""
+
+msgid "Type the code or paste the link that a friend sent you."
 msgstr ""
 
 #, javascript-format

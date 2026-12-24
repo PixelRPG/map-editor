@@ -368,11 +368,13 @@ v1 ships the simplest collaboration shape: **ad-hoc pair-editing**, optimised fo
 
 ### Joiner joins
 
-Three entry points, all converging on the same `SessionController.join(roomId)` call:
+One dialog, **Join a game** (`win.join-session`, `widgets/join-dialog.ts`, owned by `services/join-controller.ts`): the games nearby and a field that takes the bare code or the full `pixelrpg://join/<code>` link. It is reached from
 
-1. **LAN auto-discovery** — Welcome view has a "Sessions on this network" pane below "Recent projects". Renders any `_pixelrpg._tcp.local` services found, one row per session. Click → join.
-2. **Paste link in Welcome view** — a "Join session" entry field accepts the full `pixelrpg://join/<roomid>` URL or just the bare room id.
-3. **Click a `pixelrpg://join/...` URL** in any browser / chat client → the `x-scheme-handler/pixelrpg` Desktop entry launches the maker (or focuses the existing instance) and pre-fills the room id.
+1. the start page, which also lists the games nearby itself (tap → join),
+2. the primary menu of an open game,
+3. a `pixelrpg://join/…` link in any browser or chat client: the `x-scheme-handler/pixelrpg` desktop entry launches the maker (or focuses the running one), the dialog opens with the code filled in and joins at once.
+
+The dialog closes only when the join worked. A code that was not found stays in the field with the reason below it. The open game goes the way it goes for "open another game" (`ProjectLifecycle.leaveGame`): it is asked about and saved before anybody connects, and replaced once the copy is here.
 
 The host needs an open project, not an open map: the copy is made from `GameProjectResource`, so a host on the world page can be joined.
 

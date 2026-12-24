@@ -1593,6 +1593,9 @@ msgstr "Spielgedächtnis"
 msgid "Game menus"
 msgstr "Spielmenüs"
 
+msgid "Games nearby"
+msgstr "Spiele in der Nähe"
+
 msgid "Gate"
 msgstr "Tor"
 
@@ -1979,6 +1982,9 @@ msgstr "Beitreten"
 
 msgid "Join a game"
 msgstr "Einem Spiel beitreten"
+
+msgid "Join a game…"
+msgstr "Einem Spiel beitreten …"
 
 msgid "Join with a code…"
 msgstr "Mit einem Code beitreten …"
@@ -2588,9 +2594,6 @@ msgstr "Nicht alles ist gespeichert"
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
 
-msgid "Not ready to join yet — try again in a moment."
-msgstr "Beitritt noch nicht möglich — versuch es gleich nochmal."
-
 msgid "Not saved"
 msgstr "Nicht gespeichert"
 
@@ -2908,9 +2911,6 @@ msgstr "Einstellungen (JSON)"
 
 msgid "Part of every game."
 msgstr "Teil jedes Spiels."
-
-msgid "Paste the code or link a friend sent you."
-msgstr "Füge den Code oder Link ein, den dir ein Freund oder eine Freundin geschickt hat."
 
 msgid "Path"
 msgstr "Weg"
@@ -3989,6 +3989,9 @@ msgstr "Das Spiel überspringt den Schritt. Wähle ein anderes Ding."
 msgid "The game starts on this map"
 msgstr "Das Spiel beginnt auf dieser Karte"
 
+msgid "The game you have open is saved and closed first."
+msgstr "Das offene Spiel wird vorher gespeichert und geschlossen."
+
 msgid "The hero can walk on it"
 msgstr "Die Heldenfigur kann darauf laufen"
 
@@ -4376,6 +4379,9 @@ msgstr "Türkis"
 
 msgid "Type"
 msgstr "Typ"
+
+msgid "Type the code or paste the link that a friend sent you."
+msgstr "Tipp den Code ein oder füge den Link ein, den dir jemand geschickt hat."
 
 #, javascript-format
 msgid "Under Pause → Options: %s"
@@ -5033,6 +5039,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Not ready to join yet — try again in a moment."
+#~ msgstr "Beitritt noch nicht möglich — versuch es gleich nochmal."
 
 #~ msgid "Let people on the same network find your shared project without a code"
 #~ msgstr "Leute im selben Netzwerk finden dein geteiltes Projekt ohne Code"
