@@ -79,6 +79,21 @@ export function setOccupiedUi(scene: Scene, rects: readonly UiRect[]): void {
   occupied.set(scene, rects)
 }
 
+/** {@link occupiedUi} in device pixels, for what is laid out in those. */
+export function occupiedPixels(scene: Scene): readonly UiRect[] {
+  const rects = occupiedUi(scene)
+  const surface = rects.length > 0 && sceneSurface(scene)
+  if (!surface) return NOTHING
+  const k = uiScale(surface.viewport)
+  const { originX, originY } = uiSafeArea(surface.viewport, k, surface.inset)
+  return rects.map(({ x, y, width, height }) => ({
+    x: originX + x * k,
+    y: originY + y * k,
+    width: width * k,
+    height: height * k,
+  }))
+}
+
 /** Between the slots and what they keep off, in UI pixels. */
 const GAP = 2
 const withGap = ({ x, y, width, height }: UiRect): UiRect => ({

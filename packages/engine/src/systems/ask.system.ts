@@ -10,7 +10,13 @@ import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { loadPixelFont, pixelAdvance as advance } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { pauseButtonRect } from '../services/scene-touch.ts'
-import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
+import {
+  occupiedPixels,
+  occupiedUi,
+  sameDialogueGeometry,
+  sceneDialogueGeometry,
+  scenePixelRatio,
+} from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -24,6 +30,8 @@ interface RowsResource {
   layout: AskLayout | null
   /** The pause button the rows keep off, in CSS pixels. */
   pause: UiRect | null
+  /** The ground of the HUD slots the rows keep off, as {@link occupiedUi} says it. */
+  slots: readonly UiRect[]
   /** The skin the rows are drawn in. */
   drawn: DrawnSkin | null
   /** A tap that landed on a row, waiting for the next tick. */
@@ -122,9 +130,11 @@ export class AskSystem extends System {
     const geometry = scene && sceneDialogueGeometry(scene)
     if (!scene || !state || !res || !geometry) return
     const pause = pauseButtonRect(scene)
-    const same = sameDialogueGeometry(geometry, res.geometry) && res.pause === pause
+    const slots = occupiedUi(scene)
+    const same = sameDialogueGeometry(geometry, res.geometry) && res.pause === pause && res.slots === slots
     if (same && res.drawn === sceneSkin(scene)) return
     res.pause = pause
+    res.slots = slots
     this.rebuild(scene, state, res, geometry)
   }
 
@@ -159,14 +169,24 @@ export class AskSystem extends System {
     element.graphics.isVisible = false
     element.graphics.use(new AskGraphic(frame))
     scene.add(element)
-    resources.set(scene, { element, frame, geometry: null, layout: null, pause: null, drawn: null, tap: null })
+    resources.set(scene, {
+      element,
+      frame,
+      geometry: null,
+      layout: null,
+      pause: null,
+      slots: [],
+      drawn: null,
+      tap: null,
+    })
     this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: prompt, hold: true })
   }
 
   /** Lay the rows out for the current surface and rasterise each look once. */
   private rebuild(scene: Scene, state: AskStateComponent, res: RowsResource, geometry: DialogueGeometry): void {
     const ratio = scenePixelRatio(scene)
-    const layout = askLayout(geometry, state.labels, advance, res.pause && scaled(res.pause, ratio))
+    const pause = res.pause ? [scaled(res.pause, ratio)] : []
+    const layout = askLayout(geometry, state.labels, advance, [...pause, ...occupiedPixels(scene)])
     res.geometry = geometry
     res.layout = layout
     res.drawn = sceneSkin(scene)

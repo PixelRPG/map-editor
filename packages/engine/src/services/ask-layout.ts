@@ -20,6 +20,8 @@ export const ASK_STACK_GAP = 4
 export const ASK_ROW_MAX_LINES = 3
 /** Between the rows and what they stand beside. */
 const BESIDE_GAP = 4
+/** Narrower rows than this hold hardly a word; better to cover what is in the way. */
+const MIN_BESIDE_WIDTH = 96
 /** Gap between rows that had to be made smaller. */
 const TIGHT_GAP = 2
 
@@ -50,22 +52,30 @@ export interface AskLayout {
  * fixed picture, the rows get smaller and lose lines instead, down to one
  * line each; a stack without room even for that covers the box.
  *
- * A stack that would reach `keepOff` (device pixels: the pause button) stands
- * beside it, all rows equally narrow, so that every tap means one thing.
+ * A stack that would reach one of `keepOff` (device pixels: the pause button,
+ * the coin counter and the other HUD slots) stands beside it, all rows equally
+ * narrow, so that every tap means one thing.
  */
 export function askLayout(
   geometry: DialogueGeometry,
   labels: readonly string[],
   advance: (char: string) => number,
-  keepOff: UiRect | null = null,
+  keepOff: readonly UiRect[] = [],
 ): AskLayout {
   const { k, originX, boxWidth } = geometry
-  const whole = stack(geometry, labels, advance, { x: originX, width: boxWidth })
-  if (!keepOff || !whole.rows.some((row) => overlaps(row, keepOff))) return whole
-  const left = Math.floor((keepOff.x - originX) / k) - BESIDE_GAP
-  const right = boxWidth - Math.ceil((keepOff.x + keepOff.width - originX) / k) - BESIDE_GAP
-  const span = left >= right ? { x: originX, width: left } : { x: originX + (boxWidth - right) * k, width: right }
-  return stack(geometry, labels, advance, span)
+  let left = 0
+  let right = boxWidth
+  let inTheWay = keepOff
+  for (;;) {
+    const layout = stack(geometry, labels, advance, { x: originX + left * k, width: right - left })
+    const hit = inTheWay.find((rect) => layout.rows.some((row) => overlaps(row, rect)))
+    if (!hit) return layout
+    const before = Math.floor((hit.x - originX) / k) - BESIDE_GAP
+    const after = Math.ceil((hit.x + hit.width - originX) / k) + BESIDE_GAP
+    if (Math.max(before - left, right - after) < MIN_BESIDE_WIDTH) inTheWay = inTheWay.filter((rect) => rect !== hit)
+    else if (before - left >= right - after) right = before
+    else left = after
+  }
 }
 
 /** The rows in `span`: its left edge in device pixels, its width in UI pixels. */

@@ -96,7 +96,7 @@ export default async () => {
                 for (const mouse of [true, false]) {
                   const { pause } = touchLayout({ viewport, inset, covered, picture, ratio, verbs: [], mouse })
                   for (const label of ['Ja', LONG]) {
-                    const ask = askLayout(box, Array(4).fill(label), pixelAdvance, scale(pause, ratio))
+                    const ask = askLayout(box, Array(4).fill(label), pixelAdvance, [scale(pause, ratio)])
                     expect(ask.rows.filter((row) => overlaps(row, scale(pause, ratio)))).toStrictEqual([])
                     expect(ask.rows.every((row) => inside(row, picture) && row.lines[0].length > 0)).toBe(true)
                     expect(apart(ask)).toBe(true)
