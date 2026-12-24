@@ -200,6 +200,7 @@ import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
 import moveRouteSuite from './types/data/move-route.spec.js'
 import moveRouteSystemSuite from './systems/move-route.system.spec.js'
 import routeOverlaySystemSuite from './systems/route-overlay.system.spec.js'
+import selectionHighlightSystemSuite from './systems/selection-highlight.system.spec.js'
 import stateSystemSuite from './systems/state.system.spec.js'
 import audioSystemSuite from './systems/audio.system.spec.js'
 import statsSystemSuite from './systems/stats.system.spec.js'
@@ -483,4 +484,5 @@ run({
   pixelScaleSuite,
   zoomSuite,
   routeOverlaySystemSuite,
+  selectionHighlightSystemSuite,
 })
