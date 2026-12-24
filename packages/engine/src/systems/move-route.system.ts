@@ -15,11 +15,12 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
 import { isRouteTileOpen } from '../services/move-route-path.ts'
 import type { Facing } from '../types/data/Facing.ts'
 import { EngineEvent, type EngineEventMap, type MoveRouteEnd } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
+import { DIR_DX, DIR_DY, DIR_OF, FACING_OF } from '../utils/npc-walk.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -129,6 +130,7 @@ export class MoveRouteSystem extends System {
         this.end(actor, route, end)
         return
       }
+      if (!route.walking) standFigure(actor)
     }
     // Every frame, because a hit reaction leaves the velocity at zero.
     actor.vel.x = route.velX
@@ -143,7 +145,8 @@ export class MoveRouteSystem extends System {
       if (step.kind === 'walk') {
         if (route.tilesLeft === 0) {
           route.tilesLeft = step.tiles
-          turn(actor, step.dir)
+          const hero = actor.get(PlayerActorComponent)
+          if (hero) hero.facing = step.dir
         }
         const dir = DIR_OF[step.dir]
         if (this.canEnter(actor, route, route.tileX + DIR_DX[dir], route.tileY + DIR_DY[dir])) {
@@ -154,9 +157,10 @@ export class MoveRouteSystem extends System {
           return null
         }
         // Something is in the way: this step is over, the route is not.
+        this.turn(actor, step.dir)
         route.tilesLeft = 0
       } else if (step.kind === 'face') {
-        turn(actor, step.dir)
+        this.turn(actor, step.dir)
       } else if (step.ms > 0) {
         if (route.leftMs <= 0) return 'time-limit'
         const ms = Math.min(step.ms, route.leftMs)
@@ -180,6 +184,8 @@ export class MoveRouteSystem extends System {
     route.velX = ((route.targetX - actor.pos.x) / tileMs) * 1000
     route.velY = ((route.targetY - actor.pos.y) / tileMs) * 1000
     route.walking = true
+    // `PlayerSystem` shows the hero's picture.
+    if (!actor.has(PlayerActorComponent)) walkFigure(actor, this.mapResource, FACING_OF[dir])
     // `legMs` is at or below 0 here: what the last leg ran over comes off this one.
     const lateS = Math.min(-route.legMs, tileMs * CATCH_UP_SHARE) / 1000
     route.legMs += tileMs
@@ -215,6 +221,13 @@ export class MoveRouteSystem extends System {
     return true
   }
 
+  /** Look toward `dir` on the spot. */
+  private turn(actor: Actor, dir: Facing): void {
+    const hero = actor.get(PlayerActorComponent)
+    if (hero) hero.facing = dir
+    else turnFigure(actor, this.mapResource, dir)
+  }
+
   private endAll(reason: MoveRouteEnd): void {
     for (const entity of this.routes?.entities ?? []) {
       const route = entity.get(MoveRouteComponent)
@@ -235,6 +248,7 @@ export class MoveRouteSystem extends System {
     if (route.walking && reason !== 'replaced') land(actor, route)
     actor.vel.x = 0
     actor.vel.y = 0
+    if (reason === 'completed' || reason === 'time-limit') standFigure(actor)
     if (route.collisionType !== null) actor.body.collisionType = route.collisionType
     this.events.emit(EngineEvent.MOVE_ROUTE_FINISHED, { routeId: route.id, entityId: actor.id, reason })
   }
@@ -247,10 +261,4 @@ function land(actor: Actor, route: MoveRouteComponent): void {
   route.walking = false
   route.velX = 0
   route.velY = 0
-}
-
-/** Only the hero has a picture per direction; anyone else keeps the one they have. */
-function turn(actor: Actor, dir: Facing): void {
-  const hero = actor.get(PlayerActorComponent)
-  if (hero) hero.facing = dir
 }

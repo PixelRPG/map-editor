@@ -15,6 +15,9 @@ export const DIR_DY = [-1, 0, 1, 0] as const
 /** The index of a facing into {@link DIR_DX} / {@link DIR_DY}. */
 export const DIR_OF: Readonly<Record<Facing, number>> = { up: 0, right: 1, down: 2, left: 3 }
 
+/** The facing of a direction index; the other way round from {@link DIR_OF}. */
+export const FACING_OF: readonly Facing[] = ['up', 'right', 'down', 'left']
+
 /** FNV-1a over the string's UTF-16 units — a stable seed from a placement id. */
 export function hashString(text: string): number {
   let h = 0x811c9dc5

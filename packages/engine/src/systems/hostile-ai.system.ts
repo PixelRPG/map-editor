@@ -3,6 +3,7 @@ import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
+import { KnockbackComponent } from '../components/knockback.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
@@ -11,11 +12,13 @@ import { StatsComponent } from '../components/stats.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
+import { standFigure, walkFigure } from '../services/figure-picture.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { PlacedStepper } from '../services/placed-stepper.ts'
 import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { combatSession, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
+import { haltGait, trackGait } from '../utils/gait.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -110,6 +113,7 @@ export class HostileAiSystem extends System {
         runtime.last.x = actor.pos.x
         runtime.last.y = actor.pos.y
         runtime.ashore = null
+        haltGait(runtime.gait)
       }),
     )
   }
@@ -120,7 +124,7 @@ export class HostileAiSystem extends System {
     this.hostileQuery = null
   }
 
-  public onUpdate(_elapsedMs: number): void {
+  public onUpdate(elapsedMs: number): void {
     const scene = this.scene
     if (!scene || !this.hostileQuery) return
     if (!SessionState.get(scene, RuntimeModeComponent)) return
@@ -138,7 +142,9 @@ export class HostileAiSystem extends System {
       const runtime = this.runtimeOf(actor, tileWidth)
       // A scene is walking it, by its own rules: it still hurts to touch, but it does not steer.
       if (!entity.has(MoveRouteComponent)) {
+        const { x, y } = runtime.last
         this.stand(actor, hostile, runtime, player !== null)
+        this.look(actor, runtime, runtime.last.x - x, runtime.last.y - y, elapsedMs)
         this.steer(actor, hostile, runtime, player !== null, nowMs)
       }
       if (player) this.tryContactHit(actor, hostile, runtime, player, nowMs, tileWidth)
@@ -168,6 +174,21 @@ export class HostileAiSystem extends System {
     this.stepper.take(actor, runtime.ashore)
     this.stepper.settle(actor, runtime.last)
     if (this.stepper.claim(actor, hasPlayer ? this.playerFeet : null)) runtime.ashore = null
+  }
+
+  /**
+   * Show the way it went in the last frame, which a wall, somebody in front of
+   * it or a push may have made another than it wanted. A push turns nobody
+   * and moves no feet.
+   */
+  private look(actor: Actor, runtime: HostileRuntimeComponent, dx: number, dy: number, elapsedMs: number): void {
+    const { gait } = runtime
+    const wasMoving = gait.moving
+    if (!wasMoving && dx === 0 && dy === 0) return
+    if (actor.has(KnockbackComponent)) haltGait(gait)
+    else trackGait(gait, dx, dy, elapsedMs, runtime.speedPxPerSec)
+    if (gait.moving) walkFigure(actor, this.mapResource, gait.facing)
+    else if (wasMoving) standFigure(actor)
   }
 
   /** Write the hostile's velocity for this tick. */

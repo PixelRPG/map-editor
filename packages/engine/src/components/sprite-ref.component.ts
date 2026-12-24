@@ -9,8 +9,9 @@ import type { DepthMode } from '../services/depth-sort.ts'
  * Storing only the reference keeps the component data-only (no GPU
  * handles tied to the component lifetime).
  *
- * Known gap: only `depth` is read (by `applyActorDepth`), sprite fields are not. The graphic a
- * placement renders is built from the DEFINITION, not from this
+ * Known gap: `depth` is read by `applyActorDepth`, and the sprite fields only to
+ * find what a figure walks with (`services/figure-picture.ts`). The graphic a
+ * placement starts with is built from the DEFINITION, not from this
  * component: `spawn-placement.ts` calls `buildPlacementGraphic(def, …)`,
  * which finds the `visual` entry in `def.components` itself. So a
  * runtime sprite swap (writing this component and expecting the actor to
