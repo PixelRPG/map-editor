@@ -27,9 +27,14 @@ export type ProjectStoreNotice =
   | { kind: 'image-copy-failed' }
   | { kind: 'sound-copy-failed' }
   | { kind: 'sprite-set-save-failed' }
-  | { kind: 'project-save-failed' }
+  | ProjectSaveNotice
   | { kind: 'sprite-set-imported'; name: string }
   | { kind: 'map-save-failed' }
+
+/** What is not in the project's file: all that changed since the last write, or one thing the format refuses. */
+export type ProjectSaveNotice =
+  | { kind: 'project-save-failed' }
+  | { kind: 'entity-save-failed'; entityId: string; name: string }
 
 /** Typed event map for `ProjectStore.on`. */
 export interface ProjectStoreEvents {

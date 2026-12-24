@@ -57,5 +57,24 @@ export default async () => {
     await it('forgets the gate when another project opens', async () => {
       expect(probe.gateOfAnotherProject()).toBe(0)
     })
+
+    await it('asks before it closes with something unsaved, and names it', async () => {
+      expect(probe.closeWithUnsaved('keep')).toStrictEqual({
+        stayed: true,
+        names: true,
+        open: true,
+        ran: ['open-object shop'],
+      })
+      expect(probe.closeWithUnsaved('close')).toStrictEqual({ stayed: true, names: true, open: false, ran: [] })
+      expect(probe.closeWithNothingUnsaved()).toBe(false)
+    })
+
+    await it('saves a stroke and what a peer just did instead of asking', async () => {
+      expect(probe.closeInAStroke()).toStrictEqual({ mayClose: true, asked: false, saved: ['open', 'closed'] })
+    })
+
+    await it('shows the newest word on the session, and a failed save beside it', async () => {
+      expect(probe.noticesInARow()).toStrictEqual({ saving: true, session: 1 })
+    })
   })
 }

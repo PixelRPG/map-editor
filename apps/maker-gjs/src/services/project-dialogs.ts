@@ -100,3 +100,29 @@ export function explainSkinFile(parent: Gtk.Widget, problem: SkinFileProblem, on
   })
   dialog.present(parent)
 }
+
+/**
+ * Closing now would lose what `what` says. The way back is the default: to the
+ * thing that is the cause (`onOpen`), or just to the game.
+ */
+export function askBeforeClosing(
+  parent: Gtk.Widget,
+  what: string,
+  { onClose, onOpen }: { onClose: () => void; onOpen?: () => void },
+): Adw.AlertDialog {
+  const dialog = new Adw.AlertDialog({
+    heading: _('Not everything is saved'),
+    body: `${what} ${_('If you close now, that change is lost.')}`,
+  })
+  dialog.add_response('keep', onOpen ? _('Open it') : _('Keep open'))
+  dialog.add_response('close', _('Close anyway'))
+  dialog.set_response_appearance('close', Adw.ResponseAppearance.DESTRUCTIVE)
+  dialog.set_default_response('keep')
+  dialog.set_close_response('back')
+  dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
+    if (response === 'close') onClose()
+    else if (response === 'keep') onOpen?.()
+  })
+  dialog.present(parent)
+  return dialog
+}

@@ -171,9 +171,10 @@ export function validateEntityDefinitionDetailed(
     // runtime. Reject it here rather than let that drift go unnoticed.
     const seenTypes = new Set<string>()
     for (const comp of components) {
-      const spec = registry[comp.type]
+      // Own keys only: `constructor` is no component.
+      const spec = Object.hasOwn(registry, comp.type) ? registry[comp.type] : undefined
       if (!spec) {
-        if (knownRegistry[comp.type]) {
+        if (Object.hasOwn(knownRegistry, comp.type)) {
           // Known component, disabled system: keep the data, skip the
           // field check (an incomplete dormant component must not block
           // a spawn) and let the inspector explain the grey rows.

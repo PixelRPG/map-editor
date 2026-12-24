@@ -29,7 +29,7 @@ export interface MapPersistenceHost {
   /** Whether a stroke is being drawn that could still be taken back. */
   isStroking(): boolean
   /** Tell the person that a write failed (a toast). */
-  showSaveFailed(part: UnsavedPart): void
+  showSaveFailed(part: UnsavedPart, mapId: string): void
   /**
    * Broadcast a map's editor-data change to peers in a live session — the
    * `__project/map.editor-data` project-op. No-op when editing solo. The
@@ -79,6 +79,11 @@ export class MapPersistenceController {
     }, this.delayMs)
   }
 
+  /** A map with edits that are not in its file, or `null`. After {@link flush}: one the disk refused. */
+  get unsaved(): string | null {
+    return [...this._pending][0] ?? null
+  }
+
   /** Write every map with unsaved edits now. No-op when there is none. */
   flush(): void {
     if (this._timer !== null) clearTimeout(this._timer)
@@ -121,7 +126,7 @@ export class MapPersistenceController {
       return
     }
     this._pending.add(mapId)
-    if (!this._failureShown) this.host.showSaveFailed(part)
+    if (!this._failureShown) this.host.showSaveFailed(part, mapId)
     this._failureShown = true
   }
 }

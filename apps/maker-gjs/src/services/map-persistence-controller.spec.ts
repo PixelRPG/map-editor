@@ -246,6 +246,18 @@ export default async () => {
       expect(writes).toHaveLength(2)
     })
 
+    await it('has nothing left after a flush in a stroke, nor of a closed map a peer just edited', async () => {
+      const { engine, canvas, saver, writes } = await openProject()
+      canvas.stroking = true
+      engine.execute(paint(2))
+      saver.markEdited('b')
+      saver.flush()
+      expect(saver.unsaved).toBe(null)
+      expect(writes.map((w) => w.path)).toStrictEqual(['maps/a.json', 'maps/b.json'])
+      await later()
+      expect(writes).toHaveLength(2)
+    })
+
     await it('says once that saving failed, and saves when it works again', async () => {
       const { engine, saver, disk, errors, writes } = await openProject()
       disk.fails = true
@@ -253,8 +265,10 @@ export default async () => {
       saver.flush()
       saver.flush()
       expect(errors).toStrictEqual(['edits'])
+      expect(saver.unsaved).toBe('a')
       disk.fails = false
       saver.flush()
+      expect(saver.unsaved).toBe(null)
       expect(tilesOf(writes[0]?.map)).toStrictEqual([2])
     })
 

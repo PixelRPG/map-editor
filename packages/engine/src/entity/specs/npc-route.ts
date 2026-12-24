@@ -39,7 +39,7 @@ export const npcRouteSpec: ComponentSpec = {
     // `waypoints` is a free-form `json` field (and legacy migration pushes
     // `props.route` verbatim), so guard each entry to a well-formed numeric
     // tile coord before it reaches the runtime component.
-    const waypoints = (d.waypoints ?? []).filter(isWaypoint)
+    const waypoints = (Array.isArray(d.waypoints) ? d.waypoints : []).filter(isWaypoint)
     const behavior = NPC_BEHAVIORS.includes(d.behavior as NpcBehavior) ? (d.behavior as NpcBehavior) : 'still'
     return new NpcRouteComponent(waypoints, d.facing, behavior)
   },

@@ -117,6 +117,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('The task “%s” asks for something that is gone').replace('%s', () => fact.title),
         subtitle: lostRef(fact),
       }
+    case 'unfinished': {
+      const what = _('Something in it is still to be chosen. The game skips that part.')
+      const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)
+      return {
+        title: _('“%s” is not finished yet').replace('%s', () => fact.name),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),

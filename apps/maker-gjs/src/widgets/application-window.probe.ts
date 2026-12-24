@@ -37,8 +37,11 @@ interface Internals {
   _scenes: object
   _projectStore: object
   _engineCtl: object
+  _mapPersistCtl: { markEdited(mapId: string): void }
   _undoToasts: { refresh(): void }
   _uiTier: UiTierService
+  _session: { ctx: { showNotice(message: string): void } }
+  _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
   _remindOfKey(): void
 }
@@ -234,4 +237,92 @@ export function sidePanelKey(): boolean[][] {
   }
   window.destroy()
   return seen
+}
+
+/** Close with a thing the file did not take, and press `answer`; report the dialog, what ran and whether the window is gone. */
+export function closeWithUnsaved(answer: 'close' | 'keep') {
+  const { window, internals, ran, record } = openWindow()
+  window.present()
+  settle()
+  const shop = { id: 'shop', name: 'Shop', components: [] }
+  Object.defineProperty(internals._projectStore, 'unsaved', {
+    get: () => ({ kind: 'entity-save-failed', entityId: shop.id, name: shop.name }),
+  })
+  Object.defineProperty(internals._projectStore, 'saveAgain', { value: () => {} })
+  Object.defineProperty(internals._projectStore, 'entities', { value: () => [shop] })
+  record('open-object')
+  window.close()
+  settle()
+  const dialog = window.get_visible_dialog() as Adw.AlertDialog | null
+  const asked = { stayed: window.get_visible(), names: dialog?.get_body().includes('Shop') ?? false }
+  dialog?.emit('response', answer)
+  settle()
+  const open = window.get_visible()
+  window.destroy()
+  return { ...asked, open, ran }
+}
+
+/**
+ * Close in the middle of a stroke, right after a peer edited a closed map;
+ * report whether that asked, and which maps are in their files.
+ */
+export function closeInAStroke() {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const dir = GLib.dir_make_tmp('pixelrpg-close-XXXXXX')
+  const map = (id: string) => ({
+    sourcePath: GLib.build_filenamev([dir, `${id}.json`]),
+    mapData: {
+      ...{ id, name: id, version: '1.0.0', columns: 1, rows: 1, tileWidth: 16, tileHeight: 16, spriteSets: [] },
+      layers: [{ id: 'ground', name: 'Ground', visible: true, sprites: [] }],
+    },
+  })
+  const maps = new Map(['open', 'closed'].map((id) => [id, map(id)]))
+  Object.defineProperty(internals, '_loadedProject', { value: { resource: { maps } } })
+  const store = internals._projectStore as { _events: { emit(name: string, change: { mapId: string }): void } }
+  // What the end of a stroke does: its command marks the map.
+  const finishStroke = () => internals._mapPersistCtl.markEdited('open')
+  const excalibur = { nextStep: () => null, finishStroke, isStroking: () => true }
+  Object.defineProperty(internals._engineCtl, 'engine', {
+    configurable: true,
+    get: () => ({ excalibur, getCameraView: () => null }),
+  })
+  store._events.emit('peer-map-edited', { mapId: 'closed' })
+  const mayClose = window.mayClose()
+  const asked = window.get_visible_dialog() !== null
+  const saved = [...maps].filter(([, { sourcePath }]) => GLib.file_test(sourcePath, GLib.FileTest.EXISTS))
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
+  for (const [, { sourcePath }] of saved) GLib.unlink(sourcePath)
+  GLib.rmdir(dir)
+  window.destroy()
+  return { mayClose, asked, saved: saved.map(([id]) => id) }
+}
+
+/** A failed save, then two sentences about a session; report how many of the toasts stay. */
+export function noticesInARow(): { saving: boolean; session: number } {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  internals._showStoreNotice({ kind: 'project-save-failed' })
+  const [failed] = internals._liveToasts
+  internals._session.ctx.showNotice('You are in!')
+  internals._session.ctx.showNotice('Mia is gone.')
+  settle()
+  const saving = internals._liveToasts.has(failed)
+  const session = internals._liveToasts.size - (saving ? 1 : 0)
+  window.destroy()
+  return { saving, session }
+}
+
+/** Close a window that has saved everything; report whether it is still there. */
+export function closeWithNothingUnsaved(): boolean {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  window.close()
+  settle()
+  const open = window.get_visible()
+  window.destroy()
+  return open
 }

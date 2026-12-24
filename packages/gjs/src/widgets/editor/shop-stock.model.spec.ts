@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
+import { validateEntityDefinition } from '@pixelrpg/engine'
 import {
   addStockLine,
   moveStockLine,
@@ -39,6 +40,11 @@ export default async () => {
       expect(setStockPrice([{ itemId: 'a', price: 7 }], 0, 0)).toStrictEqual([{ itemId: 'a' }])
       expect(stockPriceShown({ itemId: 'a' })).toBe(0)
       expect(stockPriceShown({ itemId: 'a', price: 7 })).toBe(7)
+    })
+
+    await it('adds a line the project can be saved with', async () => {
+      const stock = addStockLine([])
+      expect(validateEntityDefinition({ id: 's', name: 's', components: [{ type: 'shop', stock }] })).toStrictEqual([])
     })
   })
 }

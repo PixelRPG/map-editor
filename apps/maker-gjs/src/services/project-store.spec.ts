@@ -32,6 +32,7 @@ import {
   createMapRemoveOp,
   createMapRenameOp,
   createPlayerSetOp,
+  createProjectMetaUpdateOp,
   createStartupSetOp,
   ENTITY_REMOVE_KIND,
   ENTITY_UPSERT_KIND,
@@ -60,6 +61,7 @@ import { editSkin } from './look-edit.ts'
 import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
 import type { LoadedProject } from './project-loader.ts'
+import type { ProjectStoreNotice } from './project-store-events.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
 import {
   type EntityLibraryChangeSource,
@@ -244,6 +246,111 @@ export default async () => {
       expect(uniqueIdFrom('!!!', new Set())).toBe('item')
       expect(uniqueIdFrom(' ', new Set(['object']), 'object')).toBe('object-2')
       expect(uniqueIdFrom('', new Set(['item', 'item-2']))).toBe('item-3')
+    })
+  })
+
+  await describe('ProjectStore — an entry the file cannot take', async () => {
+    const FILE = '/tmp/project-store-spec/game-project.json'
+    const broken = {
+      id: 'shop',
+      name: 'Shop',
+      components: [{ type: 'shop', stock: 'x' }],
+    } as unknown as EntityDefinition
+    const good: EntityDefinition = { id: 'shop', name: 'Shop', components: [{ type: 'shop', stock: [] }] }
+    const saved = (io: { writes: { contents: string }[] }) =>
+      GameProjectFormat.deserialize(io.writes.at(-1)?.contents ?? '')
+    const names = (io: { writes: { contents: string }[] }) => saved(io).entityLibrary?.map((e) => e.name)
+
+    await it('does not keep the rest from being saved', async () => {
+      const { store, io, data } = makeStore()
+      store.upsertEntity(broken, 'objects')
+      store.upsertEntity(npc, 'objects')
+      expect(names(io)).toStrictEqual(['NPC'])
+      expect(data.entityLibrary).toStrictEqual([broken, npc])
+    })
+
+    await it('stays in the file as it was saved last', async () => {
+      const { store, io } = makeStore()
+      store.upsertEntity(good, 'objects')
+      io.files.set(FILE, new TextEncoder().encode(io.writes.at(-1)?.contents))
+      store.upsertEntity({ ...broken, name: 'New name' }, 'objects')
+      store.upsertEntity(npc, 'objects')
+      expect(saved(io).entityLibrary).toStrictEqual([good, npc])
+    })
+
+    await it('leaves a file alone that it cannot read', async () => {
+      const { store, io, toasts } = makeStore()
+      io.files.set(FILE, new TextEncoder().encode('{'))
+      store.upsertEntity(broken, 'objects')
+      expect(io.writes).toStrictEqual([])
+      expect(toasts).toStrictEqual(['project-save-failed'])
+    })
+
+    await it('leaves a file alone that is there but gives no bytes', async () => {
+      const { store, io, toasts } = makeStore()
+      io.files.set(FILE, new Uint8Array())
+      io.readBinary = () => null
+      store.upsertEntity(broken, 'objects')
+      store.upsertEntity(npc, 'objects')
+      expect(io.writes).toStrictEqual([])
+      expect(toasts).toStrictEqual(['project-save-failed'])
+    })
+
+    await it('is named once, until it changes what is wrong', async () => {
+      const { store } = makeStore()
+      const notices: ProjectStoreNotice[] = []
+      store.on('notice', (notice) => notices.push(notice))
+      store.upsertEntity(broken, 'objects')
+      store.upsertEntity(npc, 'objects')
+      expect(notices).toStrictEqual([{ kind: 'entity-save-failed', entityId: 'shop', name: 'Shop' }])
+      expect(store.unsaved).toStrictEqual(notices[0])
+      store.upsertEntity(good, 'objects')
+      expect(store.unsaved).toBe(null)
+      store.upsertEntity(broken, 'objects')
+      expect(notices).toHaveLength(2)
+    })
+
+    await it('is taken from a peer with a newer version, unless it is no thing at all', async () => {
+      const { store, io, data } = makeStore()
+      const receive = (entity: unknown) =>
+        store.applyRemoteProjectOp(createEntityUpsertOp({ peerId: 'peer', seq: 1, entity: entity as EntityDefinition }))
+      const newer: EntityDefinition = { id: 'new', name: 'New', components: [{ type: 'of-tomorrow' }] }
+      for (const entity of [npc, newer, null, { id: 'half' }]) receive(entity)
+      expect(data.entityLibrary).toStrictEqual([npc, newer])
+      expect(names(io)).toStrictEqual(['NPC'])
+    })
+  })
+
+  await describe('ProjectStore — saving again', async () => {
+    await it('writes what the disk refused, once it takes it', async () => {
+      let works = false
+      const io = { ...makeIo(), writeText: () => works }
+      const store = new ProjectStore(io)
+      const kinds: string[] = []
+      store.on('notice', ({ kind }) => kinds.push(kind))
+      store.setProject(makeProject(makeProjectData()))
+      store.upsertEntity(npc, 'objects')
+      store.saveAgain()
+      expect(kinds).toStrictEqual(['project-save-failed'])
+      works = true
+      store.saveAgain()
+      expect(store.unsaved).toBe(null)
+    })
+
+    await it('does not write a project that is saved', async () => {
+      const { store, io } = makeStore()
+      store.saveAgain()
+      expect(io.writes).toStrictEqual([])
+    })
+
+    await it('keeps the name when a game is left without one', async () => {
+      const { store, data } = makeStore()
+      const { name } = data
+      expect(store.renameProject('  ')).toBe(false)
+      store.applyRemoteProjectOp(createProjectMetaUpdateOp({ peerId: 'peer', seq: 1, name: '', properties: {} }))
+      expect(data.name).toBe(name)
+      expect(store.renameProject('Forest')).toBe(true)
+      expect(data.name).toBe('Forest')
     })
   })
 

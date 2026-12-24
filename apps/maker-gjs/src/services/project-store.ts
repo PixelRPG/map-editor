@@ -153,7 +153,12 @@ import {
   findEntityById,
   type RefOption,
 } from './project-store-entities.ts'
-import type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
+import type {
+  EntityLibraryChangeSource,
+  ProjectSaveNotice,
+  ProjectStoreEvents,
+  ProjectStoreNotice,
+} from './project-store-events.ts'
 import {
   countDoorsInto,
   draftMapData,
@@ -309,6 +314,7 @@ export class ProjectStore {
    */
   setProject(project: LoadedProject | null): void {
     this._project = project
+    this._unsaved = null
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
     if (project?.resource.flagsMigrated || project?.resource.itemsMigrated) {
@@ -637,6 +643,16 @@ export class ProjectStore {
   // ────────────────────────────────────────────────────────────
   // Project metadata
   // ────────────────────────────────────────────────────────────
+
+  /** Give the game another name; `false` for an empty one, which the file does not take. */
+  renameProject(name: string): boolean {
+    const data = this.data
+    if (!data || !name.trim()) return false
+    data.name = name
+    data.properties = { ...data.properties, gameTitle: name }
+    this.commitProjectMeta()
+    return true
+  }
 
   /**
    * Persist + broadcast the project's metadata (name + the whole
@@ -1182,7 +1198,7 @@ export class ProjectStore {
    * fields) re-hydrate.
    */
   private _applyRemoteProjectMeta(data: GameProjectData, payload: ProjectMetaUpdateOp['payload']): void {
-    applyProjectMetaUpdate(data, payload)
+    applyProjectMetaUpdate(data, payload.name.trim() ? payload : { ...payload, name: data.name })
     this._persistProject()
     this._events.emit('project-meta-changed', undefined)
   }
@@ -1873,14 +1889,37 @@ export class ProjectStore {
 
   /**
    * Serialise the in-memory `GameProjectData` back to disk. Best-
-   * effort — failures toast but the in-memory state still updates so
-   * the UI doesn't snap back to old values.
+   * effort — the in-memory state still updates so the UI doesn't snap
+   * back to old values. A failure is told once, until its cause changes.
    */
   private _persistProject(): void {
     const resource = this.resource
     if (!resource?.data) return
-    if (!writeProjectData(this.io, resource.path, resource.data)) {
-      this._events.emit('notice', { kind: 'project-save-failed' })
-    }
+    const { written, heldBack } = writeProjectData(this.io, resource.path, resource.data)
+    const [first] = heldBack
+    const before = this._unsaved
+    this._unsaved = !written
+      ? { kind: 'project-save-failed' }
+      : first
+        ? { kind: 'entity-save-failed', entityId: first.id, name: first.name }
+        : null
+    const isNew = before?.kind !== this._unsaved?.kind || entityOf(before) !== entityOf(this._unsaved)
+    if (this._unsaved && isNew) this._events.emit('notice', this._unsaved)
   }
+
+  private _unsaved: ProjectSaveNotice | null = null
+
+  /** What the last write of the project left out, or `null` when all is in the file. */
+  get unsaved(): ProjectSaveNotice | null {
+    return this._unsaved
+  }
+
+  /** Try again to write what is unsaved; nothing when all is. */
+  saveAgain(): void {
+    if (this._unsaved) this._persistProject()
+  }
+}
+
+function entityOf(notice: ProjectSaveNotice | null): string | null {
+  return notice?.kind === 'entity-save-failed' ? notice.entityId : null
 }

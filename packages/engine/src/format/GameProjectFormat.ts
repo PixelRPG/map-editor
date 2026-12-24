@@ -23,6 +23,17 @@ import type { MapData } from '../types/data/index'
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.
 export class GameProjectFormat {
+  /** What keeps `def` out of the file, or `null` when it can be saved. An unfinished one can. */
+  static entityError(def: unknown): string | null {
+    if (!isEntityDefinition(def)) return 'not an entity definition'
+    try {
+      return validateEntityDefinition(def)[0] ?? null
+    } catch (error) {
+      // From a peer anything can come, also what makes a check stumble.
+      return `cannot be checked: ${String(error)}`
+    }
+  }
+
   /**
    * Validates game project data structure
    */
@@ -84,13 +95,8 @@ export class GameProjectFormat {
       }
       const seenIds = new Set<string>()
       data.entityLibrary.forEach((def, index) => {
-        if (!isEntityDefinition(def)) {
-          throw new Error(`Invalid entity definition at entityLibrary[${index}]`)
-        }
-        const errors = validateEntityDefinition(def)
-        if (errors.length > 0) {
-          throw new Error(`Invalid entity definition "${def.id}" at entityLibrary[${index}]: ${errors[0]}`)
-        }
+        const error = GameProjectFormat.entityError(def)
+        if (error) throw new Error(`Invalid entity definition at entityLibrary[${index}] ("${def?.id}"): ${error}`)
         if (seenIds.has(def.id)) {
           throw new Error(`Duplicate entity definition id "${def.id}" in entityLibrary`)
         }

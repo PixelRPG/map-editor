@@ -109,7 +109,10 @@ export default async () => {
   await describe('writeProjectData', async () => {
     await it('serialises through the project format and reports the write result', async () => {
       const io = makeIo()
-      expect(writeProjectData(io, '/tmp/proj/game-project.json', projectData())).toBe(true)
+      expect(writeProjectData(io, '/tmp/proj/game-project.json', projectData())).toStrictEqual({
+        written: true,
+        heldBack: [],
+      })
       expect(io.writes).toHaveLength(1)
       expect(io.writes[0].path).toBe('/tmp/proj/game-project.json')
       expect(GameProjectFormat.deserialize(io.writes[0].contents).id).toBe('test-project')
@@ -117,14 +120,14 @@ export default async () => {
 
     await it('reports a failed write instead of throwing', async () => {
       const io = makeIo(false)
-      expect(writeProjectData(io, '/tmp/proj/game-project.json', projectData())).toBe(false)
+      expect(writeProjectData(io, '/tmp/proj/game-project.json', projectData()).written).toBe(false)
     })
 
     await it('swallows a validation throw so a bad in-memory project cannot crash the editor', async () => {
       const io = makeIo()
       // `GameProjectFormat.serialize` validates and throws — the store's
       // policy is "toast, keep the in-memory state", never propagate.
-      expect(writeProjectData(io, '/tmp/proj/game-project.json', projectData({ name: '' }))).toBe(false)
+      expect(writeProjectData(io, '/tmp/proj/game-project.json', projectData({ name: '' })).written).toBe(false)
       expect(io.writes).toHaveLength(0)
     })
   })

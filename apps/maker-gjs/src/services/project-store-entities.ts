@@ -11,6 +11,7 @@ import {
   type EntityDefinition,
   type FlagKind,
   type GameProjectData,
+  isEntityDefinition,
   type MapReference,
   PLAYER_SET_KIND,
   type ProjectLanguages,
@@ -122,7 +123,10 @@ export function buildRefOptions(
  */
 export function applyEntityLibraryOp(data: GameProjectData, op: ProjectOp): boolean {
   if (op.kind === ENTITY_UPSERT_KIND) {
-    applyEntityUpsert(data, op.payload.entity)
+    const { entity } = op.payload
+    // One with a step of a newer build is kept: the store holds it back from the file, and only it.
+    if (isEntityDefinition(entity)) applyEntityUpsert(data, entity)
+    else console.warn('[ProjectStore] a peer sent a thing that is none, ignored')
   } else if (op.kind === ENTITY_REMOVE_KIND) {
     applyEntityRemove(data, op.payload.entityId)
   } else if (op.kind === PLAYER_SET_KIND) {

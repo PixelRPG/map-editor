@@ -13,6 +13,7 @@ import {
   createMapEditorDataOp,
   effectiveLanguages,
   type EditorTool,
+  isCharacterEntity,
   isLayerPlane,
   type RuntimeSnapshot,
   type SaveSlotId,
@@ -48,7 +49,7 @@ import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { pushedPageFor } from '../services/back-order.ts'
-import { chooseSkinFile, explainSkinFile, saveSkinTemplate } from '../services/project-dialogs.ts'
+import { askBeforeClosing, chooseSkinFile, explainSkinFile, saveSkinTemplate } from '../services/project-dialogs.ts'
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
@@ -366,8 +367,8 @@ export class ApplicationWindow
     collectPaintedTiles: (mapId) =>
       this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData(),
     isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,
-    showSaveFailed: (part) =>
-      this._showToast(part === 'edits' ? _('Could not save the map') : _('Could not save map position')),
+    showSaveFailed: (part, mapId) =>
+      part === 'edits' ? this._showNotice(this._mapNotSaved(mapId)) : this._showToast(_('Could not save map position')),
     sendMapEditorDataChange: (mapId, editorData) =>
       this._session
         .connectedCollab()
@@ -518,7 +519,11 @@ export class ApplicationWindow
     isEngineComing: () => this._engineCtl.phase === 'coming',
     getProject: () => this._projectStore.resource,
     showToast: (message) => this._showToast(message),
-    showNotice: (message) => this._showNotice(message),
+    showNotice: (message) => {
+      // The newest is true, the one before it may not be any more.
+      this._sessionNotice?.dismiss()
+      this._sessionNotice = this._showNotice(message)
+    },
     getProjectName: () => this._loadedProject?.projectName ?? null,
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
@@ -589,7 +594,7 @@ export class ApplicationWindow
     },
   })
   private _pictureToast: Adw.Toast | null = null
-  private _notice: Adw.Toast | null = null
+  private _sessionNotice: Adw.Toast | null = null
   private readonly _projects = new ProjectLifecycle({
     saveEdits: () => this.saveEdits(),
     getWindow: () => this,
@@ -948,7 +953,7 @@ export class ApplicationWindow
     ] as const) {
       this._projectStore.on(event, () => this._undoToasts.refresh())
     }
-    this._projectStore.on('notice', (notice) => this._showToast(this._noticeText(notice)))
+    this._projectStore.on('notice', (notice) => this._showStoreNotice(notice))
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
     // entity edit from either lens or a peer.
@@ -1104,6 +1109,29 @@ export class ApplicationWindow
     this._engineCtl.engine?.excalibur?.finishStroke(true)
     this._places.save()
     this._mapPersistCtl.flush()
+    this._projectStore.saveAgain()
+  }
+
+  private _closeQuestion: Adw.AlertDialog | null = null
+
+  /** Whether closing loses nothing. If it would, this asks, and "Close anyway" closes the window. */
+  mayClose(): boolean {
+    this.saveEdits()
+    const { unsaved } = this._projectStore
+    const map = this._mapPersistCtl.unsaved
+    if (!unsaved && !map) return true
+    const entityId = unsaved?.kind === 'entity-save-failed' ? unsaved.entityId : null
+    this._closeQuestion?.force_close()
+    this._closeQuestion = askBeforeClosing(this, unsaved ? this._noticeText(unsaved) : this._mapNotSaved(map ?? ''), {
+      // `close()` would only close the question, which is still up.
+      onClose: () => this.destroy(),
+      ...(entityId ? { onOpen: () => this._openEntity(entityId) } : {}),
+    })
+    return false
+  }
+
+  vfunc_close_request(): boolean {
+    return !this.mayClose() || super.vfunc_close_request()
   }
 
   /** Painted tiles live in the engine until they are saved, so it never goes before that. */
@@ -2256,6 +2284,31 @@ export class ApplicationWindow
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
+  /** Say what the store could not do, with the way to set it right. */
+  private _showStoreNotice(notice: ProjectStoreNotice): void {
+    const text = this._noticeText(notice)
+    if (notice.kind === 'entity-save-failed') {
+      this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
+    } else if (notice.kind === 'project-save-failed') {
+      this._showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
+    } else this._showToast(text)
+  }
+
+  private _saveAgain(): void {
+    this._projectStore.saveAgain()
+    if (this._projectStore.unsaved) this._showStoreNotice(this._projectStore.unsaved)
+  }
+
+  private _openEntity(id: string): void {
+    const entity = this._projectStore.entities().find((e) => e.id === id)
+    if (entity) this.activateAction('win', isCharacterEntity(entity) ? 'open-character' : 'open-object', id)
+  }
+
+  private _mapNotSaved(mapId: string): string {
+    const name = this._loadedProject?.resource.maps.get(mapId)?.mapData?.name || mapId
+    return _('The map “%s” could not be saved. Is its folder still there?').replace('%s', () => name)
+  }
+
   /** Translate a {@link ProjectStoreNotice} into its user-facing toast text. */
   private _noticeText(notice: ProjectStoreNotice): string {
     switch (notice.kind) {
@@ -2266,7 +2319,9 @@ export class ApplicationWindow
       case 'sprite-set-save-failed':
         return _('Could not save the sprite set')
       case 'project-save-failed':
-        return _('Could not save project')
+        return _('The game could not be saved. Is its folder still there?')
+      case 'entity-save-failed':
+        return _('“%s” could not be saved. Everything else is safe.').replace('%s', () => notice.name)
       case 'map-save-failed':
         return _('Could not save the map')
       case 'sprite-set-imported':
@@ -2338,20 +2393,18 @@ export class ApplicationWindow
     return toast
   }
 
-  /** A sentence that is too long for one line of a phone. */
-  private _showNotice(message: string): Adw.Toast {
-    // The newest is true, the one before it may not be any more.
-    this._notice?.dismiss()
-    const toast = new Adw.Toast({
-      // The toast takes its height from this width; wider, and a phone cuts the last line off.
-      customTitle: new Gtk.Label({ label: message, wrap: true, maxWidthChars: 28, xalign: 0, cssClasses: ['heading'] }),
-      timeout: 10,
-      priority: Adw.ToastPriority.HIGH,
-    })
-    toast.connect('dismissed', () => {
-      if (this._notice === toast) this._notice = null
-    })
-    this._notice = toast
+  /** A sentence that has to be read: in full on a phone too, and before other toasts. */
+  private _showNotice(message: string, button?: { label: string; press: () => void }): Adw.Toast {
+    const title = this._wrappingTitle(message, button ? 18 : 28)
+    title.add_css_class('heading')
+    const toast = new Adw.Toast({ customTitle: title, timeout: 10, priority: Adw.ToastPriority.HIGH })
+    if (button) {
+      toast.set_button_label(button.label)
+      toast.connect('button-clicked', () => {
+        toast.dismiss()
+        button.press()
+      })
+    }
     this._addToast(toast)
     return toast
   }
@@ -2451,12 +2504,12 @@ export class ApplicationWindow
 
   /** {@link NewThingHost} — said before what else the tap did, so it does not wait behind that toast. */
   reportPictureFailed(): void {
-    this._showWrappingToast(_('The picture could not be copied. Try again in Library › Graphics.'))
+    this._showNotice(_('The picture could not be copied. Try again in Library › Graphics.'))
   }
 
   /** {@link NewThingHost} — an Undo left the sheet where it is. */
   reportPictureStays(name: string): void {
-    this._showWrappingToast(_('The pictures “%s” stay, something else uses them.').replace('%s', () => name))
+    this._showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => name))
   }
 
   /** {@link GameHost} — the Checkup gave the enemies a picture. */
@@ -2464,16 +2517,13 @@ export class ApplicationWindow
     this._showWrappingUndoToast(_('Now everybody can see your enemies.'), offer)
   }
 
-  /** A toast's own title is one line and cuts off on a phone; a wide window has room for one line. */
+  /**
+   * A toast's own title is one line and cuts off on a phone; a wide window has room for one line.
+   * The toast takes its height from this width: wider than `narrow`, and a phone cuts the last line off.
+   */
   private _wrappingTitle(text: string, narrow: number): Gtk.Label {
     const maxWidthChars = this.get_width() < 600 ? narrow : 48
     return new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars })
-  }
-
-  private _showWrappingToast(text: string): void {
-    const toast = this._showToast(text)
-    toast.set_custom_title(this._wrappingTitle(text, 24))
-    toast.set_timeout(6)
   }
 
   private _showWrappingUndoToast(text: string, offer: UndoOffer): void {

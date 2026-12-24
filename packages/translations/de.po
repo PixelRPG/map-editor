@@ -172,6 +172,12 @@ msgstr[0] "%d weiterer Schritt"
 msgstr[1] "%d weitere Schritte"
 
 #, javascript-format
+msgid "%d more thing is like that."
+msgid_plural "%d more things are like that."
+msgstr[0] "%d anderes Ding ist auch so."
+msgstr[1] "%d andere Dinge sind auch so."
+
+#, javascript-format
 msgid "%d object"
 msgid_plural "%d objects"
 msgstr[0] "%d Objekt"
@@ -924,6 +930,9 @@ msgstr "Schließen"
 msgid "Close Project"
 msgstr "Projekt schließen"
 
+msgid "Close anyway"
+msgstr "Trotzdem schließen"
+
 msgid "Close inspector"
 msgstr "Inspektor schließen"
 
@@ -1029,9 +1038,6 @@ msgstr "Diese Verbindung konnte nicht entfernt werden"
 
 msgid "Could not save map position"
 msgstr "Kartenposition konnte nicht gespeichert werden"
-
-msgid "Could not save project"
-msgstr "Projekt konnte nicht gespeichert werden"
 
 msgid "Could not save the map"
 msgstr "Die Karte konnte nicht gespeichert werden"
@@ -1688,6 +1694,9 @@ msgstr "Ruhe nach oben"
 msgid "If %1$s"
 msgstr "Wenn: %1$s"
 
+msgid "If you close now, that change is lost."
+msgstr "Wenn du jetzt schließt, ist diese Änderung weg."
+
 msgid "Image"
 msgstr "Bild"
 
@@ -1830,6 +1839,9 @@ msgstr "Nur ein 3×3-Quadrat."
 
 msgid "Just something to keep"
 msgstr "Nur zum Aufbewahren"
+
+msgid "Keep open"
+msgstr "Offen lassen"
 
 msgid "Keeps close to your hero."
 msgstr "Bleibt in der Nähe deiner Spielfigur."
@@ -2369,6 +2381,9 @@ msgstr "Noch nicht gewählt"
 msgid "Not configured"
 msgstr "Nicht konfiguriert"
 
+msgid "Not everything is saved"
+msgstr "Nicht alles ist gespeichert"
+
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
 
@@ -2583,6 +2598,9 @@ msgstr "Öffne zuerst ein Projekt"
 
 msgid "Open a project to share it."
 msgstr "Öffne ein Projekt, um es zu teilen."
+
+msgid "Open it"
+msgstr "Öffnen"
 
 msgid "Open map"
 msgstr "Karte öffnen"
@@ -3337,6 +3355,9 @@ msgstr "Etwas anderes"
 msgid "Something happens when your hero walks here."
 msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
 
+msgid "Something in it is still to be chosen. The game skips that part."
+msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
+
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
@@ -3633,6 +3654,9 @@ msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
 
+msgid "The game could not be saved. Is its folder still there?"
+msgstr "Das Spiel konnte nicht gespeichert werden. Gibt es seinen Ordner noch?"
+
 msgid "The game ends"
 msgstr "Das Spiel endet"
 
@@ -3671,6 +3695,10 @@ msgstr "Die Schrift hat eigene Farben"
 
 msgid "The map the hero wakes up on."
 msgstr "Die Karte, auf der die Heldenfigur aufwacht."
+
+#, javascript-format
+msgid "The map “%s” could not be saved. Is its folder still there?"
+msgstr "Die Karte „%s“ konnte nicht gespeichert werden. Gibt es ihren Ordner noch?"
 
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"
@@ -4531,12 +4559,20 @@ msgid "“%s” and its image will be removed from the project. This cannot be u
 msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt. Das lässt sich nicht rückgängig machen."
 
 #, javascript-format
+msgid "“%s” could not be saved. Everything else is safe."
+msgstr "„%s“ konnte nicht gespeichert werden. Alles andere ist sicher."
+
+#, javascript-format
 msgid "“%s” goes nowhere"
 msgstr "„%s“ führt ins Leere"
 
 #, javascript-format
 msgid "“%s” is already in this project"
 msgstr "„%s“ ist schon in diesem Projekt"
+
+#, javascript-format
+msgid "“%s” is not finished yet"
+msgstr "„%s“ ist noch nicht fertig"
 
 #, javascript-format
 msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."
