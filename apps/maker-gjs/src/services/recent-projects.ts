@@ -1,6 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { writeJsonFile } from './file-io.ts'
+import { isSharedCopy } from './sandbox-path.ts'
 
 /**
  * One entry in the recent-projects list — minimum needed to identify
@@ -32,6 +33,8 @@ export interface RecentProject {
 export interface RecentProjectEntry extends RecentProject {
   /** `true` when `path` does not currently exist. */
   missing: boolean
+  /** A copy from a shared session. Its folder is called like the session's code, which says nothing to anybody. */
+  shared: boolean
 }
 
 const STORE_DIR_NAME = 'pixelrpg'
@@ -83,8 +86,9 @@ export function parseRecentProjects(text: string): RecentProject[] {
 export function markMissingRecents(
   recents: readonly RecentProject[],
   exists: (path: string) => boolean,
+  shared: (path: string) => boolean = () => false,
 ): RecentProjectEntry[] {
-  return recents.map((recent) => ({ ...recent, missing: !exists(recent.path) }))
+  return recents.map((recent) => ({ ...recent, missing: !exists(recent.path), shared: shared(recent.path) }))
 }
 
 /** Whether a path exists on disk right now. */
@@ -112,7 +116,7 @@ function readStoredRecents(): RecentProject[] {
  * with whether its project file still exists.
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
-  return markMissingRecents(readStoredRecents(), pathExists)
+  return markMissingRecents(readStoredRecents(), pathExists, isSharedCopy)
 }
 
 /**

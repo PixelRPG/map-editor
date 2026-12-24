@@ -123,6 +123,9 @@ export class CollabSession {
   public readonly peer: PeerSession
   public readonly awareness: AwarenessManager
   public readonly snapshotExchange: SnapshotExchange
+  /** Resolves when the line is closed, the goodbye included. */
+  public readonly whenClosed: Promise<void>
+  private resolveClosed: () => void = () => {}
   private readonly events = new TypedEmitter<CollabSessionEvents>()
   /** Sends the edits made in the engine; there only while there is one. */
   private controller: SessionController | null = null
@@ -239,6 +242,9 @@ export class CollabSession {
   private readonly isGuest: boolean
 
   constructor(opts: CollabSessionOptions) {
+    this.whenClosed = new Promise((resolve) => {
+      this.resolveClosed = resolve
+    })
     this.peerId = opts.peerId
     this.isGuest = opts.role === 'joiner'
     this.roomId = opts.roomId ?? ''
@@ -313,6 +319,8 @@ export class CollabSession {
     this.subscriptions.push(() => opSub.close())
 
     const closedSub = this.peer.events.on('closed', ({ reason }) => {
+      // The other side has read our goodbye.
+      if (this.over) this.close('ended')
       // The signalling line can bring the goodbye when the other one broke first.
       void this.endedByOther(reason === 'ended' ? 'peer' : 'lost')
     })
@@ -713,5 +721,6 @@ export class CollabSession {
       }
     }
     this.peer.close(reason)
+    this.resolveClosed()
   }
 }

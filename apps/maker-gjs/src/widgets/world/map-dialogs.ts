@@ -304,17 +304,20 @@ export function presentNewMapDialog(
   nameRow.select_region(0, -1)
 }
 
+export interface MapToDelete {
+  name: string
+  doorsInto: number
+  /** The people of a shared session who are on it right now. */
+  visitors: readonly string[]
+}
+
 /**
- * Confirm deleting a map, naming how many doors lead INTO it — every
- * one of them stops working, and that is the consequence the user
- * cannot see from the atlas.
+ * What deleting a map takes along: who is on it, and how many doors lead INTO
+ * it — every one of them stops working. Neither can be seen from the atlas by
+ * somebody who does not look for it.
  */
-export function confirmMapDelete(
-  parent: Gtk.Widget,
-  map: { name: string; doorsInto: number },
-  onConfirmed: () => void,
-): void {
-  const sentence = _('“%s” and everything on it will be deleted.').replace('%s', map.name)
+export function mapDeleteBody(map: MapToDelete): string {
+  const sentence = _('“%s” and everything on it will be deleted.').replace('%s', () => map.name)
   // Concatenated rather than one msgid with two placeholders: a map name
   // containing a literal "%s" would otherwise swallow the second one.
   const doors = ngettext(
@@ -322,7 +325,13 @@ export function confirmMapDelete(
     '%d doors lead here and will stop working.',
     map.doorsInto,
   ).replace('%d', String(map.doorsInto))
-  const body = map.doorsInto > 0 ? `${sentence} ${doors}` : sentence
+  const visitors = map.visitors.map((name) => _('%s is on this map right now.').replace('%s', () => name))
+  return [...visitors, sentence, ...(map.doorsInto > 0 ? [doors] : [])].join(' ')
+}
+
+/** Ask before a map is deleted, with {@link mapDeleteBody}. */
+export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirmed: () => void): void {
+  const body = mapDeleteBody(map)
   void confirmDestructive(parent, { heading: _('Delete map?'), body }).then((confirmed) => {
     if (confirmed) onConfirmed()
   })

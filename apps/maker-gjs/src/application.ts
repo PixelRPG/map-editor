@@ -239,13 +239,19 @@ export class Application extends Adw.Application {
     Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
   }
 
+  /** Quit once nothing speaks against it any more; ends a shared session, so ask before and not after. */
+  private async quitForGood(): Promise<void> {
+    await Promise.all(this.get_windows().map((window) => window instanceof ApplicationWindow && window.goodbye()))
+    this.quit()
+  }
+
   initActions() {
     // Quit action
     const quitAction = new Gio.SimpleAction({ name: 'quit' })
     quitAction.connect('activate', (_action) => {
       log('quitAction activated')
       // A window that would lose something asks, and closes itself.
-      if (this.get_windows().every((w) => !(w instanceof ApplicationWindow) || w.mayClose())) this.quit()
+      if (this.get_windows().every((w) => !(w instanceof ApplicationWindow) || w.mayClose())) void this.quitForGood()
     })
     this.add_action(quitAction)
     this.set_accels_for_action('app.quit', ['<primary>q'])

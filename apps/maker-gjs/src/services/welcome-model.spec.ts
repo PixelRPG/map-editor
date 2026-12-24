@@ -9,6 +9,7 @@ function entry(overrides: Partial<RecentProjectEntry> & { name: string }): Recen
     caption: 'a description',
     openedAt: 1_000,
     missing: false,
+    shared: false,
     ...overrides,
   }
 }
@@ -81,6 +82,17 @@ export default async () => {
       ]
       captionDuplicateNames(input)
       expect(input[0].caption).toBe('a description')
+    })
+  })
+
+  await describe('captionDuplicateNames, for a copy from a shared session', async () => {
+    await it('never shows the folder, which is only a session code', async () => {
+      const path = '/data/pixelrpg-maker/shared/paacngyv/game-project.json'
+      const captions = captionDuplicateNames([
+        entry({ name: 'My game', path, shared: true }),
+        entry({ name: 'My game', path: '/games/mine/game-project.json' }),
+      ]).map(({ caption }) => caption)
+      expect(captions).toStrictEqual(['a description', 'mine'])
     })
   })
 

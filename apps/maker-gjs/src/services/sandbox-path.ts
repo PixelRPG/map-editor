@@ -46,6 +46,11 @@ export function resolveSandboxDir(roomId: string): string {
   return GLib.build_filenamev([GLib.get_user_data_dir(), ...SANDBOX_ROOT_SEGMENTS, safe])
 }
 
+/** Whether a project file is a guest's copy of a host's game. */
+export function isSharedCopy(projectPath: string): boolean {
+  return projectPath.startsWith(`${GLib.build_filenamev([GLib.get_user_data_dir(), ...SANDBOX_ROOT_SEGMENTS])}/`)
+}
+
 /**
  * Replace every character that isn't `[A-Za-z0-9_-]` with `_`.
  * The wire format already restricts roomId to that alphabet, but

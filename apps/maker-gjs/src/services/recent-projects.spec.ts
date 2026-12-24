@@ -58,6 +58,15 @@ export default async () => {
       expect(entries[0].path).toBe('/gone/game-project.json')
     })
 
+    await it('marks the copies from shared sessions', async () => {
+      const entries = markMissingRecents(
+        [recent('/shared/abc/game-project.json'), recent('/mine/game-project.json')],
+        () => true,
+        (path) => path.startsWith('/shared/'),
+      )
+      expect(entries.map(({ shared }) => shared)).toStrictEqual([true, false])
+    })
+
     await it('carries the stored fields through untouched', async () => {
       const [entry] = markMissingRecents(
         [recent('/a/game-project.json', { caption: 'A demo', sceneCount: 3 })],

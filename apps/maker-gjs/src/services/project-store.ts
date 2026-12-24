@@ -1128,7 +1128,7 @@ export class ProjectStore {
     } else if (op.kind === MAP_RENAME_KIND) {
       this._applyRemoteMapRename(data, op.payload)
     } else if (op.kind === MAP_REMOVE_KIND) {
-      this._applyMapRemoval(op.payload.mapId)
+      this._applyMapRemoval(op.payload.mapId, true)
     } else if (op.kind === STARTUP_SET_KIND) {
       this._applyRemoteStartupSet(data, op.payload.initialMapId)
     }
@@ -1761,14 +1761,14 @@ export class ProjectStore {
    * paths leave exactly the same state behind. Returns whether anything
    * was removed; does NOT broadcast (the local caller does).
    */
-  private _applyMapRemoval(mapId: string): boolean {
+  private _applyMapRemoval(mapId: string, byPeer = false): boolean {
     const data = this.data
     if (!data || !applyMapRemove(data, mapId)) return false
     const paths = this._mapPaths(mapId)
     if (paths) deleteMapFile(this.io, paths)
     this.resource?.maps.delete(mapId)
     this._persistProject()
-    this._events.emit('maps-changed', { removed: mapId })
+    this._events.emit('maps-changed', { removed: mapId, byPeer })
     return true
   }
 

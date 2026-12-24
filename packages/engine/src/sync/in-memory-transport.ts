@@ -69,6 +69,7 @@ export class InMemoryTransport implements SignallingTransport {
   public readonly sent: SignallingMessage[] = []
 
   private handler: ((message: SignallingMessage) => void) | null = null
+  private closeHandler: ((code: number) => void) | null = null
 
   send(message: SignallingMessage): void {
     this.sent.push(message)
@@ -79,8 +80,18 @@ export class InMemoryTransport implements SignallingTransport {
     this.handler = handler
   }
 
+  onClose(handler: (code: number) => void): void {
+    this.closeHandler = handler
+  }
+
   close(): void {
     this.closed = true
+  }
+
+  /** This end is gone, as when the system closes the sockets of a dead app: the other end notices. */
+  cut(code = 1006): void {
+    this.closed = true
+    this.other?.closeHandler?.(code)
   }
 }
 
@@ -293,7 +304,7 @@ export interface ConnectedSessionPair {
  *   - Each PeerSession's `state-changed` event is awaited until
  *     `'connected'` fires.
  */
-export async function createConnectedSessionPair(): Promise<ConnectedSessionPair> {
+export async function createConnectedSessionPair(opts: { pulseMs?: number } = {}): Promise<ConnectedSessionPair> {
   const { hostTransport, joinerTransport } = makeTransportPair()
   const hostPc = new FakeRTCPeerConnection()
   const joinerPc = new FakeRTCPeerConnection()
@@ -301,11 +312,13 @@ export async function createConnectedSessionPair(): Promise<ConnectedSessionPair
   const host = new PeerSession({
     role: 'host',
     signalling: hostTransport,
+    pulseMs: opts.pulseMs,
     rtcFactory: rtcFactoryFor(hostPc),
   })
   const joiner = new PeerSession({
     role: 'joiner',
     signalling: joinerTransport,
+    pulseMs: opts.pulseMs,
     rtcFactory: rtcFactoryFor(joinerPc),
   })
 

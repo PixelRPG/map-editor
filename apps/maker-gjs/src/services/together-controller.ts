@@ -54,6 +54,8 @@ export interface TogetherHost {
   isAssistantPaused(): boolean
   /** Pause or resume the AI collaborator. */
   setAssistantPaused(paused: boolean): void
+  /** Join with a code. Says itself when that does not work, and answers `false`. */
+  joinByCode(roomId: string): Promise<boolean>
   /** The user's chosen name / colour and the two Together switches. */
   getIdentity(): CollabIdentityService
   /**
@@ -116,9 +118,10 @@ export class TogetherController {
       this.host.showToast(_('Not ready to join yet — try again in a moment.'))
       return
     }
-    void svc.joinByRoomId(roomId).catch((err) => {
-      this.host.showToast(_('Could not join: %s').replace('%s', (err as Error).message))
-      this.refresh()
+    const dialog = this._dialog
+    void this.host.joinByCode(roomId).then((joined) => {
+      // The dialog would cover the sentence that says why.
+      if (!joined && dialog?.get_root()) dialog.close()
     })
   }
 
@@ -249,7 +252,8 @@ export class TogetherController {
         publishLocally: this.host.getIdentity().visibleNearby,
       })
     } catch (err) {
-      this.host.showToast(_('Could not start sharing: %s').replace('%s', (err as Error).message))
+      console.warn('[TogetherController] sharing did not start:', err)
+      this.host.showToast(_('Sharing did not start. Please try again.'))
     }
     this.refresh()
   }

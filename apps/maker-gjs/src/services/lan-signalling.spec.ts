@@ -98,6 +98,26 @@ export default async () => {
       expect(ws.sent).toStrictEqual([])
     })
 
+    await it('tells once when the other end hangs up, also when nobody listened yet', async () => {
+      const ws = new FakeWs()
+      const transport = wrapWebSocket(ws as never)
+      ws.emit('close', 1013)
+      ws.emit('close', 1013)
+      const codes: number[] = []
+      transport.onClose?.((code) => codes.push(code))
+      await Promise.resolve()
+      expect(codes).toStrictEqual([1013])
+    })
+
+    await it('does not call its own close a hang-up', async () => {
+      const transport = wrapWebSocket(new FakeWs() as never)
+      const codes: number[] = []
+      transport.onClose?.((code) => codes.push(code))
+      transport.close()
+      await Promise.resolve()
+      expect(codes).toHaveLength(0)
+    })
+
     await it('send() errors from the underlying ws do not propagate', async () => {
       const ws = new FakeWs()
       const transport = wrapWebSocket(ws as never)

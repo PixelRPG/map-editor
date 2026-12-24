@@ -386,6 +386,26 @@ The queue stands still while an engine is coming, a map is being loaded or no pr
 
 `__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair: when the guest leaves, the host's room is closed too.
 
+**Closing the app** is the same goodbye: the app stays until the other side has read it, at most a second.
+
+**An app that is killed, or a network that is gone**, cannot say goodbye. `PeerPulse` notices:
+
+| What the other side sees | What it does |
+|---|---|
+| the signalling line is cut and nothing comes for three beats (3 s) | the session ends as lost |
+| nothing comes for five beats, the line is up | shows "Reconnecting…"; an app that opens a big map looks the same, so the session goes on |
+| WebRTC gives up (about 26 s) | the session ends as lost |
+
+Nothing else travels on the signalling line once both are connected, but the system cuts it the moment a process is gone. A relay that drops the line while both still talk does no harm.
+
+### A map is deleted while somebody is on it
+
+The question before deleting names who is there. Whoever is on the map when it goes lands on the world page and reads who deleted it, for host and guest alike (`maps-changed` with `byPeer`).
+
+### When joining does not work
+
+A join rejects with a `JoinError` that carries one of four problems a person can do something about: `not-found`, `full`, `busy`, `failed`. The technical reason goes to the log only.
+
 ### During the session
 
 - **Header avatar bubbles** — up to 5 peer avatars + "+N" overflow. Each is colour-coded to that peer's id; the colour also tints their cursor + selection-highlight on the map. Click a bubble → camera jumps to that peer's current viewport.
@@ -428,9 +448,9 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 ## Where this is implemented
 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
-- **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
+- **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + `sendSpriteSetUpdate` / `onSpriteSetUpdateReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` / `applyRemoteSpriteSetUpdate` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
-- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (per-session wiring: cursor + selection broadcast) with `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.
+- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `join-error.ts`, `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (per-session wiring: cursor + selection broadcast) with `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.
 - **AI collaborator** — `Engine` assistant API + `apps/maker-gjs/src/widgets/together-dialog.ts` (the roster, Follow and the AI switch) with `packages/gjs/src/widgets/editor/roster-chip.ts` (`RosterChip`, the in-canvas avatar stack that opens it), driven from `apps/maker-gjs/src/services/collab-presence-controller.ts`; peer location is derived in `apps/maker-gjs/src/services/peer-places.ts` and drawn by `packages/gjs/src/widgets/common/peer-dots.ts`; attributed remote edits flash through `packages/engine/src/services/peer-edit-flash.ts` + `edit-flash.ts` (the footprint comes from `Command.footprint()`); see [`ai-collaborator.md`](ai-collaborator.md).
 - **Enforcement** — the collaboration contract is stated in the repo-root `AGENTS.md` ("Transport-ready primitives", constraints 2 + 5 + the litmus), and `@pixelrpg/engine`'s test suite (collab round-trip + registry-completeness) runs in CI.
 

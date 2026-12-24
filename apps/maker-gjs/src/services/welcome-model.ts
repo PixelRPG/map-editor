@@ -45,13 +45,16 @@ export function buildWelcomeRecents(recents: readonly RecentProjectEntry[], maxR
  * the caption of every entry whose `name` repeats is replaced with the
  * directory holding its `game-project.json` (REDESIGN § 4.1 — "Two
  * recents with the same name show their folder as the caption instead
- * of the description"). Unique names keep the project's description.
+ * of the description"). Unique names keep the project's description, and
+ * so does a shared copy: its folder is only a session code.
  */
 export function captionDuplicateNames(recents: readonly RecentProjectEntry[]): RecentProjectEntry[] {
   const counts = new Map<string, number>()
   for (const recent of recents) counts.set(recent.name, (counts.get(recent.name) ?? 0) + 1)
   return recents.map((recent) =>
-    (counts.get(recent.name) ?? 0) > 1 ? { ...recent, caption: folderLabel(recent.path) } : { ...recent },
+    (counts.get(recent.name) ?? 0) > 1 && !recent.shared
+      ? { ...recent, caption: folderLabel(recent.path) }
+      : { ...recent },
   )
 }
 

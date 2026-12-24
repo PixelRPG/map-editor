@@ -263,6 +263,10 @@ msgid "%s copy"
 msgstr ""
 
 #, javascript-format
+msgid "%s deleted the map “%s”."
+msgstr ""
+
+#, javascript-format
 msgid "%s is gone, the connection broke. You are not sharing any more."
 msgstr ""
 
@@ -272,6 +276,10 @@ msgstr ""
 
 #, javascript-format
 msgid "%s is in this session"
+msgstr ""
+
+#, javascript-format
+msgid "%s is on this map right now."
 msgstr ""
 
 #, javascript-format
@@ -754,6 +762,9 @@ msgstr ""
 msgid "Built in"
 msgstr ""
 
+msgid "Built together"
+msgstr ""
+
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr ""
 
@@ -1028,10 +1039,6 @@ msgstr ""
 msgid "Could not create the project."
 msgstr ""
 
-#, javascript-format
-msgid "Could not join: %s"
-msgstr ""
-
 msgid "Could not load image"
 msgstr ""
 
@@ -1054,10 +1061,6 @@ msgid "Could not save the template"
 msgstr ""
 
 msgid "Could not set where this door leads"
-msgstr ""
-
-#, javascript-format
-msgid "Could not start sharing: %s"
 msgstr ""
 
 msgid "Create"
@@ -1836,6 +1839,16 @@ msgstr ""
 msgid "Join with a code…"
 msgstr ""
 
+msgid "Joining did not work. Please try again."
+msgstr ""
+
+#, javascript-format
+msgid "Joining “%s”…"
+msgstr ""
+
+msgid "Joining…"
+msgstr ""
+
 msgid "Jump"
 msgstr ""
 
@@ -2280,6 +2293,9 @@ msgid "No flags yet"
 msgstr ""
 
 msgid "No frames"
+msgstr ""
+
+msgid "No game found with this code. Are you on the same network?"
 msgstr ""
 
 msgid "No graphics yet"
@@ -3238,6 +3254,9 @@ msgstr ""
 msgid "Share “%s” and a friend can edit it with you."
 msgstr ""
 
+msgid "Sharing did not start. Please try again."
+msgstr ""
+
 msgid "Shop"
 msgstr ""
 
@@ -3351,6 +3370,12 @@ msgid "Some tiles are walls"
 msgstr ""
 
 msgid "Somebody"
+msgstr ""
+
+msgid "Somebody could not get into your game. Try it once more."
+msgstr ""
+
+msgid "Somebody else is building there already. Try again later."
 msgstr ""
 
 msgid "Something else"
@@ -3822,6 +3847,9 @@ msgid "This file does not work here"
 msgstr ""
 
 msgid "This game has no flags yet. The ones it sets will show up here."
+msgstr ""
+
+msgid "This game is not shared any more."
 msgstr ""
 
 msgid "This is your copy"
@@ -4386,6 +4414,9 @@ msgid "Yes, come on!"
 msgstr ""
 
 msgid "You"
+msgstr ""
+
+msgid "You are already building together. Leave that game first."
 msgstr ""
 
 msgid "You are in! Open a map and build together."
