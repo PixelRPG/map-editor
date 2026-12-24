@@ -170,3 +170,16 @@ export function renderedFieldsOf(
   const tier = fullView ? spec.fields : simpleViewFields(spec).filter((field) => field.input !== 'json')
   return hiddenKeys.length === 0 ? tier : tier.filter((field) => !hiddenKeys.includes(field.key))
 }
+
+/**
+ * What the text of a JSON row stands for. Half-typed JSON stands for the last
+ * good value (`ok: false`), so that typing never takes away what was saved.
+ */
+export function readJson(text: string, last: unknown): { value: unknown; ok: boolean } {
+  if (!text.trim()) return { value: undefined, ok: true }
+  try {
+    return { value: JSON.parse(text), ok: true }
+  } catch {
+    return { value: last, ok: false }
+  }
+}

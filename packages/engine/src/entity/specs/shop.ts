@@ -11,7 +11,8 @@ interface ShopData extends ComponentData {
 /**
  * Shop — what a thing sells. A line without a `price` charges the item's own;
  * a line whose item has neither is skipped with a load warning
- * (`EconomySystem`), so one forgotten price never blocks a project.
+ * (`EconomySystem`), so one forgotten price never blocks a project. So is a
+ * line with an empty `itemId`: it is there, and its item is still to be chosen.
  */
 export const shopSpec: ComponentSpec = {
   type: 'shop',
@@ -24,7 +25,7 @@ export const shopSpec: ComponentSpec = {
     const errors: string[] = []
     stock.forEach((line, i) => {
       const l = line as { itemId?: unknown; price?: unknown } | null
-      if (l == null || typeof l !== 'object' || typeof l.itemId !== 'string' || l.itemId === '')
+      if (l == null || typeof l !== 'object' || typeof l.itemId !== 'string')
         errors.push(`stock line ${i} needs an item`)
       else if (l.price !== undefined && !(typeof l.price === 'number' && Number.isInteger(l.price) && l.price >= 0))
         errors.push(`stock line ${i}: price must be a whole number, 0 or more`)

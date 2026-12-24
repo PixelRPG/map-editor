@@ -173,6 +173,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more thing is like that."
+msgid_plural "%d more things are like that."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d object"
 msgid_plural "%d objects"
 msgstr[0] ""
@@ -925,6 +931,9 @@ msgstr ""
 msgid "Close Project"
 msgstr ""
 
+msgid "Close anyway"
+msgstr ""
+
 msgid "Close inspector"
 msgstr ""
 
@@ -1029,9 +1038,6 @@ msgid "Could not remove this connection"
 msgstr ""
 
 msgid "Could not save map position"
-msgstr ""
-
-msgid "Could not save project"
 msgstr ""
 
 msgid "Could not save the map"
@@ -1689,6 +1695,9 @@ msgstr ""
 msgid "If %1$s"
 msgstr ""
 
+msgid "If you close now, that change is lost."
+msgstr ""
+
 msgid "Image"
 msgstr ""
 
@@ -1830,6 +1839,9 @@ msgid "Just a 3×3 square."
 msgstr ""
 
 msgid "Just something to keep"
+msgstr ""
+
+msgid "Keep open"
 msgstr ""
 
 msgid "Keeps close to your hero."
@@ -2370,6 +2382,9 @@ msgstr ""
 msgid "Not configured"
 msgstr ""
 
+msgid "Not everything is saved"
+msgstr ""
+
 msgid "Not painted yet"
 msgstr ""
 
@@ -2582,6 +2597,9 @@ msgid "Open a project first"
 msgstr ""
 
 msgid "Open a project to share it."
+msgstr ""
+
+msgid "Open it"
 msgstr ""
 
 msgid "Open map"
@@ -3337,6 +3355,9 @@ msgstr ""
 msgid "Something happens when your hero walks here."
 msgstr ""
 
+msgid "Something in it is still to be chosen. The game skips that part."
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
@@ -3633,6 +3654,9 @@ msgstr ""
 msgid "The character the player moves around."
 msgstr ""
 
+msgid "The game could not be saved. Is its folder still there?"
+msgstr ""
+
 msgid "The game ends"
 msgstr ""
 
@@ -3670,6 +3694,10 @@ msgid "The letters have their own colours"
 msgstr ""
 
 msgid "The map the hero wakes up on."
+msgstr ""
+
+#, javascript-format
+msgid "The map “%s” could not be saved. Is its folder still there?"
 msgstr ""
 
 msgid "The parts of the picture"
@@ -4531,11 +4559,19 @@ msgid "“%s” and its image will be removed from the project. This cannot be u
 msgstr ""
 
 #, javascript-format
+msgid "“%s” could not be saved. Everything else is safe."
+msgstr ""
+
+#, javascript-format
 msgid "“%s” goes nowhere"
 msgstr ""
 
 #, javascript-format
 msgid "“%s” is already in this project"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is not finished yet"
 msgstr ""
 
 #, javascript-format

@@ -69,7 +69,7 @@ Steps keep their stable `id` from `ActionData`, so `{ frames, pending }` is enou
 
 `end-game { text? }` ends the run of the list with the same `end` outcome, and the game with it: [the end of a story](runtime-modes.md#the-end-of-a-story). Its card says when steps stand behind it in the same list, and those steps carry the "Skipped by the game" sign.
 
-**An action this build does not know** is passed over with a warning when it reaches a run; a peer with a newer build can send one, since `entity.upsert` is not validated. A project or map *file* that holds one is refused at load, with its name.
+**An action this build does not know** is passed over with a warning when it reaches a run; a peer with a newer build can send one, since `entity.upsert` only checks that a thing is one. Such a thing is held back from the file here, and only it (see [An entry the file does not take](editor-architecture.md#an-entry-the-file-does-not-take)). A project or map *file* that holds one is refused at load, with its name.
 
 **A loop is one frame, not one frame per turn.** The only tick-loop change is where a frame's cursor reaches the end: a frame with `repeatLeft > 0` resets `cursor` to 0 and decrements instead of popping. Stack depth is therefore the authored nesting depth however many turns are left, and a 99-turn loop costs exactly what a one-turn loop costs.
 

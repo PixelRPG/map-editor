@@ -58,6 +58,8 @@ export type CheckupFact =
   | { readonly kind: 'enemy-unseen'; readonly count: number }
   /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
   | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
+  /** Something in a thing is still to be chosen. `others` things have that, too. */
+  | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -126,6 +128,8 @@ export interface GameCheckupInput {
   readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** How many enemies have no picture (`unseenEnemies`). */
   readonly unseenEnemies?: number
+  /** The things with something still to choose (`unfinishedThings`), and where each is edited. */
+  readonly unfinished?: readonly { readonly name: string; readonly link: CheckupLink }[]
 }
 
 /**
@@ -229,6 +233,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'problem',
       link: null,
     })
+  }
+
+  const [unfinished, ...others] = input.unfinished ?? []
+  if (unfinished) {
+    const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
+    hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
   }
 
   const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null)

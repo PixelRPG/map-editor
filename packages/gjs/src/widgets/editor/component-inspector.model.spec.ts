@@ -1,8 +1,16 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { ComponentData, FieldDescriptor, FieldInput } from '@pixelrpg/engine'
+import {
+  ACTION_TYPES,
+  BUILT_IN_COMPONENT_SPECS,
+  type ComponentData,
+  type FieldDescriptor,
+  type FieldInput,
+  validateEntityDefinition,
+} from '@pixelrpg/engine'
 import {
   defaultComponentData,
   overlayEditedField,
+  readJson,
   rowKindFor,
   SPIN_UPPER_DEFAULT,
   spinGeometryFor,
@@ -10,6 +18,7 @@ import {
   switchValueFor,
   TOGGLE_GROUP_MAX_OPTIONS,
 } from './component-inspector.model.ts'
+import { defaultAction } from './event-action-model.ts'
 
 const field = (input: FieldInput, extra: Partial<FieldDescriptor> = {}): FieldDescriptor => ({
   key: 'f',
@@ -201,6 +210,24 @@ export default async () => {
       const out = overlayEditedField('fresh', base, { key: 'foo', value: 2 })
       expect(out.type).toBe('fresh')
       expect(base).toStrictEqual({ type: 'stale', foo: 1 })
+    })
+
+    await it('keeps the last good value while JSON is being typed', async () => {
+      expect(readJson('[1]', undefined)).toStrictEqual({ value: [1], ok: true })
+      expect(readJson('[1, ', [1])).toStrictEqual({ value: [1], ok: false })
+      expect(readJson('  ', [1])).toStrictEqual({ value: undefined, ok: true })
+    })
+
+    await it('starts every component and every step as something the project can be saved with', async () => {
+      const refused = Object.values(BUILT_IN_COMPONENT_SPECS)
+        .map((spec) => validateEntityDefinition({ id: 'e', name: 'E', components: [defaultComponentData(spec)] }))
+        .concat(
+          ACTION_TYPES.map((type) => {
+            const actions = [defaultAction(type, 'a', '')]
+            return validateEntityDefinition({ id: 'e', name: 'E', components: [{ type: 'actions', actions }] })
+          }),
+        )
+      expect(refused.flat()).toStrictEqual([])
     })
   })
 }

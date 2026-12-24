@@ -1,5 +1,6 @@
 import GLib from '@girs/glib-2.0'
 import {
+  type EntityDefinition,
   type GameProjectData,
   GameProjectFormat,
   type MapData,
@@ -142,19 +143,49 @@ export function deleteMapFile(io: ProjectStoreIo, paths: MapPaths): void {
   io.remove(paths.file)
 }
 
+/** How {@link writeProjectData} went. */
+export interface ProjectWrite {
+  readonly written: boolean
+  /** The entities the file does not take. It keeps what it had of them, and the rest is written. */
+  readonly heldBack: readonly EntityDefinition[]
+}
+
 /**
- * Serialise the in-memory `GameProjectData` back to disk. Returns
- * `false` when the write failed or the data did not survive the
- * format's validation — the caller toasts; the in-memory state stays
- * as it is so the UI doesn't snap back to old values.
+ * Serialise the in-memory `GameProjectData` back to disk. One entity the format
+ * refuses does not stop the others: the file keeps the version it has of it.
+ * The caller tells the person; the in-memory state stays as it is so the UI
+ * doesn't snap back to old values.
  */
-export function writeProjectData(io: ProjectStoreIo, projectPath: string, data: GameProjectData): boolean {
+export function writeProjectData(io: ProjectStoreIo, projectPath: string, data: GameProjectData): ProjectWrite {
+  const library = data.entityLibrary ?? []
+  const heldBack = library.filter((def) => GameProjectFormat.entityError(def) !== null)
   try {
-    return io.writeText(projectPath, GameProjectFormat.serialize(data))
+    const saveable = heldBack.length > 0 ? withSavedVersions(io, projectPath, data, heldBack) : data
+    return { written: io.writeText(projectPath, GameProjectFormat.serialize(saveable)), heldBack }
   } catch (err) {
     console.warn('[ProjectStore] Failed to persist project:', err)
-    return false
+    return { written: false, heldBack: [] }
   }
+}
+
+/** `data` with each entity of `refused` as the file has it, and without the ones it does not know. Throws when the file cannot be read. */
+function withSavedVersions(
+  io: ProjectStoreIo,
+  projectPath: string,
+  data: GameProjectData,
+  refused: readonly EntityDefinition[],
+): GameProjectData {
+  const exists = io.exists(projectPath)
+  const bytes = exists ? io.readBinary(projectPath) : null
+  if (exists && !bytes)
+    throw new Error(`"${projectPath}" cannot be read, so what it has of the refused entities is unknown`)
+  const inFile = bytes ? GameProjectFormat.deserialize(new TextDecoder().decode(bytes)).entityLibrary : []
+  const entityLibrary = data.entityLibrary?.flatMap((def) => {
+    if (!refused.includes(def)) return [def]
+    console.warn(`[ProjectStore] "${def?.id}" is not saved: ${GameProjectFormat.entityError(def)}`)
+    return inFile?.filter(({ id }) => id === def?.id) ?? []
+  })
+  return { ...data, entityLibrary }
 }
 
 /**

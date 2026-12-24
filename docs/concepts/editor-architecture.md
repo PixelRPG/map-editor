@@ -277,6 +277,16 @@ Saving follows the commands and nobody has to ask for it:
 
 Only maps somebody edited are written. Opening, looking and test-running leave the file untouched, and a run changes neither `MapData` nor the tiles, so its state cannot reach the file. A failed write shows a toast and the map stays pending for the next try. The file is replaced as a whole (`Gio.File.replace_contents`), so a crash never leaves half a map.
 
+### An entry the file does not take
+
+One unfinished or wrong entry never keeps the rest of the game from being saved. Three rules, in this order:
+
+1. **Unfinished is valid.** An editor that adds a line with something still to choose writes it as an empty id: `itemId: ''` in a shop line, a pickup or a step, `routineId`, `targetMapId`. The format takes it, a run skips it, and the Checkup names the thing (`unfinished-things.ts`). A new component or step must start as something the format takes; `component-inspector.model.spec.ts` checks all of them.
+2. **What cannot be unfinished is not written.** A dialog keeps its button off, an empty name of the game leaves the old one, and half-typed JSON is marked in its row while the last good value stands.
+3. **The rest is saved anyway.** For an entity that `GameProjectFormat.entityError` refuses, `writeProjectData` keeps the version the file has and writes everything else. No check is relaxed for it. A file that cannot be read is not written over.
+
+`ProjectStore.unsaved` says what is missing. The window names it once, until the cause changes, and offers to open it; every way out of a map and the loss of focus try again (`saveEdits()`). Closing the window or quitting with something unsaved asks first (`ApplicationWindow.mayClose`), for a map the disk refused as well.
+
 ### A sheet whose picture did not load
 
 A sprite set is two files, and the picture can be missing or broken while the JSON is fine. The sprite *definitions* (`SpriteSetResource.data.sprites`) then still say which tiles exist, so every question about a tile's identity is answered from them, never from the decoded graphics: painting, saving, undo and sync work as usual and only the drawing is empty. Asking the graphics instead is how a painted tile was once dropped while the save looked good.

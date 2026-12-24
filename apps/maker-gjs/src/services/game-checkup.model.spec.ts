@@ -254,5 +254,20 @@ export default async () => {
       })
       expect(rows.map((row) => row.id)).toStrictEqual(['door-goes-nowhere:house:b', 'door-goes-nowhere:forest:a'])
     })
+
+    await it('names the first unfinished thing and opens it', async () => {
+      const link = { action: 'win.open-object', target: 'shop' }
+      const rows = buildGameCheckup({
+        ...healthy,
+        unfinished: [
+          { name: 'Shop', link },
+          { name: 'Chest', link },
+        ],
+      })
+      expect(rows).toStrictEqual([
+        { id: 'unfinished', fact: { kind: 'unfinished', name: 'Shop', others: 1 }, severity: 'hint', link },
+      ])
+      expect(kinds(buildGameCheckup({ ...healthy, unfinished: [] }))).toStrictEqual(['ready'])
+    })
   })
 }

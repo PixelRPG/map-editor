@@ -4,6 +4,7 @@ import {
   hasTextIn,
   localeLabel,
   type GameProjectData,
+  isCharacterEntity,
   type MapData,
   type UiSkin,
   missingTextCount,
@@ -24,6 +25,7 @@ import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
+import { unfinishedThings } from './unfinished-things.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
@@ -288,13 +290,14 @@ export class GameController {
   setProjectField(field: 'name' | 'author' | 'version' | 'description' | 'tileSize', value: string): void {
     const data = this.store.data
     if (!data) return
+    if (field === 'name') {
+      // A game without a name cannot be saved: the row shows the old one again.
+      if (!this.store.renameProject(value)) this._rebuild()
+      return
+    }
     data.properties ??= {}
     const props = data.properties
     switch (field) {
-      case 'name':
-        data.name = value
-        props.gameTitle = value
-        break
       case 'author':
         props.author = value
         break
@@ -369,6 +372,10 @@ export class GameController {
         heroCannotFight: heroCannotFight(data),
         unseenEnemies: unseenEnemies(data).length,
         lostTaskRefs: lostTaskRefs(data),
+        unfinished: unfinishedThings(data).map((thing) => ({
+          name: thing.name,
+          link: { action: isCharacterEntity(thing) ? 'win.open-character' : 'win.open-object', target: thing.id },
+        })),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,

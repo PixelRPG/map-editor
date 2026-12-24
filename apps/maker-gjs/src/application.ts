@@ -244,7 +244,8 @@ export class Application extends Adw.Application {
     const quitAction = new Gio.SimpleAction({ name: 'quit' })
     quitAction.connect('activate', (_action) => {
       log('quitAction activated')
-      this.quit()
+      // A window that would lose something asks, and closes itself.
+      if (this.get_windows().every((w) => !(w instanceof ApplicationWindow) || w.mayClose())) this.quit()
     })
     this.add_action(quitAction)
     this.set_accels_for_action('app.quit', ['<primary>q'])

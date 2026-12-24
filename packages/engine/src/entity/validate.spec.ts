@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { ComponentSpec } from './component-spec.ts'
+import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
 import { validateComponentData, validateEntityDefinition, validateEntityDefinitionDetailed } from './validate.ts'
 
 const speedSpec: ComponentSpec = {
@@ -252,6 +253,31 @@ export default async () => {
       expect(result.errors).toStrictEqual([])
       expect(result.warnings.length).toBe(1)
       expect(result.warnings[0].includes('only actions, visual, collision can change with a flag yet')).toBe(true)
+    })
+
+    await it('takes a shop line without an item for unfinished, not for broken', async () => {
+      const shop = (line: unknown) =>
+        validateEntityDefinition({
+          id: 'shop',
+          name: 'Shop',
+          components: [{ type: 'shop', stock: [line] }],
+        } as EntityDefinition).length
+      expect(shop({ itemId: '' })).toBe(0)
+      expect(shop({ itemId: '', price: 3 })).toBe(0)
+      expect([shop({}), shop(null), shop({ itemId: 7 }), shop({ itemId: '', price: -1 })]).toStrictEqual([1, 1, 1, 1])
+    })
+
+    await it('builds a route from waypoints that are no list', async () => {
+      const route = BUILT_IN_COMPONENT_SPECS['npc-route'].build(
+        { type: 'npc-route', waypoints: { tileX: 1 } },
+        {} as never,
+      )
+      expect((route as { waypoints?: unknown[] }).waypoints).toStrictEqual([])
+    })
+
+    await it('knows no component by the name of a built-in property', async () => {
+      const def = { id: 'e', name: 'E', components: [{ type: 'constructor' }] } as EntityDefinition
+      expect(validateEntityDefinition(def).length).toBe(1)
     })
   })
 }

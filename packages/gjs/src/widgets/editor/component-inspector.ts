@@ -20,6 +20,7 @@ import { gettext as _ } from 'gettext'
 import {
   defaultComponentData,
   overlayEditedField,
+  readJson,
   renderedFieldsOf,
   rowKindFor,
   spinGeometryFor,
@@ -601,22 +602,21 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     }
   }
 
-  /** Raw JSON for data the flat field DSL can't describe; parses on read. */
+  /** Raw JSON for data the flat field DSL can't describe. Text that is no JSON yet is marked and not written. */
   private _buildJsonRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     const row = new Adw.EntryRow({ title: label })
-    row.connect('changed', onEdit)
+    let last: unknown
+    row.connect('changed', () => {
+      const { value, ok } = readJson(row.get_text(), last)
+      last = value
+      if (ok) row.remove_css_class('error')
+      else row.add_css_class('error')
+      if (ok) onEdit()
+    })
     this._appendRow(row)
     return {
       field,
-      get: () => {
-        const text = row.get_text().trim()
-        if (!text) return undefined
-        try {
-          return JSON.parse(text)
-        } catch {
-          return undefined // invalid JSON → omit (host validation flags it)
-        }
-      },
+      get: () => last,
       set: (v) => row.set_text(v === undefined ? '' : JSON.stringify(v)),
     }
   }
