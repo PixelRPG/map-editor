@@ -16,21 +16,21 @@ export default async () => {
       expect(thingCategory(thing('link', 'hero'))).toBe('hero')
     })
 
-    await it('falls back to Objects for a missing or blank category', async () => {
+    await it('falls back to the plain group for a missing or blank category', async () => {
       expect(thingCategory(thing('chest'))).toBe(OBJECTS_CATEGORY)
       expect(thingCategory(thing('sign', '  '))).toBe(OBJECTS_CATEGORY)
     })
   })
 
   await describe('groupThingsByCategory', async () => {
-    await it('puts Objects first, then Heroes and NPCs, and keeps library order inside a group', async () => {
+    await it('puts plain things first, then Heroes and NPCs, and keeps library order inside a group', async () => {
       const groups = groupThingsByCategory([
         thing('villager', 'npc'),
         thing('chest'),
         thing('link', 'hero'),
         thing('door'),
       ])
-      expect(groups.map((g) => g.label)).toStrictEqual(['Objects', 'Heroes', 'NPCs'])
+      expect(groups.map((g) => g.label)).toStrictEqual(['Things', 'Heroes', 'NPCs'])
       expect(groups[0].things.map((t) => t.id)).toStrictEqual(['chest', 'door'])
     })
 
@@ -46,7 +46,7 @@ export default async () => {
         thing('sword', 'gear'),
         thing('link', 'hero'),
       ])
-      expect(groups.map((g) => g.label)).toStrictEqual(['Objects', 'Heroes', 'Gear', 'Monster'])
+      expect(groups.map((g) => g.label)).toStrictEqual(['Things', 'Heroes', 'Gear', 'Monster'])
     })
   })
 }

@@ -1090,6 +1090,9 @@ msgstr "Kopieren"
 msgid "Copy layer"
 msgstr "Ebene kopieren"
 
+msgid "Copy map"
+msgstr "Karte kopieren"
+
 #, javascript-format
 msgid "Copy of %s"
 msgstr "Kopie von %s"
@@ -1319,12 +1322,6 @@ msgstr "Lässt ihn fallen, auf %s"
 #. The id of a project item, picked by name like `item.itemId`.
 msgid "Drops item"
 msgstr "Lässt Gegenstand fallen"
-
-msgid "Duplicate"
-msgstr "Duplizieren"
-
-msgid "Duplicate map"
-msgstr "Karte duplizieren"
 
 msgid "Each thing on its own"
 msgstr "Jedes Ding für sich"
@@ -1695,9 +1692,6 @@ msgstr "Boden"
 msgid "Ground brushes"
 msgstr "Boden-Pinsel"
 
-msgid "HP"
-msgstr "Herzen"
-
 msgid "Hand"
 msgstr "Hand"
 
@@ -1868,12 +1862,6 @@ msgstr "In Millisekunden. 1000 sind eine Sekunde."
 
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
-
-#. What kind of thing this is: the library entry it instantiates,
-#. or — for a placement carrying its own definition — a word for
-#. "this one is not in the library".
-msgid "Inline object"
-msgstr "Eingebettetes Objekt"
 
 msgid "Inn"
 msgstr "Gasthaus"
@@ -2207,9 +2195,6 @@ msgstr "Markiere, welcher Teil jedes Sprites die Bewegung blockiert. Dieselbe Bo
 msgid "Marks your cursor and your name for everyone else"
 msgstr "Zeigt allen anderen deinen Mauszeiger und deinen Namen"
 
-msgid "Max HP"
-msgstr "Höchstzahl der Herzen"
-
 msgid "Measure frame times"
 msgstr "Bildzeiten messen"
 
@@ -2272,6 +2257,9 @@ msgstr "Mehr Kacheln"
 
 msgid "More ways to play"
 msgstr "Weitere Spielmöglichkeiten"
+
+msgid "Most hearts"
+msgstr "Höchstzahl der Herzen"
 
 msgid "Move"
 msgstr "Verschieben"
@@ -2465,9 +2453,6 @@ msgstr "Kein Gegenstand. Wähle einen."
 msgid "No map yet"
 msgstr "Noch keine Karte"
 
-msgid "No objects in the library yet"
-msgstr "Noch keine Objekte in der Bibliothek"
-
 msgid "No pictures yet"
 msgstr "Noch keine Bilder"
 
@@ -2511,6 +2496,9 @@ msgstr "Noch keine Aufgaben"
 
 msgid "No thing selected"
 msgstr "Kein Ding ausgewählt"
+
+msgid "No things in the library yet"
+msgstr "Noch keine Dinge in der Bibliothek"
 
 msgid "No things yet."
 msgstr "Noch keine Dinge."
@@ -2696,12 +2684,6 @@ msgstr "Wie oft"
 
 msgid "OK"
 msgstr "OK"
-
-msgid "Object"
-msgstr "Objekt"
-
-msgid "Objects"
-msgstr "Dinge"
 
 msgid "Offset X"
 msgstr "Versatz X"
@@ -3028,9 +3010,6 @@ msgstr "Platziere eine Person, eine Truhe, eine Tür"
 
 msgid "Place in the list"
 msgstr "Platz in der Liste"
-
-msgid "Place object"
-msgstr "Objekt platzieren"
 
 msgid "Place on map"
 msgstr "Auf Karte platzieren"
@@ -4078,6 +4057,12 @@ msgstr "Sie stehen still, bis du sie zeichnest."
 
 msgid "Thing"
 msgstr "Ding"
+
+#. What kind of thing this is: the library entry it instantiates,
+#. or — for a placement carrying its own definition — a word for
+#. "this one is not in the library".
+msgid "Thing only on this map"
+msgstr "Ding nur auf dieser Karte"
 
 msgid "Thing options"
 msgstr "Ding-Optionen"

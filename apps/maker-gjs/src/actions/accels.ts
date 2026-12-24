@@ -106,7 +106,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.set-tool::fill', title: N_('Fill') },
       { action: 'win.set-tool::eraser', title: N_('Erase') },
       { action: 'win.set-tool::eyedropper', title: N_('Pick') },
-      { action: 'win.set-tool::object', title: N_('Place object') },
+      { action: 'win.set-tool::object', title: N_('Place thing') },
       { action: 'win.edit-zones::', title: N_('Zones') },
     ],
   },

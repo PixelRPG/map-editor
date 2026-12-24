@@ -7,9 +7,8 @@ import { type EntityDefinition, N_ } from '@pixelrpg/engine'
  * The field has been in the type since the composition model landed
  * and had exactly one writer (promoting a thing into the cast stamps
  * `'npc'`; `characterToEntity` stamps the character's role) and no
- * reader at all. This is the reader. A thing without a category is an
- * **Object** — the word survives as the name of that one group, the
- * things you place: chests, signs, doors, triggers.
+ * reader at all. This is the reader. A thing without a category goes in
+ * the group headed "Things": chests, signs, doors, triggers.
  *
  * Pure: the view renders one `Adw.PreferencesGroup` per returned group.
  */
@@ -26,12 +25,12 @@ export const OBJECTS_CATEGORY = 'object'
 
 /**
  * Group order and headings for the categories the editor writes itself.
- * Objects first: it is what the Things page is for, and the character
+ * Plain things first: it is what the Things page is for, and the character
  * roles have a chip of their own. Any other key (a game system's, a
  * migrated project's) comes after, alphabetically, capitalised.
  */
 const KNOWN_GROUPS: ReadonlyArray<readonly [key: string, label: string]> = [
-  [OBJECTS_CATEGORY, N_('Objects')],
+  [OBJECTS_CATEGORY, N_('Things')],
   ['hero', N_('Heroes')],
   ['npc', N_('NPCs')],
 ]

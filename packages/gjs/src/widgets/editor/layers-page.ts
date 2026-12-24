@@ -429,7 +429,7 @@ export class LayersPage extends Adw.Bin {
 
     const edit = new Gio.Menu()
     edit.append(_('Rename'), 'layer.rename')
-    edit.append(_('Duplicate'), 'layer.duplicate')
+    edit.append(_('Copy'), 'layer.duplicate')
     menu.append_section(null, edit)
 
     const move = new Gio.Menu()

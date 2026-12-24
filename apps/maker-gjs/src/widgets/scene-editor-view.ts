@@ -646,7 +646,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     const placements = (mapData?.objectPlacements ?? []).map((p) => ({
       id: p.id,
       defId: p.defId,
-      name: resolvePlacementDefinition(p, this._entityLibrary)?.name ?? _('Object'),
+      name: resolvePlacementDefinition(p, this._entityLibrary)?.name ?? _('Thing'),
       tileX: p.tileX,
       tileY: p.tileY,
     }))
@@ -984,7 +984,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       // What kind of thing this is: the library entry it instantiates,
       // or — for a placement carrying its own definition — a word for
       // "this one is not in the library".
-      kind: placement.defId ? base.name : _('Inline object'),
+      kind: placement.defId ? base.name : _('Thing only on this map'),
       tileX: placement.tileX,
       tileY: placement.tileY,
       layerName: this._layers.find((l) => l.id === placement.layerId)?.name ?? placement.layerId,
