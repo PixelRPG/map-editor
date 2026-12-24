@@ -125,6 +125,17 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'round-and-round':
+      return {
+        title: (fact.certain
+          ? _('“%s” sends the hero round and round')
+          : _('“%s” may send the hero round and round')
+        ).replace('%s', () => fact.name),
+        subtitle: (fact.certain
+          ? _('On %s. It starts by itself and goes to the same map, where it starts again.')
+          : _('On %s. It starts by itself and can go to the same map, where it starts again.')
+        ).replace('%s', () => fact.mapName),
+      }
     case 'no-stops':
       return {
         title: _('“%s” has no round to walk yet').replace('%s', () => fact.name),

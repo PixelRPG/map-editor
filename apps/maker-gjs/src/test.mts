@@ -118,6 +118,7 @@ import starterPacksSuite from './services/starter-packs.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
+import selfTeleportsSuite from './services/self-teleports.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -241,5 +242,6 @@ run({
   zoomMathSuite,
   roundDrawingSuite,
   walkersWithoutStopsSuite,
+  selfTeleportsSuite,
   undoToastsSuite,
 })

@@ -20,6 +20,7 @@
  */
 
 import type { LostTaskRef } from './lost-task-refs.ts'
+import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
@@ -63,6 +64,8 @@ export type CheckupFact =
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
   | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }
+  /** A thing that starts by itself and sends the hero to its own map again. */
+  | { readonly kind: 'round-and-round'; readonly name: string; readonly mapName: string; readonly certain: boolean }
   /** More of them than the group lists one by one. */
   | { readonly kind: 'more-no-stops'; readonly count: number }
   /** More unreachable maps than the group lists one by one. */
@@ -135,6 +138,8 @@ export interface GameCheckupInput {
   readonly unseenEnemies?: number
   /** Who should walk a round and has no stops (`walkersWithoutStops`). */
   readonly withoutStops?: readonly WalkerWithoutStops[]
+  /** Who sends the hero to the own map again and again (`selfTeleports`). */
+  readonly selfTeleports?: Iterable<SelfTeleport>
   /** The things with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly { readonly name: string; readonly link: CheckupLink }[]
 }
@@ -240,6 +245,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'problem',
       link: { action: 'win.edit-task', target: taskId },
     })
+  }
+
+  for (const row of selfTeleportRows(input.selfTeleports, names)) {
+    ;(row.severity === 'problem' ? problems : hints).push(row)
   }
 
   const [unfinished, ...others] = input.unfinished ?? []

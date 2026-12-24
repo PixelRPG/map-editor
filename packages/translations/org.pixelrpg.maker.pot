@@ -2680,6 +2680,14 @@ msgid "On %s. Give it a map to lead to."
 msgstr ""
 
 #, javascript-format
+msgid "On %s. It starts by itself and can go to the same map, where it starts again."
+msgstr ""
+
+#, javascript-format
+msgid "On %s. It starts by itself and goes to the same map, where it starts again."
+msgstr ""
+
+#, javascript-format
 msgid "On a touchscreen also: %s"
 msgstr ""
 
@@ -4866,6 +4874,14 @@ msgid "“%s” is still used in %d place. See Game › Items."
 msgid_plural "“%s” is still used in %d places. See Game › Items."
 msgstr[0] ""
 msgstr[1] ""
+
+#, javascript-format
+msgid "“%s” may send the hero round and round"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” sends the hero round and round"
+msgstr ""
 
 #, javascript-format
 msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."
