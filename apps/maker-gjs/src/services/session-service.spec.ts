@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import type { Engine, SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
+import type { GameProjectResource, SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import {
   generatePeerId,
@@ -72,32 +72,19 @@ class MockBackend implements SessionBackend {
   }
 }
 
-// Engine + CollabSession internals are out of scope; only the
-// surface the SessionService touches is mocked here. The real
-// engine + WebRTC integration is the manual maker smoke.
-function makeEngineStub(): Engine {
-  return {
-    events: {
-      on() {
-        return { close() {} }
-      },
-    },
-    applyRemoteCommand() {
-      /* no-op */
-    },
-  } as unknown as Engine
-}
+/** The open project. Nobody gets far enough to be sent a copy of it here. */
+const openProject = () => ({}) as GameProjectResource
 
 export default async () => {
   await describe('SessionService — state machine', async () => {
     await it('starts in idle', async () => {
-      const service = new SessionService(() => makeEngineStub(), new MockBackend(), 'peer-test')
+      const service = new SessionService(openProject, new MockBackend(), 'peer-test')
       expect(service.getState().kind).toBe('idle')
     })
 
     await it('startBrowsing → browsing; stopBrowsing → idle', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test')
+      const service = new SessionService(openProject, backend, 'peer-test')
       const states: string[] = []
       service.on('state-changed', (s) => states.push(s.kind))
 
@@ -113,7 +100,7 @@ export default async () => {
 
     await it('forwards LAN discovery events as service-discovered / service-gone', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test')
+      const service = new SessionService(openProject, backend, 'peer-test')
 
       const discovered: string[] = []
       const gone: string[] = []
@@ -135,7 +122,7 @@ export default async () => {
   await describe('SessionService — hosting', async () => {
     await it('startHosting publishes via the backend, transitions to hosting', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test')
+      const service = new SessionService(openProject, backend, 'peer-test')
 
       const roomId = await service.startHosting({
         sessionName: 'Test Session',
@@ -154,7 +141,7 @@ export default async () => {
 
     await it('rejects starting a second hosting flow while one is active', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test')
+      const service = new SessionService(openProject, backend, 'peer-test')
 
       await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
       let threw = false
@@ -166,76 +153,53 @@ export default async () => {
       expect(threw).toBe(true)
     })
 
-    await it('stopHosting tears down the publisher + WS server; returns to idle', async () => {
+    await it('leaving tears down the publisher + WS server; returns to idle', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test')
+      const service = new SessionService(openProject, backend, 'peer-test')
 
       await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
-      await service.stopHosting()
+      await service.leaveSession()
 
       expect(service.getState().kind).toBe('idle')
       expect(backend.hostingArgs).toBeNull()
     })
 
-    await it('stopHosting returns to browsing when browsing was on', async () => {
+    await it('leaving returns to browsing when browsing was on', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test')
+      const service = new SessionService(openProject, backend, 'peer-test')
 
       service.startBrowsing()
       await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
-      await service.stopHosting()
+      await service.leaveSession()
       expect(service.getState().kind).toBe('browsing')
     })
 
-    await it('REGRESSION (2026-05-30): host-side openSession failure surfaces an error event', async () => {
-      // Pre-fix: when the joiner connected but openSession then
-      // rejected (e.g. engine no longer available), the maker user
-      // saw a generic GJS "Unhandled promise rejection" with a stack
-      // trace but no message — actionable only if you can read
-      // SpiderMonkey stacks. Post-fix: the .catch in startHosting
-      // routes the rejection through `handleError`, which emits the
-      // typed `'error'` event. The maker's welcome-view toast handler
-      // subscribes to this event, so the user sees the actual reason.
-      //
-      // This test pins the contract: an engine-null failure during
-      // onPeerConnected MUST emit exactly one error event whose
-      // message names the underlying cause.
+    await it('says so when somebody comes and the connection does not get up', async () => {
       const backend = new MockBackend()
-      // Engine provider returns null — the host can't fulfil
-      // openSession because there's nothing to share. The session-
-      // service path is responsible for catching this + emitting it
-      // as an event rather than letting it bubble as unhandled.
-      const service = new SessionService(() => null, backend, 'peer-test')
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
       await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
-
       const errors: Error[] = []
       service.on('error', (err) => errors.push(err))
 
-      // Simulate the joiner connecting. The backend's onPeerConnected
-      // callback is the production wiring point; we invoke it
-      // directly with a fake transport.
-      const fakeTransport = new MockTransport()
-      for (const cb of backend.peerCallbacks) cb(fakeTransport)
-
-      // Drain the promise chain (`openSession` is async; its `.catch`
-      // runs on microtask flush).
-      await new Promise<void>((r) => setTimeout(r, 0))
-      await new Promise<void>((r) => setTimeout(r, 0))
+      for (const cb of backend.peerCallbacks) cb(new MockTransport())
+      await new Promise<void>((r) => setTimeout(r, 150))
 
       expect(errors).toHaveLength(1)
-      // The actual cause: "no engine available — load a project
-      // before hosting". The test doesn't pin the exact phrasing
-      // (that's UX copy that may evolve) but pins that the message
-      // is non-empty and mentions the underlying noun.
       expect(errors[0].message.length).toBeGreaterThan(0)
-      expect(errors[0].message.toLowerCase()).toContain('engine')
-      // And it didn't reduce to the regression we're guarding
-      // against — `JSON.stringify(errors[0])` would once have been
-      // `{}` because Error's props are non-enumerable.
       expect(errors[0].message).not.toBe('{}')
-      // Transport should also have been closed in the engine-null
-      // branch (best-effort cleanup so the FD doesn't leak).
-      expect(fakeTransport.closed).toBe(true)
+      // The room stays open: the next one may have more luck.
+      expect(service.getState().kind).toBe('hosting')
+      await service.leaveSession()
+    })
+
+    await it('turns a guest away when no project is open', async () => {
+      const backend = new MockBackend()
+      const service = new SessionService(() => null, backend, 'peer-test')
+      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      const transport = new MockTransport()
+      for (const cb of backend.peerCallbacks) cb(transport)
+      expect(transport.closed).toBe(true)
+      await service.leaveSession()
     })
   })
 
@@ -251,7 +215,7 @@ export default async () => {
       // Short snapshot timeout so the joiner flow rejects quickly
       // without blocking the test runner (the mock peer never
       // responds to the snapshot request).
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test', 50, 50)
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
 
       service.on('error', () => {})
       try {
@@ -276,7 +240,7 @@ export default async () => {
     await it('joinByRoomId calls backend.connectRelay with the room id', async () => {
       const backend = new MockBackend()
       // Short snapshot timeout — see joinLan test above for context.
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test', 50, 50)
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
 
       service.on('error', () => {})
       try {
@@ -296,7 +260,7 @@ export default async () => {
       // URL is a placeholder. Same-LAN joins should never touch the
       // relay; they have a working LAN path right there.
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test', 50, 50)
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
       service.on('error', () => {})
 
       // Start browsing + deliver a fake LAN service that advertises
@@ -330,7 +294,7 @@ export default async () => {
 
     await it('joinByRoomId falls back to relay when the room is NOT in the LAN discovery cache', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test', 50, 50)
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
       service.on('error', () => {})
 
       // Start browsing but DON'T deliver any service with the room
@@ -359,7 +323,7 @@ export default async () => {
 
     await it('joinByRoomId falls back to relay when the LAN service has gone away', async () => {
       const backend = new MockBackend()
-      const service = new SessionService(() => makeEngineStub(), backend, 'peer-test', 50, 50)
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
       service.on('error', () => {})
 
       service.startBrowsing()

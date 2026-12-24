@@ -95,7 +95,54 @@ export interface SnapshotChunkOp {
   seq: number
 }
 
-export type SessionProtocolOp = SnapshotRequestOp | SnapshotResponseOp | SnapshotChunkOp
+/**
+ * "I am done sharing with you." Sent on the op channel rather than as the
+ * signalling `bye`, so it arrives after everything that was sent before it.
+ */
+export const SESSION_END_KIND = '__session/end'
+
+export interface SessionEndOp {
+  kind: typeof SESSION_END_KIND
+  payload: Record<string, never>
+  peerId: string
+  seq: number
+}
+
+/** Host → guest, once a map has been quiet for a moment: "is yours the same?" */
+export const MAP_CHECK_KIND = '__session/map-check'
+
+export interface MapCheckOp {
+  kind: typeof MAP_CHECK_KIND
+  payload: {
+    mapId: string
+    /** `mapDigest` of the host's map. */
+    digest: string
+    /** The host's next command seq: the guest must have applied everything below it. */
+    nextSeq: number
+    /** How many ops of the guest are in the host's map; see `Operation.seen`. */
+    seen: number
+  }
+  peerId: string
+  seq: number
+}
+
+/** Guest → host: the answer when it is not. Silence means it is. */
+export const MAP_DIFFERS_KIND = '__session/map-differs'
+
+export interface MapDiffersOp {
+  kind: typeof MAP_DIFFERS_KIND
+  payload: { mapId: string }
+  peerId: string
+  seq: number
+}
+
+export type SessionProtocolOp =
+  | SnapshotRequestOp
+  | SnapshotResponseOp
+  | SnapshotChunkOp
+  | SessionEndOp
+  | MapCheckOp
+  | MapDiffersOp
 
 /**
  * Discriminator: is this raw op a session-protocol message that

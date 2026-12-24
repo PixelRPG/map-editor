@@ -84,7 +84,7 @@ export interface SnapshotExchangeOptions {
    * Producer for the local project state. Called when the peer
    * sends a snapshot-request. Return `null` to refuse (the
    * requester will see a timeout). Hosts pass
-   * `() => captureProjectSnapshot(engine)` (async — reads
+   * `() => captureProjectSnapshot(resource)` (async — reads
    * sprite-set PNGs off disk for the binary-asset transfer);
    * joiners typically return null synchronously (they don't host
    * their own state).
@@ -234,7 +234,7 @@ export class SnapshotExchange {
   private respondToRequest(roomId: string): void {
     // Resolve `captureSnapshot` as a promise so the same code-path
     // handles both sync (`return literal`) and async (`async () =>
-    // captureProjectSnapshot(engine)`) producers. Errors during
+    // captureProjectSnapshot(resource)`) producers. Errors during
     // capture (e.g. a sprite-set PNG missing on the host's disk)
     // are logged but otherwise swallowed — the requester sees a
     // request timeout and retries / surfaces an error. We don't

@@ -1,0 +1,138 @@
+import { describe, expect, it } from '@gjsify/unit'
+import {
+  EraseTileCommand,
+  PaintCellsCommand,
+  RemoveLayerCommand,
+  PlaceObjectCommand,
+  SetLayerPlaneCommand,
+  AddLayerCommand,
+} from '../commands/index.ts'
+import type { Command } from '../commands/types.ts'
+import { MapResource } from '../resource/MapResource.ts'
+import { MapScene } from '../scenes/map.scene.ts'
+import { EventEmitter } from 'excalibur'
+import type { MapData } from '../types/data/index.ts'
+import { applyToClosedMap, decodeOperation } from './apply-operation.ts'
+import { mapDigest } from './map-digest.ts'
+
+const ref = (spriteId: number) => ({ spriteSetId: 'terrain', spriteId })
+const mapData = (): MapData =>
+  ({
+    id: 'room',
+    name: 'Room',
+    version: '1.0.0',
+    columns: 4,
+    rows: 4,
+    tileWidth: 16,
+    tileHeight: 16,
+    spriteSets: [],
+    layers: [
+      { id: 'ground', name: 'Ground', visible: true, sprites: [{ x: 0, y: 0, ...ref(1) }] },
+      { id: 'roof', name: 'Roof', visible: true, plane: 'overlay' },
+    ],
+  }) as MapData
+
+async function closedMap() {
+  const data = mapData()
+  const map = new MapResource('maps/room.json', { mapData: data, headless: true })
+  await map.load()
+  const run = (command: Command, direction: 'apply' | 'revert' = 'apply') => {
+    const decoded = decodeOperation(
+      JSON.parse(JSON.stringify({ kind: command.kind, payload: command.payload, direction })),
+    )
+    if (!decoded) throw new Error('unknown command')
+    applyToClosedMap(map, decoded)
+  }
+  return { data, map, run }
+}
+
+const paint = (layerId: string, tileX: number, spriteId: number) =>
+  new PaintCellsCommand({
+    layerId,
+    cells: [{ tileX, tileY: 0, sprites: [ref(spriteId)], previousSprites: [] }],
+  })
+
+export default async () => {
+  await describe('an op for a map nobody has open', async () => {
+    await it('ends in the data of the map, and undoing it takes it out again', async () => {
+      const { data, run } = await closedMap()
+      const before = mapDigest(data)
+      run(paint('roof', 2, 7))
+      expect(data.layers[1].sprites?.map(({ x, spriteId }) => [x, spriteId])).toStrictEqual([[2, 7]])
+      expect(data.layers[0].sprites).toHaveLength(1)
+      run(paint('roof', 2, 7), 'revert')
+      expect(mapDigest(data)).toBe(before)
+    })
+
+    await it('may come twice', async () => {
+      const { data, run } = await closedMap()
+      run(paint('ground', 2, 7))
+      const once = mapDigest(data)
+      run(paint('ground', 2, 7))
+      expect(mapDigest(data)).toBe(once)
+    })
+
+    await it('places a thing without knowing how it looks', async () => {
+      const { data, run } = await closedMap()
+      run(new PlaceObjectCommand({ placement: { id: 't', layerId: 'ground', tileX: 1, tileY: 1, defId: 'nowhere' } }))
+      expect(data.objectPlacements?.map(({ id }) => id)).toStrictEqual(['t'])
+    })
+
+    await it('changes layers, with their tiles', async () => {
+      const { data, run } = await closedMap()
+      run(new AddLayerCommand({ layer: { id: 'new', name: 'New', visible: true }, index: 1 }))
+      run(paint('new', 3, 4))
+      run(
+        new SetLayerPlaneCommand({
+          layerId: 'new',
+          plane: 'hero',
+          index: 1,
+          previousPlane: undefined,
+          previousIndex: 1,
+        }),
+      )
+      const layer = data.layers.find(({ id }) => id === 'new')
+      expect(layer?.plane).toBe('hero')
+      expect(layer?.sprites?.map(({ x }) => x)).toStrictEqual([3])
+    })
+
+    await it('ends the same as on a map that is open', async () => {
+      const roof = mapData().layers[1]
+      const commands: Command[] = [
+        paint('ground', 0, 5),
+        paint('roof', 0, 6),
+        paint('ground', 3, 2),
+        // Outside of the map.
+        paint('ground', 4, 2),
+        new EraseTileCommand({ layerId: 'ground', tileX: 3, tileY: 0, previousSprites: [ref(2)] }),
+        new SetLayerPlaneCommand({
+          layerId: 'roof',
+          plane: 'hero',
+          index: 0,
+          previousPlane: 'overlay',
+          previousIndex: 1,
+        }),
+        new RemoveLayerCommand({ layer: { ...roof, sprites: [{ x: 0, y: 0, ...ref(6) }] }, index: 0, placements: [] }),
+      ]
+      const closed = await closedMap()
+      const open = await closedMap()
+      const scene = new MapScene(open.map, new EventEmitter())
+      for (const command of commands) {
+        closed.run(command)
+        command.apply(scene)
+        open.map.syncShadowToMapData()
+        expect(mapDigest(closed.data)).toBe(mapDigest(open.data))
+      }
+      expect(closed.data.layers.map(({ id }) => id)).toStrictEqual(['ground'])
+    })
+
+    await it('leaves nothing behind that a later look at the map would bring back', async () => {
+      const { data, map, run } = await closedMap()
+      run(paint('ground', 2, 7))
+      expect([...map.tileMaps()]).toHaveLength(0)
+      data.layers[0].sprites = []
+      expect(map.syncShadowToMapData()).toBe(false)
+      expect(data.layers[0].sprites).toHaveLength(0)
+    })
+  })
+}

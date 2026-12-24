@@ -4,7 +4,7 @@
  * another joiner SessionService joins via real LAN signalling
  * (WebSocketServer + WebSocket on loopback), the host streams its
  * snapshot, the joiner writes it to sandbox, both reach
- * `awaiting-engine` / `connected`.
+ * `connected`.
  *
  * What's real here:
  *   - Both SessionService instances (the same class the maker uses)
@@ -13,7 +13,6 @@
  *   - SnapshotExchange: real op-channel round-trip
  *   - `writeSnapshotToSandbox`: real disk I/O into a per-roomId dir
  *     under `$XDG_DATA_HOME/pixelrpg-maker/shared/`
- *   - Engine attach handshake (`attachEngineToCurrentSession`)
  *
  * What's faked here:
  *   - `RTCPeerConnection` — replaced with `FakeRTCPeerConnection`
@@ -23,30 +22,16 @@
  *     orchestration we're testing here doesn't depend on the
  *     specific transport — only on the data channels actually
  *     carrying frames in both directions.
- *   - `Engine` on the host — a stub that returns a deterministic
- *     `ProjectSnapshot` from `captureProjectSnapshot`. The joiner
- *     also gets an engine stub for the post-snapshot attach step.
- *
- * Regression coverage:
- *   - Pre-fix #110/#111/#112/#113/#114/#115/#116 + gjsify#426 + #427
- *     the joiner-side flow timed out before `state=connected`. THIS
- *     test exercises the entire flow through to
- *     `state=awaiting-engine`, then `attachEngineToCurrentSession`
- *     → `state=connected`. A regression that breaks any layer
- *     fails here loudly.
- *   - The `bye: join-failed` path from the 2026-05-31 hand-test
- *     surfaces in `requestSnapshot` or `writeSnapshotToSandbox`.
- *     Both are exercised end-to-end so any regression in that
- *     pipeline surfaces here.
+ *   - The host's open project — a stub with one map.
  */
 
 import { describe, expect, it, on } from '@gjsify/unit'
 import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
-  type Engine,
   FakeRTCPeerConnection,
   flushMicrotasks,
+  type GameProjectResource,
   PROJECT_SNAPSHOT_VERSION,
   type ProjectSnapshot,
   rtcFactoryFor,
@@ -86,91 +71,14 @@ const FAKE_SNAPSHOT: ProjectSnapshot = {
   spriteSets: [],
 }
 
-/**
- * Engine stub matching the surface `captureProjectSnapshot` +
- * `CollabSession.attachEngine` actually touch:
- *
- *   - `engine.gameProjectResource.data` → the project JSON
- *   - `engine.gameProjectResource.getMapResource(id).mapData` →
- *     each map's data
- *   - `engine.events.on(...)` → event subscription (returns
- *     `{ close }`)
- *   - `engine.onPointerMoved(cb)` → returns a disposer; called by
- *     CollabSession.attachEngine to wire local-cursor broadcast
- *   - `engine.scenes` / `engine.currentScene` etc. — touched by
- *     `RemoteCursorRenderer` and `SessionController`. We stub
- *     enough for them to construct without throwing.
- *
- * The shape is duck-typed via `as unknown as Engine` so adding a
- * new field to the real engine surface only requires updating the
- * stub when that field is actually used in the join flow.
- */
-function makeHostEngineStub(): Engine {
-  return {
-    setGuest() {
-      /* no-op */
-    },
-    events: {
-      on() {
-        return { close() {} }
-      },
-    },
-    gameProjectResource: {
-      data: FAKE_SNAPSHOT.project,
-      getMapResource(id: string) {
-        const entry = FAKE_SNAPSHOT.maps.find((m) => m.path.endsWith(`${id}.json`))
-        // `syncShadowToMapData` is called by `captureProjectSnapshot`
-        // to fold the live editor shadow back into mapData — the stub
-        // has no shadow, so it no-ops (mirrors a freshly-loaded map).
-        return entry ? { mapData: entry.data, syncShadowToMapData: () => false } : null
-      },
-    },
-    onPointerMoved(_cb: unknown) {
-      return () => {
-        /* no-op disposer */
-      }
-    },
-    onSelectionChanged(_cb: unknown) {
-      return () => {
-        /* no-op disposer */
-      }
-    },
-    scenes: new Map(),
-    currentScene: null,
-    applyRemoteCommand() {
-      /* no-op */
-    },
-  } as unknown as Engine
-}
-
-/** Joiner-side engine stub used only for the post-snapshot attach step. */
-function makeJoinerEngineStub(): Engine {
-  return {
-    setGuest() {
-      /* no-op */
-    },
-    events: {
-      on() {
-        return { close() {} }
-      },
-    },
-    onPointerMoved(_cb: unknown) {
-      return () => {
-        /* no-op disposer */
-      }
-    },
-    onSelectionChanged(_cb: unknown) {
-      return () => {
-        /* no-op disposer */
-      }
-    },
-    scenes: new Map(),
-    currentScene: null,
-    applyRemoteCommand() {
-      /* no-op */
-    },
-  } as unknown as Engine
-}
+/** The host's open project, as far as a copy of it needs one. */
+const openProject = () =>
+  ({
+    data: FAKE_SNAPSHOT.project,
+    loadMap: async (id: string) => ({
+      mapData: FAKE_SNAPSHOT.maps.find((m) => m.path.endsWith(`${id}.json`))?.data,
+    }),
+  }) as unknown as GameProjectResource
 
 /**
  * Real-LAN-signalling SessionBackend that uses the production
@@ -293,17 +201,15 @@ function newPairedRtcs(): {
 export default async () => {
   await on('Gjs', async () => {
     await describe('SessionService E2E (host startHosting + joiner joinByRoomId, real LAN signalling)', async () => {
-      await it('completes the full join flow — snapshot arrives, sandbox is written, state reaches awaiting-engine then connected', async () => {
+      await it('completes the full join flow — snapshot arrives, sandbox is written, the copy is opened and both are connected', async () => {
         // — Set up paired RTC factories so the data channels actually
         //   carry frames between host and joiner (FakeRTCPeerConnection's
         //   are otherwise islands).
         const { hostFactory, joinerFactory, paired } = newPairedRtcs()
 
-        // — Host SessionService with real engine stub + LAN backend
         const hostBackend = new LanLoopbackBackend()
-        const host = new SessionService(() => makeHostEngineStub(), hostBackend, 'host-peer', 1_000, 2_000, hostFactory)
+        const host = new SessionService(openProject, hostBackend, 'host-peer', 1_000, 2_000, hostFactory)
 
-        // — Joiner SessionService WITHOUT engine (the sandbox flow attaches it later)
         const joinerBackend = new LanLoopbackBackend()
         const joiner = new SessionService(() => null, joinerBackend, 'joiner-peer', 1_000, 2_000, joinerFactory)
 
@@ -368,8 +274,7 @@ export default async () => {
         expect(payload.sandboxProjectPath).toContain(roomId)
         expect(payload.sandboxProjectPath.endsWith('game-project.json')).toBe(true)
 
-        // — Joiner state should be awaiting-engine; host should be connected
-        expect(joiner.getState().kind).toBe('awaiting-engine')
+        expect(joiner.getState().kind).toBe('opening-copy')
         expect(host.getState().kind).toBe('connected')
 
         // — No errors surfaced on either side
@@ -379,13 +284,13 @@ export default async () => {
           )
         }
 
-        // — Attach engine on joiner — should transition to `connected`
-        joiner.attachEngineToCurrentSession(makeJoinerEngineStub())
+        // — The window has opened the copy
+        expect(joiner.copyOpened(payload.sandboxProjectPath)).toBe(true)
         expect(joiner.getState().kind).toBe('connected')
 
         // — Tear down cleanly
-        await joiner.leaveSession('e2e-done')
-        await host.leaveSession('e2e-done')
+        await joiner.leaveSession()
+        await host.leaveSession()
       })
     })
   })

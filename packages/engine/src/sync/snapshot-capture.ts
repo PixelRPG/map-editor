@@ -1,4 +1,4 @@
-import type { Engine } from '../engine.ts'
+import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { isSkinFile, isSkinFilePath } from '../services/skin-file.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import { bytesToBase64 } from '../utils/base64.ts'
@@ -7,45 +7,23 @@ import { isAbsoluteOrUrl, joinPaths } from '../utils/url.ts'
 import { PROJECT_SNAPSHOT_VERSION, type ProjectSnapshot } from './project-snapshot.ts'
 
 /**
- * Host side of the project-snapshot exchange: read the live project out
- * of a running {@link Engine} into the wire shape a joiner can write to
- * disk.
- *
- * Kept apart from the wire format itself because this is the only half
- * that needs an Engine — the receiving half (parse + apply) must stay
- * usable without one, and unit-testable without one too.
+ * Host side of the project-snapshot exchange: read the open project into the
+ * wire shape a joiner can write to disk.
  */
 
 /**
- * Capture the current project state as a {@link ProjectSnapshot}.
+ * Capture the current project state as a {@link ProjectSnapshot}. Needs no
+ * engine, so a host can be joined from any page. With one, the caller first
+ * brings its painted tiles into the data (`Engine.releaseMap`).
  *
- * `null` when no project is loaded — the caller should refuse to host a
- * session in that case, there is nothing to share.
- *
- * Read-only and safe to call mid-edit. The returned object holds
- * references to the engine's in-memory data; copy before mutating.
+ * Read-only. The returned object holds references to the live data; copy
+ * before mutating.
  */
-export async function captureProjectSnapshot(engine: Engine): Promise<ProjectSnapshot | null> {
-  const resource = engine.gameProjectResource
-  if (!resource) return null
+export async function captureProjectSnapshot(resource: GameProjectResource): Promise<ProjectSnapshot> {
   const project = resource.data
-  if (!project) return null
-
   const maps: ProjectSnapshot['maps'] = []
   for (const ref of project.maps) {
-    // The editor lazy-loads maps (only the opened scene's map is in
-    // memory), but the snapshot must be complete. Load any map the host
-    // hasn't opened yet on demand — `resource.loadMap` only loads the
-    // map DATA (no scene switch), so the host's active view is
-    // untouched. A freshly-loaded map has no tilemap shadow, so the
-    // `syncShadowToMapData` below correctly no-ops for it.
-    const mapResource = resource.getMapResource(ref.id) ?? (await resource.loadMap(ref.id))
-    // Fold the live editor shadow (MapEditorComponent.sprites) on every
-    // plane's tilemap back into mapData.layers[].sprites[]. Paints mutate
-    // the shadow only — without this sync the snapshot would ship the
-    // load-time state and a late-joining peer would see the map as it
-    // was when the host opened it, missing every paint since.
-    mapResource.syncShadowToMapData()
+    const mapResource = await resource.loadMap(ref.id)
     maps.push({ path: ref.path, data: mapResource.mapData })
   }
 
@@ -66,7 +44,7 @@ export async function captureProjectSnapshot(engine: Engine): Promise<ProjectSna
 }
 
 /** The project's own window picture, or nothing when a run cannot draw from it here either. */
-async function captureSkinPicture(resource: NonNullable<Engine['gameProjectResource']>): Promise<string | null> {
+async function captureSkinPicture(resource: GameProjectResource): Promise<string | null> {
   const path = resolveUiSkin(resource.data.ui?.skin).image?.path
   if (!isSkinFilePath(path)) return null
   try {
@@ -96,7 +74,7 @@ async function captureSkinPicture(resource: NonNullable<Engine['gameProjectResou
  * scientist sprite) or reachable over the network from any peer.
  */
 async function captureSpriteSet(
-  resource: NonNullable<Engine['gameProjectResource']>,
+  resource: GameProjectResource,
   ref: { id: string; path: string },
 ): Promise<ProjectSnapshot['spriteSets'][number]> {
   const spriteSetResource = resource.spriteSets.get(ref.id)

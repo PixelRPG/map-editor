@@ -34,7 +34,7 @@ export const MAX_TOTAL_CHUNKS = 4096
  * Upper bound on concurrent in-flight transfers per reassembler. A peer
  * can open many `transferId`s and never complete them, leaking partial
  * buffers until session close — mirror {@link CHUNK_SIZE_BYTES}'s defensive
- * posture (and the `PreAttachOpBuffer` cap) with a ceiling on live transfers.
+ * posture with a ceiling on live transfers.
  */
 export const MAX_CONCURRENT_TRANSFERS = 64
 

@@ -213,13 +213,8 @@ export default async () => {
     })
   })
 
-  await describe('CollabSession pre-attach op buffer', async () => {
-    /**
-     * Minimal engine fake satisfying everything `attachEngine` wires:
-     * SessionController (events + applyRemoteCommand/Revert),
-     * RemoteCursorRenderer ('map-loaded' subscription) and the two
-     * pointer/selection bridges.
-     */
+  await describe('CollabSession while no engine is there', async () => {
+    /** What an engine has to offer a session, with a list of what was done to it. */
     function makeMockEngine() {
       const applied: Command[] = []
       const reverted: Command[] = []
@@ -227,6 +222,10 @@ export default async () => {
       const engine = {
         setGuest: (isGuest: boolean) => void guest.push(isGuest),
         events: new ExEventEmitter(),
+        currentMapId: 'room',
+        whenSettled: () => null,
+        isStroking: () => false,
+        releaseMap: () => {},
         applyRemoteCommand: (command: Command) => {
           applied.push(command)
         },
@@ -255,6 +254,7 @@ export default async () => {
         payload: { layerId: 'ground', tileX: seq, tileY: 0, spriteId: 1, previousSprites: [] },
         peerId: 'host-peer',
         seq,
+        mapId: 'room',
         ...overrides,
       }
     }
@@ -262,32 +262,31 @@ export default async () => {
     await it('tells the engine that a joiner is a guest, until the session ends', async () => {
       const { engine, guest } = makeMockEngine()
       const session = makeJoinerSession()
-      session.attachEngine(engine)
+      session.setEngine(engine)
       expect(guest).toStrictEqual([true])
       session.close()
       expect(guest).toStrictEqual([true, false])
     })
 
-    await it('buffers pre-attach scene Command ops and replays them in arrival order on attachEngine', async () => {
+    await it('keeps map edits until an engine is there and applies them in the order they came', async () => {
       const session = makeJoinerSession()
       const projectOps: ProjectOp[] = []
       session.onProjectOpReceived = (op) => {
         projectOps.push(op)
       }
 
-      // Delivered while NO engine is attached — pre-fix these were lost.
       session.peer.events.emit('op-received', { op: paintOp(0) })
       session.peer.events.emit('op-received', { op: paintOp(1) })
       session.peer.events.emit('op-received', { op: paintOp(2, { direction: 'revert' }) })
-      // Own echo — must not be buffered.
+      // Own echo — must not be kept.
       session.peer.events.emit('op-received', { op: paintOp(3, { peerId: 'joiner-buffer' }) })
-      // Project op — handled by its own sink, must not be replayed.
+      // Project op — handled by its own sink, is no map edit.
       session.peer.events.emit('op-received', {
         op: { kind: '__project/entity.remove', payload: { id: 'x' }, peerId: 'host-peer', seq: 4 },
       })
 
       const { engine, applied, reverted } = makeMockEngine()
-      session.attachEngine(engine)
+      session.setEngine(engine)
 
       expect(applied).toHaveLength(2)
       expect(applied.map((c) => (c.payload as { tileX: number }).tileX)).toStrictEqual([0, 1])
@@ -295,13 +294,13 @@ export default async () => {
       expect((reverted[0]?.payload as { tileX: number }).tileX).toBe(2)
       expect(projectOps).toHaveLength(1)
 
-      // Live ops after attach flow straight through the controller.
+      // From here on they go straight in.
       session.peer.events.emit('op-received', { op: paintOp(5) })
       expect(applied).toHaveLength(3)
       session.close('test')
     })
 
-    await it('skips buffered ops the snapshot opWatermark marks as already contained', async () => {
+    await it('drops what the copy of the game holds already', async () => {
       const session = makeJoinerSession()
 
       // Resolve a snapshot request carrying the host's watermark:
@@ -315,36 +314,29 @@ export default async () => {
         opWatermark: { peerId: 'host-peer', nextSeq: 2 },
       }
       const pending = session.requestSnapshot(1_000)
+      // Edits made while the host reads its files overtake the copy; two are in it.
+      for (const seq of [0, 1, 2]) session.peer.events.emit('op-received', { op: paintOp(seq) })
       session.peer.events.emit('op-received', {
         op: createSnapshotResponseOp({ peerId: 'host-peer', seq: 0, snapshot }),
       })
       const received = await pending
       expect(received.opWatermark?.nextSeq).toBe(2)
-
-      session.peer.events.emit('op-received', { op: paintOp(0) }) // in snapshot — skipped
-      session.peer.events.emit('op-received', { op: paintOp(1) }) // in snapshot — skipped
-      session.peer.events.emit('op-received', { op: paintOp(2) }) // replayed
-      session.peer.events.emit('op-received', { op: paintOp(3) }) // replayed
+      // The host sends in order: what follows the copy is newer than it.
+      session.peer.events.emit('op-received', { op: paintOp(3) })
 
       const { engine, applied } = makeMockEngine()
-      session.attachEngine(engine)
+      session.setEngine(engine)
 
       expect(applied.map((c) => (c.payload as { tileX: number }).tileX)).toStrictEqual([2, 3])
       session.close('test')
     })
 
-    await it('close() discards the buffer without replaying', async () => {
+    await it('close() forgets what waits, and takes no engine any more', async () => {
       const session = makeJoinerSession()
       session.peer.events.emit('op-received', { op: paintOp(0) })
       session.close('test')
       const { engine, applied } = makeMockEngine()
-      let threw = false
-      try {
-        session.attachEngine(engine)
-      } catch {
-        threw = true
-      }
-      expect(threw).toBe(true)
+      session.setEngine(engine)
       expect(applied).toHaveLength(0)
     })
 

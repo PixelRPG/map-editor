@@ -1,0 +1,195 @@
+import { applyToClosedMap, decodeOperation, type Engine, type MapResource, type Operation } from '@pixelrpg/engine'
+
+import { scopedLogger } from './collab-log.ts'
+
+const log = scopedLogger('collab-map-ops')
+
+/** The maps of the open project, for edits that arrive while no engine shows them. */
+export interface ClosedMaps {
+  /** `null` = the project has no such map, a promise = it is just being loaded. */
+  find(mapId: string): MapResource | Promise<unknown> | null
+  /** A peer's edit is in the data of this map now. */
+  changed(mapId: string): void
+}
+
+/** What the router needs of a live engine. */
+export type MapOpEngine = Pick<
+  Engine,
+  'currentMapId' | 'whenSettled' | 'releaseMap' | 'applyRemoteCommand' | 'applyRemoteRevert'
+>
+
+export interface MapOpRouterOptions {
+  /** Edits of our own that the sender of `op` had not seen, oldest first; they are put on top again. */
+  crossedBy?(op: Operation): readonly Operation[]
+  /** `op` is dealt with, whether it could be applied or not. */
+  done(op: Operation): void
+  /** An edit could not be applied: this map is no longer the same as the peer's. */
+  failed(mapId: string | undefined, error: unknown): void
+}
+
+/**
+ * Puts every map edit of a peer where it belongs, one after the other: into
+ * the engine when its map is on screen, else into the map's data. Edits wait
+ * here while neither is possible, because an engine is coming up, a map is
+ * being loaded or no project is open yet. An edit goes to exactly one of the
+ * two, so none is lost and none counts twice.
+ */
+export class MapOpRouter {
+  private readonly waiting: Operation[] = []
+  private engine: MapOpEngine | null = null
+  private engineComing = false
+  private maps: ClosedMaps | null = null
+  private running = false
+  private closed = false
+  /** Ends a wait early: what was waited for may never come once an engine is gone. */
+  private wake: (() => void) | null = null
+  private whenEmpty: Array<() => void> = []
+
+  constructor(private readonly options: MapOpRouterOptions) {}
+
+  /** The engine that shows a map now, or `null`. `coming`: one is being started, so wait for it. */
+  setEngine(engine: MapOpEngine | null, coming = false): void {
+    this.engine = engine
+    this.engineComing = coming
+    this.goOn()
+  }
+
+  /** `null` while no project is open. */
+  setMaps(maps: ClosedMaps | null): void {
+    this.maps = maps
+    this.goOn()
+  }
+
+  push(op: Operation): void {
+    if (this.closed) return
+    this.waiting.push(op)
+    this.goOn()
+  }
+
+  /** Drop what waits and is not wanted any more, e.g. what a snapshot already holds. */
+  drop(unwanted: (op: Operation) => boolean): void {
+    const kept = this.waiting.filter((op) => !unwanted(op))
+    this.waiting.splice(0, this.waiting.length, ...kept)
+  }
+
+  get isEmpty(): boolean {
+    return this.waiting.length === 0
+  }
+
+  /** Resolves once nothing waits any more. */
+  drained(): Promise<void> {
+    if (this.isEmpty || this.closed) return Promise.resolve()
+    return new Promise((resolve) => this.whenEmpty.push(resolve))
+  }
+
+  close(): void {
+    this.closed = true
+    this.waiting.length = 0
+    this.engine = null
+    this.maps = null
+    this.wake?.()
+    this.tellEmpty()
+  }
+
+  private goOn(): void {
+    this.wake?.()
+    if (!this.running) void this.run()
+  }
+
+  /** Runs without a pause as long as nothing has to be waited for. */
+  private async run(): Promise<void> {
+    this.running = true
+    try {
+      while (this.waiting.length > 0 && !this.engineComing) {
+        const op = this.waiting[0]
+        const wait = this.apply(op)
+        if (wait === 'blocked') return
+        if (wait) {
+          const error = await this.until(wait)
+          if (error === null) continue
+          this.options.failed(op.mapId, error)
+        }
+        if (this.closed) return
+        this.waiting.shift()
+        this.options.done(op)
+      }
+    } finally {
+      this.running = false
+      if (this.isEmpty) this.tellEmpty()
+    }
+  }
+
+  /** `null` = dealt with; otherwise what to wait for before trying again. */
+  private apply(op: Operation): Promise<unknown> | 'blocked' | null {
+    const engine = this.engine
+    const maps = this.maps
+    const settling = engine?.whenSettled()
+    // A map change under way: the scene being built may or may not see an edit made now.
+    if (settling) return settling
+    if (engine && (op.mapId === undefined || op.mapId === engine.currentMapId)) {
+      this.attempt(op, () => this.applyToOpenMap(engine, op))
+      return null
+    }
+    if (op.mapId === undefined) {
+      this.options.failed(undefined, new Error('an edit without a map, and none is open'))
+      return null
+    }
+    if (!maps) return 'blocked'
+    const { mapId } = op
+    const map = maps.find(mapId)
+    // Deleted meanwhile: there is nothing left to edit.
+    if (!map) return null
+    if (map instanceof Promise) return map
+    this.attempt(op, () => {
+      engine?.releaseMap(mapId)
+      for (const edit of [op, ...this.crossed(op)]) {
+        const decoded = decodeOperation(edit)
+        if (!decoded) throw new Error(`unknown edit "${edit.kind}"`)
+        applyToClosedMap(map, decoded)
+      }
+      maps.changed(mapId)
+    })
+    return null
+  }
+
+  private applyToOpenMap(engine: MapOpEngine, op: Operation): void {
+    for (const edit of [op, ...this.crossed(op)]) {
+      const decoded = decodeOperation(edit)
+      if (!decoded) throw new Error(`unknown edit "${edit.kind}"`)
+      const { command, direction, origin } = decoded
+      if (direction === 'revert') engine.applyRemoteRevert(command, origin)
+      else engine.applyRemoteCommand(command, origin)
+    }
+  }
+
+  private crossed(op: Operation): readonly Operation[] {
+    return this.options.crossedBy?.(op) ?? []
+  }
+
+  /** One bad edit must not hold up the ones behind it. */
+  private attempt(op: Operation, run: () => void): void {
+    try {
+      run()
+    } catch (error) {
+      log.warn(`could not apply ${op.kind}`, error)
+      this.options.failed(op.mapId, error)
+    }
+  }
+
+  /** Resolves to why the wait failed, or `null`. */
+  private until(settled: Promise<unknown>): Promise<unknown> {
+    return new Promise((resolve) => {
+      const wake = (error: unknown = null) => {
+        if (this.wake === wakeUp) this.wake = null
+        resolve(error)
+      }
+      const wakeUp = () => wake()
+      this.wake = wakeUp
+      settled.then(wakeUp, (error: unknown) => wake(error ?? new Error('gone')))
+    })
+  }
+
+  private tellEmpty(): void {
+    for (const tell of this.whenEmpty.splice(0)) tell()
+  }
+}

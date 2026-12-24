@@ -291,6 +291,25 @@ export default async () => {
       expect(mgr.getPeers().length).toBe(0)
     })
 
+    await it('hideCursor goes out at once and takes a waiting position with it', async () => {
+      const sent: AwarenessMessage[] = []
+      let clock = 1000
+      const mgr = new AwarenessManager({
+        localPeerId: LOCAL_PEER,
+        localInfo: LOCAL_INFO,
+        send: (m) => sent.push(m),
+        now: () => clock,
+        cursorThrottleMs: 30,
+      })
+      mgr.sendCursor({ sceneId: 's', x: 0, y: 0 })
+      mgr.sendCursor({ sceneId: 's', x: 5, y: 5 })
+      mgr.hideCursor()
+      clock += 100
+      mgr.flushCursor()
+      expect(sent.length).toBe(2)
+      expect(sent[1]).toStrictEqual({ type: 'cursor', peerId: LOCAL_PEER, cursor: { sceneId: '', x: 0, y: 0 } })
+    })
+
     await it('tracks remote peer state across presence + cursor + selection', async () => {
       const clock = fakeClock(1_000)
       const mgr = new AwarenessManager({

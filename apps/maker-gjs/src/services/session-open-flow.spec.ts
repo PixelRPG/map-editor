@@ -1,14 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { Engine, ProjectSnapshot, SignallingTransport } from '@pixelrpg/engine'
+import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import type { ScopedLogger } from './collab-log.ts'
-import {
-  type HostCollab,
-  type JoinerCollab,
-  pullSnapshotToSandbox,
-  requireHostEngine,
-  startOrTearDown,
-} from './session-open-flow.ts'
+import { type HostCollab, type JoinerCollab, pullSnapshotToSandbox, startOrTearDown } from './session-open-flow.ts'
 
 function recordingLogger(lines: string[]): ScopedLogger {
   return {
@@ -18,46 +12,12 @@ function recordingLogger(lines: string[]): ScopedLogger {
   }
 }
 
-function fakeTransport(): SignallingTransport & { closed: boolean } {
-  return {
-    closed: false,
-    send() {},
-    onMessage() {},
-    close() {
-      this.closed = true
-    },
-  } as SignallingTransport & { closed: boolean }
-}
-
 const SNAPSHOT = {
   project: { name: 'Shared' },
   maps: [{ path: 'maps/a.json' }, { path: 'maps/b.json' }],
 } as unknown as ProjectSnapshot
 
 export default async () => {
-  await describe('requireHostEngine', async () => {
-    await it('returns the engine when one is loaded', async () => {
-      const engine = {} as Engine
-      const transport = fakeTransport()
-      expect(requireHostEngine(engine, transport)).toBe(engine)
-      expect(transport.closed).toBe(false)
-    })
-
-    await it('throws a message naming the cause and closes the transport', async () => {
-      // Pre-fix this surfaced as GJS's stack-only "Unhandled promise
-      // rejection"; the welcome-view toast needs a readable message.
-      const transport = fakeTransport()
-      let message = ''
-      try {
-        requireHostEngine(null, transport)
-      } catch (err) {
-        message = (err as Error).message
-      }
-      expect(message.toLowerCase()).toContain('engine')
-      expect(transport.closed).toBe(true)
-    })
-  })
-
   await describe('startOrTearDown', async () => {
     await it('leaves the session open on success', async () => {
       const closes: string[] = []

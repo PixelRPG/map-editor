@@ -157,6 +157,8 @@ export class ProjectLifecycle {
       const project = await loadProjectAsAtlas(projectPath)
       // Again for edits made while it loaded: from here on the old project is gone.
       this.ctx.saveEdits()
+      // What is shared is the game that was open until now.
+      if (!options.shared) void this.ctx.leaveSession()
       this.ctx.setShareEnabled(true)
       this.ctx.adoptProject(project)
       this.ctx.setProject(project)
@@ -186,19 +188,9 @@ export class ProjectLifecycle {
     }
   }
 
-  /**
-   * Open a shared-session sandbox project. Engine attachment is deferred
-   * to the first scene-editor entry: the atlas loads before any scene
-   * navigation, so there is no engine to attach here on a joiner's first
-   * session (see `SessionCoordinator.attachEngineIfAwaiting`).
-   */
-  async loadSandbox(projectPath: string): Promise<void> {
-    try {
-      await this.load(projectPath, { shared: true })
-      this.ctx.showToast(_('Joined shared session — open a map to start editing.'))
-    } catch (err) {
-      this.ctx.showToast(_(`Could not open shared session: ${(err as Error).message}`))
-    }
+  /** Open the copy of a host's game that was just written. Answers whether it did. */
+  async loadSandbox(projectPath: string): Promise<boolean> {
+    return this.load(projectPath, { shared: true })
   }
 
   /**

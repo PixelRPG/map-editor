@@ -29,8 +29,16 @@ type MapLoadedPayload = EngineEventMap[EngineEvent.MAP_LOADED]
  */
 export type EngineSlot = (engine: Engine | null) => void
 
+/** `coming`: an engine is being started and shows no map to edit yet. */
+export type EnginePhase = 'none' | 'coming' | 'up'
+
 /** Typed event map for {@link EngineController.on}. */
 export interface EngineControllerEvents {
+  /**
+   * An engine is being started, shows a map, or is about to be torn down. The
+   * last one comes while it still works.
+   */
+  'phase-changed': EnginePhase
   /**
    * Camera zoom changed (scroll-wheel, Ctrl+= etc.). Filtered through a
    * 0.01-zoom dead-band so tiny floating-point drift doesn't spam the
@@ -224,6 +232,7 @@ export type EngineHook = (typeof ENGINE_HOOKS)[number]
 export class EngineController {
   private _engine: Engine | null = null
   private _projectPath: string | null = null
+  private _phase: EnginePhase = 'none'
   private _lastReportedZoom = 1
   /**
    * Which of {@link ENGINE_HOOKS} are live on the CURRENT engine — the
@@ -277,6 +286,16 @@ export class EngineController {
     return this._engine
   }
 
+  get phase(): EnginePhase {
+    return this._phase
+  }
+
+  private _setPhase(phase: EnginePhase): void {
+    if (phase === this._phase) return
+    this._phase = phase
+    this._events.emit('phase-changed', phase)
+  }
+
   /** Subscribe to a controller event. Returns an unsubscribe closure. */
   on<K extends keyof EngineControllerEvents>(
     event: K,
@@ -327,6 +346,7 @@ export class EngineController {
       if (!engine) {
         engine = this.createEngine()
         this._engine = engine
+        this._setPhase('coming')
         this.slot(engine)
         await engine.initialize()
       }
@@ -355,6 +375,8 @@ export class EngineController {
       // window that looked completely normal. Undo/redo greyed out for
       // the whole session was the visible half of that.
       this._attachHooks()
+      // After the hooks: what waited for this engine goes in now, and is to be heard.
+      if (this._engine) this._setPhase(this._engine.excalibur ? 'up' : 'none')
     }
 
     // Active tool / tile / layer are pushed by the host
@@ -411,6 +433,7 @@ export class EngineController {
   /** Tear the engine down. Idempotent. */
   dispose(): void {
     if (!this._engine) return
+    this._setPhase('none')
     // Tear the Excalibur engine + bridge subscriptions down BEFORE
     // detaching the widget from its parent. The widget's own
     // `vfunc_unroot` can't be overridden to do this work because

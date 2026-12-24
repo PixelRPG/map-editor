@@ -46,9 +46,8 @@ export default async () => {
       expect(togetherMode('connected', 'joiner')).toBe('joined')
     })
 
-    await it('treats a host awaiting an engine as already sharing', async () => {
-      expect(togetherMode('awaiting-engine', 'host')).toBe('sharing')
-      expect(togetherMode('awaiting-engine', 'joiner')).toBe('joined')
+    await it('is nearly there while the copy of the game is being opened', async () => {
+      expect(togetherMode('opening-copy', 'joiner')).toBe('starting')
     })
 
     await it('falls back to solo for a kind it has never heard of', async () => {

@@ -207,7 +207,7 @@ export default async () => {
       game.observe()
       game.engine.setRuntimeMode(false)
       expect(JSON.stringify(game.data)).toBe(text)
-      const snapshot = await captureProjectSnapshot(game.engine)
+      const snapshot = await captureProjectSnapshot(game.engine.gameProjectResource!)
       expect(snapshot?.project).toBe(game.data)
     })
 

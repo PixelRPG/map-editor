@@ -1,6 +1,6 @@
 import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { Engine } from '@pixelrpg/engine'
+import type { Engine, GameProjectResource } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
 import type { CollabIdentityService } from './collab-identity.service.ts'
@@ -8,14 +8,20 @@ import type { CollabSession } from './collab-session.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
-import { generatePeerId, SessionService, type SessionState } from './session-service.ts'
+import { generatePeerId, type SessionEnd, SessionService, type SessionState } from './session-service.ts'
 import { TogetherController } from './together-controller.ts'
 
 /** What pair-editing needs from the window that hosts it. */
 export interface SessionCoordinatorContext {
-  /** The live core engine, or `null` before any scene has been opened. */
+  /** The engine that shows a map right now, or `null`. */
   getEngine(): Engine | null
+  /** One is being started; edits of a peer wait for it. */
+  isEngineComing(): boolean
+  /** The open project, which a guest gets a copy of. */
+  getProject(): GameProjectResource | null
   showToast(message: string): void
+  /** A sentence that has to be read: it wraps, and `stays` until it is closed. */
+  showNotice(message: string): void
   /** The loaded project's display name, or `null` when none is open. */
   getProjectName(): string | null
   /** Modal parent + clipboard owner for the Together dialog. */
@@ -24,8 +30,8 @@ export interface SessionCoordinatorContext {
   /** A LAN host appeared / vanished — the welcome view lists them. */
   addDiscoveredService(service: DiscoveredService): void
   removeDiscoveredService(name: string): void
-  /** The host's project was pulled into a per-room sandbox directory. */
-  onSandboxProjectReady(projectPath: string): void
+  /** Open the copy of the host's game. Answers whether it did. */
+  openSharedCopy(projectPath: string): Promise<boolean>
   /** Project-op channel: the store broadcasts + applies inbound peer ops. */
   setStoreCollabSession(collab: CollabSession | null): void
   /** Show (or hide, on `none`) the connection chip — REDESIGN.md § 4.7. */
@@ -102,7 +108,7 @@ export class SessionCoordinator {
     this.ctx.getIdentity().setPeerId(this._peerId)
     if (!this._svc) {
       this._svc = new SessionService(
-        () => this.ctx.getEngine(),
+        () => this.ctx.getProject(),
         new LanSessionBackend(),
         this._peerId,
         // snapshotTimeoutMs, peerConnectTimeoutMs, rtcFactory — all
@@ -123,8 +129,14 @@ export class SessionCoordinator {
       svc.on('service-discovered', (service) => this.ctx.addDiscoveredService(service)),
       svc.on('service-gone', (name) => this.ctx.removeDiscoveredService(name)),
       svc.on('error', (err) => this.ctx.showToast(_(`Session error: ${err.message}`))),
-      svc.on('sandbox-project-ready', (event) => this.ctx.onSandboxProjectReady(event.sandboxProjectPath)),
+      svc.on('sandbox-project-ready', (event) => void this._openCopy(event.sandboxProjectPath)),
       svc.on('state-changed', (state) => this._wireSession(state)),
+      svc.on('session-ended', (end) => {
+        // On a phone the open dialog would cover the sentence.
+        this._together.sessionEnded(end.by !== 'me')
+        this.ctx.showNotice(endSentence(end))
+      }),
+      svc.on('games-differ', () => this._together.askToBeginAgain()),
     ]
   }
 
@@ -193,7 +205,7 @@ export class SessionCoordinator {
    */
   refreshLocalIdentity(): void {
     const identity = this.ctx.getIdentity()
-    this.activeCollab()?.awareness.setLocalInfo({
+    this.connectedCollab()?.awareness.setLocalInfo({
       displayName: identity.displayName,
       color: identity.colour,
     })
@@ -223,34 +235,20 @@ export class SessionCoordinator {
     }
   }
 
-  /**
-   * Attach the live engine to a session that is waiting for one. Safe to
-   * call on every scene-editor entry:
-   *   - no session / host / already attached → no-op
-   *   - joiner waiting                       → attach + flip to `connected`
-   *
-   * Without it a joiner who joined before opening any scene stays
-   * un-attached: their own paints never reach the op channel and inbound
-   * ops have no `applyInbound` to route through — sync is structurally
-   * dead even when the transport works.
-   */
-  attachEngineIfAwaiting(): void {
-    if (!this._svc) return
-    if (this._svc.getState().kind !== 'awaiting-engine') return
-    const engine = this.ctx.getEngine()
-    if (!engine) return
-    try {
-      this._svc.attachEngineToCurrentSession(engine)
-      this.ctx.showToast(_('Live editing — your changes sync with the host.'))
-    } catch (err) {
-      console.warn('[SessionCoordinator] attachEngineToCurrentSession failed:', err)
-      this.ctx.showToast(_('Could not start live sync — see logs.'))
+  private async _openCopy(path: string): Promise<void> {
+    if (await this.ctx.openSharedCopy(path)) {
+      if (this._svc?.copyOpened(path)) this.ctx.showNotice(_('You are in! Open a map and build together.'))
+    } else {
+      await this._svc?.leaveSession()
     }
   }
 
-  /** Re-point the relay + store + roster at the live session (idempotent). */
-  refreshWiring(): void {
-    if (this._svc) this._wireSession(this._svc.getState())
+  /** An engine started, shows a map or is about to go; tell the live session. */
+  engineChanged(): void {
+    const collab = this.connectedCollab()
+    const engine = this.ctx.getEngine()
+    engine?.setAssistantFrameRelay(collab ? (frame) => collab.awareness.relay(frame) : null)
+    collab?.setEngine(engine, this.ctx.isEngineComing())
   }
 
   async startHosting(sessionName: string): Promise<string> {
@@ -268,18 +266,21 @@ export class SessionCoordinator {
     await this._svc.joinByRoomId(roomId)
   }
 
-  async leave(reason: string): Promise<void> {
-    await this._svc?.leaveSession(reason)
+  async leave(): Promise<void> {
+    await this._svc?.leaveSession()
   }
 
   getState(): SessionState | null {
     return this._svc?.getState() ?? null
   }
 
-  /** The live `CollabSession` (host or joiner), else `null`. */
-  activeCollab(): CollabSession | null {
+  /**
+   * The session both are in, else `null`. Not one whose copy of the game is
+   * still being opened: the project open right now is another one.
+   */
+  connectedCollab(): CollabSession | null {
     const state = this._svc?.getState()
-    return state && 'collab' in state ? state.collab : null
+    return state?.kind === 'connected' ? state.collab : null
   }
 
   /**
@@ -289,9 +290,9 @@ export class SessionCoordinator {
    * human sees the AI cursor too (ai-collaborator.md, Phase 5).
    */
   private _wireSession(state: SessionState): void {
-    const collab = 'collab' in state ? state.collab : null
-
-    this.ctx.getEngine()?.setAssistantFrameRelay(collab ? (frame) => collab.awareness.relay(frame) : null)
+    const collab = state.kind === 'connected' ? state.collab : null
+    // The engine first: an edit made here from now on has to reach the peer.
+    this.engineChanged()
 
     // Project-level sync works without an engine — cast/library editing
     // has no live scene. The store broadcasts every project-level
@@ -309,4 +310,21 @@ export class SessionCoordinator {
     }
     show()
   }
+}
+
+/** What a person reads when a shared session is over, whoever ended it. */
+function endSentence({ role, by, peerName }: SessionEnd): string {
+  const sentences =
+    role === 'host'
+      ? {
+          me: _('You are not sharing any more.'),
+          peer: _('%s left. You are not sharing any more.'),
+          lost: _('%s is gone, the connection broke. You are not sharing any more.'),
+        }
+      : {
+          me: _('You left. You keep your own copy of the game.'),
+          peer: _('%s stopped sharing. You keep your own copy of the game.'),
+          lost: _('%s is gone, the connection broke. You keep your own copy of the game.'),
+        }
+  return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
 }

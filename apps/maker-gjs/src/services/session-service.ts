@@ -1,11 +1,11 @@
-import type { AwarenessPeerInfo, Engine, PeerRole, SignallingTransport } from '@pixelrpg/engine'
+import type { AwarenessPeerInfo, GameProjectResource, PeerRole, SignallingTransport } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
 import { CollabSession } from './collab-session.ts'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { generateRoomId } from './relay-signalling.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom } from './session-discovery-index.ts'
-import { pullSnapshotToSandbox, requireHostEngine, startOrTearDown } from './session-open-flow.ts'
+import { pullSnapshotToSandbox, startOrTearDown } from './session-open-flow.ts'
 import { blocksHosting, blocksJoin, hasLiveCollab, preSessionState, type SessionState } from './session-state.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
@@ -58,72 +58,62 @@ export interface HostingHandle {
   close(): Promise<void>
 }
 
+/** How a session ended, for the sentence that says so. */
+export interface SessionEnd {
+  /** Our own part in it. */
+  role: PeerRole
+  /** We ended it, the other person did, or the connection broke. */
+  by: 'me' | 'peer' | 'lost'
+  /** The other person, when anybody had joined. */
+  peerName: string | null
+}
+
+/** Raised inside a join that was called off; nobody has to hear about it. */
+class JoinCalledOff extends Error {}
+
 export interface SessionEvents {
   'state-changed': SessionState
   'service-discovered': DiscoveredService
   'service-gone': string
   /**
-   * Joiner-only: the sandbox project has been written to disk +
-   * is ready to load. Listener is expected to open the project
-   * at `sandboxProjectPath` via the existing project-loader and
-   * then call `sessionService.attachEngineToCurrentSession(engine)`.
-   *
-   * Payload includes `collab` so the caller can attach the engine
-   * directly without round-tripping through SessionService if
-   * preferred.
+   * Guest only: the host's game is on disk and has to be opened. Answer with
+   * {@link SessionService.copyOpened} once it is, or leave when it does not open.
    */
-  'sandbox-project-ready': {
-    roomId: string
-    sandboxProjectPath: string
-    collab: CollabSession
-  }
+  'sandbox-project-ready': { roomId: string; sandboxProjectPath: string }
+  /** A session that had begun is over; the state is already back. */
+  'session-ended': SessionEnd
+  /** The two games are no longer the same, and nothing here can repair it. */
+  'games-differ': undefined
   error: Error
 }
 
 /**
- * Orchestrates the Pair-Editing lifecycle on top of the platform-
- * specific pieces (LAN discovery, LAN signalling, relay signalling)
- * + the engine-side {@link CollabSession}.
+ * Finds, opens and ends shared sessions; one at a time.
  *
- * Single state machine (one session at a time per maker) covering
- * three flows:
+ *  - **Browse**: list the sessions on this network in the welcome view.
+ *  - **Host**: announce a room and let one person in. Needs an open project,
+ *    not an open map.
+ *  - **Join**: from the list or with a code. The host's game is copied to disk
+ *    and opened from there.
  *
- *  - **Browse** — show "Sessions on this network" in the Welcome
- *    view. The service listens to {@link LanDiscoveryEvent}s and
- *    re-emits them as typed `service-discovered` / `service-gone`.
- *
- *  - **Host** — generate a room id, publish via Avahi, bind the
- *    local LAN signalling server. On joiner-connect, build a
- *    CollabSession as `host`. The room id is also the share-token
- *    for cross-internet joiners over the relay.
- *
- *  - **Join** — either a discovered LAN service (direct WS to the
- *    advertised port) or a `pixelrpg://join/<roomid>` URL (relay
- *    transport). Build a CollabSession as `joiner`.
- *
- * Concurrency: starting any flow while one is active first stops
- * the current one. Closing a CollabSession resets the state to
- * `browsing` (if the service was browsing before) or `idle`.
+ * {@link leaveSession} ends whatever is going on, for host and guest alike, and
+ * the state is back before it returns: what the button says is true at once.
  */
 export class SessionService {
   private readonly events = new TypedEmitter<SessionEvents>()
   private state: SessionState = { kind: 'idle' }
   private hostingHandle: HostingHandle | null = null
+  /** Sessions whose handshake is not over. One that is no longer in here was called off. */
+  private readonly opening = new Set<CollabSession>()
+  /** Counts the joins, so one that was called off notices after every wait. */
+  private joinAttempt = 0
   private wasBrowsing = false
   /** Updated as `service-discovered` / `service-gone` events flow. */
   private readonly discoveredByRoom: DiscoveredByRoom = new Map()
 
-  /**
-   * @param engineProvider Lazy resolver returning the active engine,
-   *   or `null` when no project is loaded yet. The HOST flow requires
-   *   it (you can't share something you don't have); the JOINER flow
-   *   no longer requires it — joiners pull the host's snapshot into a
-   *   sandbox directory first, the ApplicationWindow loads the
-   *   sandbox project, and then attaches the engine via
-   *   `attachEngineToCurrentSession`.
-   */
   constructor(
-    private readonly engineProvider: () => Engine | null,
+    /** The open project; what a guest gets a copy of. */
+    private readonly openProject: () => GameProjectResource | null,
     private readonly backend: SessionBackend,
     /** Stable id for this peer — stamped onto every emitted Operation. */
     private readonly peerId: string,
@@ -229,6 +219,13 @@ export class SessionService {
     })
     this.hostingHandle = handle
     handle.onPeerConnected((transport) => {
+      // One guest at a time: a second one would take the place of the first,
+      // who would then still be connected with nobody left to end it.
+      const free = this.state.kind === 'hosting' && this.opening.size === 0
+      if (this.hostingHandle !== handle || !free || !this.openProject()) {
+        transport.close()
+        return
+      }
       // Wrap openSession's rejection in an explicit `.catch` so
       // hand-test users get a typed error instead of GJS's
       // generic "Unhandled promise rejection" stack-only warning.
@@ -250,36 +247,16 @@ export class SessionService {
     return roomId
   }
 
-  async stopHosting(): Promise<void> {
-    if (this.hostingHandle) {
-      await this.hostingHandle.close().catch(() => {})
-      this.hostingHandle = null
-    }
-    if (this.state.kind === 'hosting') {
-      this.resetToPreSession()
-    }
-  }
-
   // ────────────────────────────────────────────────────────────
   // Join
   // ────────────────────────────────────────────────────────────
 
   async joinLan(service: DiscoveredService): Promise<void> {
-    this.requireIdleForJoin()
-    this.setState({ kind: 'connecting' })
-    try {
-      const transport = await this.backend.connectLan(service.address, service.port)
-      const roomId = service.txt.room ?? service.name
-      await this.openJoinerSession(roomId, transport)
-    } catch (err) {
-      this.handleError(err)
-      this.resetToPreSession()
-      throw err
-    }
+    const roomId = service.txt.room ?? service.name
+    await this.join(roomId, () => this.backend.connectLan(service.address, service.port))
   }
 
   async joinByRoomId(roomId: string): Promise<void> {
-    this.requireIdleForJoin()
     // Prefer the LAN path when the room is reachable on this
     // network — the relay default URL is a placeholder today
     // (`signalling.pixelrpg.example`) and fails with
@@ -292,59 +269,71 @@ export class SessionService {
       await this.joinLan(lanMatch)
       return
     }
+    await this.join(roomId, () => this.backend.connectRelay(roomId, 'joiner'))
+  }
+
+  private async join(roomId: string, connect: () => Promise<SignallingTransport>): Promise<void> {
+    if (blocksJoin(this.state.kind)) {
+      throw new Error(`SessionService: cannot join from state "${this.state.kind}"`)
+    }
+    // One session at a time: our own room would go on being announced.
+    if (this.state.kind === 'hosting') await this.leaveSession()
+    const attempt = ++this.joinAttempt
     this.setState({ kind: 'connecting' })
     try {
-      const transport = await this.backend.connectRelay(roomId, 'joiner')
+      const transport = await connect()
+      if (attempt !== this.joinAttempt) {
+        transport.close()
+        throw new JoinCalledOff()
+      }
       await this.openJoinerSession(roomId, transport)
     } catch (err) {
+      if (err instanceof JoinCalledOff) return
       this.handleError(err)
       this.resetToPreSession()
       throw err
     }
   }
 
-  /**
-   * Joiner-side: complete the session by attaching the freshly-
-   * loaded engine to the existing CollabSession. Call this from
-   * the `sandbox-project-ready` event handler once the
-   * ApplicationWindow has the engine + the sandbox project
-   * loaded.
-   *
-   * Throws when called outside the `awaiting-engine` state — the
-   * caller is expected to listen to `state-changed` to know when
-   * this is valid.
-   */
-  attachEngineToCurrentSession(engine: Engine): void {
-    if (this.state.kind !== 'awaiting-engine') {
-      throw new Error(
-        `SessionService: attachEngineToCurrentSession called in state "${this.state.kind}" — expected "awaiting-engine"`,
-      )
-    }
-    const { role, roomId, collab } = this.state
-    collab.attachEngine(engine)
-    this.setState({ kind: 'connected', role, roomId, collab })
-  }
-
-  private requireIdleForJoin(): void {
-    if (blocksJoin(this.state.kind)) {
-      throw new Error(`SessionService: cannot join from state "${this.state.kind}"`)
-    }
+  /** The copy at `sandboxProjectPath` is open: from here on both edit the same game. `false` when it ended meanwhile. */
+  copyOpened(sandboxProjectPath: string): boolean {
+    const { state } = this
+    if (state.kind !== 'opening-copy' || state.sandboxProjectPath !== sandboxProjectPath) return false
+    this.setState({ kind: 'connected', role: state.role, roomId: state.roomId, collab: state.collab })
+    return true
   }
 
   // ────────────────────────────────────────────────────────────
   // Leave
   // ────────────────────────────────────────────────────────────
 
-  async leaveSession(reason = 'user-left'): Promise<void> {
-    // `collab.close` fires the peer's `closed` event synchronously,
-    // which runs `wireCollabClose` and can already have reset the
-    // state — so the second guard re-reads `this.state` rather than
-    // reusing a captured copy.
-    if (hasLiveCollab(this.state)) this.state.collab.close(reason)
-    if (hasLiveCollab(this.state) || this.state.kind === 'hosting') {
-      await this.stopHosting()
+  /**
+   * End whatever is going on: a session, a room nobody has joined, a handshake.
+   * The state is back and nothing is let in any more when this returns its
+   * promise; that resolves when the room is closed too.
+   */
+  async leaveSession(): Promise<void> {
+    this.joinAttempt++
+    for (const collab of [...this.opening]) {
+      this.opening.delete(collab)
+      collab.close('ended')
+    }
+    const { state, hostingHandle } = this
+    this.hostingHandle = null
+    if (hasLiveCollab(state)) {
+      state.collab.end()
+      this.finish({ role: state.role, by: 'me', peerName: state.collab.peerName })
+    } else if (state.kind === 'hosting') {
+      this.finish({ role: 'host', by: 'me', peerName: null })
+    } else if (state.kind === 'connecting') {
       this.resetToPreSession()
     }
+    await hostingHandle?.close().catch((err: unknown) => log.warn('the room did not close', err))
+  }
+
+  private finish(end: SessionEnd): void {
+    this.resetToPreSession()
+    this.emit('session-ended', end)
   }
 
   // ────────────────────────────────────────────────────────────
@@ -364,55 +353,48 @@ export class SessionService {
   // ────────────────────────────────────────────────────────────
 
   private async openHostSession(roomId: string, transport: SignallingTransport): Promise<void> {
-    const engine = requireHostEngine(this.engineProvider(), transport)
-    const collab = this.createCollab({ engine, role: 'host', roomId, transport })
-    await startOrTearDown(collab, 'host-start-failed')
-    this.wireCollabClose(collab)
+    const collab = this.createCollab({ project: this.openProject, role: 'host', roomId, transport })
+    this.opening.add(collab)
+    try {
+      await startOrTearDown(collab, 'host-start-failed')
+    } catch (err) {
+      if (this.opening.delete(collab)) throw err
+      return
+    }
+    if (!this.opening.delete(collab)) return
+    this.watch(collab)
     this.setState({ kind: 'connected', role: 'host', roomId, collab })
   }
 
-  /**
-   * Joiner sandbox flow. Construct the CollabSession WITHOUT an engine,
-   * request the host's project state, write it to a per-room sandbox
-   * directory, then surface a `sandbox-project-ready` event for the UI
-   * layer to open the sandbox project + attach the engine.
-   */
+  /** Connect, copy the host's game to disk and ask the window to open it. */
   private async openJoinerSession(roomId: string, transport: SignallingTransport): Promise<void> {
     const collab = this.createCollab({ role: 'joiner', roomId, transport })
+    this.opening.add(collab)
     try {
       const sandboxProjectPath = await pullSnapshotToSandbox(collab, roomId, {
         log,
         snapshotTimeoutMs: this.snapshotTimeoutMs,
       })
-      this.wireCollabClose(collab)
-      this.setState({ kind: 'awaiting-engine', role: 'joiner', roomId, collab, sandboxProjectPath })
-      this.emit('sandbox-project-ready', { roomId, sandboxProjectPath, collab })
+      if (!this.opening.delete(collab)) throw new JoinCalledOff()
+      this.watch(collab)
+      this.setState({ kind: 'opening-copy', role: 'joiner', roomId, collab, sandboxProjectPath })
+      this.emit('sandbox-project-ready', { roomId, sandboxProjectPath })
     } catch (err) {
-      // Critical: the ONLY place `bye: join-failed` is sent is the
-      // collab.close('join-failed') line below. If you see that bye
-      // on the host side without a typed error logged here, this
-      // catch was hit but the error swallowed — never happen. The
-      // log + handleError emit BOTH so the operator sees it in the
-      // terminal AND the UI gets a toast.
-      log.warn('joiner: openSession failed (sending bye: join-failed)', err)
-      this.handleError(err)
-      try {
-        collab.close('join-failed')
-      } catch {
-        /* best-effort */
-      }
+      if (err instanceof JoinCalledOff || !this.opening.delete(collab)) throw new JoinCalledOff()
+      log.warn('joiner: could not open the session', err)
+      collab.close('join-failed')
       throw err
     }
   }
 
   private createCollab(opts: {
-    engine?: Engine
+    project?: () => GameProjectResource | null
     role: PeerRole
     roomId: string
     transport: SignallingTransport
   }): CollabSession {
     return new CollabSession({
-      engine: opts.engine,
+      project: opts.project,
       role: opts.role,
       signalling: opts.transport,
       peerId: this.peerId,
@@ -426,17 +408,15 @@ export class SessionService {
     })
   }
 
-  /**
-   * Subscribe to the peer's `closed` event so a remote disconnect
-   * automatically transitions the session back to its pre-join
-   * state (idle / browsing). Shared between host + joiner paths.
-   */
-  private wireCollabClose(collab: CollabSession): void {
-    collab.peer.events.on('closed', () => {
-      if (hasLiveCollab(this.state) && this.state.collab === collab) {
-        void this.stopHosting()
-        this.resetToPreSession()
-      }
+  /** Follow a session until the other side ends it. The host stops sharing then, too. */
+  private watch(collab: CollabSession): void {
+    collab.on('drifted', () => this.emit('games-differ', undefined))
+    collab.on('ended', ({ by }) => {
+      const { state, hostingHandle } = this
+      if (!hasLiveCollab(state) || state.collab !== collab) return
+      this.hostingHandle = null
+      this.finish({ role: state.role, by, peerName: collab.peerName })
+      void hostingHandle?.close().catch((err: unknown) => log.warn('the room did not close', err))
     })
   }
 

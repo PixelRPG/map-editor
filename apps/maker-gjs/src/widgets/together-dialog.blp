@@ -13,6 +13,9 @@ template $TogetherDialog: Adw.Dialog {
   presentation-mode: auto;
 
   child: Adw.ToolbarView {
+    // The dialog follows its content, and wrapped texts would let it shrink to a strip.
+    width-request: 340;
+
     [top]
     Adw.HeaderBar {
       show-end-title-buttons: true;
@@ -139,7 +142,7 @@ template $TogetherDialog: Adw.Dialog {
         }
       }
 
-      Adw.PreferencesGroup {
+      Adw.PreferencesGroup nearby_group {
         Adw.SwitchRow nearby_row {
           title: _("Visible to devices nearby");
           subtitle: _("People on the same Wi-Fi find the session without typing the code");

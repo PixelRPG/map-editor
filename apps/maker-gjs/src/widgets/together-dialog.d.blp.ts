@@ -31,6 +31,7 @@ export declare const InternalChildren: [
     'code_label',
     'copy_button',
     'code_hint',
+    'nearby_group',
     'nearby_row',
     'stop_group',
     'stop_row',
@@ -47,6 +48,7 @@ export interface Children {
     _code_label: Gtk.Label;
     _copy_button: Gtk.Button;
     _code_hint: Gtk.Label;
+    _nearby_group: Adw.PreferencesGroup;
     _nearby_row: Adw.SwitchRow;
     _stop_group: Adw.PreferencesGroup;
     _stop_row: Adw.ButtonRow;

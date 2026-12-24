@@ -42,6 +42,8 @@ import {
   type UiSetPayload,
 } from '@pixelrpg/engine'
 
+import type { ClosedMaps } from './collab-map-ops.ts'
+
 /**
  * The wire half of `ProjectStore`: every outbound `__project/*` message
  * it can produce, plus the registration of the inbound sinks. One file
@@ -72,15 +74,18 @@ export interface ProjectSyncSession {
   onSpriteSetUpdateReceived: ((payload: SpriteSetUpdatePayload) => void) | null
   onMapCreateReceived: ((payload: MapCreatePayload) => void) | null
   onSkinPictureReceived: ((payload: SkinPicturePayload) => void) | null
+  /** Where edits of a map go that no engine shows. */
+  closedMaps?: ClosedMaps | null
 }
 
-/** The five inbound handlers the single applier registers on a session. */
+/** The inbound handlers the single applier registers on a session. */
 export interface ProjectOpSinks {
   projectOp: (op: ProjectOp) => void
   spriteSetAdd: (payload: SpriteSetAddPayload) => void
   spriteSetUpdate: (payload: SpriteSetUpdatePayload) => void
   mapCreate: (payload: MapCreatePayload) => void
   skinPicture: (payload: SkinPicturePayload) => void
+  closedMaps?: ClosedMaps
 }
 
 /**
@@ -95,6 +100,8 @@ export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSi
   session.onSpriteSetAddReceived = sinks?.spriteSetAdd ?? null
   session.onSpriteSetUpdateReceived = sinks?.spriteSetUpdate ?? null
   session.onMapCreateReceived = sinks?.mapCreate ?? null
+  // Last: an edit may be for a map that one of the others brings.
+  session.closedMaps = sinks?.closedMaps ?? null
 }
 
 /** Broadcast a created / edited entity definition; peers replace it by id. */

@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { assertCommandOp, classifyOp, OpCategoryError } from './op-category.ts'
+import { classifyOp } from './op-category.ts'
 import { ENTITY_UPSERT_KIND, SPRITESET_ADD_CHUNK_KIND, UI_SET_KIND } from './project-operations.ts'
 import { SNAPSHOT_CHUNK_KIND, SNAPSHOT_REQUEST_KIND } from './session-protocol.ts'
 
@@ -36,32 +36,6 @@ export default async () => {
       expect(classifyOp('not-an-op')).toBe('command')
       expect(classifyOp({ kind: 42 })).toBe('command')
       expect(classifyOp({})).toBe('command')
-    })
-  })
-
-  await describe('assertCommandOp', async () => {
-    await it('passes a command op through', async () => {
-      let threw = false
-      try {
-        assertCommandOp({ kind: 'object.remove', payload: {}, peerId: 'host', seq: 3 })
-      } catch {
-        threw = true
-      }
-      expect(threw).toBe(false)
-    })
-
-    await it('throws a typed error naming both categories', async () => {
-      let thrown: unknown = null
-      try {
-        assertCommandOp({ kind: ENTITY_UPSERT_KIND, payload: {}, peerId: 'host', seq: 3 })
-      } catch (error) {
-        thrown = error
-      }
-      expect(thrown instanceof OpCategoryError).toBe(true)
-      const error = thrown as OpCategoryError
-      expect(error.expected).toBe('command')
-      expect(error.actual).toBe('project')
-      expect(error.kind).toBe(ENTITY_UPSERT_KIND)
     })
   })
 }

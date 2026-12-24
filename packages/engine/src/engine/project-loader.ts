@@ -166,6 +166,9 @@ export class ProjectLoader {
   private loadInFlight = false
   /** The last map change asked for. They run one after the other: two at once would leave a mix of both. */
   private lastChange: Promise<unknown> = Promise.resolve()
+  /** Project loads and map changes that are not over yet — see {@link whenSettled}. */
+  private changesUnderWay = 0
+  private readonly waitingForSettled: Array<() => void> = []
   /** How many runs began from a save or anew; a door of an earlier one leads nowhere any more. */
   private begun = 0
   /** How often the host stopped the run; a run asked for before that does not begin. */
@@ -210,7 +213,7 @@ export class ProjectLoader {
     }
     this.loadInFlight = true
     try {
-      await this.runProjectLoad(projectPath, options)
+      await this.settling(this.runProjectLoad(projectPath, options))
     } finally {
       this.loadInFlight = false
     }
@@ -270,7 +273,28 @@ export class ProjectLoader {
   private inTurn<T>(change: () => Promise<T>): Promise<T> {
     const turn = this.lastChange.then(change)
     this.lastChange = turn.catch(() => {})
-    return turn
+    return this.settling(turn)
+  }
+
+  /** Count `change` as under way until it is over, either way. */
+  private settling<T>(change: Promise<T>): Promise<T> {
+    this.changesUnderWay++
+    const over = () => {
+      if (--this.changesUnderWay > 0) return
+      for (const tell of this.waitingForSettled.splice(0)) tell()
+    }
+    void change.then(over, over)
+    return change
+  }
+
+  /**
+   * `null` when the engine stands on a map, else a promise for that moment.
+   * In between, what is changed on the map being loaded may or may not be seen
+   * by the scene under construction.
+   */
+  whenSettled(): Promise<void> | null {
+    if (this.changesUnderWay === 0) return null
+    return new Promise((resolve) => this.waitingForSettled.push(resolve))
   }
 
   /** The host stopped: a run it asked for before does not begin after all. */
