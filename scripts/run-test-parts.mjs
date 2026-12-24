@@ -106,5 +106,6 @@ for (const runtime of runtimes) {
 }
 if (failed.length > 0) {
   console.log(`\n✗ ${failed.length} of ${results.length} parts failed`)
-  process.exit(1)
+  // Not `process.exit`: a pipe is written to later, and it would drop what is still waiting.
+  process.exitCode = 1
 }
