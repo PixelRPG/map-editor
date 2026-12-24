@@ -63,10 +63,15 @@ export default async () => {
         expect(mapSelectionFacts(village, LINKS)).toStrictEqual({
           cols: 4,
           rows: 2,
-          doors: 3,
+          doors: 1,
           doorsNowhere: 0,
           things: 5,
         })
+      })
+
+      await it('counts the door and the door back once each, on the map it stands on', async () => {
+        const pair: SceneLink[] = [LINKS[0], LINKS[1]]
+        expect([mapSelectionFacts(village, pair).doors, mapSelectionFacts(cave, pair).doors]).toStrictEqual([1, 1])
       })
 
       await it('is all zeroes for an empty scene without links', async () => {
@@ -81,7 +86,7 @@ export default async () => {
 
       await it('counts a door that goes nowhere as a door AND as nowhere', async () => {
         const facts = mapSelectionFacts(village, [...LINKS, { from: 'village', to: null, label: 'Shed' }])
-        expect(facts.doors).toBe(4)
+        expect(facts.doors).toBe(2)
         expect(facts.doorsNowhere).toBe(1)
       })
 

@@ -79,7 +79,7 @@ export function teleportSummaries(
 export interface MapSelectionFacts {
   cols: number
   rows: number
-  /** Doors touching the map, a self-teleport counted once. */
+  /** Doors placed on the map. One that only leads here stands on the other map. */
   doors: number
   /** How many of those {@link doors} lead nowhere — a subset, not extra. */
   doorsNowhere: number
@@ -90,18 +90,18 @@ export interface MapSelectionFacts {
 /**
  * Everything the selection bar's caption is built from. Counting goes
  * through {@link teleportSummaries} rather than a second filter so the
- * number can never disagree with the door list the settings dialog
- * shows — including the self-teleport-counts-once rule. The scene names
- * are irrelevant to a count, hence the empty scene list.
+ * number can never disagree with the outgoing doors of the map's door
+ * list. The scene names are irrelevant to a count, hence the empty scene
+ * list.
  */
 export function mapSelectionFacts(scene: SummarizedScene, teleports: readonly SceneLink[]): MapSelectionFacts {
   const { cols, rows } = sceneTileSize(scene)
-  const summaries = teleportSummaries(scene, [], teleports)
+  const own = teleportSummaries(scene, [], teleports).filter((summary) => summary.direction === 'out')
   return {
     cols,
     rows,
-    doors: summaries.length,
-    doorsNowhere: summaries.filter((summary) => summary.otherSceneId === null).length,
+    doors: own.length,
+    doorsNowhere: own.filter((summary) => summary.otherSceneId === null).length,
     things: (scene.npcs?.length ?? 0) + scene.events,
   }
 }
