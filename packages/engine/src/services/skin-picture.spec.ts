@@ -50,7 +50,7 @@ export default async () => {
       await it('is drawn in full: every row, every piece, no letter without a colour', async () => {
         const size = (rows: readonly string[]) => rows.map((row) => row.replaceAll(' ', '').length)
         expect(size(art.pieces)).toStrictEqual(new Array(SKIN_PIECE_SIZE).fill(SKIN_SHEET_SIZE.width))
-        expect(size(art.icons)).toStrictEqual(new Array(SKIN_ICON_SIZE).fill(8 * SKIN_ICON_SIZE))
+        expect(size(art.icons)).toStrictEqual(new Array(SKIN_ICON_SIZE).fill(9 * SKIN_ICON_SIZE))
         const letters = (rows: readonly string[]) => [...new Set(rows.join('').replace(/[ .]/g, ''))].sort()
         expect(letters(art.pieces)).toStrictEqual(Object.keys(art.pieceColours).sort())
         expect(letters(art.icons)).toStrictEqual(Object.keys(art.iconColours).sort())

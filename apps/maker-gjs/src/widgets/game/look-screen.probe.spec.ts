@@ -39,7 +39,7 @@ export default async () => {
     await it('has a word of the game for every display there is', async () => {
       rows.show({ gameSystems: EVERYTHING })
       const names = rows.displays().map(([name]) => name)
-      expect(names).toStrictEqual(['Hearts', 'Coins', 'Action hint', 'Fighting hint'])
+      expect(names).toStrictEqual(['Hearts', 'News about tasks', 'Coins', 'Action hint', 'Fighting hint'])
       expect(rows.width() <= 336).toBe(true)
     })
 
@@ -48,6 +48,7 @@ export default async () => {
       expect(rows.sent).toStrictEqual([])
       expect(rows.displays()).toStrictEqual([
         ['Hearts', 'Hidden', false],
+        ['News about tasks', 'Top middle', false],
         ['Coins', 'Bottom middle', false],
         ['Action hint', 'Bottom middle', false],
         ['Fighting hint', 'Bottom middle', false],

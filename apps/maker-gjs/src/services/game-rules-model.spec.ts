@@ -47,7 +47,13 @@ export default async () => {
       // switch, which is the first time the page renders at all.
       const model = buildGameRulesModel()
       expect(model.alwaysOn.map((r) => r.id)).toStrictEqual(['core', 'stats', 'inventory', 'game-ui'])
-      expect(model.switchable.map((r) => r.id)).toStrictEqual(['combat-action', 'economy', 'swimming', 'audio'])
+      expect(model.switchable.map((r) => r.id)).toStrictEqual([
+        'combat-action',
+        'economy',
+        'swimming',
+        'tasks',
+        'audio',
+      ])
       expect(model.alwaysOn.every((r) => r.enabled)).toBe(true)
       // Off until the project says otherwise — a build must not gain
       // fighting just by being opened in a newer editor.

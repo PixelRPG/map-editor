@@ -52,6 +52,11 @@ import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
+import taskSystemSuite from './systems/task.system.spec.js'
+import taskListSuite from './services/task-list.spec.js'
+import tasksValidationSuite from './format/tasks-validation.spec.js'
+import taskOperationsSuite from './sync/task-operations.spec.js'
+import tasksInARunSuite from './engine/tasks-in-a-run.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import mapZonesValidationSuite from './format/map-zones-validation.spec.js'
@@ -300,6 +305,11 @@ run({
   itemsSuite,
   routinesSuite,
   routineOperationsSuite,
+  taskSystemSuite,
+  taskListSuite,
+  tasksValidationSuite,
+  taskOperationsSuite,
+  tasksInARunSuite,
   objectSystemValidationSuite,
   mapMusicValidationSuite,
   mapZonesValidationSuite,

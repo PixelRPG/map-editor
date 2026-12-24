@@ -12,6 +12,7 @@ import type {
   ProjectLanguages,
   RoutineDefinition,
   SoundEntry,
+  TaskData,
   UiHud,
 } from '../types/data/index.ts'
 import type { SaveHost } from '../services/save-store.ts'
@@ -41,7 +42,7 @@ import type { TouchButtonSpec } from '../services/touch-layout.ts'
 export const GAME_SYSTEM_CAPABILITIES = ['combat'] as const
 
 /** The pages a pause can lead to. `MenuSystem` builds them; a game system says that it has something to show there. `sound` is a part of the options. */
-export type PausePage = 'bag' | 'team' | 'sound'
+export type PausePage = 'bag' | 'team' | 'tasks' | 'sound'
 
 /** How a game system presents itself in the editor. */
 export interface GameSystemEditorMeta {
@@ -84,6 +85,8 @@ export interface GameSystemRuntimeContext {
   readonly items?: readonly ItemDefinition[]
   /** The project's routines (`GameProjectData.routines`); absent = none. */
   readonly routines?: readonly RoutineDefinition[]
+  /** What there is to do (`GameProjectData.tasks`); absent = none. */
+  readonly tasks?: readonly TaskData[]
   /** The project's sound bank (`GameProjectData.sounds`); absent = none. */
   readonly sounds?: readonly SoundEntry[]
   /** Who made the game (`GameProjectData.credits`); absent = nobody is named. */

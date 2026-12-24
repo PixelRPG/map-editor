@@ -1,0 +1,146 @@
+import { type Scene, System, SystemType, type World } from 'excalibur'
+import { AskStateComponent } from '../components/ask-state.component.ts'
+import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
+import { GameOverStateComponent } from '../components/game-over-state.component.ts'
+import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { MenuStateComponent } from '../components/menu-state.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { TaskNewsComponent } from '../components/task-news.component.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
+import { TASK_WORDS } from '../services/menu-words.ts'
+import { type TaskStatus, taskStatuses } from '../services/task-list.ts'
+import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import type { TaskData } from '../types/data/TaskData.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** The HUD slot this system writes its line to. */
+export const TASK_SLOT = 'tasks'
+
+/** How long a line stays. */
+export const TASK_LINE_MS = 3000
+/** A line that was covered before this long has not been read, and comes again. */
+export const TASK_LINE_READ_MS = 1500
+/** So long nothing else may be going on before a line begins: one scene often follows another. */
+export const TASK_CALM_MS = 300
+
+/**
+ * Says in one line at the top when there is something new to do, and when
+ * something is done.
+ *
+ * There is no queue of what happened. When a line can begin, how the tasks
+ * stand is compared with what the player was last told, so a line is true
+ * while it is there, a task that opened and was done during a dialogue is one
+ * line, and nothing is said twice. A run, a new one or one from a save, begins
+ * knowing how things stand and says nothing about it.
+ */
+export class TaskSystem extends System {
+  public readonly systemType = SystemType.Update
+
+  private readonly subscriptions = new SubscriptionScope()
+  private scene: Scene | null = null
+  private statuses: ReadonlyMap<string, TaskStatus> = new Map()
+  private seenRevision = -1
+  private calmMs = 0
+
+  constructor(
+    private readonly tasks: readonly TaskData[] = [],
+    private readonly languages?: ProjectLanguages,
+    private locale?: string,
+    private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+  ) {
+    super()
+  }
+
+  /** Switch the language of the line; `undefined` = the project default. */
+  public setLocale(locale: string | undefined): void {
+    this.locale = locale
+  }
+
+  public onInitialize(world: World, scene: Scene): void {
+    if (super.onInitialize) super.onInitialize(world, scene)
+    this.scene = scene
+    this.subscriptions.add(
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        this.calmMs = 0
+        setHudSlot(scene, TASK_SLOT, null)
+        // From here on and not from the first frame: that one may already change something.
+        if (mode) SessionState.set(scene, new TaskNewsComponent(new Map(this.look(scene))))
+        else SessionState.unset(scene, TaskNewsComponent)
+      }),
+    )
+  }
+
+  public dispose(): void {
+    this.subscriptions.closeAll()
+    if (this.scene) setHudSlot(this.scene, TASK_SLOT, null)
+    this.scene = null
+  }
+
+  public onUpdate(elapsedMs: number): void {
+    const { scene } = this
+    const news = scene && SessionState.get(scene, TaskNewsComponent)
+    if (!scene || !news) return
+    const statuses = this.look(scene)
+    const isBusy = somethingElseGoesOn(scene)
+    this.calmMs = isBusy ? 0 : this.calmMs + elapsedMs
+
+    if (news.line && statuses.get(news.line.id) !== news.line.status) news.line = null
+    if (news.line && isBusy) {
+      if (news.line.shownMs >= TASK_LINE_READ_MS) news.line = null
+      else news.line.shownMs = 0
+    }
+    if (!news.line && this.calmMs >= TASK_CALM_MS) this.begin(news)
+
+    const isShown = news.line !== null && this.calmMs >= TASK_CALM_MS
+    setHudSlot(scene, TASK_SLOT, isShown && news.line ? this.wordsOf(news.line) : null)
+    if (!news.line || !isShown) return
+    news.line.shownMs += elapsedMs
+    if (news.line.shownMs >= TASK_LINE_MS) news.line = null
+  }
+
+  /** How the tasks stand now. Worked out again only when the save record changed. */
+  private look(scene: Scene): ReadonlyMap<string, TaskStatus> {
+    const store = SessionState.get(scene, GameSaveStateComponent)
+    const revision = store?.revision ?? 0
+    if (revision !== this.seenRevision) {
+      this.seenRevision = revision
+      this.statuses = taskStatuses(this.tasks, store?.record, this.localPlayerId)
+    }
+    return this.statuses
+  }
+
+  /** Begin the next line there is to say: what is done comes before what there is to do next. */
+  private begin(news: TaskNewsComponent): void {
+    const changed = this.tasks.filter(({ id }) => this.statuses.get(id) !== news.told.get(id))
+    for (const status of ['done', 'open'] as const) {
+      const task = changed.find(({ id }) => this.statuses.get(id) === status)
+      if (!task) continue
+      news.told.set(task.id, status)
+      news.line = { id: task.id, status, shownMs: 0 }
+      return
+    }
+    // What the player no longer knows about goes without a word.
+    for (const { id } of changed) news.told.set(id, 'hidden')
+  }
+
+  private wordsOf({ id, status }: { id: string; status: TaskStatus }) {
+    const { default: fallback } = effectiveLanguages(this.languages)
+    const locale = this.locale ?? fallback
+    const title = resolveText(this.tasks.find((task) => task.id === id)?.title, locale, fallback)
+    const lead = resolveText(status === 'done' ? TASK_WORDS.done : TASK_WORDS.toDo, locale, fallback)
+    return { icon: status === 'done' ? ('done' as const) : undefined, text: `${lead}: ${title}` }
+  }
+}
+
+/** Something the player looks at or answers, or a scene that has the controls. */
+function somethingElseGoesOn(scene: Scene): boolean {
+  return [
+    ControlLockComponent,
+    DialogueStateComponent,
+    AskStateComponent,
+    MenuStateComponent,
+    GameOverStateComponent,
+  ].some((state) => SessionState.get(scene, state) !== null)
+}

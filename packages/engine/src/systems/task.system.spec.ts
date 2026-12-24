@@ -1,0 +1,210 @@
+import { describe, expect, it } from '@gjsify/unit'
+import { Scene } from 'excalibur'
+
+import {
+  AskStateComponent,
+  ControlLockComponent,
+  GameOverStateComponent,
+  GameSaveStateComponent,
+  HudStateComponent,
+  TaskNewsComponent,
+} from '../components/index.ts'
+import { initialSaveRecord } from '../components/game-save-state.component.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import type { FlagValue, TaskData } from '../types/data/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { TASK_CALM_MS, TASK_LINE_MS, TASK_LINE_READ_MS, TASK_SLOT, TaskSystem } from './task.system.ts'
+
+const FRAME = 20
+const LANTERN: TaskData = {
+  id: 'lantern',
+  title: { en: 'Find the lantern', de: 'Finde die Laterne' },
+  showWhen: { type: 'flag-is', flag: 'met' },
+  doneWhen: { type: 'flag-is', flag: 'lit' },
+}
+const HOME: TaskData = {
+  id: 'home',
+  title: 'Go home',
+  showWhen: { type: 'flag-is', flag: 'lit' },
+  doneWhen: { type: 'flag-is', flag: 'home' },
+}
+const SHELLS: TaskData = {
+  id: 'shells',
+  title: 'Bring shells',
+  doneWhen: { type: 'has-item', itemId: 'shell', qty: 2 },
+}
+
+function game(tasks: TaskData[] = [LANTERN, HOME], flags: Record<string, FlagValue> = {}) {
+  const scene = new Scene()
+  const record = initialSaveRecord([])
+  Object.assign(record.world.flags, flags)
+  const store = new GameSaveStateComponent(record)
+  SessionState.set(scene, store)
+  const system = new TaskSystem(tasks, { default: 'en', others: ['de'] }, undefined, 'me')
+  system.onInitialize(scene.world, scene)
+  applyRuntimeMode(scene, true)
+  const line = () => {
+    const value = SessionState.get(scene, HudStateComponent)?.values.get(TASK_SLOT)
+    return value && typeof value === 'object' && 'text' in value ? value.text : null
+  }
+  /** Every line there was in `ms`, one after the other. */
+  const lines = (ms: number) => {
+    const seen: string[] = []
+    let last: string | null = null
+    for (let at = 0; at < ms; at += FRAME) {
+      system.onUpdate(FRAME)
+      const now = line()
+      if (now !== null && now !== last) seen.push(now)
+      last = now
+    }
+    return seen
+  }
+  return {
+    scene,
+    system,
+    line,
+    lines,
+    set: (values: Record<string, FlagValue>) =>
+      store.commit(({ world }) => {
+        Object.assign(world.flags, values)
+      }),
+    carry: (playerId: string, qty: number) => {
+      store.playerRecord(playerId)
+      store.commit(({ players }) => {
+        players[playerId].bag.shell = qty
+      })
+    },
+  }
+}
+
+const LONG = 5 * TASK_LINE_MS
+
+export default async () => {
+  await describe('the line about tasks', async () => {
+    await it('says what there is to do, for three seconds, and once', async () => {
+      const g = game()
+      g.set({ met: true })
+      expect(g.lines(TASK_CALM_MS)).toStrictEqual(['To do: Find the lantern'])
+      expect(g.lines(TASK_LINE_MS - 2 * FRAME)).toStrictEqual(['To do: Find the lantern'])
+      expect(g.lines(4 * FRAME).length <= 1).toBe(true)
+      expect(g.line()).toBe(null)
+      expect(g.lines(LONG)).toStrictEqual([])
+    })
+
+    await it('says nothing as a run begins, also one that goes on from a save', async () => {
+      expect(game([SHELLS, LANTERN]).lines(LONG)).toStrictEqual([])
+      expect(game([LANTERN, HOME], { met: true, lit: true }).lines(LONG)).toStrictEqual([])
+    })
+
+    await it('hears of what changes in the very first frame', async () => {
+      const g = game()
+      g.set({ met: true })
+      expect(g.lines(LONG)).toStrictEqual(['To do: Find the lantern'])
+    })
+
+    await it('begins anew with every run', async () => {
+      const g = game()
+      g.set({ met: true })
+      g.lines(TASK_CALM_MS)
+      applyRuntimeMode(g.scene, false)
+      expect([g.line(), SessionState.get(g.scene, TaskNewsComponent)]).toStrictEqual([null, null])
+      applyRuntimeMode(g.scene, true)
+      expect(g.lines(LONG)).toStrictEqual([])
+    })
+
+    await it('tells of several changes one after the other, what is done first', async () => {
+      const g = game([HOME, LANTERN, SHELLS], { met: true })
+      g.set({ lit: true })
+      g.carry('me', 2)
+      expect(g.lines(LONG)).toStrictEqual(['Done: Find the lantern', 'Done: Bring shells', 'To do: Go home'])
+    })
+
+    await it('takes a line away that is not true any more, and says what is', async () => {
+      const g = game()
+      g.set({ met: true })
+      g.lines(TASK_CALM_MS)
+      g.set({ lit: true })
+      expect(g.lines(FRAME)).toStrictEqual(['Done: Find the lantern'])
+      expect(g.lines(LONG)).toStrictEqual(['Done: Find the lantern', 'To do: Go home'])
+      const h = game()
+      h.set({ met: true })
+      h.lines(TASK_CALM_MS)
+      h.set({ met: false })
+      expect(h.lines(LONG)).toStrictEqual([])
+    })
+
+    await it('waits for the end of a text, a question, a scene and says only what is left of it', async () => {
+      for (const Busy of [ControlLockComponent, AskStateComponent]) {
+        const g = game()
+        const busy =
+          Busy === ControlLockComponent ? new ControlLockComponent() : new AskStateComponent(['a'], ['A'], undefined)
+        SessionState.set(g.scene, busy)
+        g.set({ met: true })
+        expect(g.lines(LONG)).toStrictEqual([])
+        g.set({ lit: true })
+        expect(g.lines(LONG)).toStrictEqual([])
+        SessionState.unset(g.scene, Busy)
+        expect(g.lines(TASK_CALM_MS - FRAME)).toStrictEqual([])
+        expect(g.lines(LONG)).toStrictEqual(['Done: Find the lantern', 'To do: Go home'])
+      }
+    })
+
+    await it('says nothing between two scenes that follow each other', async () => {
+      const g = game()
+      SessionState.set(g.scene, new ControlLockComponent())
+      g.set({ met: true })
+      g.lines(100)
+      SessionState.unset(g.scene, ControlLockComponent)
+      expect(g.lines(2 * FRAME)).toStrictEqual([])
+      SessionState.set(g.scene, new ControlLockComponent())
+      expect(g.lines(LONG)).toStrictEqual([])
+    })
+
+    await it('comes again when it was covered before it could be read, and not after', async () => {
+      for (const [ms, again] of [
+        [TASK_LINE_READ_MS - 200, ['To do: Find the lantern']],
+        [TASK_LINE_READ_MS + 200, []],
+      ] as const) {
+        const g = game()
+        g.set({ met: true })
+        g.lines(TASK_CALM_MS + ms)
+        SessionState.set(g.scene, new ControlLockComponent())
+        expect(g.lines(FRAME)).toStrictEqual([])
+        g.lines(1000)
+        SessionState.unset(g.scene, ControlLockComponent)
+        expect(g.lines(LONG)).toStrictEqual([...again])
+      }
+    })
+
+    await it('is quiet once the game is over', async () => {
+      const g = game()
+      g.set({ met: true })
+      SessionState.set(g.scene, new GameOverStateComponent())
+      expect(g.lines(LONG)).toStrictEqual([])
+    })
+
+    await it('looks into the own bag, and says so when a task is open again', async () => {
+      const g = game([SHELLS])
+      g.carry('friend', 5)
+      expect(g.lines(LONG)).toStrictEqual([])
+      g.carry('me', 2)
+      expect(g.lines(LONG)).toStrictEqual(['Done: Bring shells'])
+      g.carry('me', 0)
+      expect(g.lines(LONG)).toStrictEqual(['To do: Bring shells'])
+    })
+
+    await it('changes its language while it is there', async () => {
+      const g = game()
+      g.set({ met: true })
+      g.lines(TASK_CALM_MS)
+      g.system.setLocale('de')
+      expect(g.lines(FRAME)).toStrictEqual(['Zu tun: Finde die Laterne'])
+    })
+
+    await it('goes on without a flag that is gone', async () => {
+      const g = game([{ id: 't', title: 'T', doneWhen: { type: 'counter', flag: 'gone', op: '≥', value: 1 } }])
+      g.set({ met: true })
+      expect(g.lines(LONG)).toStrictEqual([])
+    })
+  })
+}

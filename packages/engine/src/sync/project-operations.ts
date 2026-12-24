@@ -37,6 +37,7 @@ import { languagesError, type ProjectLanguages } from '../types/data/LocalizedTe
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
+import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiHudErrors } from '../services/hud-choices.ts'
 import { uiSkinErrors } from '../services/ui-skin.ts'
@@ -76,6 +77,8 @@ export const ITEM_UPSERT_KIND = '__project/item.upsert'
 export const ITEM_REMOVE_KIND = '__project/item.remove'
 export const ROUTINE_UPSERT_KIND = '__project/routine.upsert'
 export const ROUTINE_REMOVE_KIND = '__project/routine.remove'
+export const TASK_UPSERT_KIND = '__project/task.upsert'
+export const TASK_REMOVE_KIND = '__project/task.remove'
 export const MAP_EDITOR_DATA_KIND = '__project/map.editor-data'
 export const MAP_MUSIC_SET_KIND = '__project/map.music.set'
 export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
@@ -514,7 +517,29 @@ export interface RoutineRemoveOp {
   seq: number
 }
 
+/**
+ * Peer → peers: a task was created or edited; replace it by id. The
+ * receiver validates it ({@link applyTaskUpsert}) and ignores a malformed
+ * one.
+ */
+export interface TaskUpsertOp {
+  kind: typeof TASK_UPSERT_KIND
+  payload: { task: TaskData }
+  peerId: string
+  seq: number
+}
+
+/** Peer → peers: a task was removed. Carries just the id. */
+export interface TaskRemoveOp {
+  kind: typeof TASK_REMOVE_KIND
+  payload: { taskId: string }
+  peerId: string
+  seq: number
+}
+
 export type ProjectOp =
+  | TaskUpsertOp
+  | TaskRemoveOp
   | RoutineUpsertOp
   | RoutineRemoveOp
   | FlagUpsertOp
@@ -766,6 +791,40 @@ export function applyRoutineRemove(data: GameProjectData, routineId: string): bo
   const at = (data.routines ?? []).findIndex((r) => r.id === routineId)
   if (at < 0 || !data.routines) return false
   data.routines.splice(at, 1)
+  return true
+}
+
+/** Build a task-upsert envelope. */
+export function createTaskUpsertOp(args: { peerId: string; seq: number; task: TaskData }): TaskUpsertOp {
+  return { kind: TASK_UPSERT_KIND, payload: { task: args.task }, peerId: args.peerId, seq: args.seq }
+}
+
+/** Build a task-remove envelope. */
+export function createTaskRemoveOp(args: { peerId: string; seq: number; taskId: string }): TaskRemoveOp {
+  return { kind: TASK_REMOVE_KIND, payload: { taskId: args.taskId }, peerId: args.peerId, seq: args.seq }
+}
+
+/**
+ * Create or replace the task with the same id IN PLACE. Idempotent. A
+ * malformed task is ignored and `null` returned, so a peer cannot make the
+ * project unsaveable. Returns the stored (sanitised) task.
+ */
+export function applyTaskUpsert(data: GameProjectData, task: unknown): TaskData | null {
+  const [stored] = sanitizeTasks([task])
+  if (!stored) return null
+  const tasks = data.tasks ?? []
+  const at = tasks.findIndex((t) => t.id === stored.id)
+  if (at >= 0) tasks[at] = stored
+  else tasks.push(stored)
+  data.tasks = tasks
+  return stored
+}
+
+/** Drop the task with this id IN PLACE. Idempotent; `false` when there was nothing to drop. */
+export function applyTaskRemove(data: GameProjectData, taskId: string): boolean {
+  const at = (data.tasks ?? []).findIndex((t) => t.id === taskId)
+  if (at < 0 || !data.tasks) return false
+  data.tasks.splice(at, 1)
   return true
 }
 

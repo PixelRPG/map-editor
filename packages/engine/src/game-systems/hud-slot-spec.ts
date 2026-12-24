@@ -34,4 +34,8 @@ export type HudSlotSpec = HudSlotBase &
         /** An icon and a number, or an icon and one short line. */ readonly kind: 'counter' | 'prompt'
         readonly icon: SkinIcon
       }
+    | {
+        /** News in a few words, over more than one line where the screen is narrow. Off the screen in a pause. */
+        readonly kind: 'line'
+      }
   )

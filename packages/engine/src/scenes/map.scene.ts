@@ -56,6 +56,7 @@ import type {
   ProjectLanguages,
   RoutineDefinition,
   SoundEntry,
+  TaskData,
   UiHud,
 } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -108,6 +109,8 @@ export interface MapSceneOptions {
    * decides what is switched on.
    */
   gameSystems?: readonly GameSystemSpec[]
+  /** What there is to do (`GameProjectData.tasks`). */
+  tasks?: readonly TaskData[]
   /** The project's sound bank, for the `audio` system. */
   sounds?: readonly SoundEntry[]
   /** Who made the game (`GameProjectData.credits`). */
@@ -255,6 +258,7 @@ export class MapScene extends Scene {
         mapResource: this.mapResource,
         entityLibrary: this.entityLibrary,
         config: options.gameSystemConfig?.[spec.id] ?? {},
+        tasks: options.tasks,
         sounds: options.sounds,
         credits: options.credits,
         audio: options.audio,

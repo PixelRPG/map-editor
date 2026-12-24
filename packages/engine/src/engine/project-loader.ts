@@ -1,5 +1,6 @@
 import { type Color, type EventEmitter, type Engine as ExcaliburEngine, Loader, Logger } from 'excalibur'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
+import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { type GameSaveRecord, GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import {
   PlayCameraComponent,
@@ -412,6 +413,8 @@ export class ProjectLoader {
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
     this.announce(mapId, mapResource)
+    const news = carryRuntime ? SessionState.get(current, TaskNewsComponent) : null
+    if (news) SessionState.set(scene, new TaskNewsComponent(news.told, news.line))
     if (carryRuntime && SessionState.get(current, AttackFoundComponent)) {
       SessionState.set(scene, new AttackFoundComponent())
     }
@@ -511,6 +514,7 @@ export class ProjectLoader {
       gameSystems: effectiveGameSystems(projectData),
       gameSystemConfig: gameSystemConfigOf(projectData),
       componentRegistry: effectiveComponentRegistry(projectData),
+      tasks: projectData?.tasks,
       sounds: projectData?.sounds,
       credits: projectData?.credits,
       audio: this.audioForwarder,

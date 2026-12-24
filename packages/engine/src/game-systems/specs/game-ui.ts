@@ -28,6 +28,7 @@ export const gameUiGameSystem: GameSystemSpec = {
       pages: ctx.pausePages,
       items: ctx.items,
       sounds: ctx.sounds,
+      tasks: ctx.tasks,
       localPlayerId: ctx.localPlayerId,
       heroName: ctx.playerCharacter?.name,
       saves: ctx.saves,

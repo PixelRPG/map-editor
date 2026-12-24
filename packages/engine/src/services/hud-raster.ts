@@ -1,15 +1,19 @@
-import type { HudSlotValue } from '../components/hud-state.component.ts'
+import type { HudLine, HudSlotValue } from '../components/hud-state.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
 import { drawPixelText, PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { type DrawnSkin, skinWindow, windowSurface } from './scene-skin.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
+import { layoutText, measureText } from './text-layout.ts'
 
 /** Sizes in UI pixels; the padding is the plate's. */
 const PADDING = 4
 const TEXT_GAP = 3
 /** Ten are counted at a glance, and twenty are two even rows. */
 const PIPS_PER_ROW = 10
+/** What the eye takes in at a glance, however wide the screen is. */
+const LINE_WIDTH = 240
+const MAX_LINES = 3
 
 /** A slot drawn once: a canvas of `width × height` UI pixels. */
 export interface HudPicture {
@@ -36,6 +40,9 @@ export function rasterHudSlot(
   k: number,
   room: number,
 ): HudPicture | null {
+  if (typeof value === 'object' && 'text' in value)
+    return slot.kind === 'line' ? rasterWords(drawn, value, k, room) : null
+  if (slot.kind === 'line') return null
   if (slot.kind === 'pips') {
     return typeof value === 'object' ? rasterPips(drawn, slot.icon, value.filled, value.total, k, room) : null
   }
@@ -76,6 +83,24 @@ function rasterLine(drawn: DrawnSkin, icon: SkinIcon, text: string, k: number, r
   plate.ctx.fillStyle = drawn.skin.palette.text
   const top = Math.floor((plate.height - PIXEL_LINE_HEIGHT) / 2)
   drawPixelText(plate.ctx, text, PADDING + left, top, k, width)
+  return plate
+}
+
+/** Words in as many lines as they need, up to {@link MAX_LINES}: nothing is squeezed on a phone. */
+function rasterWords(drawn: DrawnSkin, { icon, text }: HudLine, k: number, room: number): HudPicture | null {
+  if (!pixelFontReady()) return null
+  const left = icon ? SKIN_ICON_SIZE + TEXT_GAP : 0
+  const maxWidth = Math.max(1, Math.min(room, LINE_WIDTH) - 2 * PADDING - left)
+  const lines = layoutText(text, { maxWidth, maxLines: MAX_LINES, advance: pixelAdvance })[0]?.lines ?? []
+  if (lines.length === 0) return null
+  const wide = Math.ceil(Math.max(...lines.map((line) => measureText(line, pixelAdvance))))
+  const high = Math.max(icon ? SKIN_ICON_SIZE : 0, lines.length * PIXEL_LINE_HEIGHT)
+  const plate = rasterGround(drawn, 'plate', { width: left + wide + 2 * PADDING, height: high + 2 * PADDING }, k)
+  if (!plate) return null
+  if (icon) drawIcon(drawn, plate.ctx, icon, PADDING, PADDING, k)
+  plate.ctx.fillStyle = drawn.skin.palette.text
+  for (const [i, line] of lines.entries())
+    drawPixelText(plate.ctx, line, PADDING + left, PADDING + i * PIXEL_LINE_HEIGHT, k, maxWidth)
   return plate
 }
 

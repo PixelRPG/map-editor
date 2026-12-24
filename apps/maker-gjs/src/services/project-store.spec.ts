@@ -11,6 +11,11 @@ import {
   createRoutineRemoveOp,
   createRoutineUpsertOp,
   ROUTINE_REMOVE_KIND,
+  createTaskRemoveOp,
+  createTaskUpsertOp,
+  TASK_REMOVE_KIND,
+  TASK_UPSERT_KIND,
+  type TaskData,
   ROUTINE_UPSERT_KIND,
   createItemRemoveOp,
   createItemUpsertOp,
@@ -1615,6 +1620,51 @@ export default async () => {
       store.applyRemoteProjectOp(createFlagRemoveOp({ peerId: 'peer-b', seq: 1, flagId: key.id }))
       expect(data.flags).toStrictEqual([])
       expect(session.sent).toHaveLength(0)
+    })
+  })
+  await describe('ProjectStore — tasks', async () => {
+    const lantern: TaskData = { id: 'lantern', title: 'Find the lantern', doneWhen: { flag: 'lit' } }
+
+    await it('upsert and remove persist, broadcast, notify and return the undo step', async () => {
+      const { store, io, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      let notified = 0
+      store.on('tasks-changed', () => notified++)
+      expect(store.upsertTask(lantern)?.previous).toBe(null)
+      expect(store.upsertTask({ ...lantern, note: 'By the pond.' })?.previous).toStrictEqual(lantern)
+      expect(GameProjectFormat.deserialize(io.writes[1].contents).tasks).toStrictEqual([
+        { ...lantern, note: 'By the pond.' },
+      ])
+      expect(store.upsertTask({ ...lantern, title: ' ' })).toBe(null)
+      expect(store.removeTask('lantern')?.note).toBe('By the pond.')
+      expect(store.removeTask('lantern')).toBe(null)
+      expect(data.tasks).toStrictEqual([])
+      expect(session.sent.map((o) => o.kind)).toStrictEqual([TASK_UPSERT_KIND, TASK_UPSERT_KIND, TASK_REMOVE_KIND])
+      expect(notified).toBe(3)
+    })
+
+    await it('applies what another person does without sending it on', async () => {
+      const { store, data } = makeStore()
+      const session = makeSession()
+      store.setCollabSession(session)
+      const boat = { ...lantern, id: 'boat', title: 'Mend the boat' }
+      store.applyRemoteProjectOp(createTaskUpsertOp({ peerId: 'peer-b', seq: 0, task: lantern }))
+      store.applyRemoteProjectOp(createTaskUpsertOp({ peerId: 'peer-c', seq: 0, task: boat }))
+      expect(data.tasks).toStrictEqual([lantern, boat])
+      store.applyRemoteProjectOp(createTaskRemoveOp({ peerId: 'peer-b', seq: 1, taskId: 'lantern' }))
+      expect(data.tasks).toStrictEqual([boat])
+      expect(session.sent).toHaveLength(0)
+    })
+
+    await it('keeps a flag a task asks about, and says where it is used', async () => {
+      const { store } = makeStore()
+      store.upsertFlag({ id: 'lit', name: 'Lit', kind: 'yes-no', initial: false, scope: 'game' })
+      store.upsertTask(lantern)
+      const refused = store.removeFlag('lit')
+      expect('usage' in refused && refused.usage.map(({ owner }) => [owner.kind, owner.id])).toStrictEqual([
+        ['task', 'lantern'],
+      ])
     })
   })
   await describe('ProjectStore — routines', async () => {

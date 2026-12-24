@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { SkinIcon } from '../services/skin-sheet.ts'
 
 /** Filled out of total, as the hearts show it. */
 export interface HudPips {
@@ -6,8 +7,14 @@ export interface HudPips {
   readonly total: number
 }
 
-/** What a slot shows: pips, a counter's number or a prompt's line. */
-export type HudSlotValue = HudPips | number | string
+/** Words with an icon of their own, as a `line` shows them. */
+export interface HudLine {
+  readonly icon?: SkinIcon
+  readonly text: string
+}
+
+/** What a slot shows: pips, a counter's number, a prompt's word or a line. */
+export type HudSlotValue = HudPips | HudLine | number | string
 
 /**
  * What the HUD slots show now, on the session singleton. Written through

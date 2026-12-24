@@ -39,7 +39,7 @@ export function definitionTexts(def: TextSource): LocalizedText[] {
 }
 
 /**
- * Every authored text of the project: the entity library, the routines, and every
+ * Every authored text of the project: the entity library, the routines, the tasks, and every
  * placement on `maps` (an inline definition, or the components of an
  * override). THE one collector — the missing-text count and the
  * unlisted-locale warning both read it, so they cannot disagree about
@@ -51,6 +51,7 @@ export function projectTexts(data: GameProjectData, maps: readonly MapData[] = [
   for (const routine of data.routines ?? []) {
     texts.push(...definitionTexts({ components: [{ type: 'actions', actions: routine.actions }] }))
   }
+  for (const { title, note } of data.tasks ?? []) texts.push(title, ...(note === undefined ? [] : [note]))
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
       if (placement.inline) texts.push(...definitionTexts(placement.inline))

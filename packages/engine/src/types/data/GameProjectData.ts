@@ -12,6 +12,7 @@ import type {
   ProjectUi,
   Properties,
   SoundEntry,
+  TaskData,
 } from './index'
 
 /**
@@ -142,6 +143,14 @@ export interface GameProjectData {
    * ride `__project/routine.upsert` / `__project/routine.remove`.
    */
   routines?: RoutineDefinition[]
+
+  /**
+   * What there is to do in the game, in the order the player reads it.
+   * Absent = nothing, so older projects open unchanged. How a task stands is
+   * no data: it follows from flags and bag (`services/task-list.ts`). Edits
+   * ride `__project/task.upsert` / `__project/task.remove`.
+   */
+  tasks?: TaskData[]
 
   /**
    * The languages the game's own text is written in (see

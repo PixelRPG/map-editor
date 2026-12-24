@@ -45,6 +45,12 @@ function seeInWorld(): string {
   return _('See them all in the World view.')
 }
 
+function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>): string {
+  if (refId === '') return ref === 'flag' ? _('No flag is picked yet.') : _('No item is picked yet.')
+  const words = ref === 'flag' ? _('There is no flag “%s” any more.') : _('There is no item “%s” any more.')
+  return words.replace('%s', () => refId)
+}
+
 /** The sentence pair one finding reads as. */
 export function checkupRowText(fact: CheckupFact): CheckupRowText {
   switch (fact.kind) {
@@ -104,6 +110,12 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
           'They hurt, but nobody can see them in the game.',
           fact.count,
         ),
+      }
+    case 'task-lost-ref':
+      return {
+        // Translators: a task is something there is to do in the game; %s is its title.
+        title: _('The task “%s” asks for something that is gone').replace('%s', () => fact.title),
+        subtitle: lostRef(fact),
       }
     case 'map-unreachable':
       return {

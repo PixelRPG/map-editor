@@ -53,6 +53,8 @@ export interface LookScene {
   readonly prompt: string
   /** The line an enemy brings up. */
   readonly attackHint: string
+  /** The news about a task. */
+  readonly taskDone: string
 }
 
 interface Extent {
@@ -155,7 +157,14 @@ function paintUi(
 ): void {
   const { talking, slots } = scene
   // As in a run: while somebody talks there is nothing in reach to name.
-  paintSlots(ctx, drawn, surface, talking ? slots.filter(({ kind }) => kind !== 'prompt') : slots, scene, k)
+  paintSlots(
+    ctx,
+    drawn,
+    surface,
+    talking ? slots.filter(({ kind }) => kind !== 'prompt' && kind !== 'line') : slots,
+    scene,
+    k,
+  )
   if (!talking) return
   const at = dialogueGeometry(surface)
   const geometry = { ...at, k, originX: at.originX * k, originY: at.originY * k, safeTop: at.safeTop * k }
@@ -172,7 +181,7 @@ function paintSlots(
   drawn: DrawnSkin,
   surface: Extent,
   slots: readonly HudSlotSpec[],
-  words: Pick<LookScene, 'prompt' | 'attackHint'>,
+  words: SampleWords,
   k: number,
 ): void {
   const ground = { safe: uiSafeArea(surface, 1).safe }
@@ -187,7 +196,10 @@ function paintSlots(
   }
 }
 
-function sampleValue({ id, kind }: HudSlotSpec, words: Pick<LookScene, 'prompt' | 'attackHint'>): HudSlotValue {
+type SampleWords = Pick<LookScene, 'prompt' | 'attackHint' | 'taskDone'>
+
+function sampleValue({ id, kind }: HudSlotSpec, words: SampleWords): HudSlotValue {
+  if (kind === 'line') return { icon: 'done', text: words.taskDone }
   if (kind === 'pips') return { filled: 3, total: 5 }
   if (kind === 'counter') return 25
   return id === 'attack-hint' ? words.attackHint : words.prompt

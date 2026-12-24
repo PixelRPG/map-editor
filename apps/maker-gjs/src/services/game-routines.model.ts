@@ -24,7 +24,7 @@ export interface RoutineRow {
 }
 
 export interface RoutinesModelInput {
-  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'languages'>
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks' | 'languages'>
   readonly maps: readonly MapData[]
   /** Ids of library entries that are characters: their tap opens the Cast. */
   readonly characterIds: readonly string[]

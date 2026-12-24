@@ -4,6 +4,7 @@ import { SessionState } from '../utils/session-state.ts'
 
 function sameValue(a: HudSlotValue | null, b: HudSlotValue | null): boolean {
   if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return a === b
+  if ('text' in a || 'text' in b) return 'text' in a && 'text' in b && a.text === b.text && a.icon === b.icon
   return a.filled === b.filled && a.total === b.total
 }
 

@@ -85,6 +85,8 @@ export interface ProjectStoreEvents {
   'items-changed': undefined
   /** The project's routines changed — a local edit or an inbound `__project/routine.upsert` / `routine.remove`. */
   'routines-changed': undefined
+  /** What there is to do changed: a local edit or an inbound `__project/task.upsert` / `task.remove`. */
+  'tasks-changed': undefined
   /** The project's authored-text languages changed — a local edit or an inbound `__project/languages.set`. */
   'languages-changed': undefined
   /** One section of the project's `ui` changed, by a local edit or an inbound `__project/ui.set`. */

@@ -20,6 +20,7 @@ const DISPLAY_NAMES: Readonly<Record<string, () => string>> = {
   health: () => _('Hearts'),
   gold: () => _('Coins'),
   prompt: () => _('Action hint'),
+  tasks: () => _('News about tasks'),
   'attack-hint': () => _('Fighting hint'),
 }
 
