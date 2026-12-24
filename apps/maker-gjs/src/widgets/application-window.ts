@@ -2595,9 +2595,25 @@ export class ApplicationWindow
     const isOn = () => effectiveGameSystems(this._projectStore.data ?? {}).some((on) => on.id === id)
     if (!system || !this._projectStore.data || isOn()) return
     this._projectStore.setGameSystemEnabled(id, true)
-    this.reportSystemTurnedOn(_(system.editor.label), {
-      undo: () => this._projectStore.setGameSystemEnabled(id, false),
-      left: isOn,
+    this._afterDialogs(() => {
+      if (!isOn()) return
+      this.reportSystemTurnedOn(_(system.editor.label), {
+        undo: () => this._projectStore.setGameSystemEnabled(id, false),
+        left: isOn,
+      })
+    })
+  }
+
+  /** A toast shows under an open dialog, where nobody can press its Undo. */
+  private _afterDialogs(then: () => void): void {
+    const dialog = this.get_visible_dialog()
+    if (!dialog) {
+      then()
+      return
+    }
+    const handler = dialog.connect('closed', () => {
+      dialog.disconnect(handler)
+      this._afterDialogs(then)
     })
   }
 

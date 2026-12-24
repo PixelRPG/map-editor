@@ -28,6 +28,11 @@ msgstr ""
 msgid "%1$s %2$s %3$s"
 msgstr ""
 
+#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
+#, javascript-format
+msgid "%1$s comes along"
+msgstr ""
+
 #, javascript-format
 msgid "%1$s is No"
 msgstr ""
@@ -450,6 +455,9 @@ msgstr ""
 msgid "A thing"
 msgstr ""
 
+msgid "A thing that was removed comes along"
+msgstr ""
+
 msgid "A thing that was removed walks"
 msgstr ""
 
@@ -595,6 +603,9 @@ msgid "Adds: %s and %d more"
 msgid_plural "Adds: %s and %d more"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "After the next door they are at home again"
+msgstr ""
 
 msgid "All"
 msgstr ""
@@ -1018,6 +1029,9 @@ msgid "Column %d, row %d"
 msgstr ""
 
 msgid "Columns"
+msgstr ""
+
+msgid "Comes along"
 msgstr ""
 
 msgid "Comes back"
@@ -1513,6 +1527,9 @@ msgstr ""
 msgid "Free — the hero walks straight through"
 msgstr ""
 
+msgid "Friends"
+msgstr ""
+
 msgid "From a newer version"
 msgstr ""
 
@@ -1599,6 +1616,9 @@ msgid "Go to the door in “%s”"
 msgstr ""
 
 msgid "Goes from stop to stop. You draw them on the map."
+msgstr ""
+
+msgid "Goes home"
 msgstr ""
 
 msgid "Goes nowhere"
@@ -2859,6 +2879,9 @@ msgstr ""
 msgid "Pick a thing from the list to edit it."
 msgstr ""
 
+msgid "Pick a thing on this map, or the game skips this step here."
+msgstr ""
+
 msgid "Pick a thing on this map, or the game skips this walk here."
 msgstr ""
 
@@ -2866,6 +2889,9 @@ msgid "Pick a tile to edit its properties"
 msgstr ""
 
 msgid "Pick an existing appearance, or import a new image."
+msgstr ""
+
+msgid "Pick another thing, or the game skips this step."
 msgstr ""
 
 msgid "Pick another thing, or the game skips this walk."
@@ -3503,6 +3529,9 @@ msgstr ""
 msgid "Somebody"
 msgstr ""
 
+msgid "Somebody comes along with the hero"
+msgstr ""
+
 msgid "Somebody could not get into your game. Try it once more."
 msgstr ""
 
@@ -3824,6 +3853,9 @@ msgid "The camera comes back by itself when the scene ends."
 msgstr ""
 
 msgid "The character the player moves around."
+msgstr ""
+
+msgid "The friend goes home"
 msgstr ""
 
 msgid "The game could not be saved. Is its folder still there?"
@@ -4538,6 +4570,9 @@ msgstr ""
 msgid "White flower bed"
 msgstr ""
 
+msgid "Who comes along"
+msgstr ""
+
 msgid "Who or what"
 msgstr ""
 
@@ -4545,6 +4580,9 @@ msgid "Who speaks"
 msgstr ""
 
 msgid "Who walks"
+msgstr ""
+
+msgid "Whoever comes along stops here"
 msgstr ""
 
 msgid "Width"
@@ -4820,6 +4858,9 @@ msgid "“%s” will be removed from the project. Characters using it lose their
 msgstr ""
 
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."
+msgstr ""
+
+msgid "“Friends” is switched off in Game › Rules, so nobody comes along."
 msgstr ""
 
 msgid "…"
