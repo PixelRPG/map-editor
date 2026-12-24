@@ -104,24 +104,70 @@ function isFigure(components: readonly ComponentData[], mapResource: MapResource
   return (mapResource.getSpriteSetResource(spriteSetId)?.data?.characterAnimations?.length ?? 0) > 0
 }
 
-/** The sign for a thing without a picture. */
-function diamond(tileWidth: number, tileHeight: number, color: Color): GraphicsGrouping[] {
-  const r = Math.max(2, Math.round(Math.min(tileWidth, tileHeight) * 0.25))
-  const graphic = new Polygon({ points: [vec(r, 0), vec(2 * r, r), vec(r, 2 * r), vec(0, r)], color })
-  return [{ offset: vec(tileWidth / 2 - r, tileHeight / 2 - r), graphic }]
+/** One flat piece of a marker, its corners on a 16 × 16 cell. */
+export interface MarkerShape {
+  readonly color: string
+  readonly points: readonly (readonly [x: number, y: number])[]
 }
 
-/** The sign for where the hero begins: a flag, because a diamond says nothing to somebody who did not put it there. */
-function startFlag(tileWidth: number, tileHeight: number, color: Color): GraphicsGrouping[] {
-  const unit = Math.min(tileWidth, tileHeight) / 16
-  const left = tileWidth / 2 - 4 * unit
-  const top = tileHeight / 2 - 6 * unit
-  const pole = new Rectangle({ width: 2 * unit, height: 12 * unit, color: Color.fromHex(FLAG_POLE_COLOR) })
-  const cloth = new Polygon({ points: [vec(0, 0), vec(7 * unit, 3.5 * unit), vec(0, 7 * unit)], color })
+/**
+ * The sign for a thing without a picture, for whoever draws it: the map here,
+ * the palette in GTK. A flag where the hero begins, because a diamond says
+ * nothing to somebody who did not put it there; a diamond for the rest.
+ */
+export function markerShapes(
+  components: readonly ComponentData[],
+  registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
+): MarkerShape[] {
+  const color = markerColorFor(components, registry)
+  const isStart = components.some(({ type, spawnId = 'player' }) => type === 'spawn-point' && spawnId === 'player')
+  if (!isStart)
+    return [
+      {
+        color,
+        points: [
+          [8, 4],
+          [12, 8],
+          [8, 12],
+          [4, 8],
+        ],
+      },
+    ]
   return [
-    { offset: vec(left, top), graphic: pole },
-    { offset: vec(left + 2 * unit, top), graphic: cloth },
+    {
+      color: FLAG_POLE_COLOR,
+      points: [
+        [4, 2],
+        [6, 2],
+        [6, 14],
+        [4, 14],
+      ],
+    },
+    {
+      color,
+      points: [
+        [6, 2],
+        [13, 5.5],
+        [6, 9],
+      ],
+    },
   ]
+}
+
+/** {@link markerShapes} in the middle of a tile. */
+function markerGraphics(shapes: readonly MarkerShape[], tileWidth: number, tileHeight: number): GraphicsGrouping[] {
+  const unit = Math.min(tileWidth, tileHeight) / 16
+  return shapes.map(({ color, points }) => {
+    const left = Math.min(...points.map(([x]) => x))
+    const top = Math.min(...points.map(([, y]) => y))
+    return {
+      offset: vec(tileWidth / 2 + (left - 8) * unit, tileHeight / 2 + (top - 8) * unit),
+      graphic: new Polygon({
+        points: points.map(([x, y]) => vec((x - left) * unit, (y - top) * unit)),
+        color: Color.fromHex(color),
+      }),
+    }
+  })
 }
 
 /** Options for {@link buildPlacementGraphic}. */
@@ -188,14 +234,10 @@ export function buildPlacementGraphic(
       graphic: sprite,
     })
   } else if (!options.runtime) {
-    // Sprite-less placement: the editor diamond marker. Skipped in
+    // Sprite-less placement: the editor marker. Skipped in
     // runtime — spawn-point / teleport / trigger placements are
     // invisible logic in-game, so the group renders empty.
-    const color = Color.fromHex(markerColorFor(def.components, registry))
-    const isStart = def.components.some(
-      ({ type, spawnId = 'player' }) => type === 'spawn-point' && spawnId === 'player',
-    )
-    members.push(...(isStart ? startFlag : diamond)(tileWidth, tileHeight, color))
+    members.push(...markerGraphics(markerShapes(def.components, registry), tileWidth, tileHeight))
   }
 
   return new GraphicsGroup({ members })
