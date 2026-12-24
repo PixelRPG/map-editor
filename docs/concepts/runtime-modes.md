@@ -304,7 +304,7 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 
 `Engine.openGame()` is how a real run of a game begins: the run is set up like a new game and held still behind a menu page. It is no scene of its own. `TitleStateComponent` on the session singleton says that it is there, `TitleSystem` draws the backdrop and says what begins, `services/title-menu.ts` has the page. Reading the saves and going on from one is `SaveOfferPage` (`services/save-offer.ts`), which the [end of a game](#the-end-of-a-game) shares.
 
-**Who calls it.** Today only `apps/game-browser`, the seed of the export. The window for a full run and the export itself do not exist yet; both have to call `openGame()`, and `Engine.setCanQuit` if they can end. A test run in the maker calls `newGame` or `setRuntimeMode` and never sees the page.
+**Who calls it.** Today only `apps/game-browser`, the seed of the export. The window for a full run and the export itself do not exist yet; both have to call `openGame()`, and `Engine.setCanQuit` if they can end. A test run in the maker calls `restart` or `setRuntimeMode` and never sees the page.
 
 | Row | There when | Does |
 |---|---|---|
