@@ -7,7 +7,7 @@ export interface UsageOwnerRow {
   readonly ownerKind: UsageOwner['kind']
   /** The owner's own name (a placement's name wins over its definition's). */
   readonly ownerName: string
-  /** The map the thing stands on, or `null` for a library thing, an item or a routine. */
+  /** The map the thing stands on, or `null` for a library thing, an item, a routine or a task. */
   readonly mapName: string | null
   /** Where a tap goes; `null` when no page shows the owner. */
   readonly link: CheckupLink | null
@@ -21,7 +21,7 @@ export interface UsagePlace {
 }
 
 export interface UsageOwnersInput {
-  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'languages'>
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks' | 'languages'>
   readonly maps: readonly MapData[]
   /** Ids of library entries that are characters: their tap opens the Cast. */
   readonly characterIds: readonly string[]
@@ -34,6 +34,7 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
   const defs = new Map((project.entityLibrary ?? []).map((d) => [d.id, d]))
   const items = new Map((project.items ?? []).map((i) => [i.id, i]))
   const routines = new Map((project.routines ?? []).map((r) => [r.id, r]))
+  const tasks = new Map((project.tasks ?? []).map((t) => [t.id, t]))
   const mapById = new Map(maps.map((m) => [m.id, m]))
   const characters = new Set(characterIds)
 
@@ -51,6 +52,10 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
     if (kind === 'routine') {
       const link: CheckupLink = { action: 'win.edit-routine', target: id }
       return { ownerKind: kind, ownerName: routines.get(id)?.name ?? id, mapName: null, link }
+    }
+    if (kind === 'task') {
+      const title = tasks.get(id)?.title
+      return { ownerKind: kind, ownerName: title ? resolveText(title, locale, locale) : id, mapName: null, link: null }
     }
     const map = mapId ? mapById.get(mapId) : undefined
     const placement = map?.objectPlacements?.find((p) => p.id === placementId)

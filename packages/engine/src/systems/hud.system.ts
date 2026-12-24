@@ -100,7 +100,7 @@ class HudGraphic extends Graphic {
  * A slot is drawn when its owner wrote a value not drawn lately, all of them when the
  * screen, its safe area, the skin, the font, what is covered or claimed or the project's `ui.hud` changed,
  * and otherwise a frame only compares. On screen during a run only; a `prompt` says what
- * the action key does now, so it is off the screen while the run is paused.
+ * the action key does now and a `line` what has just happened, so they are off the screen while the run is paused.
  */
 export class HudSystem extends System {
   /** After every system that may write a slot, so a hit shows in the frame it lands. */
@@ -190,7 +190,9 @@ export class HudSystem extends System {
   private arrange(scene: Scene, before: HudResource | undefined): HudResource {
     const choices = this.choices()
     const paused = isRunPaused(scene)
-    const shown = chosenHudSlots(this.slots, choices).filter(({ kind }) => !paused || kind !== 'prompt')
+    const shown = chosenHudSlots(this.slots, choices).filter(
+      ({ kind }) => !paused || (kind !== 'prompt' && kind !== 'line'),
+    )
     const hud: HudResource = {
       screen: screenOf(scene, before?.screen),
       choices,
@@ -210,7 +212,8 @@ export class HudSystem extends System {
 }
 
 function pictureKey(id: string, value: HudSlotValue): string {
-  return typeof value === 'object' ? `${id}|${value.filled}/${value.total}` : `${id}|${value}`
+  if (typeof value !== 'object') return `${id}|${value}`
+  return 'text' in value ? `${id}|${value.icon}|${value.text}` : `${id}|${value.filled}/${value.total}`
 }
 
 function drawnOnce(hud: HudResource, key: string, draw: () => HudPicture | null, ratio: number): DrawnValue | null {

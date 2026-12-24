@@ -346,6 +346,9 @@ msgstr "Eine unsichtbare Stelle, die auf deine Spielfigur wartet."
 msgid "A key"
 msgstr "Ein Schlüssel"
 
+msgid "A list of what there is to do"
+msgstr "Eine Liste, was es zu tun gibt"
+
 msgid "A long time"
 msgstr "Lange"
 
@@ -1133,6 +1136,12 @@ msgstr "Anzeigen wie am Anfang"
 
 msgid "Do something"
 msgstr "Etwas tun"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Done: Find the lantern"
+msgstr "Erledigt: Finde die Laterne"
 
 msgid "Door"
 msgstr "Tür"
@@ -2180,6 +2189,9 @@ msgstr "Neue Zone"
 msgid "New zone…"
 msgstr "Neue Zone …"
 
+msgid "News about tasks"
+msgstr "Neues von den Aufgaben"
+
 msgid "New…"
 msgstr "Neu…"
 
@@ -2221,6 +2233,9 @@ msgstr "Keine Tür führt dorthin, die Heldenfigur kann es also nicht erreichen.
 msgid "No file chosen"
 msgstr "Keine Datei gewählt"
 
+msgid "No flag is picked yet."
+msgstr "Es ist noch keine Flagge gewählt."
+
 msgid "No flags yet"
 msgstr "Noch keine Flaggen"
 
@@ -2232,6 +2247,9 @@ msgstr "Noch keine Grafiken"
 
 msgid "No hero yet"
 msgstr "Noch keine Heldenfigur"
+
+msgid "No item is picked yet."
+msgstr "Es ist noch kein Gegenstand gewählt."
 
 msgid "No item yet. Choose one."
 msgstr "Kein Gegenstand. Wähle einen."
@@ -3528,6 +3546,14 @@ msgstr "Ziel Y"
 msgid "Target map"
 msgstr "Zielkarte"
 
+#. Translators: a task is something there is to do in the game; %s is its title.
+#, javascript-format
+msgid "Task “%s”"
+msgstr "Aufgabe „%s“"
+
+msgid "Tasks"
+msgstr "Aufgaben"
+
 msgid "Teal carpet"
 msgstr "Türkiser Teppich"
 
@@ -3650,6 +3676,11 @@ msgstr "Die Größe passt nicht ins Bild"
 msgid "The sound of steps, and which tiles are water."
 msgstr "Schrittgeräusch, und was Wasser ist."
 
+#. Translators: a task is something there is to do in the game; %s is its title.
+#, javascript-format
+msgid "The task “%s” asks for something that is gone"
+msgstr "Die Aufgabe „%s“ fragt nach etwas, das es nicht mehr gibt"
+
 msgid "The text has its default colours again"
 msgstr "Der Text hat wieder seine Standardfarben"
 
@@ -3682,6 +3713,14 @@ msgstr "Es gibt noch keine Klänge."
 
 msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
+
+#, javascript-format
+msgid "There is no flag “%s” any more."
+msgstr "Die Flagge „%s“ gibt es nicht mehr."
+
+#, javascript-format
+msgid "There is no item “%s” any more."
+msgstr "Den Gegenstand „%s“ gibt es nicht mehr."
 
 msgid "There is nothing to point at yet."
 msgstr "Es gibt noch nichts, worauf man zeigen könnte."

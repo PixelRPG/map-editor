@@ -9,6 +9,8 @@ import {
   applyItemUpsert,
   applyRoutineRemove,
   applyRoutineUpsert,
+  applyTaskRemove,
+  applyTaskUpsert,
   applyEntityRemove,
   applyEntityUpsert,
   applyGameSystemsSet,
@@ -38,6 +40,9 @@ import {
   ITEM_UPSERT_KIND,
   ROUTINE_REMOVE_KIND,
   ROUTINE_UPSERT_KIND,
+  TASK_REMOVE_KIND,
+  TASK_UPSERT_KIND,
+  type TaskData,
   type RoutineDefinition,
   type ItemDefinition,
   findItemUsages,
@@ -119,6 +124,8 @@ import {
   broadcastItemUpsert,
   broadcastRoutineRemove,
   broadcastRoutineUpsert,
+  broadcastTaskRemove,
+  broadcastTaskUpsert,
   broadcastGameSystems,
   broadcastLanguages,
   broadcastUi,
@@ -859,6 +866,40 @@ export class ProjectStore {
     return { removed: true, previous: { ...previous } }
   }
 
+  /** What there is to do, in the author's order; empty for a project without any. */
+  tasks(): readonly TaskData[] {
+    return this.data?.tasks ?? []
+  }
+
+  /**
+   * Create or replace a task by id: persist + broadcast a
+   * `__project/task.upsert` + notify. Returns the stored task and the one it
+   * replaced (the undo step); `null` for a malformed one (nothing changed).
+   */
+  upsertTask(task: TaskData): { task: TaskData; previous: TaskData | null } | null {
+    const data = this.data
+    if (!data) return null
+    const previous = this.tasks().find((t) => t.id === task.id) ?? null
+    const stored = applyTaskUpsert(data, task)
+    if (!stored) return null
+    this._persistProject()
+    broadcastTaskUpsert(this._session, stored)
+    this._events.emit('tasks-changed', undefined)
+    return { task: stored, previous }
+  }
+
+  /** Remove a task: persist + broadcast a `__project/task.remove` + notify. Returns it, `null` if there was none. */
+  removeTask(taskId: string): TaskData | null {
+    const data = this.data
+    const previous = this.tasks().find((t) => t.id === taskId)
+    if (!data || !previous) return null
+    applyTaskRemove(data, taskId)
+    this._persistProject()
+    broadcastTaskRemove(this._session, taskId)
+    this._events.emit('tasks-changed', undefined)
+    return previous
+  }
+
   // ────────────────────────────────────────────────────────────
   // Maps (create / duplicate / rename / delete / start map)
   // ────────────────────────────────────────────────────────────
@@ -1046,6 +1087,16 @@ export class ProjectStore {
       if (applyRoutineRemove(data, op.payload.routineId)) {
         this._persistProject()
         this._events.emit('routines-changed', undefined)
+      }
+    } else if (op.kind === TASK_UPSERT_KIND) {
+      if (applyTaskUpsert(data, op.payload.task)) {
+        this._persistProject()
+        this._events.emit('tasks-changed', undefined)
+      }
+    } else if (op.kind === TASK_REMOVE_KIND) {
+      if (applyTaskRemove(data, op.payload.taskId)) {
+        this._persistProject()
+        this._events.emit('tasks-changed', undefined)
       }
     } else if (op.kind === LANGUAGES_SET_KIND) {
       if (applyLanguagesSet(data, op.payload.languages)) {

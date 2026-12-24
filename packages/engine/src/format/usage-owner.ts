@@ -5,8 +5,8 @@ import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
  * reader has to know the kind before it looks up a name or offers a link.
  */
 export interface UsageOwner {
-  /** `thing`: an entity definition; `item`: what an item does when used; `routine`: a routine's list. */
-  readonly kind: 'thing' | 'item' | 'routine'
+  /** `thing`: an entity definition; `item`: what an item does when used; `routine`: a routine's list; `task`: when a task shows or is done. */
+  readonly kind: 'thing' | 'item' | 'routine' | 'task'
   readonly id: string
 }
 

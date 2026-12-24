@@ -26,6 +26,8 @@ export const MENU_WORDS = {
   bagEmpty: { en: 'Your bag is empty.', de: 'Dein Beutel ist leer.' },
   /** A hero whose project gives no name. */
   you: { en: 'You', de: 'Du' },
+  tasks: { en: 'Tasks', de: 'Aufgaben' },
+  tasksEmpty: { en: 'Nothing to do right now.', de: 'Gerade gibt es nichts zu tun.' },
   oneMoment: { en: 'One moment…', de: 'Einen Moment…' },
   savesUnreadable: { en: 'The saves could not be read', de: 'Die Spielstände waren nicht zu lesen' },
   saveEmpty: { en: 'Empty', de: 'Leer' },
@@ -63,6 +65,12 @@ export const MENU_WORDS = {
   reload: { en: 'Reload', de: 'Neu laden' },
   /** When the first enemy comes near. X is one of the keys of `isAttackPressed`. */
   attackKey: { en: 'Press X to hit', de: 'Drück X zum Zuschlagen' },
+} as const satisfies Record<string, LocalizedText>
+
+/** How a task stands: under it on its page, and before its name in the line that tells of it. */
+export const TASK_WORDS = {
+  toDo: { en: 'To do', de: 'Zu tun' },
+  done: { en: 'Done', de: 'Erledigt' },
 } as const satisfies Record<string, LocalizedText>
 
 /** The heading over the people of a role. */

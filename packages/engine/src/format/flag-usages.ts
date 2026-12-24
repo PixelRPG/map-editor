@@ -26,7 +26,7 @@ export interface FlagUsage {
   mapId: string | null
   /** The placement; `null` for a library definition. */
   placementId: string | null
-  /** The thing, item or routine whose data names it. */
+  /** The thing, item, routine or task whose data names it. */
   owner: UsageOwner
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
@@ -101,11 +101,11 @@ function walkDefinition(def: EntityDefinition | undefined, emit: Emit): void {
 
 /**
  * Every flag usage in the project, grouped by flag id (in the order found:
- * library definitions, items in use, routines, then each map's placements). Flags nothing
+ * library definitions, items in use, routines, tasks, then each map's placements). Flags nothing
  * names are absent from the result.
  */
 export function findFlagUsages(
-  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
 ): Map<string, FlagUsage[]> {
   const out = new Map<string, FlagUsage[]>()
@@ -133,6 +133,11 @@ export function findFlagUsages(
   }
   for (const routine of data.routines ?? []) {
     walkActions(routine?.actions, null, collector(null, null, { kind: 'routine', id: routine.id }), null)
+  }
+  for (const task of data.tasks ?? []) {
+    const emit = collector(null, null, { kind: 'task', id: task.id })
+    walkCondition(task.showWhen, null, emit)
+    walkCondition(task.doneWhen, null, emit)
   }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {

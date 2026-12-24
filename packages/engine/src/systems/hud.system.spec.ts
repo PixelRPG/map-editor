@@ -34,6 +34,7 @@ const DOM_AVAILABLE = typeof document !== 'undefined'
 const HEARTS: HudSlotSpec = { id: 'hearts', kind: 'pips', icon: 'heart', anchor: 'top-left', order: 0 }
 const COINS: HudSlotSpec = { id: 'coins', kind: 'counter', icon: 'coin', anchor: 'top-left', order: 1 }
 const PROMPT: HudSlotSpec = { id: 'prompt', kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 }
+const LINE: HudSlotSpec = { id: 'line', kind: 'line', anchor: 'top', order: 0 }
 const ALL = [COINS, PROMPT, HEARTS]
 
 async function game(slots: readonly HudSlotSpec[] = ALL, width = 360, height = 640, project: ProjectUi = {}) {
@@ -407,6 +408,29 @@ export default async () => {
       resumeRun(scene)
       tick()
       expect(element('prompt')).toBeDefined()
+    })
+
+    await drawn('wraps a line of words on a phone, and has none in a pause', async () => {
+      const text = 'To do: Bring the old keeper of the lighthouse a warm blanket'
+      const { tick, set, rect, scene, element } = await game([LINE], 360, 640)
+      set('line', { icon: 'done', text: 'Done: Go' })
+      tick()
+      const single = rect('line')
+      set('line', { icon: 'done', text })
+      tick()
+      const { left, right, top, bottom } = rect('line')
+      expect(left >= 0 && right <= 360).toBe(true)
+      expect(Math.abs(left + right - 360) <= 1).toBe(true)
+      expect(bottom - top > single.bottom - single.top).toBe(true)
+      pauseRun(scene)
+      tick()
+      expect(element('line')).toBeUndefined()
+      resumeRun(scene)
+      tick()
+      expect(element('line')).toBeDefined()
+      set('line', null)
+      tick()
+      expect(element('line')).toBeUndefined()
     })
 
     await drawn('stacks a moved slot in order where it goes to', async () => {

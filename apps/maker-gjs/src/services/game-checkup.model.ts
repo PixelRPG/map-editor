@@ -19,6 +19,8 @@
  * `__project/*` op of its own).
  */
 
+import type { LostTaskRef } from './lost-task-refs.ts'
+
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
 export type CheckupSeverity = 'problem' | 'hint' | 'ready'
 
@@ -54,6 +56,8 @@ export type CheckupFact =
   | { readonly kind: 'hero-cannot-fight' }
   /** Enemies without a picture: a run does not show them. */
   | { readonly kind: 'enemy-unseen'; readonly count: number }
+  /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
+  | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -118,6 +122,8 @@ export interface GameCheckupInput {
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** What tasks ask about in vain (`lostTaskRefs`). */
+  readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** How many enemies have no picture (`unseenEnemies`). */
   readonly unseenEnemies?: number
 }
@@ -214,6 +220,15 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (input.unseenEnemies) {
     const fact = { kind: 'enemy-unseen', count: input.unseenEnemies } as const
     problems.push({ id: 'enemy-unseen', fact, severity: 'problem', link: null })
+  }
+
+  for (const { taskId, title, kind, refId } of input.lostTaskRefs ?? []) {
+    problems.push({
+      id: `task-lost-ref:${taskId}:${kind}:${refId}`,
+      fact: { kind: 'task-lost-ref', title, ref: kind, refId },
+      severity: 'problem',
+      link: null,
+    })
   }
 
   const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null)

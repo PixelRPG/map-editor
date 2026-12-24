@@ -6,6 +6,7 @@ import {
   type CheckupFact,
   type CheckupRow,
 } from './game-checkup.model.ts'
+import { lostTaskRefs } from './lost-task-refs.ts'
 
 /** A door that leads somewhere, or nowhere when `to` is null. */
 const door = (from: string, to: string | null, placementId = `p-${from}-${to}`, label?: string): CheckupDoor => ({
@@ -70,6 +71,36 @@ export default async () => {
       const rows = buildGameCheckup({ ...healthy, unseenEnemies: 2 })
       expect([kinds(rows), factOf(rows, 'enemy-unseen').count]).toStrictEqual([['enemy-unseen'], 2])
       expect(kinds(buildGameCheckup({ ...healthy, unseenEnemies: 0 }))).toStrictEqual(['ready'])
+    })
+
+    await it('names a task that asks for something that is gone, once for each thing', async () => {
+      const lantern = {
+        id: 'lantern',
+        title: { en: 'Find the lantern', de: 'Finde die Laterne' },
+        showWhen: { flag: 'met' },
+        doneWhen: {
+          type: 'all' as const,
+          of: [{ flag: 'gone' }, { flag: 'gone' }, { type: 'has-item' as const, itemId: 'lamp' }],
+        },
+      }
+      const project = {
+        languages: { default: 'de', all: ['de', 'en'] },
+        flags: [{ id: 'met', name: 'Met', kind: 'yes-no' as const, initial: false, scope: 'game' as const }],
+        tasks: [lantern],
+        gameSystems: { tasks: { enabled: true } },
+      }
+      expect(lostTaskRefs(project)).toStrictEqual([
+        { taskId: 'lantern', title: 'Finde die Laterne', kind: 'flag', refId: 'gone' },
+        { taskId: 'lantern', title: 'Finde die Laterne', kind: 'item', refId: 'lamp' },
+      ])
+      expect(lostTaskRefs({ ...project, gameSystems: { tasks: { enabled: false } } })).toStrictEqual([])
+      const rows = buildGameCheckup({ lostTaskRefs: lostTaskRefs(project) }).filter(
+        ({ fact }) => fact.kind === 'task-lost-ref',
+      )
+      expect(rows.map(({ id, severity, link }) => [id, severity, link])).toStrictEqual([
+        ['task-lost-ref:lantern:flag:gone', 'problem', null],
+        ['task-lost-ref:lantern:item:lamp', 'problem', null],
+      ])
     })
 
     await it('sends the missing hero to the Characters gallery', async () => {

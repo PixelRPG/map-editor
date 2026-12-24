@@ -36,7 +36,8 @@ function adoptRefs(items: ItemDefinition[], visitAll: (visit: (ref: ItemRef) => 
 /** Bring a freshly parsed project up to declared items: library references become ids, definitions are created. */
 export function migrateProjectItems(data: GameProjectData): GameProjectData {
   const items = data.items ? [...data.items] : []
-  adoptRefs(items, (visit) => visitItemRefs(data, [], visit))
+  // Tasks are younger than declared items, so what they name in vain is lost and not merely undeclared.
+  adoptRefs(items, (visit) => visitItemRefs({ ...data, tasks: undefined }, [], visit))
   if (items.length > 0 || data.items !== undefined) data.items = items
   return data
 }

@@ -8,7 +8,7 @@ A **game system** is the thing a user switches on: "my game has fighting", "my g
 |---|---|---|
 | What it is | a per-tick unit of logic | a bundle a user turns on |
 | Who decides it exists | the engine | the project |
-| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action`, `swimming`, `audio` |
+| Granularity | `TriggerSystem`, `PlayerSystem` | `core`, `inventory`, `combat-action`, `swimming`, `tasks`, `audio` |
 | Lives in | `packages/engine/src/systems/` | `packages/engine/src/game-systems/` |
 
 One game system owns components, editor templates and *several* ECS systems.
@@ -196,8 +196,9 @@ It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step,
 What the player sees at the edge of the screen is a **slot** a game system declares as data in
 `GameSystemSpec.hud` (`HudSlotSpec`, `game-systems/hud-slot-spec.ts`): an `id`, an `anchor`, an
 `order` among the slots at that anchor, a skin `icon` and a `kind`. `pips` shows so many of a total,
-`counter` an icon and a number, `prompt` an icon and one short line. `stats` declares `health`,
-`economy` declares `gold` and `core` declares `prompt`.
+`counter` an icon and a number, `prompt` an icon and one short line, `line` a sentence of up to three lines about what has just
+happened. `stats` declares `health`, `economy` declares `gold`, `core` declares `prompt` and `tasks`
+declares `tasks`.
 
 - **The owner writes, one system draws.** The owner calls `setHudSlot(scene, id, value)`
   (`services/hud-slot.ts`) where its number changes. The value sits in `HudStateComponent` on the
@@ -237,6 +238,18 @@ What the player sees at the edge of the screen is a **slot** a game system decla
   that gives, Look for the rest. `ACTION_WORDS` carries them in every language the engine ships. No
   component has a field for an author's own word yet.
 - **It is playtest state**: scene-lifetime, never in a save, on the wire or on the undo stack.
+
+## Tasks
+
+`tasks` is switchable, off unless a project says so, and owns no component. A task is project data (`GameProjectData.tasks`, `types/data/TaskData.ts`): `id`, `title`, an optional `note`, `showWhen` (absent = the player knows about it from the start) and `doneWhen`, two [conditions](#conditional-states-and-the-flag-store). It gives the pause a page and the HUD a line.
+
+- **How a task stands is never stored.** `taskStatuses` (`services/task-list.ts`) reads it from the flags and the bag each time the save record changes: `hidden`, `open` or `done`. A task about an item therefore opens again when the item is given away, and a save knows nothing about tasks. `hidden` comes before `done`: a task the player has not heard of stays unknown, even if it is done already.
+- **The bag is the player's own**, as for a question in a scene. A flag that belongs to a thing has no value here, because no thing is asking.
+- **The line has no queue.** `TaskSystem` compares how the tasks stand with what the player was last told (`TaskNewsComponent.told`), so a task that opened and was done in one scene is one line and nothing is said twice. What is done comes first, then what is new, three seconds each.
+- **The line waits** while a text, a question, a scene, a menu or the end of the game is up, and a moment after it. Covered before it could be read it comes again in full. When it stops being true it goes at once.
+- **A run begins knowing how things stand**, a new one and one from a save, so it says nothing old. A door hands `TaskNewsComponent` on: a change on the way out is told on the other side.
+- **A condition that names something gone counts as "no"** and the run goes on. The checkup names the task and what it asks for (`lostTaskRefs` in the maker). While something is named by a task, its removal is refused as for any other use.
+- **Ops:** `__project/task.upsert` and `__project/task.remove`, one task each, so two people can edit two tasks.
 
 ## The first switchable system: `combat-action`
 
@@ -350,6 +363,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `stats` — the spec (`maxHp`, `hp`, `attack`, `defense` basic; `level`, `exp`, `expToNext` Full view), live values as a runtime component, `DAMAGE_DEALT` / `ENTITY_DEFEATED` / `EXPERIENCE_GAINED` / `LEVEL_UP` and `StatsSystem` | **landed**, in the same commit as its reader |
 | `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4, hero only (the event rides `PLAYER_TILE_CHANGED`) | **landed** (sfx + music per map and per zone: the hero's tile → `musicAt` → `planMusic` keep/start/stop/crossfade, 600 ms crossfade, a cut under reduced motion, see [the music of a run](runtime-modes.md#the-music-of-a-run); music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
 | `swimming` — switchable, off unless a project says so, owns no component: half speed on `surface: 'water'`, sunk in where the water is open ([The ground under the hero](#the-ground-under-the-hero)) | **landed** |
+| `tasks` — switchable, off unless a project says so, owns no component: a page of the pause and a line at the top, both read from flags and the bag ([Tasks](#tasks)) | **landed** in the data and in a run; no page in the maker yet |
 | `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, `GameSystemSpec.templates` | **landed** — the first switchable system |
 | `NpcMovementSystem` — `npc-route.behavior` (`still` / `wander` / `route` / `follow`), arrival-driven, host-simulated, still outside 20 tiles of every player | **landed**, in `core` |
 | Move routes, runtime half: `MoveRouteSystem`, `startMoveRoute`, `MOVE_ROUTE_FINISHED`, the `MoveStep` type and its validator (see [Who moves an actor](#who-moves-an-actor)) | **landed**, in `core`; the authored action, its editor and the map overlay are planned |

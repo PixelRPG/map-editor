@@ -10,7 +10,7 @@ export const SKIN_PIECE_SIZE = 24
 export const SKIN_ICON_SIZE = 16
 
 const PIECES = ['window', 'tab', 'plate', 'button', 'button-down', 'cursor'] as const
-const ICONS = ['heart', 'heart-empty', 'coin', 'key', 'attack', 'action', 'pause', 'more'] as const
+const ICONS = ['heart', 'heart-empty', 'coin', 'key', 'attack', 'action', 'pause', 'more', 'done'] as const
 
 export type SkinIcon = (typeof ICONS)[number]
 export type SkinPiece = (typeof PIECES)[number] | SkinIcon

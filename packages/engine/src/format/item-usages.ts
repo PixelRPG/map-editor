@@ -23,7 +23,7 @@ export interface ItemUsage {
   mapId: string | null
   /** The placement; `null` for a library definition. */
   placementId: string | null
-  /** The thing, item or routine whose data names it. */
+  /** The thing, item, routine or task whose data names it. */
   owner: UsageOwner
   /** Index into the definition's `states`; `null` for the base components (or an override). */
   stateIndex: number | null
@@ -135,7 +135,7 @@ function walkDefinition(def: EntityDefinition | undefined, visit: Visit, where: 
  * which is what lets the migration rewrite an id in place.
  */
 export function visitItemRefs(
-  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
   visit: Visit,
 ): void {
@@ -151,6 +151,11 @@ export function visitItemRefs(
     const where: Where = { mapId: null, placementId: null, owner: { kind: 'routine', id: routine.id } }
     walkActions(routine?.actions, visit, where, null, null)
   }
+  for (const task of data.tasks ?? []) {
+    const where: Where = { mapId: null, placementId: null, owner: { kind: 'task', id: task.id } }
+    walkCondition(task.showWhen, visit, where, null)
+    walkCondition(task.doneWhen, visit, where, null)
+  }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
       const where: Where = { mapId: map.id, placementId: placement.id, owner: placementOwner(placement) }
@@ -165,7 +170,7 @@ export function visitItemRefs(
  * found). Items nothing names are absent from the result.
  */
 export function findItemUsages(
-  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
+  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks'>,
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
 ): Map<string, ItemUsage[]> {
   const out = new Map<string, ItemUsage[]>()

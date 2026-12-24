@@ -24,7 +24,10 @@ import {
   type EntityDefinition,
   type FlagData,
   type ItemDefinition,
+  createTaskRemoveOp,
+  createTaskUpsertOp,
   type RoutineDefinition,
+  type TaskData,
   type GameProjectData,
   type MapCreatePayload,
   type ProjectLanguages,
@@ -251,6 +254,16 @@ export function broadcastItemRemove(session: ProjectSyncSession | null, itemId: 
 /** Broadcast one created or edited routine; peers replace it by id. */
 export function broadcastRoutineUpsert(session: ProjectSyncSession | null, routine: RoutineDefinition): void {
   session?.sendProjectOp(({ peerId, seq }) => createRoutineUpsertOp({ peerId, seq, routine }))
+}
+
+/** Broadcast one created or edited task; peers replace it by id. */
+export function broadcastTaskUpsert(session: ProjectSyncSession | null, task: TaskData): void {
+  session?.sendProjectOp(({ peerId, seq }) => createTaskUpsertOp({ peerId, seq, task }))
+}
+
+/** Broadcast a task removal (just the id). */
+export function broadcastTaskRemove(session: ProjectSyncSession | null, taskId: string): void {
+  session?.sendProjectOp(({ peerId, seq }) => createTaskRemoveOp({ peerId, seq, taskId }))
 }
 
 /** Broadcast a routine removal (just the id). */

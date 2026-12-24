@@ -347,6 +347,9 @@ msgstr ""
 msgid "A key"
 msgstr ""
 
+msgid "A list of what there is to do"
+msgstr ""
+
 msgid "A long time"
 msgstr ""
 
@@ -1133,6 +1136,12 @@ msgid "Displays as they were at first"
 msgstr ""
 
 msgid "Do something"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Done: Find the lantern"
 msgstr ""
 
 msgid "Door"
@@ -2181,6 +2190,9 @@ msgstr ""
 msgid "New zone…"
 msgstr ""
 
+msgid "News about tasks"
+msgstr ""
+
 msgid "New…"
 msgstr ""
 
@@ -2222,6 +2234,9 @@ msgstr ""
 msgid "No file chosen"
 msgstr ""
 
+msgid "No flag is picked yet."
+msgstr ""
+
 msgid "No flags yet"
 msgstr ""
 
@@ -2232,6 +2247,9 @@ msgid "No graphics yet"
 msgstr ""
 
 msgid "No hero yet"
+msgstr ""
+
+msgid "No item is picked yet."
 msgstr ""
 
 msgid "No item yet. Choose one."
@@ -3528,6 +3546,14 @@ msgstr ""
 msgid "Target map"
 msgstr ""
 
+#. Translators: a task is something there is to do in the game; %s is its title.
+#, javascript-format
+msgid "Task “%s”"
+msgstr ""
+
+msgid "Tasks"
+msgstr ""
+
 msgid "Teal carpet"
 msgstr ""
 
@@ -3650,6 +3676,11 @@ msgstr ""
 msgid "The sound of steps, and which tiles are water."
 msgstr ""
 
+#. Translators: a task is something there is to do in the game; %s is its title.
+#, javascript-format
+msgid "The task “%s” asks for something that is gone"
+msgstr ""
+
 msgid "The text has its default colours again"
 msgstr ""
 
@@ -3681,6 +3712,14 @@ msgid "There are no sounds yet."
 msgstr ""
 
 msgid "There are no things on the maps yet."
+msgstr ""
+
+#, javascript-format
+msgid "There is no flag “%s” any more."
+msgstr ""
+
+#, javascript-format
+msgid "There is no item “%s” any more."
 msgstr ""
 
 msgid "There is nothing to point at yet."

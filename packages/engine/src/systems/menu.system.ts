@@ -24,6 +24,9 @@ import {
   QUIT_PAGE,
   QUIT_ROW,
   quitMenu,
+  TASKS_PAGE,
+  TASKS_ROW,
+  tasksPage,
   TEAM_PAGE,
   TEAM_ROW,
   type TeamHero,
@@ -75,11 +78,13 @@ import { sceneOptions } from '../services/scene-options.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
 import { touchInUse } from '../services/scene-touch.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
+import { shownTasks, taskStatuses } from '../services/task-list.ts'
 import { TITLE_PAGE } from '../services/title-menu.ts'
 import { onRect } from '../services/touch-layout.ts'
 import { getUiInset } from '../services/ui-inset.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
+import type { TaskData } from '../types/data/TaskData.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -91,6 +96,7 @@ export interface MenuGame extends BagProject {
   readonly sounds?: readonly SoundEntry[]
   readonly localPlayerId?: string
   readonly heroName?: string
+  readonly tasks?: readonly TaskData[]
   /** Absent = it cannot be saved. */
   readonly saves?: SaveHost
 }
@@ -108,11 +114,13 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
   [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
   [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) => pushMenuPage(context.scene, teamPage(heroesOf(context))),
+  [`${PAUSE_PAGE}/${TASKS_ROW}`]: (context) => pushMenuPage(context.scene, tasksOf(context)),
   [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   [`${PAUSE_PAGE}/${QUIT_ROW}`]: (context) => pushMenuPage(context.scene, quitOf(context)),
   [`${BAG_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [BAG_PAGE]: pickFromBag,
   [`${TEAM_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
+  [`${TASKS_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [`${OPTIONS_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
   [`${OPTIONS_PAGE}/${LANGUAGE_ROW}`]: (context) => pushMenuPage(context.scene, languagesOf(context)),
   [`${LANGUAGE_PAGE}/${BACK_ROW}`]: ({ scene }) => popMenuPage(scene),
@@ -265,6 +273,7 @@ export class MenuSystem extends System {
     return pauseMenu({
       bag: pages.includes('bag') && items.length > 0,
       team: pages.includes('team') && heroesOf(this.context(scene)).some(({ stats }) => stats),
+      tasks: pages.includes('tasks'),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       options: optionRows(optionsOf(this.context(scene))).length > 0,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
@@ -407,6 +416,12 @@ function recordOf(scene: Scene) {
 
 function bagOf({ scene, game, playerId }: MenuContext): MenuPage {
   return bagPage(bagRows(game, recordOf(scene), playerId), heroRefusal(scene, playerId))
+}
+
+function tasksOf({ scene, game: { tasks = [] }, playerId }: MenuContext): MenuPage {
+  return tasksPage(
+    shownTasks(tasks, taskStatuses(tasks, SessionState.get(scene, GameSaveStateComponent)?.record, playerId)),
+  )
 }
 
 function quitOf({ scene, game: { saves }, playerId }: MenuContext): MenuPage {

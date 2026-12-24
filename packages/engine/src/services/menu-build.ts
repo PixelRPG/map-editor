@@ -1,7 +1,8 @@
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import type { TaskData } from '../types/data/TaskData.ts'
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { BagRow } from './bag-menu.ts'
-import { healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, USE_REFUSED } from './menu-words.ts'
+import { healthAndLevel, lastSaved, MENU_WORDS, SAVE_REFUSED, TASK_WORDS, USE_REFUSED } from './menu-words.ts'
 import { OPTION_WORDS } from './options-words.ts'
 import type { HeroRefusal, SaveRefusal } from './save-refusal.ts'
 
@@ -14,6 +15,7 @@ export const PAUSE_PAGE = 'pause'
 export const CONTINUE_ROW = 'continue'
 export const BAG_ROW = 'bag'
 export const TEAM_ROW = 'team'
+export const TASKS_ROW = 'tasks'
 export const SAVE_ROW = 'save'
 export const OPTIONS_ROW = 'options'
 export const QUIT_ROW = 'quit'
@@ -24,6 +26,7 @@ export const SAVE_FIRST_ROW = 'save-first'
 
 export const BAG_PAGE = 'bag'
 export const TEAM_PAGE = 'team'
+export const TASKS_PAGE = 'tasks'
 export const BACK_ROW = 'back'
 
 /** What the player can do from a pause. A row is there only where it does something. */
@@ -32,6 +35,8 @@ export interface PauseMenuInput {
   readonly bag?: boolean
   /** There is a hero with something to tell. */
   readonly team?: boolean
+  /** The project keeps a list of what there is to do. The page says so when it is empty. */
+  readonly tasks?: boolean
   /** Saving works here; `refusal` says why not at this moment. */
   readonly save?: { readonly refusal: SaveRefusal | null }
   /** There is something to choose. */
@@ -46,12 +51,13 @@ export interface PauseMenuInput {
  * What a paused run shows. Built once per pause: what it depends on stands
  * still with the game.
  */
-export function pauseMenu({ bag, team, save, options, quit, keys }: PauseMenuInput = {}): MenuPage {
+export function pauseMenu({ bag, team, tasks, save, options, quit, keys }: PauseMenuInput = {}): MenuPage {
   const rows: MenuRow[] = [
     { id: CONTINUE_ROW, label: MENU_WORDS.continue, ...(keys && { details: [{ text: MENU_WORDS.pauseKey }] }) },
   ]
   if (bag) rows.push({ id: BAG_ROW, label: MENU_WORDS.bag })
   if (team) rows.push({ id: TEAM_ROW, label: MENU_WORDS.team })
+  if (tasks) rows.push({ id: TASKS_ROW, label: MENU_WORDS.tasks })
   if (save) {
     const disabled = save.refusal ? SAVE_REFUSED[save.refusal] : undefined
     rows.push({ id: SAVE_ROW, label: MENU_WORDS.save, ...(disabled && { disabled }) })
@@ -118,6 +124,16 @@ export function teamPage(heroes: readonly TeamHero[]): MenuPage {
     return { id: `hero-${i}`, label: name || MENU_WORDS.you, kind: 'text', details }
   })
   return withWayBack(TEAM_PAGE, MENU_WORDS.team, rows)
+}
+
+/** What there is to do, and below it what is done, in the order given. Nothing here can be picked. */
+export function tasksPage(tasks: readonly { readonly task: TaskData; readonly isDone: boolean }[]): MenuPage {
+  const rows = tasks.map(({ task: { id, title, note }, isDone }): MenuRow => {
+    const details: MenuDetail[] = isDone ? [{ icon: 'done', text: TASK_WORDS.done }] : note ? [{ text: note }] : []
+    return { id: `task-${id}`, label: title, kind: 'text', details }
+  })
+  if (rows.length === 0) rows.push({ id: 'empty', label: MENU_WORDS.tasksEmpty, kind: 'text' })
+  return withWayBack(TASKS_PAGE, MENU_WORDS.tasks, rows)
 }
 
 /**

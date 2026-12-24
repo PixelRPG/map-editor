@@ -25,7 +25,7 @@ export interface FlagRow {
 }
 
 export interface FlagsModelInput {
-  readonly project: Pick<GameProjectData, 'entityLibrary' | 'flags' | 'items' | 'routines' | 'languages'>
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'flags' | 'items' | 'routines' | 'tasks' | 'languages'>
   readonly maps: readonly MapData[]
   /** Ids of library entries that are characters: their tap opens the Cast. */
   readonly characterIds: readonly string[]

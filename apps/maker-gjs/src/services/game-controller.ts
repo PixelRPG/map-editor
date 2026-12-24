@@ -26,6 +26,7 @@ import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
+import { lostTaskRefs } from './lost-task-refs.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
 import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
@@ -191,6 +192,10 @@ export class GameController {
     })
     // A routine names flags and items, and its name is in their "Used in" lists.
     store.on('routines-changed', () => {
+      if (this.store.project) this._rebuild()
+    })
+    // The checkup reads the tasks, and they are in the "Used in" lists of flags and items.
+    store.on('tasks-changed', () => {
       if (this.store.project) this._rebuild()
     })
     // The Look page shows the skin, the checkup reads its text colours.
@@ -363,6 +368,7 @@ export class GameController {
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
         unseenEnemies: unseenEnemies(data).length,
+        lostTaskRefs: lostTaskRefs(data),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,

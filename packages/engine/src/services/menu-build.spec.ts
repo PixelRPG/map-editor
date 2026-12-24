@@ -1,8 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
+import type { TaskData } from '../types/data/TaskData.ts'
 import type { MenuPage } from '../types/index.ts'
-import { bagPage, type PauseMenuInput, pauseMenu, quitMenu, teamPage } from './menu-build.ts'
-import { menuLayout } from './menu-layout.ts'
+import { bagPage, type PauseMenuInput, pauseMenu, quitMenu, tasksPage, teamPage } from './menu-build.ts'
+import { menuLayout, menuRowsShown } from './menu-layout.ts'
 import {
   healthAndLevel,
   lastSaved,
@@ -29,6 +30,7 @@ export default async () => {
       [{ team: true, quit: true }, ['continue', 'team', 'quit']],
       [{ bag: true, team: true, save: { refusal: null }, quit: true }, ['continue', 'bag', 'team', 'save', 'quit']],
       [{ save: { refusal: null } }, ['continue', 'save']],
+      [{ team: true, tasks: true, save: { refusal: null } }, ['continue', 'team', 'tasks', 'save']],
       [{ save: { refusal: null }, quit: true }, ['continue', 'save', 'quit']],
       [{ save: { refusal: SaveRefusal.Busy }, quit: true }, ['continue', 'save', 'quit']],
     ]
@@ -53,6 +55,48 @@ export default async () => {
       const reasons = Object.values(SaveRefusal).map((refusal) => JSON.stringify(saveRow(refusal).disabled))
       expect(reasons.every((reason) => !!reason)).toBe(true)
       expect(new Set(reasons).size).toBe(reasons.length)
+    })
+  })
+
+  await describe('the page of the tasks', async () => {
+    const task = (id: string, note?: string): TaskData => ({ id, title: id, note, doneWhen: { flag: id } })
+
+    await it('says under an open one what its author wrote, and under a done one that it is done', async () => {
+      const page = tasksPage([
+        { task: task('lantern', 'Look near the pond.'), isDone: false },
+        { task: task('boat'), isDone: false },
+        { task: task('keeper', 'He is at the door.'), isDone: true },
+      ])
+      expect(ids(page)).toStrictEqual(['back', 'task-lantern', 'task-boat', 'task-keeper'])
+      expect(page.rows.map(({ details }) => details)).toStrictEqual([
+        undefined,
+        [{ text: 'Look near the pond.' }],
+        [],
+        [{ icon: 'done', text: { en: 'Done', de: 'Erledigt' } }],
+      ])
+      expect(page.rows.slice(1).every(({ kind }) => kind === 'text')).toBe(true)
+    })
+
+    await it('says so when there is nothing to do', async () => {
+      expect(tasksPage([]).rows.map(({ label }) => label)).toStrictEqual([MENU_WORDS.back, MENU_WORDS.tasksEmpty])
+    })
+
+    await it('has a way to every one of twenty', async () => {
+      const page = tasksPage(Array.from({ length: 20 }, (_, i) => ({ task: task(`t${i}`, 'A note.'), isDone: i > 12 })))
+      const words = (value: unknown) => resolveText(value as LocalizedText, 'de', 'en')
+      const layout = menuLayout(
+        { viewport: { width: 360, height: 640 }, ratio: 1 },
+        {
+          title: words(page.title),
+          rows: page.rows.map(({ label, details = [] }) => ({
+            label: words(label),
+            details: details.map(({ icon, text }) => ({ icon, text: words(text) })),
+          })),
+        },
+        pixelAdvance,
+      )
+      expect(layout.lastFirst > 0).toBe(true)
+      expect(layout.lastFirst + menuRowsShown(layout, layout.lastFirst)).toBe(21)
     })
   })
 

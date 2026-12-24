@@ -799,7 +799,10 @@ export default async () => {
       const rows = async (project: Project) => {
         const g = await game([], project)
         pauseRun(g.scene)
-        return topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).rows.map(({ id }) => id)
+        // Every system is on here; the page of the tasks does not depend on the project.
+        const all = topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).rows.map(({ id }) => id)
+        expect(all.at(-1)).toBe('tasks')
+        return all.slice(0, -1)
       }
       expect(await rows({})).toStrictEqual(['continue'])
       expect(await rows({ items: [] })).toStrictEqual(['continue'])
