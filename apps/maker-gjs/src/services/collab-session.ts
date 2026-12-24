@@ -104,6 +104,8 @@ export interface CollabSessionOptions {
    * layer can be exercised without GStreamer.
    */
   rtcFactory?: ConstructorParameters<typeof PeerSession>[0]['rtcFactory']
+  /** How many edits, and how many changes of the project, may wait. Tests pass a small number. */
+  maxWaitingEdits?: number
 }
 
 /**
@@ -206,7 +208,7 @@ export class CollabSession {
   }
 
   private maps: ClosedMaps | null = null
-  private readonly projectOps = new SinkBuffer<ProjectOp>(MAX_WAITING_EDITS, () => this.drifted(true))
+  private readonly projectOps: SinkBuffer<ProjectOp>
   private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>(MAX_WAITING_FILES, () => this.drifted(true))
   private readonly spriteSetUpdates = new SinkBuffer<SpriteSetUpdatePayload>(MAX_WAITING_FILES, () =>
     this.drifted(true),
@@ -256,7 +258,10 @@ export class CollabSession {
     this.peerConnectTimeoutMs = opts.peerConnectTimeoutMs ?? PEER_CONNECT_TIMEOUT_MS
     this.stamper = new OutboundOpStamper(opts.peerId)
     this.project = opts.project ?? null
+    const maxWaiting = opts.maxWaitingEdits ?? MAX_WAITING_EDITS
+    this.projectOps = new SinkBuffer<ProjectOp>(maxWaiting, () => this.drifted(true))
     this.router = new MapOpRouter({
+      maxWaiting,
       crossedBy: (op) => (this.isGuest ? this.unconfirmed.crossedBy(op) : []),
       done: (op) => this.peerEditDone(op),
       failed: () => this.drifted(true),
