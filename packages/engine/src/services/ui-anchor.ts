@@ -62,6 +62,11 @@ export function uiSafeArea(viewport: UiViewport, k: number, inset: Partial<UiIns
   }
 }
 
+/** `rect` in other units: CSS pixels times the ratio are device pixels. */
+export function scaleRect({ x, y, width, height }: UiRect, by: number): UiRect {
+  return { x: x * by, y: y * by, width: width * by, height: height * by }
+}
+
 /** A rectangle of CSS pixels (`ratio` device pixels each) in UI pixels, rounded outwards. */
 export function toUiRect(rect: UiRect, { originX, originY }: UiSafeArea, k: number, ratio: number): UiRect {
   const x = Math.floor((rect.x * ratio - originX) / k)

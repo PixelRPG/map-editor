@@ -14,11 +14,13 @@ import {
   createMapEditorDataOp,
   effectiveGameSystems,
   effectiveLanguages,
+  type EntityDefinition,
   type EditorTool,
   floorSpriteIdOf,
   isCharacterEntity,
   isLayerPlane,
   isMapMood,
+  type MapResource,
   resolvePlayerCharacter,
   type RuntimeSnapshot,
   type SaveSlotId,
@@ -28,6 +30,7 @@ import {
   type ActionArrivalAsk,
   type ActionPlace,
   type CollaboratorEntry,
+  type DoorSide,
   Engine,
   GdkSpriteSetResource,
   mapCaption,
@@ -35,6 +38,7 @@ import {
   promptRename,
   SignalScope,
   type Tile,
+  wayOutOfDoor,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -67,7 +71,8 @@ import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
-import { type ArrivalAsker, ArrivalFlow } from '../services/arrival-flow.ts'
+import { type ArrivalAsker, ArrivalFlow, type DoorInfo } from '../services/arrival-flow.ts'
+import { doorRoom, standingRoom } from '../services/door-sides.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -85,7 +90,7 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { declaredItemName } from '../services/run-toast-name.ts'
 import { PickupToasts } from '../services/pickup-toasts.ts'
-import { itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
+import { goldToastText, itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -530,11 +535,10 @@ export class ApplicationWindow
    * toast surface.
    */
   private readonly _arrivals = new ArrivalFlow({
-    mapBounds: (mapId) => {
-      const mapData = this._loadedProject?.resource.maps.get(mapId)?.mapData
-      return mapData ? { columns: mapData.columns, rows: mapData.rows } : null
-    },
-    askForMap: ({ targetMapId, door }, onChoose) => {
+    standingRoom: (mapId, tile) => this._roomOn(mapId, (map, library) => standingRoom(map, library, tile)),
+    doorRoom: (mapId, tile, definition) =>
+      this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition)),
+    askForMap: ({ mapId, targetMapId, door }, onChoose) => {
       const project = this._loadedProject
       if (!project) return
       presentDoorTargetDialog(
@@ -543,7 +547,7 @@ export class ApplicationWindow
           maps: this._doorTargetOptions(),
           projectResource: project.resource,
           currentTargetMapId: targetMapId,
-          offerDoorBack: door !== undefined,
+          doorBack: !door ? 'none' : mapId !== null && this._hasWayOut(mapId, door) ? 'offered' : 'no-room',
         },
         onChoose,
         (choose) => void this._presentNewMapAsync(choose),
@@ -559,6 +563,17 @@ export class ApplicationWindow
     joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
     reportDoorBackFailed: () => this._showToast(_('No room for a door back — place it by hand')),
   })
+
+  private _roomOn(mapId: string, look: (map: MapResource, library: EntityDefinition[]) => DoorSide): DoorSide | null {
+    const resource = this._loadedProject?.resource
+    const map = resource?.maps.get(mapId)
+    return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
+  }
+
+  private _hasWayOut(mapId: string, { tile, teleport }: DoorInfo): boolean {
+    const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
+    return room !== null && wayOutOfDoor(room, teleport.facing) !== null
+  }
 
   /** Ask where a door on the open map leads; silent for anything that is no door. */
   private _askWhereDoorGoes(placementId: string): void {
@@ -971,6 +986,10 @@ export class ApplicationWindow
         this._places.touch()
       },
       itemPickedUp: (itemId, qty) => this._pickupToasts.picked(itemId, qty),
+      goldGained: (playerId, amount) => {
+        if (playerId === this._engineCtl.engine?.getRuntimeSnapshot()?.localPlayerId)
+          this._showRunToast(goldToastText(amount))
+      },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
       equipmentChanged: (itemId, auto) => {
         if (itemId !== null && auto) this._pickupToasts.heldNow(itemId)

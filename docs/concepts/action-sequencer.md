@@ -256,7 +256,7 @@ The two scenes in `games/` are also played whole on their real files in `systems
 
 ### The Skip control
 
-A button in the game, drawn like the text box and right above its place: the word "Skip" and an icon, at least 48 CSS pixels on both sides. It stays in the same spot whether a box is open or not, clears what the box clears (`UiInset`), and what is drawn is what can be hit. `SkipControlSystem` puts it up and takes it down; the picture is made once and again only when the surface changes.
+A button in the game, drawn like the text box and right above its place (under it where the box hangs at the top): the word "Skip" and an icon, at least 48 CSS pixels on both sides. Its spot goes with the place of the talk (`TalkPlaceComponent`) and is the same whether a box is open or not, clears what the box clears (`UiInset`), and what is drawn is what can be hit. `SkipControlSystem` puts it up and takes it down; the picture is made once and again only when the surface changes.
 
 **When it is there:** the run blocks, has been going on for 1.5 s (`SKIP_OFFER_DELAY_MS`), and a skip would still save time (`hasTimeAhead`): a text, a wait, a walk the list waits for or a camera look lies ahead, before a question, a bag, a teleport, a `stop` or an `end-game` would end the skip anyway. An `if` counts with either branch. The page of text on screen does not count, because one press closes it. So a sign with one short text never shows the control, however long it is read; a text with further pages does.
 

@@ -11,6 +11,11 @@ export function itemToastText(itemName: string | null, itemId: string, qty: numb
     .replace('%s', () => label)
 }
 
+/** The toast for a reward in gold, shown like an item that was got. */
+export function goldToastText(amount: number): string {
+  return _('You got %d gold.').replace('%d', String(amount))
+}
+
 /** A `give-item` or pickup with no item: told to the author in a test run, never to a player of the game. Short, like the others. */
 export function itemMissingToastText(): string {
   return _('No item yet. Choose one.')

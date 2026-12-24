@@ -447,7 +447,8 @@ export class EditOperations {
     // keeping the key would make the local and remote shapes differ.
     if (overrides) placement.overrides = overrides
     else delete placement.overrides
-    this.execute(new PlaceObjectCommand({ placement }), origin)
+    // Named here, for the command sees no replacing in an edit that changes nothing, and its undo would take the thing.
+    this.execute(new PlaceObjectCommand({ placement, replaced: source }), origin)
     return true
   }
 

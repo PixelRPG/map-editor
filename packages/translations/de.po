@@ -189,6 +189,12 @@ msgstr[0] "%d weitere Tür führt ins Leere"
 msgstr[1] "%d weitere Türen führen ins Leere"
 
 #, javascript-format
+msgid "%d more door is like that."
+msgid_plural "%d more doors are like that."
+msgstr[0] "%d weitere Tür macht das auch."
+msgstr[1] "%d weitere Türen machen das auch."
+
+#, javascript-format
 msgid "%d more has no round to walk yet"
 msgid_plural "%d more have no round to walk yet"
 msgstr[0] "%d weitere Figur hat noch keine Runde"
@@ -1066,6 +1072,16 @@ msgstr "„%s“ geleert"
 
 msgid "Click each corner, then click the first one again to close the outline."
 msgstr "Klicke jede Ecke an und dann nochmals die erste, um den Umriss zu schließen."
+
+msgid "Click or tap a thing on the map to edit it here."
+msgstr "Klick oder tippe auf ein Ding auf der Karte, um es hier zu bearbeiten."
+
+msgid "Click or tap that place on the map."
+msgstr "Klick oder tippe auf die Stelle auf der Karte."
+
+#, javascript-format
+msgid "Click or tap the map to put “%s” there."
+msgstr "Klick oder tippe auf die Karte, um „%s“ dorthin zu setzen."
 
 msgid "Close"
 msgstr "Schließen"
@@ -2840,6 +2856,10 @@ msgid "On %s. It starts by itself and goes to the same map, where it starts agai
 msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neuem startet."
 
 #, javascript-format
+msgid "On %s. The hero cannot get out there. Choose again where it leads."
+msgstr "Auf %s. Von dort kommt der Held nicht mehr weg. Wähle neu, wohin sie führt."
+
+#, javascript-format
 msgid "On a touchscreen also: %s"
 msgstr "Auf einem Touchscreen außerdem: %s"
 
@@ -3950,9 +3970,6 @@ msgstr "Tippe auf ein Teil, das falsch aussieht, und wähle eine andere Kachel."
 msgid "Tap a piece that looks wrong, then tap the tile it should be."
 msgstr "Tippe auf ein Teil, das falsch aussieht, und dann auf die Kachel, die es sein soll."
 
-msgid "Tap a thing on the map to edit it here."
-msgstr "Tippe auf ein Ding auf der Karte, um es hier zu bearbeiten."
-
 msgid "Tap a tile to move the block there."
 msgstr "Tippe auf eine Kachel, um den Block dorthin zu verschieben."
 
@@ -4219,6 +4236,9 @@ msgstr "Auf den Karten gibt es noch keine Dinge."
 #, javascript-format
 msgid "There is no flag “%s” any more."
 msgstr "Die Flagge „%s“ gibt es nicht mehr."
+
+msgid "There is no free tile next to this door for the hero to come out on."
+msgstr "Neben dieser Tür ist kein freies Feld, auf dem der Held herauskommen kann."
 
 #, javascript-format
 msgid "There is no item “%s” any more."
@@ -4833,11 +4853,17 @@ msgstr "Wo"
 msgid "Where does it go?"
 msgstr "Wohin gehört es?"
 
+msgid "Where does the hero arrive?"
+msgstr "Wo kommt die Heldenfigur an?"
+
 msgid "Where is it?"
 msgstr "Wo ist es?"
 
 msgid "Where it is drawn"
 msgstr "Wo es gezeichnet wird"
+
+msgid "Where should it go?"
+msgstr "Wo soll es hin?"
 
 msgid "Where your hero starts on a map."
 msgstr "Hier fängt deine Spielfigur auf einer Karte an."
@@ -4924,6 +4950,10 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
+
+#, javascript-format
+msgid "You got %d gold."
+msgstr "Du hast %d Gold bekommen."
 
 #, javascript-format
 msgid "You got %d × “%s”."
@@ -5164,6 +5194,10 @@ msgstr "„%s“ ist ausgeschaltet"
 #, javascript-format
 msgid "“%s” may send the hero round and round"
 msgstr "„%s“ schickt die Heldenfigur vielleicht immer im Kreis"
+
+#, javascript-format
+msgid "“%s” puts the hero into a wall"
+msgstr "„%s“ setzt den Helden in eine Wand"
 
 #, javascript-format
 msgid "“%s” sends the hero round and round"

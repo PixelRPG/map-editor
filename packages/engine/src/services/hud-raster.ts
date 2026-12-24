@@ -1,3 +1,4 @@
+import { type ExcaliburGraphicsContext, Graphic } from 'excalibur'
 import type { HudLine, HudSlotValue } from '../components/hud-state.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { pixelAdvance, pixelFontReady } from './pixel-font.ts'
@@ -20,6 +21,25 @@ export interface HudPicture {
   readonly canvas: HTMLCanvasElement
   readonly width: number
   readonly height: number
+}
+
+/** One pre-drawn picture, one device pixel to one device pixel. */
+export class HudGraphic extends Graphic {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly ratio: number,
+  ) {
+    super({ width: canvas.width / ratio, height: canvas.height / ratio })
+  }
+
+  protected _drawImage(ctx: ExcaliburGraphicsContext, x: number, y: number): void {
+    const { width, height } = this.canvas
+    ctx.drawImage(this.canvas, 0, 0, width, height, x, y, width / this.ratio, height / this.ratio)
+  }
+
+  clone(): HudGraphic {
+    return new HudGraphic(this.canvas, this.ratio)
+  }
 }
 
 /** How many of `total` pips go in one row no wider than `room` UI pixels; rows are as even as they can be. */
@@ -102,6 +122,11 @@ function rasterWords(drawn: DrawnSkin, { icon, text }: HudLine, k: number, room:
   for (const [i, line] of lines.entries())
     drawPixelText(plate.ctx, line, PADDING + left, PADDING + i * PIXEL_LINE_HEIGHT, k, maxWidth)
   return plate
+}
+
+/** A short word on a plate of its own, for a place beside something else. */
+export function rasterTag(drawn: DrawnSkin, text: string, k: number): HudPicture | null {
+  return rasterWords(drawn, { text }, k, LINE_WIDTH)
 }
 
 /** A picture of `size` UI pixels, on the skin's plate or see-through, ready to be drawn on. */

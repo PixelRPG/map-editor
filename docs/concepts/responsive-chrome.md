@@ -774,6 +774,10 @@ Three consequences worth knowing:
   `PendingArrivalPickComponent`, exactly like `pendingPlacementMove`.
 - **`setPicking` collapses the phone sheet**, for the same reason a run
   does: the sheet rests over the tiles the finger has to reach.
+- **An open inspector says it too.** The empty Selected page reads
+  "Nothing selected" only while a click on the map picks a thing. While
+  a pick is armed, or a thing is ready to be placed, it says that the map
+  waits for a click and what for (`mapAskOf`, `SelectedPage.setMapAsk`).
 - **The banner takes no toast clearance.** `_applyToastClearance`
   excludes `picking` — a toast and the banner share the bottom edge for
   at most the moment before the tap lands, and lifting the banner for

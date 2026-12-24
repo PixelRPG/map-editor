@@ -153,6 +153,7 @@ import tileEditTargetSuite from './services/tile-edit-target.spec.js'
 import tileFillServiceSuite from './services/tile-fill.service.spec.js'
 import tileGeometrySuite from './services/tile-geometry.spec.js'
 import startTileSuite from './services/start-tile.spec.js'
+import blockedTilesSuite from './services/blocked-tiles.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
 import viewportInsetSuite from './services/viewport-inset.spec.js'
 import wallHatchSuite from './services/wall-hatch.spec.js'
@@ -186,7 +187,9 @@ import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
+import heroOpacitySuite from './systems/hero-opacity.system.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
+import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
 import uiAnchorSuite from './services/ui-anchor.spec.js'
@@ -397,6 +400,7 @@ const PARTS = {
     terrainPresetsSuite,
     tileGeometrySuite,
     startTileSuite,
+    blockedTilesSuite,
     tileHolesSuite,
     wallHatchGraphicSuite,
     editFlashSuite,
@@ -483,6 +487,8 @@ const PARTS = {
     projectSnapshotSuite,
     sessionControllerSuite,
     askStateSuite,
+    talkPlaceSuite,
+    heroOpacitySuite,
     uiInsetSuite,
     eventActionSystemSuite,
     actionBlocksSuite,

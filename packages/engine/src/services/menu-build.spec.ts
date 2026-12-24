@@ -13,6 +13,7 @@ import {
   SAVE_SLOT_NAMES,
   USE_REFUSED,
 } from './menu-words.ts'
+import { KEY_OF_VERB, KEY_WORDS, keysPage } from './key-words.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SaveRefusal } from './save-refusal.ts'
 
@@ -46,7 +47,9 @@ export default async () => {
       expect(pauseMenu({ keys: true, quit: true }).rows.map(({ details }) => details)).toStrictEqual([
         [{ text: MENU_WORDS.pauseKey }],
         undefined,
+        undefined,
       ])
+      expect(ids(pauseMenu({ keys: true, quit: true }))).toStrictEqual(['continue', 'keys', 'quit'])
       expect('details' in pauseMenu({ quit: true }).rows[0]).toBe(false)
     })
 
@@ -212,10 +215,43 @@ export default async () => {
     })
   })
 
+  await describe('the page of the keys', async () => {
+    await it('lists what this game has buttons for, each with a key that does it', async () => {
+      expect(ids(keysPage(['attack', 'action']))).toStrictEqual(['back', 'walk', 'action', 'attack', 'pause'])
+      expect(ids(keysPage(['action']))).toStrictEqual(['back', 'walk', 'action', 'pause'])
+      const [back, ...keys] = keysPage(['attack', 'action']).rows
+      expect(back.kind).toBe(undefined)
+      for (const { kind, details } of keys) expect([kind, details?.length]).toStrictEqual(['text', 1])
+    })
+
+    await it('is shown whole on a small desktop window, in both languages', async () => {
+      for (const lang of ['en', 'de'] as const) {
+        const { title, rows } = keysPage(['attack', 'action'])
+        const say = (text: LocalizedText | undefined) => (text as { en: string; de: string })[lang]
+        const page = {
+          title: say(title),
+          rows: rows.map(({ label, details, kind }) => ({
+            label: say(label),
+            kind,
+            details: details?.map(({ text }) => ({ text: say(text) })),
+          })),
+        }
+        const layout = menuLayout({ viewport: { width: 1280, height: 720 }, ratio: 1 }, page, pixelAdvance)
+        expect(layout.rows.length).toBe(5)
+      }
+    })
+  })
+
   await describe('the words of the menus', async () => {
-    const words: LocalizedText[] = [MENU_WORDS, SAVE_REFUSED, USE_REFUSED, SAVE_SLOT_NAMES, SAVE_FAILED_WORDS].flatMap(
-      (set) => Object.values(set),
-    )
+    const words: LocalizedText[] = [
+      MENU_WORDS,
+      KEY_WORDS,
+      KEY_OF_VERB,
+      SAVE_REFUSED,
+      USE_REFUSED,
+      SAVE_SLOT_NAMES,
+      SAVE_FAILED_WORDS,
+    ].flatMap((set) => Object.values(set))
     await it('exist in English and German', async () => {
       for (const word of words) expect(typeof word === 'object' && !!word.en && !!word.de).toBe(true)
     })

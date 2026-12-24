@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Buttons, Entity, type Engine, EventEmitter, Keys, Scene, vec } from 'excalibur'
+import { Buttons, Entity, type Engine, EventEmitter, Keys, Scene, vec, type Vector } from 'excalibur'
 
 import {
   ActionRunComponent,
@@ -75,7 +75,12 @@ async function playtest(actions: ActionData[], heldAtStart: Keys[] = []) {
   scene.engine = {
     drawWidth: 640,
     drawHeight: 480,
-    screen: { resolution: { width: 640, height: 480 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
+    screen: {
+      resolution: { width: 640, height: 480 },
+      pixelRatio: 1,
+      contentAreaOffset: { x: 0, y: 0 },
+      worldToScreenCoordinates: (at: Vector) => at,
+    },
     input: { keyboard: { isHeld: (key: Keys) => keys.has(key) }, gamepads: { at: () => pad } },
   } as unknown as Engine
   const events = new EventEmitter<EngineEventMap>()

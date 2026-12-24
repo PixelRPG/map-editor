@@ -58,8 +58,8 @@ export function presentDoorTargetDialog(
     readonly projectResource: GameProjectResource | null
     /** The map it leads to today, marked in the list. */
     readonly currentTargetMapId: string | null
-    /** Only a door can have a door back. */
-    readonly offerDoorBack: boolean
+    /** Only a door can have a door back, and only if the hero can come out beside it. */
+    readonly doorBack: 'none' | 'offered' | 'no-room'
   },
   onChoose: (choice: DoorTargetChoice) => void,
   /** Make a map first and go on with it; `choose` takes its id. */
@@ -73,8 +73,12 @@ export function presentDoorTargetDialog(
 
   const doorBack = new Adw.SwitchRow({
     title: _('Add a door back'),
-    subtitle: _('Place a door on the other map that leads back here.'),
-    active: options.offerDoorBack,
+    subtitle:
+      options.doorBack === 'no-room'
+        ? _('There is no free tile next to this door for the hero to come out on.')
+        : _('Place a door on the other map that leads back here.'),
+    active: options.doorBack === 'offered',
+    sensitive: options.doorBack === 'offered',
   })
   const doorBackGroup = new Adw.PreferencesGroup()
   doorBackGroup.add(doorBack)
@@ -115,7 +119,7 @@ export function presentDoorTargetDialog(
   mapsGroup.add(newMap)
 
   const page = new Adw.PreferencesPage()
-  if (options.offerDoorBack) page.add(doorBackGroup)
+  if (options.doorBack !== 'none') page.add(doorBackGroup)
   page.add(mapsGroup)
 
   const view = new Adw.ToolbarView({ content: page })

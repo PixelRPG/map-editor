@@ -1,6 +1,7 @@
 import {
   Actor,
   CollisionType,
+  type Entity,
   type EventEmitter,
   type Query,
   type Scene,
@@ -11,6 +12,8 @@ import {
 import { DepthSortComponent } from '../components/depth-sort.component.ts'
 import { HitBlinkComponent } from '../components/hit-blink.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
+import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
+import { OpacityFactorComponent } from '../components/opacity-factor.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SwingArcComponent } from '../components/swing-arc.component.ts'
@@ -32,12 +35,17 @@ export const BLINK_HALF_MS = 70
 const BLINK_MS = BLINK_HALF_MS * 4
 /** Never quite gone, so the eye does not lose the enemy. */
 const AWAY_OPACITY = 0.2
+/** The hero blinks for as long as nothing hurts, slower and never as faint: the player steers them meanwhile. */
+export const HERO_BLINK_HALF_MS = 130
+const HERO_AWAY_OPACITY = 0.35
 /** The one still picture of a hit, for somebody who wants no motion. */
 const STILL_OPACITY = 0.5
 
 /**
  * Shows a fight: a short streak in front of the hero who swings, and an enemy
- * that is hit blinks twice. With reduced motion each is one still picture.
+ * that is hit blinks twice. The hero blinks for as long as nothing hurts them:
+ * after a hit, on getting up, after going on from a save. With reduced motion
+ * each is one still picture.
  *
  * Neither touches the picture a figure shows, which belongs to its walk: the
  * streak is an actor of its own, the blink is the figure's opacity. All of it
@@ -52,6 +60,7 @@ export class HitEffectSystem extends System {
   private scene: Scene | null = null
   private arcs: Query<typeof SwingArcComponent> | null = null
   private blinking: Query<typeof HitBlinkComponent> | null = null
+  private untouchable: Query<typeof InvulnerableUntilComponent> | null = null
   /** Scratch, so following the hero allocates nothing. */
   private readonly feet: FootPoint = { x: 0, y: 0 }
 
@@ -68,6 +77,9 @@ export class HitEffectSystem extends System {
     this.scene = scene
     this.arcs = world.queryManager.createQuery([SwingArcComponent])
     this.blinking = world.queryManager.createQuery([HitBlinkComponent])
+    this.untouchable = world.queryManager.createQuery([InvulnerableUntilComponent])
+    // Whatever ends the grace, the hero is there again.
+    this.untouchable.entityRemoved$.subscribe(this.showAgain)
     this.subscriptions.add(
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sourceId }) => {
         const hero = findPlayerActor(scene)
@@ -91,6 +103,8 @@ export class HitEffectSystem extends System {
   public dispose(): void {
     this.subscriptions.closeAll()
     this.clear()
+    this.untouchable?.entityRemoved$.unsubscribe(this.showAgain)
+    this.untouchable = null
     this.pictures.clear()
     this.scene = null
     this.arcs = null
@@ -100,10 +114,16 @@ export class HitEffectSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene || !this.arcs || !this.blinking) return
+    this.blinkHero(scene)
     if (this.arcs.entities.length === 0 && this.blinking.entities.length === 0) return
     const { nowMs } = combatSession(scene)
     for (const entity of this.arcs.entities.slice()) this.moveArc(scene, entity as Actor, nowMs)
     for (const entity of this.blinking.entities.slice()) this.blink(entity as Actor, nowMs)
+  }
+
+  private readonly showAgain = (entity: Entity): void => {
+    const shown = entity.get(OpacityFactorComponent)
+    if (shown) shown.factor = 1
   }
 
   private showSwing(scene: Scene, hero: Actor): void {
@@ -159,6 +179,21 @@ export class HitEffectSystem extends System {
     }
     const isAway = Math.floor(age / BLINK_HALF_MS) % 2 === 0
     enemy.graphics.opacity = this.reducedMotion() ? STILL_OPACITY : isAway ? AWAY_OPACITY : 1
+  }
+
+  /** `HeroOpacitySystem` puts the factor on the picture, for a hero may be see-through for another reason too. */
+  private blinkHero(scene: Scene): void {
+    for (const hero of this.untouchable?.entities.slice() ?? []) {
+      if (!hero.has(PlayerActorComponent)) continue
+      const { nowMs } = combatSession(scene)
+      const left = (hero.get(InvulnerableUntilComponent)?.untilMs ?? 0) - nowMs
+      // Counted from the end, so it ends on being there.
+      const isAway = left > 0 && Math.floor(left / HERO_BLINK_HALF_MS) % 2 === 1
+      const factor = left <= 0 ? 1 : this.reducedMotion() ? STILL_OPACITY : isAway ? HERO_AWAY_OPACITY : 1
+      const shown = hero.get(OpacityFactorComponent)
+      if (shown) shown.factor = factor
+      else hero.addComponent(new OpacityFactorComponent(factor))
+    }
   }
 
   private dropArcs(): void {

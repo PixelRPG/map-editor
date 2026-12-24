@@ -773,7 +773,7 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   let answer: unknown = null
   presentDoorTargetDialog(
     window,
-    { maps: [], projectResource: null, currentTargetMapId: null, offerDoorBack: true },
+    { maps: [], projectResource: null, currentTargetMapId: null, doorBack: 'offered' },
     (choice) => {
       answer = choice
     },

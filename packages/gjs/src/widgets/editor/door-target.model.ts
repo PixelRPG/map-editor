@@ -174,20 +174,38 @@ const FACING_STEPS: Record<DoorFacing, Tile> = {
   right: { x: 1, y: 0 },
 }
 
+/** The sides of a door in the order to look for a free tile: `first`, left and right of it, behind it. */
+function sidesFrom(first: DoorFacing): DoorFacing[] {
+  const behind = oppositeFacing(first)
+  const across: DoorFacing[] = first === 'up' || first === 'down' ? ['left', 'right'] : ['down', 'up']
+  return [first, ...across, behind]
+}
+
+/** One of the two maps a door back joins. */
+export interface DoorSide {
+  /** The door's own tile, or the tile it arrives at. */
+  tile: Tile
+  bounds: MapBounds
+  /** Whether a tile of this map (always one inside `bounds`) will do. */
+  fits(tile: Tile): boolean
+}
+
 /**
- * `tile` stepped one square along `facing`, kept on the map: the mirror
- * step if the first would leave it, and `tile` itself if the map is only
- * one square across in that axis.
+ * The first tile next to `at` that fits, looking towards `towards` first.
+ *
+ * At the edge of the map the side to enter from can only be the other one, so
+ * that one is second there and last everywhere else, where it is the wall of
+ * the house.
  */
-function stepOnMap(tile: Tile, facing: DoorFacing, bounds: MapBounds): Tile {
-  const step = FACING_STEPS[facing]
-  const inside = (candidate: Tile): boolean =>
-    candidate.x >= 0 && candidate.y >= 0 && candidate.x < bounds.columns && candidate.y < bounds.rows
-  const forward = { x: tile.x + step.x, y: tile.y + step.y }
-  if (inside(forward)) return forward
-  const back = { x: tile.x - step.x, y: tile.y - step.y }
-  if (inside(back)) return back
-  return tile
+function freeTileNextTo(
+  { tile: at, bounds, fits }: DoorSide,
+  towards: DoorFacing,
+): { tile: Tile; side: DoorFacing } | null {
+  const inside = ({ x, y }: Tile): boolean => x >= 0 && y >= 0 && x < bounds.columns && y < bounds.rows
+  const next = (side: DoorFacing): Tile => ({ x: at.x + FACING_STEPS[side].x, y: at.y + FACING_STEPS[side].y })
+  const sides = inside(next(towards)) ? sidesFrom(towards) : [oppositeFacing(towards), ...sidesFrom(towards)]
+  const side = sides.find((candidate) => inside(next(candidate)) && fits(next(candidate)))
+  return side ? { tile: next(side), side } : null
 }
 
 /** Where the "Add a door back" switch puts the return door, and what it points at. */
@@ -200,41 +218,37 @@ export interface DoorBackPlan {
   facing: DoorFacing
 }
 
+/** The side of a door one enters from: against its facing, and from below when it names none. */
+function enteredFrom(facing: DoorFacing | undefined): DoorFacing {
+  return oppositeFacing(facing ?? 'up')
+}
+
 /**
- * Plan the return door for a door on `sourceTile` that now arrives at
- * `arrivalTile`.
- *
- * § 6.2 says the switch "places the return door on the target tile", and
- * taken literally that is a trap: the hero would materialise standing on
- * a walk-onto trigger pointing back where they came from, and the two
- * doors would bounce them forever. So the return door sits one tile
- * *behind* the arriving hero — opposite the door's arrival facing —
- * and it sends them one tile behind the original door for the same
- * reason. Both doors stay within one tile of each other's arrival tile,
- * so `map-connections.model.ts` still merges them into one solid line
- * (`PAIR_TILE_SLACK`).
- *
- * That is not invention: it is exactly how the sample project's own
- * doors are authored — Kokiri Forest's door at (76, 67) arrives facing
- * `up` at (10, 12) in the tree house, and the return door sits at
- * (10, 13) pointing back at (76, 68).
- *
- * `facing` defaults to `down` when the door names none, which puts the
- * return door above the arrival tile; with no facing authored there is
- * no better answer, and any of the four is safe because the only thing
- * that matters is *not* the arrival tile itself.
+ * Where the hero comes out of the door on `source.tile`, and which way they
+ * look: away from it. `null` when there is nowhere to stand beside it.
  */
-export function planDoorBack(args: {
-  sourceTile: Tile
-  sourceBounds: MapBounds
-  arrivalTile: Tile
-  arrivalBounds: MapBounds
-  facing?: DoorFacing
-}): DoorBackPlan {
-  const out = oppositeFacing(args.facing ?? 'down')
-  return {
-    placeAt: stepOnMap(args.arrivalTile, out, args.arrivalBounds),
-    targetTile: stepOnMap(args.sourceTile, out, args.sourceBounds),
-    facing: out,
-  }
+export function wayOutOfDoor(source: DoorSide, facing?: DoorFacing): { tile: Tile; facing: DoorFacing } | null {
+  const out = freeTileNextTo(source, enteredFrom(facing))
+  return out && { tile: out.tile, facing: out.side }
+}
+
+/**
+ * Plan the return door for a door that now arrives at `arrival.tile`; `null`
+ * when either map has no tile for it.
+ *
+ * The return door is NEXT TO the arrival tile and not on it: on it, the hero
+ * would materialise standing on a trigger pointing back where they came from,
+ * and the two doors would bounce them forever. For the same reason it sends
+ * them beside the original door. Both doors stay within one tile of each
+ * other's arrival tile, so `map-connections.model.ts` still merges them into
+ * one solid line (`PAIR_TILE_SLACK`).
+ *
+ * A door is drawn at the front of a house, so it is entered from below unless
+ * it says otherwise: the hero comes out below it, looking down, and in the
+ * room the door back is below the arriving hero, who still looks up.
+ */
+export function planDoorBack(args: { source: DoorSide; arrival: DoorSide; facing?: DoorFacing }): DoorBackPlan | null {
+  const out = wayOutOfDoor(args.source, args.facing)
+  const place = freeTileNextTo(args.arrival, enteredFrom(args.facing))
+  return out && place && { placeAt: place.tile, targetTile: out.tile, facing: out.facing }
 }

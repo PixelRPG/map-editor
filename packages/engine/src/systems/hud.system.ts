@@ -1,21 +1,11 @@
-import {
-  type ExcaliburGraphicsContext,
-  Graphic,
-  type Scene,
-  ScreenElement,
-  System,
-  SystemPriority,
-  SystemType,
-  vec,
-  type World,
-} from 'excalibur'
+import { type Scene, ScreenElement, System, SystemPriority, SystemType, vec, type World } from 'excalibur'
 import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
 import { chosenHudSlots } from '../services/hud-choices.ts'
 import { hudSlotRoom, placeHudSlots } from '../services/hud-layout.ts'
-import { type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
+import { HudGraphic, type HudPicture, rasterHudSlot } from '../services/hud-raster.ts'
 import { loadPixelFont, pixelFontReady } from '../services/pixel-font.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
@@ -72,25 +62,6 @@ interface HudResource {
 const NO_BUTTONS: readonly UiRect[] = []
 
 const resources = new WeakMap<Scene, HudResource>()
-
-/** One pre-drawn picture, one device pixel to one device pixel. */
-class HudGraphic extends Graphic {
-  constructor(
-    private readonly canvas: HTMLCanvasElement,
-    private readonly ratio: number,
-  ) {
-    super({ width: canvas.width / ratio, height: canvas.height / ratio })
-  }
-
-  protected _drawImage(ctx: ExcaliburGraphicsContext, x: number, y: number): void {
-    const { width, height } = this.canvas
-    ctx.drawImage(this.canvas, 0, 0, width, height, x, y, width / this.ratio, height / this.ratio)
-  }
-
-  clone(): HudGraphic {
-    return new HudGraphic(this.canvas, this.ratio)
-  }
-}
 
 /**
  * Draws the HUD slots the enabled game systems declare, in the game canvas so

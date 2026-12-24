@@ -21,6 +21,7 @@ import {
   MotionSystem,
   Scene,
   type System,
+  type Vector,
 } from 'excalibur'
 
 import {
@@ -188,7 +189,12 @@ async function rig(actions: readonly ActionData[], setting: Setting = {}) {
     drawWidth: 640,
     drawHeight: 480,
     stats: { currFrame: { actors: { killed: 0 } } },
-    screen: { resolution: { width: 640, height: 480 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
+    screen: {
+      resolution: { width: 640, height: 480 },
+      pixelRatio: 1,
+      contentAreaOffset: { x: 0, y: 0 },
+      worldToScreenCoordinates: (at: Vector) => at,
+    },
     input: { pointers: new EventEmitter(), keyboard: { isHeld: (key: Keys) => held.has(key) } },
   } as unknown as Engine
   const motion = scene.world.systemManager.systems.find((s): s is MotionSystem => s instanceof MotionSystem)

@@ -11,6 +11,7 @@ import {
   InitializeEvent,
   type Loader,
   type Scene,
+  type Vector,
 } from 'excalibur'
 import { ActionRunComponent, PlayerActorComponent, PlayerComponent } from '../components/index.ts'
 import { Engine } from '../engine.ts'
@@ -119,6 +120,7 @@ function fakeExcalibur() {
       pixelRatio: 1,
       events: new EventEmitter(),
       contentAreaOffset: { x: 0, y: 0 },
+      worldToScreenCoordinates: (at: Vector) => at,
       applyResolutionAndViewport() {},
     },
     input: { pointers: Object.assign(new EventEmitter(), receiver(), { primary: new EventEmitter() }) },

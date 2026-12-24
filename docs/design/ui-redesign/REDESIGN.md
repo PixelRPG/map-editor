@@ -437,6 +437,9 @@ editing pill (top-left)                                   context pill (top-righ
 - **CHANGED** — right inspector pages are **Brush · Layers · Selected**, switched by an
   `Adw.InlineViewSwitcher` at the *top* of the pane. They are the same three widgets the phone
   sheet shows. "Tiles", "Objects" and "Props" disappear as names.
+- **CHANGED** — during a run the pill's window controls have no close button (`withoutClose`): beside
+  Restart it read as "leave the game" and closed the app. Stop ends the run; `Alt+F4` and the window
+  menu still close the window, and the button is back with the editor.
 - **CHANGED** — `Gtk.WindowControls` join the end of the context pill, so close exists with the
   inspector shut. Inside a pill they need no `WindowHandle` of their own.
 - **CHANGED** — **opening camera.** A map opens where it was left (per map, in `editorData`);
