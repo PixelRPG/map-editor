@@ -89,7 +89,7 @@ export class MapSwitcher extends Adw.Bin {
           xalign: 0,
           hexpand: true,
           ellipsize: Pango.EllipsizeMode.END,
-          maxWidthChars: 12,
+          maxWidthChars: 16,
         }),
       )
       box.append(new Gtk.Image({ iconName: 'object-select-symbolic', opacity: map.id === this._currentId ? 1 : 0 }))

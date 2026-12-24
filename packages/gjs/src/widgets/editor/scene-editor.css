@@ -125,19 +125,26 @@
  * Phone: the "‹" is the ONLY supported exit (decision 20), so it is a
  * 44px touch target rather than the 34px an OSD button defaults to.
  */
-.map-switcher {
-  min-height: 34px;
-  padding: 5px 12px;
-}
-
-.map-switcher button {
-  min-height: 34px;
-}
-
 .back-circle {
   min-width: 34px;
   min-height: 34px;
   padding: 5px;
+}
+
+/* Phone: the map's name beside it, as high as the circle. Narrow sides,
+ * because every pixel here is a letter of the name. */
+.toolbar.osd.map-switcher {
+  min-height: 44px;
+  padding: 0;
+}
+
+.map-switcher label {
+  margin: 0 10px;
+}
+
+.map-switcher button {
+  min-height: 44px;
+  padding: 0;
 }
 
 /*
