@@ -126,6 +126,19 @@ export interface MapCheckOp {
   seq: number
 }
 
+/**
+ * Host → guest, as {@link MAP_CHECK_KIND}, about the project record
+ * (`projectDigest`). The numbers count project edits. An older guest passes it over.
+ */
+export const PROJECT_CHECK_KIND = '__session/project-check'
+
+export interface ProjectCheckOp {
+  kind: typeof PROJECT_CHECK_KIND
+  payload: Omit<MapCheckOp['payload'], 'mapId'>
+  peerId: string
+  seq: number
+}
+
 /** Guest → host: the answer when it is not. Silence means it is. */
 export const MAP_DIFFERS_KIND = '__session/map-differs'
 
@@ -142,6 +155,7 @@ export type SessionProtocolOp =
   | SnapshotChunkOp
   | SessionEndOp
   | MapCheckOp
+  | ProjectCheckOp
   | MapDiffersOp
 
 /**

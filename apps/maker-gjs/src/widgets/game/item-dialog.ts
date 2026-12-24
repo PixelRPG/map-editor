@@ -63,13 +63,15 @@ export interface ItemDialog {
   draft(): ItemDraft
   /** Replace what using the item does. */
   setUseActions(actions: readonly ActionData[]): void
+  /** Say that somebody removed the item meanwhile, or that it is back. Saving would make a new one, so it waits. */
+  setGone(gone: boolean): void
   /** Show the action at `place` open; `then` runs once it is on screen. */
   revealAction(place: ActionPlace, then: () => void): void
 }
 
 /**
  * Present the add / change form for one item: Name, What kind, Picture,
- * Price. `onSave` gets the finished draft. Built imperatively like the
+ * Price. `onSave` gets the finished draft; the form stays when it answers `false`: the item is gone. Built imperatively like the
  * other Game-page dialogs: a throwaway form with no state worth keeping.
  */
 export function presentItemDialog(
@@ -82,7 +84,7 @@ export function presentItemDialog(
     readonly refOptions: ComponentRefOptions
     readonly fullView: boolean
   },
-  onSave: (draft: ItemDraft) => void,
+  onSave: (draft: ItemDraft) => boolean,
 ): ItemDialog {
   const draft: ItemDraft = { ...options.draft }
   const sheets = options.sheets
@@ -256,6 +258,8 @@ export function presentItemDialog(
     }),
   })
   view.add_top_bar(header)
+  const goneBanner = new Adw.Banner({ title: _('This item is gone. Somebody removed it.') })
+  view.add_top_bar(goneBanner)
   dialog.set_child(new Adw.ToastOverlay({ child: view }))
   dialog.set_default_widget(save)
 
@@ -277,7 +281,11 @@ export function presentItemDialog(
     effectsGroup.set_visible(rows.effects)
     swingGroup.set_visible(rows.swing)
     pictureNumberRow.set_visible(sheet !== undefined)
-    save.set_sensitive(itemDraftComplete(draft))
+    save.set_sensitive(itemDraftComplete(draft) && !goneBanner.get_revealed())
+  }
+  const setGone = (gone: boolean): void => {
+    goneBanner.set_revealed(gone)
+    sync()
   }
   nameRow.connect('changed', sync)
   sheetRow.connect('notify::selected', sync)
@@ -288,9 +296,9 @@ export function presentItemDialog(
   swingRow.connect('notify::selected', sync)
   save.connect('clicked', () => {
     sync()
-    if (!itemDraftComplete(draft)) return
-    dialog.close()
-    onSave({ ...draft })
+    if (!save.get_sensitive()) return
+    if (onSave({ ...draft })) dialog.close()
+    else setGone(true)
   })
   sync()
 
@@ -303,6 +311,7 @@ export function presentItemDialog(
       sync()
       return { ...draft }
     },
+    setGone,
     setUseActions: (actions) => {
       draft.useActions = [...actions]
       useEditor.setData({ type: 'actions', actions } as never)

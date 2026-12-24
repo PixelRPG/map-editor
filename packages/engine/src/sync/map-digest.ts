@@ -18,7 +18,7 @@ export function mapDigest(map: MapData): string {
     ...byId(map.objectPlacements ?? []).map(stableText),
     ...byId(map.zones ?? []).map(stableText),
   ]
-  return hash(parts.join('\n'))
+  return fingerprint(parts.join('\n'))
 }
 
 function layerText(layer: LayerData): string {
@@ -42,7 +42,7 @@ function byId<T extends { id: string }>(items: readonly T[]): T[] {
 }
 
 /** JSON with sorted keys, so the order fields were written in does not matter. */
-function stableText(value: unknown): string {
+export function stableText(value: unknown): string {
   return JSON.stringify(value, (_key, inner: unknown) =>
     inner && typeof inner === 'object' && !Array.isArray(inner)
       ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : 1)))
@@ -51,7 +51,7 @@ function stableText(value: unknown): string {
 }
 
 /** Two 32-bit FNV-1a rounds: a chance match hides a difference, so one alone is a little short. */
-function hash(text: string): string {
+export function fingerprint(text: string): string {
   let a = 0x811c9dc5
   let b = 0x1234567
   for (let i = 0; i < text.length; i++) {

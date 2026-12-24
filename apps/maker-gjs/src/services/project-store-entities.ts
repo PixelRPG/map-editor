@@ -2,20 +2,12 @@ import {
   definitionCanWalk,
   resolvePlacementDefinition,
   type MapData,
-  applyEntityRemove,
-  applyEntityUpsert,
-  applyPlayerSet,
-  ENTITY_REMOVE_KIND,
   effectiveGameSystems,
   effectiveLanguages,
-  ENTITY_UPSERT_KIND,
   type EntityDefinition,
   type FlagKind,
   type GameProjectData,
-  isEntityDefinition,
   type MapReference,
-  PLAYER_SET_KIND,
-  type ProjectOp,
   resolveText,
   type RoutineDefinition,
   routineEndsIn,
@@ -26,8 +18,7 @@ import {
 import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /**
- * Pure entity-library reads and the entity-library slice of the
- * inbound-op router behind `ProjectStore`. gi-free so they unit-test
+ * Pure entity-library reads behind `ProjectStore`. gi-free so they unit-test
  * under the node target; the store keeps persistence, broadcast and
  * event ordering.
  */
@@ -126,29 +117,6 @@ export function buildRefOptions(
 export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): { friendsOff?: true } {
   const isOn = !project || effectiveGameSystems(project).some(({ id }) => id === FRIENDS)
   return isOn ? {} : { friendsOff: true }
-}
-
-/**
- * Apply an inbound entity-library op (`entity.upsert`, `entity.remove`
- * or `player.set`) to `data`, reporting whether it matched. `false`
- * leaves `data` untouched and tells the caller to keep routing — the
- * remaining `__project/*` kinds need more than a `GameProjectData`.
- * Idempotent: the engine's `apply*` helpers replace-by-id.
- */
-export function applyEntityLibraryOp(data: GameProjectData, op: ProjectOp): boolean {
-  if (op.kind === ENTITY_UPSERT_KIND) {
-    const { entity } = op.payload
-    // What a newer version wrote is kept. One the file does not take is held back from it, and only that one.
-    if (isEntityDefinition(entity)) applyEntityUpsert(data, entity)
-    else console.warn('[ProjectStore] a peer sent a thing that is none, ignored')
-  } else if (op.kind === ENTITY_REMOVE_KIND) {
-    applyEntityRemove(data, op.payload.entityId)
-  } else if (op.kind === PLAYER_SET_KIND) {
-    applyPlayerSet(data, op.payload.playerActorId)
-  } else {
-    return false
-  }
-  return true
 }
 
 /** The picker's item list: each item by its name in the project's default language. */

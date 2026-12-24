@@ -22,6 +22,7 @@ import {
   chunkSpriteSetUpdate,
   EngineEvent,
   isCoveredByWatermark,
+  isRecordOp,
   MAP_CHECK_KIND,
   MAP_DIFFERS_KIND,
   MapCreateReassembler,
@@ -29,6 +30,7 @@ import {
   mapDigest,
   OpChunkReassembler,
   type PeerRole,
+  PROJECT_CHECK_KIND,
   PeerSession,
   type ProjectFiles,
   RemoteCursorRenderer,
@@ -47,6 +49,7 @@ import { OutboundOpStamper } from './collab-op-stamper.ts'
 import { UnconfirmedOps } from './collab-own-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
+import type { SharedRecord } from './project-store-broadcast.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { asPng } from './png-file.ts'
@@ -225,6 +228,11 @@ export class CollabSession {
     this.router.setMaps(maps)
   }
 
+  /** The open project's record; the `ProjectStore` registers it like the maps. */
+  projectRecord: SharedRecord | null = null
+  /** See `ProjectSyncSession.recordStart`; known once the copy is here. */
+  recordStart = 0
+
   private maps: ClosedMaps | null = null
   private readonly projectOps: SinkBuffer<ProjectOp>
   private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>(MAX_WAITING_FILES, () => this.drifted(true))
@@ -249,6 +257,8 @@ export class CollabSession {
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps()
   private readonly check: MapCheck
+  /** The same for the project record, which has edits and counts of its own. */
+  private readonly projectCheck: MapCheck
   private readonly project: (() => GameProjectResource | null) | null
   /** Sequence number of our next map edit. Counts on from one engine to the next. */
   private nextSeq = 0
@@ -289,6 +299,13 @@ export class CollabSession {
       digest: (mapId) => this.digestOf(mapId),
       counts: () => ({ own: this.ownSeq, peer: this.peerSeq }),
       ask: (check) => this.sendControl(MAP_CHECK_KIND, check),
+      differs: () => this.drifted(true),
+    })
+    this.projectCheck = new MapCheck({
+      isIdle: () => this.projectRecord !== null,
+      digest: () => this.projectRecord?.digest() ?? null,
+      counts: () => this.projectRecord?.counts ?? { own: 0, peer: 0 },
+      ask: ({ mapId: _, ...check }) => this.sendControl(PROJECT_CHECK_KIND, check),
       differs: () => this.drifted(true),
     })
     this.peer = new PeerSession({
@@ -375,7 +392,8 @@ export class CollabSession {
     const resource = this.over ? null : this.project?.()
     if (!resource) return null
     for (const { id } of resource.data.maps) this.engine?.releaseMap(id)
-    const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq }
+    const projectNextSeq = this.projectRecord?.counts.own ?? 0
+    const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq, projectNextSeq }
     return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark }
   }
 
@@ -415,6 +433,7 @@ export class CollabSession {
       }
       case 'project':
         this.projectOps.deliver(route.op)
+        this.projectEdited(route.op)
         return
       case 'command':
         this.router.push(op as Operation)
@@ -432,6 +451,10 @@ export class CollabSession {
       case MAP_CHECK_KIND:
         this.unconfirmed.confirm(op.payload.seen)
         this.check.receive(op.payload)
+        return
+      case PROJECT_CHECK_KIND:
+        this.projectRecord?.confirm(op.payload.seen)
+        this.projectCheck.receive({ mapId: '', ...op.payload })
         return
       case MAP_DIFFERS_KIND:
         this.drifted(false)
@@ -459,6 +482,10 @@ export class CollabSession {
   /** The host is the one that asks, so a difference is found once and not twice. */
   private edited(mapId: string): void {
     if (!this.isGuest) this.check.touch(mapId)
+  }
+
+  private projectEdited(op: ProjectOp): void {
+    if (!this.isGuest && isRecordOp(op)) this.projectCheck.touch('')
   }
 
   private isIdle(): boolean {
@@ -613,6 +640,7 @@ export class CollabSession {
     if (opWatermark) {
       this.router.drop((op) => isCoveredByWatermark(op, opWatermark))
       this.peerSeq = opWatermark.nextSeq
+      this.recordStart = opWatermark.projectNextSeq ?? 0
     }
     return snapshot
   }
@@ -625,7 +653,9 @@ export class CollabSession {
    */
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
     if (this.over) return
-    this.peer.sendOp(build(this.stamper.next()))
+    const op = build(this.stamper.next())
+    this.peer.sendOp(op)
+    this.projectEdited(op)
   }
 
   /**
@@ -739,6 +769,7 @@ export class CollabSession {
     this.over = true
     this.router.close()
     this.check.close()
+    this.projectCheck.close()
     this.snapshotExchange.dispose()
     this.projectOps.clear()
     this.spriteSetAdds.clear()

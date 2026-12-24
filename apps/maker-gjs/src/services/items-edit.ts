@@ -36,7 +36,7 @@ export type ItemRemoveResult =
 /** The slice of the `ProjectStore` the Items section edits through. */
 export interface ItemStore {
   items(): readonly ItemDefinition[]
-  upsertItem(item: ItemDefinition): ItemEditResult | null
+  upsertItem(item: ItemDefinition, from?: ItemDefinition): ItemEditResult | null
   removeItem(itemId: string): ItemRemoveResult
 }
 
@@ -177,15 +177,27 @@ export function itemFromDraft(
   return item
 }
 
-/** Create (`base` null) or change an item from the dialog's draft; `null` when nothing was stored. */
-export function saveItemDraft(
-  store: ItemStore,
-  draft: ItemDraft,
-  base: ItemDefinition | null,
-  languages: TextLanguages,
-): ItemEditResult | null {
-  if (!itemDraftComplete(draft)) return null
-  return store.upsertItem(itemFromDraft(draft, base, store.items(), languages))
+/** What the dialog holds, and what it held when it was opened; `id` is `null` for a new item. */
+export interface ItemForm {
+  readonly id: string | null
+  readonly draft: ItemDraft
+  readonly opened: ItemDraft
+}
+
+/**
+ * Create or change an item from the dialog. A change writes only what was
+ * changed in the dialog: somebody else may have worked on the same item since
+ * it was opened. `null` when nothing was stored, because the name is empty or
+ * the item is gone; it is never made a second time.
+ */
+export function saveItemForm(store: ItemStore, form: ItemForm, languages: TextLanguages): ItemEditResult | null {
+  if (!itemDraftComplete(form.draft)) return null
+  const items = store.items()
+  if (form.id === null) return store.upsertItem(itemFromDraft(form.draft, null, items, languages))
+  const now = items.find(({ id }) => id === form.id)
+  if (!now) return null
+  const [from, to] = [form.opened, form.draft].map((draft) => itemFromDraft(draft, now, items, languages))
+  return store.upsertItem(to, from)
 }
 
 /**

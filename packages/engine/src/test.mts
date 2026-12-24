@@ -53,6 +53,7 @@ import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
+import projectRecordSuite from './sync/project-record.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
 import actionEndsSuite from './types/data/action-ends.spec.js'
@@ -304,6 +305,7 @@ const PARTS = {
     actionsSpecSuite,
     entityPlacementGraphicSuite,
     migrateFlagsSuite,
+    projectRecordSuite,
     itemOperationsSuite,
     actionEndsSuite,
     routinesSuite,
