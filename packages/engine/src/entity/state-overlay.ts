@@ -104,7 +104,7 @@ export function applyOverlay(
 /** Distance from an actor's position to the bottom edge of the picture it shows. */
 export function footOffsetOf(actor: Actor): number {
   const height = actor.graphics.current?.height ?? 0
-  return (height > 0 ? height : actor.height) / 2
+  return height > 0 ? height * (1 - actor.graphics.anchor.y) : actor.height / 2
 }
 
 /** A definition shell around a composition, for the graphic builder that reads `components` only. */
