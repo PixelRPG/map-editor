@@ -537,6 +537,7 @@ export class ApplicationWindow
     setPicking: (picking) => this._scene_editor_view.setPicking(picking),
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
     pointDoor: (placementId, targetMapId, tile) => this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile),
+    joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
     selectDoor: (placementId) => {
       this._engineCtl.engine?.setSelectedPlacements([placementId])
       this._scene_editor_view.highlightPlacement(placementId)

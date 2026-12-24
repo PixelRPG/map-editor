@@ -614,8 +614,11 @@ export interface EngineEventMap {
    * outgoing `Operation.origin` so remote peers can attribute the
    * edit to the AI instead of the hosting user. Absent = the local
    * user initiated the command.
+   *
+   * `mapId` is the map the command changed. Set only for a part of a step
+   * that can lie on another map; absent = the map on screen.
    */
-  [EngineEvent.COMMAND_EXECUTED]: { command: Command; origin?: string }
+  [EngineEvent.COMMAND_EXECUTED]: { command: Command; origin?: string; mapId?: string }
   /**
    * Fired by `Engine.undo` after the local command reverts + cursor
    * decrement. The {@link SessionController} relays the command as
@@ -625,9 +628,9 @@ export interface EngineEventMap {
    * `Engine.revertRemoteCommand`.
    *
    * `origin` mirrors `COMMAND_EXECUTED`'s — the initiating actor
-   * when it isn't the local user.
+   * when it isn't the local user. `mapId` as in `COMMAND_EXECUTED`.
    */
-  [EngineEvent.COMMAND_REVERTED]: { command: Command; origin?: string }
+  [EngineEvent.COMMAND_REVERTED]: { command: Command; origin?: string; mapId?: string }
   /**
    * Fired by `Engine.applyRemoteCommand` / `Engine.applyRemoteRevert`
    * after a REMOTE peer's operation mutated the local scene — the

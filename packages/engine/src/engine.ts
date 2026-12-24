@@ -323,7 +323,13 @@ export class Engine {
     })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
-    this.history = new CommandHistory(activeScene, this.events)
+    this.history = new CommandHistory(activeScene, this.events, {
+      currentMapId: () => this.currentMapId,
+      closedMap: (mapId) => {
+        this.releaseMap(mapId)
+        return this.gameProjectResource?.getMapResource(mapId) ?? null
+      },
+    })
     this.layers = new LayerOperations(activeScene, (command, origin) => this.executeCommand(command, origin))
     this.zones = new ZoneOperations(activeScene, (command, origin) => this.executeCommand(command, origin))
     this.edits = new EditOperations({
@@ -791,6 +797,11 @@ export class Engine {
   /** The command an undo or redo would act on now. */
   nextStep(direction: 'undo' | 'redo'): Command | null {
     return this.history.next(direction)
+  }
+
+  /** See {@link CommandHistory.joinNewest}. */
+  joinNewestStep(mapId: string, command: Command): void {
+    this.history.joinNewest(mapId, command)
   }
 
   canUndo(): boolean {

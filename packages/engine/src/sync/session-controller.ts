@@ -86,18 +86,18 @@ export class SessionController {
     // Local → wire (apply path: initial execute + redo). `origin`
     // (the initiating actor when not the local user — e.g. the AI
     // collaborator) rides along so peers can attribute the edit.
-    this.commandSub = this.engine.events.on(EngineEvent.COMMAND_EXECUTED, ({ command, origin }) => {
+    this.commandSub = this.engine.events.on(EngineEvent.COMMAND_EXECUTED, ({ command, origin, mapId }) => {
       if (this.closed) return
-      this.session.sendOp(this.toOperation(command, 'apply', origin))
+      this.session.sendOp(this.toOperation(command, 'apply', origin, mapId))
     })
 
     // Local → wire (revert path: undo). Relayed with
     // `Operation.direction = 'revert'` so the receiving peer
     // runs `command.revert` instead of `apply`. Without this hook
     // a peer's undo of their own paint would never reach peers.
-    this.revertSub = this.engine.events.on(EngineEvent.COMMAND_REVERTED, ({ command, origin }) => {
+    this.revertSub = this.engine.events.on(EngineEvent.COMMAND_REVERTED, ({ command, origin, mapId }) => {
       if (this.closed) return
-      this.session.sendOp(this.toOperation(command, 'revert', origin))
+      this.session.sendOp(this.toOperation(command, 'revert', origin, mapId))
     })
 
     if (opts.listens === false) return
@@ -159,8 +159,12 @@ export class SessionController {
    * mechanisms rely on. Omitted entirely when the local user
    * initiated the command, matching what pre-origin peers send.
    */
-  private toOperation(command: Command, direction: 'apply' | 'revert', origin?: string): Operation {
-    const mapId = this.engine.currentMapId
+  private toOperation(
+    command: Command,
+    direction: 'apply' | 'revert',
+    origin?: string,
+    mapId: string | null = this.engine.currentMapId,
+  ): Operation {
     return this.stamp({
       kind: command.kind,
       payload: command.payload,

@@ -1091,10 +1091,12 @@ export class SceneEditorView extends ResponsiveEditorView {
    *
    * No layer is named, so it lands on the active one, exactly where a
    * hand-placed Thing would. A locked active layer therefore refuses
-   * it, which the flow reports rather than works around.
+   * it, which the flow reports rather than works around. Returns the
+   * command that placed it, or `null`.
    */
-  placeInlineObject(definition: EntityDefinition, tile: Tile): boolean {
-    return !!this._engine?.excalibur?.placeInlineObjectAt(definition, null, tile.x, tile.y)
+  placeInlineObject(definition: EntityDefinition, tile: Tile): Command | null {
+    const engine = this._engine?.excalibur
+    return engine?.placeInlineObjectAt(definition, null, tile.x, tile.y) ? engine.nextStep('undo') : null
   }
 
   /**
