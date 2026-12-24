@@ -69,7 +69,7 @@ const inRuntime = SessionState.get(scene, RuntimeModeComponent) !== null
 if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 ```
 
-**What's actually gated today:** `PlayerSystem` and `TileEditorSystem` carry direct marker checks. `PlayerSystem`'s gate carries the runtime semantics indirectly — walk-onto/action triggers, item pickups and teleport requests can only fire in runtime mode because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`. `TileEditorSystem.isEditingLive()` gates tap, long-press and hover on `EditorModeComponent`, so a Test run cannot paint while a Live Run still can (both markers present → gate open).
+**What's actually gated today:** `PlayerSystem` and `TileEditorSystem` carry direct marker checks. `PlayerSystem`'s gate carries the runtime semantics indirectly — walk-onto/action triggers, item pickups and teleport requests can only fire in runtime mode because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`. `TileEditorSystem.isEditingLive()` gates tap, long-press and hover on `EditorModeComponent`, so a Test run cannot paint while a Live Run still can (both markers present → gate open). The mark under the mouse goes the moment the editor marker does and comes back with it, where the mouse is by then.
 
 `TriggerSystem` is the exception that reads the marker itself: an `auto` trigger has no source event from the hero, so the system subscribes to `RuntimeModeComponent` and starts them only during a run ([`action-sequencer.md`](action-sequencer.md#lists-that-start-by-themselves)).
 

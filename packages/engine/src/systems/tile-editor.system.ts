@@ -1,6 +1,7 @@
 import {
   type Engine,
   type EventEmitter,
+  PointerType,
   type Scene,
   System,
   SystemType,
@@ -168,6 +169,9 @@ export class TileEditorSystem extends System {
   /** The stroke this drag is painting, or `null` outside a stroke drag. */
   private stroke: StrokeDrag | null = null
 
+  /** Where the mouse is on the canvas; `null` before it was there, and for a finger, which rests nowhere. */
+  private pointerAt: Vector | null = null
+
   /** What others may do with {@link stroke} — see `open-stroke.ts`. */
   private readonly openedStroke: OpenStroke = {
     finish: (goOn) => this.finishStroke(goOn),
@@ -262,15 +266,24 @@ export class TileEditorSystem extends System {
     const pointer = this.engine.input.pointers.primary
     this.subscriptions.add(
       pointer.on('move', (event) => {
-        if (!this.isEditingLive()) {
-          this.overlays.setHover(null)
-          return
-        }
-        const hit = this.findTileUnderPointer(vec(event.screenPos.x, event.screenPos.y))
-        if (hit) this.applyHover(hit)
-        this.overlays.setHover(hit ? { tileMap: hit.tileMap, coords: hit.coords } : null)
+        this.pointerAt = event.pointerType === PointerType.Touch ? null : vec(event.screenPos.x, event.screenPos.y)
+        this.hoverAt(this.pointerAt ?? event.screenPos)
+      }),
+
+      // No pointer has to move for a run to begin or end: a key does both.
+      SessionState.subscribe(scene, EditorModeComponent, (editing) => {
+        if (!editing) this.overlays.setHover(null)
+        // The camera is still the run's until this frame is over.
+        else if (this.pointerAt) scene.once('postupdate', () => this.pointerAt && this.hoverAt(this.pointerAt))
       }),
     )
+  }
+
+  /** Show what a click at `screenPos` would do; nothing while the tools are not live. */
+  private hoverAt(screenPos: Vector): void {
+    const hit = this.isEditingLive() ? this.findTileUnderPointer(screenPos) : null
+    if (hit) this.applyHover(hit)
+    this.overlays.setHover(hit ? { tileMap: hit.tileMap, coords: hit.coords } : null)
   }
 
   public dispose(): void {

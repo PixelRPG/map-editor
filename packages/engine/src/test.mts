@@ -214,6 +214,7 @@ import economySuite from './systems/economy.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
 import hoverOverlaysSuite from './systems/hover-overlays.spec.js'
 import hoverOverlaysMapSuite from './systems/hover-overlays.map.spec.js'
+import hoverInRunSuite from './systems/hover-in-run.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
 import actorTileSuite from './services/actor-tile.spec.js'
 import playerSystemSuite from './systems/player.system.spec.js'
@@ -470,6 +471,7 @@ run({
   triggerSystemSuite,
   hoverOverlaysSuite,
   hoverOverlaysMapSuite,
+  hoverInRunSuite,
   actorTileSuite,
   playerSystemSuite,
   solidThingSystemSuite,
