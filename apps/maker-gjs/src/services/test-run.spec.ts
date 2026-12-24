@@ -21,13 +21,12 @@ function fakeEngine() {
   const calls: string[] = []
   const engine = {
     saves: null as OpenSaveStore | null,
-    currentMapId: 'cave',
     setSaveStore(open: OpenSaveStore | null) {
       engine.saves = open
     },
     setRuntimeMode: (playing: boolean) => void calls.push(`${playing ? 'play' : 'stop'} ${engine.saves !== null}`),
-    newGame: async (mapId?: string) => {
-      calls.push(`new ${mapId} ${engine.saves !== null}`)
+    restart: async () => {
+      calls.push(`anew ${engine.saves !== null}`)
       return true
     },
   }
@@ -51,7 +50,7 @@ export default async () => {
       expect(engine.saves).toBe(null)
       expect(await run.beginAnew()).toBe(true)
       expect(engine.saves === first).toBe(false)
-      expect(calls).toStrictEqual(['play true', 'new cave true', 'stop true', 'new cave true'])
+      expect(calls).toStrictEqual(['play true', 'anew true', 'stop true', 'anew true'])
     })
 
     await it('have them in a canvas that was built again, and need no canvas', async () => {

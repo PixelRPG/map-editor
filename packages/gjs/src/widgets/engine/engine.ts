@@ -418,9 +418,9 @@ export class Engine extends Adw.Bin {
     )
   }
 
-  /** Forward to `Engine.newGame` — what ↺ Restart does. `false` when none began. */
-  public async newGame(mapId?: string): Promise<boolean> {
-    const begun = (await this._excalibur?.newGame(mapId)) ?? false
+  /** Forward to `Engine.restart` — what ↺ Restart does. `false` when none began. */
+  public async restart(): Promise<boolean> {
+    const begun = (await this._excalibur?.restart()) ?? false
     if (begun) this._playing = true
     return begun
   }

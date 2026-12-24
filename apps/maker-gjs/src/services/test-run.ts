@@ -2,7 +2,7 @@ import { memorySaves } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 
 /** The part of the engine widget a test run needs. */
-export type TestRunEngine = Pick<Engine, 'currentMapId' | 'newGame' | 'setRuntimeMode' | 'setSaveStore'>
+export type TestRunEngine = Pick<Engine, 'restart' | 'setRuntimeMode' | 'setSaveStore'>
 
 /**
  * A run in the maker. It can save and load like the finished game, but only
@@ -24,12 +24,12 @@ export class TestRun {
     if (!playing) this.dropSaves(engine)
   }
 
-  /** A new game on the open map, during a run or not. `false` when none began. */
+  /** A new game: during a run where it began, else on the open map. `false` when none began. */
   async beginAnew(): Promise<boolean> {
     const engine = this.engine()
     if (!engine) return false
     this.giveSaves(engine)
-    return engine.newGame(engine.currentMapId ?? undefined)
+    return engine.restart()
   }
 
   private giveSaves(engine: TestRunEngine): void {

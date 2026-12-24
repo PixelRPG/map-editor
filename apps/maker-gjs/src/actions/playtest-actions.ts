@@ -21,8 +21,8 @@ export interface PlaytestActionsContext {
    */
   reachStartMap(): Promise<boolean>
   /**
-   * Begin a new game on the open map, whether one is on or not, with nothing
-   * of the last one left (decision 14 of the merged concept). A playtest that
+   * Begin a new game with nothing of the last one left, on the open map or,
+   * during a run, where that began (decision 14 of the merged concept). A playtest that
    * starts the same way every time is what makes it a test — the cost, stated
    * rather than hidden, is that a door the child just unlocked is locked
    * again. `false` when none began.

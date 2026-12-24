@@ -512,7 +512,7 @@ export interface EngineEventMap {
   [EngineEvent.ENDING_REACHED]: { text: string }
   /** The player wants back to the title page: the engine calls `openGame`. */
   [EngineEvent.TITLE_REQUESTED]: Record<string, never>
-  /** The player wants to begin anew: the engine calls `newGame`, with `here` on the map that is open. */
+  /** The player wants to begin anew: the engine calls `newGame`, or `restart` with `here`: where this run began. */
   [EngineEvent.NEW_GAME_REQUESTED]: { here?: boolean }
   /** The player wants to go on from this slot. Answered by `SAVE_LOADED` or `SAVE_LOAD_FAILED`. */
   [EngineEvent.LOAD_REQUESTED]: { slotId: SaveSlotId }

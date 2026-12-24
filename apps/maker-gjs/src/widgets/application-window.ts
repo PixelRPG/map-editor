@@ -442,7 +442,7 @@ export class ApplicationWindow
   })
   private readonly _playFromStart: PlayFromStart = new PlayFromStart({
     view: () => this._router.currentView,
-    playing: () => this._actions?.play.get_state()?.get_boolean() ?? false,
+    playing: () => this._isTestRunOn(),
     mapIsUp: () => this._engineCtl.engine?.currentMapId != null,
     setView: (view) => this._router.setView(view),
     project: () => {
@@ -839,9 +839,10 @@ export class ApplicationWindow
       },
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
-      // following it would re-populate the inspector for no reason.
+      // following it would re-populate the inspector for no reason. Asked of
+      // the action: Restart is on the way back to its map before the engine runs.
       mapLoaded: (mapId) => {
-        if (this._engineCtl.engine?.isRuntimeMode()) this._scenes.followEngineMap(mapId)
+        if (this._isTestRunOn()) this._scenes.followEngineMap(mapId)
       },
       // Panning or painting ends Follow. Only when something is being
       // followed, so the common case is one comparison per tap.
@@ -2204,6 +2205,10 @@ export class ApplicationWindow
   }
 
   /** End the run: Stop, a back out of it, "Quit" in its pause menu, leaving the editor. */
+  private _isTestRunOn(): boolean {
+    return this._actions?.play.get_state()?.get_boolean() ?? false
+  }
+
   private _stopRun(): void {
     this._actions?.play.change_state(GLib.Variant.new_boolean(false))
   }

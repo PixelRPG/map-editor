@@ -343,14 +343,14 @@ When the hero this device plays has no hit points left, the run is over. `GAME_O
 | Continue | a save can be loaded; the same row as on the title | goes on from it |
 | To the title screen | the game was opened on its title page | `TITLE_REQUESTED`, then `Engine.openGame` |
 | New game | it was opened with `startup.title.skip` | a new game on the start map |
-| Try again | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew on the map that is open |
+| Try again | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew where the run began ([a new game](save-record.md#a-new-game)) |
 
 - **Never a dead end.** One of the last three is always there, save or not. Waiting for the store, looking again and damaged saves are as on the title.
 - **The world stands still at once**, through the one gate of the pause. The page has no way back into the run: `Escape`, the start button and `Engine.resumeRun` do nothing. In the maker, Stop ends the run as ever.
 - **What is open closes** (`whenRunIsOver`): the text box, a question without an answer, the Skip control and every action list, none of which goes on. The music fades out, a short sound rings out. A push or a grace period is gone with the hero, who is built anew.
 - **Through a door:** a last hit while the next map loads ends the game there.
 - **Nothing is saved** of a hero who is defeated; the refusal is `defeated`.
-- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Try again" alone: their own run begins anew on this map, with an empty bag, and the host's is untouched.
+- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Try again" alone: their own run begins anew where it began, with an empty bag, and the host's is untouched.
 
 Specs: `systems/game-over.system.spec.ts`.
 
@@ -545,7 +545,7 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 
 **Phase 2 — Maker controls (landed)**:
 - Play / Stop wired through `win.play` in `apps/maker-gjs/src/widgets/application-window.ts` → toggles the session markers in the active `MapScene`
-- Reset wired through `win.restart` and `win.play-from-start` (`apps/maker-gjs/src/actions/playtest-actions.ts`) → `Engine.newGame()` on the open map ([a new game](save-record.md#a-new-game))
+- Reset wired through `win.restart` and `win.play-from-start` (`apps/maker-gjs/src/actions/playtest-actions.ts`) → `Engine.restart()` ([a new game](save-record.md#a-new-game))
 - Editor chrome reacts to `EditorMode` presence in **both** layouts — see [`responsive-chrome.md`](responsive-chrome.md) § Wide ↔ phone for the per-flag table
 - A run on touch gets a second input producer: `TouchControlSystem` writes what the thumbs do into `TouchInputComponent`, and `InputSystem` merges it with the keyboard (`mergeInputIntents` in `packages/engine/src/utils/player-input.ts`) before writing `InputSourceComponent`. Touch wins the movement vector whenever it is non-neutral, the keyboard holds it otherwise, and the action/attack holds are OR-ed — so neither producer can mute the other, and `PlayerSystem` still reads exactly one component. See [On-screen controls](#on-screen-controls).
 
@@ -654,6 +654,6 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.
 ## Open questions
 
 - **Save-state during Live Run** — if the user paints a tile while the runtime is active and then hits Stop, does the painted tile persist? Default proposal: yes. Editor edits always commit to the project, in memory and in its file; the runtime is just a *renderer* of that project and writes nothing. Ghost spawn is the only state that doesn't commit.
-- ~~**Reset semantics**~~ — **decided as proposed.** Stop holds; `win.restart` (↺ in the phone run's context pill) and `win.play-from-start` (the Full-view Play menu) both call `Engine.newGame()`, so a run starts identically every time — the cost being that a door the child just unlocked is locked again. Every start is on the spawn point, also after a door: the tile a door led to is used once.
+- ~~**Reset semantics**~~ — **decided as proposed.** Stop holds; `win.restart` (↺ in the phone run's context pill) and `win.play-from-start` (the Full-view Play menu) both call `Engine.restart()`, so a run starts identically every time — the cost being that a door the child just unlocked is locked again. Every start is on the spawn point, also after a door: the tile a door led to is used once.
 - **Pause on leaving the game in a Live Run** — a Test run goes on (see [Pause](#pause)). A Live Run, where the inspector is used while the hero walks, may want the opposite: "I'm typing in the inspector while my player runs into spikes". Decide when it has an entry point; `Engine.pauseRun` is there.
 - **WebView host integration** — what's the cheapest way to serve a project to a `WebKit.WebView` for Full Run? `data:` URL is bounded by URL-length limits; an in-process Soup server is the cleanest but adds a network hop. Decide when Phase 4 lands.

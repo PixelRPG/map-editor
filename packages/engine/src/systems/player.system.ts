@@ -56,6 +56,7 @@ import {
   footOffsetY,
   type TileCoord,
 } from '../services/actor-tile.ts'
+import { findPlayerSpawn } from '../services/player-spawn.ts'
 
 const DEFAULT_FACING: Facing = 'down'
 const DEFAULT_SPEED_TILES_PER_SEC = 6
@@ -309,8 +310,7 @@ export class PlayerSystem extends System {
     if (override && (!override.onlyIfOpen || this.isOpen(scene, override))) {
       return { tileX: override.tileX, tileY: override.tileY, facing: override.facing }
     }
-    const query = scene.world.queryManager.createQuery([SpawnPointComponent, TileTransformComponent])
-    const playerSpawn = query.entities.find((e) => e.get(SpawnPointComponent)?.spawnId === 'player')
+    const playerSpawn = findPlayerSpawn(scene.world)
     if (playerSpawn) {
       const t = playerSpawn.get(TileTransformComponent)
       const s = playerSpawn.get(SpawnPointComponent)

@@ -30,7 +30,6 @@ Conventions:
 - **The drawn way of a walk guesses less than the game knows** — it starts at the walker's placed tile (a patrolling walker may be elsewhere when the list runs), skips walks inside an earlier `if` / `repeat` / `ask`, counts an earlier `wait: false` walk as finished and draws nothing for the player. *owner: engine + gjs*
 - **Friction found while building the first shipped scenes** — each is small, none loses data:
   - **The first save of a hand-made map rewrites the whole file** — `MapFormat` orders tiles and keys its own way: about 150,000 changed lines for one new thing on `kokiri-forest`. Save every map in `games/` once, in a commit of its own. *owner: tooling*
-  - **A run cannot be restarted from its start map while it goes on** — "Play from the start" during a run clears the flags but neither goes back to the start tile nor plays the opening scene again. *owner: maker*
   - **Escape ends the test run where a scene offers no skip** — in its first 1.5 s and on its last text. The rest of the scene does not run, so its flag is not set. *owner: maker*
   - **"Place on map" needs an open map** — it only says "Open a map first", also in a project with one map. *owner: maker*
   - **The active layer goes back to the lowest one on every map open**, so new things land on Ground. *owner: maker*

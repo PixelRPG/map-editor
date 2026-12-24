@@ -131,7 +131,7 @@ out. It never throws.
 | Moment | The hero's hit points, level and experience |
 |---|---|
 | A map change during a run | go along: `ProjectLoader.loadMap` captures the old scene and restores into the new one after its hero stands there and before its first frame |
-| Restart, and every start of a run | begin anew from the project; Restart (`Engine.newGame`) also empties the record |
+| Restart, and every start of a run | begin anew from the project; Restart (`Engine.restart`) also empties the record |
 | A loaded save | are those of the save: like a door, with the file in the place of the scene that is left |
 | A map opened in the editor | begin anew: that is no door, the next run starts there |
 | A defeat | the run is over: the player goes on from a save or begins anew ([the end of a game](runtime-modes.md#the-end-of-a-game)). With `heroGetsUp` the hero stands up on the spot with full hit points, level and experience stay, and a door after that carries the full hit points |
@@ -437,7 +437,11 @@ for by a run that was left meanwhile leads nowhere.
 map are built again, as they are at both ends of every run
 ([Stop](runtime-modes.md#stop-shows-the-map-as-it-was-made)). The hero stands on the spawn point of `mapId`, by default the map
 the game begins with. On the open map the scene stays, and with it the undo stack, the selection and the zoom.
-`win.restart` and `win.play-from-start` call it for the open map. A run needs the map editor's engine, so from
+
+`Engine.restart()` is the same, begun where the run that is on began (`RunBeginning` in `ProjectLoader`): on that map,
+whatever door or save it went through since, on its spawn point, or on a map without one on the tile the hero stood on
+first. Outside a run it begins on the open map. `win.restart`, `win.play-from-start` and "Try again" call it. The maker
+follows it back to that map as it follows a door. A run needs the map editor's engine, so from
 the other pages `win.play-from-start` first opens the start map (and says so instead where there is no start map
 or no hero), and the end of that run leads back to the page it began on (`PlayFromStart`, maker). F5 (`win.play`) does the same on the Game page, which has that button, and nothing on a
 page without it.
