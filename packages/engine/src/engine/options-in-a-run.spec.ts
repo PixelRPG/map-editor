@@ -2,6 +2,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Engine as ExcaliburEngine, Keys, PointerType, type ScreenElement } from 'excalibur'
 
+import { MenuInputComponent } from '../components/menu-input.component.ts'
 import { MenuStateComponent } from '../components/index.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
@@ -73,6 +74,8 @@ async function phone(options = new StoragePlayerOptions()) {
       const row = game.entities().find((e) => e.name === name && e.isActive) as ScreenElement
       const { width, height } = row.graphics.localBounds
       const screenPos = { x: row.pos.x + width * side, y: row.pos.y + height / 2 }
+      // The player has seen the page before touching it.
+      SessionState.get(game.scene(), MenuInputComponent)!.hearsFrom = 0
       for (const type of ['down', 'up']) {
         excalibur.input.pointers.emit(
           type as 'down',

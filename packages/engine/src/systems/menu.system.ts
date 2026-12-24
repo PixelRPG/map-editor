@@ -123,6 +123,9 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${TITLE_PAGE}/${QUIT_ROW}`]: ({ events }) => events.emit(EngineEvent.QUIT_REQUESTED, {}),
 }
 
+/** How long a new page hears no pointer: the second tap of a quick two was meant for the page before. */
+export const PAGE_SETTLE_MS = 350
+
 /** What a press to the left (-1) or right (1) does on a row with a `value`, by page. */
 const STEPS: Readonly<Record<string, (context: MenuContext, row: string, by: -1 | 1) => void>> = {
   [OPTIONS_PAGE]: ({ scene }, row, by) => {
@@ -142,6 +145,8 @@ interface OpenMenu {
   readonly input: MenuInputComponent
   /** The stack the player's press belongs to. */
   revision: number
+  /** The page on top, by id. One built again in its place is not a new page. */
+  page: string
   drawn: DrawnMenu | null
 }
 
@@ -154,7 +159,9 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * Up and down move the cursor around the ends, confirm picks its row, cancel
  * does what the page says, left and right change the value of a row that has
  * one, and a row is picked by a press and release on it.
- * On a page longer than the screen a finger, the wheel or the cursor moves the
+ * A page that has just appeared hears no finger or mouse button for
+ * {@link PAGE_SETTLE_MS}; keys and controller go on. On a page longer than the
+ * screen a finger, the wheel or the cursor moves the
  * rows. It hears the pointers itself: a tap of `PointerGestureSystem` would
  * reach the game, and there is none during a pause.
  *
@@ -171,6 +178,7 @@ export class MenuSystem extends System {
     private readonly languages?: ProjectLanguages,
     private locale?: string,
     private readonly game: MenuGame = {},
+    private readonly clock: () => number = () => performance.now(),
   ) {
     super()
   }
@@ -202,7 +210,7 @@ export class MenuSystem extends System {
       this.events.on(EngineEvent.PLAYER_OPTIONS_CHANGED, () =>
         rebuildMenuPages(scene, ({ id }) => OPTION_PAGES[id]?.(this.context(scene)) ?? null),
       ),
-      pointers.on('down', (event) => press(scene, event)),
+      pointers.on('down', (event) => press(scene, event, this.clock())),
       pointers.on('move', (event) => drag(scene, event)),
       pointers.on('up', (event) => this.lift(scene, event)),
       pointers.on('cancel', ({ pointerId }) => {
@@ -275,6 +283,11 @@ export class MenuSystem extends System {
       if (last.revision === state.revision) return
       last.revision = state.revision
       last.input.press = null
+      const top = topMenuPage(state).id
+      if (top !== last.page) {
+        last.page = top
+        last.input.hearsFrom = this.clock() + PAGE_SETTLE_MS
+      }
       this.refit(scene, last)
       return
     }
@@ -282,7 +295,8 @@ export class MenuSystem extends System {
     const source = SessionState.get(scene, InputSourceComponent)
     input.menuWas = Math.sign(source?.menuY ?? 0)
     input.sideWas = Math.sign(source?.menuX ?? 0)
-    const menu: OpenMenu = { state, input, revision: state.revision, drawn: null }
+    input.hearsFrom = this.clock() + PAGE_SETTLE_MS
+    const menu: OpenMenu = { state, input, revision: state.revision, page: topMenuPage(state).id, drawn: null }
     menus.set(scene, menu)
     SessionState.set(scene, input)
     this.refit(scene, menu)
@@ -402,9 +416,9 @@ function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
     .map((hero) => ({ name: game.heroName, stats: hero.get(StatsRuntimeComponent), worn }))
 }
 
-function press(scene: Scene, event: PointerEvent): void {
+function press(scene: Scene, event: PointerEvent, now: number): void {
   const menu = menus.get(scene)
-  if (!menu?.drawn || menu.input.press) return
+  if (!menu?.drawn || menu.input.press || now < menu.input.hearsFrom) return
   const { layout, first } = menu.drawn
   const row = menuRowAt(menu.drawn, event)
   const { x, y } = menuPoint(menu.drawn, event)

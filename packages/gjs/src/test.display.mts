@@ -10,6 +10,7 @@
 import { run } from '@gjsify/unit'
 
 import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js'
+import numberRowProbeSuite from './widgets/common/number-row.probe.spec.js'
 import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
 import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-dialog.probe.spec.js'
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
@@ -23,11 +24,13 @@ import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
 import sceneEditorEngineProbeSuite from './widgets/editor/scene-editor-engine.probe.spec.js'
 import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog.probe.spec.js'
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
+import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
   gdkSpritePaintableSuite,
+  numberRowProbeSuite,
   addAnimationDialogProbeSuite,
   spriteSetImportDialogProbeSuite,
   sequenceStripProbeSuite,
@@ -41,6 +44,7 @@ run({
   sceneEditorEngineProbeSuite,
   terrainDefineDialogProbeSuite,
   tileInspectorProbeSuite,
+  toastClearanceProbeSuite,
   zoneDialogProbeSuite,
   signalScopeSuite,
 })

@@ -37,6 +37,7 @@ import { presentReferencePicker } from './reference-picker.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import { calmNumberRow } from '../common/number-row.ts'
 
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
 export interface ComponentRefOptions {
@@ -409,7 +410,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       pageIncrement: geometry.step * 10,
       value: spinValueFor(field, undefined),
     })
-    const row = new Adw.SpinRow({ title: label, adjustment, digits: geometry.digits })
+    const row = calmNumberRow(new Adw.SpinRow({ title: label, adjustment, digits: geometry.digits }))
     row.connect('notify::value', onEdit)
     this._appendRow(row)
     return {

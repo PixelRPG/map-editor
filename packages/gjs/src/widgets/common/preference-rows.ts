@@ -1,6 +1,8 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+import { calmNumberRow } from './number-row.ts'
+
 /**
  * Factories for the three editable `Adw.PreferencesRow` shapes the
  * data-driven inspectors build at runtime: a text entry, a bounded
@@ -45,7 +47,7 @@ export function spinRow(
     stepIncrement: range.step,
     value,
   })
-  const row = new Adw.SpinRow({ title, adjustment, digits: 0 })
+  const row = calmNumberRow(new Adw.SpinRow({ title, adjustment, digits: 0 }))
   row.connect('notify::value', () => onChange(Math.round(row.get_value())))
   return row
 }

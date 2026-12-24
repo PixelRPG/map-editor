@@ -20,6 +20,7 @@ import {
   promptNewRoutine,
   RosterChip,
   SignalScope,
+  calmNumberRow,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
@@ -310,6 +311,7 @@ export class GameView extends ResponsiveEditorView {
 
   constructor() {
     super()
+    calmNumberRow(this._tilesize_row)
     applyShellSidebarWidth(this._split)
     // Plain connect, never disconnected: a host listening to its own
     // template children outlives nothing, and a drill-in must work

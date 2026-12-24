@@ -5,6 +5,7 @@ import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import Template from './cast-inspector.blp'
+import { calmNumberRow } from '../common/number-row.ts'
 
 /** A sprite sheet the character can be assigned to. */
 export interface CastSheetChoice {
@@ -115,6 +116,8 @@ export class CastInspector extends Adw.Bin {
 
   constructor() {
     super()
+    calmNumberRow(this._speed_row)
+    calmNumberRow(this._duration_row)
     this._sheet_row.set_model(this._sheetModel)
     this._wire()
   }
