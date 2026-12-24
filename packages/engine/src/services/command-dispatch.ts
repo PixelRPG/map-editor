@@ -4,6 +4,7 @@ import { UndoStackComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { mirrorChange } from './layer-flag-event.ts'
+import { finishStroke } from './open-stroke.ts'
 
 /**
  * Single-owner command dispatch: apply the command, push it onto the
@@ -42,6 +43,8 @@ export function executeCommandOnScene(
   command: Command,
   origin?: string,
 ): void {
+  // Somebody else's edit must not take the brush out of a person's hand.
+  finishStroke(scene, { goOn: origin !== undefined })
   command.apply(scene)
 
   const existing = SessionState.get(scene, UndoStackComponent)

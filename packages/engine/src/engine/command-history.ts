@@ -3,6 +3,7 @@ import type { Command } from '../commands/index.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { mirrorChange } from '../services/layer-flag-event.ts'
+import { finishStroke, underStroke } from '../services/open-stroke.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -24,6 +25,9 @@ import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
  *  - the remote paths emit `REMOTE_COMMAND_APPLIED` instead, and push
  *    nothing onto the stack — relaying a received op back would bounce
  *    indefinitely, and each peer owns its own undo history.
+ *
+ * None of them loses a stroke that is being drawn: an own command, undo or
+ * redo comes after it, somebody else's goes in under it (`open-stroke.ts`).
  *
  * All four end with the layer mirror, because the inspector's
  * eye/padlock — and, for add / reorder / change-of-plane, its row
@@ -55,7 +59,7 @@ export class CommandHistory {
   applyRemote(command: Command, origin?: string): void {
     const scene = this.activeScene()
     if (!scene) return
-    command.apply(scene)
+    underStroke(scene, () => command.apply(scene))
     this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'apply', origin })
     mirrorChange(this.events, command, 'apply')
   }
@@ -64,18 +68,19 @@ export class CommandHistory {
   revertRemote(command: Command, origin?: string): void {
     const scene = this.activeScene()
     if (!scene) return
-    command.revert(scene)
+    underStroke(scene, () => command.revert(scene))
     this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'revert', origin })
     mirrorChange(this.events, command, 'revert')
   }
 
   /** Revert the most recent applied command. No-op at the stack floor. */
   undo(origin?: string): boolean {
+    if (origin === undefined) this.finishStroke()
     const ctx = this.context()
     if (!ctx || !canUndo(ctx.stack)) return false
     const command = ctx.stack.commands[ctx.stack.cursor - 1]
     if (!command) return false
-    command.revert(ctx.scene)
+    underStroke(ctx.scene, () => command.revert(ctx.scene))
     ctx.stack.cursor -= 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
     this.events.emit(EngineEvent.COMMAND_REVERTED, { command, origin })
@@ -89,16 +94,23 @@ export class CommandHistory {
    * stack — only the apply + relay halves are wanted, not a fresh push.
    */
   redo(origin?: string): boolean {
+    if (origin === undefined) this.finishStroke()
     const ctx = this.context()
     if (!ctx || !canRedo(ctx.stack)) return false
     const command = ctx.stack.commands[ctx.stack.cursor]
     if (!command) return false
-    command.apply(ctx.scene)
+    underStroke(ctx.scene, () => command.apply(ctx.scene))
     ctx.stack.cursor += 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
     this.events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin })
     mirrorChange(this.events, command, 'apply')
     return true
+  }
+
+  /** See {@link finishStroke}. With `goOn` the finger draws on, as the next step. */
+  finishStroke(goOn = false): void {
+    const scene = this.activeScene()
+    if (scene) finishStroke(scene, { goOn })
   }
 
   /** The command {@link undo} or {@link redo} would act on next. */

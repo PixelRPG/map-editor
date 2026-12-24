@@ -6,7 +6,7 @@ import {
   captureEntityDeletion,
   deletedEntityLabel,
   type EntityDeleteHost,
-  restoreEntityDeletion,
+  entityDeletionOffer,
 } from './entity-deletion.ts'
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
@@ -16,15 +16,16 @@ import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import type { StarterPack } from './starter-packs.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /** Says what creating a thing changed besides the library. */
 export interface NewThingHost {
   /** A game system was switched on for the new thing; `undo` takes both back. */
-  reportSystemTurnedOn(label: string, undo: () => void): void
+  reportSystemTurnedOn(label: string, offer: UndoOffer): void
   /** A gate was made with a key of its own, which wants a place on the map too; `undo` takes both back. */
-  reportGateMade(gateId: string, keyThingId: string, undo: () => void): void
-  /** The sheet called `name` came along with the new thing `thingId`; `undo` takes both back. */
-  reportPictureBrought(name: string, thingId: string, undo: () => void): void
+  reportGateMade(gateId: string, keyThingId: string, offer: UndoOffer): void
+  /** The sheet called `name` came along with a new thing; `undo` takes both back. */
+  reportPictureBrought(name: string, offer: UndoOffer): void
   /** The thing is there, but the sheet its picture is on could not be copied. */
   reportPictureFailed(): void
   /** An Undo left the sheet called `name` in the project, because something else is drawn with it. */
@@ -167,15 +168,23 @@ export class ObjectsController {
     if (!created) return
     this.refresh()
     this.view.focusNewObject(created.id)
-    const undo = () => {
-      created.undo()
-      if (brought && !brought.undo()) this.host.reportPictureStays(brought.name)
-      this.refresh()
+    const offer: UndoOffer = {
+      undo: () => {
+        created.undo()
+        if (brought && !brought.undo()) this.host.reportPictureStays(brought.name)
+        this.refresh()
+      },
+      // Taking back a thing that stands on a map would leave one there that the library does not know.
+      left: () => !this._isPlaced(created.id) && created.left(),
     }
-    if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, undo)
-    if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), undo, created.id)
-    else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), undo)
-    else if (brought && !created.keyThingId) this.host.reportPictureBrought(brought.name, created.id, undo)
+    if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, offer)
+    if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), offer)
+    else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), offer)
+    else if (brought && !created.keyThingId) this.host.reportPictureBrought(brought.name, offer)
+  }
+
+  private _isPlaced(id: string): boolean {
+    return this.store.mapDatas().some((map) => map.objectPlacements?.some(({ defId }) => defId === id))
   }
 
   private _packs(): StarterPack[] {
@@ -243,9 +252,9 @@ export class ObjectsController {
     if (!this.store.removeEntity(id, 'objects')) return
     this.refresh()
     if (!deletion) return
-    this.host.reportEntityDeleted(deletedEntityLabel(deletion), () => {
-      restoreEntityDeletion(this.store, 'objects', deletion)
-      this.refresh()
-    })
+    this.host.reportEntityDeleted(
+      deletedEntityLabel(deletion),
+      entityDeletionOffer(this.store, 'objects', deletion, () => this.refresh()),
+    )
   }
 }

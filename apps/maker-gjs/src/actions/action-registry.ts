@@ -70,7 +70,6 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'select-scene',
     'dismiss-toasts',
     'retry-pictures',
-    'undo-map-music',
     'dismiss-coach-mark',
     'first-steps',
     'edit-credit',

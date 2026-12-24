@@ -1,5 +1,6 @@
 import { type Command, EditZoneCommand } from '../commands/index.ts'
 import type { MapData, MapMusic, ZoneData } from '../types/data/index.ts'
+import { finishStroke } from '../services/open-stroke.ts'
 import { unusedId } from '../types/data/stable-id.ts'
 import type { ActiveSceneAccessor } from './scene-binding.ts'
 
@@ -39,6 +40,9 @@ export class ZoneOperations {
 
   /** Take a zone off the map, as one undo step that brings back its tiles and music. */
   remove(zoneId: string): boolean {
+    // Its cells are copied below, and a stroke may be adding to them.
+    const scene = this.activeScene()
+    if (scene) finishStroke(scene)
     const zone = this.zone(zoneId)
     if (!zone) return false
     const index = this.map?.zones?.indexOf(zone) ?? 0

@@ -34,6 +34,8 @@ import { buildGameRulesModel } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { type ProjectStore, uiLocale } from './project-store.ts'
+import { removeCreditWithUndo } from './credits-edit.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /**
  * The map data currently in memory. Placements in unloaded maps are not
@@ -70,18 +72,18 @@ function mapOption(data: MapData): StartMapOption {
  * `game-systems-changed` / `entity-library-changed` / `maps-changed`
  * events re-hydrate this view.
  */
-/** The window's side of removing a credit: a toast whose Undo runs `undo`. */
+/** The window's side of removing a credit: a toast with Undo. */
 export interface CreditRemoveHost {
-  reportCreditRemoved(name: string, undo: () => void): void
+  reportCreditRemoved(name: string, offer: UndoOffer): void
   /** "Test in": the language a run speaks (`undefined` = the project default). */
   testLocale(): string | undefined
   setTestLocale(locale: string | undefined): void
-  /** A flag was removed: a toast whose Undo runs `undo`. */
-  reportFlagRemoved(name: string, undo: () => void): void
-  /** The project's own text colours were dropped: a toast whose Undo runs `undo`. */
-  reportDefaultColours(undo: () => void): void
-  /** The windows have another look: a toast whose Undo runs `undo`. */
-  reportLookChanged(undo: () => void): void
+  /** A flag was removed: a toast with Undo. */
+  reportFlagRemoved(name: string, offer: UndoOffer): void
+  /** The project's own text colours were dropped: a toast with Undo. */
+  reportDefaultColours(offer: UndoOffer): void
+  /** The windows have another look: a toast with Undo. */
+  reportLookChanged(offer: UndoOffer): void
   /** Let the user pick a file for the windows; `null` when it cannot be read. */
   chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void
   /** Let the user save the picture to paint on. */
@@ -91,7 +93,7 @@ export interface CreditRemoveHost {
   /** A flag was kept because `count` places still name it. */
   reportFlagInUse(name: string, count: number): void
   /** The enemies without a picture have one now; `undo` takes it back. */
-  reportEnemiesSeen(undo: () => void): void
+  reportEnemiesSeen(offer: UndoOffer): void
   /** The sheet a picture is on could not be copied. */
   reportPictureFailed(): void
 }
@@ -112,23 +114,23 @@ export class GameController {
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
       giveHeroKit: () => {
         const kit = giveHeroKit(this.store)
-        if (kit) host.reportFighting(kit, _('Ready the hero'), kit.undo)
+        if (kit) host.reportFighting(kit, _('Ready the hero'), kit)
       },
       giveEnemiesPictures: () => void this._giveEnemiesPictures(host),
       setStartMap: (mapId) => {
         this.store.setStartMap(mapId)
       },
       setHero: (characterId) => this.store.setPlayerActor(characterId, 'cast'),
-      useDefaultColours: () => editSkin(this.store, withDefaultColours, (undo) => host.reportDefaultColours(undo)),
+      useDefaultColours: () => editSkin(this.store, withDefaultColours, (offer) => host.reportDefaultColours(offer)),
       chooseSkin: (id) => this._changeLook(host, (skin) => withSkin(skin, id)),
       chooseTint: (colour) => this._changeLook(host, (skin) => withTint(skin, colour)),
       chooseLetters: (letters) => this._changeLook(host, (skin) => withLetters(skin, letters)),
       setSkinCut: (cut) => this._changeLook(host, (skin) => ({ ...skin, ...cut })),
       saveSkinTemplate: () => this._saveSkinTemplate(host),
       chooseSkinPicture: () => host.chooseSkinFile((bytes) => this._useSkinPicture(host, bytes)),
-      editScreen: (edit) => editScreen(this.store, edit, (undo) => host.reportLookChanged(undo)),
+      editScreen: (edit) => editScreen(this.store, edit, (offer) => host.reportLookChanged(offer)),
       setCredits: (credits) => this.store.setCredits(credits),
-      reportCreditRemoved: (name, undo) => host.reportCreditRemoved(name, undo),
+      removeCredit: (id) => removeCreditWithUndo(this.store, host, id),
       setLanguages: (languages) => {
         this.store.setLanguages(languages)
       },
@@ -212,7 +214,7 @@ export class GameController {
     }
     // A hero who was ready before needs no word about it: the switch shows the rest.
     const fight = turnFightingOn(this.store)
-    if (fight && fight.hero !== 'ready') host.reportFighting(fight, _('Turn on fighting'), fight.undo)
+    if (fight && fight.hero !== 'ready') host.reportFighting(fight, _('Turn on fighting'), fight)
   }
 
   private _givingPictures = false
@@ -222,9 +224,9 @@ export class GameController {
     if (this._givingPictures) return
     this._givingPictures = true
     try {
-      const undo = await giveEnemiesPictures(this.store, loadStarterPacks())
+      const offer = await giveEnemiesPictures(this.store, loadStarterPacks())
       if (this.store.data !== data) return
-      if (undo) host.reportEnemiesSeen(undo)
+      if (offer) host.reportEnemiesSeen(offer)
       else host.reportPictureFailed()
     } finally {
       this._givingPictures = false
@@ -232,7 +234,7 @@ export class GameController {
   }
 
   private _changeLook(host: GameHost, change: (skin: UiSkin) => UiSkin): void {
-    editSkin(this.store, change, (undo) => host.reportLookChanged(undo))
+    editSkin(this.store, change, (offer) => host.reportLookChanged(offer))
   }
 
   private _saveSkinTemplate(host: GameHost): void {
@@ -267,8 +269,9 @@ export class GameController {
     const result = this.store.removeFlag(flagId)
     if (result.removed) {
       const previous = result.previous
-      host.reportFlagRemoved(previous.name, () => {
-        this.store.upsertFlag(previous)
+      host.reportFlagRemoved(previous.name, {
+        undo: () => void this.store.upsertFlag(previous),
+        left: () => this.store.flags().some((flag) => flag.id === flagId),
       })
     } else if ('reason' in result && result.reason === 'in-use') {
       const name = this.store.flags().find((f) => f.id === flagId)?.name ?? flagId

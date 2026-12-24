@@ -6,12 +6,13 @@ import { applyUiSet, type GameProjectData, UI_RESOLUTIONS, type UiSetPayload } f
 import { lookPictureBox, lookPreviewSize } from '../widgets/game/look-preview.ts'
 import { type LookScreenEdit, lookScreenModel } from './look-screen.model.ts'
 import { editScreen } from './look-screen-edit.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 const FULL = { stats: { enabled: true }, economy: { enabled: true } }
 
 function rig(data: Pick<GameProjectData, 'gameSystems' | 'ui'>) {
   const sent: UiSetPayload[] = []
-  const undos: (() => void)[] = []
+  const undos: UndoOffer[] = []
   const project = data as GameProjectData
   const store = {
     data: project,
@@ -26,7 +27,7 @@ function rig(data: Pick<GameProjectData, 'gameSystems' | 'ui'>) {
     sent,
     undos,
     store,
-    pick: (edit: LookScreenEdit) => editScreen(store, edit, (undo) => undos.push(undo)),
+    pick: (edit: LookScreenEdit) => editScreen(store, edit, (offer) => undos.push(offer)),
     model: () => lookScreenModel(project, 16),
   }
 }
@@ -55,9 +56,9 @@ export default async () => {
       expect([model().picture, model().drawn.size?.height]).toStrictEqual(['320x240', 240])
       pick({ kind: 'picture', size: 'fill' })
       expect([sent.length, undos.length, model().picture]).toStrictEqual([2, 2, 'fill'])
-      undos[1]()
+      undos[1].undo()
       expect(model().picture).toBe('320x240')
-      undos[0]()
+      undos[0].undo()
       expect(project.ui).toBe(undefined)
     })
 
@@ -110,7 +111,7 @@ export default async () => {
       pick({ kind: 'default-displays' })
       expect(project.ui?.hud).toStrictEqual({ gold })
       expect([model().ownDisplays, sent.length]).toStrictEqual([false, 1])
-      undos[0]()
+      undos[0].undo()
       expect(project.ui?.hud).toStrictEqual({ gold, health: { hidden: true }, prompt: { anchor: 'top' } })
     })
 
@@ -119,7 +120,7 @@ export default async () => {
       pick({ kind: 'display', id: 'health', shown: false })
       // Somebody else in the session.
       store.setUi({ section: 'hud', value: { health: { hidden: true }, gold: { anchor: 'top' } } })
-      undos[0]()
+      undos[0].undo()
       expect(project.ui?.hud).toStrictEqual({ gold: { anchor: 'top' } })
     })
 

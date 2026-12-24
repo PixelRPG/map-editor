@@ -101,7 +101,7 @@ There is no zone tool. While `ActiveZoneComponent` is on the singleton, the know
 - **One question, one answer.** Arming a tile, a terrain or a thing removes the component, in the setters of `EditorSession`. The armed tile stays when a zone is armed, so it is back when zone editing ends.
 - **Before the layer.** A zone is on no layer, so the tools ask for zones before they look at the active layer and its lock.
 - **A drag changes the map once, at its end.** Until then only the stroke is drawn. On release it becomes one `zone.paint`, worked out from the map as it is then, so what a peer painted during the drag is in its undo. A second finger drops it.
-- **The map decides what is armed.** After every command, whoever made it, a zone that is gone leaves `zoneId: null`. The stroke is dropped when its zone goes, when a tile is armed and when a test run begins.
+- **The map decides what is armed.** After every command, whoever made it, a zone that is gone leaves `zoneId: null`. The stroke is dropped when its zone goes. For everything else see [a stroke in progress](#a-stroke-in-progress).
 - **Session only.** Which zone is armed is never saved and never sent.
 
 #### The Zones page
@@ -113,6 +113,21 @@ The third page of the Brush switch (Tiles · Things · Zones) lists the zones of
 - **A way in by key.** The canvas keeps Tab, so `Z` (`win.edit-zones`) opens the page with the focus on the armed row. The same action arms a zone by id over Control.
 - **The brush chip** names the zone and its colour while zones are drawn.
 - **Name and music.** The "⋯" on a row opens one zone's dialog (`zone-dialog.ts`, a sheet on a phone). Music counts when picked ("Same as the map" takes the key away), a name on Enter or close, and only one that was typed there, so a peer's rename is not written over. "Delete zone" acts at once and the toast offers Undo. With the `audio` system off the music row is insensitive and says so.
+
+### A stroke in progress
+
+While a finger draws, the canvas shows tiles that no command stands for yet (`StrokeSession`). Whatever else happens then must neither lose them nor count them as somebody else's step. One rule, in `services/open-stroke.ts`:
+
+| What happens | The stroke | The finger |
+|---|---|---|
+| Undo, redo, an edit, Play, leaving the map, another tool, layer or brush | becomes its own step first | draws no more, and does not pan (`DragIntent` `'spent'`) |
+| Saving, an edit by the assistant | becomes its own step first | draws on, as the next step |
+| A peer's edit or undo, an undo by the assistant | stays open; the edit goes in **under** it | draws on |
+| A second finger; the layer or zone is gone | is taken back | – |
+
+So undo during a stroke takes back the stroke and nothing before it, and redo after one does nothing, because a new step ends what could be redone. "Under" means that the painted cells are lifted off, the edit is made, and they are laid again. The undo of the stroke then comes back to what the peer made, and both sides end the same.
+
+`finishStroke(scene)` is called where such a thing passes anyway: `executeCommandOnScene`, `CommandHistory`, `applyRuntimeMode`, `swapInScene`, `ZoneOperations.remove` and the maker's `saveEdits()`. `TileEditorSystem` itself notices another tool, layer or brush, whoever sets it. A new way to change the map outside of these has to call it too. Spec: `systems/stroke-in-progress.spec.ts`.
 
 ### In GTK (the view) — what stays
 
@@ -233,6 +248,17 @@ export interface Command<P = unknown> {
 
 Stability rule: command payloads reference **stable identifiers** (`layerId`, tile coords, `ObjectPlacement.id`) — **never** Excalibur runtime entity IDs. Entity IDs reset per scene load; placement / layer IDs are stable across save/load. This keeps the undo stack serialisable for "session restore" or collaborative-edit replay.
 
+### Undo in a toast
+
+A delete asks nothing first and answers with a toast that has an Undo button. One rule, in `apps/maker-gjs/src/services/undo-toasts.ts`: the button takes back what the toast names, or the toast is gone.
+
+Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what the change left behind. The offer stands while `left()` reads as it did right after the change. As soon as it reads differently, somebody changed that very thing or took the change back another way, and the window dismisses the toast. Reading what is there covers every way it can change: an edit, Ctrl+Z, the assistant, a peer.
+
+- **A layer or zone** goes back over the undo stack of the map, which only goes back from its end. `left()` is the newest step, so the toast is gone with the next step.
+- **Project data** (a character, an item, music, the look) has no stack. `left()` is the piece of the project that `undo()` would write over, so an edit elsewhere leaves the toast standing.
+
+A new toast with an Undo goes through `_showUndoToast` in the window. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
+
 ### One project while the app runs
 
 `game-project.json` exists once in memory as well: the `GameProjectData` the maker's `ProjectStore` owns, handed to the engine as `ProjectLoadOptions.projectData`. The store writes it, the engine only reads it, and a late joiner's snapshot is taken from it. After an edit the host calls `Engine.projectChanged()`; when the engine takes the edit is in [`runtime-modes.md`](runtime-modes.md#a-run-takes-the-project-as-it-is-when-it-starts). A host without a store (the browser export, a preview) passes nothing and the engine reads the file. Sprite sets are not shared: the engine loads its own `SpriteSetResource`s, so a sheet added while a map is open reaches the canvas when the map is opened again.
@@ -246,7 +272,7 @@ The one exception is painted tiles. They live per cell in `MapEditorComponent` w
 Saving follows the commands and nobody has to ask for it:
 
 1. Every path a command can take ends in `COMMAND_EXECUTED` (done, redone, the assistant), `COMMAND_REVERTED` (undone) or `REMOTE_COMMAND_APPLIED` (a peer). `EngineController` turns the three into `map-edited`.
-2. `MapPersistenceController.markEdited` starts a one-second timer that later edits do not restart, so a stroke or a burst is one write and a crash costs about a second of work. While a stroke is still being drawn the write waits, because a second finger can take the stroke back.
+2. `MapPersistenceController.markEdited` starts a one-second timer that later edits do not restart, so a stroke or a burst is one write and a crash costs about a second of work. While a stroke is still being drawn the write waits, because a second finger can take the stroke back. `saveEdits()`, which every way out of the map calls, does not wait: it makes a step of the stroke first.
 3. `flush` writes at once: on opening another map, leaving the map editor, starting a run, the window losing focus or closing, quitting, and loading another project. It always runs before the engine is disposed.
 
 Only maps somebody edited are written. Opening, looking and test-running leave the file untouched, and a run changes neither `MapData` nor the tiles, so its state cannot reach the file. A failed write shows a toast and the map stays pending for the next try. The file is replaced as a whole (`Gio.File.replace_contents`), so a crash never leaves half a map.

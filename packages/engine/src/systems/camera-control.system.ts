@@ -76,7 +76,7 @@ export class CameraControlSystem extends System {
         // answer to the session singleton at `POINTER_DRAG_START` and
         // this reads it. Absent component means pan, which is what a
         // scene with no editor (a run, a preview) always did.
-        if (SessionState.get(scene, DragIntentComponent)?.intent === 'stroke') return
+        if ((SessionState.get(scene, DragIntentComponent)?.intent ?? 'pan') !== 'pan') return
         const camera = scene.camera
         const zoom = camera.zoom || 1
         camera.x -= deltaX / zoom

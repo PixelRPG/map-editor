@@ -12,8 +12,11 @@
 
 import type { EditorTool } from '../components/active-tool.component.ts'
 
-/** The two things a one-finger drag can be. */
-export type DragIntent = 'pan' | 'stroke'
+/**
+ * The things a one-finger drag can be. `'spent'` is a stroke that ended before
+ * the finger lifted: it draws no more, and must not begin to pan either.
+ */
+export type DragIntent = 'pan' | 'stroke' | 'spent'
 
 /**
  * The CONTINUOUS tools: the ones a drag paints with rather than

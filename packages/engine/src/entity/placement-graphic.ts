@@ -145,10 +145,9 @@ export function buildPlacementGraphic(
 
 /**
  * (Re)apply a placement actor's tile-like graphic for the given mode.
- * Shared by `buildPlacementEntity` (spawn), the editor↔runtime
- * toggle (`MapScene.refreshPlacementGraphicsForMode`) and the state-overlay rebuild, so switching into
- * playtest re-renders every placement without its editor chrome (frame +
- * logic markers) and switching back restores it.
+ * Shared by `buildPlacementEntity` (spawn, and both ends of a run), a late
+ * picture (`MapScene.refreshPlacementGraphicsForMode`) and the state-overlay
+ * rebuild. In runtime a placement has no editor chrome (frame + logic markers).
  */
 export function applyPlacementGraphic(
   actor: Actor,

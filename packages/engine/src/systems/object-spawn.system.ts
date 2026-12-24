@@ -61,7 +61,8 @@ export class ObjectSpawnSystem extends System {
     const store = SessionState.get(scene, GameSaveStateComponent)
     const world = store?.world
     const held = heldViewOf(store)
-    const removed = new Set(world?.removedThings)
+    // The editor shows what is on the map, not what a run has left of it.
+    const removed = new Set(runtime ? world?.removedThings : [])
     for (const placement of mapData.objectPlacements) {
       if (removed.has(placement.id)) continue
       const def = resolvePlacementDefinition(placement, this.entityLibrary)

@@ -1,4 +1,5 @@
 import { type Entity, type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
@@ -35,7 +36,7 @@ const GET_UP_GRACE_MS = 2000
  *
  * **Nothing here is a `Command` or a project op, deliberately.** A drop
  * and a respawn are playtest state, not map data: they last as long as
- * the scene, are rebuilt from the map on the next load, and must never
+ * the run (`MapScene.rebuildThings`), and must never
  * reach the undo stack or a remote peer — playing the game is not editing
  * it. The precedent is `PlayerSystem`, which `scene.add`s the hero the
  * same way. The map's `objectPlacements` array is read here and never
@@ -76,6 +77,11 @@ export class DefeatSystem extends System {
         if (!entity) return
         if (isHeroOf(entity, this.localPlayerId)) this.defeatHero(entity, scene)
         else if (entity.get(HostileComponent)) this.defeatHostile(entity, scene)
+      }),
+      // The end of a run puts everybody back, so nobody is still due.
+      SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
+        const session = running ? null : SessionState.get(scene, CombatSessionComponent)
+        if (session) session.respawns = []
       }),
     )
   }
@@ -179,9 +185,7 @@ export class DefeatSystem extends System {
    * **Always `runtime: true`.** Everything this system spawns is spawned
    * *during play*, so it must never wear the editor's cell frame or its
    * marker diamonds — that chrome is for authoring and the player must
-   * not see it. `MapScene.refreshPlacementGraphicsForMode` cannot correct
-   * it afterwards either: it only walks placements that exist in the map,
-   * and a drop's placement is synthetic by design.
+   * not see it.
    */
   private build(placement: ObjectPlacement, definition: EntityDefinition): Entity {
     const layersById = new Map((this.mapResource.mapData?.layers ?? []).map((layer) => [layer.id, layer]))

@@ -13,8 +13,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  *
  * A taken pickup stays taken: the system emits `thing-removed` for the
  * placement it consumed, `InventorySystem` records it in
- * `world.removedThings`, and `ObjectSpawnSystem` skips it on the next
- * map load. `TriggerSpec.once` still keeps the trigger from re-firing
+ * `world.removedThings`, and a run does not build it again. The editor
+ * does, after Stop: `MapScene.rebuildThings`. `TriggerSpec.once` still keeps the trigger from re-firing
  * within the scene.
  *
  * Engine stays inventory-agnostic: the `item-picked-up` event

@@ -161,6 +161,19 @@ export default async () => {
       expect(economyOn(data)).toBe(false)
     })
 
+    await it('offers Undo until the thing is changed or the system has another user', async () => {
+      for (const later of ['rename', 'inn', 'flag'] as const) {
+        const data = newGame()
+        const { store } = makeStore(data)
+        const created = createThing(store, packs, 'shop', plain)!
+        const was = created.left()
+        if (later === 'rename') store.upsertEntity({ ...data.entityLibrary![0], name: 'Bakery' }, 'objects')
+        else if (later === 'inn') createThing(store, packs, 'inn', plain)
+        else store.upsertFlag({ id: 'f', name: 'f', kind: 'yes-no', initial: false, scope: 'game' })
+        expect(created.left() === was).toBe(later === 'flag')
+      }
+    })
+
     await it('leaves a system on that was on before', async () => {
       const data = { ...newGame(), gameSystems: { economy: { enabled: true } } }
       const created = createThing(makeStore(data).store, packs, 'shop', plain)!

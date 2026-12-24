@@ -39,7 +39,6 @@ import {
   draftOfCredit,
   emptyCreditDraft,
   newCreditId,
-  removeCredit,
   replaceCredit,
   safeCreditUrl,
 } from '../services/credits-edit.ts'
@@ -172,8 +171,8 @@ export interface GameViewCallbacks {
   editScreen: (edit: LookScreenEdit) => void
   /** Replace the whole credits list (`__project/credits.set` via the ProjectStore). */
   setCredits: (credits: CreditEntry[]) => void
-  /** A credit was removed: show a toast whose Undo runs `undo`. */
-  reportCreditRemoved: (name: string, undo: () => void) => void
+  /** Remove one credit, and offer Undo. */
+  removeCredit: (id: string) => void
   /** Replace the whole languages block (`__project/languages.set` via the ProjectStore). */
   setLanguages: (languages: ProjectLanguages) => void
   /** The language a run speaks, here and on the options page of the game; `undefined` = the project default. */
@@ -1082,14 +1081,7 @@ export class GameView extends ResponsiveEditorView {
         if (entry) callbacks.setCredits(replaceCredit(current, creditFromDraft(saved, entry.id)))
         else callbacks.setCredits(addCredit(current, creditFromDraft(saved, newCreditId(current))))
       },
-      entry
-        ? () => {
-            const removal = removeCredit(this._model?.credits ?? [], entry.id)
-            if (!removal) return
-            callbacks.setCredits(removal.next)
-            callbacks.reportCreditRemoved(entry.name, () => callbacks.setCredits(removal.previous))
-          }
-        : null,
+      entry ? () => callbacks.removeCredit(entry.id) : null,
     )
   }
 

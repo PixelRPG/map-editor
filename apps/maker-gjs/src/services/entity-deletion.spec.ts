@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition } from '@pixelrpg/engine'
 
-import { captureEntityDeletion, deletedEntityLabel } from './entity-deletion.ts'
+import { captureEntityDeletion, deletedEntityLabel, entityDeletionOffer } from './entity-deletion.ts'
+import type { ProjectStore } from './project-store.ts'
 
 const entity = (id: string, name = id.toUpperCase()): EntityDefinition => ({
   id,
@@ -34,6 +35,35 @@ export default async () => {
 
     await it('yields null for an empty library', async () => {
       expect(captureEntityDeletion([], 'link', 'link')).toBe(null)
+    })
+  })
+
+  await describe('undoing a delete', async () => {
+    const rig = (hero: string | undefined) => {
+      const data = { entityLibrary: library.slice(1), playerActorId: hero }
+      const store = {
+        data,
+        findEntity: (id: string) => data.entityLibrary.find((e) => e.id === id) ?? null,
+        upsertEntity: (e: EntityDefinition) => void data.entityLibrary.push(e),
+        setPlayerActor: (id: string) => {
+          data.playerActorId = id
+        },
+      } as unknown as ProjectStore
+      return { data, offer: entityDeletionOffer(store, 'cast', { entity: library[0], wasPlayer: true }, () => {}) }
+    }
+
+    await it('makes the character the hero again', async () => {
+      const { data, offer } = rig(undefined)
+      const was = offer.left()
+      offer.undo()
+      expect([data.playerActorId, data.entityLibrary.length]).toStrictEqual(['link', 3])
+      expect(offer.left() === was).toBe(false)
+    })
+
+    await it('leaves a hero who was chosen since', async () => {
+      const { data, offer } = rig('guard')
+      offer.undo()
+      expect([data.playerActorId, data.entityLibrary.length]).toStrictEqual(['guard', 3])
     })
   })
 

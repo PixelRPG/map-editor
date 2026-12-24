@@ -2,6 +2,7 @@ import type { UiSkin } from '@pixelrpg/engine'
 
 import { usableSkin } from './look-page.model.ts'
 import type { ProjectStore } from './project-store.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 /**
  * Change the project's skin through the store, which saves it, sends it to
@@ -11,7 +12,7 @@ import type { ProjectStore } from './project-store.ts'
 export function editSkin(
   store: Pick<ProjectStore, 'data' | 'setUi'>,
   change: (skin: UiSkin) => UiSkin,
-  report: (undo: () => void) => void,
+  report: (offer: UndoOffer) => void,
 ): void {
   if (!store.data) return
   const stored = store.data.ui?.skin
@@ -19,7 +20,8 @@ export function editSkin(
   const after = change(before)
   if (JSON.stringify(after) === JSON.stringify(before)) return
   if (!store.setUi({ section: 'skin', value: after })) return
-  report(() => {
-    store.setUi({ section: 'skin', value: stored ? before : null })
+  report({
+    undo: () => void store.setUi({ section: 'skin', value: stored ? before : null }),
+    left: () => JSON.stringify(store.data?.ui?.skin),
   })
 }

@@ -18,7 +18,15 @@ export default async () => {
     }
 
     await it('undoes from the "Deleted" toast', async () => {
-      expect(probe.undoFromToast()).toStrictEqual(['undo'])
+      expect(probe.undoFromToast({ later: false })).toStrictEqual(['undo'])
+    })
+
+    await it('does not undo a later step from it', async () => {
+      expect(probe.undoFromToast({ later: true })).toStrictEqual([])
+    })
+
+    await it('offers the way back from Full view only while it is on', async () => {
+      expect(probe.fullViewToast()).toStrictEqual([1, 0])
     })
 
     await it('shows a deleted zone’s name as typed, not as markup', async () => {

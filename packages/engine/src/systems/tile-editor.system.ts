@@ -17,6 +17,7 @@ import {
   ActiveTerrainComponent,
   ActiveTileComponent,
   ActiveToolComponent,
+  ActiveZoneComponent,
   DragIntentComponent,
   EditorModeComponent,
   type EditorTool,
@@ -31,6 +32,7 @@ import type { TileStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { type BrushTool, type DragIntent, isBrushTool, resolveDragIntent } from '../services/drag-router.ts'
+import { type OpenStroke, setOpenStroke } from '../services/open-stroke.ts'
 import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
 import { StrokeSession } from '../services/stroke-session.ts'
 import { HoverOverlays } from './hover-overlays.ts'
@@ -101,6 +103,8 @@ interface TileHit {
  * through {@link DragIntentComponent} instead.
  */
 interface StrokeDrag {
+  /** What it paints with, see `brushKey`. Anything else ends it. */
+  readonly brush: string
   /** The layer it paints, or `null` when it draws a zone: {@link ZoneEditing} has that stroke. */
   readonly layerId: string | null
   /** Sample spacing in SCREEN px, fixed at drag start — see `strokeSampleStep`. */
@@ -164,6 +168,12 @@ export class TileEditorSystem extends System {
   /** The stroke this drag is painting, or `null` outside a stroke drag. */
   private stroke: StrokeDrag | null = null
 
+  /** What others may do with {@link stroke} — see `open-stroke.ts`. */
+  private readonly openedStroke: OpenStroke = {
+    finish: (goOn) => this.finishStroke(goOn),
+    under: (change) => this.changeUnderStroke(change),
+  }
+
   constructor(private readonly events: EventEmitter<EngineEventMap>) {
     super()
   }
@@ -223,6 +233,18 @@ export class TileEditorSystem extends System {
       }),
     )
 
+    // Whoever sets them: a click in the palette, a key, an undo, a peer.
+    const brushChanged = () => {
+      if (this.stroke && this.stroke.brush !== this.brushKey()) this.finishStroke(false)
+    }
+    this.subscriptions.add(
+      SessionState.subscribe(scene, ActiveToolComponent, brushChanged),
+      SessionState.subscribe(scene, ActiveLayerComponent, brushChanged),
+      SessionState.subscribe(scene, ActiveTileComponent, brushChanged),
+      SessionState.subscribe(scene, ActiveTerrainComponent, brushChanged),
+      SessionState.subscribe(scene, ActiveZoneComponent, brushChanged),
+    )
+
     // The hold itself is recognised by the host (see
     // `EngineEvent.POINTER_LONG_PRESS`); from here on it resolves to a
     // tile exactly like a tap.
@@ -256,12 +278,10 @@ export class TileEditorSystem extends System {
     this.overlays.detach()
     this.zones.detach()
     this.tileMapsByPlane = null
-    // A stroke still open when the map is retired is DROPPED, not
-    // reverted: it was never dispatched, so there is nothing on the
-    // undo stack and no peer saw it, and the scene whose cells it
-    // would put back is the one going away. The paint dies with the
-    // scene it was drawn into.
-    this.stroke = null
+    // `swapInScene` finished the stroke before the map was left. One begun
+    // since then dies with the scene: a command now would count as an edit
+    // of the next map.
+    this.endStroke()
     this.engine = undefined
     this.scene = undefined
   }
@@ -657,13 +677,15 @@ export class TileEditorSystem extends System {
     const onZones = this.zones.active
     const layerId = onZones ? null : this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     if (!layerId && !onZones) return
-    if (onZones) this.zones.openStroke(SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select')
+    if (onZones) this.zones.openStroke(this.activeTool())
     this.stroke = {
+      brush: this.brushKey(),
       layerId,
       step: this.strokeSampleStep(),
       last: { x: screenPos.x, y: screenPos.y },
       session: null,
     }
+    setOpenStroke(scene, this.openedStroke)
     this.paintStroke([screenPos])
   }
 
@@ -748,8 +770,7 @@ export class TileEditorSystem extends System {
    * events.
    */
   private commitStroke(): void {
-    const stroke = this.stroke
-    this.stroke = null
+    const stroke = this.endStroke()
     this.zones.commitStroke()
     if (!stroke?.session || !stroke.layerId) return
     const command = stroke.session.toCommand()
@@ -759,10 +780,61 @@ export class TileEditorSystem extends System {
     if (origin) this.events.emit(EngineEvent.TILE_PLACED, { coords: origin, tileId: 0, layerId: stroke.layerId })
   }
 
-  /** The second finger landed: un-paint the preview, dispatch nothing. */
-  private abandonStroke(): void {
+  /** The stroke is over. Before its command, so that the command does not find it open. */
+  private endStroke(): StrokeDrag | null {
     const stroke = this.stroke
     this.stroke = null
+    if (this.scene) setOpenStroke(this.scene, null)
+    return stroke
+  }
+
+  /** See {@link OpenStroke.finish}. */
+  private finishStroke(goOn: boolean): void {
+    const stroke = this.stroke
+    if (!stroke || !this.scene) return
+    this.commitStroke()
+    if (!goOn) {
+      this.setDragIntent('spent')
+      return
+    }
+    if (stroke.layerId === null) this.zones.openStroke(this.activeTool())
+    this.stroke = { ...stroke, session: null }
+    setOpenStroke(this.scene, this.openedStroke)
+  }
+
+  /** See {@link OpenStroke.under}. A zone stroke has not touched the map, so there is nothing to lift. */
+  private changeUnderStroke(change: () => void): void {
+    const session = this.stroke?.session
+    if (!session) {
+      change()
+      return
+    }
+    if (session.under(change)) return
+    this.endStroke()
+    this.setDragIntent('spent')
+  }
+
+  private activeTool(): EditorTool {
+    const active = this.scene ? SessionState.get(this.scene, ActiveToolComponent) : null
+    return active?.tool ?? 'select'
+  }
+
+  /** What a stroke begun now would paint with, comparable. */
+  private brushKey(): string {
+    const { scene } = this
+    if (!scene) return ''
+    return JSON.stringify([
+      this.activeTool(),
+      this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null),
+      SessionState.get(scene, ActiveTileComponent)?.stamp,
+      SessionState.get(scene, ActiveTerrainComponent)?.address,
+      SessionState.get(scene, ActiveZoneComponent)?.zoneId,
+    ])
+  }
+
+  /** The second finger landed: un-paint the preview, dispatch nothing. */
+  private abandonStroke(): void {
+    const stroke = this.endStroke()
     stroke?.session?.revert()
     this.zones.abandonStroke()
   }
