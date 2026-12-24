@@ -141,10 +141,9 @@ export class SaveMenuSystem extends System {
 
   private savePage(scene: Scene, cards: SaveCardsComponent): MenuPage {
     const own = SessionState.get(scene, SaveSessionComponent)?.saves.slots
-    return savePage(
-      { slots: cards.slots, unreadable: cards.unreadable, busy: cards.busy, failures: cards.failures, own },
-      this.spoken(),
-    )
+    const isForTestRun = this.host?.store()?.isForTestRun
+    const { slots, unreadable, busy, failures } = cards
+    return savePage({ slots, unreadable, busy, failures, own, isForTestRun }, this.spoken())
   }
 
   /** `page` with its times in the language of now; `null` where it has none. */

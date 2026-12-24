@@ -4926,33 +4926,3 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
-
-#, javascript-format
-#~ msgid "%d object"
-#~ msgid_plural "%d objects"
-#~ msgstr[0] "%d Objekt"
-#~ msgstr[1] "%d Objekte"
-
-#, javascript-format
-#~ msgid "%d area"
-#~ msgid_plural "%d areas"
-#~ msgstr[0] "%d Bereich"
-#~ msgstr[1] "%d Bereiche"
-
-#, javascript-format
-#~ msgid "%d object stops using it."
-#~ msgid_plural "%d objects stop using it."
-#~ msgstr[0] "%d Objekt verwendet es dann nicht mehr."
-#~ msgstr[1] "%d Objekte verwenden es dann nicht mehr."
-
-#, javascript-format
-#~ msgid "%d of them is placed"
-#~ msgid_plural "%d of them are placed"
-#~ msgstr[0] "%d davon ist platziert"
-#~ msgstr[1] "%d davon sind platziert"
-
-#, javascript-format
-#~ msgid "on %d map."
-#~ msgid_plural "on %d maps."
-#~ msgstr[0] "auf %d Karte."
-#~ msgstr[1] "auf %d Karten."

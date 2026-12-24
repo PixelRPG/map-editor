@@ -191,6 +191,16 @@ export default async () => {
       expect(g.page().id).toBe('pause')
     })
 
+    await it('says that the saves of a test run go with it, and nothing in the finished game', async () => {
+      const isSaid = async (store: StoreDouble) => {
+        const g = await paused({ store })
+        await g.pick('save')
+        return g.page().rows.some(({ id }) => id === 'test-run')
+      }
+      expect(await isSaid(new StoreDouble())).toBe(false)
+      expect(await isSaid(Object.assign(new StoreDouble(), { isForTestRun: true }))).toBe(true)
+    })
+
     await it('writes an empty slot at once, and the card with its new time is the answer', async () => {
       const g = await paused()
       await g.pick('save')

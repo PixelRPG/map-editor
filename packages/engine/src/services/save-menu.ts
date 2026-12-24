@@ -40,6 +40,8 @@ export interface SaveCards {
   readonly failures?: ReadonlyMap<SaveSlotId, SaveCardFailure>
   /** The slots this run came from or was saved into (`RunSaves.slots`). */
   readonly own?: ReadonlySet<SaveSlotId>
+  /** They are gone after the run, see `SaveStore.isForTestRun`. */
+  readonly isForTestRun?: boolean
 }
 
 /** What picking a row of one of the pages is for. */
@@ -63,6 +65,8 @@ const WAITING: readonly MenuDetail[] = [{ text: MENU_WORDS.oneMoment }, { text: 
  */
 export function savePage(cards: SaveCards, locale: string): MenuPage {
   const rows = SAVE_SLOT_IDS.map((slotId) => card(slotId, cards, locale))
+  // Above the cards, where it is read before somebody trusts them.
+  if (cards.isForTestRun) rows.unshift({ id: 'test-run', label: MENU_WORDS.savesOfTestRun, kind: 'text' })
   const page = withWayBack(SAVE_PAGE, MENU_WORDS.save, rows)
   const first = lastUsed(cards) ?? SAVE_SLOT_IDS[0]
   return cards.unreadable ? page : { ...page, cursor: page.rows.findIndex(({ id }) => id === first) }

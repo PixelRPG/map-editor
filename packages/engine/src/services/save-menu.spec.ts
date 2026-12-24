@@ -65,6 +65,13 @@ export default async () => {
       expect(begins(['2'], null)).toBe('1')
     })
 
+    await it('says above the cards that the saves of a test run go, and begins on a card all the same', async () => {
+      const page = savePage({ slots: SLOTS, isForTestRun: true }, 'en')
+      expect(ids(page)).toStrictEqual(['back', 'test-run', '1', '2', '3', 'auto'])
+      expect(page.rows[1]).toStrictEqual({ id: 'test-run', label: MENU_WORDS.savesOfTestRun, kind: 'text' })
+      expect(page.rows[page.cursor].id).toBe('1')
+    })
+
     await it('begins on the way back when no card can be picked', async () => {
       expect(savePage({ slots: null, unreadable: true }, 'en').cursor).toBe(0)
     })
@@ -194,6 +201,7 @@ export default async () => {
         ),
         savePage({ slots: [ok('1', { ...long, newer: true }), damaged('2', null, SaveDamage.OtherGame)] }, 'de'),
         savePage({ slots: null, unreadable: true }, 'de'),
+        savePage({ slots: SLOTS, isForTestRun: true }, 'de'),
         cardPage(ok('1', { ...long, newer: true }), 'de') as MenuPage,
         cardPage(damaged('1', header(long)), 'de') as MenuPage,
       ]
