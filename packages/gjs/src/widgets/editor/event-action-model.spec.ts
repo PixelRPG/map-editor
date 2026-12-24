@@ -2,6 +2,8 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { ACTION_TYPES, type ActionData, BLOCK_MAX_DEPTH, isActionData, REPEAT_MAX_TIMES } from '@pixelrpg/engine'
 import {
+  actionIcon,
+  isKnownAction,
   ACTION_SECTIONS,
   ActionSection,
   actionMenuSections,
@@ -124,6 +126,13 @@ export default async () => {
         ),
       ).toBe('Play sound: Bell') // the bank's name, not the id
       expect(actionSummary({ id: '6', type: 'wait', ms: 500 }, mapLabel)).toBe('Wait 500 ms')
+    })
+
+    await it('names an action of a newer version and gives it an icon', async () => {
+      const fly = { id: 'f', type: 'fly' } as unknown as ActionData
+      expect(actionSummary(fly, (id) => id)).toBe('From a newer version')
+      expect(actionIcon(fly)).toBe('dialog-question-symbolic')
+      expect([isKnownAction(fly), isKnownAction({ id: 's', type: 'stop' })]).toStrictEqual([false, true])
     })
 
     await it('starts an ask with two stable, distinct answers', async () => {

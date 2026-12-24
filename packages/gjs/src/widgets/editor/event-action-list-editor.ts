@@ -51,7 +51,8 @@ import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
 import { OpenWalks } from './walk-preview.model.ts'
 import {
-  ACTION_ICONS,
+  actionIcon,
+  isKnownAction,
   type AskAction,
   actionSummary,
   addAnswer,
@@ -580,7 +581,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const action = list[index]
     // A title holds authored words and comparisons such as "Coins < 3", never markup.
     const row = new Adw.ExpanderRow({ useMarkup: false, title: this._summary(action) })
-    row.add_prefix(new Gtk.Image({ iconName: ACTION_ICONS[action.type] }))
+    row.add_prefix(new Gtk.Image({ iconName: actionIcon(action) }))
     row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true))
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
@@ -767,6 +768,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         return this._buildMoveRows(list, index)
       case 'end-game':
         return this._buildEndRows(list, index, patch)
+      default:
+        return [
+          new Adw.ActionRow({
+            title: _('This app does not know this action'),
+            subtitle: _('It stays in your game. When you play here, nothing happens.'),
+            titleLines: 0,
+          }),
+        ]
     }
   }
 
@@ -1007,6 +1016,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** Whether a run would pass over this action, as far as the editor can tell. */
   private _isSkipped(action: ActionData): boolean {
+    if (!isKnownAction(action)) return true
     if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
     if (action.type === 'move-route') return this._moveProblems(action).length > 0
     if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false

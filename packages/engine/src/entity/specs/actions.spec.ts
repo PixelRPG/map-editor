@@ -3,6 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { EventActionsComponent } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import { BLOCK_MAX_DEPTH, isActionData, REPEAT_MAX_TIMES } from '../../types/data/ActionData.ts'
+import { unknownActionTypes } from '../../types/data/action-list.ts'
 import { actionsSpec } from './actions.ts'
 
 export default async () => {
@@ -21,14 +22,24 @@ export default async () => {
       expect(isActionData({ id: '6', type: 'wait', ms: 100 })).toBe(true)
     })
 
-    await it('rejects malformed / unknown entries', async () => {
+    await it('rejects malformed entries', async () => {
       expect(isActionData({ id: '1', type: 'show-text' })).toBe(false) // missing text
       expect(isActionData({ id: '2', type: 'teleport', targetMapId: 'm' })).toBe(false) // missing coords
       expect(isActionData({ type: 'show-text', text: 'x' })).toBe(false) // missing id
-      expect(isActionData({ id: '3', type: 'nope' })).toBe(false) // unknown type
+      expect(isActionData({ id: '3', type: '' })).toBe(false) // no type
+      expect(isActionData({ type: 'fly' })).toBe(false) // of a newer version, but without an id
       expect(isActionData({ id: '9', type: 'change-counter', flag: 'coins' })).toBe(false) // missing amount
       expect(isActionData({ id: '9', type: 'change-counter', flag: 'coins', amount: Number.NaN })).toBe(false)
       expect(isActionData(null)).toBe(false)
+    })
+
+    await it('takes an action of a newer version, in a nested list too', async () => {
+      const fly = { id: 'f', type: 'fly', height: 3 }
+      const nested = { id: 'r', type: 'repeat', times: 2, actions: [fly, { id: 'g', type: 'sing' }] }
+      expect(isActionData(fly)).toBe(true)
+      expect(isActionData(nested)).toBe(true)
+      expect(unknownActionTypes([fly, nested, { id: 'w', type: 'wait', ms: 1 }, null])).toStrictEqual(['fly', 'sing'])
+      expect(unknownActionTypes('nope')).toStrictEqual([])
     })
   })
 
@@ -44,7 +55,7 @@ export default async () => {
 
     await it('flags a non-array, an invalid entry, and duplicate ids', async () => {
       expect(run('nope').length).toBeGreaterThan(0)
-      expect(run([{ id: 'a', type: 'bogus' }]).length).toBeGreaterThan(0)
+      expect(run([{ id: 'a', type: 'wait' }]).length).toBeGreaterThan(0)
       const dup = run([
         { id: 'x', type: 'play-sfx', sound: 's' },
         { id: 'x', type: 'play-sfx', sound: 't' },
@@ -82,7 +93,7 @@ export default async () => {
     })
 
     await it('checks nested lists, ids included', async () => {
-      const bad = run([ask({ options: [opt('a', [{ id: 'x', type: 'bogus' }]), opt('b')] })])
+      const bad = run([ask({ options: [opt('a', [{ id: 'x', type: 'wait' }]), opt('b')] })])
       expect(bad.length).toBeGreaterThan(0)
       const dup = run([
         { id: 'x', type: 'play-sfx', sound: 's' },
@@ -127,8 +138,8 @@ export default async () => {
     await it('refuses half a block rather than running the part it understands', async () => {
       expect(isActionData({ id: 'a', type: 'if', condition: { flag: 'f' } })).toBe(false) // no `then`
       expect(isActionData(ifBlock([], undefined, 'nope'))).toBe(false)
-      expect(isActionData(ifBlock([{ id: 'x', type: 'bogus' }]))).toBe(false)
-      expect(isActionData(ifBlock([], [{ id: 'x', type: 'bogus' }]))).toBe(false)
+      expect(isActionData(ifBlock([{ id: 'x', type: 'wait' }]))).toBe(false)
+      expect(isActionData(ifBlock([], [{ id: 'x', type: 'wait' }]))).toBe(false)
       expect(isActionData(ifBlock('nope'))).toBe(false)
       expect(isActionData({ id: 'b', type: 'repeat', actions: [] })).toBe(false) // no `times`
       expect(isActionData({ id: 'b', type: 'repeat', times: -1, actions: [] })).toBe(false)
@@ -138,7 +149,7 @@ export default async () => {
     })
 
     await it('checks ids and entries inside every branch and loop body', async () => {
-      const bad = run([ifBlock([{ id: 'x', type: 'bogus' }])])
+      const bad = run([ifBlock([{ id: 'x', type: 'wait' }])])
       expect(bad.length).toBeGreaterThan(0)
       const dup = run([
         say('x'),

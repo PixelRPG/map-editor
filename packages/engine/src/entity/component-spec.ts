@@ -169,6 +169,8 @@ export interface ComponentSpec {
    * validation; returns human-readable error strings (empty = ok).
    */
   validate?: (data: ComponentData) => string[]
+  /** What in `data` a newer version wrote: kept, without effect here, and no error. */
+  warn?: (data: ComponentData) => string | null
   /**
    * Which half of the save record the live data belongs in: `'player'` for
    * what a hero is, `'world'` for what a placed thing is. Absent = `false`:

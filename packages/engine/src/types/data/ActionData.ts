@@ -256,7 +256,11 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'call-routine',
 ]
 
-/** Type guard for a single {@link ActionData} entry (used by the spec validator). */
+/**
+ * Whether a list may hold `value`. An action of a type this version does not
+ * know passes: a newer one wrote it, so it is kept, a run goes past it, and
+ * `unknownActionTypes` names it. One of a known type has to be well formed.
+ */
 export function isActionData(value: unknown): value is ActionData {
   if (value == null || typeof value !== 'object') return false
   const a = value as Record<string, unknown>
@@ -337,7 +341,7 @@ export function isActionData(value: unknown): value is ActionData {
         (a.throughWalls === undefined || typeof a.throughWalls === 'boolean')
       )
     default:
-      return false
+      return a.type !== '' && !(ACTION_TYPES as readonly string[]).includes(a.type)
   }
 }
 

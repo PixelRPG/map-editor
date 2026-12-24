@@ -55,6 +55,7 @@ export function summaryText(): SummaryText {
     walksMissingThing: () => _('A thing that was removed walks'),
     // Translators: the title of the action that ends the game; %1$s is the text the player reads then.
     endGame: (words) => (words ? fill(_('The game ends: %1$s'), words) : _('The game ends')),
+    newerAction: () => _('From a newer version'),
   }
 }
 

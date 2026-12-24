@@ -39,6 +39,15 @@ export default async () => {
       expect(result.focusInList).toBe(true)
     })
 
+    await it('shows an action of a newer version and leaves it as it was', async () => {
+      const { title, skipped, info, stored } = probe.openNewerAction()
+      expect([title, skipped, info]).toStrictEqual(['From a newer version', true, 'This app does not know this action'])
+      expect(stored).toStrictEqual([
+        { id: 'f', type: 'fly', height: 3 },
+        { id: 'w', type: 'wait', ms: 700 },
+      ])
+    })
+
     await it('keeps the open card when the project changes but its components do not', async () => {
       expect(probe.cardAcrossProjectChange('flag')).toStrictEqual({ kept: true, open: true })
     })

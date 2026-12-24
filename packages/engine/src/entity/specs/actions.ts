@@ -1,6 +1,6 @@
 import { EventActionsComponent } from '../../components/index.ts'
 import type { ActionData } from '../../types/data/ActionData.ts'
-import { actionListErrors } from '../../types/data/action-list.ts'
+import { actionListErrors, unknownActionsWarning } from '../../types/data/action-list.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -35,5 +35,6 @@ export const actionsSpec: ComponentSpec = {
     if (!Array.isArray(list)) return ['must be a list']
     return actionListErrors(list)
   },
+  warn: (data) => unknownActionsWarning((data as ActionsData).actions),
   build: (data) => new EventActionsComponent(((data as ActionsData).actions ?? []).slice()),
 }

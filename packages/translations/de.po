@@ -1868,6 +1868,9 @@ msgstr "Wenn es besiegt ist"
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
 
+msgid "It stays in your game. When you play here, nothing happens."
+msgstr "Sie bleibt in deinem Spiel. Wenn du hier spielst, passiert nichts."
+
 msgid "It would run itself"
 msgstr "Sie würde sich selbst ausführen"
 
@@ -3986,6 +3989,9 @@ msgstr "Dinge"
 
 msgid "Things are what your hero finds"
 msgstr "Dinge sind das, was deine Heldenfigur findet"
+
+msgid "This app does not know this action"
+msgstr "Diese App kennt diese Aktion nicht"
 
 msgid "This door no longer leads anywhere"
 msgstr "Diese Tür führt nirgendwohin mehr"

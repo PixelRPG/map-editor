@@ -627,7 +627,7 @@ export class EventActionSystem extends System {
       case 'move-route':
         return this.walk(run, action)
       default:
-        // A type of a newer build, from somebody else in the session: a file with one does not open.
+        // A type of a newer version, from a file or from somebody else in the session. It is kept.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
   }

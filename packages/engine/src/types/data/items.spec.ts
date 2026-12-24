@@ -79,8 +79,9 @@ export default async () => {
       const use = { consumed: true, actions: [{ id: 'h', type: 'heal', amount: 'full' }] }
       expect(itemError({ ...potion, use })).toBe(null)
       expect(itemError({ ...potion, use: { actions: [] } })).toBe(null)
+      expect(itemError({ ...potion, use: { actions: [{ id: 'f', type: 'fly' }] } })).toBe(null) // of a newer version
       for (const bad of [
-        { actions: [{ id: 'x', type: 'bogus' }] },
+        { actions: [{ id: 'x', type: 'wait' }] },
         { consumed: 'yes', actions: [] },
         { consumed: true },
         'x',
