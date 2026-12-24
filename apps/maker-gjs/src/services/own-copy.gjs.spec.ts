@@ -7,6 +7,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { creditNames } from './new-game-names.ts'
 import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
 import { findTemplateById, TEMPLATES_ROOT } from './templates.ts'
@@ -180,6 +181,17 @@ export default async () => {
 
         expect(project.languages).toStrictEqual({ default: 'de', others: ['en'] })
         expect(names).toStrictEqual(['My pond', 'My pond', 'My first map', 'My first map', 'Hero', 'Hero'])
+      })
+    })
+
+    await describe('the credits of a new game', async () => {
+      await it('have a word in the language of the app for all that the starter says about its files', async () => {
+        const starter = JSON.parse(read(`${TEMPLATES_ROOT}/blank-starter/game-project.json`))
+        // A work with a title of its own: there is nothing to translate.
+        const titled = ['tinyworlds-forest-ambience']
+        const said = starter.credits.filter(({ id }: { id: string }) => !titled.includes(id))
+        const names = Object.fromEntries(said.map(({ id, name }: { id: string; name: string }) => [id, name]))
+        expect(creditNames()).toStrictEqual(names)
       })
     })
 

@@ -14,6 +14,23 @@ function rewrite<T>(path: string, change: (data: T) => void): void {
   GLib.file_set_contents(path, `${JSON.stringify(data, null, 2)}\n`)
 }
 
+/**
+ * What the pictures and sounds of the starter are called in its credits. The
+ * names of works by others stay as they are, only what is said about them changes.
+ */
+export const creditNames = (): Record<string, string> => ({
+  'plum-figure': _('Plum figure, drawn for PixelRPG'),
+  'corn-figure': _('Corn figure, drawn for PixelRPG'),
+  'beetle-figure': _('Beetle figure, drawn for PixelRPG'),
+  'people-merchant-figure': _('Merchant figure, drawn for PixelRPG'),
+  'people-granny-figure': _('Granny figure, drawn for PixelRPG'),
+  'people-child-figure': _('Child figure, drawn for PixelRPG'),
+  'roguelike-pack': _('Roguelike/RPG pack by Kenney'),
+  'kenney-impact-sounds': _('Impact Sounds by Kenney (footstep, bump, hurt)'),
+  'kenney-rpg-audio': _('RPG Audio by Kenney (door, chest, pick up)'),
+  'kenney-interface-sounds': _('Interface Sounds by Kenney (confirm, cancel)'),
+})
+
 /** Name the freshly copied blank starter in `dir`; the game is called like its folder. */
 export function nameNewGame(dir: string): void {
   const file = (path: string) => GLib.build_filenamev([dir, path])
@@ -27,6 +44,8 @@ export function nameNewGame(dir: string): void {
       for (const map of project.maps) map.name = mapName
       for (const category of project.mapCategories ?? []) category.name = _('World')
       for (const entity of project.entityLibrary ?? []) entity.name = entities[entity.id] ?? entity.name
+      const credits = creditNames()
+      for (const credit of project.credits ?? []) credit.name = credits[credit.id] ?? credit.name
       for (const flag of project.flags ?? []) flag.name = _('Knows me')
       for (const routine of project.routines ?? []) {
         routine.name = _('Say hello')
