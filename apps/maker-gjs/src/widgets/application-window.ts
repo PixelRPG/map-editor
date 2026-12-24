@@ -439,6 +439,7 @@ export class ApplicationWindow
   private readonly _playFromStart: PlayFromStart = new PlayFromStart({
     view: () => this._router.currentView,
     playing: () => this._actions?.play.get_state()?.get_boolean() ?? false,
+    mapIsUp: () => this._engineCtl.engine?.currentMapId != null,
     setView: (view) => this._router.setView(view),
     project: () => {
       const data = this._projectStore.data
@@ -1703,6 +1704,7 @@ export class ApplicationWindow
           this._playFromStart.runEnded()
         }
       },
+      playPlace: () => this._playFromStart.place(),
       reachStartMap: () => this._playFromStart.reachMap(),
       newGame: () => {
         // Restart does not pass through "stopped": the old run's held toasts go here.

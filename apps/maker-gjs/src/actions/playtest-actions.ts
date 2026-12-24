@@ -1,5 +1,6 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import type { PlayPlace } from '../services/play-from-start.ts'
 import { addAction } from './action-registry.ts'
 
 /** What the playtest toggle needs from the window. */
@@ -12,6 +13,8 @@ export interface PlaytestActionsContext {
   togglePause(): void
   /** Swap the FloatingPlay pill's icon + label. */
   setViewPlaying(playing: boolean): void
+  /** Where `win.play` begins a run now; `null` where there is nothing to play. */
+  playPlace(): PlayPlace | null
   /**
    * Make sure there is a map a new game can begin on, opening the start map
    * from the other pages. `false` when no game is to begin.
@@ -31,19 +34,23 @@ export interface PlaytestActionsContext {
  * `win.play` — the playtest toggle. Stateful boolean: the FloatingPlay
  * button activates it, `activate` flips the state and `change-state`
  * forwards into the engine, whose `PlayerSystem` reveals and drives the
- * player actor in runtime and hides it again in editor mode.
+ * player actor in runtime and hides it again in editor mode. Its key works
+ * on every page, so on one without an open map it does what that page offers.
  */
 export function installPlaytestActions(
   group: Gio.SimpleActionGroup,
   ctx: PlaytestActionsContext,
 ): { play: Gio.SimpleAction } {
   const play = Gio.SimpleAction.new_stateful('play', null, GLib.Variant.new_boolean(false))
+  const running = () => play.get_state()?.get_boolean() ?? false
   play.connect('activate', () => {
-    play.change_state(GLib.Variant.new_boolean(!(play.get_state()?.get_boolean() ?? false)))
+    if (!running() && ctx.playPlace() === 'from-start') group.activate_action('play-from-start', null)
+    else play.change_state(GLib.Variant.new_boolean(!running()))
   })
   play.connect('change-state', (action, value) => {
-    action.set_state(value!)
     const isPlaying = value!.get_boolean()
+    if (isPlaying && ctx.playPlace() !== 'here') return
+    action.set_state(value!)
     if (isPlaying) ctx.saveEdits()
     ctx.setRuntimeMode(isPlaying)
     ctx.setViewPlaying(isPlaying)
@@ -53,7 +60,7 @@ export function installPlaytestActions(
   /** The game hears the same key itself; this is for a run whose focus is beside it. */
   const pause = new Gio.SimpleAction({ name: 'pause' })
   pause.connect('activate', () => {
-    if (play.get_state()?.get_boolean()) ctx.togglePause()
+    if (running()) ctx.togglePause()
   })
   addAction(group, pause)
 
@@ -65,7 +72,7 @@ export function installPlaytestActions(
       return false
     })
     if (begun) ctx.setViewPlaying(true)
-    else if (play.get_state()?.get_boolean()) play.change_state(GLib.Variant.new_boolean(false))
+    else if (running()) play.change_state(GLib.Variant.new_boolean(false))
   }
 
   /** ↺ Restart. */

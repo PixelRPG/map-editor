@@ -4,20 +4,23 @@
  */
 
 import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 
+import type { PlayPlace } from '../services/play-from-start.ts'
 import { installPlaytestActions, type PlaytestActionsContext } from './playtest-actions.ts'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
 /** A window on some page: there is nothing to begin a game on until a map was reached. */
-function install(canReach: boolean) {
+function install(canReach: boolean, place: PlayPlace | null = null) {
   const calls: string[] = []
   let onMap = false
   const group = new Gio.SimpleActionGroup()
   const context = {
     saveEdits: () => {},
-    setRuntimeMode: () => {},
+    setRuntimeMode: (playing: boolean) => void calls.push(playing ? 'run' : 'stop'),
+    playPlace: () => place,
     togglePause: () => {},
     setViewPlaying: (playing: boolean) => void calls.push(playing ? 'playing' : 'stopped'),
     reachStartMap: async () => {
@@ -31,11 +34,12 @@ function install(canReach: boolean) {
     },
   } satisfies PlaytestActionsContext
   const { play } = installPlaytestActions(group, context)
-  const start = async () => {
-    group.activate_action('play-from-start', null)
+  const start = async (action = 'play-from-start') => {
+    group.activate_action(action, null)
     for (let i = 0; i < 10; i++) await Promise.resolve()
   }
-  return { calls, start, running: () => play.get_state()?.get_boolean() }
+  const setState = (on: boolean) => play.change_state(GLib.Variant.new_boolean(on))
+  return { calls, start, setState, running: () => play.get_state()?.get_boolean() }
 }
 
 export default async () => {
@@ -54,6 +58,34 @@ export default async () => {
       await window.start()
       expect(window.calls).toStrictEqual(['reach'])
       expect(window.running()).toBe(false)
+    })
+  })
+
+  await describe('win.play, whose key works on every page', async () => {
+    if (!isGjs) return
+
+    await it('switches the run on the open map on and off', async () => {
+      const window = install(true, 'here')
+      await window.start('play')
+      expect([window.calls, window.running()]).toStrictEqual([['run', 'playing'], true])
+      await window.start('play')
+      expect([window.calls.slice(2), window.running()]).toStrictEqual([['stop', 'stopped'], false])
+    })
+
+    await it('plays from the start on a page that offers that', async () => {
+      const window = install(true, 'from-start')
+      await window.start('play')
+      expect([window.calls, window.running()]).toStrictEqual([['reach', 'new', 'playing'], true])
+      // Now a run is on, so the same key stops it.
+      await window.start('play')
+      expect(window.running()).toBe(false)
+    })
+
+    await it('does nothing where there is nothing to play, asked by the key or from outside', async () => {
+      const window = install(true)
+      await window.start('play')
+      window.setState(true)
+      expect([window.calls, window.running()]).toStrictEqual([[], false])
     })
   })
 }
