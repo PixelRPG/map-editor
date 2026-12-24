@@ -147,6 +147,46 @@ export default async () => {
       expect(await game.store.list()).toStrictEqual(before)
     })
 
+    for (const once of [undefined, true]) {
+      await it(`goes on before the door to a map whose own list is the end, ${once ? 'once' : 'each time'}`, async () => {
+        const game = await played()
+        const actions = [count, say, { type: 'save-game' }, END].map((action, i) => ({ id: `${i}`, ...action }))
+        const components = [
+          { type: 'trigger', on: 'auto', once },
+          { type: 'actions', actions },
+        ]
+        applyEntityUpsert(game.data, { id: 'finale', name: 'Finale', components } as EntityDefinition)
+        game.maps.room.objectPlacements = [place('spawn', 2), place('last', 5, 'finale')]
+        await game.engine.loadSlot('1')
+        game.frame(5)
+        const through = (mapId: string) => game.engine.loadMap(mapId, { keepRuntimeMode: true })
+        const reachTheEnd = async () => {
+          await withTimers(async (pass) => {
+            await through('room')
+            game.frame(5)
+            await pass(1)
+            expect(game.heard).toStrictEqual([])
+            game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+            game.frame(3)
+            await pass(700)
+            game.frame(3)
+          })
+          await settled()
+          expect([game.over(), game.heard]).toStrictEqual([true, []])
+        }
+        const before = await game.store.list()
+        for (let time = 0; time < 2; time++) {
+          await reachTheEnd()
+          expect(await game.store.list()).toStrictEqual(before)
+          await game.pick('leave')
+          await game.pick('continue-game')
+          game.frame(5)
+          game.heard.length = 0
+          expect([game.engine.currentMapId, game.counted(), game.over()]).toStrictEqual(['cave', 5, false])
+        }
+      })
+    }
+
     await it('writes nothing on the far side of a door either', async () => {
       const game = await played()
       const before = await game.store.list()

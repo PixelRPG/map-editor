@@ -197,7 +197,8 @@ export default async () => {
         await pass(700)
         expect([game.mapId(), game.over(), game.rows()]).toStrictEqual(['cave', true, ['told', 'try-again']])
       })
-      expect(game.heard).toStrictEqual(['auto defeated'])
+      // The save behind the door waits for the lists of that map, and they do not begin any more.
+      expect(game.heard).toStrictEqual([])
     })
 
     await it('is over with the run, and a page that was still to come does not', async () => {
@@ -252,8 +253,8 @@ export default async () => {
     await it('begins anew on this map in a test run, with the saves still there', async () => {
       const game = await played()
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      game.frame(3)
       await settled()
-      game.frame(2)
       await end(game, async () => {
         expect(game.rows()).toStrictEqual(['told', 'continue-game', 'try-again'])
         await game.pick('try-again')
@@ -314,8 +315,8 @@ export default async () => {
       const game = await played({ opened: true })
       game.engine.setCanQuit(false)
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      game.frame(3)
       await settled()
-      game.frame(2)
       const saves = await game.store.list()
       game.engine.pauseRun()
       expect(game.rows()?.at(-1)).toBe('quit')

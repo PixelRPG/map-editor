@@ -351,9 +351,15 @@ and not the file of the map. A map without a name leaves it empty; its id is nev
 - **At a rest point**, the action `save-game`. A list that runs cannot be saved, so the step only says that a
   save is due. It is taken when the whole list is over, with everything the list still did.
 
-A due save waits until no blocking list runs. A door takes it along: when the list ends in a door, or one is
+A due save waits until no blocking list runs, and until every `auto` list of the map has begun (`VisitBegunComponent`,
+set by `TriggerSystem`). A map without such a list is saved at once, before the hero takes a step. A door takes it along: when the list ends in a door, or one is
 entered before the list is over, the save is taken on the other side, once. When the other side cannot be
 loaded, it is taken here. Stop and Restart drop it, and so does the [end of the story](runtime-modes.md#the-end-of-a-story).
+
+**Why it waits for the `auto` lists.** One of them may end the game, and a save taken before it would lead "Continue"
+into the same end again, for ever. So nothing is written there, and the save before the door stays, whether the list has
+`once` or not. The price: who quits in the middle of an opening scene goes on before the door. A save the player made is
+never held back like this.
 
 A save by itself leaves a damaged save alone, and one of a newer build that is not its own; `SAVE_FAILED` says
 so. Nobody is there to be asked, and it may be another playthrough. **Its own** are the slots this run was
@@ -413,7 +419,7 @@ does not know. So do unknown keys in the header (`SaveSessionComponent.saves.hea
 **The visit goes on.** Arriving by a load is no door: no autosave, and an `auto` list that has already begun on
 this visit does not begin again, nor does a `once` trigger that fired. `players[id].wentOff` names them. Every start
 of a run and every door empties it (`TriggerSystem`); the loader marks the one exception with `VisitGoesOnComponent`.
-A save taken by itself after a door comes before the lists of that map, so loading that one plays them.
+A save taken by itself after a door comes when the lists of that map are over, so loading that one does not play them again.
 
 **On another installation** the person who saved goes on: the entry `playerId` of the header takes the place of the
 local player's, and the two change places if both are there.

@@ -371,7 +371,7 @@ The picture goes black at once. After 0.7 seconds (`RUN_OVER_QUIET_MS`, shared w
 | Done | the host can end a run, as the maker does | `leaveRun`: `QUIT_REQUESTED` |
 | New game | neither, with `startup.title.skip` in a browser | `NEW_GAME_REQUESTED` |
 
-- **No save is touched.** The refusal is `no-run`, and a save that was due (`save-game` in the same list) is dropped: it would lead "Continue" straight into the end. "Continue" on the title is the last save before it.
+- **No save is touched.** The refusal is `no-run`, and a save that was due (`save-game` in the same list) is dropped: it would lead "Continue" straight into the end. "Continue" on the title is the last save before it, also when the end is an `auto` list behind a door: the autosave there [waits for such lists](save-record.md#saving).
 - **What the author wrote may be anything.** Characters nobody can see become a space, a name longer than 140 characters gets more rows, licence and address are cut at 90. An address is text without its protocol, never a link: the picture is not a web page.
 - **With others** only the device whose run got there shows the end.
 
