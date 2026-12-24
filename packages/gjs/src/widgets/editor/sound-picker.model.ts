@@ -63,14 +63,19 @@ export function isPlayableSoundFile(fileName: string): boolean {
   return ['.ogg', '.wav', '.mp3', '.flac', '.opus'].includes(soundFileExtension(fileName))
 }
 
-/** Project-relative path an imported sound is copied to. */
-export function importedSoundPath(id: string, fileName: string): string {
-  return `sounds/${id}${soundFileExtension(fileName)}`
+/**
+ * Project-relative path an imported sound is copied to. `mark` is made of what
+ * is in the file, so another sound of the same name, also one that somebody
+ * else adds to their copy, gets a file of its own.
+ */
+export function importedSoundPath(id: string, mark: string, fileName: string): string {
+  return `sounds/${id}-${mark}${soundFileExtension(fileName)}`
 }
 
 /** The bank entry and the credits line an imported file adds. */
 export function importedSound(
   fileName: string,
+  mark: string,
   kind: SoundKind,
   takenSoundIds: readonly string[],
   takenCreditIds: readonly string[],
@@ -81,7 +86,7 @@ export function importedSound(
   let n = 2
   while (takenCreditIds.includes(creditId)) creditId = `sound-${id}-${n++}`
   return {
-    sound: { id, name, path: importedSoundPath(id, fileName), kind },
+    sound: { id, name, path: importedSoundPath(id, mark, fileName), kind },
     credit: { id: creditId, role: kind === 'music' ? 'music' : 'sound', name },
   }
 }

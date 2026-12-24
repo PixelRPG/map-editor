@@ -207,6 +207,7 @@ import {
   deleteSpriteSetFiles,
   type MapPaths,
   mapPaths,
+  contentMark,
   newSkinPicturePath,
   projectFile,
   type ProjectStoreIo,
@@ -634,14 +635,17 @@ export class ProjectStore {
     const resource = this.resource
     if (!resource?.data) return null
     const fileName = GLib.path_get_basename(sourcePath)
+    const bytes = this.io.readBinary(sourcePath)
     const { sound, credit } = importedSound(
       fileName,
+      bytes ? contentMark(bytes) : '',
       kind,
       this.sounds().map((x) => x.id),
       this.credits().map((x) => x.id),
     )
-    const dest = GLib.build_filenamev([GLib.path_get_dirname(resource.path), sound.path])
-    if (!this.io.copy(sourcePath, dest)) {
+    const dest = projectFile(resource.path, sound.path)
+    // The same sound again: its file is there, and Undo or a friend's copy may still use it.
+    if (!bytes || (!this.io.exists(dest) && !this.io.writeBinary(dest, bytes))) {
       this._events.emit('notice', { kind: 'sound-copy-failed' })
       return null
     }

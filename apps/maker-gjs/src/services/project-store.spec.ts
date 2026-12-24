@@ -1047,6 +1047,24 @@ export default async () => {
         expect(tom.notices).toHaveLength(0)
       }
     })
+
+    await it('two sounds of the same name never share a file', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      mia.io.files.set('/home/mia/dog.wav', wav('small'))
+      tom.io.files.set('/home/tom/dog.wav', wav('large'))
+      const first = mia.store.importSound('sfx', '/home/mia/dog.wav')
+      carry()
+      mia.store.setSounds([])
+      carry()
+      tom.store.importSound('sfx', '/home/tom/dog.wav')
+      carry()
+      const path = mia.store.sounds()[0].path
+      expect(first).toBe('dog')
+      expect(mia.io.files.get(DIR + path)).toStrictEqual(wav('large'))
+      expect([...mia.io.files.values()].filter((file) => file.length === wav('small').length)).toHaveLength(3)
+      expect(mia.store.importSound('sfx', '/home/mia/nowhere.wav')).toBeNull()
+    })
   })
 
   await describe('ProjectStore — ui', async () => {

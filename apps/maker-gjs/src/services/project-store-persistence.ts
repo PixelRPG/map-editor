@@ -79,10 +79,14 @@ export function spriteSetPaths(projectPath: string, id: string): SpriteSetPaths 
   }
 }
 
+/** A mark made of what is in a file, for its name: two different files then never meet at one path. */
+export function contentMark(bytes: Uint8Array): string {
+  return GLib.compute_checksum_for_data(GLib.ChecksumType.SHA256, bytes)?.slice(0, 16) ?? ''
+}
+
 /** Where a new window picture goes. Named after what is in it, so two different ones never meet at one path. */
 export function newSkinPicturePath(bytes: Uint8Array): string {
-  const sum = GLib.compute_checksum_for_data(GLib.ChecksumType.SHA256, bytes)
-  return `ui/skin-${sum?.slice(0, 16)}.png`
+  return `ui/skin-${contentMark(bytes)}.png`
 }
 
 /**

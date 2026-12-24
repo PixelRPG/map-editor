@@ -37,16 +37,16 @@ export default async () => {
 
     await it('names and places an imported file inside the project', async () => {
       expect(importedSoundName('big_door-slam.ogg')).toBe('big door slam')
-      expect(importedSoundPath('door', 'Door.OGG')).toBe('sounds/door.ogg')
+      expect(importedSoundPath('door', 'a1b2', 'Door.OGG')).toBe('sounds/door-a1b2.ogg')
       expect(isPlayableSoundFile('a.OGG')).toBe(true)
       expect(isPlayableSoundFile('a.txt')).toBe(false)
     })
 
     await it('builds the bank entry and a credits line', async () => {
-      const { sound, credit } = importedSound('door.ogg', 'sfx', ['chest'], ['sound-door'])
-      expect(sound).toStrictEqual({ id: 'door', name: 'door', path: 'sounds/door.ogg', kind: 'sfx' })
+      const { sound, credit } = importedSound('door.ogg', 'a1b2', 'sfx', ['chest'], ['sound-door'])
+      expect(sound).toStrictEqual({ id: 'door', name: 'door', path: 'sounds/door-a1b2.ogg', kind: 'sfx' })
       expect(credit).toStrictEqual({ id: 'sound-door-2', role: 'sound', name: 'door' })
-      expect(importedSound('song.ogg', 'music', [], []).credit.role).toBe('music')
+      expect(importedSound('song.ogg', 'a1b2', 'music', [], []).credit.role).toBe('music')
     })
   })
 }
