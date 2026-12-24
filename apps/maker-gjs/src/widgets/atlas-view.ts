@@ -356,6 +356,14 @@ export class AtlasView extends ResponsiveEditorView {
     this._map_sidebar.refreshMusic(mapId)
   }
 
+  /**
+   * Re-read the music row once the project store has the project: a selection
+   * kept from the last opening was drawn before that, from an empty sound bank.
+   */
+  refreshSelectedMusic(): void {
+    this.refreshMusic(this._atlas.selectedId)
+  }
+
   private _refreshSelection(): void {
     const id = this._atlas.selectedId
     const scene = id ? (this._scenes.find((s) => s.id === id) ?? null) : null

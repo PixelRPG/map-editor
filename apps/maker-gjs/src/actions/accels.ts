@@ -13,7 +13,7 @@ export const WINDOW_ACCELS: ReadonlyArray<readonly [string, readonly string[]]> 
   // and silently turning on hatching instead would be a nasty surprise.
   ['win.toggle-walls', ['<Primary><Shift>w']],
   ['win.play', ['F5']],
-  ['win.toggle-map-sidebar', ['F9']],
+  ['win.toggle-sidebar', ['F9']],
   ['win.share-session', ['<Primary><Shift>s']],
   ['win.zoom-in', ['<Primary>plus']],
   ['win.zoom-out', ['<Primary>minus']],
@@ -57,6 +57,8 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   ['win.edit-zones::', ['z']],
   // The first-steps card floats over the canvas, which keeps Tab.
   ['win.first-steps', ['h']],
+  // Out of the canvas, which keeps Tab, to the side panel and back.
+  ['win.next-pane', ['F6']],
   // Zoom, now that the readout is transient and the +/- buttons are gone.
   ['win.zoom-in', ['plus', 'equal']],
   ['win.zoom-out', ['minus']],
@@ -93,6 +95,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
     items: [
       { action: 'win.back', title: N_('Back') },
       { action: 'win.first-steps', title: N_('First steps') },
+      { action: 'win.next-pane', title: N_('Move between map and side panel') },
     ],
   },
   {
@@ -120,7 +123,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.toggle-grid', title: N_('Show grid') },
       { action: 'win.toggle-transparency', title: N_('Dim other layers') },
       { action: 'win.toggle-walls', title: N_('Show walls') },
-      { action: 'win.toggle-map-sidebar', title: N_('Show or hide the maps') },
+      { action: 'win.toggle-sidebar', title: N_('Show or hide the side panel') },
     ],
   },
   {

@@ -672,6 +672,17 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
   }
 
+  /** Give the keyboard to the side panel (the sheet on a phone), opening it. */
+  focusSidePanel(): void {
+    this.showInspector = true
+    // Once it is up: a panel that is still hidden cannot take the focus.
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      if (this.inspectorCollapsed) this._editor.focusSheet()
+      else this._inspector.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
   /**
    * On phone the editor has no inspector drawer — the three pages live
    * in the bottom sheet (`_onInspectorCollapsedChanged` hosts them

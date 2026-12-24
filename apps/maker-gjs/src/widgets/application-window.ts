@@ -601,7 +601,10 @@ export class ApplicationWindow
       const toast = this._showStartFreshToast(message, startFresh)
       return () => toast.dismiss()
     },
-    setProject: (project) => this._projectStore.setProject(project),
+    setProject: (project) => {
+      this._projectStore.setProject(project)
+      this._atlas_view.refreshSelectedMusic()
+    },
     adoptProject: (project) => {
       this._atlas_view.setWorld(project.scenes, project.teleports, project.resource, project.projectPath)
       this._scenes.setScenes(project.scenes)
@@ -740,6 +743,7 @@ export class ApplicationWindow
         this._actions?.redo.set_enabled(canRedo)
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
+        this._scheduleLayerRecount()
       },
       adoptPickedTile: (globalTileId, terrainId) => {
         // A cell a brush drew hands back the brush, not the edge piece
@@ -767,11 +771,7 @@ export class ApplicationWindow
       },
       arrivalPicked: (request) => this._doorFlow.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
-      refreshLayers: () => {
-        const sceneId = this._scenes.currentSceneId
-        const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
-        if (mapData) this._scene_editor_view.refreshLayers(mapData)
-      },
+      refreshLayers: () => this._refreshLayers(),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
@@ -859,6 +859,23 @@ export class ApplicationWindow
     this._liveSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
       this._liveSettleId = 0
       this._liveState.refresh()
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /**
+   * The Layers page counts what is on each layer. Not from inside a
+   * frame, and once for a burst of history steps: it folds the whole map.
+   */
+  private _layerRecountId = 0
+  private _scheduleLayerRecount(): void {
+    if (this._layerRecountId) return
+    this._layerRecountId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      this._layerRecountId = 0
+      const mapId = this._scenes.currentSceneId
+      const engine = this._engineCtl.engine?.excalibur
+      if (mapId) engine?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
+      this._refreshLayers()
       return GLib.SOURCE_REMOVE
     })
   }
@@ -1240,6 +1257,8 @@ export class ApplicationWindow
   }
 
   vfunc_unmap(): void {
+    if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
+    this._layerRecountId = 0
     this.saveEdits()
     this._places.stop()
     this.signals.disconnectAll()
@@ -1674,6 +1693,12 @@ export class ApplicationWindow
       confirmDeleteMap: () => this._confirmDeleteMap(),
       startHere: () => this._startMapHere(),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
+      toggleSidebar: () => {
+        const view = this._router.currentView
+        if (view === 'map') group.activate_action('toggle-inspector', null)
+        else if (view === 'world') group.activate_action('toggle-map-sidebar', null)
+      },
+      nextPane: () => this._nextPane(),
     })
 
     installConnectionActions(group, {
@@ -1856,6 +1881,21 @@ export class ApplicationWindow
     confirmMapDelete(this, { name: selected.name, doorsInto: this._projectStore.doorsInto(selected.id) }, () => {
       this._projectStore.removeMap(selected.id)
     })
+  }
+
+  private _refreshLayers(): void {
+    const sceneId = this._scenes.currentSceneId
+    const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
+    if (mapData) this._scene_editor_view.refreshLayers(mapData)
+  }
+
+  /** Canvas to side panel, and from anywhere else back to the canvas. */
+  private _nextPane(): void {
+    const game = this._engineCtl.engine
+    if (this._router.currentView !== 'map' || !game) return
+    const focus = this.get_focus()
+    if (focus === game || focus?.is_ancestor(game)) this._scene_editor_view.focusSidePanel()
+    else game.grab_focus()
   }
 
   /** `win.start-map` — point `startup.initialMapId` at the selection. */
@@ -2179,10 +2219,12 @@ export class ApplicationWindow
     if (!layers) return
     const activeId = this._scene_editor_view.activeLayerId
     const active = activeId ? layers.find((l) => l.id === activeId) : undefined
-    const layer = nextLayerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
+    const layer = nextLayerDraft(layers, isLayerPlane(plane) ? plane : active?.plane, (number) =>
+      _('Layer %s').replace('%s', number),
+    )
     if (!this._engineCtl.engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
-    this._showToast(_(`Added “${layer.name}”`))
+    this._showToast(_('Added “%s”').replace('%s', layer.name))
   }
 
   /**

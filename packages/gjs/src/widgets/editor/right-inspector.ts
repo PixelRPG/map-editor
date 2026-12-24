@@ -21,6 +21,7 @@ export class RightInspector extends Adw.Bin {
   declare _stack: Adw.ViewStack
   declare _brush_slot: Adw.Bin
   declare _layers_slot: Adw.Bin
+  declare _scroller: Gtk.ScrolledWindow
   declare _selected_slot: Adw.Bin
   declare _memory_slot: Adw.Bin
   declare _switcher: Adw.InlineViewSwitcher
@@ -34,7 +35,15 @@ export class RightInspector extends Adw.Bin {
       {
         GTypeName: 'PixelRpgRightInspector',
         Template,
-        InternalChildren: ['stack', 'brush_slot', 'layers_slot', 'selected_slot', 'memory_slot', 'switcher'],
+        InternalChildren: [
+          'stack',
+          'brush_slot',
+          'layers_slot',
+          'selected_slot',
+          'memory_slot',
+          'switcher',
+          'scroller',
+        ],
         Properties: {
           'visible-page': GObject.ParamSpec.string(
             'visible-page',
@@ -64,6 +73,8 @@ export class RightInspector extends Adw.Bin {
     super()
     // Here and not in the setter: the switcher changes the stack by itself.
     this._stack.connect('notify::visible-child', () => this.notify('visible-page'))
+    // The pages share this scroller; without this a short page opens scrolled out of view.
+    this._stack.connect('notify::visible-child', () => this._scroller.get_vadjustment().set_value(0))
   }
 
   /** The three bins the shell hands to `EditorPages.host` on wide layouts. */

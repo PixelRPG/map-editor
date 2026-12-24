@@ -88,6 +88,8 @@ export interface MapSceneOptions {
   saveRecord?: GameSaveRecord
   /** Language the game shows text in; absent = project default (seam for the language picker). */
   locale?: string
+  /** The project's maps, so that a door to one that is gone offers nothing. */
+  mapIds?: readonly string[]
   /**
    * The key the local player's half of the save record is filed under
    * (`players[id]`). Supplied by the host; absent falls back to
@@ -269,6 +271,7 @@ export class MapScene extends Scene {
         items: this.items,
         routines: options.routines,
         locale: options.locale,
+        mapIds: options.mapIds,
         localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
         saves: options.saves,
         playerCharacter: options.playerCharacter,

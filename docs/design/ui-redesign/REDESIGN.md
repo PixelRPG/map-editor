@@ -361,7 +361,7 @@ column, not a re-introduced `SceneInspector`: it adds no editing beyond the name
 | Piece | Phone | Tablet / desktop |
 |---|---|---|
 | Destinations | bottom `Adw.ViewSwitcherBar` | `Adw.ViewSwitcher` in the sidebar header, at the same pixel position as in Library and Game |
-| Map sidebar | `Adw.OverlaySplitView` overlay: "Maps" button or edge swipe opens it, picking a map or Back closes it | pinned column at `SHELL_SIDEBAR_WIDTH` (300 px); `F9` or the header toggle hides it |
+| Map sidebar | `Adw.OverlaySplitView` overlay: "Maps" button or edge swipe opens it, picking a map or Back closes it | pinned column at `SHELL_SIDEBAR_WIDTH` (300 px); `F9` or the header toggle hides it (in the map editor `F9` does the same for the side panel, and `F6` moves the keyboard between canvas and panel) |
 | Sidebar content | same | shared header · boxed list of maps (thumbnail, name, start flag, peer dots, "⋯") · "New map" row · details of the selected map (name, size, things, doors with "Go to the door", "Open map") |
 | Context pill (top right, OSD) | roster chip · "⋯" | roster chip · "⋯" · `Gtk.WindowControls` |
 | Zoom | pinch; "Fit" is a 44 px circular OSD button bottom-left | `−  74 %  +  Fit` OSD cluster bottom-left; the minimap joins it only while the world is larger than the canvas |

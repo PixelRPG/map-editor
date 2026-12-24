@@ -20,6 +20,10 @@ export interface MapActionsContext {
   startHere(): void
   /** The split view whose `show-sidebar` `win.toggle-map-sidebar` flips. */
   mapSidebarOwner: GObject.Object
+  /** F9: hide or show the side panel of the page one is on. */
+  toggleSidebar(): void
+  /** F6: move the keyboard from the canvas to the side panel and back. */
+  nextPane(): void
 }
 
 /**
@@ -91,6 +95,15 @@ export function installMapActions(
     group,
     new Gio.PropertyAction({ name: 'toggle-map-sidebar', object: ctx.mapSidebarOwner, property_name: 'show-sidebar' }),
   )
+
+  for (const [name, run] of [
+    ['toggle-sidebar', () => ctx.toggleSidebar()],
+    ['next-pane', () => ctx.nextPane()],
+  ] as const) {
+    const action = new Gio.SimpleAction({ name })
+    action.connect('activate', () => run())
+    addAction(group, action)
+  }
 
   return { renameMap, duplicateMap, deleteMap, startMap }
 }

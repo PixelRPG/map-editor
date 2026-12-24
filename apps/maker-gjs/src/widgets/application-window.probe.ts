@@ -10,7 +10,10 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
+import type Gtk from '@girs/gtk-4.0'
 
+import { loadProjectAsAtlas } from '../services/project-loader.ts'
+import { TEMPLATES_ROOT } from '../services/templates.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -172,4 +175,63 @@ export function fullViewToast(): number[] {
   const after = offered()
   window.destroy()
   return [before, after]
+}
+
+/** Open the starter game, pick its start map, close it and open it again; report what the Music row reads. */
+export async function musicOnSecondOpening(): Promise<string> {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const parts = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _atlas_view: Gtk.Widget & { _atlas: { selectedId: string; emit(signal: 'scene-selected', id: string): void } }
+  }
+  const { ctx } = parts._projects
+  const open = async () => {
+    const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+    ctx.adoptProject(project)
+    ctx.setProject(project)
+    settle()
+    return project
+  }
+  const project = await open()
+  const atlas = parts._atlas_view._atlas
+  atlas.selectedId = project.resource.data.startup?.initialMapId ?? ''
+  atlas.emit('scene-selected', atlas.selectedId)
+  ctx.setProject(null)
+  await open()
+  const rows: string[] = []
+  const walk = (widget: Gtk.Widget): void => {
+    if (widget instanceof Adw.ActionRow && widget.title === 'Music') rows.push(widget.subtitle ?? '')
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(parts._atlas_view)
+  window.destroy()
+  return rows.join()
+}
+
+/** F9 in the map editor, then in the world: what showed or hid, as `[inspector, map list]`. */
+export function sidePanelKey(): boolean[][] {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const parts = internals as unknown as {
+    _router: { setView(view: 'map' | 'world'): void }
+    _atlas_view: { sidebarSplit: { showSidebar: boolean } }
+  }
+  const shown = () => [
+    (window as unknown as { showInspector: boolean }).showInspector,
+    parts._atlas_view.sidebarSplit.showSidebar,
+  ]
+  const seen: boolean[][] = []
+  for (const view of ['map', 'world'] as const) {
+    parts._router.setView(view)
+    settle()
+    seen.push(shown())
+    window.activateAction('win', 'toggle-sidebar')
+    settle()
+    seen.push(shown())
+  }
+  window.destroy()
+  return seen
 }

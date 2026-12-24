@@ -52,7 +52,8 @@ export class StateCard extends Adw.PreferencesGroup {
   declare emit: GObject.SignalMethods<this, StateCardSignals>['emit']
 
   constructor(stateId: string, condition: Condition | undefined, refOptions: ComponentRefOptions) {
-    super({ title: stateId })
+    // `open` is the state the ready-made chest, door and gate use.
+    super({ title: stateId === 'open' ? _('Opened') : stateId })
     this._condition = condition
     this._refOptions = refOptions
     this.set_header_suffix(this._badge)

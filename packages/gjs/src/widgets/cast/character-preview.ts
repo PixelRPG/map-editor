@@ -413,7 +413,7 @@ export class CharacterPreview extends Adw.Bin {
   }
 
   private _publishAnimationState(): void {
-    this.roleLabel = this.activeAnimationId
+    this.roleLabel = animationTitle(this.activeAnimationId)
     this.notify('active-animation-id')
     this.notify('paused')
   }

@@ -10,10 +10,17 @@ import { uniqueIdFrom } from './project-store.ts'
  * at the end of the array, it draws on top of its plane siblings,
  * which is what a new layer means in every paint program.
  */
-export function nextLayerDraft(layers: readonly LayerData[], plane?: LayerPlane): LayerData {
+export function nextLayerDraft(
+  layers: readonly LayerData[],
+  plane?: LayerPlane,
+  /** The name in the app's language; this module stays free of `gettext` (its spec runs on node). */
+  nameFor: (number: string) => string = (number) => `Layer ${number}`,
+): LayerData {
   const taken = new Set(layers.map((l) => l.id))
-  const name = `Layer ${layers.length + 1}`
-  return { id: uniqueIdFrom(name, taken, 'layer'), name, visible: true, ...(plane ? { plane } : {}) }
+  const number = `${layers.length + 1}`
+  // The id stays the same in every language; the name is the person's to read.
+  const id = uniqueIdFrom(`Layer ${number}`, taken, 'layer')
+  return { id, name: nameFor(number), visible: true, ...(plane ? { plane } : {}) }
 }
 
 /**

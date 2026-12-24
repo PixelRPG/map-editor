@@ -99,6 +99,8 @@ export interface GameSystemRuntimeContext {
   readonly languages?: ProjectLanguages
   /** Language the running game shows text in; absent = project default. */
   readonly locale?: string
+  /** The project's maps; absent = not known. */
+  readonly mapIds?: readonly string[]
   /**
    * The key the local player's half of the save record is filed under
    * (`players[id]`) — a stable per-installation id from the host, never

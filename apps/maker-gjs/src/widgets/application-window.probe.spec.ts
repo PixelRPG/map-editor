@@ -43,6 +43,17 @@ export default async () => {
       expect(probe.hideTheKey()).toStrictEqual(['place-thing key'])
     })
 
+    await it('names the map’s music on a second opening', async () => {
+      // The sound's own name, in the language of the machine.
+      expect(['Forest ambience', 'Waldgeräusche']).toContain(await probe.musicOnSecondOpening())
+    })
+
+    await it('hides or shows the side panel of the page one is on with F9', async () => {
+      const [map, mapAfter, world, worldAfter] = probe.sidePanelKey()
+      expect([mapAfter[0] !== map[0], mapAfter[1] === map[1]]).toStrictEqual([true, true])
+      expect([worldAfter[0] === world[0], worldAfter[1] !== world[1]]).toStrictEqual([true, true])
+    })
+
     await it('forgets the gate when another project opens', async () => {
       expect(probe.gateOfAnotherProject()).toBe(0)
     })

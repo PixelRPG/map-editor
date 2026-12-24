@@ -22,5 +22,11 @@ export default async () => {
       expect(result.wheelAway).toStrictEqual([false])
       expect(result.wheelFocused).toStrictEqual([true])
     })
+
+    await it('keeps the wheel off a slider until it has the focus', async () => {
+      const result = probe.sliderHandlers()
+      expect(result.wheelAway).toStrictEqual([false])
+      expect(result.wheelFocused).toStrictEqual([true])
+    })
   })
 }

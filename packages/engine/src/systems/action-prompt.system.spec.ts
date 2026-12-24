@@ -15,6 +15,7 @@ import {
   PlayerActorComponent,
   PlayerComponent,
   PlayerSessionComponent,
+  TeleportComponent,
   TileTransformComponent,
   TriggerComponent,
 } from '../components/index.ts'
@@ -39,6 +40,11 @@ const person = (x: number, y: number) => thing(x, y, new DialogueComponent(['Hel
 
 /** The hero on (5, 5), looking right. */
 function game(...things: Entity[]) {
+  return gameWithMaps(undefined, ...things)
+}
+
+/** The same, in a project that has these maps only. */
+function gameWithMaps(mapIds: readonly string[] | undefined, ...things: Entity[]) {
   const scene = new Scene()
   const events = new EventEmitter<EngineEventMap>()
   const pc = new PlayerActorComponent({}, 'right', 32, 'idle-right')
@@ -47,7 +53,7 @@ function game(...things: Entity[]) {
   const session = Object.assign(new PlayerSessionComponent(), { lastTileX: 5, lastTileY: 5 })
   SessionState.set(scene, session)
   const trigger = new TriggerSystem(events)
-  const system = new ActionPromptSystem(events, LANGUAGES)
+  const system = new ActionPromptSystem(events, LANGUAGES, undefined, mapIds)
   for (const s of [trigger, system]) s.onInitialize(scene.world, scene)
   applyRuntimeMode(scene, true)
 
@@ -84,6 +90,12 @@ export default async () => {
       expect(g.shown()).toBe(null)
       g.step(6, 4)
       expect(g.shown()).toBe('Talk')
+    })
+
+    await it('offers nothing at a door whose map is gone', async () => {
+      const door = (target: string) => thing(6, 5, new TeleportComponent(target, 0, 0))
+      expect(gameWithMaps(['house'], door('house')).shown()).toBe('Enter')
+      expect(gameWithMaps(['house'], door('cave')).shown()).toBe(null)
     })
 
     await it('does not look again while nothing happened', async () => {

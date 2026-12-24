@@ -119,6 +119,8 @@ export class SceneCard extends Gtk.Button {
   vfunc_map(): void {
     super.vfunc_map()
     this._signals.connect(this, 'clicked', () => this._onClicked())
+    // Enter and Space: one press opens, where a pointer takes two.
+    this._signals.connect(this, 'activate', () => this.emit('scene-activated'))
     const drag = this._ensureDragGesture()
     this._signals.connect(drag, 'drag-begin', (_g: Gtk.GestureDrag, x: number, y: number) => this._onDragBegin(x, y))
     this._signals.connect(drag, 'drag-update', (_g: Gtk.GestureDrag, dx: number, dy: number) =>
