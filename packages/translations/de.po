@@ -328,6 +328,11 @@ msgstr "%s → ins Leere"
 msgid "%s, chosen"
 msgstr "%s, ausgewählt"
 
+#. Translators: the name of a flag that says a task is done; %s is the task's title.
+#, javascript-format
+msgid "%s: done"
+msgstr "%s: erledigt"
+
 msgid "(None)"
 msgstr "(Keine)"
 
@@ -517,6 +522,9 @@ msgstr "Füge dem Projekt ein Bilder-Set hinzu und wähle dann hier ein Bild."
 
 msgid "Add a sound…"
 msgstr "Klang hinzufügen …"
+
+msgid "Add a task"
+msgstr "Aufgabe hinzufügen"
 
 msgid "Add action"
 msgstr "Aktion hinzufügen"
@@ -1122,6 +1130,9 @@ msgstr "Ebene löschen"
 msgid "Delete map?"
 msgstr "Karte löschen?"
 
+msgid "Delete task"
+msgstr "Aufgabe löschen"
+
 msgid "Delete this brush"
 msgstr "Diesen Pinsel löschen"
 
@@ -1168,6 +1179,9 @@ msgstr "Etwas tun"
 
 msgid "Done"
 msgstr "Erledigt"
+
+msgid "Done when"
+msgstr "Erledigt, wenn"
 
 msgid "Done: Find the lantern"
 msgstr "Erledigt: Finde die Laterne"
@@ -1380,6 +1394,9 @@ msgstr "Pinsel finden"
 msgid "Find the block of tiles your ground is drawn in, and pick the shape it makes."
 msgstr "Suche den Kachelblock, in dem dein Boden gezeichnet ist, und wähle die Form, die er ergibt."
 
+msgid "Find the lantern"
+msgstr "Finde die Laterne"
+
 msgid "Fire once per visit"
 msgstr "Pro Besuch nur einmal auslösen"
 
@@ -1459,6 +1476,9 @@ msgstr "Frei — die Heldenfigur läuft einfach hindurch"
 
 msgid "From a newer version"
 msgstr "Aus einer neueren Version"
+
+msgid "From the start"
+msgstr "Von Anfang an"
 
 msgid "Full view"
 msgstr "Vollansicht"
@@ -2350,6 +2370,9 @@ msgstr "Noch keine Schritte"
 msgid "No steps yet. Tap the buttons below to say where the walk goes."
 msgstr "Noch keine Schritte. Tippe unten auf die Knöpfe und sag, wohin es geht."
 
+msgid "No tasks yet"
+msgstr "Noch keine Aufgaben"
+
 msgid "No thing selected"
 msgstr "Kein Ding ausgewählt"
 
@@ -2441,6 +2464,9 @@ msgstr "Nicht: %1$s"
 msgid "Note (only you see it)"
 msgstr "Notiz (nur du siehst sie)"
 
+msgid "Note for the player"
+msgstr "Hinweis im Spiel"
+
 msgid "Nothing after this happens"
 msgstr "Danach passiert nichts mehr"
 
@@ -2523,6 +2549,10 @@ msgstr "Noch nirgends. Füge „Routine ausführen“ zu einer Aktionsliste hinz
 
 msgid "Number"
 msgstr "Zahl"
+
+#, javascript-format
+msgid "Number %d of %d"
+msgstr "Nummer %d von %d"
 
 #
 msgid "Number of times"
@@ -2627,6 +2657,9 @@ msgstr "Karte öffnen"
 
 msgid "Open the bag"
 msgstr "Beutel öffnen"
+
+msgid "Open things and people"
+msgstr "Dinge und Personen öffnen"
 
 msgid "Open this and choose the chest under Things"
 msgstr "Öffne das und wähle bei „Dinge“ die Truhe"
@@ -2836,6 +2869,9 @@ msgstr "Platziere auf der anderen Karte eine Tür, die hierher zurückführt."
 msgid "Place a person, a chest, a door"
 msgstr "Platziere eine Person, eine Truhe, eine Tür"
 
+msgid "Place in the list"
+msgstr "Platz in der Liste"
+
 msgid "Place object"
 msgstr "Objekt platzieren"
 
@@ -2884,6 +2920,9 @@ msgstr "Spielfigur"
 
 msgid "Player character"
 msgstr "Spielfigur"
+
+msgid "Players do not see them."
+msgstr "Wer spielt, sieht sie nicht."
 
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
@@ -3335,6 +3374,9 @@ msgstr "Zeigt die Bilder davor und danach als Schatten"
 msgid "Shows the things you can use"
 msgstr "Zeigt, was du benutzen kannst"
 
+msgid "Shows when"
+msgstr "Erscheint, wenn"
+
 msgid "Sign"
 msgstr "Schild"
 
@@ -3631,6 +3673,12 @@ msgstr "Aufgabe „%s“"
 msgid "Tasks"
 msgstr "Aufgaben"
 
+msgid "Tasks are now switched on. Players find them in the pause menu."
+msgstr "Aufgaben sind jetzt eingeschaltet. Beim Spielen stehen sie im Pausenmenü."
+
+msgid "Tasks are switched off"
+msgstr "Aufgaben sind ausgeschaltet"
+
 msgid "Teal carpet"
 msgstr "Türkiser Teppich"
 
@@ -3914,6 +3962,10 @@ msgstr "Dieses Ding wurde entfernt"
 msgid "This tile has a custom shape."
 msgstr "Diese Kachel hat eine eigene Form."
 
+#, javascript-format
+msgid "Tick it off where it happens: add the action “%s” and choose “%s”."
+msgstr "Hake sie dort ab, wo es passiert: Füge die Aktion „%s“ hinzu und wähle „%s“."
+
 msgid "Tile"
 msgstr "Kachel"
 
@@ -3959,6 +4011,9 @@ msgstr "Zeit für dieses Bild"
 
 msgid "Tips will show on your next new game"
 msgstr "Die Tipps erscheinen bei deinem nächsten neuen Spiel"
+
+msgid "Title"
+msgstr "Titel"
 
 msgid "Together"
 msgstr "Gemeinsam"
@@ -4266,6 +4321,9 @@ msgstr "Was passiert, wenn du es benutzt"
 msgid "What is it?"
 msgstr "Was ist das?"
 
+msgid "What is there to do?"
+msgstr "Was gibt es zu tun?"
+
 msgid "What is this area called?"
 msgstr "Wie heißt dieser Bereich?"
 
@@ -4286,6 +4344,9 @@ msgstr "Was am Rand des Bildschirms zu sehen ist."
 
 msgid "What the tile grid is set to when you open a map"
 msgstr "Wie das Kachelraster beim Öffnen einer Karte eingestellt ist"
+
+msgid "What to do next"
+msgstr "Was als Nächstes zu tun ist"
 
 msgid "What you build with it is kept."
 msgstr "Was du damit baust, bleibt erhalten."
@@ -4393,6 +4454,9 @@ msgstr "Welt"
 
 msgid "Write a list of actions once and run it from many places."
 msgstr "Schreib eine Aktionsliste einmal und führe sie an vielen Stellen aus."
+
+msgid "Write down what there is to do. Players find the list in the pause menu."
+msgstr "Schreib auf, was es zu tun gibt. Beim Spielen steht die Liste im Pausenmenü."
 
 msgid "Write your own words on the sign"
 msgstr "Schreib etwas Eigenes aufs Schild"

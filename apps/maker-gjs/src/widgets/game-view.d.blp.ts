@@ -41,12 +41,17 @@ export declare const InternalChildren: [
   "add_language_row",
   "test_group",
   "test_language_row",
+  "look_section",
+  "tasks_page",
   "items_list",
   "items_empty",
   "add_item_list",
   "add_item_row",
   "flags_list",
   "flags_empty",
+  "routines_list",
+  "routines_empty",
+  "add_routine_row",
   "checkup_list",
   "checkup_clear",
   "author_row",
@@ -80,12 +85,17 @@ export interface Children {
   _add_language_row: Adw.ButtonRow;
   _test_group: Adw.PreferencesGroup;
   _test_language_row: Adw.ComboRow;
+  _look_section: GObject.Object;
+  _tasks_page: GObject.Object;
   _items_list: Gtk.ListBox;
   _items_empty: Adw.StatusPage;
   _add_item_list: Gtk.ListBox;
   _add_item_row: Adw.ButtonRow;
   _flags_list: Gtk.ListBox;
   _flags_empty: Adw.StatusPage;
+  _routines_list: Gtk.ListBox;
+  _routines_empty: Adw.StatusPage;
+  _add_routine_row: Adw.ButtonRow;
   _checkup_list: Gtk.ListBox;
   _checkup_clear: Adw.StatusPage;
   _author_row: Adw.EntryRow;

@@ -8,6 +8,7 @@ export const GAME_SECTIONS = [
   'rules',
   'languages',
   'look',
+  'tasks',
   'items',
   'flags',
   'routines',

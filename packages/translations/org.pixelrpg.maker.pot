@@ -329,6 +329,11 @@ msgstr ""
 msgid "%s, chosen"
 msgstr ""
 
+#. Translators: the name of a flag that says a task is done; %s is the task's title.
+#, javascript-format
+msgid "%s: done"
+msgstr ""
+
 msgid "(None)"
 msgstr ""
 
@@ -517,6 +522,9 @@ msgid "Add a set of pictures to the project, then choose one here."
 msgstr ""
 
 msgid "Add a sound…"
+msgstr ""
+
+msgid "Add a task"
 msgstr ""
 
 msgid "Add action"
@@ -1123,6 +1131,9 @@ msgstr ""
 msgid "Delete map?"
 msgstr ""
 
+msgid "Delete task"
+msgstr ""
+
 msgid "Delete this brush"
 msgstr ""
 
@@ -1168,6 +1179,9 @@ msgid "Do something"
 msgstr ""
 
 msgid "Done"
+msgstr ""
+
+msgid "Done when"
 msgstr ""
 
 msgid "Done: Find the lantern"
@@ -1381,6 +1395,9 @@ msgstr ""
 msgid "Find the block of tiles your ground is drawn in, and pick the shape it makes."
 msgstr ""
 
+msgid "Find the lantern"
+msgstr ""
+
 msgid "Fire once per visit"
 msgstr ""
 
@@ -1459,6 +1476,9 @@ msgid "Free — the hero walks straight through"
 msgstr ""
 
 msgid "From a newer version"
+msgstr ""
+
+msgid "From the start"
 msgstr ""
 
 msgid "Full view"
@@ -2351,6 +2371,9 @@ msgstr ""
 msgid "No steps yet. Tap the buttons below to say where the walk goes."
 msgstr ""
 
+msgid "No tasks yet"
+msgstr ""
+
 msgid "No thing selected"
 msgstr ""
 
@@ -2442,6 +2465,9 @@ msgstr ""
 msgid "Note (only you see it)"
 msgstr ""
 
+msgid "Note for the player"
+msgstr ""
+
 msgid "Nothing after this happens"
 msgstr ""
 
@@ -2523,6 +2549,10 @@ msgid "Nowhere yet. Add “Run a routine” to a list of actions."
 msgstr ""
 
 msgid "Number"
+msgstr ""
+
+#, javascript-format
+msgid "Number %d of %d"
 msgstr ""
 
 msgid "Number of times"
@@ -2626,6 +2656,9 @@ msgid "Open map"
 msgstr ""
 
 msgid "Open the bag"
+msgstr ""
+
+msgid "Open things and people"
 msgstr ""
 
 msgid "Open this and choose the chest under Things"
@@ -2836,6 +2869,9 @@ msgstr ""
 msgid "Place a person, a chest, a door"
 msgstr ""
 
+msgid "Place in the list"
+msgstr ""
+
 msgid "Place object"
 msgstr ""
 
@@ -2883,6 +2919,9 @@ msgid "Player"
 msgstr ""
 
 msgid "Player character"
+msgstr ""
+
+msgid "Players do not see them."
 msgstr ""
 
 msgid "Plays nothing. Your volumes stay as they are."
@@ -3335,6 +3374,9 @@ msgstr ""
 msgid "Shows the things you can use"
 msgstr ""
 
+msgid "Shows when"
+msgstr ""
+
 msgid "Sign"
 msgstr ""
 
@@ -3631,6 +3673,12 @@ msgstr ""
 msgid "Tasks"
 msgstr ""
 
+msgid "Tasks are now switched on. Players find them in the pause menu."
+msgstr ""
+
+msgid "Tasks are switched off"
+msgstr ""
+
 msgid "Teal carpet"
 msgstr ""
 
@@ -3914,6 +3962,10 @@ msgstr ""
 msgid "This tile has a custom shape."
 msgstr ""
 
+#, javascript-format
+msgid "Tick it off where it happens: add the action “%s” and choose “%s”."
+msgstr ""
+
 msgid "Tile"
 msgstr ""
 
@@ -3958,6 +4010,9 @@ msgid "Time for this picture"
 msgstr ""
 
 msgid "Tips will show on your next new game"
+msgstr ""
+
+msgid "Title"
 msgstr ""
 
 msgid "Together"
@@ -4266,6 +4321,9 @@ msgstr ""
 msgid "What is it?"
 msgstr ""
 
+msgid "What is there to do?"
+msgstr ""
+
 msgid "What is this area called?"
 msgstr ""
 
@@ -4285,6 +4343,9 @@ msgid "What the player sees at the edge of the screen."
 msgstr ""
 
 msgid "What the tile grid is set to when you open a map"
+msgstr ""
+
+msgid "What to do next"
 msgstr ""
 
 msgid "What you build with it is kept."
@@ -4392,6 +4453,9 @@ msgid "World"
 msgstr ""
 
 msgid "Write a list of actions once and run it from many places."
+msgstr ""
+
+msgid "Write down what there is to do. Players find the list in the pause menu."
 msgstr ""
 
 msgid "Write your own words on the sign"

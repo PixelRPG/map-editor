@@ -24,6 +24,7 @@ import {
   type EntityDefinition,
   type FlagData,
   type ItemDefinition,
+  createTaskOrderOp,
   createTaskRemoveOp,
   createTaskUpsertOp,
   type RoutineDefinition,
@@ -269,4 +270,9 @@ export function broadcastTaskRemove(session: ProjectSyncSession | null, taskId: 
 /** Broadcast a routine removal (just the id). */
 export function broadcastRoutineRemove(session: ProjectSyncSession | null, routineId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createRoutineRemoveOp({ peerId, seq, routineId }))
+}
+
+/** Broadcast the tasks' new order; peers sort theirs the same way. */
+export function broadcastTaskOrder(session: ProjectSyncSession | null, taskIds: string[]): void {
+  session?.sendProjectOp(({ peerId, seq }) => createTaskOrderOp({ peerId, seq, taskIds }))
 }

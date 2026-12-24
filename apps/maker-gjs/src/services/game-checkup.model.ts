@@ -231,7 +231,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       id: `task-lost-ref:${taskId}:${kind}:${refId}`,
       fact: { kind: 'task-lost-ref', title, ref: kind, refId },
       severity: 'problem',
-      link: null,
+      link: { action: 'win.edit-task', target: taskId },
     })
   }
 

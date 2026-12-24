@@ -52,6 +52,7 @@ export interface ViewActionsContext {
   editRoutine(routineId: string): void
   /** Open an item's form on Game › Items. */
   editItem(itemId: string): void
+  editTask(taskId: string): void
 }
 
 /**
@@ -166,6 +167,10 @@ export function installViewActions(
   const editItem = Gio.SimpleAction.new('edit-item', GLib.VariantType.new('s'))
   editItem.connect('activate', (_a, parameter) => ctx.editItem(parameter?.get_string()[0] ?? ''))
   addAction(group, editItem)
+
+  const editTask = Gio.SimpleAction.new('edit-task', GLib.VariantType.new('s'))
+  editTask.connect('activate', (_a, parameter) => ctx.editTask(parameter?.get_string()[0] ?? ''))
+  addAction(group, editTask)
 
   const dismissToasts = new Gio.SimpleAction({ name: 'dismiss-toasts' })
   dismissToasts.connect('activate', () => ctx.dismissToasts())
