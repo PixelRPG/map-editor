@@ -1,10 +1,104 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
-import { soundUrlResolver } from './audio-service.ts'
+import { AudioContextFactory } from 'excalibur'
+import { AudioService, soundUrlResolver } from './audio-service.ts'
 
 const entry = (path: string) => ({ id: 'x', path, kind: 'sfx' }) as unknown as SoundEntry
 
+/** A gain that remembers the ramp it was asked for and is at its end at once. */
+const param = () => ({
+  value: 1,
+  until: 0,
+  setValueAtTime(value: number) {
+    this.value = value
+    this.until = 0
+  },
+  linearRampToValueAtTime(value: number, until: number) {
+    this.value = value
+    this.until = until
+  },
+  setTargetAtTime(value: number) {
+    this.value = value
+  },
+  cancelScheduledValues() {},
+})
+
+/** A service over a graph that only takes notes: what was streamed and which gains were made. */
+async function withFakeAudio(
+  run: (rig: { service: AudioService; streams: string[]; levels: () => ReturnType<typeof param>[] }) => void,
+) {
+  const gains: ReturnType<typeof param>[] = []
+  const streams: string[] = []
+  const node = () => ({ connect: () => {}, disconnect: () => {} })
+  const context = {
+    currentTime: 0,
+    state: 'running',
+    destination: node(),
+    createGain: () => {
+      const gain = param()
+      gains.push(gain)
+      return { gain, ...node() }
+    },
+    createMediaElementSource: node,
+    close: async () => {},
+  }
+  const factory = AudioContextFactory as unknown as { _INSTANCE?: unknown }
+  const host = globalThis as unknown as { Audio?: unknown }
+  const before = host.Audio
+  factory._INSTANCE = context
+  host.Audio = class {
+    loop = false
+    volume = 1
+    src = ''
+    constructor(url: string) {
+      streams.push(url)
+    }
+    play = async () => {}
+    pause() {}
+    load() {}
+  }
+  const bank = ['forest', 'birds'].map((id) => ({ id, path: id, kind: 'music' }) as unknown as SoundEntry)
+  const service = new AudioService(bank, (e) => e.path)
+  try {
+    await service.load()
+    const made = gains.length
+    // Every start of a deck makes its level first, then the person's trim.
+    run({ service, streams, levels: () => gains.slice(made).filter((_, i) => i % 2 === 0) })
+  } finally {
+    service.dispose()
+    host.Audio = before
+    factory._INSTANCE = undefined
+  }
+}
+
 export default async () => {
+  await describe('AudioService music', async () => {
+    const forest = { id: 'forest' } as SoundEntry
+    const birds = { id: 'birds' } as SoundEntry
+
+    await it('takes the playing track to another volume and back without starting it again', async () => {
+      await withFakeAudio(({ service, streams, levels }) => {
+        service.startMusic(forest, 0.6, 0)
+        service.startMusic(forest, 0.3, 600)
+        expect(service.currentMusic()).toStrictEqual({ soundId: 'forest', volume: 0.3 })
+        expect([levels()[0].value, levels()[0].until]).toStrictEqual([0.3, 0.6])
+        service.startMusic(forest, 0.6, 0)
+        expect([levels()[0].value, levels()[0].until]).toStrictEqual([0.6, 0])
+        expect(streams).toStrictEqual(['forest'])
+        expect(levels().length).toBe(1)
+      })
+    })
+
+    await it('still starts another sound on the other deck', async () => {
+      await withFakeAudio(({ service, streams, levels }) => {
+        service.startMusic(forest, 0.6, 0)
+        service.startMusic(birds, 0.5, 600)
+        expect(streams).toStrictEqual(['forest', 'birds'])
+        expect(levels().map((gain) => gain.value)).toStrictEqual([0.6, 0.5])
+      })
+    })
+  })
+
   await describe('soundUrlResolver', async () => {
     await it('puts builtin sounds under the asset root as file URLs', async () => {
       const url = soundUrlResolver('/pkg/engine/', (p) => p)(entry('builtin:chest'))

@@ -246,7 +246,7 @@ export default async () => {
       expect(g.news()).toStrictEqual([])
       g.stand(4)
       g.frame(60)
-      expect(g.news()).toStrictEqual(['pond at 0.4, fade 0'])
+      expect(g.news()).toStrictEqual(['pond at 0.4, fade 600'])
     })
 
     await it('is the one of the map in a zone without music, or whose sound is gone', async () => {

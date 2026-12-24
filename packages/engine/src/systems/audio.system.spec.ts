@@ -137,6 +137,16 @@ export default async () => {
       expect(r.log).toStrictEqual(['start forest 0', 'hold', 'go on'])
     })
 
+    await it('glides to another volume of the same sound, and cuts there with reduced motion', async () => {
+      const r = musicRig({ soundId: 'forest', volume: 0.6 })
+      r.enter({ soundId: 'forest', volume: 0.3 })
+      r.enter({ soundId: 'forest', volume: 0.6 })
+      expect(r.log.slice(1)).toStrictEqual(['start forest 600', 'start forest 600'])
+      const calm = musicRig({ soundId: 'forest', volume: 0.6 }, true)
+      calm.enter({ soundId: 'forest', volume: 0.3 })
+      expect(calm.log[1]).toBe('start forest 0')
+    })
+
     await it('cuts instead of fading with reduced motion', async () => {
       const r = musicRig({ soundId: 'forest' }, true)
       r.enter({ soundId: 'birds' })
