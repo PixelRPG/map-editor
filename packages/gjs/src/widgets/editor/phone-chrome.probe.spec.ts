@@ -57,6 +57,11 @@ export default async () => {
     if (!phone) return
     const report: PhoneChromeReport = phone
 
+    await it('fits the three brush modes in German beside the page margins', async () => {
+      // 12 px of the page on each side of the floor width; 16 px less for a scrollbar.
+      expect(report.germanModeTogglePx).toBeLessThan(report.floorPx - 24 - 16)
+    })
+
     await it('asks the window for no more than the ladder floor, sheet closed', async () => {
       expect(report.sheetMinPx).toBeLessThanOrEqual(report.floorPx)
       // Not just the minimum: the allocation at the floor IS the floor.

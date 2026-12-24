@@ -1314,6 +1314,9 @@ msgstr ""
 msgid "For sale"
 msgstr ""
 
+msgid "Forest"
+msgstr ""
+
 msgid "Found brushes"
 msgstr ""
 
@@ -1869,6 +1872,9 @@ msgstr ""
 msgid "Margin"
 msgstr ""
 
+msgid "Mark areas of the map"
+msgstr ""
+
 msgid "Mark which part of each sprite blocks movement. The same box applies to every sprite."
 msgstr ""
 
@@ -2026,6 +2032,12 @@ msgstr ""
 msgid "New tiles"
 msgstr ""
 
+msgid "New zone"
+msgstr ""
+
+msgid "New zone…"
+msgstr ""
+
 msgid "New…"
 msgstr ""
 
@@ -2138,6 +2150,9 @@ msgstr ""
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr ""
 
+msgid "No zones yet. Mark an area of the map and give it a name."
+msgstr ""
+
 msgid "Nobody else is here yet."
 msgstr ""
 
@@ -2169,6 +2184,9 @@ msgid "Not chosen yet"
 msgstr ""
 
 msgid "Not configured"
+msgstr ""
+
+msgid "Not painted yet"
 msgstr ""
 
 msgid "Not ready to join yet — try again in a moment."
@@ -3845,6 +3863,9 @@ msgstr ""
 msgid "What is it?"
 msgstr ""
 
+msgid "What is this area called?"
+msgstr ""
+
 msgid "What it does"
 msgstr ""
 
@@ -4035,6 +4056,13 @@ msgid "Your name"
 msgstr ""
 
 msgid "Your own picture keeps its colours."
+msgstr ""
+
+#, javascript-format
+msgid "Zone: %s"
+msgstr ""
+
+msgid "Zones"
 msgstr ""
 
 msgid "Zoom"

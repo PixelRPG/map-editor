@@ -59,6 +59,8 @@ export interface EngineEventBridgeContext {
   mapEdited(mapId: string): void
   /** Things were placed, changed or removed: read their names again. */
   placementsChanged(): void
+  /** What the tools draw changed: the Zones page and the brush chip follow. */
+  activeZoneChanged(): void
   /**
    * The engine is now showing a different map than the window thinks.
    * Only a mid-run teleport gets here — every other map switch starts
@@ -120,6 +122,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())
   engine.on('map-edited', ({ mapId }) => ctx.mapEdited(mapId))
+  engine.on('active-zone-changed', () => ctx.activeZoneChanged())
   engine.on('placements-changed', () => ctx.placementsChanged())
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))

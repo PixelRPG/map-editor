@@ -1,4 +1,4 @@
-import { EngineEvent, type EngineEventMap, type GameProjectData, type MapData } from '@pixelrpg/engine'
+import { type ActiveZone, EngineEvent, type EngineEventMap, type GameProjectData, type MapData } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 import { SerialQueue } from './serial-queue.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -96,6 +96,11 @@ export interface EngineControllerEvents {
    * peer op). The host re-reads the map's layer list into the Layers page.
    */
   'layer-list-changed': LayerListChangedPayload
+  /**
+   * What the tools draw changed: zones, or (`null`) tiles and things. Pick, a
+   * deleted zone, an armed tile and a map switch come this way too.
+   */
+  'active-zone-changed': ActiveZone | null
   /** A thing was placed, changed or removed on the map, on any path. */
   'placements-changed': undefined
   /**
@@ -175,6 +180,7 @@ export const ENGINE_HOOKS = [
   'arrival-pick',
   'layer-flag',
   'layer-list',
+  'active-zone',
   'placements',
   'map-edits',
   'pointer-tile',
@@ -373,6 +379,7 @@ export class EngineController {
     this._attachArrivalPickHook()
     this._attachLayerFlagHook()
     this._attachLayerListHook()
+    this._attachActiveZoneHook()
     this._attachPlacementsHook()
     this._attachMapEditsHook()
     this._attachPointerTileHook()
@@ -558,6 +565,14 @@ export class EngineController {
       )
       return true
     })
+  }
+
+  private _attachActiveZoneHook(): void {
+    this._attachOnce('active-zone', (engine) =>
+      engine.onActiveZoneChanged((zone) => {
+        this._events.emit('active-zone-changed', zone)
+      }),
+    )
   }
 
   private _attachPlacementsHook(): void {

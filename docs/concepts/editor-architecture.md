@@ -104,6 +104,15 @@ There is no zone tool. While `ActiveZoneComponent` is on the singleton, the know
 - **The map decides what is armed.** After every command, whoever made it, a zone that is gone leaves `zoneId: null`. The stroke is dropped when its zone goes, when a tile is armed and when a test run begins.
 - **Session only.** Which zone is armed is never saved and never sent.
 
+#### The Zones page
+
+The third page of the Brush switch (Tiles · Things · Zones) lists the zones of the open map: colour, name, size. A tap arms a zone and picks Paint. "New zone…" asks for a name, creates the zone as one `zone.edit` (`Engine.addZone`) and arms it.
+
+- **The list follows the engine.** Which page of the switch shows and which row is checked are read off `ActiveZoneComponent`, so Pick, a delete, an undo and an armed tile move them like a tap does.
+- **Leaving ends zone editing.** Going to the Layers or Selected page, or choosing Tiles or Things, removes the component. A test run swaps the pages by itself and puts them back, so it does not count.
+- **A way in by key.** The canvas keeps Tab, so `Z` (`win.edit-zones`) opens the page with the focus on the armed row. The same action arms a zone by id over Control.
+- **The brush chip** names the zone and its colour while zones are drawn.
+
 ### In GTK (the view) — what stays
 
 | Concern | Stays in GTK |

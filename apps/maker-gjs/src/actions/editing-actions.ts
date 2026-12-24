@@ -22,6 +22,8 @@ export interface EditingActionsContext {
    */
   setViewTerrain(terrainId: string | null): void
   setSelectedPlacements(placementIds: readonly string[]): void
+  /** Show the Zones page and let the tools draw `zoneId`; `null` chooses none. */
+  editZones(zoneId: string | null): void
   /** Fill the Selected page from the placement (or clear it on `null`). */
   highlightPlacement(placementId: string | null): void
   /**
@@ -114,6 +116,12 @@ export function installEditingActions(
     ctx.setViewTerrain(terrainId || null)
   })
   addAction(group, setTerrainBrush)
+
+  // The driveable equivalent of a tap on a row of the Zones page, or with
+  // the empty string of the page's toggle.
+  const editZones = Gio.SimpleAction.new('edit-zones', GLib.VariantType.new('s'))
+  editZones.connect('activate', (_a, parameter) => ctx.editZones(parameter?.get_string()[0] || null))
+  addAction(group, editZones)
 
   // The driveable equivalent of a select-tool canvas click, so external
   // tooling can exercise the selection → Objects-row → Props flow.

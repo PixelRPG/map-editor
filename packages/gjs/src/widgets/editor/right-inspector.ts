@@ -56,6 +56,12 @@ export class RightInspector extends Adw.Bin {
     )
   }
 
+  constructor() {
+    super()
+    // Here and not in the setter: the switcher changes the stack by itself.
+    this._stack.connect('notify::visible-child', () => this.notify('visible-page'))
+  }
+
   /** The three bins the shell hands to `EditorPages.host` on wide layouts. */
   get pageSlots(): PageSlots {
     return {
@@ -93,7 +99,6 @@ export class RightInspector extends Adw.Bin {
 
   set visiblePage(value: string) {
     this._stack.set_visible_child_name(value)
-    this.notify('visible-page')
   }
 
   get collapsed(): boolean {

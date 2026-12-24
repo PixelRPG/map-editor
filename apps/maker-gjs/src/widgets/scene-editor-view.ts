@@ -4,6 +4,7 @@ import { gettext as _ } from 'gettext'
 import Gtk from '@girs/gtk-4.0'
 import type Gdk from '@girs/gdk-4.0'
 import {
+  type ActiveZone,
   basePlacementDefinition,
   type EditorTool,
   effectiveComponentRegistry,
@@ -59,6 +60,10 @@ import {
   withDoorTargetComponents,
   withoutDoorTarget,
   loadPictureSheet,
+  type BrushMode,
+  colourTexture,
+  promptName,
+  zoneRows,
 } from '@pixelrpg/gjs'
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
 import type { DoorInfo } from '../services/door-target-flow.ts'
@@ -326,6 +331,74 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.connect('pick-cancelled', () => this.emit('pick-cancelled'))
     this._editor.connect('follow-stopped', () => this.emit('follow-stopped'))
     this._editor.connect('covered-areas-changed', () => this._pushCoveredAreas())
+    this._editor.connect('sheet-page-changed', () => {
+      if (this.inspectorCollapsed) this._leaveZonesFor(this._editor.sheetPage)
+    })
+    this._inspector.connect('notify::visible-page', () => {
+      if (!this.inspectorCollapsed) this._leaveZonesFor(this._inspector.visiblePage)
+    })
+  }
+
+  /**
+   * Layers and Selected are about tiles and things, so going there ends zone
+   * editing. A run swaps the pages by itself and gives them back: not that.
+   */
+  private _leaveZonesFor(page: string): void {
+    if (this._playing || (page !== 'layers' && page !== 'selected')) return
+    this._engine?.setActiveZone(null)
+  }
+
+  /** The zone the tools draw, read off the engine: Pick, a delete and an armed tile change it too. */
+  private get _activeZone(): ActiveZone | null {
+    return this._engine?.getActiveZone() ?? null
+  }
+
+  /** Show the zones and the armed one as the engine and the map have them now. */
+  refreshZones(): void {
+    const zone = this._activeZone
+    const brush = this._pages.brush
+    if (zone) brush.mode = 'zones'
+    else if (brush.mode === 'zones') brush.mode = 'tiles'
+    brush.setZones(zoneRows(this._mapData?.zones ?? [], zone?.zoneId ?? null))
+    this._syncContextChip()
+  }
+
+  /** The Zones page with `zoneId` to draw, or with none chosen (`win.edit-zones`). */
+  editZones(zoneId: string | null): void {
+    // A named zone is there to be painted; without one only the Thing tool is in the way.
+    if (zoneId || this._activeTool === 'object') {
+      this.activate_action('win.set-tool', GLib.Variant.new_string('pencil'))
+    }
+    this._engine?.setActiveZone({ zoneId })
+  }
+
+  /** Bring the Zones page up with the keyboard on it (`Z`): no Tab leads there from the canvas. */
+  openZones(): void {
+    if (this._playing) return
+    this.showSheetPage('brush')
+    this.editZones(this._activeZone?.zoneId ?? null)
+    this._pages.brush.focusZones()
+  }
+
+  private _selectBrushMode(mode: BrushMode): void {
+    if (mode === 'zones') this.editZones(null)
+    else this._engine?.setActiveZone(null)
+  }
+
+  private _chooseZone(zoneId: string): void {
+    this.editZones(zoneId)
+    // On a phone the sheet covers the map that is about to be painted.
+    this._editor.collapseSheet()
+  }
+
+  private async _createZone(): Promise<void> {
+    const name = await promptName(this, {
+      heading: _('New zone'),
+      body: _('What is this area called?'),
+      placeholder: _('Forest'),
+    })
+    const zoneId = name ? this._engine?.addZone(name) : null
+    if (zoneId) this._chooseZone(zoneId)
   }
 
   /** Show the current zoom in the transient bottom-centre readout. */
@@ -355,6 +428,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.setEngine(widget)
     this._engine = engine ?? null
     this._pushCoveredAreas()
+    this.refreshZones()
   }
 
   /** What a run shows keeps off the pills the editor draws over the canvas. */
@@ -1265,6 +1339,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // A re-populate (a removed object, a reloaded map) must not leave
     // the Selected page describing the placement list it replaced.
     this._syncSelectedObjectProps(this._selectedPlacementId())
+    this.refreshZones()
   }
 
   /**
@@ -1485,6 +1560,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** What the strip rings: the armed terrain if there is one, else the active tile. */
   private get _activeBrushKey(): string | null {
+    if (this._activeZone) return null
     const terrainId = this._activeTerrainId
     if (terrainId != null) return terrainBrushKey(terrainId)
     const index = this._activeTileIndex
@@ -1594,7 +1670,19 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** "Paint · Ground" — what, and where it lands. */
   private _syncBrushLabel(): void {
-    this._editor.brushLabel = `${TOOL_LABELS[this._activeTool] ?? this._activeTool} · ${this._activeLayerName}`
+    this._editor.brushLabel = `${TOOL_LABELS[this._activeTool] ?? this._activeTool} · ${this._brushTarget}`
+  }
+
+  /** The layer the next stroke lands on, or the zone. Erase takes a tile out of every zone. */
+  private get _brushTarget(): string {
+    const zone = this._activeZone
+    if (!zone) return this._activeLayerName
+    const name = this._activeTool === 'eraser' ? undefined : this._zone(zone.zoneId)?.name
+    return name ? _('Zone: %s').replace('%s', name) : _('Zones')
+  }
+
+  private _zone(zoneId: string | null) {
+    return this._mapData?.zones?.find((zone) => zone.id === zoneId)
   }
 
   /**
@@ -1681,6 +1769,15 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _syncContextChip(): void {
     this._editor.brushBadge.tool = this._activeTool
     this._syncBrushLabel()
+    const zone = this._activeZone
+    if (zone) {
+      // The badge's picture is the armed zone's colour; no brush of the strip is in use.
+      const zones = this._mapData?.zones ?? []
+      const colour = zoneRows(zones, zone.zoneId).find((row) => row.armed)?.colour
+      this._editor.brushBadge.tilePaintable = colour ? colourTexture(colour) : null
+      this._editor.recentTiles.setActive(null)
+      return
+    }
     if (this._activeTool === 'object') {
       const armed = this._objectBrushes.find((b) => b.id === this._armedObjectId) ?? null
       this._editor.brushBadge.tilePaintable = armed?.paintable ?? null
@@ -1704,6 +1801,9 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   private _wireInspectorSignals(): void {
     wireBrushPage(this._pages.brush, {
+      selectMode: (mode) => this._selectBrushMode(mode),
+      chooseZone: (zoneId) => this._chooseZone(zoneId),
+      createZone: () => void this._createZone(),
       isObjectToolActive: () => this._activeTool === 'object',
       armPencilTool: () => this.activate_action('win.set-tool', GLib.Variant.new_string('pencil')),
       setActiveTile: (tileId) => this._setActiveTile(tileId),

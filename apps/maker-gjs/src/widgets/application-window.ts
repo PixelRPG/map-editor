@@ -732,7 +732,9 @@ export class ApplicationWindow
         const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
         if (mapData) this._scene_editor_view.refreshLayers(mapData)
       },
+      activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
+        this._scene_editor_view.refreshZones()
         this._mapPersistCtl.markEdited(mapId)
         this._atlasStale = true
       },
@@ -1335,6 +1337,7 @@ export class ApplicationWindow
       // which only the view knows.
       setViewTerrain: (terrainId) => this._scene_editor_view.selectTerrainBrush(terrainId),
       setSelectedPlacements: (ids) => this._engineCtl.engine?.setSelectedPlacements([...ids]),
+      editZones: (zoneId) => (zoneId ? this._scene_editor_view.editZones(zoneId) : this._scene_editor_view.openZones()),
       highlightPlacement: (id) => this._scene_editor_view.highlightPlacement(id),
       revealInspector: () => this._scene_editor_view.revealForSelection(),
       // The view decides where "Selected" lives — phone sheet or wide

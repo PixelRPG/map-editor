@@ -3,6 +3,7 @@
 export * from './card-gallery'
 export * from './coach-marks'
 export * from './colour-dot'
+export * from './colour-texture'
 export * from './dialogs'
 export * from './floating-fab'
 export * from './gallery-card'

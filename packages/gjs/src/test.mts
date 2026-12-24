@@ -66,6 +66,7 @@ import tileSheetGeometrySuite from './widgets/editor/tile-sheet.geometry.spec.js
 import sheetThumbnailGeometrySuite from './widgets/tiles/sheet-thumbnail.geometry.spec.js'
 import touchGestureSuite from './widgets/engine/touch-gesture.spec.js'
 import engineEventsSuite from './widgets/engine/engine-events.spec.js'
+import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
 
 run({
   picturePickerModelSuite,
@@ -122,4 +123,5 @@ run({
   tileSheetGeometrySuite,
   touchGestureSuite,
   engineEventsSuite,
+  zoneListModelSuite,
 })

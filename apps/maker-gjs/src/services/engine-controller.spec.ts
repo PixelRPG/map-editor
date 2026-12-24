@@ -29,7 +29,7 @@ const PROJECT = { name: 'P' } as GameProjectData
 type UndoListener = (state: { canUndo: boolean; canRedo: boolean }) => void
 
 /** Hooks the gjs `Engine` widget owns; the rest ride its event emitter. */
-const WIDGET_OWNED_HOOKS = 'pointer-tile,undo,zoom'
+const WIDGET_OWNED_HOOKS = 'active-zone,pointer-tile,undo,zoom'
 /**
  * TILE_PICKED, PLACEMENT_SELECTED, PLACEMENT_CONTEXT_REQUESTED,
  * PLACEMENT_MOVE_REQUESTED, ARRIVAL_PICK_REQUESTED, LAYER_FLAG,
@@ -99,6 +99,10 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     onUndoStackChanged: (cb: UndoListener) => {
       opened.push('undo')
       undoListener = cb
+      return true
+    },
+    onActiveZoneChanged: () => {
+      opened.push('active-zone')
       return true
     },
     onPointerTileChanged: () => {

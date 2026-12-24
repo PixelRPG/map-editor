@@ -44,6 +44,8 @@ export declare const InternalChildren: [
   "things_scroller",
   "object_palette",
   "objects_empty",
+  "zones_scroller",
+  "zone_list",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -69,4 +71,6 @@ export interface Children {
   _things_scroller: Gtk.ScrolledWindow;
   _object_palette: GObject.Object;
   _objects_empty: Gtk.Label;
+  _zones_scroller: Gtk.ScrolledWindow;
+  _zone_list: GObject.Object;
 }

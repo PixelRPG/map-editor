@@ -244,6 +244,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
                 Gtk.Label badge_label {
                   visible: false;
                   label: bind template.brush-label;
+                  ellipsize: end;
+                  max-width-chars: 24;
                 }
               };
             }
