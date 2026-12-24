@@ -131,6 +131,7 @@ import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
 import { SoundPreview } from './sound-preview.ts'
+import { changePlacement, type MapEditPorts, type PlacementChange } from './own-map-edit.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
@@ -397,13 +398,32 @@ export class ProjectStore {
             spriteSetUpdate: (payload) => this.applyRemoteSpriteSetUpdate(payload),
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
-            closedMaps: closedMapsOf(this._project.resource, (mapId) =>
-              this._events.emit('peer-map-edited', { mapId }),
-            ),
+            closedMaps: this._closedMaps(this._project.resource),
           }
         : null,
     )
     if (this._session.isGuest) this._files?.want(this._namedFiles().keys())
+  }
+
+  private _closedMaps(resource: GameProjectResource) {
+    return closedMapsOf(resource, (mapId) => this._events.emit('closed-map-edited', { mapId }))
+  }
+
+  /** Set by the window: the engine there is right now, or `null`. A map it shows is edited in it. */
+  liveEngine: () => MapEditPorts['engine'] = () => null
+
+  /**
+   * Change one thing on a map from outside the map editor. `change` gets the
+   * thing as it is at that moment and answers `null` to leave it. `false` when
+   * nothing was changed: the thing or its map is gone.
+   */
+  changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean {
+    const resource = this.resource
+    const ports = () =>
+      resource && resource === this.resource
+        ? { maps: this._closedMaps(resource), engine: this.liveEngine(), session: this._session }
+        : null
+    return changePlacement(ports, mapId, placementId, change)
   }
 
   /** Gets and gives the sounds, licence texts and the title picture while a session is on. */

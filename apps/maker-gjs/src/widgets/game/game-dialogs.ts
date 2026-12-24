@@ -132,37 +132,8 @@ export function presentLanguagePicker(
   dialog.present(parent)
 }
 
-/** What a tap on a non-default language row can decide. */
-export type LanguageChoice = 'make-default' | 'remove'
-
-/**
- * What to do with one non-default language: make it the default, or
- * remove it. Removing while texts exist in it asks once more, saying
- * out loud that the words stay in the game's files.
- */
-export function presentLanguageDialog(
-  parent: Gtk.Widget,
-  options: { readonly label: string; readonly hasText: boolean },
-  onChoose: (choice: LanguageChoice) => void,
-): void {
-  const dialog = new Adw.AlertDialog({ heading: options.label })
-  dialog.add_response('cancel', _('Cancel'))
-  dialog.add_response('make-default', _('Make default'))
-  dialog.add_response('remove', _('Remove'))
-  dialog.set_response_appearance('remove', Adw.ResponseAppearance.DESTRUCTIVE)
-  dialog.set_default_response('cancel')
-  dialog.set_close_response('cancel')
-  dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
-    if (response === 'make-default') onChoose('make-default')
-    else if (response === 'remove') {
-      if (options.hasText) confirmLanguageRemoval(parent, options.label, () => onChoose('remove'))
-      else onChoose('remove')
-    }
-  })
-  dialog.present(parent)
-}
-
-function confirmLanguageRemoval(parent: Gtk.Widget, label: string, onConfirmed: () => void): void {
+/** Removing a language that has words asks once, saying out loud that they stay in the game's files. */
+export function confirmLanguageRemoval(parent: Gtk.Widget, label: string, onConfirmed: () => void): void {
   const dialog = new Adw.AlertDialog({
     heading: _('Remove %s?').replace('%s', label),
     body: _('Words written in it stay in your game files. Players only see them where nothing else is written.'),

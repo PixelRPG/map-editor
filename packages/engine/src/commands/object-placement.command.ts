@@ -2,6 +2,7 @@ import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
+import { editedLike, sameJsonValue } from '../utils/json-edit.ts'
 import type { Command, CommandFootprint } from './types.ts'
 
 /** Payload of {@link PlaceObjectCommand} / {@link RemoveObjectCommand}. */
@@ -23,8 +24,12 @@ export interface ObjectPlacementPayload {
  * Place an object on the map: append the placement to
  * `mapData.objectPlacements` and spawn its entity live. Invertible —
  * `revert` removes it, or — when the place REPLACED an existing
- * same-id placement (the update path) — restores the captured
- * previous one. Like every {@link Command} the payload is pure,
+ * same-id placement (the update path) — takes the change back.
+ *
+ * A replace changes only what differs between `replaced` and `placement`:
+ * two people may work on one thing at once, one moving it while the other
+ * translates its words, and neither edit nor its undo may take the other's
+ * along. Somebody who deleted the thing meanwhile has the last word. Like every {@link Command} the payload is pure,
  * JSON-serialisable data (stable ids only) so it doubles as the undo
  * entry AND the wire message for peers.
  */
@@ -41,20 +46,25 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
   apply(scene: Scene): void {
     if (!(scene instanceof MapScene)) return
     // Same-id replace (the "update a placement" path): capture what we
-    // overwrite so revert restores it. Re-applies (redo / replayed
-    // duplicate delivery) keep the FIRST capture — overwriting it with
-    // our own placement would make a later revert a no-op.
-    const existing = scene.mapResource.mapData?.objectPlacements?.find((p) => p.id === this.payload.placement.id)
-    if (existing && this.payload.replaced === undefined && !placementsEqual(existing, this.payload.placement)) {
+    // overwrite. Re-applies (redo / replayed duplicate delivery) keep the
+    // FIRST capture — overwriting it with our own placement would make a
+    // later revert a no-op.
+    const { placement } = this.payload
+    const existing = placementOn(scene, placement.id)
+    if (existing && this.payload.replaced === undefined && !sameJsonValue(existing, placement)) {
       this.payload.replaced = existing
     }
-    attachPlacement(scene, this.payload.placement)
+    const { replaced } = this.payload
+    if (!replaced) attachPlacement(scene, placement)
+    else if (existing) attachPlacement(scene, editedLike(existing, replaced, placement))
   }
 
   revert(scene: Scene): void {
     if (!(scene instanceof MapScene)) return
-    if (this.payload.replaced) attachPlacement(scene, this.payload.replaced)
-    else detachPlacement(scene, this.payload.placement.id)
+    const { placement, replaced } = this.payload
+    const existing = placementOn(scene, placement.id)
+    if (!replaced) detachPlacement(scene, placement.id)
+    else if (existing) attachPlacement(scene, editedLike(existing, placement, replaced))
   }
 
   footprint(): CommandFootprint {
@@ -67,9 +77,8 @@ function placementFootprint(placement: ObjectPlacement): CommandFootprint {
   return { layerId: placement.layerId, tiles: [{ tileX: placement.tileX, tileY: placement.tileY }] }
 }
 
-/** Structural equality via JSON — placements are small, pure data. */
-function placementsEqual(a: ObjectPlacement, b: ObjectPlacement): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
+function placementOn(scene: MapScene, id: string): ObjectPlacement | undefined {
+  return scene.mapResource.mapData?.objectPlacements?.find((p) => p.id === id)
 }
 
 /**

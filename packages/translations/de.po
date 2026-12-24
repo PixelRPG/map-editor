@@ -1421,6 +1421,9 @@ msgstr "Ereignis"
 msgid "Every placement of this tile on every map inherits the answer."
 msgstr "Jede Platzierung dieser Kachel auf jeder Karte übernimmt die Antwort."
 
+msgid "Every text has words in this language."
+msgstr "Jeder Text hat Wörter in dieser Sprache."
+
 msgid "Everything"
 msgstr "Alles"
 
@@ -1942,6 +1945,11 @@ msgstr "Gegenstand"
 msgid "Item pickup"
 msgstr "Gegenstand aufheben"
 
+#. Translators: an item of the game, whose texts follow; %s is its name.
+#, javascript-format
+msgid "Item “%s”"
+msgstr "Gegenstand „%s“"
+
 msgid "Items"
 msgstr "Gegenstände"
 
@@ -2024,6 +2032,9 @@ msgstr "Rückstoß (Kacheln)"
 
 msgid "Knows me"
 msgstr "Kennt mich"
+
+msgid "Language options"
+msgstr "Mehr zu dieser Sprache"
 
 msgid "Languages"
 msgstr "Sprachen"
@@ -2515,6 +2526,9 @@ msgstr "Noch keine Stationen"
 msgid "No tasks yet"
 msgstr "Noch keine Aufgaben"
 
+msgid "No texts yet"
+msgstr "Noch keine Texte"
+
 msgid "No thing selected"
 msgstr "Kein Ding ausgewählt"
 
@@ -2541,6 +2555,9 @@ msgstr "Im Spiel kann sie niemand sehen."
 
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
+
+msgid "Nobody in the game says anything yet."
+msgstr "Im Spiel sagt noch niemand etwas."
 
 msgid "Nobody yet"
 msgstr "Noch niemand"
@@ -2766,6 +2783,9 @@ msgstr "Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet."
 
 msgid "Only if …"
 msgstr "Nur wenn …"
+
+msgid "Only missing"
+msgstr "Nur fehlende"
 
 msgid "Only one end could be removed"
 msgstr "Nur ein Ende konnte entfernt werden"
@@ -3067,6 +3087,11 @@ msgstr "Von vorn spielen"
 
 msgid "Play from the start"
 msgstr "Von vorn spielen"
+
+#. Translators: starts the game in a language; %s is the language's name.
+#, javascript-format
+msgid "Play in %s"
+msgstr "Auf %s spielen"
 
 msgid "Play or stop"
 msgstr "Spielen oder stoppen"
@@ -3496,6 +3521,9 @@ msgstr[1] "%d weitere Einstellungen anzeigen"
 #. view that hid the item would hide the things with it.
 msgid "Show Things"
 msgstr "Dinge anzeigen"
+
+msgid "Show all texts"
+msgstr "Alle Texte zeigen"
 
 msgid "Show every component, setting and template instead of just what a game is made of"
 msgstr "Alle Komponenten, Einstellungen und Vorlagen zeigen statt nur dessen, woraus ein Spiel besteht"
@@ -4180,6 +4208,9 @@ msgstr "Dieser Spielstand ist beschädigt"
 
 msgid "This set has no pictures"
 msgstr "Dieses Set hat keine Bilder"
+
+msgid "This text is no longer in the game."
+msgstr "Diesen Text gibt es im Spiel nicht mehr."
 
 msgid "This thing"
 msgstr "Dieses Ding"

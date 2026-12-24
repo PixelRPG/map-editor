@@ -2,6 +2,7 @@ import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 import {
   type ActionData,
+  type Command,
   createLanguagesSetOp,
   CREDITS_SET_KIND,
   createFlagRemoveOp,
@@ -177,8 +178,10 @@ function makeSession(): ProjectSyncSession & {
   sentSpriteSets: SpriteSetUpdatePayload[]
   sentMaps: MapCreatePayload[]
   sentPictures: SkinPicturePayload[]
+  sentEdits: { mapId: string; command: Command }[]
 } {
   const sentPictures: SkinPicturePayload[] = []
+  const sentEdits: { mapId: string; command: Command }[] = []
   const sent: ProjectOp[] = []
   const sentSpriteSets: SpriteSetUpdatePayload[] = []
   const sentMaps: MapCreatePayload[] = []
@@ -187,6 +190,10 @@ function makeSession(): ProjectSyncSession & {
     sentSpriteSets,
     sentMaps,
     sentPictures,
+    sentEdits,
+    sendMapEdit(mapId, command) {
+      sentEdits.push({ mapId, command })
+    },
     sendProjectOp(build) {
       sent.push(build({ peerId: 'local-peer', seq: sent.length }))
     },

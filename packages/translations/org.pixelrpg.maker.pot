@@ -1422,6 +1422,9 @@ msgstr ""
 msgid "Every placement of this tile on every map inherits the answer."
 msgstr ""
 
+msgid "Every text has words in this language."
+msgstr ""
+
 msgid "Everything"
 msgstr ""
 
@@ -1943,6 +1946,11 @@ msgstr ""
 msgid "Item pickup"
 msgstr ""
 
+#. Translators: an item of the game, whose texts follow; %s is its name.
+#, javascript-format
+msgid "Item “%s”"
+msgstr ""
+
 msgid "Items"
 msgstr ""
 
@@ -2024,6 +2032,9 @@ msgid "Knockback (tiles)"
 msgstr ""
 
 msgid "Knows me"
+msgstr ""
+
+msgid "Language options"
 msgstr ""
 
 msgid "Languages"
@@ -2516,6 +2527,9 @@ msgstr ""
 msgid "No tasks yet"
 msgstr ""
 
+msgid "No texts yet"
+msgstr ""
+
 msgid "No thing selected"
 msgstr ""
 
@@ -2541,6 +2555,9 @@ msgid "Nobody can see them in the game."
 msgstr ""
 
 msgid "Nobody else is here yet."
+msgstr ""
+
+msgid "Nobody in the game says anything yet."
 msgstr ""
 
 msgid "Nobody yet"
@@ -2765,6 +2782,9 @@ msgid "Only for trying things out. They are gone when the test run ends."
 msgstr ""
 
 msgid "Only if …"
+msgstr ""
+
+msgid "Only missing"
 msgstr ""
 
 msgid "Only one end could be removed"
@@ -3066,6 +3086,11 @@ msgid "Play from start"
 msgstr ""
 
 msgid "Play from the start"
+msgstr ""
+
+#. Translators: starts the game in a language; %s is the language's name.
+#, javascript-format
+msgid "Play in %s"
 msgstr ""
 
 msgid "Play or stop"
@@ -3495,6 +3520,9 @@ msgstr[1] ""
 #. row, so this is the ONLY way to get hidden Things back — a Simple
 #. view that hid the item would hide the things with it.
 msgid "Show Things"
+msgstr ""
+
+msgid "Show all texts"
 msgstr ""
 
 msgid "Show every component, setting and template instead of just what a game is made of"
@@ -4179,6 +4207,9 @@ msgid "This save is damaged"
 msgstr ""
 
 msgid "This set has no pictures"
+msgstr ""
+
+msgid "This text is no longer in the game."
 msgstr ""
 
 msgid "This thing"

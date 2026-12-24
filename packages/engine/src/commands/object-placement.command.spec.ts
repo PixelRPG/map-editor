@@ -173,6 +173,29 @@ export default async () => {
       expect(fixture.placements()[0].tileX).toBe(0)
     })
 
+    await it('changes only what it changed, also when it is taken back', async () => {
+      const fixture = makePlacementScene([makePlacement('p1', 0, 0)])
+      const moved = new PlaceObjectCommand({ placement: makePlacement('p1', 3, 3) })
+      moved.apply(fixture.scene)
+      // Somebody else names it meanwhile, and that edit began before the move.
+      const named = { ...makePlacement('p1', 0, 0), overrides: { name: 'Box' } }
+      new PlaceObjectCommand({ placement: named, replaced: makePlacement('p1', 0, 0) }).apply(fixture.scene)
+      expect(fixture.placements()).toStrictEqual([{ ...makePlacement('p1', 3, 3), overrides: { name: 'Box' } }])
+
+      moved.revert(fixture.scene)
+      expect(fixture.placements()).toStrictEqual([named])
+    })
+
+    await it('does not bring back a thing somebody deleted meanwhile', async () => {
+      const fixture = makePlacementScene([makePlacement('p1', 0, 0)])
+      const moved = new PlaceObjectCommand({ placement: makePlacement('p1', 3, 3) })
+      moved.apply(fixture.scene)
+      new RemoveObjectCommand({ placement: makePlacement('p1', 3, 3) }).apply(fixture.scene)
+      moved.apply(fixture.scene)
+      moved.revert(fixture.scene)
+      expect(fixture.placements()).toStrictEqual([])
+    })
+
     await it('byte-identical duplicate delivery does not stamp `replaced` (replay stays a fresh place)', async () => {
       const fixture = makePlacementScene()
       const first = new PlaceObjectCommand({ placement: makePlacement('p1') })

@@ -104,8 +104,8 @@ export interface ProjectStoreEvents {
    * persists that map + refreshes the atlas.
    */
   'map-editor-data-changed': { mapId: string }
-  /** A peer edited a map that is not on screen here; the change is in its data and has to be saved. */
-  'peer-map-edited': { mapId: string }
+  /** A map that is not on screen here was edited, by a peer or from a page; the change is in its data and has to be saved. */
+  'closed-map-edited': { mapId: string }
   /** A map's music was set or cleared (local pick or a peer's op). */
   'map-music-changed': { mapId: string }
   /** A map's mood was set or cleared (local pick or a peer's op). */

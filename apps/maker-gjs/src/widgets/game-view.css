@@ -39,3 +39,40 @@
   background-color: @window_bg_color;
   color: @window_fg_color;
 }
+
+/* A text of the game on the page of its language: the words to translate, then the field. */
+.text-row {
+  padding: 6px 0 12px;
+
+  &.gone {
+    opacity: 0.6;
+  }
+}
+
+.text-owner {
+  margin-top: 12px;
+  padding: 6px 0;
+}
+
+/* Its words in line with the texts below, the ring around it a little further out. */
+button.text-owner {
+  margin-left: -8px;
+  padding: 6px 8px;
+}
+
+textview.text-field {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background-color: alpha(@window_fg_color, 0.08);
+  outline: 0 solid transparent;
+  outline-offset: 2px;
+
+  & > text {
+    background-color: transparent;
+  }
+
+  &:focus-within {
+    outline: 2px solid @accent_color;
+    outline-offset: -2px;
+  }
+}

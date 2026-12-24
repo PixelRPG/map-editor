@@ -20,6 +20,7 @@ import playerOptionsRowProbeSuite from './widgets/game/player-options-row.probe.
 import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js'
 import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
+import textsPageProbeSuite from './widgets/game/texts-page.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
 import sceneEditorTierProbeSuite from './widgets/scene-editor-tier.probe.spec.js'
@@ -42,6 +43,7 @@ run({
   routineDialogProbeSuite,
   ruleUsageSuite,
   tasksPageProbeSuite,
+  textsPageProbeSuite,
   newThingDialogProbeSuite,
   firstStepsHelpSuite,
   windowShortcutsProbeSuite,

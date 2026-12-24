@@ -1,4 +1,11 @@
-import { applyToClosedMap, decodeOperation, type Engine, type MapResource, type Operation } from '@pixelrpg/engine'
+import {
+  applyToClosedMap,
+  type DecodedOperation,
+  decodeOperation,
+  type Engine,
+  type MapResource,
+  type Operation,
+} from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
 
@@ -14,8 +21,23 @@ export const MAX_WAITING_EDITS = 5_000
 export interface ClosedMaps {
   /** `null` = the project has no such map, a promise = it is just being loaded. */
   find(mapId: string): MapResource | Promise<unknown> | null
-  /** A peer's edit is in the data of this map now. */
+  /** The data of this map was edited, by whomever: it has to be saved. */
   changed(mapId: string): void
+}
+
+/**
+ * Edit a map that no engine shows: into its data, and on to be saved. A
+ * peer's edits and one's own both come this way.
+ */
+export function editClosedMap(
+  map: MapResource,
+  mapId: string,
+  edits: readonly DecodedOperation[],
+  { maps, engine }: { maps: ClosedMaps; engine: Pick<Engine, 'releaseMap'> | null },
+): void {
+  engine?.releaseMap(mapId)
+  for (const edit of edits) applyToClosedMap(map, edit)
+  maps.changed(mapId)
 }
 
 /** What the router needs of a live engine. */
@@ -154,22 +176,14 @@ export class MapOpRouter {
     if (!map) return null
     if (map instanceof Promise) return map
     this.attempt(op, () => {
-      engine?.releaseMap(mapId)
-      for (const edit of [op, ...this.crossed(op)]) {
-        const decoded = decodeOperation(edit)
-        if (!decoded) throw new Error(`unknown edit "${edit.kind}"`)
-        applyToClosedMap(map, decoded)
-      }
-      maps.changed(mapId)
+      editClosedMap(map, mapId, [op, ...this.crossed(op)].map(decoded), { maps, engine })
     })
     return null
   }
 
   private applyToOpenMap(engine: MapOpEngine, op: Operation): void {
     for (const edit of [op, ...this.crossed(op)]) {
-      const decoded = decodeOperation(edit)
-      if (!decoded) throw new Error(`unknown edit "${edit.kind}"`)
-      const { command, direction, origin } = decoded
+      const { command, direction, origin } = decoded(edit)
       if (direction === 'revert') engine.applyRemoteRevert(command, origin)
       else engine.applyRemoteCommand(command, origin)
     }
@@ -205,4 +219,10 @@ export class MapOpRouter {
   private tellEmpty(): void {
     for (const tell of this.whenEmpty.splice(0)) tell()
   }
+}
+
+function decoded(op: Operation): DecodedOperation {
+  const edit = decodeOperation(op)
+  if (!edit) throw new Error(`unknown edit "${op.kind}"`)
+  return edit
 }

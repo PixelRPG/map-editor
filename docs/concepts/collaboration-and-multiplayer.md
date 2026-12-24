@@ -392,15 +392,18 @@ Every map edit of the peer goes through one queue, `MapOpRouter`, one after the 
 | not on screen, or there is no engine | the map's data, through a throwaway scene (`applyToClosedMap`), and the `ProjectStore` saves the map |
 | deleted meanwhile | nowhere |
 
+One's own edit of a map that is not on screen (`ProjectStore.changePlacement`: the page of missing texts translates a sign, or an Undo in a toast) takes the second row as well: the same `editClosedMap`, the same saving, and `CollabSession.sendMapEdit` sends it with the same count as the edits made in an engine.
+
 The queue stands still while an engine is coming, a map is being loaded or no project is open. That is what makes "lost" and "painted twice" impossible: the data of a map and its tiles on screen are never written at the same time. When the engine still holds the tiles of a map it does not show, `Engine.releaseMap` folds them into the data first.
 
 The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people make while a map opens. Edits beyond it are given up, the ones already waiting are still applied, and both sides are told that their games are not the same any more. `SinkBuffer`, where changes of the project wait for it to open, has a limit too, with the same outcome.
 
 - **Undo** is the engine's: a new engine starts with an empty history, as when working alone. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.
+- **Both change one thing at once.** `PlaceObjectCommand` carries the thing before and after, and applies only the difference (`utils/json-edit.ts`), forwards and backwards. So one can move a sign while the other translates it, and an undo takes back only its own part. A thing somebody deleted meanwhile stays deleted. A list that grew or shrank counts as one value: the host's order decides. Things in the library travel whole (`__project/entity.upsert`), so there the last one still wins.
 - **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do.
 
-**When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known ways to get there: crossing changes of the layer order, and tiles of a sheet that has not finished loading. Things, characters and other project data are not part of the fingerprint.
+**When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known ways to get there: crossing changes of the layer order, and tiles of a sheet that has not finished loading. Characters and other project data are not part of the fingerprint.
 
 ### Ending a session
 

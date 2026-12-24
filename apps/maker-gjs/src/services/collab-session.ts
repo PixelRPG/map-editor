@@ -1,5 +1,6 @@
 import type {
   AwarenessPeerInfo,
+  Command,
   Engine,
   GameProjectResource,
   MapCreatePayload,
@@ -625,6 +626,22 @@ export class CollabSession {
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
     if (this.over) return
     this.peer.sendOp(build(this.stamper.next()))
+  }
+
+  /**
+   * Send an edit of ours on a map no engine shows; those of an engine are sent
+   * by its controller. One count for both, or the peer would take one for the other.
+   */
+  sendMapEdit(mapId: string, command: Command): void {
+    if (this.over) return
+    if (this.controller) {
+      this.controller.send(command, mapId)
+      return
+    }
+    const { kind, payload } = command
+    this.peer.sendOp(
+      this.stampEdit({ kind, payload, peerId: this.peerId, seq: this.nextSeq++, direction: 'apply', mapId }),
+    )
   }
 
   /**

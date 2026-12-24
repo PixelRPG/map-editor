@@ -66,11 +66,13 @@ import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
+import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
 import sessionSnapshotSuite from './services/session-snapshot.spec.js'
 import sessionServiceE2eSuite from './services/session-service-e2e.spec.js'
 import themePreferenceSuite from './services/theme-preference.spec.js'
 import uiTierSuite from './services/ui-tier.spec.js'
+import textsPageModelSuite from './services/texts-page.model.spec.js'
 import thingCategoriesSuite from './services/thing-categories.spec.js'
 import newGameFolderSuite from './services/new-game-folder.spec.js'
 import zoomMathSuite from './services/zoom-math.spec.js'
@@ -232,6 +234,7 @@ run({
   sessionDiscoveryIndexSuite,
   sessionEndingSuite,
   sessionMapsSuite,
+  sessionTextsSuite,
   sessionOpenFlowSuite,
   sessionServiceE2eSuite,
   sessionServiceSuite,
@@ -239,6 +242,7 @@ run({
   sessionStateSuite,
   starterPacksSuite,
   themePreferenceSuite,
+  textsPageModelSuite,
   thingCategoriesSuite,
   tilesViewModelSuite,
   togetherModelSuite,
