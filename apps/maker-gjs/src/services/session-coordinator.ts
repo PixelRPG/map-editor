@@ -202,8 +202,8 @@ export class SessionCoordinator {
       svc.on('state-changed', (state) => this._wireSession(state)),
       svc.on('session-ended', (end) => {
         this._rememberCopy(end)
-        // On a phone the open dialog would cover the sentence.
-        this._together.sessionEnded(end.by !== 'me')
+        // On a phone the open dialog would cover the sentence. A host who stops may want to share again.
+        this._together.sessionEnded(end.by !== 'me' || end.role === 'joiner')
         this.ctx.showNotice(endSentence(end))
       }),
       svc.on('games-differ', () => this._together.askToBeginAgain()),

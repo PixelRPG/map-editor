@@ -16,6 +16,8 @@ import {
   ASSISTANT_PEER_ID,
   AwarenessManager,
   captureProjectSnapshot,
+  FILE_PART_KIND,
+  FILE_WANTED_KIND,
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
@@ -644,7 +646,10 @@ export class CollabSession {
    */
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
     if (this.over) return
-    this.sendUnconfirmed(build(this.stamper.next()))
+    const op = build(this.stamper.next())
+    // Asking for a file, or giving one, changes no game.
+    if (op.kind === FILE_WANTED_KIND || op.kind === FILE_PART_KIND) this.peer.sendOp(op)
+    else this.sendUnconfirmed(op)
   }
 
   private sendUnconfirmed(op: Parameters<PeerSession['sendOp']>[0]): void {
