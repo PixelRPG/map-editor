@@ -45,7 +45,7 @@ export type TerrainPaintIntent =
   | { readonly kind: 'terrain'; readonly x: number; readonly y: number; readonly terrain: TerrainAddress }
   /** Take the top thing off this cell — the eraser's whole rule (§6.2). */
   | { readonly kind: 'clear'; readonly x: number; readonly y: number }
-  /** Put exactly this sprite here, replacing the cell — the plain pencil, the stamp. */
+  /** Put exactly this sprite here, replacing the cell — the plain pencil, the stamp. Never swapped for another piece. */
   | { readonly kind: 'tile'; readonly x: number; readonly y: number; readonly sprite: TileSpriteSlot }
 
 export type { TerrainAddress }
@@ -127,6 +127,10 @@ function cellKey(x: number, y: number): string {
   return `${x},${y}`
 }
 
+function spriteKey({ spriteSetId, spriteId }: TileSpriteSlot): string {
+  return `${spriteSetId}#${spriteId}`
+}
+
 /**
  * Plan a terrain-aware edit.
  *
@@ -137,6 +141,12 @@ function cellKey(x: number, y: number): string {
  * "yes, this cell is Path" for the mask. Pass two then re-resolves
  * every terrain sprite in the touched cells and their ring against the
  * finished scratch state.
+ *
+ * **A tile chosen by hand stays the tile that was chosen** (§6.4). Without
+ * a terrain intent, pass two leaves the placed cells alone, and in the ring
+ * it only touches what a terrain brush drew: a neighbour that already shows
+ * another piece than the brush would have put there was laid by hand. A
+ * terrain intent takes over everything it borders on.
  */
 export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
   const { editor, layerId, catalog, bounds, intents } = request
@@ -212,7 +222,25 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
     }
   }
 
+  const brushed = intents.some((intent) => intent.kind === 'terrain')
+  const placed = new Set<string>()
+  const byHand = new Set<string>()
+  for (const intent of brushed ? [] : intents) {
+    if (intent.kind !== 'tile') continue
+    placed.add(spriteKey(intent.sprite))
+    byHand.add(cellKey(intent.x, intent.y))
+  }
+  /** What the brush would have shown here before this edit is what is here. */
+  const isBrushed = (x: number, y: number, sprite: TileSpriteSlot, terrain: TerrainData): boolean => {
+    // One more of the same tile: the line being laid by hand right now.
+    if (placed.has(spriteKey(sprite))) return false
+    const wasTerrain = (nx: number, ny: number) =>
+      getSpritesAt(editor, nx, ny, layerId).some((other) => terrainOf(other) === terrain)
+    return resolveTerrainTile(terrain, terrainMaskAt(x, y, wasTerrain, bounds)) === sprite.spriteId
+  }
+
   for (const cell of ringCells) {
+    if (byHand.has(cellKey(cell.x, cell.y))) continue
     const before = read(cell.x, cell.y)
     let next: CellSprites | null = null
     for (let index = 0; index < before.length; index++) {
@@ -220,6 +248,7 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
       if (!sprite) continue
       const terrain = terrainOf(sprite)
       if (!terrain) continue
+      if (!brushed && !isBrushed(cell.x, cell.y, sprite, terrain)) continue
       const mask = terrainMaskAt(
         cell.x,
         cell.y,
@@ -227,10 +256,8 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
         bounds,
       )
       const resolved = resolveTerrainTile(terrain, mask)
-      // `members` (plain water) are counted but never re-chosen: a
-      // resolve that lands back on the same id changes nothing, and one
-      // that would move a hand-placed member into a variant is exactly
-      // what §6.4 asks for.
+      // Under the terrain brush also plain water (a `member`) becomes a
+      // piece of the shore, as §6.4 asks for.
       if (resolved === null || resolved === sprite.spriteId) continue
       next ??= [...before]
       next[index] = { ...sprite, spriteId: resolved }

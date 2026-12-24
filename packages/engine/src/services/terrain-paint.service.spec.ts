@@ -84,7 +84,10 @@ const POND: TerrainData = {
     { block: { col: 7, row: 0 }, corners: { col: 5, row: 0 } },
     SHEET,
   ),
+  // Plain water: counts as pond, and is no piece of the patch.
+  members: [299],
 }
+const PLAIN_WATER = { spriteSetId: SET, spriteId: 299 }
 
 /** A sprite belonging to no terrain — the floor an overlay keeps. */
 const GRASS = { spriteSetId: SET, spriteId: 300 }
@@ -273,6 +276,75 @@ export default async function terrainPaintServiceSuite(): Promise<void> {
       expect(idsAt(editor, 2, 1)).toStrictEqual([GRASS.spriteId])
       expect(idsAt(editor, 1, 1)).toStrictEqual([tileFor(PATH, 0)])
       expect(idsAt(editor, 3, 1)).toStrictEqual([tileFor(PATH, 0)])
+    })
+  })
+
+  await describe('planTerrainEdit — one tile chosen by hand (§6.4)', async () => {
+    const lay = (editor: MapEditorComponent, spriteId: number, ...cells: Array<[number, number]>) => {
+      for (const [x, y] of cells) {
+        commit(editor, plan(editor, [{ kind: 'tile', x, y, sprite: { spriteSetId: SET, spriteId } }]))
+      }
+    }
+    const row = (editor: MapEditorComponent, y: number) => [1, 2, 3, 4].map((x) => idsAt(editor, x, y))
+
+    await it('puts down exactly that tile, tap by tap and along a line', async () => {
+      const chosen = {
+        'plain water': PLAIN_WATER.spriteId,
+        'the middle of a pond': tileFor(POND, 255),
+        'a corner of a pond': tileFor(POND, 7),
+        'a lone piece of path': tileFor(PATH, 0),
+        'the middle of a path': tileFor(PATH, 255),
+      }
+      for (const spriteId of Object.values(chosen)) {
+        const editor = makeEditor()
+        lay(editor, spriteId, [1, 2])
+        expect(idsAt(editor, 1, 2)).toStrictEqual([spriteId])
+        lay(editor, spriteId, [2, 2], [3, 2], [4, 2])
+        expect(row(editor, 2)).toStrictEqual([[spriteId], [spriteId], [spriteId], [spriteId]])
+      }
+    })
+
+    await it('puts down a block of tiles as it was picked', async () => {
+      const editor = makeEditor()
+      const ids = [tileFor(POND, 28), tileFor(POND, 124), tileFor(POND, 31), tileFor(POND, 255)]
+      const intents = ids.map(
+        (spriteId, i): TerrainPaintIntent => ({
+          kind: 'tile',
+          x: 1 + (i % 2),
+          y: 1 + Math.floor(i / 2),
+          sprite: { spriteSetId: SET, spriteId },
+        }),
+      )
+      commit(editor, plan(editor, intents))
+      expect([idsAt(editor, 1, 1), idsAt(editor, 2, 1), idsAt(editor, 1, 2), idsAt(editor, 2, 2)]).toStrictEqual(
+        ids.map((id) => [id]),
+      )
+    })
+
+    await it('leaves tiles laid by hand alone when one beside them changes or goes', async () => {
+      const editor = makeEditor()
+      lay(editor, PLAIN_WATER.spriteId, [1, 2], [2, 2], [3, 2], [4, 2])
+      lay(editor, GRASS.spriteId, [2, 2])
+      commit(editor, plan(editor, [{ kind: 'clear', x: 4, y: 2 }]))
+      expect(row(editor, 2)).toStrictEqual([[299], [300], [299], []])
+    })
+
+    await it('still opens the shore of a pond drawn with the brush', async () => {
+      const editor = makeEditor()
+      paint(editor, 'pond', 1, 1)
+      expect(idsAt(editor, 2, 1)).toStrictEqual([tileFor(POND, 112)])
+      lay(editor, PLAIN_WATER.spriteId, [3, 1], [3, 2])
+      // The brush's own cells now run on to the east.
+      expect(idsAt(editor, 2, 1)).toStrictEqual([tileFor(POND, 124)])
+      expect(idsAt(editor, 3, 1)).toStrictEqual([299])
+    })
+
+    await it('lets the ground brush take over tiles laid by hand', async () => {
+      const editor = makeEditor()
+      lay(editor, PLAIN_WATER.spriteId, [3, 1], [3, 2])
+      paint(editor, 'pond', 1, 1)
+      expect(idsAt(editor, 3, 1)).toStrictEqual([tileFor(POND, 112)])
+      expect(idsAt(editor, 3, 2)).toStrictEqual([tileFor(POND, 193)])
     })
   })
 

@@ -431,7 +431,8 @@ the toolbar, shortcuts and the tool guard chain do not change.
   leaving two open stubs.
 
 The rule behind the last three: **any edit that adds or removes a terrain member
-re-resolves the ring around it.** It is one planner (§7.1), not per-tool logic.
+re-resolves what a brush drew in the ring around it.** It is one planner (§7.1), not
+per-tool logic. Tiles laid by hand are left alone, see §6.4.
 
 ### 6.3 Touch strokes
 
@@ -446,8 +447,17 @@ Until T7, a tap paints one footprint as one command.
 ### 6.4 Hand-placed tiles stay possible
 
 The 29 tiles remain ordinary tiles on the sheet. Placing one by hand works and counts as
-terrain for its neighbours; the next terrain edit beside it may re-resolve it. Nothing
-"locks" a cell: the picture is the state.
+terrain for its neighbours. **Who picks one tile gets that tile:** the pencil, the stamp
+and the fill put down exactly what was chosen, also when it belongs to a ground, and the
+next tap beside it does not swap it either. Who wants a shore takes the ground brush.
+
+Nothing "locks" a cell and no flag is stored: the picture is the state. Under a plain edit
+(tile or eraser) the planner touches a neighbour only when it shows the very piece the
+brush would have drawn there before the edit, and is not one more of the tile being laid.
+Such a neighbour was drawn with the brush, so a flower in a path still closes the path, and
+plain water beside a pond still opens its shore. Any other neighbour was laid by hand.
+A stroke with the ground brush itself takes over all it borders on, hand-laid tiles too:
+that is how old water gets its shore.
 
 ## 7. Engine and commands
 
