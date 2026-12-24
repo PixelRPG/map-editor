@@ -29,11 +29,13 @@ import {
   type ActionListMember,
   ActionListSession,
   type ActionPath,
+  type ActionPlace,
   childPath,
   type ListPlace,
   STEPS_BODY,
 } from './action-list-path.model.ts'
 import { ActionPagesDialog } from './action-pages-dialog.ts'
+import { arrivalSummary } from './arrival-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
@@ -47,7 +49,9 @@ import { routinePickerRow, routineWarning } from './routine-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
 import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
+import { type DoorTargetState, doorTargetState } from './door-target.model.ts'
 import { rememberFocus } from './keep-focus.ts'
+import { whenShown } from '../../utils/when-shown.ts'
 import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
 import {
   type MoveAction,
@@ -120,6 +124,8 @@ export interface EventActionListEditorSignals extends Adw.PreferencesGroup.Signa
   'walk-preview-changed': (walksJson: string) => void
 }
 
+type TeleportAction = Extract<ActionData, { type: 'teleport' }>
+
 /** Names one body of one block within a list. */
 const bodyKey = (actionId: string, body: string): string => `${actionId}/${body}`
 
@@ -144,7 +150,11 @@ interface ListContext {
    * the language the list it was opened from is writing in. `focusBack`
    * puts the focus on the row that opened it, once the page is popped.
    */
-  open(path: ActionPath, locale: string, focusBack: () => void): void
+  open(path: ActionPath, locale: string, focusBack: () => void): EventActionListEditor | null
+  /** Close every page of the component. */
+  closePages(): void
+  /** Whether the numbers behind a tap on the map are on show. */
+  fullView(): boolean
 }
 
 /**
@@ -184,6 +194,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private readonly _rowActions = new Map<Adw.PreferencesRow, string>()
   /** The rows that open a body, by {@link bodyKey}; replaced on every rebuild. */
   private readonly _bodyRows = new Map<string, Gtk.Widget>()
+  /** The "Goes to" row of each teleport, by action id. */
+  private readonly _goesToRows = new Map<string, Gtk.Widget>()
   private _addButton: Gtk.Button
   /** The open "Add action" chooser of this editor's list. */
   private _chooser: Adw.Dialog | null = null
@@ -220,6 +232,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _ownerWalks: boolean | undefined
   /** The routine this component's list is the body of; only the editor of the own list holds it. */
   private _hostRoutine: string | null = null
+  /** See {@link ListContext.fullView}; only the editor of the own list holds it. */
+  private _fullView = true
   /** The last `walk-preview-changed` of the editor of the own list. */
   private _shownWalks = ''
   /** What an empty own list says. */
@@ -252,6 +266,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       hostRoutine: () => this._hostRoutine,
       ownerWalks: () => this._ownerWalks,
       open: (path, locale, focusBack) => this._openPage(path, locale, focusBack),
+      closePages: () => this._pages?.force_close(),
+      fullView: () => this._fullView,
     }
     this._ctx.session.join(this)
     this._textLanguage.setLanguages(this._refOptions.languages)
@@ -314,6 +330,42 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._ctx.session.refreshAll()
   }
 
+  /** Full view shows the numbers behind a "Goes to" too. */
+  setFullView(fullView: boolean): void {
+    if (fullView === this._fullView) return
+    this._fullView = fullView
+    this._ctx.session.refreshAll()
+  }
+
+  /**
+   * Show the action at `place` as somebody left it: every page on the way to
+   * its list open, its card too, the focus on where it goes. Only for the
+   * editor of the component's own list, once it is on screen. What is gone
+   * by now is left out.
+   */
+  reveal(place: ActionPlace): void {
+    let editor: EventActionListEditor | null = this
+    for (const { action, body } of place.path) {
+      if (!editor || !this._ctx.session.resolve(childPath(editor._path, action, body))) return
+      editor._expandCard(action)
+      editor = editor._openBody(action, body)
+    }
+    editor?._expandCard(place.action)
+    // After the dialog and its page chose a focus of their own.
+    GLib.idle_add(GLib.PRIORITY_LOW, () => {
+      const row = editor?._goesToRows.get(place.action)
+      // The card is only opening: a row that is not on screen yet loses the focus again.
+      if (row) whenShown(row, () => row.grab_focus())
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  private _expandCard(id: string): void {
+    for (const [row, action] of this._rowActions) {
+      if (action === id && row instanceof Adw.ExpanderRow) row.set_expanded(true)
+    }
+  }
+
   /** Show / hide the header remove (🗑) button. */
   setRemovable(removable: boolean): void {
     this._removeButton.set_visible(removable)
@@ -374,7 +426,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /** Push the list at `path` as a page; the first one opens the dialog. */
-  private _openPage(path: ActionPath, locale: string, focusBack: () => void): void {
+  private _openPage(path: ActionPath, locale: string, focusBack: () => void): EventActionListEditor | null {
     if (!this._pages) {
       const dialog = new ActionPagesDialog()
       dialog.connect('closed', () => {
@@ -413,6 +465,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._ctx.walks.open('page', walkId)
       this._ctx.walksChanged()
     }
+    return editor
   }
 
   /** Only for the editor of the own list, which knows every dialog above the map. */
@@ -440,11 +493,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (crumbs) page.describe(crumbs)
   }
 
-  /** Open body `body` of the block `action` as a page. */
-  private _openBody(action: ActionData, body: string): void {
-    const key = bodyKey(action.id, body)
+  /** Open body `body` of the block `actionId` as a page. */
+  private _openBody(actionId: string, body: string): EventActionListEditor | null {
+    const key = bodyKey(actionId, body)
     // Looked up when the page goes: an edit on it rebuilds these rows.
-    this._ctx.open(childPath(this._path, action.id, body), this._textLanguage.locale, () => {
+    return this._ctx.open(childPath(this._path, actionId, body), this._textLanguage.locale, () => {
       this._bodyRows.get(key)?.grab_focus()
     })
   }
@@ -493,9 +546,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private _add(list: ActionData[], type: ActionData['type']): void {
-    const firstMapId = this._refOptions.maps?.[0]?.value ?? ''
     const id = makeActionId(type, collectActionIds(this._ctx.session.root))
-    list.push(defaultAction(type, id, firstMapId, this._ctx.ownerWalks()))
+    list.push(defaultAction(type, id, this._ctx.ownerWalks()))
     this._expanded.add(id)
     this._commit()
     // The first use is the wish to have it; the window says so, with the way back.
@@ -527,6 +579,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._rows = []
     this._rowActions.clear()
     this._bodyRows.clear()
+    this._goesToRows.clear()
 
     if (this._actions.length === 0) {
       // The sentence, then the same chooser as the header's "+", where the eye already is.
@@ -702,12 +755,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           ),
         ]
       case 'teleport':
-        return [
-          comboRow(_('Target map'), this._mapOptions(), action.targetMapId, (v) => patch({ targetMapId: v })),
-          spinRow(_('Tile X'), action.targetTileX, COUNT_RANGE, (v) => patch({ targetTileX: v })),
-          spinRow(_('Tile Y'), action.targetTileY, COUNT_RANGE, (v) => patch({ targetTileY: v })),
-          comboRow(_('Facing'), FACING_OPTIONS(), action.facing ?? '', (v) => patch({ facing: v || undefined })),
-        ]
+        return this._buildTeleportRows(list, index, patch)
       case 'give-item':
       case 'take-item':
         return [
@@ -807,6 +855,56 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           }),
         ]
     }
+  }
+
+  /**
+   * "Teleport": where to, asked the way a door asks it, with the numbers
+   * behind the tap in Full view. A host that has no map to tap on gets a
+   * list of maps and the numbers.
+   */
+  private _buildTeleportRows(
+    list: ActionData[],
+    index: number,
+    patch: (fields: Record<string, unknown>) => void,
+  ): Adw.PreferencesRow[] {
+    const held = () => list[index] as TeleportAction
+    const action = held()
+    let showTarget = () => {}
+    const tileRow = (title: string, key: 'targetTileX' | 'targetTileY') =>
+      spinRow(title, action[key], COUNT_RANGE, (value) => {
+        patch({ [key]: value })
+        showTarget()
+      })
+    const tileRows = () => [tileRow(_('Tile X'), 'targetTileX'), tileRow(_('Tile Y'), 'targetTileY')]
+    const facing = comboRow(_('Facing'), FACING_OPTIONS(), action.facing ?? '', (v) =>
+      patch({ facing: v || undefined }),
+    )
+    const { pickArrival } = this._refOptions
+    if (!pickArrival) {
+      const map = comboRow(_('Target map'), this._mapOptions(), action.targetMapId, (v) => patch({ targetMapId: v }))
+      return [map, ...tileRows(), facing]
+    }
+
+    const goesTo = new Adw.ActionRow({ title: _('Goes to'), activatable: true, useMarkup: false, subtitleLines: 0 })
+    if (this._teleportState(action).kind === 'broken') {
+      goesTo.add_suffix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
+    }
+    goesTo.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
+    goesTo.connect('activated', () =>
+      pickArrival({
+        place: { path: this._path, action: action.id },
+        targetMapId: held().targetMapId || null,
+        leave: () => this._ctx.closePages(),
+      }),
+    )
+    this._goesToRows.set(action.id, goesTo)
+    showTarget = () => goesTo.set_subtitle(arrivalSummary(this._teleportState(held())).summary)
+    showTarget()
+    return [goesTo, ...(this._ctx.fullView() && action.targetMapId ? tileRows() : []), facing]
+  }
+
+  private _teleportState(action: TeleportAction): DoorTargetState {
+    return doorTargetState(action, new Map(this._refOptions.maps?.map(({ value, label }) => [value, label])))
   }
 
   /** "The game ends": the last words, what comes then, and the way to the credits. */
@@ -978,7 +1076,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
     rows.push(
       this._openRow(bodyKey(action.id, STEPS_BODY), _('The way'), describeWay(action.steps), () =>
-        this._openBody(list[index], STEPS_BODY),
+        this._openBody(list[index].id, STEPS_BODY),
       ),
       ...warningRows((problem) => problem === 'no-steps'),
     )
@@ -1090,6 +1188,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Whether a run would pass over this action, as far as the editor can tell. */
   private _isSkipped(action: ActionData): boolean {
     if (!isKnownAction(action)) return true
+    if (action.type === 'teleport' && this._refOptions.maps) return this._teleportState(action).kind !== 'set'
     if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
     if (action.type === 'move-route') return this._moveProblems(action).length > 0
     if (needsFriends(action.type) && this._refOptions.friendsOff) return true
@@ -1154,7 +1253,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body, count }) => {
       const title = titles.get(body) ?? body
       return this._openRow(bodyKey(action.id, body), title, actionCountLabel(count), () =>
-        this._openBody(list[index], body),
+        this._openBody(list[index].id, body),
       )
     })
     if (action.type === 'if' && action.otherwise === undefined) {
@@ -1162,7 +1261,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       add.connect('activated', () => {
         list[index] = withOtherwise(list[index] as IfAction)
         this._commit()
-        this._openBody(list[index], 'otherwise')
+        this._openBody(list[index].id, 'otherwise')
       })
       rows.push(add)
     }
@@ -1248,7 +1347,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       rows.push(label)
       rows.push(
         this._openRow(bodyKey(ask().id, option.id), _('Then'), actionCountLabel(option.actions.length), () =>
-          this._openBody(ask(), option.id),
+          this._openBody(ask().id, option.id),
         ),
       )
     })

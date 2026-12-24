@@ -22,6 +22,7 @@
 import type { LostTaskRef } from './lost-task-refs.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
+import type { UnfinishedThing } from './unfinished-things.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
@@ -156,8 +157,8 @@ export interface GameCheckupInput {
   readonly selfTeleports?: Iterable<SelfTeleport>
   /** Whose list has a step nothing ever reaches (`neverHappens`). */
   readonly neverHappens?: readonly NeverHappens[]
-  /** The things with something still to choose (`unfinishedThings`), and where each is edited. */
-  readonly unfinished?: readonly { readonly name: string; readonly link: CheckupLink }[]
+  /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
+  readonly unfinished?: readonly UnfinishedThing[]
 }
 
 /**

@@ -1,0 +1,144 @@
+/** The "Goes to" flow over two maps: what it writes where, what one undo takes back, and who is shown after it. */
+
+import { describe, expect, it } from '@gjsify/unit'
+import type { Command, EntityDefinition } from '@pixelrpg/engine'
+import { type ArrivalAsker, ArrivalFlow } from './arrival-flow.ts'
+
+const definition = {
+  id: 'door-def',
+  name: 'Door',
+  components: [{ type: 'trigger', on: 'walk-onto' }, { type: 'teleport' }],
+} as EntityDefinition
+const ARRIVAL = { x: 3, y: 3 }
+
+/** A flow asked by somebody on "village"; `log` says what it asked for, in order and with the map that was open. */
+function rig({
+  target = 'cave',
+  addDoorBack = true,
+  room = true,
+  mapId = 'village' as string | null,
+  isDoor = true,
+} = {}) {
+  const log: string[] = []
+  let open = 'village'
+  let armed = ''
+  let placed: EntityDefinition | null = null
+  const command = { kind: 'object.place' } as Command
+  const say = (what: string) => void log.push(`${open}: ${what}`)
+  const flow = new ArrivalFlow({
+    mapBounds: () => ({ columns: 20, rows: 14 }),
+    askForMap: (_asker, onChoose) => onChoose({ targetMapId: target, addDoorBack }),
+    openMap: (id, onReady) => {
+      open = id
+      onReady()
+    },
+    armPick: (request) => {
+      if (request) armed = request.askId
+    },
+    setPicking: () => {},
+    placeInline: (made) => {
+      placed = made
+      say('place')
+      return room ? command : null
+    },
+    joinNewestStep: (id, joined) => say(`join ${id} ${joined === command}`),
+    reportDoorBackFailed: () => say('no door back'),
+  })
+  const asker: ArrivalAsker = {
+    mapId,
+    targetMapId: null,
+    ...(isDoor ? { door: { tile: { x: 9, y: 5 }, definition, teleport: { type: 'teleport' } } } : {}),
+    leave: () => say('leave'),
+    point: (id, tile) => {
+      say(`point at ${id} ${tile.x},${tile.y}`)
+      return true
+    },
+    comeBack: (then) => {
+      say('come back')
+      then()
+    },
+    reportCancelled: () => say('cancelled'),
+    reportTargetSet: () => say('set'),
+    reportFailed: () => say('failed'),
+    abandoned: () => say('abandoned'),
+  }
+  flow.start(asker)
+  const tap = (askId = armed) => flow.arrivalPicked({ askId, targetMapId: target, coords: ARRIVAL })
+  return {
+    log,
+    flow,
+    asker,
+    tap,
+    asked: () => armed,
+    back: () => placed?.components.find(({ type }) => type === 'teleport'),
+  }
+}
+
+export default async () => {
+  await describe('where a door or a step goes', async () => {
+    await it('goes home, stores the answer and shows who asked; the door back is part of the one step', async () => {
+      const { log, tap, back } = rig()
+      tap()
+      expect(log).toStrictEqual([
+        'village: leave',
+        'cave: place',
+        'village: point at cave 3,3',
+        'village: join cave true',
+        'village: come back',
+        'village: set',
+      ])
+      expect(back()?.targetMapId).toBe('village')
+    })
+
+    await it('joins nothing without a door back, wanted or not', async () => {
+      const none = rig({ addDoorBack: false })
+      none.tap()
+      expect(none.log.some((line) => /join|place|no door/.test(line))).toBe(false)
+      const full = rig({ room: false })
+      full.tap()
+      expect(full.log.some((line) => line.includes('join'))).toBe(false)
+      expect(full.log.at(-1)).toBe('village: no door back')
+    })
+
+    await it('leaves no door back for a step, whatever the answer says', async () => {
+      const { log, tap } = rig({ isDoor: false })
+      tap()
+      expect(log.some((line) => /place|join|no door/.test(line))).toBe(false)
+    })
+
+    await it('leaves the way back to a list that is on no map', async () => {
+      const { log, tap } = rig({ mapId: null, isDoor: false })
+      tap()
+      expect(log.slice(1)).toStrictEqual(['cave: point at cave 3,3', 'cave: come back', 'cave: set'])
+    })
+
+    await it('is one step on a single map too', async () => {
+      const { log, tap } = rig({ target: 'village' })
+      tap()
+      expect(log).toContain('village: join village true')
+    })
+
+    await it('shows who asked when the person cancels, and changes nothing', async () => {
+      const { log, flow } = rig()
+      flow.cancel()
+      expect(log).toStrictEqual(['village: leave', 'village: come back', 'village: cancelled'])
+    })
+
+    await it('takes no answer to an older question', async () => {
+      const { log, flow, asker, tap, asked } = rig()
+      const old = asked()
+      flow.start(asker)
+      tap(old)
+      expect(log.some((line) => line.includes('point'))).toBe(false)
+      tap()
+      expect(log.at(-1)).toBe('village: set')
+    })
+
+    await it('lets the asker know when the person goes elsewhere', async () => {
+      const { log, flow, tap } = rig()
+      flow.abandon()
+      tap()
+      expect(log.at(-1)).toBe('cave: abandoned')
+    })
+  })
+}

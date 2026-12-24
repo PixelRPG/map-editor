@@ -53,6 +53,7 @@ export function hasTimeAhead(run: ActionRunComponent): boolean {
     if (skipPolicyOf(action.type) === 'stops-skip') return 'end'
     switch (action.type) {
       case 'teleport':
+        return action.targetMapId ? 'end' : 'nothing'
       case 'stop':
       case 'end-game':
         return 'end'

@@ -1,7 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { type ActionData, BLOCK_MAX_DEPTH, type ComponentData, isActionData } from '@pixelrpg/engine'
-import { type ActionListMember, ActionListSession, type ActionPath, resolveList } from './action-list-path.model.ts'
+import {
+  type ActionListMember,
+  ActionListSession,
+  type ActionPath,
+  resolveList,
+  withActionTarget,
+} from './action-list-path.model.ts'
 import { MissingActionReason, missingActionReasons, pickableActionTypes } from './event-action-model.ts'
 
 const wait = (id: string): ActionData => ({ id, type: 'wait', ms: 10 })
@@ -184,6 +190,19 @@ export default async () => {
       expect(JSON.stringify(actions)).toContain('"door"')
       expect(JSON.stringify(actions)).not.toContain('wait-a')
       expect(actions).toStrictEqual(peerB.root)
+    })
+
+    await it('points the one teleport at a place somewhere else and touches nothing besides', async () => {
+      const door = { id: 'go', type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0, facing: 'up' }
+      const root = [wait('w'), { id: 'r', type: 'repeat', times: 2, actions: [door, wait('w2')] }] as ActionData[]
+      const path: ActionPath = [{ action: 'r', body: 'actions' }]
+      const before = JSON.stringify(root)
+      const after = withActionTarget(root, { path, action: 'go' }, 'cave', { x: 4, y: 7 })
+      const pointed = { ...door, targetMapId: 'cave', targetTileX: 4, targetTileY: 7 }
+      expect(after).toStrictEqual([wait('w'), { id: 'r', type: 'repeat', times: 2, actions: [pointed, wait('w2')] }])
+      expect(JSON.stringify(root)).toBe(before)
+      expect(withActionTarget(root, { path, action: 'w2' }, 'cave', { x: 4, y: 7 })).toBeNull()
+      expect(withActionTarget(root, { path: [], action: 'go' }, 'cave', { x: 4, y: 7 })).toBeNull()
     })
   })
 }

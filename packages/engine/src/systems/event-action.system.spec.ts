@@ -342,6 +342,20 @@ export default async () => {
       expect(locked()).toBe(false)
     })
 
+    await it('passes over a teleport nobody picked a map for', async () => {
+      const { events, entity, seen } = rig([
+        { id: 't', type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
+        flag(1),
+      ])
+      let left = false
+      events.on(EngineEvent.TELEPORT_REQUESTED, () => {
+        left = true
+      })
+      fire(events, entity)
+      expect(left).toBe(false)
+      expect(seen.length).toBe(1)
+    })
+
     await it('gives the camera back with the controls, however the blocking run ends', async () => {
       const endings: ActionData[][] = [
         [wait(50), flag(1)],

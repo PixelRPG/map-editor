@@ -455,15 +455,15 @@ export default async () => {
      *  1. the tap reaches NO tool — armed with Pencil it must not paint,
      *     which is the whole difference from the one-shot move (that one
      *     only ever displaces the select tool);
-     *  2. it reports the door that asked, which lives on another map and
-     *     is therefore unreachable from the active scene;
+     *  2. it reports the question it answers: who asked is usually not on
+     *     this map and therefore unreachable from the active scene;
      *  3. it is ONE tap even if the host writes nothing.
      */
-    await it('a tap in pick mode answers the door instead of the tool', async () => {
+    await it('a tap in pick mode answers the question instead of the tool', async () => {
       const scene = makeSelectScene()
       SessionState.set(scene, new ActiveToolComponent('pencil'))
       SessionState.set(scene, new ActiveLayerComponent(LAYER))
-      SessionState.set(scene, new PendingArrivalPickComponent('kokiri-forest', 'obj_door_1'))
+      SessionState.set(scene, new PendingArrivalPickComponent('ask-1'))
       const events = new EventEmitter<EngineEventMap>()
       const picks: EngineEventMap[EngineEvent.ARRIVAL_PICK_REQUESTED][] = []
       const executed: unknown[] = []
@@ -475,8 +475,7 @@ export default async () => {
       tapCanvas(scene, events, 2, 3)
 
       expect(picks).toHaveLength(1)
-      expect(picks[0]?.sourceMapId).toBe('kokiri-forest')
-      expect(picks[0]?.doorPlacementId).toBe('obj_door_1')
+      expect(picks[0]?.askId).toBe('ask-1')
       expect(picks[0]?.targetMapId).toBe('m1')
       expect(picks[0]?.coords).toStrictEqual({ x: 2, y: 3 })
       // The armed Pencil tool never ran, and the tap is not even reported
@@ -489,7 +488,7 @@ export default async () => {
     await it('pick mode is consumed by that one tap', async () => {
       const scene = makeSelectScene()
       SessionState.set(scene, new ActiveToolComponent('select'))
-      SessionState.set(scene, new PendingArrivalPickComponent('kokiri-forest', 'obj_door_1'))
+      SessionState.set(scene, new PendingArrivalPickComponent('ask-1'))
       const events = new EventEmitter<EngineEventMap>()
       const picks: unknown[] = []
       const selected: unknown[] = []

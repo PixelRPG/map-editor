@@ -18,21 +18,44 @@ export interface DoorInfo {
 }
 
 /**
+ * Whoever a map and a tile are being picked for: a door, or a teleport
+ * action in the list of a thing, a routine or an item. The flow knows how to
+ * ask; the asker knows what the answer is for and how to be shown again.
+ */
+export interface ArrivalAsker {
+  /** The map it is on; `null` for a list in the Library, a routine or an item. */
+  readonly mapId: string | null
+  /** The map it goes to so far. */
+  readonly targetMapId: string | null
+  /** Set for a door only: what the offer of a door back needs. */
+  readonly door?: DoorInfo
+  /** A map was chosen and is about to show: close what would cover it. */
+  leave(): void
+  /** Store the answer; its own map, if it is on one, is open. `false` when it is gone. */
+  point(targetMapId: string, tile: Tile): boolean
+  /** Show it as it was when it asked; `then` runs once it is on screen. */
+  comeBack(then: () => void): void
+  /** The person tapped Cancel in the pick banner. */
+  reportCancelled(): void
+  reportTargetSet(targetMapId: string): void
+  /** The answer could not be stored. */
+  reportFailed(): void
+  /** The person went somewhere else instead of answering. */
+  abandoned?(): void
+}
+
+/**
  * The window-owned pieces of the REDESIGN § 6.2 "Goes to" flow. Every
  * user-facing sentence is a `report*` callback rather than a
  * `showToast(_('…'))` call in here, for the reason
  * `SceneNavigatorContext` documents: a service that imports `gettext`
  * cannot be reached from a spec.
  */
-export interface DoorTargetFlowContext {
-  /** The door behind `placementId`, or `null` when it is not a door. */
-  readDoor(placementId: string): DoorInfo | null
-  /** Which map the scene editor is on. */
-  currentMapId(): string | null
+export interface ArrivalFlowContext {
   /** A map's tile dimensions — needed to keep the door back on the map. */
   mapBounds(mapId: string): MapBounds | null
   /** Present the map picker; the callback fires only if a map was chosen. */
-  askForMap(currentTargetMapId: string | null, onChoose: (choice: DoorTargetChoice) => void): void
+  askForMap(asker: ArrivalAsker, onChoose: (choice: DoorTargetChoice) => void): void
   /** Open a map in the scene editor, calling back once it is hydrated. */
   openMap(mapId: string, onReady: () => void): void
   /** Arm (or, with `null`, disarm) the active map's arrival pick. */
@@ -41,75 +64,54 @@ export interface DoorTargetFlowContext {
   setPicking(picking: boolean): void
   /** Stamp a placement carrying its own definition on the active map; the command that did it, or `null`. */
   placeInline(definition: EntityDefinition, tile: Tile): Command | null
-  /** Write the door's teleport on the active map. */
-  pointDoor(placementId: string, targetMapId: string, tile: Tile): boolean
   /** Make `command`, done on `mapId`, part of the newest undo step of the active map. */
   joinNewestStep(mapId: string, command: Command): void
-  /** Select the door on the active map again: opening a map starts with nothing selected. */
-  selectDoor(placementId: string): void
-  /** The person tapped Cancel in the pick banner. */
-  reportCancelled(): void
-  /** The door now leads to `targetMapId`. */
-  reportTargetSet(targetMapId: string): void
   /** The door back could not be placed, but the door itself is set. */
   reportDoorBackFailed(): void
-  /** The teleport write was refused — the door is unchanged. */
-  reportFailed(): void
 }
 
 /** The question in flight, from the picker's answer to the tap. */
 interface PendingPick {
-  readonly sourceMapId: string
-  readonly doorPlacementId: string
+  readonly askId: string
+  readonly asker: ArrivalAsker
   readonly targetMapId: string
   readonly addDoorBack: boolean
-  readonly door: DoorInfo
 }
 
 /**
- * REDESIGN § 6.2 step by step: ask which map a door leads to, open that
+ * REDESIGN § 6.2 step by step: ask which map somebody goes to, open that
  * map with every other affordance taken away, take one tap as the
- * arrival tile, optionally leave a door back on it, then come home and
- * write the door's teleport.
+ * arrival tile, optionally leave a door back on it, then come home, store
+ * the answer and show who asked as it was.
  *
  * ### Two commands, one undo step
  *
- * The two edits land on two maps, and each map has an undo stack of its
- * own that ends when the map is left. So the door back goes down while
- * the target map is still active, the teleport write happens after the
- * trip home, and the first is then joined to the second: one undo there
- * takes back everything the one choice did, on both maps.
+ * A door with a door back is two edits on two maps, and each map has an
+ * undo stack of its own that ends when the map is left. So the door back
+ * goes down while the target map is still active, the teleport write
+ * happens after the trip home, and the first is then joined to the second:
+ * one undo there takes back everything the one choice did, on both maps.
  */
-export class DoorTargetFlow {
+export class ArrivalFlow {
   private _pending: PendingPick | null = null
+  private _asked = 0
 
-  constructor(private readonly ctx: DoorTargetFlowContext) {}
+  constructor(private readonly ctx: ArrivalFlowContext) {}
 
   /** Whether a map is currently waiting for its arrival tap. */
   get picking(): boolean {
     return this._pending !== null
   }
 
-  /**
-   * `win.door-target` / the Selected page's "Goes to" row: ask which map
-   * this door leads to.
-   *
-   * Silent when the selection is not a door — the context menu hides the
-   * entry in that case, but the action stays registered for the keyboard
-   * and the Control plane, so it has to tolerate being fired at a rock.
-   */
-  start(placementId: string): void {
-    const sourceMapId = this.ctx.currentMapId()
-    if (!sourceMapId) return
-    const door = this.ctx.readDoor(placementId)
-    if (!door) return
-    this.ctx.askForMap(door.teleport.targetMapId ?? null, (choice) => {
+  /** Ask where `asker` goes. Nothing about it changes before the tap. */
+  start(asker: ArrivalAsker): void {
+    this.ctx.askForMap(asker, ({ targetMapId, addDoorBack }) => {
+      asker.leave()
       this._beginPick({
-        sourceMapId,
-        doorPlacementId: placementId,
-        targetMapId: choice.targetMapId,
-        addDoorBack: choice.addDoorBack,
-        door,
+        askId: `ask-${++this._asked}`,
+        asker,
+        targetMapId,
+        addDoorBack: addDoorBack && asker.door !== undefined,
       })
     })
   }
@@ -128,15 +130,15 @@ export class DoorTargetFlow {
       // Guard against a second flow having started in the meantime: the
       // navigation is async and `start` is one tap away at any time.
       if (this._pending !== pending) return
-      this.ctx.armPick({ sourceMapId: pending.sourceMapId, doorPlacementId: pending.doorPlacementId })
+      this.ctx.armPick({ askId: pending.askId })
       this.ctx.setPicking(true)
     }
-    if (pending.targetMapId === pending.sourceMapId) arm()
+    if (pending.targetMapId === pending.asker.mapId) arm()
     else this.ctx.openMap(pending.targetMapId, arm)
   }
 
   /**
-   * The pick banner's Cancel: give the person back the map they came
+   * The pick banner's Cancel: give the person back what they came
    * from. Leaving them on the target map would be a navigation they
    * never asked for — they went there to answer a question and then
    * withdrew it.
@@ -145,10 +147,7 @@ export class DoorTargetFlow {
     const pending = this._pending
     if (!pending) return
     this._disarm()
-    this.ctx.reportCancelled()
-    if (pending.targetMapId !== pending.sourceMapId) {
-      this.ctx.openMap(pending.sourceMapId, () => this.ctx.selectDoor(pending.doorPlacementId))
-    }
+    this._goHome(pending, () => pending.asker.comeBack(() => pending.asker.reportCancelled()))
   }
 
   /**
@@ -158,8 +157,10 @@ export class DoorTargetFlow {
    * re-entry would otherwise come up showing the pick banner.
    */
   abandon(): void {
-    if (!this._pending) return
+    const pending = this._pending
+    if (!pending) return
     this._disarm()
+    pending.asker.abandoned?.()
   }
 
   private _disarm(): void {
@@ -168,37 +169,39 @@ export class DoorTargetFlow {
     this.ctx.setPicking(false)
   }
 
+  /** Whoever is on no map finds its own way back. */
+  private _goHome({ asker, targetMapId }: PendingPick, then: () => void): void {
+    if (asker.mapId === null || asker.mapId === targetMapId) then()
+    else this.ctx.openMap(asker.mapId, then)
+  }
+
   /**
    * A tap on the target map answered the question (the engine's
    * `ARRIVAL_PICK_REQUESTED`). Place the door back while that map is
-   * still the active one, then go home and point the door.
+   * still the active one, then go home and store the answer.
    */
   arrivalPicked(request: ArrivalPickRequest & { targetMapId: string; coords: { x: number; y: number } }): void {
     const pending = this._pending
     if (!pending) return
-    // The arming carries the door it was armed for, so a stale event
-    // from an earlier flow cannot write onto the current one.
-    if (request.doorPlacementId !== pending.doorPlacementId) return
-    if (request.sourceMapId !== pending.sourceMapId) return
-    if (request.targetMapId !== pending.targetMapId) return
+    // The arming carries its question, so a stale event from an earlier
+    // flow cannot answer the current one.
+    if (request.askId !== pending.askId || request.targetMapId !== pending.targetMapId) return
 
+    const { asker, targetMapId } = pending
     const arrival: Tile = { x: request.coords.x, y: request.coords.y }
     this._disarm()
 
-    const doorBack = pending.addDoorBack ? this._placeDoorBack(pending, arrival) : null
+    const doorBack = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival) : null
 
-    const finish = (): void => {
-      this.ctx.selectDoor(pending.doorPlacementId)
-      if (this.ctx.pointDoor(pending.doorPlacementId, pending.targetMapId, arrival)) {
-        if (doorBack) this.ctx.joinNewestStep(pending.targetMapId, doorBack)
-        this.ctx.reportTargetSet(pending.targetMapId)
+    this._goHome(pending, () => {
+      const isSet = asker.point(targetMapId, arrival)
+      if (isSet && doorBack) this.ctx.joinNewestStep(targetMapId, doorBack)
+      asker.comeBack(() => {
+        if (!isSet) return asker.reportFailed()
+        asker.reportTargetSet(targetMapId)
         if (pending.addDoorBack && !doorBack) this.ctx.reportDoorBackFailed()
-      } else {
-        this.ctx.reportFailed()
-      }
-    }
-    if (pending.targetMapId === pending.sourceMapId) finish()
-    else this.ctx.openMap(pending.sourceMapId, finish)
+      })
+    })
   }
 
   /**
@@ -223,23 +226,24 @@ export class DoorTargetFlow {
    * writing to another layer would put the door somewhere the person
    * cannot see it.
    */
-  private _placeDoorBack(pending: PendingPick, arrival: Tile): Command | null {
-    const sourceBounds = this.ctx.mapBounds(pending.sourceMapId)
-    const arrivalBounds = this.ctx.mapBounds(pending.targetMapId)
+  private _placeDoorBack({ door, mapId }: ArrivalAsker, targetMapId: string, arrival: Tile): Command | null {
+    if (!door || mapId === null) return null
+    const sourceBounds = this.ctx.mapBounds(mapId)
+    const arrivalBounds = this.ctx.mapBounds(targetMapId)
     if (!sourceBounds || !arrivalBounds) return null
 
     const plan = planDoorBack({
-      sourceTile: pending.door.tile,
+      sourceTile: door.tile,
       sourceBounds,
       arrivalTile: arrival,
       arrivalBounds,
-      facing: pending.door.teleport.facing,
+      facing: door.teleport.facing,
     })
     const definition: EntityDefinition = {
-      ...pending.door.definition,
-      components: withDoorTargetComponents(pending.door.definition.components, {
+      ...door.definition,
+      components: withDoorTargetComponents(door.definition.components, {
         type: 'teleport',
-        targetMapId: pending.sourceMapId,
+        targetMapId: mapId,
         targetTileX: plan.targetTile.x,
         targetTileY: plan.targetTile.y,
         facing: plan.facing,

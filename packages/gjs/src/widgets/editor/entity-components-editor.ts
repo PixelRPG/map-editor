@@ -14,6 +14,8 @@ import {
   definitionCanWalk,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
+import { whenShown } from '../../utils/when-shown.ts'
+import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
 import { defaultComponentData, renderedFieldsOf } from './component-inspector.model.ts'
@@ -369,6 +371,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       editor.setOwnerName(this._name)
       this._tellAboutOwner(editor)
     }
+    if (editor instanceof EventActionListEditor) editor.setFullView(this._fullView)
     editor.setRefOptions(this._refOptions)
     editor.setRemovable(!this._nonRemovableTypes.includes(comp.type))
     editor.setData(comp)
@@ -482,6 +485,14 @@ export class EntityComponentsEditor extends Adw.Bin {
   setActiveState(stateId: string | null | undefined): void {
     this._activeState = stateId
     for (const [id, card] of this._stateCards) card.setActive(stateId !== undefined && stateId === id)
+  }
+
+  /** Show the action at `place` open, once this editor is on screen; `done` runs after that. */
+  revealAction(place: ActionPlace, done?: () => void): void {
+    whenShown(this, () => {
+      for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.reveal(place)
+      done?.()
+    })
   }
 
   private _lastRenderedOrNull(): Gtk.Widget | null {

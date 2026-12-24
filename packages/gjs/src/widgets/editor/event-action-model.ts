@@ -41,6 +41,8 @@ import { LOOK_SPEEDS } from './camera-look.model.ts'
 export interface SummaryText {
   showText(text: string): string
   teleport(map: string, x: number, y: number): string
+  /** A teleport nobody picked a map for yet. */
+  teleportNowhere(): string
   giveItem(qty: number, item: string): string
   takeItem(qty: number, item: string): string
   /** Gold that goes up or down by an amount (never 0 here). */
@@ -104,6 +106,7 @@ export interface SummaryText {
 export const ENGLISH_SUMMARY: SummaryText = {
   showText: (text) => `Show text: ${text}`,
   teleport: (map, x, y) => `Teleport → ${map} (${x}, ${y})`,
+  teleportNowhere: () => 'Teleport: nowhere yet',
   giveItem: (qty, item) => `Give ${qty}× ${item}`,
   takeItem: (qty, item) => `Take ${qty}× ${item}`,
   changeGold: (amount) => `Change gold by ${amount > 0 ? '+' : ''}${amount}`,
@@ -228,17 +231,12 @@ export function groupBySection(types: readonly ActionData['type'][]): ActionMenu
 }
 
 /** Build a default action of `type` with the given (list-unique) `id`. */
-export function defaultAction(
-  type: ActionData['type'],
-  id: string,
-  firstMapId: string,
-  ownerWalks?: boolean,
-): ActionData {
+export function defaultAction(type: ActionData['type'], id: string, ownerWalks?: boolean): ActionData {
   switch (type) {
     case 'show-text':
       return { id, type, text: '' }
     case 'teleport':
-      return { id, type, targetMapId: firstMapId, targetTileX: 0, targetTileY: 0 }
+      return { id, type, targetMapId: '', targetTileX: 0, targetTileY: 0 }
     case 'give-item':
     case 'take-item':
       return { id, type, itemId: '', qty: 1 }
@@ -329,7 +327,9 @@ export function actionSummary(
       return speaker ? `${speaker}: ${shown}` : text.showText(shown)
     }
     case 'teleport':
-      return text.teleport(mapLabel(a.targetMapId), a.targetTileX, a.targetTileY)
+      return a.targetMapId
+        ? text.teleport(mapLabel(a.targetMapId), a.targetTileX, a.targetTileY)
+        : text.teleportNowhere()
     case 'give-item':
       return text.giveItem(a.qty ?? 1, a.itemId ? itemLabel(a.itemId) : '…')
     case 'take-item':

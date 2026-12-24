@@ -6,6 +6,7 @@ import {
   ActionDirectionMatrix,
   CastInspector,
   CharacterPreview,
+  type ActionPlace,
   type ComponentRefOptions,
   EntityComponentsEditor,
   type GdkSpriteSetResource,
@@ -209,6 +210,11 @@ export class CastDetailPane extends Adw.Bin {
     } finally {
       this._silentAdvanced = false
     }
+  }
+
+  /** Show the action at `place` open; `then` runs once it is on screen. */
+  revealAction(place: ActionPlace, then: () => void): void {
+    this._advancedEditor.revealAction(place, then)
   }
 
   get fullView(): boolean {

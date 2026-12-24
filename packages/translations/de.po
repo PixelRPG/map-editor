@@ -1133,6 +1133,9 @@ msgstr "Der Sprite-Satz konnte nicht gespeichert werden"
 msgid "Could not save the template"
 msgstr "Die Vorlage ließ sich nicht speichern"
 
+msgid "Could not set where it leads"
+msgstr "Das Ziel konnte nicht gesetzt werden"
+
 msgid "Could not set where this door leads"
 msgstr "Das Ziel dieser Tür konnte nicht gesetzt werden"
 
@@ -1908,6 +1911,10 @@ msgstr "Wenn es besiegt ist"
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
 
+#, javascript-format
+msgid "It now leads to “%s”"
+msgstr "Ziel: „%s“"
+
 msgid "It stays in your game. When you play here, nothing happens."
 msgstr "Sie bleibt in deinem Spiel. Wenn du hier spielst, passiert nichts."
 
@@ -2046,6 +2053,9 @@ msgstr "Links"
 
 msgid "Left half blocks"
 msgstr "Linke Halbblöcke"
+
+msgid "Left it as it was"
+msgstr "Alles bleibt, wie es war"
 
 msgid "Left the door as it was"
 msgstr "Tür unverändert gelassen"
@@ -3849,6 +3859,9 @@ msgstr "Teleport"
 #, javascript-format
 msgid "Teleport → %1$s (%2$s, %3$s)"
 msgstr "Teleport → %1$s (%2$s, %3$s)"
+
+msgid "Teleport: nowhere yet"
+msgstr "Teleport: noch nirgendwohin"
 
 msgid "Template not found"
 msgstr "Vorlage nicht gefunden"

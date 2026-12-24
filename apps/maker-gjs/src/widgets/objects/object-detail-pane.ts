@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
-import { type ComponentRefOptions, EntityComponentsEditor, SignalScope } from '@pixelrpg/gjs'
+import { type ActionPlace, type ComponentRefOptions, EntityComponentsEditor, SignalScope } from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 import type { OfferedChoices } from '../../services/behaviour-choice.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
@@ -211,6 +211,11 @@ export class ObjectDetailPane extends Adw.Bin {
   /** Project-scoped picker options for the inspector's `*-ref` fields. */
   setRefOptions(options: ComponentRefOptions): void {
     this._editor.setRefOptions(options)
+  }
+
+  /** Show the action at `place` open; `then` runs once it is on screen. */
+  revealAction(place: ActionPlace, then: () => void): void {
+    this._editor.revealAction(place, then)
   }
 
   /**

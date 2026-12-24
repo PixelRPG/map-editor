@@ -14,6 +14,7 @@ export type RoutineEnds = (routineId: string) => boolean
 export function endsRun(action: ActionData, routineEnds: RoutineEnds): boolean {
   switch (action.type) {
     case 'teleport':
+      return action.targetMapId !== ''
     case 'stop':
     case 'end-game':
       return true

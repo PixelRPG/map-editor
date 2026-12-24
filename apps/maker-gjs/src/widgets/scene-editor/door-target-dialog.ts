@@ -39,7 +39,7 @@ export interface DoorTargetChoice {
 }
 
 /**
- * Present the map picker for one door.
+ * Present the map picker for a door or a teleport action.
  *
  * The "Add a door back" switch sits here rather than after the tap,
  * where § 6.2 words it: asking before means the whole flow is one
@@ -56,8 +56,10 @@ export function presentDoorTargetDialog(
   options: {
     readonly maps: readonly DoorTargetMapOption[]
     readonly projectResource: GameProjectResource | null
-    /** The map the door points at today, marked in the list. */
+    /** The map it leads to today, marked in the list. */
     readonly currentTargetMapId: string | null
+    /** Only a door can have a door back. */
+    readonly offerDoorBack: boolean
   },
   onChoose: (choice: DoorTargetChoice) => void,
 ): void {
@@ -70,7 +72,7 @@ export function presentDoorTargetDialog(
   const doorBack = new Adw.SwitchRow({
     title: _('Add a door back'),
     subtitle: _('Place a door on the other map that leads back here.'),
-    active: true,
+    active: options.offerDoorBack,
   })
   const doorBackGroup = new Adw.PreferencesGroup()
   doorBackGroup.add(doorBack)
@@ -104,7 +106,7 @@ export function presentDoorTargetDialog(
   }
 
   const page = new Adw.PreferencesPage()
-  page.add(doorBackGroup)
+  if (options.offerDoorBack) page.add(doorBackGroup)
   page.add(mapsGroup)
 
   const view = new Adw.ToolbarView({ content: page })

@@ -25,6 +25,8 @@ import {
   type SpriteSetData,
 } from '@pixelrpg/engine'
 import {
+  type ActionArrivalAsk,
+  type ActionPlace,
   type CollaboratorEntry,
   Engine,
   GdkSpriteSetResource,
@@ -64,7 +66,8 @@ import {
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
-import { DoorTargetFlow } from '../services/door-target-flow.ts'
+import { type ActionHome, actionAsker } from '../services/action-asker.ts'
+import { type ArrivalAsker, ArrivalFlow } from '../services/arrival-flow.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
 import type { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -432,6 +435,11 @@ export class ApplicationWindow
     // re-enter: the view is already being set explicitly.
     setModeState: (mode) => this._actions?.mode.set_state(GLib.Variant.new_string(mode)),
     onLeaveSceneEditor: () => {
+      // Leaving the map editor ends any pick in flight. The engine's half
+      // of the arming dies with the scene, but the chrome's does not — so
+      // without this, the next map opened would come up wearing the pick
+      // banner and nothing would be listening for the tap.
+      this._arrivals.abandon()
       this._playFromStart.leftMap()
       this._disposeEngine()
       if (this._atlasStale) this._rebuildAtlasWorld()
@@ -508,24 +516,27 @@ export class ApplicationWindow
   /**
    * REDESIGN § 6.2's "Goes to" flow: the picker, the trip to the target
    * map in pick mode, the optional door back, the trip home and the
-   * teleport write. The flow is a service so none of that sequencing
-   * lives in this window; what stays here is the four things only the
+   * write. The flow is a service so none of that sequencing
+   * lives in this window; what stays here is what only the
    * window has — the dialog, the navigator, the live map data and the
    * toast surface.
    */
-  private readonly _doorFlow = new DoorTargetFlow({
-    readDoor: (placementId) => this._scene_editor_view.doorAt(placementId),
-    currentMapId: () => this._scenes.currentSceneId,
+  private readonly _arrivals = new ArrivalFlow({
     mapBounds: (mapId) => {
       const mapData = this._loadedProject?.resource.maps.get(mapId)?.mapData
       return mapData ? { columns: mapData.columns, rows: mapData.rows } : null
     },
-    askForMap: (currentTargetMapId, onChoose) => {
+    askForMap: ({ targetMapId, door }, onChoose) => {
       const project = this._loadedProject
       if (!project) return
       presentDoorTargetDialog(
         this,
-        { maps: this._doorTargetOptions(), projectResource: project.resource, currentTargetMapId },
+        {
+          maps: this._doorTargetOptions(),
+          projectResource: project.resource,
+          currentTargetMapId: targetMapId,
+          offerDoorBack: door !== undefined,
+        },
         onChoose,
       )
     },
@@ -536,18 +547,97 @@ export class ApplicationWindow
     armPick: (request) => this._engineCtl.engine?.excalibur?.armArrivalPick(request),
     setPicking: (picking) => this._scene_editor_view.setPicking(picking),
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
-    pointDoor: (placementId, targetMapId, tile) => this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile),
     joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
-    selectDoor: (placementId) => {
-      this._engineCtl.engine?.setSelectedPlacements([placementId])
-      this._scene_editor_view.highlightPlacement(placementId)
-    },
-    reportCancelled: () => this._showToast(_('Left the door as it was')),
-    reportTargetSet: (targetMapId) =>
-      this._showToast(_('This door now leads to “%s”').replace('%s', this._mapNameOf(targetMapId))),
     reportDoorBackFailed: () => this._showToast(_('No room for a door back — place it by hand')),
-    reportFailed: () => this._showToast(_('Could not set where this door leads')),
   })
+
+  /** Ask where a door on the open map leads; silent for anything that is no door. */
+  private _askWhereDoorGoes(placementId: string): void {
+    const mapId = this._scenes.currentSceneId
+    const door = this._scene_editor_view.doorAt(placementId)
+    if (!mapId || !door) return
+    const asker: ArrivalAsker = {
+      mapId,
+      targetMapId: door.teleport.targetMapId ?? null,
+      door,
+      leave: () => {},
+      point: (targetMapId, tile) => this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile),
+      comeBack: (then) => {
+        this._selectPlacement(placementId)
+        then()
+      },
+      reportCancelled: () => this._showToast(_('Left the door as it was')),
+      reportTargetSet: (targetMapId) =>
+        this._showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(targetMapId))),
+      reportFailed: () => this._showToast(_('Could not set where this door leads')),
+    }
+    this._arrivals.start(asker)
+  }
+
+  private _selectPlacement(placementId: string): void {
+    this._engineCtl.engine?.setSelectedPlacements([placementId])
+    this._scene_editor_view.highlightPlacement(placementId)
+  }
+
+  /** Ask where a teleport action goes, wherever its list is. */
+  private _askWhereActionGoes(home: ActionHome, ask: ActionArrivalAsk): void {
+    const store = this._projectStore
+    this._arrivals.start(
+      actionAsker(home, ask, {
+        entity: (id) => store.findEntity(id),
+        storeEntity: (entity) => store.upsertEntity(entity, 'game'),
+        routine: (id) => store.routines().find((routine) => routine.id === id) ?? null,
+        storeRoutine: (routine) => void store.upsertRoutine(routine),
+        pointPlacement: (placementId, place, mapId, tile) =>
+          this._scene_editor_view.pointActionAt(placementId, place, mapId, tile),
+        itemActions: () => this._game_view.itemActions(),
+        setItemActions: (actions) => this._game_view.setItemActions(actions),
+        show: (at, place, then) => this._showAction(at, place, then),
+        keepItemForm: (form, place) => this._game_view.keepItemForm(form, place),
+        reportCancelled: () => this._addToast(this._plainToast(_('Left it as it was')), this._topToasts()),
+        reportTargetSet: (targetMapId, offer) => {
+          const message = _('It now leads to “%s”').replace('%s', () => this._mapNameOf(targetMapId))
+          if (offer) this._showUndoToast(message, offer, this._topToasts())
+          else this._offerStepBack(message, this._topToasts())
+        },
+        reportFailed: () => this._addToast(this._plainToast(_('Could not set where it leads')), this._topToasts()),
+      }),
+    )
+  }
+
+  /** Go to the page or dialog `home` names and open the action at `place` there. */
+  private _showAction(home: ActionHome, place: ActionPlace, then: () => void): void {
+    switch (home.kind) {
+      case 'placement':
+        this._selectPlacement(home.placementId)
+        this._scene_editor_view.revealAction(place, then)
+        return
+      case 'entity': {
+        const { castView, objectsView } = this._library_view
+        const entity = this._projectStore.findEntity(home.id)
+        const isCharacter = !!entity && isCharacterEntity(entity)
+        this._showLibrary(isCharacter ? 'characters' : 'things')
+        if (isCharacter) castView.focusCharacter(home.id)
+        else objectsView.focusObject(home.id)
+        ;(isCharacter ? castView : objectsView).revealAction(place, then)
+        return
+      }
+      case 'routine':
+        this._router.setView('game')
+        this._game_view.showRoutineAction(home.id, place, then)
+        return
+      case 'item':
+        this._router.setView('game')
+        this._game_view.showItemAction(home, place, then)
+    }
+  }
+
+  /** Where a toast can be read and pressed: in the open dialog, if it has a place for one. */
+  private _topToasts(): Adw.ToastOverlay {
+    const child = this.get_visible_dialog()?.get_child()
+    return child instanceof Adw.ToastOverlay ? child : this._toast_overlay
+  }
+
   private readonly _session = new SessionCoordinator({
     // The gjs Engine widget wraps the same core `@pixelrpg/engine` Engine
     // the CollabSession expects, so this is an unwrap, not a cast.
@@ -818,7 +908,7 @@ export class ApplicationWindow
         if (done) this._scene_editor_view.roundStopTapped(placementId)
         else this._showToast(_('Its layer is locked.'))
       },
-      arrivalPicked: (request) => this._doorFlow.arrivalPicked(request),
+      arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
@@ -965,6 +1055,10 @@ export class ApplicationWindow
     }
     this._scene_editor_view.soundOptions = soundOptions
     this._atlas_view.soundOptions = soundOptions
+    const { castView, objectsView } = this._library_view
+    for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
+      view.askActionArrival = (home, ask) => this._askWhereActionGoes(home, ask)
+    }
     this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
     this._projectStore.on('routines-changed', () => this._scene_editor_view.refreshRoutineOptions())
     this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
@@ -1332,7 +1426,7 @@ export class ApplicationWindow
     // action, the canvas menu or the Selected page's row) and the pick
     // banner's Cancel.
     this.signals.connect(this._scene_editor_view, 'door-target-requested', (_v: unknown, placementId: string) => {
-      this._doorFlow.start(placementId)
+      this._askWhereDoorGoes(placementId)
     })
     this.signals.connect(this._scene_editor_view, 'first-steps-help', () => {
       const step = this._shownFirstStep()
@@ -1341,7 +1435,7 @@ export class ApplicationWindow
     this.signals.connect(this._scene_editor_view, 'first-steps-folded', (_v: unknown, folded: boolean) =>
       this._foldFirstSteps(folded),
     )
-    this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._doorFlow.cancel())
+    this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._arrivals.cancel())
     this.signals.connect(this._scene_editor_view, 'follow-stopped', () =>
       this._collabPresenceCtl.followParticipant(null),
     )
@@ -1853,7 +1947,7 @@ export class ApplicationWindow
     installConnectionActions(group, {
       openMap: (mapId, then) => this._scenes.open(mapId, then),
       clearDoorTarget: (placementId) => this._scene_editor_view.clearDoorTargetAt(placementId),
-      askWhereDoorGoes: (placementId) => this._doorFlow.start(placementId),
+      askWhereDoorGoes: (placementId) => this._askWhereDoorGoes(placementId),
       showToast,
     })
 
@@ -2227,11 +2321,6 @@ export class ApplicationWindow
    * zoom is the card-preview scale the user chose, not a camera.
    */
   private _leaveMap(): void {
-    // Leaving the map editor ends any pick in flight. The engine's half
-    // of the arming dies with the scene, but the chrome's does not — so
-    // without this, the next map opened would come up wearing the pick
-    // banner and nothing would be listening for the tap.
-    this._doorFlow.abandon()
     this._scene_editor_view.finishRound()
     const sceneId = this._scenes.currentSceneId
     this._router.setView('world')
@@ -2466,19 +2555,19 @@ export class ApplicationWindow
    * startup) is measured against a width of 0 minus its margins, which
    * GTK reports as a negative `for_size` CRITICAL and negative allocations.
    */
-  private _addToast(toast: Adw.Toast): void {
+  private _addToast(toast: Adw.Toast, overlay = this._toast_overlay): void {
     this._liveToasts.add(toast)
     toast.connect('dismissed', () => {
       this._liveToasts.delete(toast)
       this._undoToasts.closed(toast)
     })
-    if (this._toast_overlay.get_width() > 0) {
-      this._toast_overlay.add_toast(toast)
+    if (overlay.get_width() > 0) {
+      overlay.add_toast(toast)
       return
     }
-    this._toast_overlay.add_tick_callback(() => {
-      if (this._toast_overlay.get_width() <= 0) return GLib.SOURCE_CONTINUE
-      this._toast_overlay.add_toast(toast)
+    overlay.add_tick_callback(() => {
+      if (overlay.get_width() <= 0) return GLib.SOURCE_CONTINUE
+      overlay.add_toast(toast)
       return GLib.SOURCE_REMOVE
     })
   }
@@ -2512,10 +2601,14 @@ export class ApplicationWindow
   }
 
   private _showToast(message: string): Adw.Toast {
-    // Plain text: messages carry names a person or a peer typed.
-    const toast = new Adw.Toast({ title: message, timeout: 3, useMarkup: false })
+    const toast = this._plainToast(message)
     this._addToast(toast)
     return toast
+  }
+
+  /** Plain text: messages carry names a person or a peer typed. */
+  private _plainToast(title: string): Adw.Toast {
+    return new Adw.Toast({ title, timeout: 3, useMarkup: false })
   }
 
   private _showSessionNotice(message: string): void {
@@ -2562,11 +2655,11 @@ export class ApplicationWindow
    * destructive flows in the redesign ask nothing first and answer
    * afterwards, so this toast IS the confirmation.
    */
-  private _showUndoToast(message: string, offer: UndoOffer): Adw.Toast {
+  private _showUndoToast(message: string, offer: UndoOffer, overlay = this._toast_overlay): Adw.Toast {
     return this._undoToasts.offer(offer, (press) => {
       const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
       toast.connect('button-clicked', press)
-      this._addToast(toast)
+      this._addToast(toast, overlay)
       return toast
     })
   }
@@ -2575,18 +2668,19 @@ export class ApplicationWindow
    * An Undo toast for the newest step of the open map. The undo stack only
    * goes back from its end, so the toast is gone with the next step.
    */
-  private _offerStepBack(message: string): void {
+  private _offerStepBack(message: string, overlay = this._toast_overlay): void {
     const newest = () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null
     const step = newest()
     if (!step) return
-    this._showUndoToast(message, {
+    const offer: UndoOffer = {
       undo: () => {
         // A finger may be drawing meanwhile, and that would be the newest step.
         this._engineCtl.engine?.excalibur?.finishStroke()
         if (newest() === step) this.activateAction('win', 'undo')
       },
       left: newest,
-    })
+    }
+    this._showUndoToast(message, offer, overlay)
   }
 
   /**

@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { RoutineDefinition } from '@pixelrpg/engine'
-import type { ComponentRefOptions } from '@pixelrpg/gjs'
+import { type ActionPlace, type ComponentRefOptions, whenShown } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -36,6 +36,8 @@ export interface RoutineDialog {
   onClosed(handler: () => void): void
   /** The project changed, here or on a peer: show it without closing anything. */
   update(row: RoutineRow, refOptions: ComponentRefOptions): void
+  /** Show the action at `place` open; `then` runs once it is on screen. */
+  revealAction(place: ActionPlace, then: () => void): void
 }
 
 /** An entry row that stores on its apply button, and follows the project while nobody is editing it. */
@@ -109,6 +111,7 @@ export function presentRoutineDialog(
   parent: Gtk.Widget,
   initial: RoutineRow,
   refOptions: ComponentRefOptions,
+  fullView: boolean,
   callbacks: RoutineDialogCallbacks,
 ): RoutineDialog {
   let current = initial
@@ -141,6 +144,7 @@ export function presentRoutineDialog(
     ownerName: initial.name,
     routineId: initial.id,
     refOptions,
+    fullView,
     actions: initial.actions,
     onChange: (actions) => save({ actions }),
   })
@@ -179,7 +183,7 @@ export function presentRoutineDialog(
   for (const group of [nameGroup, editor, usedIn, removeGroup]) page.add(group)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
-  dialog.set_child(view)
+  dialog.set_child(new Adw.ToastOverlay({ child: view }))
   // A name or note typed but not applied is meant: keep it.
   dialog.connect('closed', () => {
     name.commit()
@@ -213,6 +217,12 @@ export function presentRoutineDialog(
       editor.setRefOptions(options)
       editor.setData({ type: 'actions', actions: row.actions } as never)
       showUsages()
+    },
+    revealAction(place, then) {
+      whenShown(editor, () => {
+        editor.reveal(place)
+        then()
+      })
     },
   }
 }

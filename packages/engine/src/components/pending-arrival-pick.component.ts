@@ -2,15 +2,13 @@ import { Component } from 'excalibur'
 
 /**
  * The map is in **pick mode**: the NEXT tap on the canvas names the tile
- * a door on some OTHER map arrives at, instead of doing whatever the
+ * a door or a teleport action takes the hero to, instead of doing whatever the
  * armed tool would normally do.
  *
- * This is the §6.2 "Goes to" flow — the user picked a target map in the
- * door's picker, the host opened that map, and this component says the
- * first tap here is the answer. `sourceMapId` + `doorPlacementId` name
- * the door waiting for it, because by the time the tap lands the door's
- * own map is no longer the active scene and the event would otherwise
- * have nothing to point at.
+ * This is the §6.2 "Goes to" flow — the user picked a target map, the
+ * host opened it, and this component says the first tap here is the
+ * answer. `askId` is the host's name for the question, so that a late tap
+ * cannot answer another one: who asked is usually not on this map.
  *
  * Why session state and not a host-side flag, the same argument as
  * {@link PendingPlacementMoveComponent}: the arming changes what a tap
@@ -29,10 +27,7 @@ import { Component } from 'excalibur'
  * the resulting placement edits are `Command`s peers and undo see.
  */
 export class PendingArrivalPickComponent extends Component {
-  constructor(
-    public sourceMapId: string,
-    public doorPlacementId: string,
-  ) {
+  constructor(public askId: string) {
     super()
   }
 }

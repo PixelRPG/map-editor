@@ -764,8 +764,8 @@ Three consequences worth knowing:
 - **Cancel is a signal, not `win.back-to-atlas`.** The host owes the
   person the map they came *from*, which the pick banner cannot know
   — `SceneEditor` emits `pick-cancelled` and the window navigates. The
-  same path runs when they leave the map by any other route
-  (`DoorTargetFlow.abandon` from `_leaveMap`), so navigating away
+  same path runs when they leave the map editor by any other route
+  (`ArrivalFlow.abandon` from `onLeaveSceneEditor`), so navigating away
   cancels a pick for free: the arming lives on the target scene as a
   `PendingArrivalPickComponent`, exactly like `pendingPlacementMove`.
 - **`setPicking` collapses the phone sheet**, for the same reason a run
@@ -791,8 +791,16 @@ The entry points of the door's pick are three and they converge on one road:
 `win.door-target`, the canvas placement menu's "Goes to…" (appended
 only while the selection is a door) and the *Selected* page's "Goes
 to" row all reach `SceneEditorView.requestDoorTargetForSelection()`,
-which emits `door-target-requested`. The window's `DoorTargetFlow`
+which emits `door-target-requested`. The window's `ArrivalFlow`
 answers it with the map picker, and only then arms the pick.
+
+A `teleport` action asks through the same flow, from its "Goes to" row in
+any action list. That list may be in a dialog or on another view, so the
+asker brings its own way back: `ArrivalFlow` calls `comeBack`, and the
+action is shown open again where it was, on the way through the pages of
+a nested list. An item's form is kept as it was typed, also when the
+person leaves the map editor instead of answering: it is shown again with
+the Game page.
 
 **Everything under the ladder fits 360 px, and that is nobody's job
 but its own.** The ladder's `Adw.BreakpointBin` sets the floor with

@@ -47,16 +47,10 @@ export interface EngineEventBridgeContext {
   roundStopTapped(placementId: string, done: boolean): void
   /**
    * A tap answered § 6.2's pick mode: `coords` on `targetMapId` is
-   * where the door `doorPlacementId` on `sourceMapId` arrives. The
-   * window hands it to `DoorTargetFlow`, which owns both edits and the
-   * trip back to the door's own map.
+   * where whoever asked as `askId` goes. The window hands it to
+   * `ArrivalFlow`, which knows who that was and owns the way back.
    */
-  arrivalPicked(request: {
-    sourceMapId: string
-    doorPlacementId: string
-    targetMapId: string
-    coords: { x: number; y: number }
-  }): void
+  arrivalPicked(request: { askId: string; targetMapId: string; coords: { x: number; y: number } }): void
   setLayerFlag(layerId: string, flag: 'visible' | 'locked', value: boolean): void
   /** Re-read the active map's layer list into the Layers page (add / reorder / change of plane, any path). */
   refreshLayers(): void

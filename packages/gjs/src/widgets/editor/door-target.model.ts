@@ -68,14 +68,17 @@ export type DoorTargetState =
   | { kind: 'set'; targetMapId: string; mapName: string; tile: Tile }
 
 /**
- * Resolve a door's teleport against the project's map list.
+ * Resolve a teleport, a door's or an action's, against the project's map list.
  *
  * A target tile is part of what makes a target resolved: a teleport that
  * names a map but no tile cannot put the hero anywhere, so it reads as
  * `unset` rather than pretending to a destination. That matches
  * `collectAtlasTeleports`, which nulls the same case for the atlas.
  */
-export function doorTargetState(teleport: DoorTeleport | null, mapNames: ReadonlyMap<string, string>): DoorTargetState {
+export function doorTargetState(
+  teleport: Omit<DoorTeleport, 'facing'> | null,
+  mapNames: ReadonlyMap<string, string>,
+): DoorTargetState {
   const targetMapId = teleport?.targetMapId
   if (!targetMapId) return { kind: 'unset' }
   const mapName = mapNames.get(targetMapId)

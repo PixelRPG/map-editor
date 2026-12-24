@@ -17,6 +17,8 @@ export function actionListField(options: {
   readonly ownerName: string
   /** The routine this list is the body of, so it cannot be made to run itself. */
   readonly routineId?: string
+  /** Whether the numbers behind a "Goes to" show. */
+  readonly fullView: boolean
   readonly refOptions: ComponentRefOptions
   readonly actions: readonly ActionData[]
   onChange(actions: ActionData[]): void
@@ -27,6 +29,7 @@ export function actionListField(options: {
     title: options.title,
     emptyText: options.emptyText,
   })
+  editor.setFullView(options.fullView)
   editor.setOwnerName(options.ownerName)
   if (options.routineId) editor.setRoutineId(options.routineId)
   editor.setRefOptions(options.refOptions)

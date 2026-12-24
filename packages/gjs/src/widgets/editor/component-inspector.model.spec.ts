@@ -256,7 +256,7 @@ export default async () => {
         .map((spec) => validateEntityDefinition({ id: 'e', name: 'E', components: [defaultComponentData(spec)] }))
         .concat(
           ACTION_TYPES.map((type) => {
-            const actions = [defaultAction(type, 'a', '')]
+            const actions = [defaultAction(type, 'a')]
             return validateEntityDefinition({ id: 'e', name: 'E', components: [{ type: 'actions', actions }] })
           }),
         )

@@ -41,28 +41,28 @@ import {
 const TOP = { depth: 0, questions: true }
 const ANSWER = { depth: 1, questions: false }
 
-const ask = (): AskAction => defaultAction('ask', 'ask-1', '') as AskAction
+const ask = (): AskAction => defaultAction('ask', 'ask-1') as AskAction
 
 export default async () => {
   await describe('event-action-model', async () => {
     await it('builds a valid default action for every type', async () => {
-      expect(defaultAction('show-text', 'a', '')).toStrictEqual({ id: 'a', type: 'show-text', text: '' })
-      expect(defaultAction('teleport', 'b', 'cave')).toStrictEqual({
+      expect(defaultAction('show-text', 'a')).toStrictEqual({ id: 'a', type: 'show-text', text: '' })
+      expect(defaultAction('teleport', 'b')).toStrictEqual({
         id: 'b',
         type: 'teleport',
-        targetMapId: 'cave',
+        targetMapId: '',
         targetTileX: 0,
         targetTileY: 0,
       })
-      expect(defaultAction('give-item', 'c', '')).toStrictEqual({ id: 'c', type: 'give-item', itemId: '', qty: 1 })
-      expect(defaultAction('take-item', 'c', '')).toStrictEqual({ id: 'c', type: 'take-item', itemId: '', qty: 1 })
-      expect(defaultAction('change-gold', 'c', '')).toStrictEqual({ id: 'c', type: 'change-gold', amount: 10 })
-      expect(defaultAction('set-flag', 'd', '')).toStrictEqual({ id: 'd', type: 'set-flag', flag: '', value: true })
-      expect(defaultAction('play-sfx', 'e', '')).toStrictEqual({ id: 'e', type: 'play-sfx', sound: '' })
-      expect(defaultAction('wait', 'f', '')).toStrictEqual({ id: 'f', type: 'wait', ms: 500 })
-      expect(defaultAction('heal', 'g', '')).toStrictEqual({ id: 'g', type: 'heal', amount: 1 })
-      expect(defaultAction('open-bag', 'h', '')).toStrictEqual({ id: 'h', type: 'open-bag' })
-      expect(defaultAction('save-game', 's', '')).toStrictEqual({ id: 's', type: 'save-game' })
+      expect(defaultAction('give-item', 'c')).toStrictEqual({ id: 'c', type: 'give-item', itemId: '', qty: 1 })
+      expect(defaultAction('take-item', 'c')).toStrictEqual({ id: 'c', type: 'take-item', itemId: '', qty: 1 })
+      expect(defaultAction('change-gold', 'c')).toStrictEqual({ id: 'c', type: 'change-gold', amount: 10 })
+      expect(defaultAction('set-flag', 'd')).toStrictEqual({ id: 'd', type: 'set-flag', flag: '', value: true })
+      expect(defaultAction('play-sfx', 'e')).toStrictEqual({ id: 'e', type: 'play-sfx', sound: '' })
+      expect(defaultAction('wait', 'f')).toStrictEqual({ id: 'f', type: 'wait', ms: 500 })
+      expect(defaultAction('heal', 'g')).toStrictEqual({ id: 'g', type: 'heal', amount: 1 })
+      expect(defaultAction('open-bag', 'h')).toStrictEqual({ id: 'h', type: 'open-bag' })
+      expect(defaultAction('save-game', 's')).toStrictEqual({ id: 's', type: 'save-game' })
       expect(actionSummary({ id: 's', type: 'save-game' }, (id) => id)).toBe('Save the game')
       expect(actionSummary({ id: 'g', type: 'heal', amount: 'full' }, (id) => id)).toBe('Heal fully')
       expect(actionSummary({ id: 'g', type: 'heal', amount: 2 }, (id) => id)).toBe('Heal 2')
@@ -211,10 +211,10 @@ export default async () => {
     })
 
     await it('builds blocks the validator accepts before anything is filled in', async () => {
-      for (const type of ACTION_TYPES) expect(isActionData(defaultAction(type, `${type}-1`, ''))).toBe(true)
-      expect(defaultAction('repeat', 'r', '')).toStrictEqual({ id: 'r', type: 'repeat', times: 2, actions: [] })
-      expect(defaultAction('stop', 's', '')).toStrictEqual({ id: 's', type: 'stop' })
-      expect('otherwise' in defaultAction('if', 'i', '')).toBe(false)
+      for (const type of ACTION_TYPES) expect(isActionData(defaultAction(type, `${type}-1`))).toBe(true)
+      expect(defaultAction('repeat', 'r')).toStrictEqual({ id: 'r', type: 'repeat', times: 2, actions: [] })
+      expect(defaultAction('stop', 's')).toStrictEqual({ id: 's', type: 'stop' })
+      expect('otherwise' in defaultAction('if', 'i')).toBe(false)
     })
 
     await it('titles the blocks as sentences', async () => {
@@ -222,7 +222,7 @@ export default async () => {
       const flagLabel = (id: string) => (id === 'gate' ? 'Gate open' : id)
       const itemLabel = (id: string) => (id === 'key' ? 'Key' : id)
       const titled = (action: ActionData) => actionSummary(action, mapLabel, flagLabel, ENGLISH_SUMMARY, itemLabel)
-      const block = defaultAction('if', 'if-1', '') as IfAction
+      const block = defaultAction('if', 'if-1') as IfAction
       expect(titled(block)).toBe('If … is Yes')
       expect(titled(setIfCondition(block, { flag: 'gate' }))).toBe('If Gate open is Yes')
       expect(titled(setIfCondition(block, { type: 'has-item', itemId: 'key' }))).toBe('If Has item Key')
@@ -258,14 +258,14 @@ export default async () => {
         'Look at …',
         'Look at the player',
       ])
-      expect(isActionData(defaultAction('camera-look-at', 'c', ''))).toBe(true)
+      expect(isActionData(defaultAction('camera-look-at', 'c'))).toBe(true)
       expect(ACTION_SECTIONS['camera-look-at']).toBe(ActionSection.MakeItHappen)
       expect(pickableActionTypes(TOP).includes('camera-look-at')).toBe(true)
     })
 
     await it('titles the end by its words, and offers it', async () => {
       const id = (value: string) => value
-      const ending = defaultAction('end-game', 'e', '')
+      const ending = defaultAction('end-game', 'e')
       expect(isActionData(ending)).toBe(true)
       expect(actionSummary(ending, id)).toBe('The game ends')
       expect(actionSummary({ ...ending, text: 'Goodbye' } as ActionData, id)).toBe('The game ends: Goodbye')
@@ -292,7 +292,7 @@ export default async () => {
           walk({ targetPlacementId: 'gone' }),
           walk({ target: 'this', steps: [{ kind: 'face', dir: 'up' }] }),
           walk({ target: 'player' }),
-          defaultAction('move-route', 'm', ''),
+          defaultAction('move-route', 'm'),
         ].map(titled),
       ).toStrictEqual([
         'Chest guard walks',
@@ -301,16 +301,16 @@ export default async () => {
         'The player walks',
         '… walks',
       ])
-      expect(isActionData(defaultAction('move-route', 'm', ''))).toBe(true)
-      expect(defaultAction('friend-join', 'm', '', true)).toStrictEqual({
+      expect(isActionData(defaultAction('move-route', 'm'))).toBe(true)
+      expect(defaultAction('friend-join', 'm', true)).toStrictEqual({
         id: 'm',
         type: 'friend-join',
         target: 'this',
       })
-      expect(isActionData(defaultAction('friend-join', 'm', ''))).toBe(true)
+      expect(isActionData(defaultAction('friend-join', 'm'))).toBe(true)
       expect(ACTION_SECTIONS['move-route']).toBe(ActionSection.MakeItHappen)
       expect(pickableActionTypes(TOP).includes('move-route')).toBe(true)
-      expect(defaultAction('move-route', 'm', '', true)).toStrictEqual({
+      expect(defaultAction('move-route', 'm', true)).toStrictEqual({
         id: 'm',
         type: 'move-route',
         target: 'this',
@@ -328,7 +328,7 @@ export default async () => {
         'Run a routine that was removed',
         'Run a routine: none chosen',
       ])
-      expect(isActionData(defaultAction('call-routine', 'c', ''))).toBe(true)
+      expect(isActionData(defaultAction('call-routine', 'c'))).toBe(true)
       expect(ACTION_SECTIONS['call-routine']).toBe(ActionSection.Decide)
       // A routine may stand anywhere a step may: its own rules are the picker's.
       expect(pickableActionTypes(TOP).includes('call-routine')).toBe(true)
@@ -337,7 +337,7 @@ export default async () => {
     await it('keeps the bodies when the condition or the number of times changes', async () => {
       const inner: ActionData = { id: 'wait-1', type: 'wait', ms: 1 }
       const block = {
-        ...(defaultAction('if', 'if-1', '') as IfAction),
+        ...(defaultAction('if', 'if-1') as IfAction),
         // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
         then: [inner],
         otherwise: [] as ActionData[],
@@ -354,7 +354,7 @@ export default async () => {
 
     await it('lists a body row per branch that exists, with its action count', async () => {
       const inner: ActionData = { id: 'wait-1', type: 'wait', ms: 1 }
-      const block = defaultAction('if', 'if-1', '') as IfAction
+      const block = defaultAction('if', 'if-1') as IfAction
       expect(blockBodyRows(block)).toStrictEqual([{ body: 'then', count: 0 }])
       expect(blockBodyRows({ ...block, otherwise: [inner] })).toStrictEqual([
         { body: 'then', count: 0 },
@@ -436,7 +436,7 @@ export default async () => {
 
     await it('adds an empty otherwise on request and keeps one that exists', async () => {
       const inner: ActionData = { id: 'wait-1', type: 'wait', ms: 10 }
-      const block = defaultAction('if', 'if-1', '') as IfAction
+      const block = defaultAction('if', 'if-1') as IfAction
       expect(withOtherwise(block).otherwise).toStrictEqual([])
       expect(withOtherwise(block).then).toBe(block.then)
       const both = { ...block, otherwise: [inner] }

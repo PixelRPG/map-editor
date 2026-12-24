@@ -589,8 +589,8 @@ export class Engine {
   }
 
   /**
-   * Put the ACTIVE map into pick mode for `request`'s door: the next tap
-   * anywhere on the canvas names the tile that door arrives at and
+   * Put the ACTIVE map into pick mode for `request`: the next tap
+   * anywhere on the canvas names the tile the hero arrives at and
    * reaches no tool at all. `null` disarms.
    *
    * Call this only once the target map is the active scene — the arming
@@ -598,15 +598,15 @@ export class Engine {
    * pick instead of carrying it to the next one.
    *
    * The tap itself writes nothing: the system emits
-   * `ARRIVAL_PICK_REQUESTED` and the host answers, because the door's
-   * teleport data and the optional door back are edits on two different
-   * maps and only the host can navigate between them.
+   * `ARRIVAL_PICK_REQUESTED` and the host answers, because what gets the
+   * tile is usually on another map, or in a routine or an item, and only
+   * the host can go back there.
    */
   armArrivalPick(request: ArrivalPickRequest | null): void {
     this.session.pendingArrivalPick = request
   }
 
-  /** The door this map is collecting an arrival tile for, or `null`. */
+  /** The question this map is collecting an arrival tile for, or `null`. */
   getPendingArrivalPick(): ArrivalPickRequest | null {
     return this.session.pendingArrivalPick
   }
