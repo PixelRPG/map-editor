@@ -398,9 +398,10 @@ The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people mak
 
 - **Undo** is the engine's: a new engine starts with an empty history, as when working alone. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.
+- **Both change one thing at once.** `PlaceObjectCommand` carries the thing before and after, and applies only the difference (`utils/json-edit.ts`), forwards and backwards. So one can move a sign while the other translates it, and an undo takes back only its own part. A thing somebody deleted meanwhile stays deleted. A list that grew or shrank counts as one value: the host's order decides. Things in the library travel whole (`__project/entity.upsert`), so there the last one still wins.
 - **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do.
 
-**When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known ways to get there: crossing changes of the layer order, and tiles of a sheet that has not finished loading. Things, characters and other project data are not part of the fingerprint.
+**When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known ways to get there: crossing changes of the layer order, and tiles of a sheet that has not finished loading. Characters and other project data are not part of the fingerprint.
 
 ### Ending a session
 

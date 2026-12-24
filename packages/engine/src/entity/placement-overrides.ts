@@ -1,34 +1,8 @@
 import type { ComponentData, EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
+import { sameJsonValue } from '../utils/json-edit.ts'
 
 /** The override block of an {@link ObjectPlacement}, named for readability. */
 export type PlacementOverrides = NonNullable<ObjectPlacement['overrides']>
-
-/**
- * Structural equality over JSON-shaped values — the schema is
- * JSON-serialisable by contract (see `AGENTS.md`, transport-friendly
- * schema), so there are no classes, dates or cycles to worry about.
- *
- * `JSON.stringify` comparison would be shorter but key ORDER would
- * decide: a component the inspector rebuilt field by field carries the
- * same data in whatever order the spec lists it, and a string compare
- * would call that an override.
- */
-function sameJsonValue(a: unknown, b: unknown): boolean {
-  if (a === b) return true
-  if (typeof a !== typeof b || a === null || b === null) return false
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
-    return a.every((item, i) => sameJsonValue(item, b[i]))
-  }
-  if (typeof a !== 'object') return false
-  const left = a as Record<string, unknown>
-  const right = b as Record<string, unknown>
-  const keys = new Set([...Object.keys(left), ...Object.keys(right)])
-  for (const key of keys) {
-    if (!sameJsonValue(left[key], right[key])) return false
-  }
-  return true
-}
 
 /**
  * The inverse of `mergePlacementComponents`: given the base definition

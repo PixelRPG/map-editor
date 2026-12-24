@@ -282,6 +282,7 @@ import projectRunSuite from './engine/project-run.spec.js'
 import skinChangeSuite from './engine/skin-change.spec.js'
 import projectTextsSuite from './format/project-texts.spec.js'
 import pixelScaleSuite from './utils/pixel-scale.spec.js'
+import jsonEditSuite from './utils/json-edit.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
 import playerInputSuite from './utils/player-input.spec.js'
 import spriteSetUtilsSuite from './utils/sprite-set.utils.spec.js'
@@ -352,6 +353,7 @@ const PARTS = {
     strokeInProgressSuite,
     rectangleUploadSuite,
     sceneSkinSuite,
+    jsonEditSuite,
     playCameraSuite,
     playerInputSuite,
     zoomSuite,
