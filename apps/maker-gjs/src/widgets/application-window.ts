@@ -601,7 +601,10 @@ export class ApplicationWindow
       const toast = this._showStartFreshToast(message, startFresh)
       return () => toast.dismiss()
     },
-    setProject: (project) => this._projectStore.setProject(project),
+    setProject: (project) => {
+      this._projectStore.setProject(project)
+      this._atlas_view.refreshSelectedMusic()
+    },
     adoptProject: (project) => {
       this._atlas_view.setWorld(project.scenes, project.teleports, project.resource, project.projectPath)
       this._scenes.setScenes(project.scenes)

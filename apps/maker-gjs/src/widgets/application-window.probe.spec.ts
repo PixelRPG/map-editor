@@ -43,6 +43,11 @@ export default async () => {
       expect(probe.hideTheKey()).toStrictEqual(['place-thing key'])
     })
 
+    await it('names the map’s music on a second opening', async () => {
+      // The sound's own name, in the language of the machine.
+      expect(['Forest ambience', 'Waldgeräusche']).toContain(await probe.musicOnSecondOpening())
+    })
+
     await it('forgets the gate when another project opens', async () => {
       expect(probe.gateOfAnotherProject()).toBe(0)
     })
