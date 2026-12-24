@@ -603,14 +603,14 @@ template $PixelRpgSceneEditor : Adw.Bin {
           Gtk.StackPage {
             name: "selection";
 
-            child: Gtk.Box selection_row {
+            child: Gtk.Box {
               orientation: horizontal;
               // Every px counts: both German verbs, three glyphs and no more than 336.
               spacing: 2;
 
               // Far from the "⌃", which keeps its place at the end: a tap
               // there out of habit must not delete.
-              Gtk.Button delete_button {
+              Gtk.Button {
                 icon-name: "user-trash-symbolic";
                 tooltip-text: _("Delete");
                 action-name: "win.delete-placement";

@@ -77,6 +77,7 @@ export declare const InternalChildren: [
   "recent_tiles",
   "selection_label",
   "edit_button",
+  "selection_expand",
   "sheet_view",
   "sheet_grabber",
   "sheet_switcher",
@@ -144,6 +145,7 @@ export interface Children {
   _recent_tiles: GObject.Object;
   _selection_label: Gtk.Inscription;
   _edit_button: Gtk.Button;
+  _selection_expand: Gtk.Button;
   _sheet_view: Gtk.Box;
   _sheet_grabber: Gtk.Box;
   _sheet_switcher: Adw.InlineViewSwitcher;
