@@ -29,6 +29,7 @@ export declare const InternalChildren: [
   "position_row",
   "door_row",
   "door_warning",
+  "round_row",
   "library_row",
   "components_slot",
   "duplicate_row",
@@ -44,6 +45,7 @@ export interface Children {
   _position_row: Adw.ActionRow;
   _door_row: Adw.ActionRow;
   _door_warning: Gtk.Image;
+  _round_row: Adw.ActionRow;
   _library_row: Adw.ActionRow;
   _components_slot: Adw.Bin;
   _duplicate_row: Adw.ButtonRow;

@@ -183,6 +183,18 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 **Handing back.** `NpcMovementSystem` hears the event and decides afresh from the tile the person stands on: a patrol goes on to its next stop, a follower follows, a wanderer wanders around that tile. When the run ends, everything that was moved goes back to the tile it was placed on. `HomeTileComponent` remembers that tile, attached by whichever system moves the thing first, and `NpcMovementSystem` puts them back.
 
+### A round
+
+Somebody who walks a round goes from stop to stop and starts again: a person whose `npc-route.behavior` is `route`, or a hostile whose `behaviour` is `patrol`. Both read the stops from `npc-route.waypoints` (`entity/round.ts`).
+
+- **The stops belong to the one on the map**, in its overrides, because they are tiles of that map. Stops a kind carries itself are walked by every placement without its own; the first tap copies them into the placement and leaves the kind alone. An override replaces the whole component, so from then on `behavior` and `facing` of that one no longer follow the kind.
+- **A copy walks the same round**, and a thing that is moved keeps its stops: they are places on the map, not steps from where it stands.
+- **One tap is one operation** (`EditOperations.tapRoundStop`, a `PlaceObjectCommand` of the same id), so it is one undo step and a peer sees the round grow. A tap on a stop takes it away; the next tap then goes into its place in the order, which is how a stop is moved.
+- **A stop nobody gets to is allowed and drawn as a cross** (`missedStops`): in a wall, behind one, or off the map. People take exactly the steps the check takes; an enemy slides along walls, so for it the check is a close guess. A stop off the map is dropped by the next tap.
+- **Without stops they stand still.** The *Selected* page says "No stops yet" and the Checkup names them (`walkersWithoutStops`).
+
+`npc-route.facing` is the way somebody stands until they first turn or walk: `standingPicture` (`services/figure-picture.ts`) gives the first picture of `idle-<facing>` in the editor and in a run. A sheet without that side, or a pose of its own such as sleeping, keeps the authored picture.
+
 ## Looking and walking
 
 People and enemies show the eight roles of their sheet (`idle-*`, `walk-*`, `CharacterAnimationRole`) as the hero does. Core, no switch, no data of its own: any figure whose sheet has the roles does it.
@@ -190,7 +202,7 @@ People and enemies show the eight roles of their sheet (`idle-*`, `walk-*`, `Cha
 - **Whoever moves a figure says so** through `services/figure-picture.ts`: `walkFigure`, `standFigure`, `turnFigure`. Only a change swaps the picture, so somebody who stands costs nothing per frame. `FigureComponent` holds what is shown; it is made when a figure first walks or turns, and it is runtime only.
 - **People and routes** go from tile to tile and know their direction. Between two steps without a rest the feet go on.
 - **Enemies** move by pixels, so the way they really went decides, after walls and others took back their part (`utils/gait.ts`). Speed is smoothed over about 60 ms, and the other axis has to be 1.4 times as strong before the figure turns. So an enemy looks along the wall it slides on, does not flicker on a diagonal, and stands still where it is stuck. A push turns nobody and moves no feet.
-- **A figure that stands** keeps looking where it went. One that has not moved shows the authored picture.
+- **A figure that stands** keeps looking where it went. One that has not moved shows the authored picture, or the way its `npc-route.facing` says.
 - **A picture of its own** (`visual.animationId` that is no role, or a sprite that is in none of them) comes back whenever the figure stands. A `face` step goes before it until the next walk.
 - **What the sheet lacks:** a direction with only a walk stands on its first picture; one with only a standing picture turns without moving the feet. A direction without either shows the authored picture. So does one that still has the single picture an import puts into all roles. The hero's placeholder squares never show here.
 - **Another look by a state** goes on the same way at once. Stop builds every thing anew, and with it the authored picture.
@@ -418,7 +430,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, `GameSystemSpec.templates` | **landed** — the first switchable system |
 | `NpcMovementSystem` — `npc-route.behavior` (`still` / `wander` / `route` / `follow`), arrival-driven, host-simulated, still outside 20 tiles of every player | **landed**, in `core` |
 | Move routes, runtime half: `MoveRouteSystem`, `startMoveRoute`, `MOVE_ROUTE_FINISHED`, the `MoveStep` type and its validator (see [Who moves an actor](#who-moves-an-actor)) | **landed**, in `core`; the authored action, its editor and the map overlay are planned |
-| Author-facing choice — "What it does" (`BehaviourChoiceGroup`: four radio rows) on the Things detail and the new-thing dialog's name page; the detail's component editor hides `npc-route.behavior` so the field has one control. `RouteOverlaySystem` draws the stops and legs of the selected person's route in edit mode (built when the selection or route changes, nothing per frame, gone in a run) | **landed**, editor-side (tapping stops onto the map: not built) |
+| Author-facing choice — "What it does" (`BehaviourChoiceGroup`: four radio rows for a person, three for an enemy) on the Things detail and the new-thing dialog's name page; the detail's component editor hides `npc-route.behavior` and `hostile.behaviour` so the field has one control. `RouteOverlaySystem` draws the stops and legs of the selected person's or enemy's round in edit mode (built when the selection, the round or the map changes, nothing per frame, gone in a run); the stops are tapped onto the map (see [A round](#a-round)) | **landed**, editor-side |
 | `inventory` bag — `players[id].bag` / `.gold` in the save record, `InventoryComponent` (the player id key only) on the player actor, `InventorySystem` as the single writer, `INVENTORY_CHANGED` / `GOLD_CHANGED`, the `take-item` and `change-gold` actions, item `use`, `heal` and `open-bag`; the [bag page of the pause menu](runtime-modes.md#pause) | **landed** |
 | `has-item` reading the bag (union view, `qty`) | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |

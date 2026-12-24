@@ -766,7 +766,19 @@ Three consequences worth knowing:
   at most the moment before the tap lands, and lifting the banner for
   it would move the one instruction on screen.
 
-The entry points are three and they converge on one road:
+**Drawing a round uses the same stage and the same banner.**
+`SceneEditor.setPicking` takes what is asked for, `'arrival'` or
+`'round'`. For a round the banner says what a tap does, explains the
+crosses while there are any, and carries Undo (the bar and the pill that
+hold it are away, and a drawing is many taps) beside *Done*. The tap goes
+on being a stop until the drawing ends: Done, back, another selection,
+another map, a run, or the thing itself going away
+(`services/round-drawing.ts` in the maker). The engine's half is
+`PendingStopsComponent`, next to the two pending components above; arming
+one takes off the others. Back presses the banner's button (`end-pick`)
+for both kinds, because on a phone it is all that is left to leave.
+
+The entry points of the door's pick are three and they converge on one road:
 `win.door-target`, the canvas placement menu's "Goes to…" (appended
 only while the selection is a door) and the *Selected* page's "Goes
 to" row all reach `SceneEditorView.requestDoorTargetForSelection()`,
@@ -1055,6 +1067,7 @@ it returns. The precedence is REDESIGN § 3.4's:
 | `skip-scene` | the running game shows its Skip control | `ctx.skipScene()` |
 | `leave-question` | the running game asks a question that has a way out | `ctx.leaveQuestion()` |
 | `stop-run` | a Live Run is playing | `ctx.stopRun()` |
+| `end-pick` | in `map`, the next tap sets a stop or says where a door leads | `ctx.endPick()`: Done, or Cancel |
 | `collapse-sheet` | in `map`, the bottom sheet is expanded | `ctx.collapseSheet()` |
 | `clear-selection` | in `map`, something is selected | `ctx.clearSelection()` |
 | `pop-page` | the visible destination has a pushed detail page | `ctx.popPage()` |
