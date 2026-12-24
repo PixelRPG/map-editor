@@ -167,6 +167,7 @@ export default async function () {
         currentMapId: () => 'village',
         closedMap: (mapId) => (mapId === 'cave' ? cave : null),
       })
+      events.emit(EngineEvent.MAP_LOADED, { mapId: 'village' } as EngineEventMap[EngineEvent.MAP_LOADED])
       const told: string[] = []
       events.on(EngineEvent.COMMAND_REVERTED, ({ mapId }) => void told.push(`undo ${mapId ?? 'here'}`))
       events.on(EngineEvent.COMMAND_EXECUTED, ({ mapId }) => void told.push(`do ${mapId ?? 'here'}`))

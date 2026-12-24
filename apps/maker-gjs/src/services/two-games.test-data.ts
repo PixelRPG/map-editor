@@ -8,6 +8,7 @@ import GLib from '@girs/glib-2.0'
 import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
+  EditHistories,
   type Engine,
   FakeRTCPeerConnection,
   GameProjectResource,
@@ -52,6 +53,8 @@ export class Side {
   readonly savedMaps: string[] = []
   differs = 0
   engine: Engine | null = null
+  /** The project stays open, so what can be undone does too. */
+  private readonly histories = new EditHistories()
   resource: GameProjectResource | null = null
   readonly copies: SharedCopies
   readonly service: SessionService
@@ -120,6 +123,7 @@ export class Side {
     const game = await playedProject((maps) => {
       for (const id of Object.keys(maps)) maps[id] = this.map(id)
     })
+    game.engine.setEditHistories(this.histories)
     const loading = game.engine.loadMap(mapId)
     await during?.()
     await loading
@@ -154,6 +158,11 @@ export class Side {
     this.collect()
     const cells = this.map(mapId).layers[0].sprites ?? []
     return Object.fromEntries(cells.map(({ x, spriteId }) => [x, spriteId]))
+  }
+
+  /** The name of the one layer. */
+  layerName(mapId: string): string {
+    return this.map(mapId).layers[0].name
   }
 
   digest(mapId: string): string {

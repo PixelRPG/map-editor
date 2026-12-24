@@ -114,7 +114,10 @@ function open() {
       session.activeZone = { zoneId }
     },
     paintAsPeer: (zoneId: string | null, cells: ZoneRun[]) =>
-      history.applyRemote(new PaintZoneCommand({ zoneId, cells, previous: zoneCellsWithin(map, cells) })),
+      history.applyRemote({
+        command: new PaintZoneCommand({ zoneId, cells, previous: zoneCellsWithin(map, cells) }),
+        direction: 'apply',
+      }),
     deleteZone: (id: string) => {
       const index = map.zones?.findIndex((zone) => zone.id === id) ?? -1
       const zone = map.zones?.[index]
@@ -280,7 +283,7 @@ export default async () => {
       const t = open()
       t.use('pencil')
       t.down([3, 1])
-      t.history.applyRemote(t.deleteZone('pond'))
+      t.history.applyRemote({ command: t.deleteZone('pond'), direction: 'apply' })
       expect(t.strokeShown()).toBe(false)
       expect(t.session.activeZone).toStrictEqual({ zoneId: null })
       t.move([4, 1])

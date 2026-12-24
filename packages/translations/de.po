@@ -4204,6 +4204,12 @@ msgstr "Dieses Spiel wird nicht mehr geteilt."
 msgid "This happens when it is defeated."
 msgstr "Das passiert, wenn es besiegt ist."
 
+msgid "This is different now. Nothing was redone."
+msgstr "Das ist jetzt anders. Nichts wurde wiederhergestellt."
+
+msgid "This is different now. Nothing was undone."
+msgstr "Das ist jetzt anders. Nichts wurde rückgängig gemacht."
+
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
 
@@ -5091,15 +5097,3 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
-
-#~ msgid "You"
-#~ msgstr "Du"
-
-#~ msgid "You left. You keep your own copy of the game."
-#~ msgstr "Du bist raus. Du behältst deine eigene Kopie des Spiels."
-
-#~ msgid "Not ready to join yet — try again in a moment."
-#~ msgstr "Beitritt noch nicht möglich — versuch es gleich nochmal."
-
-#~ msgid "Let people on the same network find your shared project without a code"
-#~ msgstr "Leute im selben Netzwerk finden dein geteiltes Projekt ohne Code"

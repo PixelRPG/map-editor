@@ -27,7 +27,7 @@ import { RunFocus } from './run-focus.ts'
 import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
-import { UndoOsd } from './undo-osd.ts'
+import { UNDO_OSD_SENTENCE_MS, UndoOsd } from './undo-osd.ts'
 import { MapSwitcher, type SwitcherMap } from './map-switcher.ts'
 import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
@@ -744,7 +744,18 @@ export class SceneEditor extends Adw.Bin {
   }
 
   /** Say what an undo or redo of the person at this screen just did. */
-  showHistoryStep(direction: 'undo' | 'redo', command: Pick<Command, 'kind' | 'payload'>): void {
+  showHistoryStep(
+    direction: 'undo' | 'redo',
+    { command, changed }: { command: Pick<Command, 'kind' | 'payload'>; changed: boolean },
+  ): void {
+    if (!changed) {
+      const nothing =
+        direction === 'undo'
+          ? _('This is different now. Nothing was undone.')
+          : _('This is different now. Nothing was redone.')
+      this._undo_osd.say(nothing, UNDO_OSD_SENTENCE_MS)
+      return
+    }
     const msgid = commandWords(command)
     if (!msgid) return
     const sentence = direction === 'undo' ? _('Undid: %s') : _('Redid: %s')

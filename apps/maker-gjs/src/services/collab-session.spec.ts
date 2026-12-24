@@ -22,6 +22,7 @@ import {
   CHANNEL_OP,
   chunkMapCreate,
   type Command,
+  type DecodedOperation,
   createSnapshotResponseOp,
   type Engine,
   FakeRTCPeerConnection,
@@ -226,11 +227,8 @@ export default async () => {
         whenSettled: () => null,
         isStroking: () => false,
         releaseMap: () => {},
-        applyRemoteCommand: (command: Command) => {
-          applied.push(command)
-        },
-        applyRemoteRevert: (command: Command) => {
-          reverted.push(command)
+        applyRemote: ({ command, direction }: DecodedOperation) => {
+          ;(direction === 'revert' ? reverted : applied).push(command)
         },
         onPointerMoved: () => () => {},
         onSelectionChanged: () => () => {},

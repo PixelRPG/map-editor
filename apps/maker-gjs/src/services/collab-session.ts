@@ -556,7 +556,7 @@ export class CollabSession {
       peerId: this.peerId,
       firstSeq: this.nextSeq,
       listens: false,
-      stamp: (op) => this.stampEdit(op),
+      stamp: (op, lift) => this.stampEdit(op, lift),
     })
     this.cursorRenderer = new RemoteCursorRenderer(engine, this.awareness)
     // The manager throttles, so the unreliable channel does not flood.
@@ -589,10 +589,10 @@ export class CollabSession {
     this.awareness.sendSelection({ placementIds: [] })
   }
 
-  private stampEdit(op: Operation): Operation {
+  private stampEdit(op: Operation, lift?: Command): Operation {
     if (op.mapId) this.edited(op.mapId)
     if (!this.isGuest) return { ...op, seen: this.peerSeq }
-    this.unconfirmed.sent(op)
+    this.unconfirmed.sent(op, lift)
     return op
   }
 

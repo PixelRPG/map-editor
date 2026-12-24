@@ -23,6 +23,7 @@ import {
 } from './components/index.ts'
 import { StatsComponent } from './components/stats.component.ts'
 import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
+import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
 import { EditorSession } from './engine/editor-session.ts'
@@ -105,9 +106,10 @@ import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
 import { SpawnOverrideComponent } from './components/spawn-override.component.ts'
+import type { EditHistories } from './utils/edit-histories.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
-import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
+import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
 import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
@@ -761,14 +763,9 @@ export class Engine {
     this.history.execute(command, origin)
   }
 
-  /** Apply a command received from a peer — see {@link CommandHistory.applyRemote}. */
-  applyRemoteCommand(command: Command, origin?: string): void {
-    this.history.applyRemote(command, origin)
-  }
-
-  /** Revert a command a remote peer undid. Same guarantees as {@link applyRemoteCommand}. */
-  applyRemoteRevert(command: Command, origin?: string): void {
-    this.history.revertRemote(command, origin)
+  /** Do an edit received from a peer — see {@link CommandHistory.applyRemote}. */
+  applyRemote(edit: DecodedOperation, own?: readonly OwnEdit[]): void {
+    this.history.applyRemote(edit, own)
   }
 
   /** Revert the most recent command; peers mirror it. `origin` as in {@link executeCommand}. */
@@ -784,21 +781,25 @@ export class Engine {
   /**
    * {@link undo} / {@link redo} by the person at this screen: also points at
    * what changed. Peers and the assistant use the plain methods, which never
-   * move the camera. Returns the command, or `null` if there was none.
+   * move the camera. Returns what came of it, or `null` if there was no step.
    */
-  stepByHand(direction: 'undo' | 'redo'): Command | null {
-    this.finishStroke()
-    const command = this.history.next(direction)
+  stepByHand(direction: 'undo' | 'redo'): HistoryStep | null {
+    const step = this.history.step(direction === 'undo' ? 'revert' : 'redo')
     const scene = this.activeMapScene()
-    if (!command || !scene || !this.history[direction]()) return null
+    if (!step?.changed || !scene) return step
     const { resolution } = this.excalibur.screen
-    revealEdit(scene, command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
-    return command
+    revealEdit(scene, step.command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
+    return step
   }
 
   /** The command an undo or redo would act on now. */
   nextStep(direction: 'undo' | 'redo'): Command | null {
     return this.history.next(direction)
+  }
+
+  /** See {@link CommandHistory.keepIn}. */
+  setEditHistories(histories: EditHistories): void {
+    this.history.keepIn(histories)
   }
 
   /** See {@link CommandHistory.joinNewest}. */

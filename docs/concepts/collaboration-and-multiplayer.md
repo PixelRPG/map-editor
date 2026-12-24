@@ -181,8 +181,8 @@ interface Operation<K extends string = string, P = unknown> {
   seq: number
   /** Optional client-side id so the sender can reconcile its optimistic copy. */
   localId?: string
-  /** Apply/revert discriminator — 'revert' replicates an undo; missing = 'apply'. */
-  direction?: 'apply' | 'revert'
+  /** 'revert' replicates an undo, 'redo' a redo; missing = 'apply'. */
+  direction?: 'apply' | 'revert' | 'redo'
   /** Initiating actor when not the sending peer's user (e.g. the AI collaborator); attribution-only. */
   origin?: string
   /** The map the command edited; missing = an older peer. */
@@ -190,7 +190,7 @@ interface Operation<K extends string = string, P = unknown> {
 }
 ```
 
-Undo replication is the `direction` field: a peer's undo re-sends the full command payload tagged `'revert'`, and receivers run `command.revert` (an earlier draft specified a `{ kind: 'revert', payload: { targetSeq } }` mirror op — superseded by the direction field, which avoids needing a host-ordered log to resolve `targetSeq` against).
+Undo replication is the `direction` field: a peer's undo re-sends the full command payload tagged `'revert'`, and receivers run `command.revert`; a redo goes out as `'redo'` and runs `command.reapply` (an earlier draft specified a `{ kind: 'revert', payload: { targetSeq } }` mirror op — superseded by the direction field, which avoids needing a host-ordered log to resolve `targetSeq` against).
 
 `mapId` names the edited map, because a command acts on the open scene and maps share layer ids. A receiver standing on another map skips the op with a warning instead of applying (and saving) it to the wrong map. What it misses that way it does not get later, so the two copies of that map differ until the next join (tracked in `TODO.md`). Every peer saves its own copy: the host its project, a joiner its sandbox, and remote edits take the same way to disk as local ones ([`editor-architecture.md`](editor-architecture.md#one-map-while-the-app-runs-and-how-it-is-saved)).
 
@@ -236,7 +236,9 @@ type EditorOp =
   | { kind: 'zone.edit';            payload: { zoneId, before, after /* { name, music?, mood? }; null = is not there */, removed?: { index, cells } } }
 ```
 
-**Zones.** `MapData.zones` holds the named areas of a map: an id, a name, optional music and mood, and the cells as runs `[row, first column, last column]`. Runs are sorted and as long as they can be, so equal zones are equal JSON on every peer (`services/zone-cells.ts`). A cell belongs to one zone, so `zone.paint` takes it from the zone that had it. Three rules go beyond the tile commands:
+**Tiles.** Doing a tile edit writes its cells. Undo and redo write only the cells that still hold what this edit left there (`TileCommand` in `commands/paint-tile.command.ts`), so a cell a peer painted since stays the peer's. The payload stays the same; the rule reads the map.
+
+**Zones.** `MapData.zones` holds the named areas of a map: an id, a name, optional music and mood, and the cells as runs `[row, first column, last column]`. Runs are sorted and as long as they can be, so equal zones are equal JSON on every peer (`services/zone-cells.ts`). A cell belongs to one zone, so `zone.paint` takes it from the zone that had it. The rules:
 
 - **An undo takes back only what is still there.** A cell that a peer painted since stays the peer's, and so does a name, music or mood a peer changed since. The rule reads the map and not the order of arrival, so an undo that crosses a peer's stroke ends the same on both sides. (Two *strokes* over the same cell that cross still differ, as they do for tiles, and so do a stroke and the deletion of its zone.)
 - **`zone.edit` writes only the fields that differ** and never carries cells for a change. A rename cannot undo what a peer painted.
@@ -405,7 +407,7 @@ Every map edit of the peer goes through one queue, `MapOpRouter`, one after the 
 
 | Its map is… | The edit goes to |
 |---|---|
-| on screen | the engine (`applyRemoteCommand` / `applyRemoteRevert`) |
+| on screen | the engine (`applyRemote`) |
 | not on screen, or there is no engine | the map's data, through a throwaway scene (`applyToClosedMap`), and the `ProjectStore` saves the map |
 | deleted meanwhile | nowhere |
 
@@ -415,10 +417,10 @@ The queue stands still while an engine is coming, a map is being loaded or no pr
 
 The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people make while a map opens. Edits beyond it are given up, the ones already waiting are still applied, and both sides are told that their games are not the same any more. `SinkBuffer`, where changes of the project wait for it to open, has a limit too, with the same outcome.
 
-- **Undo** is the engine's: a new engine starts with an empty history, as when working alone. An undo of the peer travels as an edit of its own and works on closed maps too.
+- **Undo** belongs to the map and lasts as long as the project is open (`EditHistories`, see [`editor-architecture.md`](editor-architecture.md)). A step undone after a visit elsewhere asks each cell what it holds now, so what the friend changed meanwhile stays. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.
 - **Both change one thing on a map at once.** `PlaceObjectCommand` carries the thing before and after, and applies only the difference (`utils/json-edit.ts`), forwards and backwards. So one can move a sign while the other translates it, and an undo takes back only its own part. A thing somebody deleted meanwhile stays deleted. A list that grew or shrank counts as one value: the host's order decides. Records of the project follow the same rule, see [below](#two-people-edit-one-record).
-- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do.
+- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do. For tiles and the name of a layer it first lifts its own edit off (`applyUnder`, `commands/lift.ts`): an undo asks what a cell holds, and asked on top of its own result it would answer differently from the host's.
 
 **When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known ways to get there: crossing changes of the layer order, and tiles of a sheet that has not finished loading.
 
@@ -491,7 +493,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 3a | **LAN + relay signalling** — `lan-signalling.ts` (in-app WebSocket server over `@gjsify/{ws,http}`) + `relay-signalling.ts` (relay client) + the standalone `apps/signalling-server/` relay. Room-keyed, stateless. | **landed** (LAN verified; relay server + client built, but the default relay endpoint is a placeholder — no deployed relay, so `session-service.ts` skips it) |
 | 3b | **`packages/engine/src/sync/`** — `PeerSession` wrapping `@gjsify/webrtc` `RTCPeerConnection` + `RTCDataChannel`; reliable (op) + unreliable (awareness) channels. Platform-indep. | **landed** |
 | 3c | **`apps/maker-gjs/src/services/lan-discovery.ts`** — Avahi publish + browse. Welcome-view "Sessions on this network" pane + the Together dialog (`together-dialog.ts`; was `share-dialog.ts` until redesign step 8.1). | **landed** |
-| 3d | **Op-log broadcast** — `SessionController` relays `COMMAND_EXECUTED`/`COMMAND_REVERTED` onto `PeerSession`; inbound ops feed `applyRemoteCommand`/`applyRemoteRevert`. **Verified live: host paint → joiner sync.** | **landed** |
+| 3d | **Op-log broadcast** — `SessionController` relays `COMMAND_EXECUTED`/`COMMAND_REVERTED` onto `PeerSession`; inbound ops feed `applyRemote`. **Verified live: host paint → joiner sync.** | **landed** |
 | 3e | **Join-by-room-id + snapshot-on-join** — `SessionService.joinByRoomId` + `SnapshotExchange` (host captures full project, chunked over the wire; joiner sandboxes + loads). Edits made meanwhile wait and are deduped via the snapshot's `opWatermark`. LAN path verified. | **landed** (LAN); `pixelrpg://` URL parse/build shipped (`pixelrpg-url.ts`) — the `x-scheme-handler` `.desktop` registration + a deployed relay are still pending |
 | 3f | **A session outlives the engine** — maps opened and left on either side, edits to maps that are not on screen, a goodbye message, a fingerprint per map. | **landed** |
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |

@@ -1,5 +1,6 @@
 export * from './base64.ts'
 export * from './constants.ts'
+export * from './edit-histories.ts'
 export * from './file.ts'
 export * from './format-error.ts'
 export * from './i18n.ts'

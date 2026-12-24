@@ -252,6 +252,14 @@ export interface Command<P = unknown> {
 
 Stability rule: command payloads reference **stable identifiers** (`layerId`, tile coords, `ObjectPlacement.id`) — **never** Excalibur runtime entity IDs. Entity IDs reset per scene load; placement / layer IDs are stable across save/load. This keeps the undo stack serialisable for "session restore" or collaborative-edit replay.
 
+### Where the steps are kept
+
+Each map has its own undo stack, for as long as the project is open: a visit to the Library (which ends the engine), another map or a test game through a door changes nothing about it. The stacks are in `EditHistories` (`packages/engine/src/utils/edit-histories.ts`), one per open project (`LoadedProject.editHistories`). `EngineController` hands it to every engine it starts; `CommandHistory` puts the stack of a map onto its scene when the map is loaded, so `UndoStackComponent` on the scene **is** the kept stack and no copy.
+
+It has two limits: 200 steps a map (`MAX_STEPS`), and a number of values all maps hold together (`MAX_VALUES`, about 120,000 painted cells). Without the second one, 200 fills of a 100 x 100 map held 420 MB. The oldest steps go first, those of the map that was left longest ago before the others; the newest step always stays. A map that is deleted takes its steps along.
+
+**A step may find nothing to do**, because a friend painted over it since, or because the project has lost what it would bring back: a tile of a removed sheet or a thing that is no longer in the library (`engine/step-effect.ts`; `ProjectContent` says what the project has). Such a step is used up and the screen says "Nothing was undone". It never goes on to the step before, which would be a change nobody asked for. `CommandHistory.step` finds out by comparing the map before and after.
+
 ### Undo in a toast
 
 A delete asks nothing first and answers with a toast that has an Undo button. One rule, in `apps/maker-gjs/src/services/undo-toasts.ts`: the button takes back what the toast names, or the toast is gone.
@@ -345,7 +353,7 @@ First **new** feature built directly on the new architecture. The foundation com
 
 ### Phase 5 — `UndoStackComponent` + undo/redo
 
-Mutating operations (paint, erase, place-object, remove-object) emit `Command`s into the per-scene `UndoStackComponent`; `Engine.executeCommand` / `undo` / `redo` apply and reverse them, and the same commands broadcast to collab peers. This is where the architecture pays back the migration investment.
+Mutating operations (paint, erase, place-object, remove-object) emit `Command`s into the `UndoStackComponent` of the map; `Engine.executeCommand` / `undo` / `redo` apply and reverse them, and the same commands broadcast to collab peers. This is where the architecture pays back the migration investment.
 
 ### Future phases (deferred)
 
