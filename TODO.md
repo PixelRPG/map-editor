@@ -9,7 +9,6 @@ Conventions:
 
 ## Editor / tooling
 
-- **`frame-bench.py` has no zones scenario** — `make-large-map.mjs --zones 40` writes the map and `win.edit-zones` arms one of its zones over Control, so the scenario only needs writing. The overlay was measured with a local patch. *owner: scripts*
 - **The game canvas keeps Tab** — while a map is open no key leads from the canvas to the header or the side pages. `Z` opens the Zones page with the focus in it; the Layers and Selected pages have no such way in, and nothing paints on the canvas by keyboard. *owner: gjsify (`WebGLBridge` captures keys) + maker*
 - **A peer on another map misses edits** — an op for a map that is not open is skipped (`SessionController.applyInbound`), because commands need a live scene. The peer's copy of that map stays behind until the next join. Needs commands that apply to `MapData` alone, or a re-sync of the map on opening it. *owner: engine*
 - **Two writers for a map file** — rename, music and tileset changes go through `ProjectStore._persistMap`, which writes `maps/<id>.json` at once; edits go through `MapPersistenceController`, which writes the file the project names. Both write the same object, so nothing is lost, but a project whose map file is not called after its id gets a second file. Fold the first into the second. *owner: maker*
@@ -83,6 +82,7 @@ Conventions:
 
 ## Engine / runtime
 
+- **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen; a volume step under the same sound also starts the track anew at the shore instead of fading (`AudioSystem.changeMusic`). *owner: maintainer + engine*
 - **People and enemies walk over water** — `swimming` slows the hero only; a person who should stay out needs a wall there, which keeps the hero out too. *owner: engine*
 - **In-game credits scene** — `GameProjectData.credits` (role / name / licence / http(s) url, edited via `__project/credits.set`) has one reader so far, the editor; the credits scene in the exported game is the second. Open only `http`/`https` urls. *owner: engine + game-browser*
 - **Unused window pictures are never removed** — each picture imported on the Look page stays in the project's `ui/`, because Undo and other people's projects may still name it. A few KB each; clean up when a project is opened alone. *owner: maker*

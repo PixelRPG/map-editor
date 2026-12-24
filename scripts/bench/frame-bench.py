@@ -11,13 +11,15 @@ usage: headless-run --size 1920x1200 -- python3 scripts/bench/frame-bench.py <ch
              compositor's size alone); recorded in the summary
   --summary  also write the summary JSON to FILE (e.g. scripts/bench/results/…)
 
-Scenarios (all of them when none are named):
+Scenarios (all but `zones` when none are named):
   idle    a loaded map, nothing touched            — the floor
   pan     a 60-step left-button drag across the map
   zoom    20 `win.zoom-in` / `zoom-out` activations
   zoomout the camera at EDITOR_CONSTANTS.MIN_ZOOM (0.1), where a large map is
           wholly on screen — every tile of every plane is visible
   paint   a 40-tile stroke through PaintTile
+  zones   the Zones page's overlay on, and the `pan` drag across it; needs a
+          map with zones (`make-large-map.mjs --zones 40`)
   run     Live Run (`win.play`) with the hero walking (held arrow key)
   runzoom the same, with the zoom going one step in and out all the time
   atlas   the World page — NOT an Excalibur canvas (GTK ScrolledWindow +
@@ -92,8 +94,8 @@ if CLI["size"]:
 PROBE = os.path.join(OUT, "frames.jsonl")
 LABEL = f"b{os.getpid():x}"
 
-ALL = ["idle", "pan", "zoom", "zoomout", "paint", "run", "runzoom", "atlas"]
-SCENARIOS = WANTED or ALL
+ALL = ["idle", "pan", "zoom", "zoomout", "paint", "zones", "run", "runzoom", "atlas"]
+SCENARIOS = WANTED or [s for s in ALL if s != "zones"]
 
 # Same typelib discovery as scripts/smoke/drive.py — the app needs the
 # prebuilt GI modules on its path or it dies before the bus name appears.
@@ -223,6 +225,21 @@ def scenario_paint():
         time.sleep(0.05)
 
 
+def scenario_zones():
+    with open(PROJECT, encoding="utf-8") as fh:
+        maps = json.load(fh)["maps"]
+    path = next(m["path"] for m in maps if m["id"] == MAP)
+    with open(os.path.join(os.path.dirname(PROJECT), path), encoding="utf-8") as fh:
+        zones = json.load(fh).get("zones")
+    if not zones:
+        raise RuntimeError("the zones scenario needs a map with zones")
+    # No zone chosen: every zone is drawn and a drag still pans. With one
+    # chosen the pencil would paint it. The page stays open, so run this last.
+    activate("edit-zones", "")
+    time.sleep(SETTLE_S)
+    scenario_pan()
+
+
 def scenario_run():
     change_state("play", True)
     must_wait_for(lambda s: s.get("isPlaying") is True, "Live Run to start", 30)
@@ -261,6 +278,7 @@ RUNNERS = {
     "zoom": scenario_zoom,
     "zoomout": scenario_zoomout,
     "paint": scenario_paint,
+    "zones": scenario_zones,
     "run": scenario_run,
     "runzoom": scenario_runzoom,
     "atlas": scenario_atlas,
