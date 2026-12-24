@@ -5,7 +5,7 @@ import { LanBrowser, LanPublisher } from './lan-discovery.ts'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { connectRelaySignalling, defaultRelayUrl } from './relay-signalling.ts'
-import { advertisementOf } from './session-advertisement.ts'
+import { advertisementOf, roomPass } from './session-advertisement.ts'
 import type { HostingHandle, HostingOptions, SessionBackend } from './session-service.ts'
 
 const log = scopedLogger('lan-session-backend')
@@ -85,6 +85,7 @@ export class LanSessionBackend implements SessionBackend {
       server = await startLanHostServer({
         port: 0,
         host: '0.0.0.0',
+        pass: roomPass(opts.roomId),
         onPeerConnected: (transport) => {
           for (const cb of peerCallbacks) cb(transport)
         },
@@ -131,8 +132,8 @@ export class LanSessionBackend implements SessionBackend {
     }
   }
 
-  async connectLan(host: string, port: number): Promise<SignallingTransport> {
-    return connectLanJoinerTransport(host, port)
+  async connectLan(host: string, port: number, roomId: string): Promise<SignallingTransport> {
+    return connectLanJoinerTransport(host, port, undefined, roomPass(roomId))
   }
 
   async connectRelay(roomId: string, role: 'host' | 'joiner'): Promise<SignallingTransport> {

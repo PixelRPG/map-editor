@@ -3,12 +3,20 @@ import { createHash } from 'node:crypto'
 import type { SessionAdvertisement } from './lan-discovery.ts'
 import type { HostingOptions } from './session-service.ts'
 
+const hashOf = (use: string, roomId: string) => createHash('sha256').update(`pixelrpg-${use}:${roomId}`).digest('hex')
+
 /**
- * What a hidden game is found by. The code itself stays off the network:
- * nobody can read it there and come in without having been told.
+ * What a hidden game is found by. Only a scrap of the hash: enough to tell the
+ * few games on a network apart, and shared by millions of codes, so nobody can
+ * work back from it to the one.
  */
 export function roomKey(roomId: string): string {
-  return createHash('sha256').update(`pixelrpg-room:${roomId}`).digest('hex').slice(0, 32)
+  return hashOf('find', roomId).slice(0, 4)
+}
+
+/** What a guest shows at the host's door: that they know the code. */
+export function roomPass(roomId: string): string {
+  return hashOf('pass', roomId)
 }
 
 /**
@@ -19,7 +27,8 @@ export function roomKey(roomId: string): string {
 export function advertisementOf(opts: HostingOptions, port: number, visible: boolean): SessionAdvertisement {
   if (!visible) {
     const find = roomKey(opts.roomId)
-    return { name: `pixelrpg-${find.slice(0, 12)}`, port, txt: { version: '1', kind: 'edit', find } }
+    // Of the port as well: two games with one name would go together when one ends.
+    return { name: `pixelrpg-${find}-${port}`, port, txt: { version: '1', kind: 'edit', find } }
   }
   return {
     name: opts.sessionName,

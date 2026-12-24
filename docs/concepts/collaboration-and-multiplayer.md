@@ -139,7 +139,11 @@ The TXT-record schema is the contract:
 | `peers` | `<n>/<max>` | Current vs allowed peer count. |
 | `started` | `<unix-ts>` | When the session opened. |
 
-**A hidden game** ("Visible to devices nearby" off) is announced all the same, so that its code works, but with `version`, `kind` and `find` only, under a service name made from `find`. `find` is a hash of the room id: a browser that knows the code recognises it, everybody else learns neither code, game nor person, and it is in no list. It is no lock: whoever scans the network can still reach the port, as with every shared game. The switch works while a game is shared (`HostingHandle.setVisible`). Somebody who types a code asks the network for up to 4 s (`SessionService.findNearby`), so it also works where no list is on screen. Code: `session-advertisement.ts`.
+**A hidden game** ("Visible to devices nearby" off) is announced all the same, so that its code works, but with `version`, `kind` and `find` only, under a service name made from `find`. `find` is four letters of a hash of the room id: a browser that knows the code recognises it, everybody else learns neither code, game nor person, and it is in no list.
+
+**The host asks for the code.** A guest on the LAN connects to `ws://host:port/<pass>`, a hash of the room id (`roomPass`), and is turned away with close code 1008 without it. For a listed game the code is in the TXT record, so everybody on the network may come in; for a hidden one only who was told. This keeps strangers out, not an attacker who listens in on the network: the line is not encrypted and the code is short.
+
+The switch works while a game is shared (`HostingHandle.setVisible`). Somebody who types a code asks the network for up to 4 s (`SessionService.findNearby`), so it also works where no list is on screen. Code: `session-advertisement.ts`.
 
 A future `gameMode=coop|versus|...` field can extend the `kind=play` variant without touching the editor flow.
 

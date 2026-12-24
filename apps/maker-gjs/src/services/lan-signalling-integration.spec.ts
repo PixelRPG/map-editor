@@ -35,6 +35,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import type { SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
 
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
+import { roomKey, roomPass } from './session-advertisement.ts'
 
 // Small helper: poll a predicate up to `timeoutMs`, return whether
 // it became true. Avoids `await new Promise(setTimeout)` sprinkled
@@ -83,6 +84,29 @@ export default async () => {
         expect(ok).toBe(true)
         expect(receivedTransport).not.toBeNull()
         joinerTransport.close()
+      } finally {
+        await server.close()
+      }
+    })
+
+    await it('lets nobody in who does not know the code', async () => {
+      const lines: SignallingTransport[] = []
+      const server = await startLanHostServer({
+        port: 0,
+        pass: roomPass('ukiu8fi3'),
+        onPeerConnected: (line) => lines.push(line),
+      })
+      const { host, port } = server.address
+      try {
+        for (const pass of ['', roomPass('ukiu8fi4'), roomKey('ukiu8fi3')]) {
+          const stranger = await connectLanJoinerTransport(host, port, undefined, pass)
+          const code = await new Promise<number>((resolve) => stranger.onClose?.(resolve))
+          expect(code).toBe(1008)
+        }
+        expect(lines).toHaveLength(0)
+        const guest = await connectLanJoinerTransport(host, port, undefined, roomPass('ukiu8fi3'))
+        expect(await waitFor(() => lines.length === 1)).toBe(true)
+        guest.close()
       } finally {
         await server.close()
       }

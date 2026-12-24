@@ -32,8 +32,8 @@ export interface SessionBackend {
   stopBrowsing(): void
   /** Publish a session via Avahi + bind the local LAN signalling server. */
   startHosting(opts: HostingOptions): Promise<HostingHandle>
-  /** Connect to a peer over LAN. Returns the joiner-side transport. */
-  connectLan(host: string, port: number): Promise<SignallingTransport>
+  /** Connect to a peer over LAN, whose room it has to be. Returns the joiner-side transport. */
+  connectLan(host: string, port: number, roomId: string): Promise<SignallingTransport>
   /** Connect to the cross-internet relay. */
   connectRelay(roomId: string, role: PeerRole): Promise<SignallingTransport>
 }
@@ -318,7 +318,7 @@ export class SessionService {
   async joinLan(service: DiscoveredService): Promise<void> {
     const roomId = service.txt.room ?? service.name
     try {
-      await this.join(roomId, () => this.backend.connectLan(service.address, service.port))
+      await this.join(roomId, () => this.backend.connectLan(service.address, service.port, roomId))
     } catch (err) {
       if (err instanceof JoinError && err.problem === 'not-found') this.drop(service.name)
       throw err
@@ -332,7 +332,7 @@ export class SessionService {
       const service = await this.findNearby(roomId)
       // The relay is for friends in other networks; no public one is running yet.
       return service
-        ? this.backend.connectLan(service.address, service.port)
+        ? this.backend.connectLan(service.address, service.port, roomId)
         : this.backend.connectRelay(roomId, 'joiner')
     })
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { DiscoveredService } from './lan-discovery-parse.ts'
-import { advertisementOf, roomKey } from './session-advertisement.ts'
+import { advertisementOf, roomKey, roomPass } from './session-advertisement.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
 
 const GAME = { roomId: 'ukiu8fi3', sessionName: 'New game', projectName: 'New game', hostDisplayName: 'Mia Nguyen' }
@@ -30,8 +30,9 @@ export default async () => {
       expect('room' in txt && [txt.room, txt.host, txt.project]).toStrictEqual(['ukiu8fi3', 'Mia Nguyen', 'New game'])
     })
 
-    await it('gives every code its own key', async () => {
-      expect(roomKey('aaaaaaaa')).not.toBe(roomKey('aaaaaaab'))
+    await it('gives away too little to work back to the code', async () => {
+      expect(roomKey('ukiu8fi3')).toHaveLength(4)
+      expect(roomPass('ukiu8fi3')).not.toContain(roomKey('ukiu8fi3'))
     })
   })
 }
