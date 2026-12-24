@@ -821,6 +821,26 @@ export default async () => {
       send({ path: 'ui/a.png', imageBase64: GLib.base64_encode(OTHER) })
       expect([...io.files]).toStrictEqual([[`${DIR}ui/a.png`, PNG]])
       expect(data.ui).toBe(undefined)
+  await describe('ProjectStore — a sheet that somebody adds', async () => {
+    if (!hasGLibPaths) {
+      await it.skip('needs GLib paths (GJS): a sheet from a peer')
+      return
+    }
+
+    await it('is there without its picture when that is none, and the person is told', async () => {
+      const { store, io, data, toasts } = makeStore()
+      const sheet = { id: 'plum', name: 'Plum', image: { path: 'https://a.example/plum.png' } }
+      store.applyRemoteSpriteSetAdd({
+        data: sheet as unknown as SpriteSetAddPayload['data'],
+        imageBase64: GLib.base64_encode(new TextEncoder().encode('#!/bin/sh')),
+      })
+      expect(io.files.size).toBe(0)
+      expect(toasts).toStrictEqual(['files-left-out'])
+      expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
+      expect(io.writes.some(({ contents }) => contents.includes('a.example'))).toBe(false)
+    })
+  })
+
     })
   })
 

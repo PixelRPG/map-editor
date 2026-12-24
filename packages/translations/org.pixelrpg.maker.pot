@@ -122,6 +122,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d file did not come along. It is too large or broken."
+msgid_plural "%d files did not come along. They are too large or broken."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d game could not be found — Tidy up"
 msgid_plural "%d games could not be found — Tidy up"
 msgstr[0] ""
@@ -4892,6 +4898,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” could not be saved. Everything else is safe."
+msgstr ""
+
+#, javascript-format
+msgid "“%s” did not come along. It is too large or broken."
 msgstr ""
 
 #, javascript-format

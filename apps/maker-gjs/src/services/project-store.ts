@@ -69,6 +69,7 @@ import {
   isSkinFile,
   isSkinFilePath,
   MAX_SKIN_FILE_BYTES,
+  receivedFile,
   receivedSkinFile,
   resolveUiSkin,
   type SkinPicturePayload,
@@ -1381,7 +1382,11 @@ export class ProjectStore {
       console.warn('[ProjectStore] Rejected peer sprite-set with unsafe id:', id)
       return
     }
-    if (!this.io.writeBinary(paths.image, GLib.base64_decode(payload.imageBase64))) {
+    const picture = receivedFile(paths.imageFile, 'picture', payload.imageBase64)
+    if (!picture) {
+      console.warn('[ProjectStore] Left out the picture of a sprite set from a peer:', id)
+      this._events.emit('notice', { kind: 'files-left-out', names: [payload.data.name || id] })
+    } else if (!this.io.writeBinary(paths.image, picture)) {
       console.warn('[ProjectStore] Failed to write peer sprite-set image:', paths.image)
       return
     }

@@ -26,6 +26,8 @@ export type EntityLibraryChangeSource = 'cast' | 'objects' | 'game' | 'remote'
 export type ProjectStoreNotice =
   | { kind: 'image-copy-failed' }
   | { kind: 'sound-copy-failed' }
+  /** Files of a shared game that did not get here: too large, or not what they say they are. */
+  | { kind: 'files-left-out'; names: string[] }
   | { kind: 'sprite-set-save-failed' }
   | ProjectSaveNotice
   | { kind: 'sprite-set-imported'; name: string }

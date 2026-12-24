@@ -281,12 +281,7 @@ export default async () => {
   // 1x1 transparent PNG — the smallest valid binary asset, ideal for
   // a wire-format round-trip test (avoids fixture bloat while still
   // exercising the base64 + Uint8Array + writeBinaryFile path).
-  const TINY_PNG_BYTES = new Uint8Array([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00,
-    0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49,
-    0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00,
-    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
-  ])
+  const TINY_PNG_BYTES = fakePng(1, 1)
   // Derive the base64 form at runtime from the canonical bytes so
   // any hand-typed transcription error fails-fast at base64 encode,
   // not at byte mismatch during apply.
@@ -518,6 +513,19 @@ export default async () => {
         )
         expect(refused).toBe(true)
       }
+    })
+
+    await it('are left out by the receiver when they are none, or not the one the sheet names', async () => {
+      const snapshot = await capture('tiles.png', reader({ read: async () => new TextEncoder().encode('no picture') }))
+      expect((await received(snapshot)).picture).toBe(undefined)
+      const other = await capture('tiles.png', reader())
+      other.spriteSets[0].images = [{ path: 'evil.desktop', base64: bytesToBase64(png) }]
+      expect((await received(other)).files).toBe(3)
+    })
+
+    await it('from the web are not named in the copy, so nothing is ever loaded from there', async () => {
+      const got = await received(await capture('https://a.example/tiles.png', reader()))
+      expect(got).toStrictEqual({ path: 'tiles.missing.png', picture: undefined, files: 3 })
     })
   })
 

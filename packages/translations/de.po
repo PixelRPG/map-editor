@@ -121,6 +121,12 @@ msgstr[0] "%d Gegner hat kein Bild"
 msgstr[1] "%d Gegner haben kein Bild"
 
 #, javascript-format
+msgid "%d file did not come along. It is too large or broken."
+msgid_plural "%d files did not come along. They are too large or broken."
+msgstr[0] "%d Datei ist nicht mitgekommen. Sie ist zu groß oder kaputt."
+msgstr[1] "%d Dateien sind nicht mitgekommen. Sie sind zu groß oder kaputt."
+
+#, javascript-format
 msgid "%d game could not be found — Tidy up"
 msgid_plural "%d games could not be found — Tidy up"
 msgstr[0] "%d Spiel wurde nicht gefunden — Aufräumen"
@@ -4893,6 +4899,10 @@ msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt. Das l
 #, javascript-format
 msgid "“%s” could not be saved. Everything else is safe."
 msgstr "„%s“ konnte nicht gespeichert werden. Alles andere ist sicher."
+
+#, javascript-format
+msgid "“%s” did not come along. It is too large or broken."
+msgstr "„%s“ ist nicht mitgekommen: zu groß oder kaputt."
 
 #, javascript-format
 msgid "“%s” goes nowhere"
