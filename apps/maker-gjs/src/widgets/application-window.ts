@@ -2524,6 +2524,8 @@ export class ApplicationWindow
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
     } else if (notice.kind === 'project-save-failed') {
       this._showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
+    } else if (notice.kind === 'files-left-out') {
+      this._showNotice(text)
     } else this._showToast(text)
   }
 
@@ -2547,6 +2549,14 @@ export class ApplicationWindow
     switch (notice.kind) {
       case 'image-copy-failed':
         return _('Could not copy the image into the project')
+      case 'files-left-out':
+        return notice.names.length === 1
+          ? _('“%s” did not come along. It is too large or broken.').replace('%s', () => notice.names[0])
+          : ngettext(
+              '%d file did not come along. It is too large or broken.',
+              '%d files did not come along. They are too large or broken.',
+              notice.names.length,
+            ).replace('%d', String(notice.names.length))
       case 'sound-copy-failed':
         return _('Could not copy the sound into the project')
       case 'sprite-set-save-failed':

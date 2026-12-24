@@ -96,6 +96,17 @@ export const STARTUP_SET_KIND = '__project/startup.set'
 export const LANGUAGES_SET_KIND = '__project/languages.set'
 export const UI_SET_KIND = '__project/ui.set'
 export const SKIN_PICTURE_CHUNK_KIND = '__project/ui.skin-picture.chunk'
+export const FILE_WANTED_KIND = '__project/file.wanted'
+export const FILE_PART_KIND = '__project/file.part'
+
+/** How many bytes of a file go into one {@link FilePartOp}; as base64 they are as large as any other chunk. */
+export const FILE_PART_BYTES = (CHUNK_SIZE_BYTES / 4) * 3
+
+/**
+ * How many parts answer one {@link FileWantedOp}. The channel is ordered, so
+ * this is what an edit may have to wait for on a slow line.
+ */
+export const FILE_PARTS_PER_ANSWER = 16
 
 /**
  * Per-chunk payload budget for a sprite-set transfer (chars of the
@@ -306,6 +317,22 @@ export interface SkinPicturePayload {
 export interface SkinPictureChunkOp {
   kind: typeof SKIN_PICTURE_CHUNK_KIND
   payload: ChunkBody
+  peerId: string
+  seq: number
+}
+
+/** "Send me this file, from byte `from` on." Asked by whoever has a game that names a file and not the file. */
+export interface FileWantedOp {
+  kind: typeof FILE_WANTED_KIND
+  payload: { path: string; from: number }
+  peerId: string
+  seq: number
+}
+
+/** The next bytes of a file somebody wanted. No `base64`: the file cannot be had. */
+export interface FilePartOp {
+  kind: typeof FILE_PART_KIND
+  payload: { path: string; from: number; size: number; base64?: string }
   peerId: string
   seq: number
 }
@@ -570,6 +597,8 @@ export type ProjectOp =
   | LanguagesSetOp
   | UiSetOp
   | SkinPictureChunkOp
+  | FileWantedOp
+  | FilePartOp
   | EntityUpsertOp
   | EntityRemoveOp
   | PlayerSetOp
@@ -1302,6 +1331,16 @@ export function chunkSpriteSetUpdate(args: {
   payload: SpriteSetUpdatePayload
 }): Array<Omit<SpriteSetUpdateChunkOp, 'peerId' | 'seq'>> {
   return buildChunks(SPRITESET_UPDATE_CHUNK_KIND, args.transferId, JSON.stringify(args.payload))
+}
+
+export function createFileWantedOp(args: { peerId: string; seq: number; path: string; from: number }): FileWantedOp {
+  const { peerId, seq, path, from } = args
+  return { kind: FILE_WANTED_KIND, payload: { path, from }, peerId, seq }
+}
+
+export function createFilePartOp(args: { peerId: string; seq: number } & FilePartOp['payload']): FilePartOp {
+  const { peerId, seq, ...payload } = args
+  return { kind: FILE_PART_KIND, payload, peerId, seq }
 }
 
 /** Slice a {@link SkinPicturePayload} into ordered chunk-op bodies. See {@link buildChunks}. */

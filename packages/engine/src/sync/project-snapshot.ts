@@ -35,10 +35,10 @@
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import { MapFormat } from '../format/MapFormat.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
+import { receivedFile, receivedSheet } from '../services/received-file.ts'
 import { isSkinFilePath, receivedSkinFile } from '../services/skin-file.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/index.ts'
-import { base64ToBytes } from '../utils/base64.ts'
 import type { SnapshotOpWatermark } from './op-watermark.ts'
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
@@ -338,7 +338,8 @@ export async function applyProjectSnapshot(
   for (const entry of snapshot.spriteSets ?? []) {
     const spriteSetPath = joinPath(targetDir, entry.path)
     assertStaysInside(targetDir, spriteSetPath, `spriteSets[${entry.path}]`)
-    await writeFile(spriteSetPath, SpriteSetFormat.serialize(entry.data))
+    const data = receivedSheet(entry.data)
+    await writeFile(spriteSetPath, SpriteSetFormat.serialize(data))
 
     // Binary images sit alongside the sprite-set JSON; the path
     // recorded in `images[].path` is RELATIVE to the JSON's
@@ -348,14 +349,10 @@ export async function applyProjectSnapshot(
     for (const img of entry.images ?? []) {
       const imagePath = joinPath(spriteSetDir, img.path)
       assertStaysInside(targetDir, imagePath, `spriteSets[${entry.path}].images[${img.path}]`)
-      // base64 decode happens at apply time; parseProjectSnapshot
-      // already validated the alphabet, but a base64 with the
-      // right characters can still mis-decode (e.g. wrong padding)
-      // — let any throw bubble up so the joiner aborts the open.
-      const bytes = base64ToBytes(img.base64)
-      // The needsBinary precheck above guarantees writeBinaryFile
-      // is defined when images.length > 0.
-      await writeBinaryFile!(imagePath, bytes)
+      // Without it the picture counts as missing: no reason to refuse the whole project.
+      const bytes = img.path === data.image?.path ? receivedFile(img.path, 'picture', img.base64) : null
+      if (bytes) await writeBinaryFile!(imagePath, bytes)
+      else console.warn(`[project-snapshot] left out the picture "${img.path}", which cannot be used`)
     }
   }
 }

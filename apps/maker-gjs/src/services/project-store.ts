@@ -66,15 +66,27 @@ import {
   GAME_SYSTEMS_SET_KIND,
   LANGUAGES_SET_KIND,
   type ImageReference,
+  FILE_PART_KIND,
+  FILE_WANTED_KIND,
   isSkinFile,
   isSkinFilePath,
+  licenceFileOf,
+  MAX_FILE_BYTES,
+  MAX_SKIN_FILE_BYTES,
+  namedFiles,
+  projectPathFrom,
+  receivedFile,
   receivedSkinFile,
+  resolveText,
+  sanitizeSounds,
   resolveUiSkin,
+  type ProjectFileKind,
   type SkinPicturePayload,
   UI_SET_KIND,
   type UiSetPayload,
   type ProjectLanguages,
   type GameProjectData,
+  type GameProjectResource,
   type GameSystemsSetOp,
   MAP_EDITOR_DATA_KIND,
   MAP_MOOD_SET_KIND,
@@ -113,6 +125,8 @@ import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
+import { FileExchange } from './file-exchange.ts'
+import { asPng } from './png-file.ts'
 import { SoundPreview } from './sound-preview.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -193,6 +207,7 @@ import {
   deleteSpriteSetFiles,
   type MapPaths,
   mapPaths,
+  contentMark,
   newSkinPicturePath,
   projectFile,
   type ProjectStoreIo,
@@ -226,6 +241,9 @@ export function uiLocale(): string {
 export type { ProjectStoreIo } from './project-store-persistence.ts'
 export type { ProjectSyncSession } from './project-store-broadcast.ts'
 export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
+
+/** The project folder. Plain text work: the specs run on Node as well, without GLib. */
+const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
 
 /**
  * THE single write pipeline for project-level data — the one owner of:
@@ -328,6 +346,7 @@ export class ProjectStore {
    */
   setProject(project: LoadedProject | null): void {
     this._project = project
+    this._mayGive = new Set(this._namedFiles().keys())
     this._unsaved = null
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
@@ -364,6 +383,7 @@ export class ProjectStore {
    * session) the sinks are cleared, returning the session to buffering.
    */
   private _refreshSessionSinks(): void {
+    this._files = this._session && this._project ? this._fileExchange(this._session, this._project.resource) : null
     if (!this._session) return
     bindProjectSinks(
       this._session,
@@ -380,6 +400,81 @@ export class ProjectStore {
           }
         : null,
     )
+    if (this._session.isGuest) this._files?.want(this._namedFiles().keys())
+  }
+
+  /** Gets and gives the sounds, licence texts and the title picture while a session is on. */
+  private _files: FileExchange | null = null
+
+  /**
+   * The files this side named itself or received. Somebody else can name any
+   * file in the folder with an edit, and must not get it for that.
+   */
+  private _mayGive = new Set<string>()
+
+  /**
+   * An edit of somebody else names a file that lies here and that this side
+   * never named. Such a name is not taken over: once saved, it would look like
+   * one of our own the next time the game is opened.
+   */
+  private _isNotTheirs(path: string | null | undefined): boolean {
+    const resource = this.resource
+    const inside = path && resource ? projectPathFrom('', path) : null
+    if (!resource || !inside || this._mayGive.has(inside)) return false
+    if (!this.io.exists(`${folderOf(resource)}/${inside}`)) return false
+    console.warn(`[ProjectStore] Somebody else's edit names "${inside}", which lies here: not taken over`)
+    return true
+  }
+
+  private _theirSounds(sounds: readonly SoundEntry[]): SoundEntry[] {
+    return sanitizeSounds(sounds)
+      .filter(({ path }) => !this._isNotTheirs(path))
+      .map(({ licenseFile, ...sound }) =>
+        licenseFile === undefined || this._isNotTheirs(licenseFile) ? sound : { ...sound, licenseFile },
+      )
+  }
+
+  private _theirSheet(data: SpriteSetData): SpriteSetData {
+    if (!this._isNotTheirs(licenceFileOf(`spritesets/${data.id}.json`, data))) return data
+    const { licenseFile: _, ...properties } = data.properties ?? {}
+    return { ...data, properties }
+  }
+
+  private _fileExchange(session: ProjectSyncSession, resource: GameProjectResource): FileExchange {
+    const folder = folderOf(resource)
+    return new FileExchange({
+      send: (build) => session.sendProjectOp(build),
+      named: () => this._namedFiles(),
+      has: (path) => this.io.exists(`${folder}/${path}`),
+      read: (path, kind) => (this._mayGive.has(path) ? this.io.readInFolder(folder, path, MAX_FILE_BYTES[kind]) : null),
+      store: (path, bytes) => {
+        const isStored = this.io.addInFolder(folder, path, bytes)
+        if (isStored) this._mayGive.add(path)
+        return isStored
+      },
+      done: ({ arrived, leftOut }) => {
+        // It was built while they were missing.
+        if (arrived.length > 0) this._forgetPreview()
+        if (leftOut.length > 0)
+          this._events.emit('notice', { kind: 'files-left-out', names: leftOut.map(this._fileName) })
+      },
+    })
+  }
+
+  private _namedFiles(): Map<string, ProjectFileKind> {
+    const resource = this.resource
+    if (!resource?.data) return new Map()
+    const sets = (resource.data.spriteSets ?? []).flatMap(({ id, path }) => {
+      const data = resource.spriteSets.get(id)?.data
+      return data ? [{ path, data }] : []
+    })
+    return namedFiles(resource.data, sets)
+  }
+
+  /** What a person knows a file of the project by. */
+  private readonly _fileName = (path: string): string => {
+    const sound = this.sounds().find((entry) => projectPathFrom('', entry.path) === path)
+    return sound ? resolveText(sound.name, uiLocale(), sound.id) : GLib.path_get_basename(path)
   }
 
   /** The languages the game's own text is written in; English only when the project has no block. */
@@ -450,7 +545,7 @@ export class ProjectStore {
   private _sendSkinPicture(path: string): void {
     const resource = this.resource
     if (!this._session || !resource || !isSkinFilePath(path)) return
-    const bytes = this.io.readBinary(projectFile(resource.path, path))
+    const bytes = this.io.readInFolder(GLib.path_get_dirname(resource.path), path, MAX_SKIN_FILE_BYTES)
     if (bytes && isSkinFile(bytes)) broadcastSkinPicture(this._session, path, GLib.base64_encode(bytes))
   }
 
@@ -514,6 +609,10 @@ export class ProjectStore {
   /** The device volume and mute wishes the pickers' previews play at. */
   setAudioSettings(settings: AudioSettings | undefined): void {
     this._audioSettings = settings
+    this._forgetPreview()
+  }
+
+  private _forgetPreview(): void {
     this._preview?.dispose()
     this._preview = null
   }
@@ -536,14 +635,17 @@ export class ProjectStore {
     const resource = this.resource
     if (!resource?.data) return null
     const fileName = GLib.path_get_basename(sourcePath)
+    const bytes = this.io.readBinary(sourcePath)
     const { sound, credit } = importedSound(
       fileName,
+      bytes ? contentMark(bytes) : '',
       kind,
       this.sounds().map((x) => x.id),
       this.credits().map((x) => x.id),
     )
-    const dest = GLib.build_filenamev([GLib.path_get_dirname(resource.path), sound.path])
-    if (!this.io.copy(sourcePath, dest)) {
+    const dest = projectFile(resource.path, sound.path)
+    // The same sound again: its file is there, and Undo or a friend's copy may still use it.
+    if (!bytes || (!this.io.exists(dest) && !this.io.writeBinary(dest, bytes))) {
       this._events.emit('notice', { kind: 'sound-copy-failed' })
       return null
     }
@@ -776,7 +878,9 @@ export class ProjectStore {
   setSounds(sounds: readonly SoundEntry[]): void {
     const data = this.data
     if (!data) return
+    const before = this._namedFiles()
     const stored = applySoundsSet(data, sounds)
+    for (const path of this._namedFiles().keys()) if (!before.has(path)) this._mayGive.add(path)
     this._persistProject()
     broadcastSounds(this._session, stored)
     this._events.emit('sounds-changed', undefined)
@@ -1105,9 +1209,15 @@ export class ProjectStore {
       this._persistProject()
       this._events.emit('credits-changed', undefined)
     } else if (op.kind === SOUNDS_SET_KIND) {
-      applySoundsSet(data, op.payload.sounds)
+      const before = this._namedFiles()
+      applySoundsSet(data, this._theirSounds(op.payload.sounds))
       this._persistProject()
       this._events.emit('sounds-changed', undefined)
+      this._files?.want([...this._namedFiles().keys()].filter((path) => !before.has(path)))
+    } else if (op.kind === FILE_WANTED_KIND) {
+      this._files?.give(op)
+    } else if (op.kind === FILE_PART_KIND) {
+      this._files?.take(op)
     } else if (op.kind === FLAG_UPSERT_KIND) {
       if (applyFlagUpsert(data, op.payload.flag)) {
         this._persistProject()
@@ -1379,11 +1489,15 @@ export class ProjectStore {
       console.warn('[ProjectStore] Rejected peer sprite-set with unsafe id:', id)
       return
     }
-    if (!this.io.writeBinary(paths.image, GLib.base64_decode(payload.imageBase64))) {
+    const picture = receivedFile(paths.imageFile, 'picture', payload.imageBase64)
+    if (!picture) {
+      console.warn('[ProjectStore] Left out the picture of a sprite set from a peer:', id)
+      this._events.emit('notice', { kind: 'files-left-out', names: [payload.data.name || id] })
+    } else if (!this.io.writeBinary(paths.image, picture)) {
       console.warn('[ProjectStore] Failed to write peer sprite-set image:', paths.image)
       return
     }
-    writeSpriteSetDescriptor(this.io, paths.descriptor, withImagePath(payload.data, paths.imageFile))
+    writeSpriteSetDescriptor(this.io, paths.descriptor, withImagePath(this._theirSheet(payload.data), paths.imageFile))
     // gid space is per-peer; the sender's value may collide with ours, so we
     // assign our own. On re-apply REUSE the existing firstGid — recomputing
     // would shift it (once the set's sprites are loaded `_nextFirstGid` counts
@@ -1400,6 +1514,8 @@ export class ProjectStore {
     void (async () => {
       await this._loadSpriteSetLive(paths.descriptor, id, 'Peer')
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
+      const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
+      if (licence) this._files?.want([licence])
     })()
   }
 
@@ -1423,7 +1539,12 @@ export class ProjectStore {
       console.warn('[ProjectStore] Rejected peer sprite-set update with unsafe id:', id)
       return
     }
-    if (!this._commitSpriteSet(id, (current) => applySpriteSetUpdate(current, payload))) return
+    if (
+      !this._commitSpriteSet(id, (current) =>
+        applySpriteSetUpdate(current, { ...payload, data: this._theirSheet(payload.data) }),
+      )
+    )
+      return
     this._events.emit('tile-properties-changed', { spriteSetId: id })
     this._events.emit('terrains-changed', { spriteSetId: id })
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
@@ -1456,6 +1577,8 @@ export class ProjectStore {
     const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()))
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
+    const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
+    if (licence) this._mayGive.add(licence)
 
     if (!this.io.copy(sourcePath, paths.image)) {
       notify({ kind: 'image-copy-failed' })
@@ -1478,7 +1601,7 @@ export class ProjectStore {
     // a read failure just means peers won't get this set live.
     if (this._session) {
       const bytes = this.io.readBinary(paths.image)
-      if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(bytes))
+      if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(asPng(bytes)))
     }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
     notify({ kind: 'sprite-set-imported', name: finalData.name })
@@ -1511,10 +1634,11 @@ export class ProjectStore {
       const data = this._readSpriteSetFile(descriptorPath)
       if (!data) return null
       const sourcePath = GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), data.image?.path ?? ''])
+      // Before the set is sent: whoever gets it asks for the licence at once.
+      this._copyLicenseFile(descriptorPath, data, pack.id)
       const imported = await this.importSpriteSet({ data: { ...data, id: pack.id }, sourcePath }, options)
       if (!imported) return null
       spriteSetId = imported.id
-      this._copyLicenseFile(descriptorPath, data, spriteSetId)
     }
     const credits = mergePackCredit(this.credits(), pack.credit)
     if (credits !== this.credits()) this.setCredits(credits)
