@@ -4070,6 +4070,9 @@ msgstr "Dieses Spiel hat noch keine Flaggen. Die, die es setzt, erscheinen hier.
 msgid "This game is not shared any more."
 msgstr "Dieses Spiel wird nicht mehr geteilt."
 
+msgid "This happens when it is defeated."
+msgstr "Das passiert, wenn es besiegt ist."
+
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
 

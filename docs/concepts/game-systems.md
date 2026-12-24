@@ -375,7 +375,8 @@ named: it has no attack button yet.
 
 **When it is defeated.** A trigger with `on: 'defeated'` starts the thing's list when its hit points are
 gone ("When… › It is defeated" in the editor, offered only on a thing with `hostile`). The enemy template
-brings the trigger and an empty list. The body goes at once; the list goes on without it, see
+brings the trigger and an empty list. The list says it as well, right under its title ("This happens when it
+is defeated."), because the trigger stands far below it. The body goes at once; the list goes on without it, see
 [lists on a defeat](action-sequencer.md#lists-on-a-defeat).
 
 **Seeing the fight.** `HitEffectSystem` draws a short white arc with a dark edge in front of the hero while a

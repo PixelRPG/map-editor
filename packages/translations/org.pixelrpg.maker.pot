@@ -4070,6 +4070,9 @@ msgstr ""
 msgid "This game is not shared any more."
 msgstr ""
 
+msgid "This happens when it is defeated."
+msgstr ""
+
 msgid "This is your copy"
 msgstr ""
 

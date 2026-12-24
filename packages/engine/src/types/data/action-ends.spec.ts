@@ -67,7 +67,9 @@ export default async () => {
 
     await it('looks into each routine once, however many paths lead there', async () => {
       const DEPTH = 60
-      const twice = Array.from({ length: DEPTH }, (_unused, i) => routine(`r${i}`, call(`r${i + 1}`), call(`r${i + 1}`)))
+      const twice = Array.from({ length: DEPTH }, (_unused, i) =>
+        routine(`r${i}`, call(`r${i + 1}`), call(`r${i + 1}`)),
+      )
       expect(cutsOff(call('r0'), [...twice, routine(`r${DEPTH}`, door)])).toBe(true)
       expect(cutsOff(call('r0'), [...twice, routine(`r${DEPTH}`, text)])).toBe(false)
     })

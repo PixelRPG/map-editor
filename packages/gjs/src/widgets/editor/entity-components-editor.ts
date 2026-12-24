@@ -24,6 +24,7 @@ import {
   displayOrder,
   type DormantComponentFacts,
   dormantComponentFacts,
+  runsWhenDefeated,
 } from './entity-components-editor.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -276,7 +277,7 @@ export class EntityComponentsEditor extends Adw.Bin {
         editor.setData(this._components[index])
       }
       this._silent = false
-      this._refreshOwnerWalks()
+      this._refreshActionLists()
       this._refreshMoreRow()
       return
     }
@@ -356,7 +357,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       } catch {
         return
       }
-      this._refreshOwnerWalks()
+      this._refreshActionLists()
       this._emitChange()
     }
     const bespokeKey = bespokeEditorKeyFor(spec)
@@ -366,7 +367,7 @@ export class EntityComponentsEditor extends Adw.Bin {
         this.emit('walk-preview-changed', walks),
       )
       editor.setOwnerName(this._name)
-      editor.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
+      this._tellAboutOwner(editor)
     }
     editor.setRefOptions(this._refOptions)
     editor.setRemovable(!this._nonRemovableTypes.includes(comp.type))
@@ -379,12 +380,20 @@ export class EntityComponentsEditor extends Adw.Bin {
     return editor
   }
 
-  /** The action lists warn about a walk their own thing cannot take. */
-  private _refreshOwnerWalks(): void {
-    const walks = definitionCanWalk({ components: this._components, states: this._states })
+  private _refreshActionLists(): void {
     for (const editor of this._editors.values()) {
-      if (editor instanceof EventActionListEditor) editor.setOwnerWalks(walks)
+      if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
     }
+  }
+
+  /**
+   * An action list warns about a walk its own thing cannot take. That of an
+   * enemy says when it runs: the trigger stands far below it, and nobody
+   * expects "Give item" to wait for a victory.
+   */
+  private _tellAboutOwner(list: EventActionListEditor): void {
+    list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
+    list.set_description(runsWhenDefeated(this._components) ? _('This happens when it is defeated.') : null)
   }
 
   private _buildInspector(spec: ComponentSpec): ComponentInspector {
