@@ -1,0 +1,145 @@
+/**
+ * The way from a template card to a person's own copy, on a real directory
+ * that stands in for Documents — a new one per case, never the user's.
+ * GJS only: the node target stubs `gi`.
+ */
+
+import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
+import { describe, expect, it, on } from '@gjsify/unit'
+import { makeOwnCopy } from './own-copy.ts'
+import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
+import { findTemplateById, TEMPLATES_ROOT } from './templates.ts'
+
+const EXAMPLE = 'kokiri-forest'
+
+const tempDir = (): string => GLib.dir_make_tmp('pixelrpg-own-copy-XXXXXX')
+const exists = (path: string): boolean => GLib.file_test(path, GLib.FileTest.EXISTS)
+const write = (path: string, text: string): void => void GLib.file_set_contents(path, text)
+const read = (path: string): string => new TextDecoder().decode(GLib.file_get_contents(path)[1])
+
+function list(dir: string): string[] {
+  if (!exists(dir)) return []
+  const enumerator = Gio.File.new_for_path(dir).enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null)
+  const names: string[] = []
+  for (let info = enumerator.next_file(null); info !== null; info = enumerator.next_file(null)) {
+    names.push(info.get_name())
+  }
+  enumerator.close(null)
+  return names.sort()
+}
+
+/** A lifecycle on a throwaway Documents folder that records instead of loading. */
+function lifecycleOn(documents: string, loads = true) {
+  const opened: string[] = []
+  const toasts: string[] = []
+  const offers: { message: string; startFresh: () => void }[] = []
+  const ctx = {
+    showToast: (message: string) => {
+      toasts.push(message)
+      return () => {}
+    },
+    offerStartFresh: (message: string, startFresh: () => void) => {
+      offers.push({ message, startFresh })
+      return () => {}
+    },
+  } as unknown as ProjectLifecycleContext
+  const lifecycle = new ProjectLifecycle(ctx, () => documents)
+  lifecycle.load = async (path: string) => {
+    opened.push(path)
+    return loads
+  }
+  return { lifecycle, opened, toasts, offers }
+}
+
+const projectIn = (documents: string, folder: string): string => `${documents}/PixelRPG/${folder}/game-project.json`
+
+export default async () => {
+  await on('Gjs', async () => {
+    await describe('a template card', async () => {
+      await it('opens a copy, never the shipped files', async () => {
+        const documents = tempDir()
+        const { lifecycle, opened, offers } = lifecycleOn(documents)
+        await lifecycle.openTemplate(EXAMPLE)
+
+        expect(opened).toStrictEqual([projectIn(documents, 'Kokiri Forest')])
+        expect(opened[0].startsWith(TEMPLATES_ROOT)).toBe(false)
+        expect(offers.length).toBe(0)
+        const copy = `${documents}/PixelRPG/Kokiri Forest`
+        expect(exists(`${copy}/CREDITS.md`) && exists(`${copy}/LICENSE.md`)).toBe(true)
+      })
+
+      await it('opens the same copy the second time and offers a fresh one', async () => {
+        const documents = tempDir()
+        const { lifecycle, opened, offers } = lifecycleOn(documents)
+        await lifecycle.openTemplate(EXAMPLE)
+        write(projectIn(documents, 'Kokiri Forest'), 'broken by a child')
+        await lifecycle.openTemplate(EXAMPLE)
+
+        expect(opened[1]).toBe(opened[0])
+        expect(read(opened[1])).toBe('broken by a child')
+        expect(offers.map((offer) => offer.message)).toStrictEqual(['This is your copy'])
+        expect(list(`${documents}/PixelRPG`)).toStrictEqual(['Kokiri Forest'])
+      })
+
+      await it('starts fresh in the next free folder, which the card opens from then on', async () => {
+        const documents = tempDir()
+        const { lifecycle, opened, offers } = lifecycleOn(documents)
+        await lifecycle.openTemplate(EXAMPLE)
+        write(projectIn(documents, 'Kokiri Forest'), 'broken by a child')
+        await lifecycle.openTemplate(EXAMPLE)
+        offers[0].startFresh()
+        await lifecycle.openTemplate(EXAMPLE)
+
+        const fresh = projectIn(documents, 'Kokiri Forest 2')
+        expect(opened.slice(2)).toStrictEqual([fresh, fresh])
+        expect(read(fresh)).toBe(read(findTemplateById(EXAMPLE)?.projectPath ?? ''))
+        expect(read(projectIn(documents, 'Kokiri Forest'))).toBe('broken by a child')
+      })
+
+      await it('writes nothing into a folder that only has the name', async () => {
+        const documents = tempDir()
+        GLib.mkdir_with_parents(`${documents}/PixelRPG/Kokiri Forest`, 0o755)
+        write(`${documents}/PixelRPG/Kokiri Forest/notes.txt`, 'mine')
+        const { lifecycle, opened } = lifecycleOn(documents)
+        await lifecycle.openTemplate(EXAMPLE)
+
+        expect(opened).toStrictEqual([projectIn(documents, 'Kokiri Forest 2')])
+        expect(list(`${documents}/PixelRPG/Kokiri Forest`)).toStrictEqual(['notes.txt'])
+      })
+
+      await it('still offers a fresh copy when the old one is too broken to open', async () => {
+        const documents = tempDir()
+        await lifecycleOn(documents).lifecycle.openTemplate(EXAMPLE)
+        const { lifecycle, offers } = lifecycleOn(documents, false)
+        await lifecycle.openTemplate(EXAMPLE)
+
+        expect(offers.map((offer) => offer.message)).toStrictEqual(['Your copy did not open'])
+      })
+
+      await it('says so and opens nothing when it cannot copy', async () => {
+        // A file where the Documents folder should be: nothing can be made in it.
+        const documents = `${tempDir()}/documents`
+        write(documents, '')
+        const { lifecycle, opened, toasts } = lifecycleOn(documents)
+        await lifecycle.openTemplate(EXAMPLE)
+
+        expect(opened.length).toBe(0)
+        expect(toasts).toStrictEqual(['Could not make your copy.'])
+      })
+    })
+
+    await describe('makeOwnCopy', async () => {
+      await it('leaves no half folder behind when a file cannot be copied', async () => {
+        const source = tempDir()
+        const documents = tempDir()
+        write(`${source}/game-project.json`, '{}')
+        // A link to nowhere: listed, but not copyable.
+        Gio.File.new_for_path(`${source}/broken.png`).make_symbolic_link(`${source}/gone`, null)
+
+        expect(makeOwnCopy(source, documents, 'Forest')).toBeNull()
+        expect(list(`${documents}/PixelRPG`)).toStrictEqual([])
+      })
+    })
+  })
+}

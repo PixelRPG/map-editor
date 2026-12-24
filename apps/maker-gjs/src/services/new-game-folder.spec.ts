@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { folderNameFor, nextFreeGameDir } from './new-game-folder.ts'
+import { copyNumber, folderNameFor, nextFreeGameDir, numberedGameDir } from './new-game-folder.ts'
 
 export default async () => {
   await describe('nextFreeGameDir', async () => {
@@ -21,6 +21,21 @@ export default async () => {
 
     await it('never answers an empty name', async () => {
       expect(folderNameFor('///')).toBe('Game')
+    })
+  })
+
+  await describe('copy folders', async () => {
+    await it('reads back the number it wrote', async () => {
+      for (const number of [1, 2, 10]) {
+        const dir = numberedGameDir('/d', 'Forest', number)
+        expect(copyNumber(dir.slice('/d/PixelRPG/'.length), 'Forest')).toBe(number)
+      }
+    })
+
+    await it('takes no other folder for a copy', async () => {
+      for (const entry of ['Forest 1', 'Forest 02', 'Forest (old)', 'Forester', '.Forest.partial-x']) {
+        expect(copyNumber(entry, 'Forest')).toBeNull()
+      }
     })
   })
 }

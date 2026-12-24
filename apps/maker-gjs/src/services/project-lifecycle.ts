@@ -4,9 +4,10 @@ import { gettext as _ } from 'gettext'
 import { chooseProjectFile } from './project-dialogs.ts'
 import { type LoadedProject, loadProjectAsAtlas } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
+import { findOwnCopy, makeOwnCopy } from './own-copy.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { loadRecentProjects, recordRecentProject } from './recent-projects.ts'
-import { findBlankTemplate, findTemplateById } from './templates.ts'
+import { findBlankTemplate, findTemplateById, type ProjectTemplate } from './templates.ts'
 
 /** What opening and closing a project needs from the window. */
 export interface ProjectLifecycleContext {
@@ -14,7 +15,10 @@ export interface ProjectLifecycleContext {
   saveEdits(): void
   /** Modal parent for the file pickers. */
   getWindow(): Gtk.Window
-  showToast(message: string): void
+  /** Returns how to take the toast down again. */
+  showToast(message: string): () => void
+  /** A toast with a "Start fresh" button; returns how to take it down again. */
+  offerStartFresh(message: string, startFresh: () => void): () => void
   /** Hand the project (or `null`) to the store — the single owner of it. */
   setProject(project: LoadedProject | null): void
   /** Adopt the project into the views: names, atlas world, scene index. */
@@ -41,7 +45,14 @@ export interface ProjectLifecycleContext {
 
 /** Opening, creating, scaffolding and closing the active project. */
 export class ProjectLifecycle {
-  constructor(private readonly ctx: ProjectLifecycleContext) {}
+  /** Takes down the "Start fresh" offer: it belongs to the project it came with. */
+  private withdrawOffer: (() => void) | null = null
+
+  constructor(
+    private readonly ctx: ProjectLifecycleContext,
+    private readonly documentsDir: () => string = () =>
+      GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
+  ) {}
 
   /** "Open Project" → real file picker. */
   openFromDialog(): void {
@@ -59,8 +70,8 @@ export class ProjectLifecycle {
       this.ctx.showToast(_('No blank template available'))
       return
     }
-    const documents = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir()
-    this.createIn(nextFreeGameDir(documents, _('New game'), (path) => GLib.file_test(path, GLib.FileTest.EXISTS)))
+    const exists = (path: string) => GLib.file_test(path, GLib.FileTest.EXISTS)
+    this.createIn(nextFreeGameDir(this.documentsDir(), _('New game'), exists))
   }
 
   /** Scaffold the new game into `dir` and open its start map (also the folder-less Control path). */
@@ -81,22 +92,50 @@ export class ProjectLifecycle {
     void this.load(GLib.build_filenamev([dir, 'game-project.json']), { openStartMap: true })
   }
 
-  /** Open a starter template by id (the welcome view's template cards). */
-  openTemplate(templateId: string): void {
+  /**
+   * A template card of the welcome view. The shipped files are never
+   * opened in place: the first time they are copied into the documents
+   * folder, later the copy opens, with the way back to a new one.
+   */
+  async openTemplate(templateId: string): Promise<void> {
     const template = findTemplateById(templateId)
     if (!template) {
       this.ctx.showToast(_('Template not found'))
       return
     }
-    void this.load(template.projectPath)
+    // The untranslated name: the same copy must be found in every language.
+    const copy = findOwnCopy(this.documentsDir(), template.name)
+    if (!copy) {
+      await this.openFreshCopy(template)
+      return
+    }
+    const opened = await this.load(GLib.build_filenamev([copy, 'game-project.json']), { quietFailure: true })
+    this.withdrawOffer = this.ctx.offerStartFresh(
+      opened ? _('This is your copy') : _('Your copy did not open'),
+      () => void this.openFreshCopy(template),
+    )
+  }
+
+  private async openFreshCopy(template: ProjectTemplate): Promise<void> {
+    const source = GLib.path_get_dirname(template.projectPath)
+    const dir = makeOwnCopy(source, this.documentsDir(), template.name)
+    if (!dir) {
+      this.ctx.showToast(_('Could not make your copy.'))
+      return
+    }
+    await this.load(GLib.build_filenamev([dir, 'game-project.json']))
   }
 
   /**
    * `openStartMap` lands straight in the editor on the project's start
-   * map (a new game); otherwise on the World overview.
+   * map (a new game); otherwise on the World overview. `quietFailure`
+   * leaves it to the caller to say that it did not open. Answers whether
+   * it did.
    */
-  async load(projectPath: string, options: { openStartMap?: boolean } = {}): Promise<void> {
-    this.ctx.showToast(_('Loading project…'))
+  async load(projectPath: string, options: { openStartMap?: boolean; quietFailure?: boolean } = {}): Promise<boolean> {
+    this.withdrawOffer?.()
+    this.withdrawOffer = null
+    const loaded = this.ctx.showToast(_('Loading project…'))
     // Before reading: this may be the project that is open right now.
     this.ctx.saveEdits()
     try {
@@ -121,9 +160,13 @@ export class ProjectLifecycle {
         const startId = project.resource.data?.startup?.initialMapId ?? project.scenes[0]?.id
         if (startId) this.ctx.openMap(startId)
       }
+      return true
     } catch (error) {
       console.error('[ProjectLifecycle] Failed to load project:', error)
-      this.ctx.showToast(_('Failed to load project'))
+      if (!options.quietFailure) this.ctx.showToast(_('Failed to load project'))
+      return false
+    } finally {
+      loaded()
     }
   }
 
@@ -149,6 +192,8 @@ export class ProjectLifecycle {
    * any reopened project on stale state.
    */
   async close(): Promise<void> {
+    this.withdrawOffer?.()
+    this.withdrawOffer = null
     try {
       await this.ctx.leaveSession()
     } catch (err) {

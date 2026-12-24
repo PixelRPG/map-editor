@@ -952,6 +952,9 @@ msgstr ""
 msgid "Could not load image"
 msgstr ""
 
+msgid "Could not make your copy."
+msgstr ""
+
 msgid "Could not remove this connection"
 msgstr ""
 
@@ -3145,6 +3148,9 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
+msgid "Start fresh"
+msgstr ""
+
 msgid "Start from a template"
 msgstr ""
 
@@ -3481,6 +3487,9 @@ msgid "This file does not work here"
 msgstr ""
 
 msgid "This game has no flags yet. The ones it sets will show up here."
+msgstr ""
+
+msgid "This is your copy"
 msgstr ""
 
 msgid "This picture could not be read."
@@ -4042,6 +4051,9 @@ msgid "You joined with this code. Anyone else can use it too."
 msgstr ""
 
 msgid "Your colour"
+msgstr ""
+
+msgid "Your copy did not open"
 msgstr ""
 
 #, javascript-format
