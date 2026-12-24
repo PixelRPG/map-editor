@@ -46,6 +46,9 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * {@link SaveCardsComponent} first and reaches a page only if that is still
  * open; one that was overtaken by a later reading, or comes after the run, is
  * dropped. `SaveSystem` takes the saves.
+ *
+ * The question about a damaged save is answered here on every page that asks it
+ * ({@link SaveOfferPage}).
  */
 export class SaveMenuSystem extends System {
   public readonly systemType = SystemType.Update
@@ -139,9 +142,10 @@ export class SaveMenuSystem extends System {
   private respoken(cards: SaveCardsComponent, page: MenuPage): MenuPage | null {
     if (page.id === SAVE_PAGE) return savePage(cards, this.spoken())
     if (page.id !== SAVE_OVER_PAGE && page.id !== SAVE_DAMAGED_PAGE) return null
-    const asked = page.rows.map(({ id }) => saveChoiceOf(id)?.slotId).find((slotId) => slotId !== undefined)
-    const slot = cards.slots?.find(({ slotId }) => slotId === asked)
-    const next = slot ? cardPage(slot, this.spoken()) : null
+    const choices = page.rows.flatMap(({ id }) => saveChoiceOf(id) ?? [])
+    const slot = cards.slots?.find(({ slotId }) => slotId === choices[0]?.slotId)
+    const canWrite = choices.some(({ kind }) => kind === 'write')
+    const next = slot ? cardPage(slot, this.spoken(), canWrite) : null
     // The slot may hold something else by now; the question stays the one that was asked.
     return next?.id === page.id ? next : null
   }

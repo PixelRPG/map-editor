@@ -9,8 +9,10 @@ import { optionsOpen, stepAsk } from '../services/ask-state.ts'
 import type { DialogueGeometry } from '../services/dialogue-layout.ts'
 import { loadPixelFont, pixelAdvance as advance } from '../services/pixel-font.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
+import { pauseButtonRect } from '../services/scene-touch.ts'
 import { sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import type { UiRect } from '../services/ui-anchor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
@@ -20,11 +22,20 @@ interface RowsResource {
   readonly frame: AskFrame
   geometry: DialogueGeometry | null
   layout: AskLayout | null
+  /** The pause button the rows keep off, in CSS pixels. */
+  pause: UiRect | null
   /** The skin the rows are drawn in. */
   drawn: DrawnSkin | null
   /** A tap that landed on a row, waiting for the next tick. */
   tap: { x: number; y: number } | null
 }
+
+const scaled = ({ x, y, width, height }: UiRect, by: number): UiRect => ({
+  x: x * by,
+  y: y * by,
+  width: width * by,
+  height: height * by,
+})
 
 const resources = new WeakMap<Scene, RowsResource>()
 
@@ -110,7 +121,10 @@ export class AskSystem extends System {
     const res = scene && resources.get(scene)
     const geometry = scene && sceneDialogueGeometry(scene)
     if (!scene || !state || !res || !geometry) return
-    if (sameDialogueGeometry(geometry, res.geometry) && res.drawn === sceneSkin(scene)) return
+    const pause = pauseButtonRect(scene)
+    const same = sameDialogueGeometry(geometry, res.geometry) && res.pause === pause
+    if (same && res.drawn === sceneSkin(scene)) return
+    res.pause = pause
     this.rebuild(scene, state, res, geometry)
   }
 
@@ -145,14 +159,14 @@ export class AskSystem extends System {
     element.graphics.isVisible = false
     element.graphics.use(new AskGraphic(frame))
     scene.add(element)
-    resources.set(scene, { element, frame, geometry: null, layout: null, drawn: null, tap: null })
+    resources.set(scene, { element, frame, geometry: null, layout: null, pause: null, drawn: null, tap: null })
     this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: prompt, hold: true })
   }
 
   /** Lay the rows out for the current surface and rasterise each look once. */
   private rebuild(scene: Scene, state: AskStateComponent, res: RowsResource, geometry: DialogueGeometry): void {
     const ratio = scenePixelRatio(scene)
-    const layout = askLayout(geometry, state.labels, advance)
+    const layout = askLayout(geometry, state.labels, advance, res.pause && scaled(res.pause, ratio))
     res.geometry = geometry
     res.layout = layout
     res.drawn = sceneSkin(scene)

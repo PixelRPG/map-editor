@@ -30,3 +30,21 @@ export function calculateNextZoom(currentZoom: number, delta: number): number {
 export function shouldReportZoomChange(newZoom: number, lastReportedZoom: number): boolean {
   return Math.round(newZoom * 100) !== Math.round(lastReportedZoom * 100)
 }
+
+/**
+ * Which zoom changes the readout tells: the ones somebody asked for. A run sets
+ * its own zoom as it begins, on another map or surface, and gives the editor's
+ * back as it ends; `cut` is another value after each of these.
+ */
+export class ZoomReport {
+  private last = 1
+  private cut: object | null = null
+
+  isNews(zoom: number, cut: object | null): boolean {
+    const byRun = cut !== this.cut
+    this.cut = cut
+    if (!byRun && !shouldReportZoomChange(zoom, this.last)) return false
+    this.last = zoom
+    return !byRun
+  }
+}

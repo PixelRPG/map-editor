@@ -1,9 +1,14 @@
 import type { ViewName } from './view-mode-map.ts'
 
+/** On the open map, or as the "Play from the start" of a page without one. */
+export type PlayPlace = 'here' | 'from-start'
+
 /** What the way to the start map needs from the window. */
 export interface PlayFromStartContext {
   view(): ViewName | null
   playing(): boolean
+  /** The engine has a map; the map page is shown a moment before that. */
+  mapIsUp(): boolean
   setView(view: ViewName): void
   /** `null` while no project is open. */
   project(): { startMapId: string | null; hasHero: boolean } | null
@@ -24,6 +29,16 @@ export class PlayFromStart {
   private travelling = false
 
   constructor(private readonly ctx: PlayFromStartContext) {}
+
+  /**
+   * Where "Play" begins from here: on the open map, as the page's own "Play
+   * from the start", which only the Game page has, or `null` = nowhere.
+   */
+  place(): PlayPlace | null {
+    const view = this.ctx.view()
+    if (view === 'map') return this.ctx.mapIsUp() ? 'here' : null
+    return view === 'game' ? 'from-start' : null
+  }
 
   /** `true` once a new game can begin; `false` when none should, said where it matters. */
   reachMap(): Promise<boolean> {

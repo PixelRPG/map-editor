@@ -99,6 +99,7 @@ import { resolveUiScreen } from './services/ui-screen.ts'
 import type { WalkPreview } from './components/walk-preview.component.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
+import { PlayCameraComponent } from './components/play-camera.component.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
@@ -1245,6 +1246,12 @@ export class Engine {
   stepPlayZoom(direction: number): boolean {
     const scene = this.activeMapScene()
     return scene !== null && (isRunPaused(scene) || stepPlayCamera(scene, direction))
+  }
+
+  /** What tells one zoom a run set by itself from the next (`PlayCameraComponent.cut`); `null` outside a run. */
+  get playZoomCut(): object | null {
+    const scene = this.activeMapScene()
+    return (scene && SessionState.get(scene, PlayCameraComponent)?.cut) ?? null
   }
 
   /**

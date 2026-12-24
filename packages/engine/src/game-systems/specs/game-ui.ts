@@ -40,7 +40,7 @@ export const gameUiGameSystem: GameSystemSpec = {
       pages: ctx.pausePages,
       credits: ctx.credits,
     }),
-    new GameOverSystem(ctx.events, ctx.saves),
+    new GameOverSystem(ctx.events, ctx.saves, ctx.languages),
     new EndingSystem(ctx.events, ctx.saves?.projectName, ctx.credits),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
   ],

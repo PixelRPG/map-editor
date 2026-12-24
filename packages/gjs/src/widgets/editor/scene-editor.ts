@@ -718,7 +718,10 @@ export class SceneEditor extends Adw.Bin {
     // where the run's joystick and action button sit, so a run started
     // from Half had controls drawn behind the brush palette. Collapsing
     // is enough: `bottomBar` then takes the peek bar away too.
-    if (playing) this.collapseSheet()
+    if (playing) {
+      this.collapseSheet()
+      this._zoom_osd.dismiss()
+    }
     this._applyVisibility()
     if (playing) this._runFocus.begin(this._window())
     else this._runFocus.end()

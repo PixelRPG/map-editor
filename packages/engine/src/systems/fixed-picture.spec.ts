@@ -17,6 +17,7 @@ import {
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
+import { TouchControlsComponent } from '../components/touch-controls.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
@@ -26,8 +27,10 @@ import { setHudSlot } from '../services/hud-slot.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { stepPlayCamera, worldUnder } from '../services/play-camera.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
+import { noteTouch, pauseButtonRect } from '../services/scene-touch.ts'
 import { sceneSkin, setUiSkin } from '../services/scene-skin.ts'
 import { deviceSurface, scenePicture } from '../services/scene-ui.ts'
+import { overlaps } from '../services/ui-anchor.ts'
 import { getUiInset, setUiInset } from '../services/ui-inset.ts'
 import { UI_RESOLUTIONS } from '../services/ui-screen.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
@@ -376,6 +379,28 @@ export default async () => {
         rig.frame()
         expectInside(rig, all)
       }
+    })
+
+    await it('keeps the answers off the pause button, also when it grows for a finger', async () => {
+      const rig = makeRig({ width: 480, height: 320, size: '240x160' })
+      Object.assign(rig.engine.input.pointers, { on: () => ({ close() {} }) })
+      SessionState.set(rig.scene, new TouchControlsComponent(['attack', 'action']))
+      rig.events.emit(EngineEvent.ASK_REQUESTED, {
+        prompt: 'Wohin?',
+        options: ['Zum Schmied', 'In den Wald', 'Nach Hause', 'Mehr…'].map((label) => ({ id: label, label })),
+      } as never)
+      const answers = () => {
+        rig.frame()
+        rig.frame()
+        const rows = uiRects(rig).find(({ name }) => name === 'ask-rows')
+        const pause = pauseButtonRect(rig.scene)
+        if (!rows || !pause) throw new Error('no answers or no button')
+        expect(overlaps(rows, pause)).toBe(false)
+        return rows.width
+      }
+      const forMouse = answers()
+      noteTouch(rig.engine)
+      expect(answers() < forMouse).toBe(true)
     })
 
     await it('wraps an open text to the new box and stays at the word the reader is at', async () => {

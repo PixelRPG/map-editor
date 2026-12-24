@@ -826,20 +826,21 @@ export class Engine extends Adw.Bin {
 
   /**
    * Subscribe to camera-zoom changes. The callback fires after every
-   * engine update tick. Returns `true` if the subscription was
+   * engine update tick, with the last zoom a run set by itself
+   * (`Engine.playZoomCut`). Returns `true` if the subscription was
    * registered, `false` if the engine wasn't running yet.
    *
    * Subscriptions are auto-tracked alongside the other engine
    * subscriptions; no caller-side unsubscribe is needed within the
    * engine's lifetime.
    */
-  public onCameraZoomChanged(cb: (zoom: number) => void): boolean {
+  public onCameraZoomChanged(cb: (zoom: number, cut: object | null) => void): boolean {
     const excalibur = this._excalibur?.excalibur
     if (!excalibur) return false
     this._excaliburSubscriptions.push(
       excalibur.on('postupdate', () => {
         const zoom = excalibur.currentScene?.camera?.zoom
-        if (typeof zoom === 'number') cb(zoom)
+        if (typeof zoom === 'number') cb(zoom, this._excalibur?.playZoomCut ?? null)
       }),
     )
     return true

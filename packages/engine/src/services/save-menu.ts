@@ -93,17 +93,18 @@ export function damageOf(damage: SaveDamage): LocalizedText {
 /**
  * The page a card leads to: `null` for an empty one, which is written at once.
  * The way back is the lowest row and has the cursor, as in the question before
- * quitting.
+ * quitting. `canWrite` is false where no run is on that could be saved: there a
+ * damaged slot has its older copy to offer and nothing else.
  */
-export function cardPage(slot: SaveSlotInfo, locale: string): MenuPage | null {
+export function cardPage(slot: SaveSlotInfo, locale: string, canWrite = true): MenuPage | null {
   const { slotId } = slot
   if (slot.kind === 'empty') return null
   if (slot.kind === 'damaged') {
     const older: MenuRow[] = slot.older
       ? [{ id: `${OLDER}${slotId}`, label: MENU_WORDS.useOlder, details: headerLines(slot.older, locale) }]
       : []
-    const again = { id: `${WRITE_DAMAGED}${slotId}`, label: MENU_WORDS.startAgain }
-    return question(SAVE_DAMAGED_PAGE, damageOf(slot.damage), [...older, again], MENU_WORDS.back)
+    const again = canWrite ? [{ id: `${WRITE_DAMAGED}${slotId}`, label: MENU_WORDS.startAgain }] : []
+    return question(SAVE_DAMAGED_PAGE, damageOf(slot.damage), [...older, ...again], MENU_WORDS.back)
   }
   const { newer } = slot.header
   const content: MenuRow = {

@@ -429,7 +429,8 @@ map are built again, as they are at both ends of every run
 the game begins with. On the open map the scene stays, and with it the undo stack, the selection and the zoom.
 `win.restart` and `win.play-from-start` call it for the open map. A run needs the map editor's engine, so from
 the other pages `win.play-from-start` first opens the start map (and says so instead where there is no start map
-or no hero), and the end of that run leads back to the page it began on (`PlayFromStart`, maker).
+or no hero), and the end of that run leads back to the page it began on (`PlayFromStart`, maker). F5 (`win.play`) does the same on the Game page, which has that button, and nothing on a
+page without it.
 
 ## The runtime snapshot
 

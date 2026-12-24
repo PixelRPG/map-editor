@@ -8,7 +8,8 @@ import { type DialogueGeometry, dialogueGeometry } from './dialogue-layout.ts'
 import { type PictureLayout, pictureLayout } from './picture-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SKIP_LABEL, skipLayout } from './skip-layout.ts'
-import { placeUi, type UiAnchor, type UiRect, uiSafeArea } from './ui-anchor.ts'
+import { overlaps, placeUi, type UiAnchor, type UiRect, uiSafeArea } from './ui-anchor.ts'
+import { touchLayout } from './touch-layout.ts'
 import { UI_RESOLUTIONS } from './ui-screen.ts'
 
 const SCREENS = [
@@ -36,10 +37,18 @@ const boxRect = (g: DialogueGeometry): UiRect => ({
   height: (g.boxHeight + 14) * g.k,
 })
 
+const scale = ({ x, y, width, height }: UiRect, by: number): UiRect => ({
+  x: x * by,
+  y: y * by,
+  width: width * by,
+  height: height * by,
+})
+
 const apart = (ask: AskLayout): boolean =>
   ask.rows.every((row, i) => i === 0 || row.y >= ask.rows[i - 1].y + ask.rows[i - 1].height)
 
 export default async () => {
+  let narrowest = Number.POSITIVE_INFINITY
   await describe('picture layout', async () => {
     for (const [id, size] of Object.entries(UI_RESOLUTIONS)) {
       for (const screen of SCREENS) {
@@ -70,6 +79,31 @@ export default async () => {
               expect(size.width * (at.k + 1) > room.width - 1 || size.height * (at.k + 1) > room.height - 1).toBe(true)
               if (at.k > 1) expect([at.width, at.height]).toStrictEqual([size.width * at.k, size.height * at.k])
               expect(at.below.y).toBe(at.y + at.height)
+            })
+
+            await it(`keeps the answers off the pause button: ${name}`, async () => {
+              // The maker's run toolbar, on an upright screen and on a wide one.
+              const toolbar = { x: screen.width - 196, y: 12, width: 184, height: 58 }
+              for (const covered of [[], [toolbar]]) {
+                const picture = pictureLayout({
+                  viewport,
+                  inset,
+                  size,
+                  ratio,
+                  covered: covered.map((r) => scale(r, ratio)),
+                })
+                const box = dialogueGeometry(surfaceOf(picture))
+                for (const mouse of [true, false]) {
+                  const { pause } = touchLayout({ viewport, inset, covered, picture, ratio, verbs: [], mouse })
+                  for (const label of ['Ja', LONG]) {
+                    const ask = askLayout(box, Array(4).fill(label), pixelAdvance, scale(pause, ratio))
+                    expect(ask.rows.filter((row) => overlaps(row, scale(pause, ratio)))).toStrictEqual([])
+                    expect(ask.rows.every((row) => inside(row, picture) && row.lines[0].length > 0)).toBe(true)
+                    expect(apart(ask)).toBe(true)
+                    narrowest = Math.min(narrowest, ask.width / box.k)
+                  }
+                }
+              }
             })
 
             await it(`holds all in-game UI: ${name}`, async () => {
@@ -105,6 +139,10 @@ export default async () => {
         }
       }
     }
+
+    await it('leaves every answer the width of a few words beside the pause button', async () => {
+      expect(narrowest >= 160).toBe(true)
+    })
 
     const PHONE = { width: 360, height: 640 }
 

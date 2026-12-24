@@ -69,7 +69,7 @@ const inRuntime = SessionState.get(scene, RuntimeModeComponent) !== null
 if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 ```
 
-**What's actually gated today:** `PlayerSystem` and `TileEditorSystem` carry direct marker checks. `PlayerSystem`'s gate carries the runtime semantics indirectly — walk-onto/action triggers, item pickups and teleport requests can only fire in runtime mode because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`. `TileEditorSystem.isEditingLive()` gates tap, long-press and hover on `EditorModeComponent`, so a Test run cannot paint while a Live Run still can (both markers present → gate open).
+**What's actually gated today:** `PlayerSystem` and `TileEditorSystem` carry direct marker checks. `PlayerSystem`'s gate carries the runtime semantics indirectly — walk-onto/action triggers, item pickups and teleport requests can only fire in runtime mode because their source events (`player-tile-changed`, `player-action-pressed`) are emitted by `PlayerSystem`. `TileEditorSystem.isEditingLive()` gates tap, long-press and hover on `EditorModeComponent`, so a Test run cannot paint while a Live Run still can (both markers present → gate open). The mark under the mouse goes the moment the editor marker does and comes back with it, where the mouse is by then.
 
 `TriggerSystem` is the exception that reads the marker itself: an `auto` trigger has no source event from the hero, so the system subscribes to `RuntimeModeComponent` and starts them only during a run ([`action-sequencer.md`](action-sequencer.md#lists-that-start-by-themselves)).
 
@@ -316,7 +316,7 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 | Quit | the host said it can end a run | `QUIT_REQUESTED`, without a question: nothing is lost |
 
 - **Nothing moves under a finger.** Until the store has answered there is no row to pick, only "One moment…", and that not before 250 ms. An answer that comes after the 5 seconds is dropped.
-- **A damaged save is not hidden.** Continue takes the newest one that loads, and a text below the buttons names each slot that does not, with the reason. A save that looked well and then failed to load joins them, and Continue offers the next one.
+- **A damaged save is not hidden.** Continue takes the newest one that loads, and a text below the buttons names each slot that does not, with the reason. One with an older copy is a button: it asks what the save page asks (`save-damaged`, the same `cardPage`, and `SaveMenuSystem` carries the answer out), without "Start again here", since no run is on that could be saved. Until the copy is back there is nothing to pick, then the saves are read anew. A save that looked well and then failed to load joins them, and Continue offers the next one.
 - **Nothing begins twice.** After a pick the rows do nothing until the run begins or the load has failed.
 - **No run behind it.** The world is not stepped once, so no `auto` list begins, no time counts, and a save is refused as `no-run`.
 - **A guest** is offered no save.
@@ -467,6 +467,8 @@ A transition is interpolated in log space with an ease-out. A new target restart
 
 At rest `CameraControlSystem` returns at once and `PlayCameraStrategy` puts the edge of the view on a whole device pixel (`restCameraAxis`). During a transition it clamps the bare position in every frame, so zooming out at the edge of the map never shows what is beside it. In-game UI is laid out in [UI pixels](#in-game-ui-scale-and-placement), which do not know the camera's step, and stays still.
 
+The maker's zoom readout tells of steps and of the editor's own zoom, never of a cut: every cut leaves another object in `PlayCameraComponent.cut` (`ZoomReport`, maker). A readout that is still up goes as a run begins, since the game writes its hint there.
+
 After a stop the zoom is the editor's again but the position stays on the hero, so the spot where the run went wrong is on screen to be fixed.
 
 **Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
@@ -605,6 +607,7 @@ A joystick under one thumb and up to two buttons under the other. The engine dra
 - **They show from the first real touch on**, anywhere in the window: whoever taps Play with a finger has them at once. The width of the window does not matter, a mouse never brings them (it has the [pause button](#pause) alone), and they stay for the session. While the map is edited there are none.
 - **While `ControlLockComponent` is there they are gone**, all but the [pause button](#pause), and every finger is let go of; it has to come down again to count. So they are no part of `UiInset`: the text box uses the bottom edge, and does not jump when they return. The end of a run lets go the same way. A tap goes on in a text wherever it lands.
 - **A button is held while its finger is on it**: sliding off releases it, sliding back presses it again. A tap shorter than a frame counts for one tick. Held, the button has lost its raised edge and its icon sits lower: a shape, not only a colour.
+- **The answers of a question keep off the pause button.** Rows that would reach it, in a low window or a small fixed picture, all end beside it (`askLayout`), so a tap there means one thing. They go by its place, not by whether a resting mouse has hidden it.
 - **What the host covers in their corner lifts them** (`Engine.setCoveredAreas`, the maker's Stop on a wide window); the stick's ground stays. A host with gestures of its own asks `Engine.ownsFingers` before it takes a finger for one.
 
 Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`.

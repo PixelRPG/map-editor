@@ -1,5 +1,5 @@
 import type { MenuRow } from '../types/MenuPage.ts'
-import { MENU_WORDS, playTime, SAVE_SLOT_NAMES } from './menu-words.ts'
+import { MENU_WORDS, playTime, SAVE_FAILED_WORDS, SAVE_SLOT_NAMES } from './menu-words.ts'
 import { damageOf } from './save-menu.ts'
 import type { SaveHeader, SaveSlotId, SaveSlotInfo } from './save-store.ts'
 
@@ -10,6 +10,7 @@ import type { SaveHeader, SaveSlotId, SaveSlotInfo } from './save-store.ts'
 
 export const CONTINUE_GAME_ROW = 'continue-game'
 export const LOOK_AGAIN_ROW = 'look-again'
+const BROKEN = 'broken-'
 
 /** What the rows are drawn from. */
 export interface OfferedSaves {
@@ -19,6 +20,8 @@ export interface OfferedSaves {
   readonly unreadable?: boolean
   /** Slots that did not load although they looked well. */
   readonly failed?: ReadonlySet<SaveSlotId>
+  /** Slots whose older copy could not be put back. */
+  readonly notRestored?: ReadonlySet<SaveSlotId>
   /** How the player begins, on its way; a slot = that save is being loaded. */
   readonly begun?: SaveSlotId | 'other' | null
 }
@@ -51,15 +54,15 @@ function timeOf({ savedAt }: SaveHeader): number {
  * under a finger or takes the cursor.
  */
 export function offerRows(saves: OfferedSaves, others: readonly MenuRow[]): MenuRow[] {
-  const { slots, unreadable, failed, begun } = saves
+  const { slots, unreadable, begun } = saves
   if (unreadable) {
     const details = [{ text: MENU_WORDS.savesUnreadable }]
     return [{ id: LOOK_AGAIN_ROW, label: MENU_WORDS.lookAgain, details }, ...others]
   }
   if (!slots) return [{ id: 'waiting', label: MENU_WORDS.oneMoment, kind: 'text' }]
-  const newest = newestSave(slots, failed)
+  const newest = newestSave(slots, saves.failed)
   const first = newest ? [continueRow(newest, begun === newest.slotId)] : []
-  return [...first, ...others, ...brokenRows(slots, failed)]
+  return [...first, ...others, ...brokenRows(slots, saves)]
 }
 
 /** Has as many lines while it loads, so the page keeps its size. */
@@ -74,11 +77,20 @@ function continueRow({ slotId, header }: NewestSave, isLoading: boolean): MenuRo
   return { id: CONTINUE_GAME_ROW, label: MENU_WORDS.continueGame, details }
 }
 
-/** The saves that cannot be gone on with, below everything that can be picked. */
-function brokenRows(slots: readonly SaveSlotInfo[], failed: ReadonlySet<SaveSlotId> = new Set()): MenuRow[] {
+/** The saves that cannot be gone on with, below everything else. One with an older copy leads to that. */
+function brokenRows(slots: readonly SaveSlotInfo[], { failed, notRestored }: OfferedSaves): MenuRow[] {
   return slots.flatMap((slot): MenuRow[] => {
     const { slotId, kind } = slot
-    const text = kind === 'damaged' ? damageOf(slot.damage) : failed.has(slotId) ? MENU_WORDS.saveNotOpened : null
-    return text ? [{ id: `broken-${slotId}`, label: SAVE_SLOT_NAMES[slotId], kind: 'text', details: [{ text }] }] : []
+    const text = kind === 'damaged' ? damageOf(slot.damage) : failed?.has(slotId) ? MENU_WORDS.saveNotOpened : null
+    if (!text) return []
+    const details = [...(notRestored?.has(slotId) ? [{ text: SAVE_FAILED_WORDS.older }] : []), { text }]
+    const row = { id: `${BROKEN}${slotId}`, label: SAVE_SLOT_NAMES[slotId], details }
+    return [kind === 'damaged' && slot.older ? row : { ...row, kind: 'text' }]
   })
+}
+
+/** The damaged slot with an older copy that `row` stands for. */
+export function repairableSlot(slots: readonly SaveSlotInfo[] | null, row: string): SaveSlotInfo | null {
+  const slot = slots?.find(({ slotId }) => row === `${BROKEN}${slotId}`)
+  return slot?.kind === 'damaged' && slot.older ? slot : null
 }

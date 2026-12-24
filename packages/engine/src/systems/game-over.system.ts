@@ -8,6 +8,7 @@ import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { SaveOfferPage } from '../services/save-offer.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { NEW_GAME_ROW } from '../services/title-menu.ts'
+import type { ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -29,6 +30,7 @@ export class GameOverSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     /** Absent = this game cannot be saved. */
     private readonly host?: SaveHost,
+    private readonly languages?: ProjectLanguages,
   ) {
     super()
   }
@@ -36,15 +38,21 @@ export class GameOverSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    this.page = new SaveOfferPage(scene, this.events, this.host, {
-      id: GAME_OVER_PAGE,
-      build: (offer) => gameOverPage(offer, runHome(scene.engine)),
-      begin: {
-        [TO_TITLE_ROW]: () => this.events.emit(EngineEvent.TITLE_REQUESTED, {}),
-        [NEW_GAME_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, {}),
-        [TRY_AGAIN_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, { here: true }),
+    this.page = new SaveOfferPage(
+      scene,
+      this.events,
+      this.host,
+      {
+        id: GAME_OVER_PAGE,
+        build: (offer) => gameOverPage(offer, runHome(scene.engine)),
+        begin: {
+          [TO_TITLE_ROW]: () => this.events.emit(EngineEvent.TITLE_REQUESTED, {}),
+          [NEW_GAME_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, {}),
+          [TRY_AGAIN_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, { here: true }),
+        },
       },
-    })
+      this.languages,
+    )
     this.subscriptions.add(
       this.events.on(EngineEvent.GAME_OVER, () => {
         if (!isRuntimeModeActive(scene)) return

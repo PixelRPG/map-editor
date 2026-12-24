@@ -1,9 +1,13 @@
 import { type EventEmitter, Logger, type Scene } from 'excalibur'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
+import { SaveCardsComponent } from '../components/save-cards.component.ts'
+import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { openMenu, replaceMenuPage } from './menu-state.ts'
-import { CONTINUE_GAME_ROW, LOOK_AGAIN_ROW, newestSave } from './save-offer-menu.ts'
+import { openMenu, pushMenuPage, replaceMenuPage } from './menu-state.ts'
+import { chosenLocale, playerOptions } from './player-options.ts'
+import { cardPage, SAVE_DAMAGED_PAGE, saveChoiceOf } from './save-menu.ts'
+import { CONTINUE_GAME_ROW, LOOK_AGAIN_ROW, newestSave, repairableSlot } from './save-offer-menu.ts'
 import type { SaveHost, SaveSlotId, SaveSlotInfo } from './save-store.ts'
 
 /** A store that answers sooner is not worth a window saying "One moment". */
@@ -19,6 +23,10 @@ export class SaveOffer {
   public unreadable = false
   /** Saves that looked well and did not load. */
   public readonly failed = new Set<SaveSlotId>()
+  /** Saves whose older copy could not be put back. */
+  public readonly notRestored = new Set<SaveSlotId>()
+  /** The slot that is getting its older copy back. */
+  public restoring: SaveSlotId | null = null
   /** The player has picked how to begin, and it is on its way: from this save, or another way. */
   public begun: SaveSlotId | 'other' | null = null
   /** Goes up with each reading, so a late answer is told from the last one. */
@@ -38,6 +46,9 @@ export interface SaveOfferPageSpec {
  * way: the title, the end of a game. It reads the saves, draws the page anew
  * when they are known, and lets one pick be carried out at a time. How a run
  * begins is up to the engine, which hears the events; that takes the page away.
+ *
+ * A damaged save leads to the question the save page asks about it. `SaveMenuSystem`
+ * carries the answer out there and here; this page waits for its next reading.
  */
 export class SaveOfferPage {
   private readonly logger = Logger.getInstance()
@@ -49,13 +60,20 @@ export class SaveOfferPage {
     /** Absent = this game cannot be saved. */
     private readonly host: SaveHost | undefined,
     private readonly spec: SaveOfferPageSpec,
+    private readonly languages?: ProjectLanguages,
   ) {}
 
   /** Hear what the player picks and how a load went. The result goes into the caller's `SubscriptionScope`. */
   listen(): { close(): void }[] {
     return [
       this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => {
-        if (page === this.spec.id && this.offer) this.pick(this.offer, row)
+        if (!this.offer) return
+        if (page === this.spec.id) this.pick(this.offer, row)
+        const choice = page === SAVE_DAMAGED_PAGE ? saveChoiceOf(row) : null
+        if (choice?.kind === 'older') this.awaitOlder(this.offer, choice.slotId)
+      }),
+      this.events.on(EngineEvent.SAVE_SLOTS_READ, () => {
+        if (this.offer?.restoring) this.restored(this.offer, this.offer.restoring)
       }),
       this.events.on(EngineEvent.SAVE_LOAD_FAILED, ({ slotId }) => {
         if (!this.offer || !slotId || this.offer.begun !== slotId) return
@@ -77,28 +95,51 @@ export class SaveOfferPage {
   }
 
   private async read(offer: SaveOffer): Promise<void> {
-    const reading = ++offer.reading
-    const waits = () => this.offer === offer && offer.reading === reading
-    const answer = (slots: SaveOffer['slots']) => {
-      offer.reading++
-      offer.slots = slots
-      offer.unreadable = slots === null
-      this.show(offer)
-    }
     const store = this.host?.isGuest() ? null : this.host?.store()
-    if (!store) return answer([])
-
-    offer.slots = null
-    offer.unreadable = false
+    if (!store) return this.answer(offer, [])
+    const waits = this.wait(offer)
     setTimeout(() => waits() && this.show(offer), QUIET_MS)
-    setTimeout(() => waits() && answer(null), PATIENCE_MS)
     let slots: SaveOffer['slots'] = null
     try {
       slots = await store.list()
     } catch (error) {
       this.logger.error('[SaveOfferPage] the saves could not be read:', error)
     }
-    if (waits()) answer(slots)
+    if (waits()) this.answer(offer, slots)
+  }
+
+  /** Nothing is known until the next answer. What this returns says whether that is still to come. */
+  private wait(offer: SaveOffer): () => boolean {
+    const reading = ++offer.reading
+    const waits = () => this.offer === offer && offer.reading === reading
+    offer.slots = null
+    offer.unreadable = false
+    setTimeout(() => waits() && this.answer(offer, null), PATIENCE_MS)
+    return waits
+  }
+
+  private answer(offer: SaveOffer, slots: SaveOffer['slots']): void {
+    offer.reading++
+    offer.restoring = null
+    offer.slots = slots
+    offer.unreadable = slots === null
+    this.show(offer)
+  }
+
+  private awaitOlder(offer: SaveOffer, slotId: SaveSlotId): void {
+    offer.notRestored.delete(slotId)
+    offer.restoring = slotId
+    this.wait(offer)
+    this.show(offer)
+  }
+
+  private restored(offer: SaveOffer, slotId: SaveSlotId): void {
+    const cards = SessionState.get(this.scene, SaveCardsComponent)
+    // An earlier reading, from before the copy was in its place.
+    if (!cards || cards.busy.has(slotId)) return
+    if (cards.failures.get(slotId) === 'older') offer.notRestored.add(slotId)
+    else offer.failed.delete(slotId)
+    this.answer(offer, cards.slots)
   }
 
   /** Draw the page anew where it is open, also below another one. The cursor stays on its row. */
@@ -111,6 +152,7 @@ export class SaveOfferPage {
   private pick(offer: SaveOffer, row: string): void {
     // A second press while the first one is carried out would begin twice.
     if (offer.begun) return
+    const broken = repairableSlot(offer.slots, row)
     if (row === CONTINUE_GAME_ROW) {
       const newest = newestSave(offer.slots, offer.failed)
       if (!newest) return
@@ -120,6 +162,10 @@ export class SaveOfferPage {
     } else if (row === LOOK_AGAIN_ROW) {
       void this.read(offer)
       this.show(offer)
+    } else if (broken) {
+      const locale = chosenLocale(playerOptions(this.scene.engine), this.languages)
+      const page = cardPage(broken, locale ?? effectiveLanguages(this.languages).default, false)
+      if (page) pushMenuPage(this.scene, page)
     } else if (Object.hasOwn(this.spec.begin, row)) {
       offer.begun = 'other'
       this.spec.begin[row]()

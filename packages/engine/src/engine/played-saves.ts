@@ -13,6 +13,8 @@ export class Saves extends MemorySaveStore {
   public hold = false
   public broken = false
   public readonly damaged = new Set<SaveSlotId>()
+  /** The damaged ones with an older copy, and whether that can be put back. */
+  public readonly olderCopies = new Map<SaveSlotId, boolean>()
   public lists = 0
   private readonly held: (() => void)[] = []
 
@@ -20,11 +22,17 @@ export class Saves extends MemorySaveStore {
     this.lists++
     if (this.broken) throw new Error('a store must not do this')
     if (this.hold) await new Promise<void>((resolve) => this.held.push(resolve))
-    return (await super.list()).map((slot) =>
-      this.damaged.has(slot.slotId)
-        ? ({ slotId: slot.slotId, kind: 'damaged', damage: 'unreadable', older: null } as SaveSlotInfo)
-        : slot,
-    )
+    return (await super.list()).map((slot) => {
+      const { slotId } = slot
+      if (!this.damaged.has(slotId)) return slot
+      const older = slot.kind === 'ok' && this.olderCopies.has(slotId) ? slot.header : null
+      return { slotId, kind: 'damaged', damage: 'unreadable', older } as SaveSlotInfo
+    })
+  }
+
+  override async restoreOlder(slotId: SaveSlotId): Promise<boolean> {
+    if (this.hold) await new Promise<void>((resolve) => this.held.push(resolve))
+    return this.olderCopies.get(slotId) === true && this.damaged.delete(slotId)
   }
 
   async release(): Promise<void> {
