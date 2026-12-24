@@ -2,7 +2,7 @@ import { validateEntityDefinitionDetailed } from '../entity/validate'
 import { migrateMapDialogue } from './migrate-dialogue'
 import { addCells, sharedCells } from '../services/zone-cells'
 import type { MapData } from '../types'
-import { mapMusicError } from '../types/data/MapData'
+import { mapFloorError, mapMusicError } from '../types/data/MapData'
 import { mapMoodWarning } from '../types/data/MapMood'
 import { isLayerPlane, LAYER_PLANES } from '../types/data/LayerData'
 import { isObjectPlacement } from '../types/data/ObjectPlacement'
@@ -216,6 +216,10 @@ export class MapFormat {
 
     warnMood('Map', data.mood)
     if (data.zones !== undefined) validateZones(data)
+    if (data.floor !== undefined) {
+      const error = mapFloorError(data.floor)
+      if (error) throw new MapValidationError(error, 'floor', data.floor)
+    }
 
     // Validate object placements. Optional — missing / empty array
     // means the map has no objects yet (NPCs, items, teleports, …).

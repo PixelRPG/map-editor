@@ -33,4 +33,14 @@ export default async () => {
       expect(() => MapFormat.validate(makeMap({ music: 'a' as unknown as MapData['music'] }))).toThrow()
     })
   })
+
+  await describe('MapFormat floor', async () => {
+    await it('accepts a map with a floor, also one whose layer is gone, and refuses half a floor', async () => {
+      const floor = { layerId: 'gone', spriteSetId: 's', spriteId: 5 }
+      MapFormat.validate(makeMap({ floor }))
+      expect(() => MapFormat.validate(makeMap({ floor: { ...floor, spriteId: -1 } }))).toThrow()
+      expect(() => MapFormat.validate(makeMap({ floor: { ...floor, layerId: '' } }))).toThrow()
+      expect(() => MapFormat.validate(makeMap({ floor: 5 as unknown as MapData['floor'] }))).toThrow()
+    })
+  })
 }

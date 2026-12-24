@@ -10,9 +10,10 @@ import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { singleTileStamp, type TileStamp } from '../resource/tile-stamp.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
+import type { MapFloor } from '../types/data/MapData.ts'
 import { hasTransparency } from './sheet-pixels.ts'
 import { getSpritesAt, setSpritesAt } from './map-editor-shadow.service.ts'
-import { buildPeelCommand } from './terrain-paint.service.ts'
+import { buildEraseCommand, buildPeelCommand, buildTerrainPaintCommand } from './terrain-paint.service.ts'
 import { buildTileFillCommand } from './tile-fill.service.ts'
 import { buildTilePaintCommand } from './tile-paint.service.ts'
 import { buildTileStampCommand } from './tile-stamp.service.ts'
@@ -25,19 +26,31 @@ const GRASS = 0
 const SAND = 1
 const FLOWER = 2
 const TREE = 3
+/** A brush with a rim that shows the ground, and one that is full. */
+const PATH = 4
+const WATER = 5
 /** Global ids count from 1. */
 const gid = (spriteId: number) => spriteId + 1
 const cell = (...ids: number[]): CellSprites => ids.map((spriteId) => ({ spriteSetId: SET, spriteId }))
 
-function mapOf(plane: LayerPlane = 'ground'): MapResource {
+const GRASS_FLOOR: MapFloor = { layerId: LAYER, spriteSetId: SET, spriteId: GRASS }
+
+function mapOf(plane: LayerPlane = 'ground', floor?: MapFloor): MapResource {
   const set = {
     data: {
-      sprites: [{ id: GRASS, tileProperties: { surface: 'grass' } }, { id: SAND }, { id: FLOWER }, { id: TREE }],
+      sprites: [
+        { id: GRASS, tileProperties: { surface: 'grass' } },
+        ...[SAND, FLOWER, TREE, PATH, WATER].map((id) => ({ id })),
+      ],
+      terrains: [
+        { id: 'path', name: 'Path', overlay: true, tiles: { 0: PATH, 255: PATH } },
+        { id: 'water', name: 'Water', tiles: { 0: WATER, 255: WATER } },
+      ],
     },
-    hasHoles: (id: number) => id === FLOWER || id === TREE,
+    hasHoles: (id: number) => [FLOWER, TREE, PATH].includes(id),
   }
   return {
-    mapData: { layers: [{ id: LAYER, plane }], spriteSets: [{ id: SET, firstGid: 1 }] },
+    mapData: { layers: [{ id: LAYER, plane }], floor, spriteSets: [{ id: SET, firstGid: 1 }] },
     getAllSpriteSetResources: () => new Map([[SET, set]]),
     getSpriteSetResource: () => set,
   } as unknown as MapResource
@@ -127,6 +140,52 @@ export default async () => {
       commit(editor, erase())
       expect(at(editor, 1, 1)).toStrictEqual([GRASS])
       expect(erase()).toBeNull()
+    })
+
+    await it('the eraser gives the floor back under whatever was painted, and nothing more', async () => {
+      const mapResource = mapOf('ground', GRASS_FLOOR)
+      const brush = (terrainId: string) => (editor: MapEditorComponent) =>
+        buildTerrainPaintCommand({
+          ...{ editor, mapResource, layerId: LAYER, tileX: 1, tileY: 1, bounds: BOUNDS },
+          terrain: { spriteSetId: SET, terrainId },
+        })
+      const tile = (id: number) => (editor: MapEditorComponent) =>
+        stampAt(editor, mapResource, singleTileStamp(gid(id)))
+      for (const paint of [tile(SAND), tile(FLOWER), brush('path'), brush('water')]) {
+        const editor = grassland()
+        const erase = () =>
+          buildEraseCommand({ editor, mapResource, layerId: LAYER, tileX: 1, tileY: 1, bounds: BOUNDS })
+        // Bare grass is left alone, so a wide stroke makes no hole beside the flower.
+        expect(erase()).toBeNull()
+        commit(editor, paint(editor))
+        expect(at(editor, 1, 1)).not.toStrictEqual([GRASS])
+        commit(editor, erase())
+        expect(at(editor, 1, 1)).toStrictEqual([GRASS])
+      }
+    })
+
+    await it('a path over a full tile shows the floor at its rim, not the empty map', async () => {
+      const editor = grassland()
+      const mapResource = mapOf('ground', GRASS_FLOOR)
+      setSpritesAt(editor, 1, 1, LAYER, [])
+      commit(
+        editor,
+        buildTerrainPaintCommand({
+          ...{ editor, mapResource, layerId: LAYER, tileX: 1, tileY: 1, bounds: BOUNDS },
+          terrain: { spriteSetId: SET, terrainId: 'path' },
+        }),
+      )
+      expect(at(editor, 1, 1)).toStrictEqual([GRASS, PATH])
+    })
+
+    await it('without a floor, or on another layer, the eraser empties the cell as before', async () => {
+      for (const floor of [undefined, { ...GRASS_FLOOR, layerId: 'other' }, { ...GRASS_FLOOR, spriteId: 99 }]) {
+        const editor = grassland()
+        const command = buildEraseCommand({
+          ...{ editor, mapResource: mapOf('ground', floor), layerId: LAYER, tileX: 1, tileY: 1, bounds: BOUNDS },
+        })
+        expect(command?.kind).toBe('tile.erase')
+      }
     })
 
     await it('a step on the flower is still a step on grass', async () => {

@@ -1,5 +1,5 @@
 import type { CellSprites, PaintCellsPayload } from '../commands/paint-tile.command.ts'
-import { PaintCellsCommand, sameCellSprites } from '../commands/paint-tile.command.ts'
+import { EraseTileCommand, PaintCellsCommand, sameCellSprites } from '../commands/paint-tile.command.ts'
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import {
@@ -11,7 +11,7 @@ import {
 } from '../resource/terrain.ts'
 import type { TerrainAddress, TerrainBounds } from '../resource/terrain.ts'
 import type { SpriteSetData, TerrainData } from '../types/data/index.ts'
-import { type HoleTest, layTile } from './tile-holes.ts'
+import { floorOnLayer, type HoleTest, isBareFloor, type LayerFloor, layTile, onFloor } from './tile-holes.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 
 /**
@@ -110,6 +110,8 @@ export interface TerrainPlanRequest {
   readonly bounds?: TerrainBounds
   /** Which tiles keep the ground under them ({@link holesOnLayer}). Without it every tile replaces its cell. */
   readonly hasHoles?: HoleTest
+  /** The floor of the layer ({@link floorOnLayer}): no edited cell is left without ground. */
+  readonly floor?: LayerFloor | null
   readonly intents: readonly TerrainPaintIntent[]
 }
 
@@ -152,7 +154,7 @@ function spriteKey({ spriteSetId, spriteId }: TileSpriteSlot): string {
  * terrain intent takes over everything it borders on.
  */
 export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
-  const { editor, layerId, catalog, bounds, intents, hasHoles = () => false } = request
+  const { editor, layerId, catalog, bounds, floor, intents, hasHoles = () => false } = request
   const scratch = new Map<string, CellSprites>()
   const touched = new Set<string>()
   let touchesTerrain = false
@@ -274,7 +276,8 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
     const [x, y] = key.split(',').map(Number)
     if (x === undefined || y === undefined) continue
     const previousSprites = getSpritesAt(editor, x, y, layerId).map(copyTileSprite)
-    const sprites = scratch.get(key) ?? []
+    // Last, because only now it is settled which piece of a terrain lies here.
+    const sprites = onFloor(scratch.get(key) ?? [], floor)
     if (sameCellSprites(previousSprites, sprites)) continue
     cells.push({ tileX: x, tileY: y, sprites, previousSprites })
   }
@@ -357,30 +360,53 @@ export function buildTerrainPaintCommand(
   const catalog = terrainCatalogForMap(request.mapResource)
   if (!catalog.terrainAt(terrain)) return null
   return buildPaintCellsCommand(
-    { editor, layerId, catalog, bounds, intents: [{ kind: 'terrain', x: tileX, y: tileY, terrain }] },
+    {
+      editor,
+      layerId,
+      catalog,
+      bounds,
+      floor: floorOnLayer(request.mapResource, layerId),
+      intents: [{ kind: 'terrain', x: tileX, y: tileY, terrain }],
+    },
     { verb: 'paint', terrain },
   )
 }
 
 /**
- * The eraser over a cell that holds more than one sprite, or a piece of a
- * terrain: take the top thing off and re-resolve the ring (§6.2).
+ * The eraser on one cell: take the top thing off and re-resolve the ring
+ * (§6.2). On a map that names its floor ({@link floorOnLayer}) the floor comes
+ * back where a hole would be, and `null` means the cell shows nothing else, so
+ * the eraser has nothing to do. Without a floor there is always a command.
+ */
+export function buildEraseCommand(request: TerrainToolRequest): PaintCellsCommand | EraseTileCommand | null {
+  const { editor, layerId, tileX, tileY } = request
+  const previousSprites = getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite)
+  const floor = floorOnLayer(request.mapResource, layerId)
+  if (isBareFloor(previousSprites, floor)) return null
+  return buildPeelCommand(request) ?? new EraseTileCommand({ layerId, tileX, tileY, previousSprites })
+}
+
+/**
+ * The eraser over a cell that holds more than one sprite, a piece of a
+ * terrain, or a tile laid over the floor.
  *
- * `null` means the cell holds one plain tile or nothing, and the caller
- * keeps the plain `tile.erase` it has always dispatched.
+ * `null` means the cell holds one plain tile or nothing, and the plain
+ * `tile.erase` clears it.
  */
 export function buildPeelCommand(request: TerrainToolRequest): PaintCellsCommand | null {
   const { editor, layerId, bounds, tileX, tileY } = request
   const catalog = terrainCatalogForMap(request.mapResource)
+  const floor = floorOnLayer(request.mapResource, layerId)
   const stacked = getSpritesAt(editor, tileX, tileY, layerId).length > 1
-  if (!catalog.hasTerrains && !stacked) return null
+  if (!catalog.hasTerrains && !stacked && !floor) return null
   const plan = planTerrainEdit({
     editor,
     layerId,
     catalog,
     bounds,
+    floor,
     intents: [{ kind: 'clear', x: tileX, y: tileY }],
   })
-  if ((!plan.touchesTerrain && !stacked) || plan.cells.length === 0) return null
+  if ((!plan.touchesTerrain && !stacked && !floor) || plan.cells.length === 0) return null
   return new PaintCellsCommand({ layerId, label: { verb: 'erase' }, cells: plan.cells })
 }

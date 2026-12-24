@@ -8,7 +8,16 @@
 
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
-import { buildTileFillCommand, findTileMapForLayer, type MapData, MapScene, PaintTileCommand } from '@pixelrpg/engine'
+import {
+  buildEraseCommand,
+  buildTerrainPaintCommand,
+  buildTileFillCommand,
+  buildTilePaintCommand,
+  findTileMapForLayer,
+  type MapData,
+  MapScene,
+  PaintTileCommand,
+} from '@pixelrpg/engine'
 import type { Entity, Sprite } from 'excalibur'
 import { scaffoldProjectFrom } from './project-scaffold.ts'
 import { loadProjectAsAtlas } from './project-loader.ts'
@@ -19,6 +28,8 @@ import { TEMPLATES_ROOT } from './templates.ts'
 
 const GRASS = 5
 const WATER = 0
+/** A full tile, a corner of a flower bed. */
+const RED_FLOWERS = 342
 const read = (path: string): MapData => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1]))
 
 async function newGame() {
@@ -61,9 +72,24 @@ async function openMap({ project }: { project: Awaited<ReturnType<typeof loadPro
   }
   const { columns, rows } = mapResource.mapData
   const gid = (id: number) => (mapResource.mapData.spriteSets?.[0].firstGid ?? 1) + id
+  const at = (tileX: number, tileY: number) => ({
+    editor,
+    mapResource,
+    layerId,
+    tileX,
+    tileY,
+    bounds: { columns, rows },
+  })
   return {
     mapResource,
     drawn,
+    /** How many tiles lie on a cell: more than one means the ground is still under the top one. */
+    stack: (x: number, y: number) => tileMap.getTile(x, y)?.getGraphics().length ?? 0,
+    pencil: (x: number, y: number, id: number) =>
+      buildTilePaintCommand(editor, layerId, x, y, gid(id), mapResource).apply(scene),
+    brush: (x: number, y: number, terrainId: string) =>
+      buildTerrainPaintCommand({ ...at(x, y), terrain: { spriteSetId: 'roguelike', terrainId } })?.apply(scene),
+    erase: (x: number, y: number) => buildEraseCommand(at(x, y))?.apply(scene),
     paint: (tileX: number, tileY: number, id: number) =>
       new PaintTileCommand({ layerId, tileX, tileY, spriteId: gid(id), previousSprites: [] }).apply(scene),
     fill: (id: number) =>
@@ -92,6 +118,27 @@ export default async () => {
         expect(map.drawn(4, 3)).toBe(GRASS)
         map.fill(WATER)
         expect(map.drawn(19, 13)).toBe(WATER)
+      })
+
+      await it('gives the meadow back under everything that is erased', async () => {
+        const game = await newGame()
+        for (const id of ['blank-scene', makeMap(game.store)]) {
+          const map = await openMap(game, id)
+          const isMeadow = () => {
+            for (let y = 0; y < 14; y++) for (let x = 0; x < 20; x++) if (map.drawn(x, y) !== GRASS) return false
+            return true
+          }
+          map.pencil(2, 2, RED_FLOWERS)
+          map.brush(2, 2, 'path')
+          // The rim of the path shows the grass, though the flowers had replaced it.
+          expect(map.stack(2, 2)).toBe(2)
+          map.brush(6, 6, 'water')
+          map.brush(10, 6, 'grass')
+          map.pencil(12, 3, RED_FLOWERS)
+          for (let y = 0; y < 14; y++) for (let x = 0; x < 20; x++) map.erase(x, y)
+          expect(isMeadow()).toBe(true)
+          expect(map.stack(2, 2)).toBe(1)
+        }
       })
 
       await it('works on a copy of that map too', async () => {

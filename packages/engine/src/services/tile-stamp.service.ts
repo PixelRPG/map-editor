@@ -11,7 +11,7 @@ import {
   planTerrainEdit,
   terrainCatalogForMap,
 } from './terrain-paint.service.ts'
-import { holesOnLayer } from './tile-holes.ts'
+import { floorOnLayer, holesOnLayer } from './tile-holes.ts'
 import { buildTilePaintCommand } from './tile-paint.service.ts'
 
 /**
@@ -87,6 +87,7 @@ export function buildTileStampCommand(
     catalog,
     bounds,
     hasHoles: holesOnLayer(mapResource, layerId),
+    floor: floorOnLayer(mapResource, layerId),
     intents,
   })
   // A 1×1 stamp that neither lands on nor removes a terrain member is

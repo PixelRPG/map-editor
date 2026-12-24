@@ -65,6 +65,8 @@ The set is intentionally small — anything that doesn't qualify (see below) sta
 
 > **Tiles with holes:** on a layer "Below the hero" a tile whose picture lets something through (`SpriteSetResource.hasHoles`, read from the sheet's alpha) keeps the ground tile under it: the cell holds `[grass, flower]`. A second one replaces the first, a full tile replaces both, and the eraser takes the top one first (`buildPeelCommand`). Pencil, stamp, fill and the programmatic paint share this rule (`layTile` in `services/tile-holes.ts`). It is applied while the command is built, so the payload carries the result and a peer never looks at the picture itself. The other planes replace the cell: the ground lies on a layer of its own there. Maps made earlier keep the cells they have.
 
+> **The floor under what is erased:** a map may name the tile its ground is made of, `MapData.floor = { layerId, spriteSetId, spriteId }`. On that layer a cell is never left empty: whatever takes the last tile away puts the floor there instead (`onFloor` in `services/tile-holes.ts`, `buildEraseCommand` in `services/terrain-paint.service.ts`), and erasing the bare floor changes nothing. So "paint, then erase" gives back the meadow for a path or water too, whose own tiles replaced it. The rule is applied while the command is built: the payload carries the floor tile, undo and a peer need to know nothing. A map without `floor` behaves as before. The blank starter and every new map with a floor tile have one.
+
 ### In ECS systems (controller)
 
 Systems query the singleton instead of accepting state via callbacks:
