@@ -1409,6 +1409,11 @@ export class ApplicationWindow
       this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
     })
 
+    // One tap deletes, so the answer is the way back.
+    this.signals.connect(this._scene_editor_view, 'thing-deleted', (_v: unknown, name: string) => {
+      this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
+    })
+
     this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
       // A function, so that a `$` in the name stays a `$`.
       this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))

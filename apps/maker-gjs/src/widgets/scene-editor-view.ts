@@ -132,6 +132,7 @@ GObject.type_ensure(RightInspector.$gtype)
 export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
   'layer-deleted': (layerName: string) => void
   'zone-deleted': (zoneName: string) => void
+  'thing-deleted': (name: string) => void
   /** A zone was given a mood of its own. */
   'zone-mood-chosen': (mood: string) => void
   'pick-cancelled': () => void
@@ -312,6 +313,7 @@ export class SceneEditorView extends ResponsiveEditorView {
           'layer-deleted': { param_types: [GObject.TYPE_STRING] },
           // As for a layer: the toast's Undo stands in for a confirmation.
           'zone-deleted': { param_types: [GObject.TYPE_STRING] },
+          'thing-deleted': { param_types: [GObject.TYPE_STRING] },
           'zone-mood-chosen': { param_types: [GObject.TYPE_STRING] },
           // The pick banner's Cancel, forwarded from the chrome. The
           // host owns the flow that armed the pick — and owes the
@@ -926,7 +928,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   private _removePlacement(placementId: string): void {
-    this._engine?.excalibur?.removeObject(placementId)
+    const name = this._definitionOf(placementId)?.name ?? ''
+    if (this._engine?.excalibur?.removeObject(placementId)) this.emit('thing-deleted', name)
   }
 
   /** Push the selected placement into the Selected page (`null` shows its empty state). */

@@ -603,16 +603,26 @@ template $PixelRpgSceneEditor : Adw.Bin {
           Gtk.StackPage {
             name: "selection";
 
-            child: Gtk.Box {
+            child: Gtk.Box selection_row {
               orientation: horizontal;
-              spacing: 6;
+              // Every px counts: both German verbs, three glyphs and no more than 336.
+              spacing: 2;
 
-              // Which thing the four verbs apply to. Ellipsised rather
-              // than wrapped: at 360 px the buttons have the right of
-              // way, and a two-line name would grow the docked bar.
+              // Far from the "⌃", which keeps its place at the end: a tap
+              // there out of habit must not delete.
+              Gtk.Button delete_button {
+                icon-name: "user-trash-symbolic";
+                tooltip-text: _("Delete");
+                action-name: "win.delete-placement";
+                valign: center;
+                styles ["circular", "destructive-action"]
+              }
+
+              // Which thing the verbs apply to, where there is room for it:
+              // the buttons have the right of way (`_fitSelectionName`).
               Gtk.Inscription selection_label {
                 min-chars: 0;
-                nat-chars: 8;
+                nat-chars: 0;
                 xalign: 0.0;
                 hexpand: true;
                 valign: center;
@@ -621,16 +631,23 @@ template $PixelRpgSceneEditor : Adw.Bin {
 
               Gtk.Button edit_button {
                 label: _("Edit");
+                can-shrink: true;
                 action-name: "win.edit-placement";
                 valign: center;
                 styles ["pill"]
               }
 
+              // A glyph: at 360 px there is no room for the word beside the "⌃".
               Gtk.Button {
-                label: _("Copy");
+                icon-name: "edit-copy-symbolic";
+                tooltip-text: _("Copy");
                 action-name: "win.copy-placement";
                 valign: center;
-                styles ["pill"]
+                styles ["circular"]
+
+                accessibility {
+                  label: _("Copy");
+                }
               }
 
               // A word, not a glyph: Adwaita ships no "move" symbolic,
@@ -638,17 +655,17 @@ template $PixelRpgSceneEditor : Adw.Bin {
               // tap rather than moving anything right away.
               Gtk.Button {
                 label: _("Move");
+                can-shrink: true;
                 action-name: "win.move-placement";
                 valign: center;
                 styles ["pill"]
               }
 
-              Gtk.Button {
-                icon-name: "user-trash-symbolic";
-                tooltip-text: _("Delete");
-                action-name: "win.delete-placement";
+              Gtk.Button selection_expand {
+                icon-name: "go-up-symbolic";
+                tooltip-text: _("More tiles");
                 valign: center;
-                styles ["circular", "destructive-action"]
+                styles ["flat"]
               }
             };
           }

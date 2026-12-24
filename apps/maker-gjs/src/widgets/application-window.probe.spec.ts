@@ -58,6 +58,12 @@ export default async () => {
       expect(probe.mapDeleteBody({ ...map, visitors: [] })).toBe('“Cave” and everything on it will be deleted.')
     })
 
+    await it('answers a deleted thing with a toast that brings it back', async () => {
+      const { title, ran } = probe.deletedThing()
+      expect(title?.includes('Chest')).toBe(true)
+      expect(ran).toStrictEqual(['undo'])
+    })
+
     await it('shows a deleted zone’s name as typed, not as markup', async () => {
       const shown = probe.zoneDeletedToast('<Pond> & $& co')
       expect(shown.useMarkup).toBe(false)

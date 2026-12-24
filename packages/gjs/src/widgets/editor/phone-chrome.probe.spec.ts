@@ -82,6 +82,15 @@ export default async () => {
       expect(rowB?.min).toBe(recent?.min)
     })
 
+    await it('keeps the "⌃" in its place while something is selected, and the bin away from it', async () => {
+      const row = probe.probeSelectionRow()
+      expect(row.sheetAllocPx).toBe(row.floorPx)
+      expect(row.arrowX).toBe(row.recentArrowX)
+      expect(row.binX).toBeLessThan(row.floorPx / 4)
+      // Both German verbs are read whole.
+      expect(row.cut).toStrictEqual([false, false])
+    })
+
     await it('keeps the Ground chip row inside its height budget', async () => {
       // TERRAIN.md § 10.6 budgeted 76 px for the row — a 56 px chip and
       // its name. The slack is for theme padding, not for a second line:

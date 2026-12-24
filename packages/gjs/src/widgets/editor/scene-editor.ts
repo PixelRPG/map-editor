@@ -55,6 +55,8 @@ const UNDO_OSD_MARGIN_PX = { phone: 144, wide: 72 } as const
 
 /** `win.sheet-page`'s target for every affordance that means "the brush". */
 const BRUSH_PAGE_TARGET = GLib.Variant.new_string('brush')
+/** Room for a few letters and the ellipsis. */
+const SELECTION_NAME_MIN_PX = 48
 const MEMORY_PAGE_TARGET = GLib.Variant.new_string('memory')
 
 /**
@@ -151,6 +153,7 @@ export class SceneEditor extends Adw.Bin {
   declare _bar_row_b: Gtk.Stack
   declare _recent_tiles: RecentTiles
   declare _selection_label: Gtk.Inscription
+  declare _selection_expand: Gtk.Button
   declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
   declare _sheet_grabber: Gtk.Box
@@ -173,6 +176,7 @@ export class SceneEditor extends Adw.Bin {
   private _contextPillPx = 0
   /** Whether the selected placement is a door — see {@link _buildPlacementMenu}. */
   private _selectionIsDoor = false
+  private _selectionName = ''
   private _brushLabel = ''
   private _mapName = ''
   private _cursorText = ''
@@ -287,6 +291,7 @@ export class SceneEditor extends Adw.Bin {
           'bar_row_b',
           'recent_tiles',
           'selection_label',
+          'selection_expand',
           'edit_button',
           'sheet_view',
           'sheet_grabber',
@@ -376,7 +381,9 @@ export class SceneEditor extends Adw.Bin {
     this._phoneBadgeButton.set_tooltip_text(_('Brush'))
     this._phoneBadgeButton.set_action_name('win.sheet-page')
     this._phoneBadgeButton.set_action_target_value(BRUSH_PAGE_TARGET)
-    this._recent_tiles.connect('expand-requested', () => this.activate_action('win.sheet-page', BRUSH_PAGE_TARGET))
+    const openBrushes = () => this.activate_action('win.sheet-page', BRUSH_PAGE_TARGET)
+    this._recent_tiles.connect('expand-requested', openBrushes)
+    this._selection_expand.connect('clicked', openBrushes)
     // The roster chip's WIDTH is what decides whether the tool group
     // still fits beside it, and that width changes whenever someone
     // joins or leaves — one avatar is narrower than three plus a "+N".
@@ -531,11 +538,24 @@ export class SceneEditor extends Adw.Bin {
    * is hidden, so this is a no-op there rather than a special case.
    */
   setPlacementSelected(name: string | null, isDoor = false): void {
-    this._selection_label.set_text(name)
+    this._selectionName = name ?? ''
     this._bar_row_b.set_visible_child_name(name === null ? 'recent' : 'selection')
+    this._fitSelectionName()
     if (isDoor === this._selectionIsDoor) return
     this._selectionIsDoor = isDoor
     this._buildPlacementMenu()
+  }
+
+  /** A name cut to a stroke or two says nothing, so it is all or not at all. */
+  private _fitSelectionName(): void {
+    const row = this._selection_label.get_parent() as Gtk.Box
+    let room = row.get_width()
+    for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
+      if (child === this._selection_label) continue
+      room -= child.measure(Gtk.Orientation.HORIZONTAL, -1)[1] + row.get_spacing()
+    }
+    const text = room >= SELECTION_NAME_MIN_PX ? this._selectionName : ''
+    if (this._selection_label.get_text() !== text) this._selection_label.set_text(text)
   }
 
   /** The box the engine canvas fills — what a tip about the map points at. */
@@ -1032,6 +1052,7 @@ export class SceneEditor extends Adw.Bin {
   private _onLayout(): void {
     this._detents.followCanvas()
     this._updateCoveredAreas()
+    this._fitSelectionName()
   }
 
   vfunc_unmap(): void {

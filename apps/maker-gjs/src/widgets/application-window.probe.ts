@@ -164,6 +164,28 @@ export function undoFromToast({ later }: { later: boolean }): string[] {
   return ran
 }
 
+/** Delete the selected thing and press Undo in the toast that answers; report its words and what ran. */
+export function deletedThing(): { title: string | null; ran: string[] } {
+  const { window, internals, ran, record } = openWindow()
+  window.present()
+  settle()
+  record('undo').set_enabled(true)
+  const newest = { step: {} }
+  standInMap(internals, newest)
+  const view = internals._scene_editor_view as unknown as { deleteSelectedPlacement(): void }
+  const excalibur = { getSelectedPlacements: () => ['p1'], removeObject: () => true }
+  Object.defineProperty(view, '_engine', { configurable: true, value: { excalibur } })
+  Object.defineProperty(view, '_definitionOf', { value: () => ({ name: 'Chest' }) })
+  view.deleteSelectedPlacement()
+  const [toast] = internals._liveToasts
+  const title = toast?.get_title() ?? null
+  toast?.emit('button-clicked')
+  Object.defineProperty(view, '_engine', { value: null })
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
+  window.destroy()
+  return { title, ran }
+}
+
 /** Delete a zone under a name that looks like markup; report what the toast reads and how. */
 export function zoneDeletedToast(name: string): { title: string; useMarkup: boolean } {
   const { window, internals } = openWindow()
