@@ -48,7 +48,25 @@ export default async () => {
       const page = savePage({ slots: SLOTS }, 'en')
       expect(ids(page)).toStrictEqual(['back', '1', '2', '3', 'auto'])
       expect(page.rows.map(({ kind }) => kind)).toStrictEqual([undefined, undefined, undefined, undefined, 'text'])
-      expect([page.cursor, 'cancel' in page]).toStrictEqual([0, false])
+      expect([page.cursor, 'cancel' in page]).toStrictEqual([1, false])
+    })
+
+    await it('begins on the card used last in this run, else on the first one', async () => {
+      const slots = [ok('1', { savedAt: '2026-12-23T20:00:00.000Z' }), ok('2'), ok('3'), ok('auto')]
+      const begins = (own: SaveSlotId[], known: SaveSlotInfo[] | null = slots) => {
+        const page = savePage({ slots: known, own: new Set(own) }, 'en')
+        return page.rows[page.cursor].id
+      }
+      expect(begins([])).toBe('1')
+      expect(begins(['2'])).toBe('2')
+      expect(begins(['1', '2', 'auto'])).toBe('1')
+      expect(begins(['auto'])).toBe('1')
+      // Before the store has answered.
+      expect(begins(['2'], null)).toBe('1')
+    })
+
+    await it('begins on the way back when no card can be picked', async () => {
+      expect(savePage({ slots: null, unreadable: true }, 'en').cursor).toBe(0)
     })
 
     await it('tells the map, the time played and the day of a save, in the language of the player', async () => {
