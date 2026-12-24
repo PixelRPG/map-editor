@@ -871,6 +871,9 @@ msgstr ""
 msgid "Change item"
 msgstr ""
 
+msgid "Change round"
+msgstr ""
+
 msgid "Change the game"
 msgstr ""
 
@@ -3235,6 +3238,9 @@ msgstr ""
 msgid "Remove step"
 msgstr ""
 
+msgid "Remove stop"
+msgstr ""
+
 msgid "Remove thing"
 msgstr ""
 
@@ -3425,6 +3431,9 @@ msgid "Set it by hand"
 msgstr ""
 
 msgid "Set of pictures"
+msgstr ""
+
+msgid "Set stop"
 msgstr ""
 
 msgid "Set to yes"

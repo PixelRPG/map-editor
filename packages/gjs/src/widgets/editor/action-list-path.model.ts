@@ -127,6 +127,8 @@ export interface ActionListMember {
  * last-writer-wins value per component, exactly as before pages existed.
  */
 export class ActionListSession {
+  /** The name of the thing that "This thing" means here; empty where that is not known. */
+  thingName = ''
   private _root: ActionData[] = []
   private readonly _members = new Set<ActionListMember>()
 

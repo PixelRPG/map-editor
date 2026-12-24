@@ -309,10 +309,15 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._ctx.session.refreshAll()
   }
 
-  /** The thing's name, the start of every page's trail. */
-  setOwnerName(name: string): void {
+  /**
+   * The start of every page's trail. `isThing` when the list belongs to the
+   * thing of that name, so the sentences can say it for "This thing"; a
+   * routine or an item runs for somebody else.
+   */
+  setOwnerName(name: string, isThing = false): void {
     if (name === this._ownerName) return
     this._ownerName = name
+    this._ctx.session.thingName = isThing ? name : ''
     this._ctx.session.refreshAll()
   }
 
@@ -629,13 +634,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     })
   }
 
+  private _summaryText() {
+    const text = summaryText()
+    const { thingName } = this._ctx.session
+    return thingName ? { ...text, thisThing: () => thingName } : text
+  }
+
   /** The row title of `action`: a sentence with the project's names in it. */
   private _summary(action: ActionData): string {
     return actionSummary(
       action,
       (id) => this._mapLabel(id),
       (id) => this._flagLabel(id),
-      summaryText(),
+      this._summaryText(),
       (id) => this._itemLabel(id),
       (id) => this._soundLabel(id),
       (id) => this._routineLabel(id),
@@ -1105,7 +1116,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** "Comes along": who, and why they would not. */
   private _buildFriendRows(action: FriendJoinAction): Adw.PreferencesRow[] {
     const targets: { value: FriendTarget; label: string }[] = [
-      { value: 'this', label: _('This thing') },
+      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
       { value: 'placement', label: _('Another thing') },
     ]
     const who = comboRow(_('Who comes along'), targets, action.target, (value) =>

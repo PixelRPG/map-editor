@@ -25,5 +25,9 @@ export default async () => {
     await it('says something under "Can be hit"', async () => {
       expect(probe.readRows('hurtbox', 336).words).toContain('The hero can hit it.')
     })
+
+    await it('says who comes along by name, where the thing is known', async () => {
+      expect(probe.friendTitles('Anna')).toStrictEqual(['Anna comes along'])
+    })
   })
 }

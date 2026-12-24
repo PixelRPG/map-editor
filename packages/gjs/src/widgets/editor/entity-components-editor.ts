@@ -275,7 +275,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._components = def.components.map((c) => ({ ...c }))
       this._silent = true
       for (const [index, editor] of this._editors) {
-        if (editor instanceof EventActionListEditor) editor.setOwnerName(def.name)
+        if (editor instanceof EventActionListEditor) editor.setOwnerName(def.name, true)
         editor.setData(this._components[index])
       }
       this._silent = false
@@ -368,7 +368,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       editor.connect('walk-preview-changed', (_w: EventActionListEditor, walks: string) =>
         this.emit('walk-preview-changed', walks),
       )
-      editor.setOwnerName(this._name)
+      editor.setOwnerName(this._name, true)
       this._tellAboutOwner(editor)
     }
     if (editor instanceof EventActionListEditor) editor.setFullView(this._fullView)

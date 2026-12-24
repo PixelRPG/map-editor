@@ -2,9 +2,10 @@
 
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { BUILT_IN_COMPONENT_SPECS, type ComponentSpec } from '@pixelrpg/engine'
+import { BUILT_IN_COMPONENT_SPECS, type ComponentData, type ComponentSpec } from '@pixelrpg/engine'
 
 import { ComponentInspector } from './component-inspector.ts'
+import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { pumpUntil } from './pixel-probe.ts'
 
 /** The longest German words these rows hold. */
@@ -51,4 +52,20 @@ export function readRows(type: string, width: number): { cut: string[]; words: s
   }
   window.destroy()
   return result
+}
+
+/** The titles of the action rows of a person called `name` who comes along. */
+export function friendTitles(name: string): string[] {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  const actions = [{ id: 'join', type: 'friend-join', target: 'this' }]
+  editor.setEntity({ id: 'p', name, components: [{ type: 'actions', actions } as ComponentData] })
+  const titles: string[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof Adw.ExpanderRow) titles.push(widget.title)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(editor)
+  return titles
 }

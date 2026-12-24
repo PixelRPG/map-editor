@@ -870,6 +870,9 @@ msgstr "Gold um +%1$s ändern"
 msgid "Change item"
 msgstr "Gegenstand ändern"
 
+msgid "Change round"
+msgstr "Runde ändern"
+
 msgid "Change the game"
 msgstr "Spiel verändern"
 
@@ -3235,6 +3238,9 @@ msgstr "Routine entfernen"
 msgid "Remove step"
 msgstr "Schritt entfernen"
 
+msgid "Remove stop"
+msgstr "Station entfernen"
+
 msgid "Remove thing"
 msgstr "Ding entfernen"
 
@@ -3426,6 +3432,9 @@ msgstr "Selbst einstellen"
 
 msgid "Set of pictures"
 msgstr "Bilder-Set"
+
+msgid "Set stop"
+msgstr "Station setzen"
 
 msgid "Set to yes"
 msgstr "Auf „Ja“ setzen"
