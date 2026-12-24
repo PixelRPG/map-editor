@@ -555,8 +555,26 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     list.push(defaultAction(type, id, this._ctx.ownerWalks()))
     this._expanded.add(id)
     this._commit()
+    this._revealNew(id)
     // The first use is the wish to have it; the window says so, with the way back.
     if (needsFriends(type)) this.activate_action('win.use-game-system', GLib.Variant.new_string(FRIENDS))
+  }
+
+  /** The new card is at the end of the list, often below the edge of a phone. */
+  private _revealNew(id: string): void {
+    // After the chooser gave the focus back and the page was filled again.
+    GLib.idle_add(GLib.PRIORITY_LOW, () => {
+      const row = [...this._rowActions].find(([, action]) => action === id)?.[0]
+      if (row) whenShown(row, () => this._showWhole(row))
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /** The keyboard goes to the head of the card; what is to be filled in is below that. */
+  private _showWhole(row: Gtk.Widget): void {
+    row.grab_focus()
+    const viewport = row.get_ancestor(Gtk.Viewport.$gtype)
+    if (viewport instanceof Gtk.Viewport) viewport.scroll_to(row, null)
   }
 
   /** Reorder inside `list` in place — rows hold the array by reference. */

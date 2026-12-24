@@ -126,5 +126,9 @@ export default async () => {
     await it('writes the edited field and leaves the untouched ones unset', async () => {
       expect(probe.dataAfterEditingOneField()).toStrictEqual({ type: 'demo', speed: 7 })
     })
+
+    await it('goes to a new action, which may be below the edge', async () => {
+      expect(probe.focusAfterAdding()).toBe('give-item')
+    })
   })
 }
