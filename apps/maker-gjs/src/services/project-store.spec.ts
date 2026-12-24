@@ -1016,6 +1016,33 @@ export default async () => {
       expect([...tom.io.files.keys()]).toStrictEqual([`${DIR}sounds/dog.wav`])
     })
 
+    await it('a sound that both have is taken over, though the host no longer named it', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      tom.io.files.set('/home/tom/dog.wav', wav('dog'))
+      tom.store.importSound('sfx', '/home/tom/dog.wav')
+      const path = tom.store.sounds()[0].path
+      // Left in Mia's folder from before.
+      mia.io.files.set(DIR + path, wav('dog'))
+      carry()
+      expect(mia.data.sounds).toStrictEqual(tom.data.sounds)
+
+      tom.store.setCollabSession(null)
+      tom.io.files.clear()
+      join()
+      expect(tom.io.files.get(DIR + path)).toStrictEqual(wav('dog'))
+    })
+
+    await it('a mark that does not fit the file that lies here gives no right to it', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      const path = 'sounds/dog-0123456789abcdef.wav'
+      mia.io.files.set(DIR + path, wav('diary'))
+      tom.store.setSounds([{ ...bank('dog')[0], path }])
+      carry()
+      expect(mia.data.sounds ?? []).toHaveLength(0)
+    })
+
     await it('nor when a sheet of the other side names it as its licence', async () => {
       const { mia, tom } = pair({})
       mia.io.files.set(`${DIR}spritesets/diary.txt`, new TextEncoder().encode('Dear diary'))

@@ -416,13 +416,20 @@ export class ProjectStore {
   /**
    * An edit of somebody else names a file that lies here and that this side
    * never named. Such a name is not taken over: once saved, it would look like
-   * one of our own the next time the game is opened.
+   * one of our own the next time the game is opened. Except when the mark in the
+   * name fits what lies here: then they have the same file already.
    */
   private _isNotTheirs(path: string | null | undefined): boolean {
     const resource = this.resource
     const inside = path && resource ? projectPathFrom('', path) : null
     if (!resource || !inside || this._mayGive.has(inside)) return false
     if (!this.io.exists(`${folderOf(resource)}/${inside}`)) return false
+    const mark = /^sounds\/.*-([0-9a-f]{16})\.\w+$/.exec(inside)?.[1]
+    const bytes = mark ? this.io.readInFolder(folderOf(resource), inside, MAX_FILE_BYTES.sound) : null
+    if (bytes && contentMark(bytes) === mark) {
+      this._mayGive.add(inside)
+      return false
+    }
     console.warn(`[ProjectStore] Somebody else's edit names "${inside}", which lies here: not taken over`)
     return true
   }
