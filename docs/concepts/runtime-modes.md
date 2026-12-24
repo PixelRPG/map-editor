@@ -316,7 +316,7 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 | Quit | the host said it can end a run | `QUIT_REQUESTED`, without a question: nothing is lost |
 
 - **Nothing moves under a finger.** Until the store has answered there is no row to pick, only "One moment…", and that not before 250 ms. An answer that comes after the 5 seconds is dropped.
-- **A damaged save is not hidden.** Continue takes the newest one that loads, and a text below the buttons names each slot that does not, with the reason. A save that looked well and then failed to load joins them, and Continue offers the next one.
+- **A damaged save is not hidden.** Continue takes the newest one that loads, and a text below the buttons names each slot that does not, with the reason. One with an older copy is a button: it asks what the save page asks (`save-damaged`, the same `cardPage`, and `SaveMenuSystem` carries the answer out), without "Start again here", since no run is on that could be saved. Until the copy is back there is nothing to pick, then the saves are read anew. A save that looked well and then failed to load joins them, and Continue offers the next one.
 - **Nothing begins twice.** After a pick the rows do nothing until the run begins or the load has failed.
 - **No run behind it.** The world is not stepped once, so no `auto` list begins, no time counts, and a save is refused as `no-run`.
 - **A guest** is offered no save.

@@ -194,6 +194,62 @@ export default async () => {
       expect(game.details('broken-1')).toStrictEqual(['This save is damaged'])
     })
 
+    const damaged = (canRestore: boolean) =>
+      title({
+        saved: ['2', '1'],
+        prepare: (store) => {
+          store.damaged.add('1')
+          store.olderCopies.set('1', canRestore)
+        },
+      })
+
+    await it('puts the older copy of a damaged save back, asked as on the save page', async () => {
+      const game = await damaged(true)
+      await game.show()
+      await game.pick('broken-1')
+      // No run is on that could be saved there, so "Start again here" is not among the answers.
+      expect([game.page().id, game.rows(), game.cursorRow()]).toStrictEqual([
+        'save-damaged',
+        ['older-1', 'back'],
+        'back',
+      ])
+      expect(game.details('older-1').slice(0, 2)).toStrictEqual(['Cave', '1 minute'])
+      await game.pick('back')
+      expect([game.page().id, game.cursorRow()]).toStrictEqual(['title', 'broken-1'])
+
+      await game.pick('broken-1')
+      await game.pick('older-1')
+      expect([game.rows(), game.cursorRow()]).toStrictEqual([['continue-game', 'new-game'], 'continue-game'])
+      expect(game.details('continue-game')[0]).toBe('Slot 1')
+      await game.pick('continue-game')
+      expect(game.heard).toStrictEqual(['loaded 1 saved'])
+    })
+
+    await it('says so where the copy could not be put back, and can be asked again', async () => {
+      const game = await damaged(false)
+      await game.show()
+      await game.pick('broken-1')
+      await game.pick('older-1')
+      expect(game.details('broken-1')).toStrictEqual(['The older copy could not be put back', 'This save is damaged'])
+      game.store.olderCopies.set('1', true)
+      await game.pick('broken-1')
+      await game.pick('older-1')
+      expect(game.rows()).toStrictEqual(['continue-game', 'new-game'])
+    })
+
+    await it('has nothing to pick while the copy is on its way, and does not wait for ever', async () => {
+      await withTimers(async (pass) => {
+        const game = await damaged(true)
+        await game.show()
+        await game.pick('broken-1')
+        game.store.hold = true
+        await game.pick('older-1')
+        expect(game.rows()).toStrictEqual(['waiting'])
+        await pass(5000)
+        expect(game.rows()).toStrictEqual(['look-again', 'new-game'])
+      })
+    })
+
     await it('offers the next one when a save turns out not to load', async () => {
       const game = await title({ saved: ['2', '1'] })
       await game.show()

@@ -39,18 +39,24 @@ export class TitleSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
-    this.page = new SaveOfferPage(scene, this.events, this.host, {
-      id: TITLE_PAGE,
-      build: (offer) =>
-        titlePage({
-          ...offer,
-          name: this.host?.projectName ?? '',
-          options: optionRows(sceneOptions(scene, this.game)).length > 0,
-          credits: (this.game.credits ?? []).length > 0,
-          quit: canQuit(scene.engine),
-        }),
-      begin: { [NEW_GAME_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, {}) },
-    })
+    this.page = new SaveOfferPage(
+      scene,
+      this.events,
+      this.host,
+      {
+        id: TITLE_PAGE,
+        build: (offer) =>
+          titlePage({
+            ...offer,
+            name: this.host?.projectName ?? '',
+            options: optionRows(sceneOptions(scene, this.game)).length > 0,
+            credits: (this.game.credits ?? []).length > 0,
+            quit: canQuit(scene.engine),
+          }),
+        begin: { [NEW_GAME_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, {}) },
+      },
+      this.game.languages,
+    )
     this.subscriptions.add(
       SessionState.subscribe(scene, TitleStateComponent, (title) => {
         if (title === this.title) return
