@@ -29,5 +29,9 @@ export default async () => {
         'forget /games/Elsewhere/game-project.json',
       ])
     })
+
+    await it('shows a name as it was typed', async () => {
+      expect(probe.rowTitle('Max & <b>Moritz')).toBe('Max & <b>Moritz')
+    })
   })
 }

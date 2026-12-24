@@ -76,3 +76,11 @@ export function menus(): { offers: string[][]; finger: boolean; said: string[] }
   const finger = buttons.every((button) => button.widthRequest >= 44 && button.heightRequest >= 44)
   return { offers, finger, said }
 }
+
+/** What a row shows of a name that would be markup. */
+export function rowTitle(name: string): string {
+  const view = new WelcomeView()
+  view.setRecentProjects([game('First', true), game(name, true)])
+  const row = view._recents_list.get_row_at_index(0) as Adw.ActionRow
+  return row.useMarkup ? 'read as markup' : row.title
+}
