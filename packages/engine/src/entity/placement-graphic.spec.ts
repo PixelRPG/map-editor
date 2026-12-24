@@ -131,6 +131,19 @@ export default async () => {
       expect(group.height).toBe(16)
     })
 
+    await it('shows a flag where the hero begins, and only there', async () => {
+      if (!domAvailable) return
+      const members = (spawnId?: string) =>
+        buildPlacementGraphic(
+          { id: 's', name: 'S', components: [{ type: 'spawn-point', ...(spawnId && { spawnId }) }] },
+          fakeMapResource,
+          16,
+          16,
+        ).members.length
+      // The frame, then a pole with its cloth or one diamond.
+      expect([members(), members('player'), members('shopkeeper')]).toStrictEqual([3, 3, 2])
+    })
+
     await it('falls back to the marker when the visual sprite set is missing', async () => {
       if (!domAvailable) return
       const def: EntityDefinition = {

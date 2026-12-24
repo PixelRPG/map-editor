@@ -22,7 +22,7 @@ import { buildVisualGraphic } from './visual-graphic.ts'
  * placement looks on the map: a tile-sized frame (the object accent
  * colour, same hue as the object hover border) holding either the
  * definition's appearance sprite scaled to fit the cell, or — for a
- * sprite-less definition — a diamond marker in the dominant marker
+ * sprite-less definition — a flag where the hero begins, else a diamond marker in the dominant marker
  * component's colour ("a sign for the object type").
  *
  * Used by both the spawn pipeline (`spawn-placement.ts`) and the
@@ -32,6 +32,7 @@ import { buildVisualGraphic } from './visual-graphic.ts'
 
 /** Outline colour for a sprite-less placement carrying no marker component. */
 const FALLBACK_MARKER_COLOR = '#ff9966'
+const FLAG_POLE_COLOR = '#3d3846'
 
 /**
  * Priority order for a sprite-less placement that carries several
@@ -103,6 +104,26 @@ function isFigure(components: readonly ComponentData[], mapResource: MapResource
   return (mapResource.getSpriteSetResource(spriteSetId)?.data?.characterAnimations?.length ?? 0) > 0
 }
 
+/** The sign for a thing without a picture. */
+function diamond(tileWidth: number, tileHeight: number, color: Color): GraphicsGrouping[] {
+  const r = Math.max(2, Math.round(Math.min(tileWidth, tileHeight) * 0.25))
+  const graphic = new Polygon({ points: [vec(r, 0), vec(2 * r, r), vec(r, 2 * r), vec(0, r)], color })
+  return [{ offset: vec(tileWidth / 2 - r, tileHeight / 2 - r), graphic }]
+}
+
+/** The sign for where the hero begins: a flag, because a diamond says nothing to somebody who did not put it there. */
+function startFlag(tileWidth: number, tileHeight: number, color: Color): GraphicsGrouping[] {
+  const unit = Math.min(tileWidth, tileHeight) / 16
+  const left = tileWidth / 2 - 4 * unit
+  const top = tileHeight / 2 - 6 * unit
+  const pole = new Rectangle({ width: 2 * unit, height: 12 * unit, color: Color.fromHex(FLAG_POLE_COLOR) })
+  const cloth = new Polygon({ points: [vec(0, 0), vec(7 * unit, 3.5 * unit), vec(0, 7 * unit)], color })
+  return [
+    { offset: vec(left, top), graphic: pole },
+    { offset: vec(left + 2 * unit, top), graphic: cloth },
+  ]
+}
+
 /** Options for {@link buildPlacementGraphic}. */
 export interface PlacementGraphicOptions {
   /**
@@ -170,12 +191,11 @@ export function buildPlacementGraphic(
     // Sprite-less placement: the editor diamond marker. Skipped in
     // runtime — spawn-point / teleport / trigger placements are
     // invisible logic in-game, so the group renders empty.
-    const r = Math.max(2, Math.round(Math.min(tileWidth, tileHeight) * 0.25))
-    const diamond = new Polygon({
-      points: [vec(r, 0), vec(2 * r, r), vec(r, 2 * r), vec(0, r)],
-      color: Color.fromHex(markerColorFor(def.components, registry)),
-    })
-    members.push({ offset: vec(tileWidth / 2 - r, tileHeight / 2 - r), graphic: diamond })
+    const color = Color.fromHex(markerColorFor(def.components, registry))
+    const isStart = def.components.some(
+      ({ type, spawnId = 'player' }) => type === 'spawn-point' && spawnId === 'player',
+    )
+    members.push(...(isStart ? startFlag : diamond)(tileWidth, tileHeight, color))
   }
 
   return new GraphicsGroup({ members })

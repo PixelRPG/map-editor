@@ -18,7 +18,7 @@ function rewrite<T>(path: string, change: (data: T) => void): void {
 export function nameNewGame(dir: string): void {
   const file = (path: string) => GLib.build_filenamev([dir, path])
   const name = GLib.path_get_basename(dir)
-  const entities: Record<string, string> = { scientist: _('Hero'), sign: _('Sign') }
+  const entities: Record<string, string> = { scientist: _('Hero'), sign: _('Sign'), start: _('Start') }
   const mapName = _('My first map')
   try {
     rewrite<GameProjectData>(file('game-project.json'), (project) => {
