@@ -219,7 +219,7 @@ export class AudioSystem extends System {
     const step = planMusic(current, next)
     this.logger.info(`[AudioSystem] music: ${step} (${current?.soundId ?? '-'} -> ${next?.soundId ?? '-'})`)
     if (step === 'keep') {
-      if (next && current && next.volume !== current.volume) this.startNext(next, 0)
+      if (next && current && next.volume !== current.volume) this.startNext(next, this.fadeMs())
       return
     }
     const fade = this.fadeMs()

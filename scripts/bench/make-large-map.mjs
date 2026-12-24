@@ -5,7 +5,7 @@
  * usage: node scripts/bench/make-large-map.mjs [--seed N] [--out DIR]
  *          [--size 256] [--props 2000] [--people 50] [--hostiles 20]
  *          [--fill-ground 1] [--fill-hero 0.35] [--fill-overlay 0.15]
- *          [--zones 0]
+ *          [--zones 0] [--water 0]
  *          [--no-validate]
  *
  * Prints the path of the written `game-project.json` on stdout (everything
@@ -31,6 +31,9 @@
  * same project runs on main and on a branch.
  *
  * `--zones` adds that many zones with ragged edges and changes nothing else.
+ * `--water F` turns a square pond with that share of the map's cells into the
+ * ground around the spawn, clear of trees and things, and switches swimming
+ * on: a run then starts with the hero in the water.
  */
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -54,6 +57,7 @@ function parseArgs(argv) {
     fillHero: 0.35,
     fillOverlay: 0.15,
     zones: 0,
+    water: 0,
     validate: true,
   }
   const numeric = {
@@ -66,6 +70,7 @@ function parseArgs(argv) {
     '--fill-hero': 'fillHero',
     '--fill-overlay': 'fillOverlay',
     '--zones': 'zones',
+    '--water': 'water',
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -211,10 +216,33 @@ function buildZones({ size, zones, seed }) {
   })
 }
 
+/** Open water: `shore-surrounded` in `games/zelda-like/spritesets/water.json`. */
+const WATER_TILE = 4
+
+/** Whether a cell lies in the pond of `--water`: a square in the middle of the map. */
+function pond({ size, water }) {
+  const side = Math.round(size * Math.sqrt(Math.min(1, water)))
+  const first = Math.floor((size - side) / 2)
+  const inside = (v) => v >= first && v < first + side
+  return (x, y) => inside(x) && inside(y)
+}
+
+/** Replaces the ground in the pond and drops what stood on it. Draws no numbers, so the rest stays. */
+function flood(layers, wet) {
+  return layers.map((layer) => ({
+    ...layer,
+    sprites:
+      layer.plane === 'ground'
+        ? layer.sprites.map((s) => (wet(s.x, s.y) ? { ...s, spriteId: WATER_TILE, spriteSetId: 'water' } : s))
+        : layer.sprites.filter((s) => !wet(s.x, s.y)),
+  }))
+}
+
 function buildMap(opts, rng) {
   const { size } = opts
   const vocabulary = tileVocabulary()
   const center = Math.floor(size / 2)
+  const wet = opts.water > 0 ? pond(opts) : () => false
   const occupied = new Set([`${center},${center}`])
   const free = () => {
     for (;;) {
@@ -224,6 +252,7 @@ function buildMap(opts, rng) {
       // Keep the spawn clearing empty so the hero is not born inside a tree.
       if (Math.abs(tileX - center) < 4 && Math.abs(tileY - center) < 4) continue
       if (occupied.has(key)) continue
+      if (wet(tileX, tileY)) continue
       occupied.add(key)
       return { tileX, tileY }
     }
@@ -259,7 +288,7 @@ function buildMap(opts, rng) {
     }
   }
 
-  return {
+  const map = {
     id: 'large-map',
     name: 'Large map (bench)',
     version: '1.0.0',
@@ -295,12 +324,17 @@ function buildMap(opts, rng) {
     ...(opts.zones > 0 ? { zones: buildZones(opts) } : {}),
     editorData: { atlasX: 0, atlasY: 0 },
   }
+  if (opts.water > 0) {
+    map.spriteSets.push({ id: 'water', path: '../spritesets/water.json', type: 'spriteset', firstGid: 1025 })
+    map.layers = flood(map.layers, wet)
+  }
+  return map
 }
 
 function buildProject(opts) {
   const center = Math.floor(opts.size / 2) * 16
   const reference = (id, category) => ({ id, path: `./spritesets/${id}.json`, type: 'spriteset', category })
-  return {
+  const project = {
     version: '1.0.0',
     id: 'large-map-bench',
     name: 'Large map (bench)',
@@ -317,6 +351,11 @@ function buildProject(opts) {
     playerActorId: 'link',
     gameSystems: { 'combat-action': { enabled: true } },
   }
+  if (opts.water > 0) {
+    project.spriteSets.push(reference('water', 'environments'))
+    project.gameSystems.swimming = { enabled: true }
+  }
+  return project
 }
 
 /** Structural checks that need no engine; the engine validators run in `validateWithEngine`. */
@@ -363,7 +402,7 @@ async function main() {
 
   mkdirSync(join(out, 'maps'), { recursive: true })
   mkdirSync(join(out, 'spritesets'), { recursive: true })
-  for (const id of SPRITESETS) {
+  for (const id of opts.water > 0 ? [...SPRITESETS, 'water'] : SPRITESETS) {
     for (const ext of ['json', 'png']) {
       copyFileSync(join(SOURCE, 'spritesets', `${id}.${ext}`), join(out, 'spritesets', `${id}.${ext}`))
     }

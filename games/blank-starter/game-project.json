@@ -5,6 +5,9 @@
   "gameSystems": {
     "audio": {
       "enabled": true
+    },
+    "swimming": {
+      "enabled": true
     }
   },
   "sounds": [

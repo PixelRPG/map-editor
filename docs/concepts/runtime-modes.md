@@ -348,7 +348,7 @@ What plays belongs to the tile the hero stands on: the music of the zone there (
 |---|---|
 | arrives: a run begins, a door, a save, "Try again" | is the right one at once. `PLAYER_ARRIVED` says on which tile, and nothing is asked for before it, so the map's music is never heard before the zone's |
 | steps on a tile with other music | follows after 600 ms, or not at all when the hero is back by then. Walking along a border therefore changes nothing. The wait is as long as a crossfade: there are two music decks, and a third sound inside of one fade would cut the first off |
-| steps on a tile with the same sound at another volume | plays on; the volume follows after the same wait |
+| steps on a tile with the same sound at another volume | plays on; the volume glides over after the same wait (at once with reduced motion) |
 
 - **An edit during a run** of a zone, its music or the map's music is heard from the hero's next step on, whoever made it. The wait looks again when it is over, so a zone that was deleted meanwhile does not begin to play.
 - **Reduced motion** makes the crossfade a cut. The wait stays, since it is there against flicker and moves nothing.

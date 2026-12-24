@@ -30,7 +30,11 @@ export interface AudioPlayer {
   readonly isReady?: boolean
   /** What the music deck is playing now, `null` when silent. Absent = this backend has no music. */
   currentMusic?(): MapMusic | null
-  /** Stream `entry` as the music; any music already playing fades out over `fadeMs` (0 = a cut). */
+  /**
+   * Stream `entry` as the music; any music already playing fades out over
+   * `fadeMs` (0 = a cut). The sound that already plays goes on where it is,
+   * and only its volume moves there over `fadeMs`.
+   */
   startMusic?(entry: SoundEntry, volume: number | undefined, fadeMs: number): void
   /** Stop the music, fading over `fadeMs` (0 = a cut), and release its pipeline. */
   stopMusic?(fadeMs: number): void
@@ -45,6 +49,8 @@ interface Deck {
   readonly channel: 'music' | 'music-b'
   audio: HTMLAudioElement | null
   source: MediaElementAudioSourceNode | null
+  /** How loud the game wants this track: the sound's own volume times the map's or zone's. */
+  level: GainNode | null
   /** The music level, kept apart from the channel gain the crossfade ramps. */
   trim: GainNode | null
   release: ReturnType<typeof setTimeout> | null
@@ -88,8 +94,8 @@ export class AudioService implements AudioPlayer {
   private readonly loaded = new Set<string>()
   private readonly music = new Map<string, { entry: SoundEntry; url: string }>()
   private readonly decks: Deck[] = [
-    { channel: 'music', audio: null, source: null, trim: null, release: null },
-    { channel: 'music-b', audio: null, source: null, trim: null, release: null },
+    { channel: 'music', audio: null, source: null, level: null, trim: null, release: null },
+    { channel: 'music-b', audio: null, source: null, level: null, trim: null, release: null },
   ]
   private active = -1
   private playing: MapMusic | null = null
@@ -206,14 +212,15 @@ export class AudioService implements AudioPlayer {
    * Stream a music entry through an `HTMLAudioElement` routed into the idle
    * deck's channel. The deck that was playing fades out while this one fades
    * in (two linear ramps on the two channel gains); `fadeMs` 0 is a cut.
+   * The track that already plays keeps its deck: only its level ramps.
    */
   startMusic(entry: SoundEntry, volume: number | undefined, fadeMs: number): void {
     const found = this.music.get(entry.id)
     if (!this.ready || !found || typeof Audio === 'undefined') return
-    const mix = (volume ?? 1) * (found.entry.volume ?? 1)
+    const mix = Math.min(1, Math.max(0, (volume ?? 1) * (found.entry.volume ?? 1)))
     const previous = this.active >= 0 ? this.decks[this.active] : null
-    if (previous?.audio && this.playing?.soundId === entry.id) {
-      previous.audio.volume = mix
+    if (previous?.level && this.playing?.soundId === entry.id) {
+      this.rampLevel(previous.level, mix, fadeMs)
       this.playing = { soundId: entry.id, ...(volume !== undefined ? { volume } : {}) }
       return
     }
@@ -224,14 +231,17 @@ export class AudioService implements AudioPlayer {
     const context = channel.audioContext
     const audio = new Audio(found.url)
     audio.loop = found.entry.loop !== false
-    audio.volume = Math.min(1, Math.max(0, mix))
     const source = context.createMediaElementSource(audio)
+    const level = context.createGain()
+    level.gain.value = mix
     const trim = context.createGain()
     trim.gain.value = this.levels.music
-    source.connect(trim)
+    source.connect(level)
+    level.connect(trim)
     trim.connect(channel.input)
     deck.audio = audio
     deck.source = source
+    deck.level = level
     deck.trim = trim
     const now = context.currentTime
     const gain = channel.output.gain
@@ -246,6 +256,20 @@ export class AudioService implements AudioPlayer {
     if (previous) this.fadeOut(previous, fadeMs)
     this.active = index
     this.playing = { soundId: entry.id, ...(volume !== undefined ? { volume } : {}) }
+  }
+
+  private rampLevel(level: GainNode, value: number, fadeMs: number): void {
+    const now = this.manager.getChannel('music').audioContext.currentTime
+    const gain = level.gain
+    // Read first: a ramp may be under way, and cancelling it can move the value.
+    const from = gain.value
+    gain.cancelScheduledValues(now)
+    if (fadeMs > 0) {
+      gain.setValueAtTime(from, now)
+      gain.linearRampToValueAtTime(value, now + fadeMs / 1000)
+    } else {
+      gain.setValueAtTime(value, now)
+    }
   }
 
   /** The decks stop and go on; a short effect that has begun rings out. */
@@ -291,14 +315,16 @@ export class AudioService implements AudioPlayer {
   private releaseDeck(deck: Deck): void {
     if (deck.release !== null) clearTimeout(deck.release)
     deck.release = null
-    const { audio, source, trim } = deck
+    const { audio, source, level, trim } = deck
     deck.audio = null
     deck.source = null
+    deck.level = null
     deck.trim = null
     if (!audio) return
     audio.pause()
     try {
       source?.disconnect()
+      level?.disconnect()
       trim?.disconnect()
     } catch {
       // Already disconnected.

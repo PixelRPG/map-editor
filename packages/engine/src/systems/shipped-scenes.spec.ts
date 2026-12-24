@@ -15,6 +15,7 @@ import {
   DialogueStateComponent,
   type GameSaveRecord,
   GameSaveStateComponent,
+  GroundEffectComponent,
   initialSaveRecord,
   MoveRouteComponent,
   PlacementIdComponent,
@@ -28,9 +29,13 @@ import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { actorFoot, actorTile } from '../services/actor-tile.ts'
+import type { AudioPlayer } from '../services/audio-service.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
-import type { GameProjectData, MapData } from '../types/data/index.ts'
+import { isTileOpen } from '../services/tile-entry.ts'
+import { tilePropertiesAt } from '../services/tile-surface.ts'
+import type { GameProjectData, MapData, MapMusic } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { ObjectSpawnSystem } from './object-spawn.system.ts'
@@ -52,6 +57,23 @@ interface Visit {
   locale?: string
   /** What the author changed before pressing Play. */
   edit?: (project: GameProjectData, map: MapData) => void
+}
+
+/** Keeps what the game asked to hear; nothing sounds. */
+function listener(): AudioPlayer {
+  let playing: MapMusic | null = null
+  return {
+    isReady: true,
+    play: () => {},
+    currentMusic: () => playing,
+    startMusic: ({ id }, volume) => {
+      playing = { soundId: id, volume }
+    },
+    stopMusic: () => {
+      playing = null
+    },
+    holdMusic: () => {},
+  } as AudioPlayer
 }
 
 /** The start map of `game` as the engine brings it up, with a reader who presses when a text is done. */
@@ -92,8 +114,11 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
   const hero = project.entityLibrary?.find((def) => def.id === project.playerActorId)
   const playerCharacter = hero && entityToCharacter(hero, hero.id)
   if (!playerCharacter) throw new Error(`fixture: ${game} has no hero`)
+  const audio = listener()
   const context: GameSystemRuntimeContext = {
     events,
+    audio,
+    sounds: project.sounds ?? [],
     mapResource,
     entityLibrary: project.entityLibrary ?? [],
     componentRegistry: effectiveComponentRegistry(project),
@@ -132,9 +157,70 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
     }
   }
   const save = () => SessionState.get(scene, GameSaveStateComponent)?.record
+  const player = () => entities().find((e) => e.has(PlayerComponent)) as Actor
+  const tileOf = () => {
+    const foot = actorFoot(player())
+    return actorTile(foot.x, foot.y, 0, map.tileWidth, map.tileHeight)
+  }
+  const surfaceAt = (x: number, y: number) => tilePropertiesAt(mapResource, scene, x, y).surface
+  /** The tiles from the hero to the nearest one that `goal` likes, around the walls. */
+  const way = (goal: (x: number, y: number) => boolean): [number, number][] => {
+    const start = tileOf()
+    const paths: [number, number][][] = [[[start.tileX, start.tileY]]]
+    const seen = new Set([`${start.tileX},${start.tileY}`])
+    for (const path of paths) {
+      const [x, y] = path[path.length - 1]
+      if (goal(x, y)) return path.slice(1)
+      for (const [nx, ny] of [
+        [x + 1, y],
+        [x - 1, y],
+        [x, y + 1],
+        [x, y - 1],
+      ]) {
+        if (seen.has(`${nx},${ny}`) || !isTileOpen(mapResource, nx, ny)) continue
+        seen.add(`${nx},${ny}`)
+        paths.push([...path, [nx, ny]])
+      }
+    }
+    throw new Error('the hero finds no way there')
+  }
+  /** Hold the arrow keys along `path`, as a player would. Returns the speeds seen on each ground. */
+  const walk = (path: [number, number][]) => {
+    const speeds = new Map<unknown, Set<number>>()
+    for (const [x, y] of path) {
+      for (let i = 0; ; i++) {
+        if (i > 200) throw new Error(`the hero is stuck before ${x},${y}`)
+        const foot = actorFoot(player())
+        const dx = (x + 0.5) * map.tileWidth - foot.x
+        const dy = (y + 0.5) * map.tileHeight - foot.y
+        if (Math.abs(dx) < 2 && Math.abs(dy) < 2) break
+        held.clear()
+        if (Math.abs(dx) >= Math.abs(dy)) held.add(dx > 0 ? Keys.Right : Keys.Left)
+        else held.add(dy > 0 ? Keys.Down : Keys.Up)
+        const before = tileOf()
+        frame()
+        const after = tileOf()
+        // A step is seen at the end of a frame, so only a frame spent on one tile counts.
+        if (before.tileX !== after.tileX || before.tileY !== after.tileY) continue
+        const ground = surfaceAt(after.tileX, after.tileY) === 'water' ? 'water' : 'land'
+        const speed = Math.round(player().vel.magnitude)
+        speeds.set(ground, (speeds.get(ground) ?? new Set()).add(speed))
+      }
+    }
+    held.clear()
+    return speeds
+  }
+
   return {
     project,
     said,
+    frame,
+    way,
+    walk,
+    tileOf,
+    surfaceAt,
+    music: () => audio.currentMusic?.() ?? null,
+    swims: () => player().has(GroundEffectComponent),
     save,
     skip: () => events.emit(EngineEvent.SKIP_REQUESTED, {}),
     use: (defId: string) => events.emit(EngineEvent.TRIGGER_FIRED, { entityId: placed(defId).id, by: 'action-button' }),
@@ -257,6 +343,68 @@ export default async () => {
         expect(visit.said).toStrictEqual(lines)
       }
       visit.dispose()
+    })
+  })
+
+  await describe('shipped scenes: the pond (zelda-like)', async () => {
+    await it('lets the hero walk in from the start, swim at half speed and hear the pond', async () => {
+      const visit = await open('zelda-like')
+      visit.settle()
+      const forest = visit.music()
+      expect(forest?.soundId).toBe('forest-ambience')
+      expect(visit.swims()).toBe(false)
+      const wet = (x: number, y: number) => visit.surfaceAt(x, y) === 'water'
+      const speeds = visit.walk(visit.way(wet))
+      // On, to where the water is all around.
+      const deep = (x: number, y: number) =>
+        [-2, -1, 0, 1, 2].every((dx) => [-2, -1, 0, 1, 2].every((dy) => wet(x + dx, y + dy)))
+      for (const [ground, seen] of visit.walk(visit.way(deep))) {
+        for (const speed of seen) speeds.set(ground, (speeds.get(ground) ?? new Set()).add(speed))
+      }
+      expect([...(speeds.get('land') ?? [])]).toStrictEqual([96])
+      expect([...(speeds.get('water') ?? [])]).toStrictEqual([48])
+      expect(visit.swims()).toBe(true)
+      // The music waits to see that the hero stays.
+      visit.frame(120)
+      expect(visit.music()?.soundId).toBe('forest-ambience')
+      expect((visit.music()?.volume ?? 1) < (forest?.volume ?? 0)).toBe(true)
+      visit.dispose()
+    })
+
+    await it('covers every wet cell with the one zone', async () => {
+      const visit = await open('zelda-like')
+      const map = read<MapData>('zelda-like/maps/kokiri-forest.json')
+      expect(map.zones?.map((zone) => zone.name)).toStrictEqual(['Pond'])
+      const zoned: string[] = []
+      for (const [row, first, last] of map.zones?.[0].cells ?? []) {
+        for (let x = first; x <= last; x++) zoned.push(`${x},${row}`)
+      }
+      const wet: string[] = []
+      for (let y = 0; y < map.rows; y++) {
+        for (let x = 0; x < map.columns; x++) if (visit.surfaceAt(x, y) === 'water') wet.push(`${x},${y}`)
+      }
+      expect(zoned).toStrictEqual(wet)
+      visit.dispose()
+    })
+
+    await it('has nothing to use or to touch in the water, on any map', async () => {
+      const project = read<GameProjectData>('zelda-like/game-project.json')
+      const inWater: string[] = []
+      for (const ref of project.maps) {
+        const visit = await open('zelda-like', {
+          edit: (data) => {
+            data.startup.initialMapId = ref.id
+          },
+        })
+        for (const placement of read<MapData>(`zelda-like/${ref.path}`).objectPlacements ?? []) {
+          if (visit.surfaceAt(placement.tileX, placement.tileY) !== 'water') continue
+          const def = placement.inline ?? project.entityLibrary?.find((d) => d.id === placement.defId)
+          const components = [...(def?.components ?? []), ...(placement.overrides?.components ?? [])]
+          if (components.length > 0) inWater.push(placement.id)
+        }
+        visit.dispose()
+      }
+      expect(inWater).toStrictEqual([])
     })
   })
 
