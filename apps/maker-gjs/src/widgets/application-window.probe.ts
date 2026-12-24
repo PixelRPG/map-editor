@@ -10,7 +10,7 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
@@ -21,6 +21,7 @@ import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
+import { presentNewMapDialog } from './world/map-dialogs.ts'
 
 export { hasDisplay } from './display.probe.ts'
 export { mapDeleteBody } from './world/map-dialogs.ts'
@@ -202,6 +203,41 @@ export function toolAfterTilePick(tool: string, from: 'sheet' | 'strip'): string
   const after = action.get_state()?.get_string()[0] ?? ''
   window.destroy()
   return after
+}
+
+/** Open the New map dialog; report whether the keys go to its name, and what is selected there. */
+export function newMapDialogFocus(): { inName: boolean; selected: number } {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  presentNewMapDialog(
+    window,
+    {
+      suggestedName: 'Map 2',
+      fullView: false,
+      tilesets: [],
+      selectedTilesetId: null,
+      starterOffers: [],
+      addStarterPack: async () => null,
+    },
+    () => {},
+  )
+  // The dialog's content is mapped with its first frame, and the focus is settled there.
+  const context = GLib.MainContext.default()
+  let waited = false
+  GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
+    waited = true
+    return GLib.SOURCE_REMOVE
+  })
+  while (!waited) context.iteration(true)
+  let widget = window.get_focus()
+  const text = widget instanceof Gtk.Text ? widget : null
+  while (widget && !(widget instanceof Adw.EntryRow)) widget = widget.get_parent()
+  const [ok, start, end] = text ? text.get_selection_bounds() : [false, 0, 0]
+  const shown = { inName: widget !== null, selected: ok ? end - start : 0 }
+  window.visibleDialog?.force_close()
+  window.destroy()
+  return shown
 }
 
 /** Delete a zone under a name that looks like markup; report what the toast reads and how. */

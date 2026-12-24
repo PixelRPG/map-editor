@@ -301,8 +301,11 @@ export function presentNewMapDialog(
     })
   })
 
+  // Where the keys go once it is open: a selection alone looks ready for
+  // typing and is not. Grabbing after `present` is too early, the row is not
+  // on screen yet and loses the focus again.
+  dialog.set_focus(nameRow.get_delegate() as unknown as Gtk.Widget)
   dialog.present(parent)
-  // After `present`, so the entry already has focus to select within.
   nameRow.select_region(0, -1)
 }
 

@@ -71,6 +71,10 @@ export default async () => {
       }
     })
 
+    await it('lets one type the name of a new map at once', async () => {
+      expect(probe.newMapDialogFocus()).toStrictEqual({ inName: true, selected: 'Map 2'.length })
+    })
+
     await it('shows a deleted zone’s name as typed, not as markup', async () => {
       const shown = probe.zoneDeletedToast('<Pond> & $& co')
       expect(shown.useMarkup).toBe(false)
