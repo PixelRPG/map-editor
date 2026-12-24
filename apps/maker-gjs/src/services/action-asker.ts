@@ -20,9 +20,10 @@ export type AskActionArrival = (home: ActionHome, ask: ActionArrivalAsk) => void
 /** The window's side of a teleport action: the stores it is written to, and the way back to it. */
 export interface ActionAskerContext {
   entity(id: string): EntityDefinition | null
-  storeEntity(entity: EntityDefinition): void
+  /** With `from`, change only what differs between the two; see `ProjectStore.upsertEntity`. */
+  storeEntity(entity: EntityDefinition, from?: EntityDefinition): void
   routine(id: string): RoutineDefinition | null
-  storeRoutine(routine: RoutineDefinition): void
+  storeRoutine(routine: RoutineDefinition, from?: RoutineDefinition): void
   /** Point the teleport of a thing on the open map; one undo step of that map. */
   pointPlacement(placementId: string, place: ActionPlace, mapId: string, tile: Tile): boolean
   /** The list in the open item form, or `null` when none is open. */
@@ -67,15 +68,16 @@ export function actionAsker(home: ActionHome, ask: ActionArrivalAsk, ctx: Action
         const after = before && withEntityActionTarget(before, place, mapId, tile)
         if (!after) return false
         ctx.storeEntity(after)
-        offer = { undo: () => ctx.storeEntity(before), left: () => JSON.stringify(ctx.entity(home.id)) }
+        offer = { undo: () => ctx.storeEntity(before, after), left: () => JSON.stringify(ctx.entity(home.id)) }
         return true
       }
       case 'routine': {
         const before = ctx.routine(home.id)
         const actions = before && withActionTarget(before.actions, place, mapId, tile)
         if (!actions) return false
-        ctx.storeRoutine({ ...before, actions })
-        offer = { undo: () => ctx.storeRoutine(before), left: () => JSON.stringify(ctx.routine(home.id)) }
+        const after = { ...before, actions }
+        ctx.storeRoutine(after)
+        offer = { undo: () => ctx.storeRoutine(before, after), left: () => JSON.stringify(ctx.routine(home.id)) }
         return true
       }
       case 'item': {

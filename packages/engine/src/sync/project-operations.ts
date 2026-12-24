@@ -38,6 +38,7 @@ import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import type { MapMood } from '../types/data/MapMood.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
+import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
@@ -57,6 +58,7 @@ import type {
   UiHud,
   UiSkin,
 } from '../types/index.ts'
+import { editedLike } from '../utils/json-edit.ts'
 import { isPlainFilename, MAP_FOLDER, staysInProject } from './project-paths.ts'
 import {
   buildChunkEnvelopes,
@@ -117,10 +119,18 @@ export const FILE_PARTS_PER_ANSWER = 16
  */
 export const SPRITESET_CHUNK_SIZE = CHUNK_SIZE_BYTES
 
+/**
+ * A record as it is now and, for an edit, as it was `before`: a receiver takes
+ * over what differs between the two and keeps what somebody else changed.
+ * Without `before` the whole record is meant: a new one, or an edit by an
+ * older app, which also reads only the whole record.
+ */
+type Upsert<K extends string, T> = { [key in K]: T } & { before?: T }
+
 /** Peer → peers: an entity definition was created or edited; replace it by id. */
 export interface EntityUpsertOp {
   kind: typeof ENTITY_UPSERT_KIND
-  payload: { entity: EntityDefinition }
+  payload: Upsert<'entity', EntityDefinition>
   peerId: string
   /** Per-peer monotonic sequence. Same envelope shape as a normal Operation. */
   seq: number
@@ -498,7 +508,7 @@ export interface UiSetOp {
  */
 export interface FlagUpsertOp {
   kind: typeof FLAG_UPSERT_KIND
-  payload: { flag: FlagData }
+  payload: Upsert<'flag', FlagData>
   peerId: string
   seq: number
 }
@@ -521,7 +531,7 @@ export interface FlagRemoveOp {
  */
 export interface ItemUpsertOp {
   kind: typeof ITEM_UPSERT_KIND
-  payload: { item: ItemDefinition }
+  payload: Upsert<'item', ItemDefinition>
   peerId: string
   seq: number
 }
@@ -544,7 +554,7 @@ export interface ItemRemoveOp {
  */
 export interface RoutineUpsertOp {
   kind: typeof ROUTINE_UPSERT_KIND
-  payload: { routine: RoutineDefinition }
+  payload: Upsert<'routine', RoutineDefinition>
   peerId: string
   seq: number
 }
@@ -564,7 +574,7 @@ export interface RoutineRemoveOp {
  */
 export interface TaskUpsertOp {
   kind: typeof TASK_UPSERT_KIND
-  payload: { task: TaskData }
+  payload: Upsert<'task', TaskData>
   peerId: string
   seq: number
 }
@@ -585,7 +595,7 @@ export interface TaskOrderOp {
   seq: number
 }
 
-export type ProjectOp =
+export type ProjectOp = (
   | TaskUpsertOp
   | TaskRemoveOp
   | TaskOrderOp
@@ -618,6 +628,13 @@ export type ProjectOp =
   | SpriteSetAddChunkOp
   | SpriteSetUpdateChunkOp
   | SpriteSetRemoveOp
+) & {
+  /**
+   * How many project ops of the guest the host had taken in when it sent this
+   * one, as `Operation.seen` for map edits. Only a host says it; an older one does not.
+   */
+  seen?: number
+}
 
 /**
  * Discriminator: is this raw op a project-level message that should be
@@ -630,11 +647,53 @@ export function isProjectOp(rawOp: unknown): rawOp is ProjectOp {
   return typeof k === 'string' && k.startsWith(PROJECT_OP_PREFIX)
 }
 
+/** An op larger than this is not sent at all: WebRTC drops a message above 64 KiB without a word. */
+const MAX_BEFORE_LENGTH = 48 * 1024
+
+/** The record with what it was before, unless both together would be too much for one message. */
+function upsert<P extends object, T>(record: P, before: T | undefined): P & { before?: T } {
+  if (before === undefined) return record
+  const both = { ...record, before }
+  return JSON.stringify(both).length > MAX_BEFORE_LENGTH ? record : both
+}
+
+/**
+ * Put `sent` into `list` in place of the record with its id, or at the end.
+ * With `before`, only what differs between the two is changed, and a record
+ * that is gone stays gone: somebody removed it meanwhile. When the two edits
+ * together make something the file does not take, the sent record counts whole.
+ * Answers what is stored now, or `null` when nothing was.
+ */
+function putRecord<T extends { id: string }>(
+  list: T[],
+  sent: unknown,
+  before: unknown,
+  valid: (value: unknown) => T | null,
+): T | null {
+  const whole = valid(sent)
+  if (!whole) return null
+  const at = list.findIndex(({ id }) => id === whole.id)
+  if (typeof before !== 'object' || before === null) {
+    if (at < 0) list.push(whole)
+    else list[at] = whole
+    return whole
+  }
+  if (at < 0) return null
+  const stored = valid({ ...editedLike<object>(list[at], before, whole), id: whole.id }) ?? whole
+  list[at] = stored
+  return stored
+}
+
 /** Build an entity-upsert envelope. */
-export function createEntityUpsertOp(args: { peerId: string; seq: number; entity: EntityDefinition }): EntityUpsertOp {
+export function createEntityUpsertOp(args: {
+  peerId: string
+  seq: number
+  entity: EntityDefinition
+  before?: EntityDefinition
+}): EntityUpsertOp {
   return {
     kind: ENTITY_UPSERT_KIND,
-    payload: { entity: args.entity },
+    payload: upsert({ entity: args.entity }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -731,8 +790,18 @@ export function applySoundsSet(data: GameProjectData, sounds: readonly unknown[]
 }
 
 /** Build a flag-upsert envelope. */
-export function createFlagUpsertOp(args: { peerId: string; seq: number; flag: FlagData }): FlagUpsertOp {
-  return { kind: FLAG_UPSERT_KIND, payload: { flag: args.flag }, peerId: args.peerId, seq: args.seq }
+export function createFlagUpsertOp(args: {
+  peerId: string
+  seq: number
+  flag: FlagData
+  before?: FlagData
+}): FlagUpsertOp {
+  return {
+    kind: FLAG_UPSERT_KIND,
+    payload: upsert({ flag: args.flag }, args.before),
+    peerId: args.peerId,
+    seq: args.seq,
+  }
 }
 
 /** Build a flag-remove envelope. */
@@ -746,14 +815,10 @@ export function createFlagRemoveOp(args: { peerId: string; seq: number; flagId: 
  * not fit the kind) is rejected: nothing changes and `null` is returned;
  * otherwise the stored copy.
  */
-export function applyFlagUpsert(data: GameProjectData, flag: unknown): FlagData | null {
-  const [stored] = sanitizeFlags([flag])
-  if (!stored) return null
+export function applyFlagUpsert(data: GameProjectData, flag: unknown, before?: unknown): FlagData | null {
   const flags = data.flags ?? []
-  const at = flags.findIndex((f) => f.id === stored.id)
-  if (at >= 0) flags[at] = stored
-  else flags.push(stored)
-  data.flags = flags
+  const stored = putRecord(flags, flag, before, (value) => sanitizeFlags([value])[0] ?? null)
+  if (stored) data.flags = flags
   return stored
 }
 
@@ -770,8 +835,18 @@ export function applyFlagRemove(data: GameProjectData, flagId: string): boolean 
 }
 
 /** Build an item-upsert envelope. */
-export function createItemUpsertOp(args: { peerId: string; seq: number; item: ItemDefinition }): ItemUpsertOp {
-  return { kind: ITEM_UPSERT_KIND, payload: { item: args.item }, peerId: args.peerId, seq: args.seq }
+export function createItemUpsertOp(args: {
+  peerId: string
+  seq: number
+  item: ItemDefinition
+  before?: ItemDefinition
+}): ItemUpsertOp {
+  return {
+    kind: ITEM_UPSERT_KIND,
+    payload: upsert({ item: args.item }, args.before),
+    peerId: args.peerId,
+    seq: args.seq,
+  }
 }
 
 /** Build an item-remove envelope. */
@@ -785,14 +860,10 @@ export function createItemRemoveOp(args: { peerId: string; seq: number; itemId: 
  * is ignored and `null` returned, so a peer cannot make the project
  * unsaveable. Returns the stored (sanitised) item.
  */
-export function applyItemUpsert(data: GameProjectData, item: unknown): ItemDefinition | null {
-  const [stored] = sanitizeItems([item])
-  if (!stored) return null
+export function applyItemUpsert(data: GameProjectData, item: unknown, before?: unknown): ItemDefinition | null {
   const items = data.items ?? []
-  const at = items.findIndex((i) => i.id === stored.id)
-  if (at >= 0) items[at] = stored
-  else items.push(stored)
-  data.items = items
+  const stored = putRecord(items, item, before, (value) => sanitizeItems([value])[0] ?? null)
+  if (stored) data.items = items
   return stored
 }
 
@@ -813,8 +884,14 @@ export function createRoutineUpsertOp(args: {
   peerId: string
   seq: number
   routine: RoutineDefinition
+  before?: RoutineDefinition
 }): RoutineUpsertOp {
-  return { kind: ROUTINE_UPSERT_KIND, payload: { routine: args.routine }, peerId: args.peerId, seq: args.seq }
+  return {
+    kind: ROUTINE_UPSERT_KIND,
+    payload: upsert({ routine: args.routine }, args.before),
+    peerId: args.peerId,
+    seq: args.seq,
+  }
 }
 
 /** Build a routine-remove envelope. */
@@ -827,14 +904,14 @@ export function createRoutineRemoveOp(args: { peerId: string; seq: number; routi
  * malformed routine is ignored and `null` returned, so a peer cannot make
  * the project unsaveable. Returns the stored (sanitised) routine.
  */
-export function applyRoutineUpsert(data: GameProjectData, routine: unknown): RoutineDefinition | null {
-  const [stored] = sanitizeRoutines([routine])
-  if (!stored) return null
+export function applyRoutineUpsert(
+  data: GameProjectData,
+  routine: unknown,
+  before?: unknown,
+): RoutineDefinition | null {
   const routines = data.routines ?? []
-  const at = routines.findIndex((r) => r.id === stored.id)
-  if (at >= 0) routines[at] = stored
-  else routines.push(stored)
-  data.routines = routines
+  const stored = putRecord(routines, routine, before, (value) => sanitizeRoutines([value])[0] ?? null)
+  if (stored) data.routines = routines
   return stored
 }
 
@@ -847,8 +924,18 @@ export function applyRoutineRemove(data: GameProjectData, routineId: string): bo
 }
 
 /** Build a task-upsert envelope. */
-export function createTaskUpsertOp(args: { peerId: string; seq: number; task: TaskData }): TaskUpsertOp {
-  return { kind: TASK_UPSERT_KIND, payload: { task: args.task }, peerId: args.peerId, seq: args.seq }
+export function createTaskUpsertOp(args: {
+  peerId: string
+  seq: number
+  task: TaskData
+  before?: TaskData
+}): TaskUpsertOp {
+  return {
+    kind: TASK_UPSERT_KIND,
+    payload: upsert({ task: args.task }, args.before),
+    peerId: args.peerId,
+    seq: args.seq,
+  }
 }
 
 /** Build a task-remove envelope. */
@@ -882,14 +969,10 @@ export function applyTaskOrder(data: GameProjectData, taskIds: unknown): boolean
  * malformed task is ignored and `null` returned, so a peer cannot make the
  * project unsaveable. Returns the stored (sanitised) task.
  */
-export function applyTaskUpsert(data: GameProjectData, task: unknown): TaskData | null {
-  const [stored] = sanitizeTasks([task])
-  if (!stored) return null
+export function applyTaskUpsert(data: GameProjectData, task: unknown, before?: unknown): TaskData | null {
   const tasks = data.tasks ?? []
-  const at = tasks.findIndex((t) => t.id === stored.id)
-  if (at >= 0) tasks[at] = stored
-  else tasks.push(stored)
-  data.tasks = tasks
+  const stored = putRecord(tasks, task, before, (value) => sanitizeTasks([value])[0] ?? null)
+  if (stored) data.tasks = tasks
   return stored
 }
 
@@ -1000,12 +1083,13 @@ export function createMapEditorDataOp(args: {
  * `entityLibrary` entry with the same id, or append a new one.
  * Idempotent — applying the same op twice yields the same state.
  */
-export function applyEntityUpsert(data: GameProjectData, entity: EntityDefinition): void {
+export function applyEntityUpsert(
+  data: GameProjectData,
+  entity: EntityDefinition,
+  before?: unknown,
+): EntityDefinition | null {
   data.entityLibrary ??= []
-  const library = data.entityLibrary
-  const idx = library.findIndex((e) => e.id === entity.id)
-  if (idx >= 0) library[idx] = entity
-  else library.push(entity)
+  return putRecord(data.entityLibrary, entity, before, (value) => (isEntityDefinition(value) ? value : null))
 }
 
 /** Remove an entity definition from project data IN PLACE by id. Idempotent. */
@@ -1028,7 +1112,8 @@ export function applyPlayerSet(data: GameProjectData, playerActorId: string | nu
  * twice yields the same state.
  */
 export function applyProjectMetaUpdate(data: GameProjectData, payload: ProjectMetaUpdateOp['payload']): void {
-  data.name = payload.name
+  // A game without a name cannot be saved.
+  if (payload.name.trim()) data.name = payload.name
   data.properties = { ...payload.properties }
 }
 

@@ -20,6 +20,11 @@ export interface SnapshotOpWatermark {
    * "already in the snapshot" and be dropped.
    */
   nextSeq: number
+  /**
+   * The same for the edits of the project record, which are counted on their
+   * own. Absent from an older host: the joiner then applies all it held.
+   */
+  projectNextSeq?: number
 }
 
 /**
