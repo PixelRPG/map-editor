@@ -11,10 +11,11 @@ import { isOnMap } from './tile-entry.ts'
  *
  * Iterates layers top first — plane order, then array order inside a
  * plane, the same rule the renderer draws by — so a bridge over a river
- * answers for the river below it. Of each layer only the topmost sprite
- * in the cell counts, and the first one with `tileProperties` on its
- * sprite-set entry wins; a tile that says nothing about itself lets the
- * layer below answer. No match returns the engine default (walkable, no
+ * answers for the river below it. Inside a layer the topmost sprite
+ * in the cell answers first, and the first one with `tileProperties` on
+ * its sprite-set entry wins; a tile that says nothing about itself lets
+ * what is under it answer, be it the ground a flower stands on or the
+ * layer below. No match returns the engine default (walkable, no
  * surface). Raw array order used to decide this on its own, so an
  * `overlay` layer placed first in the file rendered above the player and
  * still lost the lookup.
@@ -37,19 +38,14 @@ export function tilePropertiesAt(mapResource: MapResource, tileX: number, tileY:
     if (!isLayerDataVisible(layer)) continue
 
     const editor = mapResource.getTileMapForLayer(layer.id)?.get(MapEditorComponent)
-    let ref: { spriteSetId: string; spriteId: number } | undefined
-    if (editor) {
-      const refs = getSpritesAt(editor, tileX, tileY, layer.id)
-      ref = refs[refs.length - 1]
-    } else {
-      ref = layer.sprites?.find((s) => s.x === tileX && s.y === tileY)
+    const refs = editor
+      ? getSpritesAt(editor, tileX, tileY, layer.id)
+      : (layer.sprites?.filter((s) => s.x === tileX && s.y === tileY) ?? [])
+    for (const ref of refs.toReversed()) {
+      const spriteSet = mapResource.getSpriteSetResource(ref.spriteSetId)
+      const def = spriteSet?.data?.sprites.find((s) => s.id === ref.spriteId)
+      if (def?.tileProperties) return def.tileProperties
     }
-    if (!ref) continue
-
-    const spriteSet = mapResource.getSpriteSetResource(ref.spriteSetId)
-    if (!spriteSet) continue
-    const def = spriteSet.data?.sprites.find((s) => s.id === ref.spriteId)
-    if (def?.tileProperties) return def.tileProperties
   }
   return { walkable: true }
 }

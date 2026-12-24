@@ -23,6 +23,35 @@ export function fitOnFirstSize(): { during: number; after: number } {
   return { during, after: canvas.zoom }
 }
 
+/** Where the camera stands with two maps far apart after one is focused, and where a fit puts it. */
+export function cameraAfterFocus(zoomFirst: boolean): { focused: number; fitted: number } {
+  Adw.init()
+  const canvas = new AtlasCanvas()
+  const map = (id: string, x: number) => ({
+    id,
+    name: id,
+    rows: [],
+    cols: 20,
+    previewRows: 14,
+    x,
+    y: 0,
+    tilePx: 2,
+    events: 0,
+  })
+  canvas.setWorld([map('a', 0), map('b', 300)], [])
+  const window = new Adw.Window({ content: canvas, defaultWidth: 800, defaultHeight: 500 })
+  window.present()
+  canvas.fit()
+  const { h } = canvas.adjustments
+  pumpUntil(() => canvas.isFitted && h.value > 0, 'the fit')
+  if (zoomFirst) canvas.setZoom(canvas.zoom * 1.5)
+  const fitted = h.value
+  canvas.focusScene('a')
+  const focused = h.value
+  window.destroy()
+  return { focused, fitted }
+}
+
 /** How often a card reports being opened after one Enter or Space. */
 export function opensFromKeyboard(): number {
   Adw.init()

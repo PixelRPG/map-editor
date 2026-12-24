@@ -969,6 +969,9 @@ msgstr ""
 msgid "Choose a start map first"
 msgstr ""
 
+msgid "Choose a thing"
+msgstr ""
+
 msgid "Choose another set above."
 msgstr ""
 
@@ -2148,6 +2151,9 @@ msgid "Make a character for the player to be."
 msgstr ""
 
 msgid "Make a map for the game to start on."
+msgstr ""
+
+msgid "Make a new thing in the Library"
 msgstr ""
 
 msgid "Make default"

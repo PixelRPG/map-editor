@@ -997,7 +997,8 @@ export class SceneEditor extends Adw.Bin {
   }
 
   /**
-   * Lift the window's toasts clear of the docked bar. The class has to
+   * Lift the window's toasts clear of the docked bar, and in a run clear
+   * of the buttons the game draws for the thumb. The class has to
    * sit on the WINDOW: `Adw.ToastOverlay` is this widget's ancestor
    * (`application-window.blp`), so a selector rooted here could never
    * reach a toast. Found the hard way — a toast raised during the
@@ -1006,13 +1007,15 @@ export class SceneEditor extends Adw.Bin {
   private _applyToastClearance(): void {
     const root = this.get_root()
     if (!root) return
-    // Follows the bar, not the layout: `bottomBar` is false for a run
-    // and for a pick alike, and a toast lifted clear of a bar
-    // that is not there floats for no reason.
+    // Follows the bar, not the layout: `bottomBar` is false for a pick,
+    // and a toast lifted clear of a bar that is not there floats for no
+    // reason.
     // Nor while the sheet is up: it hides that row, and a lifted toast would lie on its controls.
     const wanted = this._layout === 'phone' && !this._playing && !this._picking && !this.sheetOpen
     if (wanted) root.add_css_class('sheet-peeking')
     else root.remove_css_class('sheet-peeking')
+    if (this._layout === 'phone' && this._playing) root.add_css_class('phone-run')
+    else root.remove_css_class('phone-run')
   }
 
   vfunc_map(): void {
@@ -1038,6 +1041,7 @@ export class SceneEditor extends Adw.Bin {
     // Leaving the scene editor must not leave every other view's toasts
     // floating high up.
     this.get_root()?.remove_css_class('sheet-peeking')
+    this.get_root()?.remove_css_class('phone-run')
     // A `set_parent`ed popover is a real child of the overlay and has to
     // be taken off again by hand, or the overlay is finalized with
     // children still attached. Symmetric with the lazy attach in

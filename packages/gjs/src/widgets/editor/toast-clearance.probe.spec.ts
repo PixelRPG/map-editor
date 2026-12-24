@@ -1,6 +1,7 @@
 /** A toast keeps clear of undo, Play and the words after an undo. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { touchLayout } from '@pixelrpg/engine'
 
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -15,6 +16,17 @@ export default async () => {
 
     await it('covers no button and no words on a phone', async () => {
       expect(probe.toastCovers('phone', 360, 640).covered).toStrictEqual([])
+    })
+
+    await it('stays above the buttons of the game in a run on a phone', async () => {
+      const buttons = touchLayout({
+        viewport: { width: 360, height: 640 },
+        ratio: 1,
+        verbs: ['attack', 'action'],
+      }).buttons
+      const highest = Math.min(...buttons.map(({ y }) => y))
+      expect(buttons.length).toBe(2)
+      expect(probe.toastCovers('phone', 360, 640, { playing: true }).gapBelow >= 640 - highest).toBe(true)
     })
 
     await it('drops to the bottom edge while the sheet is up', async () => {

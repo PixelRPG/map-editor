@@ -83,7 +83,8 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'movement', tilesPerSec: 3 },
       { type: 'npc-route', behavior: 'still' },
-      { type: 'dialogue', lines: [{ en: '' }] },
+      // Plain text belongs to the game's own language, whichever that is.
+      { type: 'dialogue', lines: [''] },
       { type: 'trigger', on: 'action-button' },
     ],
   },
@@ -159,7 +160,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
       { type: 'visual', spriteSetId: '', spriteId: 0 },
       { type: 'collision' },
       { type: 'trigger', on: 'action-button' },
-      { type: 'dialogue', lines: [{ en: '' }] },
+      { type: 'dialogue', lines: [''] },
     ],
   },
   {

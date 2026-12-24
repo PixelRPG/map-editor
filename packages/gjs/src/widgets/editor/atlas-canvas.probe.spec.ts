@@ -19,6 +19,16 @@ export default async () => {
       expect(after !== 1).toBe(true)
     })
 
+    await it('keeps every map in view when one of them is focused', async () => {
+      const { focused, fitted } = probe.cameraAfterFocus(false)
+      expect(focused).toBe(fitted)
+    })
+
+    await it('centres the focused map once somebody zoomed', async () => {
+      const { focused, fitted } = probe.cameraAfterFocus(true)
+      expect(focused < fitted).toBe(true)
+    })
+
     await it('opens a focused map with one press of Enter or Space', async () => {
       expect(probe.opensFromKeyboard()).toBe(1)
     })

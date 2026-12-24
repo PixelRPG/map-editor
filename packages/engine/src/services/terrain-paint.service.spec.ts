@@ -43,7 +43,7 @@ import { getSpritesAt, setSpritesAt } from './map-editor-shadow.service.ts'
 import {
   type TerrainPaintIntent,
   type TerrainPlan,
-  buildTerrainEraseCommand,
+  buildPeelCommand,
   buildTerrainPaintCommand,
   planTerrainEdit,
   terrainCatalogOf,
@@ -414,7 +414,7 @@ export default async function terrainPaintServiceSuite(): Promise<void> {
       // `null` is how the service says "not a terrain edit" — the
       // caller then dispatches the plain full-cell `tile.erase`.
       expect(
-        buildTerrainEraseCommand({
+        buildPeelCommand({
           editor: fixture.editor,
           mapResource: fixture.mapResource,
           layerId: LAYER,

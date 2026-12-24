@@ -45,6 +45,7 @@ import {
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
 import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
+import { followItemPicture } from './item-picture.ts'
 import { type ItemDraft, type ItemRemoveHost, removeItemWithUndo, saveItemDraft } from './items-edit.ts'
 import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
@@ -315,7 +316,13 @@ export class GameController {
 
   private _saveItem(draft: ItemDraft, itemId: string | null): void {
     const base = itemId ? (this.store.items().find((i) => i.id === itemId) ?? null) : null
-    saveItemDraft(this.store, draft, base, this._defaultLocale())
+    const saved = saveItemDraft(this.store, draft, base, this._defaultLocale())
+    const project = this.store.data
+    if (!saved?.previous || !project) return
+    const packs = loadStarterPacks().map(({ pack }) => pack)
+    for (const thing of followItemPicture(this.store.entities(), saved.previous, saved.item, { project, packs })) {
+      this.store.upsertEntity(thing, 'game')
+    }
   }
 
   private _removeItem(itemId: string, host: ItemRemoveHost): void {

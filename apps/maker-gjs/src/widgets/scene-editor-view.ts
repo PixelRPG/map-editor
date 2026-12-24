@@ -75,6 +75,8 @@ import {
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
 import { type AskActionArrival, withEntityActionTarget } from '../services/action-asker.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
+import { withChosenItemPicture } from '../services/item-picture.ts'
+import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
 import type { LiveStateService } from '../services/live-state.service.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
@@ -1003,19 +1005,24 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!placement) return false
     const base = basePlacementDefinition(placement, this._entityLibrary)
     if (!base) return false
-    let edited: EntityDefinition
+    let sent: EntityDefinition
     try {
-      edited = JSON.parse(entityJson) as EntityDefinition
+      sent = JSON.parse(entityJson) as EntityDefinition
     } catch {
       return false
     }
+    const project = this._refProject?.resource.data
+    const before = resolvePlacementDefinition(placement, this._entityLibrary)
+    const packs = loadStarterPacks().map(({ pack }) => pack)
+    const edited = before && project ? withChosenItemPicture(before, sent, { project, packs }) : sent
     const overrides = placementOverridesFrom(base, edited)
     if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides)) return false
     // The page shows the name and the kind; a committed rename has to
     // reach them, and the engine has already mutated the live map data.
     // An edit typed into the page must not rebuild the page: the rows
     // that produced it would lose focus after every keystroke.
-    if (fromPage) {
+    // Unless it changed the picture too, which the page does not know yet.
+    if (fromPage && edited === sent) {
       const desc = this._placementDescriptor(placementId)
       this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
       this._pages.selected.setPaintable(desc?.paintable ?? null)

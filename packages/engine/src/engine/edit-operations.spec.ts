@@ -68,6 +68,7 @@ function makeFakeSprite(): { clone: () => unknown } {
  */
 function makeScene(): MapScene {
   const spriteSet = {
+    hasHoles: () => false,
     sprites: { 0: makeFakeSprite(), 1: makeFakeSprite() },
     animations: {},
     // One terrain, so `paintTerrain` has a brush to resolve. A table

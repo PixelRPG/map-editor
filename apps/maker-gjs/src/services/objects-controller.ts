@@ -11,6 +11,7 @@ import {
 } from './entity-deletion.ts'
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
+import { withChosenItemPicture } from './item-picture.ts'
 import { createThing, type NewThingChoices, thingPicture } from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring } from './thing-pictures.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -125,7 +126,12 @@ export class ObjectsController {
     } catch {
       return
     }
-    this.store.upsertEntity(entity, 'objects')
+    const before = this.store.findEntity(entity.id)
+    const project = this.store.data
+    const stored = before && project ? withChosenItemPicture(before, entity, { project, packs: this._packs() }) : entity
+    this.store.upsertEntity(stored, 'objects')
+    // The page still shows the picture it sent.
+    if (stored !== entity) this.refresh()
   }
 
   /**

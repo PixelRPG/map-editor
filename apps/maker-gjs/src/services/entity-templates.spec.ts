@@ -5,10 +5,12 @@ import {
   hiddenSettingsCount,
   initialSaveRecord,
   isSimpleViewComponent,
+  type LocalizedText,
   matchState,
   conditionStateFor,
   EMPTY_HELD,
   validateEntityDefinitionDetailed,
+  withLocaleText,
 } from '@pixelrpg/engine'
 
 import { ENTITY_TEMPLATES, templatesForView } from './entity-templates.ts'
@@ -38,6 +40,13 @@ export default async () => {
       expect(all.length - simple.length).toBe(2)
       // One "walk here" spot is enough for a beginner.
       expect(simple.includes('event')).toBe(false)
+    })
+
+    await it('writes no language nobody has written: a German game keeps its line in German only', async () => {
+      for (const { components } of ENTITY_TEMPLATES) {
+        const [line] = (components.find(({ type }) => type === 'dialogue')?.lines ?? ['']) as LocalizedText[]
+        expect(withLocaleText(line, 'de', 'Hallo!', 'de')).toBe('Hallo!')
+      }
     })
   })
 

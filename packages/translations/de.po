@@ -968,6 +968,9 @@ msgstr "Bild aussuchen …"
 msgid "Choose a start map first"
 msgstr "Wähle zuerst eine Startkarte"
 
+msgid "Choose a thing"
+msgstr "Wähle ein Ding"
+
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
 
@@ -2148,6 +2151,9 @@ msgstr "Erstelle eine Figur, die die Spielerin oder der Spieler verkörpert."
 
 msgid "Make a map for the game to start on."
 msgstr "Erstelle eine Karte, auf der das Spiel beginnt."
+
+msgid "Make a new thing in the Library"
+msgstr "Mach ein neues Ding in der Bibliothek"
 
 msgid "Make default"
 msgstr "Zum Standard machen"

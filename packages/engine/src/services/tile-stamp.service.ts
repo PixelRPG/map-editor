@@ -11,6 +11,7 @@ import {
   planTerrainEdit,
   terrainCatalogForMap,
 } from './terrain-paint.service.ts'
+import { holesOnLayer } from './tile-holes.ts'
 import { buildTilePaintCommand } from './tile-paint.service.ts'
 
 /**
@@ -80,7 +81,14 @@ export function buildTileStampCommand(
     intents.push({ kind: 'tile', x: cell.tileX, y: cell.tileY, sprite })
   }
 
-  const plan = planTerrainEdit({ editor, layerId, catalog, bounds, intents })
+  const plan = planTerrainEdit({
+    editor,
+    layerId,
+    catalog,
+    bounds,
+    hasHoles: holesOnLayer(mapResource, layerId),
+    intents,
+  })
   // A 1×1 stamp that neither lands on nor removes a terrain member is
   // the ordinary pencil stroke: keep its command, its undo label and
   // its wire op.
@@ -89,11 +97,18 @@ export function buildTileStampCommand(
   return new PaintCellsCommand({ layerId, label: { verb: 'stamp' }, cells: plan.cells })
 }
 
-/** The single-tile stroke, unchanged: `tile.paint` (or `tile.erase` for a hole). */
+/** The single-tile stroke: `tile.paint`, `tile.erase` for a gap in the stamp, `tile.cells` over ground that stays. */
 function singleCellCommand(
   request: TileStampRequest,
   cell: { tileX: number; tileY: number; spriteId: number } | undefined,
-): PaintTileCommand | EraseTileCommand | null {
+): PaintCellsCommand | PaintTileCommand | EraseTileCommand | null {
   if (!cell) return null
-  return buildTilePaintCommand(request.editor, request.layerId, cell.tileX, cell.tileY, cell.spriteId)
+  return buildTilePaintCommand(
+    request.editor,
+    request.layerId,
+    cell.tileX,
+    cell.tileY,
+    cell.spriteId,
+    request.mapResource,
+  )
 }
