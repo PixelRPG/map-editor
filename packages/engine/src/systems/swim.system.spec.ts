@@ -317,6 +317,5 @@ export default async () => {
       // Swimming switched off: no system, and the water stays a wall.
       expect(solidInRun(false)).toStrictEqual([true, true, true])
     })
-
   })
 }

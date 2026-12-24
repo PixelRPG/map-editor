@@ -156,6 +156,26 @@ export default async () => {
       })
     })
 
+    await describe('a new game', async () => {
+      await it('speaks the app language first and carries no working names', async () => {
+        const dir = `${tempDir()}/My pond`
+        lifecycleOn(tempDir(), true, 'de').lifecycle.createIn(dir)
+        const project = JSON.parse(read(`${dir}/game-project.json`))
+        const map = JSON.parse(read(`${dir}/maps/blank-scene.json`))
+        const names = [
+          project.name,
+          project.properties.gameTitle,
+          project.maps[0].name,
+          map.name,
+          project.entityLibrary[0].name,
+          JSON.parse(read(`${dir}/spritesets/scientist.json`)).name,
+        ]
+
+        expect(project.languages).toStrictEqual({ default: 'de', others: ['en'] })
+        expect(names).toStrictEqual(['My pond', 'My pond', 'My first map', 'My first map', 'Hero', 'Hero'])
+      })
+    })
+
     await describe('makeOwnCopy', async () => {
       await it('leaves no half folder behind when a file cannot be copied', async () => {
         const source = tempDir()

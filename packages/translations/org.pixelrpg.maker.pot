@@ -759,6 +759,9 @@ msgstr ""
 msgid "Change the words here"
 msgstr ""
 
+msgid "Change these words to your own."
+msgstr ""
+
 msgid "Change zone"
 msgstr ""
 
@@ -1792,6 +1795,9 @@ msgstr ""
 msgid "Knockback (tiles)"
 msgstr ""
 
+msgid "Knows me"
+msgstr ""
+
 msgid "Languages"
 msgstr ""
 
@@ -2052,6 +2058,12 @@ msgid "Music changed"
 msgstr ""
 
 msgid "Mute"
+msgstr ""
+
+msgid "My first map"
+msgstr ""
+
+msgid "My own game"
 msgstr ""
 
 msgid "NPC"
@@ -3034,6 +3046,9 @@ msgid "Saves"
 msgstr ""
 
 msgid "Saves when this list is over"
+msgstr ""
+
+msgid "Say hello"
 msgstr ""
 
 msgid "Say which character the player is."

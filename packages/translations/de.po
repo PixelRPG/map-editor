@@ -758,6 +758,9 @@ msgstr "Spiel verändern"
 msgid "Change the words here"
 msgstr "Ändere hier den Text"
 
+msgid "Change these words to your own."
+msgstr "Schreib hier deine eigenen Worte hin."
+
 msgid "Change zone"
 msgstr "Zone ändern"
 
@@ -1791,6 +1794,9 @@ msgstr "Art"
 msgid "Knockback (tiles)"
 msgstr "Rückstoß (Kacheln)"
 
+msgid "Knows me"
+msgstr "Kennt mich"
+
 msgid "Languages"
 msgstr "Sprachen"
 
@@ -2052,6 +2058,12 @@ msgstr "Musik geändert"
 
 msgid "Mute"
 msgstr "Stumm"
+
+msgid "My first map"
+msgstr "Meine erste Karte"
+
+msgid "My own game"
+msgstr "Mein eigenes Spiel"
 
 msgid "NPC"
 msgstr "NPC"
@@ -3035,6 +3047,9 @@ msgstr "Spielstände"
 
 msgid "Saves when this list is over"
 msgstr "Speichert, wenn diese Liste fertig ist"
+
+msgid "Say hello"
+msgstr "Hallo sagen"
 
 msgid "Say which character the player is."
 msgstr "Lege fest, welche Figur die Spielerin oder der Spieler ist."
