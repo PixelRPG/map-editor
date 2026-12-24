@@ -2125,9 +2125,9 @@ export class ApplicationWindow
     if (!selected) return
     const suggested = this._projectStore.suggestDuplicateName(selected.id, _('Copy of %s'))
     void promptRename(this, {
-      heading: _('Duplicate map'),
+      heading: _('Copy map'),
       current: suggested,
-      confirmLabel: _('Duplicate'),
+      confirmLabel: _('Copy'),
     }).then((name) => {
       if (name) this._projectStore.duplicateMap(selected.id, name)
     })

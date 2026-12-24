@@ -43,7 +43,7 @@ export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
   move.append(_('Move down'), 'row.move-down')
   menu.append_section(null, move)
   const change = Gio.Menu.new()
-  if (options.duplicate) change.append(_('Duplicate'), 'row.duplicate')
+  if (options.duplicate) change.append(_('Copy'), 'row.duplicate')
   change.append(options.removeLabel, 'row.remove')
   menu.append_section(null, change)
 

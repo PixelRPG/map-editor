@@ -1091,6 +1091,9 @@ msgstr ""
 msgid "Copy layer"
 msgstr ""
 
+msgid "Copy map"
+msgstr ""
+
 #, javascript-format
 msgid "Copy of %s"
 msgstr ""
@@ -1319,12 +1322,6 @@ msgstr ""
 
 #. The id of a project item, picked by name like `item.itemId`.
 msgid "Drops item"
-msgstr ""
-
-msgid "Duplicate"
-msgstr ""
-
-msgid "Duplicate map"
 msgstr ""
 
 msgid "Each thing on its own"
@@ -1696,9 +1693,6 @@ msgstr ""
 msgid "Ground brushes"
 msgstr ""
 
-msgid "HP"
-msgstr ""
-
 msgid "Hand"
 msgstr ""
 
@@ -1868,12 +1862,6 @@ msgid "In milliseconds. 1000 is one second."
 msgstr ""
 
 msgid "Initial facing"
-msgstr ""
-
-#. What kind of thing this is: the library entry it instantiates,
-#. or — for a placement carrying its own definition — a word for
-#. "this one is not in the library".
-msgid "Inline object"
 msgstr ""
 
 msgid "Inn"
@@ -2208,9 +2196,6 @@ msgstr ""
 msgid "Marks your cursor and your name for everyone else"
 msgstr ""
 
-msgid "Max HP"
-msgstr ""
-
 msgid "Measure frame times"
 msgstr ""
 
@@ -2272,6 +2257,9 @@ msgid "More tiles"
 msgstr ""
 
 msgid "More ways to play"
+msgstr ""
+
+msgid "Most hearts"
 msgstr ""
 
 msgid "Move"
@@ -2466,9 +2454,6 @@ msgstr ""
 msgid "No map yet"
 msgstr ""
 
-msgid "No objects in the library yet"
-msgstr ""
-
 msgid "No pictures yet"
 msgstr ""
 
@@ -2511,6 +2496,9 @@ msgid "No tasks yet"
 msgstr ""
 
 msgid "No thing selected"
+msgstr ""
+
+msgid "No things in the library yet"
 msgstr ""
 
 msgid "No things yet."
@@ -2695,12 +2683,6 @@ msgid "Number of times"
 msgstr ""
 
 msgid "OK"
-msgstr ""
-
-msgid "Object"
-msgstr ""
-
-msgid "Objects"
 msgstr ""
 
 msgid "Offset X"
@@ -3027,9 +3009,6 @@ msgid "Place a person, a chest, a door"
 msgstr ""
 
 msgid "Place in the list"
-msgstr ""
-
-msgid "Place object"
 msgstr ""
 
 msgid "Place on map"
@@ -4077,6 +4056,12 @@ msgid "They stand still until you draw it."
 msgstr ""
 
 msgid "Thing"
+msgstr ""
+
+#. What kind of thing this is: the library entry it instantiates,
+#. or — for a placement carrying its own definition — a word for
+#. "this one is not in the library".
+msgid "Thing only on this map"
 msgstr ""
 
 msgid "Thing options"
