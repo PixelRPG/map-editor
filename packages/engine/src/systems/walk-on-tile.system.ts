@@ -33,7 +33,7 @@ export class WalkOnTileSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.subscriptions.add(
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, ({ tileX, tileY }) => {
-        const properties = tilePropertiesAt(this.mapResource, scene, tileX, tileY)
+        const properties = tilePropertiesAt(this.mapResource, tileX, tileY)
         this.events.emit(EngineEvent.WALKED_ONTO_TILE, {
           tileX,
           tileY,

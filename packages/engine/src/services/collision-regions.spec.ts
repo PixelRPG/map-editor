@@ -7,12 +7,25 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, CollisionSystem, CollisionType, CompositeCollider, MotionSystem, Scene, vec } from 'excalibur'
+import {
+  Actor,
+  CollisionSystem,
+  CollisionType,
+  CompositeCollider,
+  EventEmitter,
+  MotionSystem,
+  Scene,
+  vec,
+} from 'excalibur'
 
+import { CollisionComponent } from '../components/collision.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { CollisionRegionSystem } from '../systems/collision-region.system.ts'
+import { SolidThingSystem } from '../systems/solid-thing.system.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import {
   COLLISION_REGION_TILES as R,
   createRegionGrid,
@@ -27,7 +40,7 @@ const COLUMNS = 3 * R
 /** The first column of the second region: a wall exactly on the border. */
 const BORDER_WALL_X = R
 
-function makeScene(wallX: number): { scene: Scene; tileMap: PlaneTileMap } {
+function makeScene(wallX: number): { scene: Scene; tileMap: PlaneTileMap; mapResource: MapResource } {
   const spriteSet = {
     data: {
       id: SET,
@@ -65,7 +78,7 @@ function makeScene(wallX: number): { scene: Scene; tileMap: PlaneTileMap } {
   const tileMap = mapResource.getTileMapForPlane('ground')
   if (!(tileMap instanceof PlaneTileMap)) throw new Error('fixture: ground plane is not a PlaneTileMap')
   applyRuntimeMode(scene, true)
-  return { scene, tileMap }
+  return { scene, tileMap, mapResource }
 }
 
 function steppedSystems(scene: Scene): (CollisionRegionSystem | CollisionSystem | MotionSystem)[] {
@@ -174,6 +187,44 @@ export default async () => {
       const actor = hero(scene, R - 6, 600)
       tick(scene, 60)
       expect(actor.pos.x + 4 <= BORDER_WALL_X * TILE + 0.5).toBe(true)
+    })
+
+    await it('rebuilds nothing for a solid thing that walks far from the hero, and has it when they come', async () => {
+      const { scene, tileMap, mapResource } = makeScene(-1)
+      const events = new EventEmitter<EngineEventMap>()
+      const solidThings = new SolidThingSystem(mapResource, events)
+      solidThings.onInitialize(scene.world, scene)
+      const at = new TileTransformComponent(2 * R + 2, 1, 'ground')
+      const thing = new Actor({ collisionType: CollisionType.PreventCollision })
+      thing.addComponent(at)
+      thing.addComponent(new CollisionComponent())
+      scene.add(thing)
+      const actor = hero(scene, 2, 0)
+      solidThings.onUpdate()
+      tick(scene, 2)
+      const built = tileMap.collider.get()
+      const walkTo = (tileX: number) => {
+        at.tileX = tileX
+        events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: thing.id })
+        tick(scene, 1)
+      }
+
+      walkTo(2 * R + 3)
+      expect(tileMap.collider.get() === built).toBe(true)
+
+      actor.pos = vec((2 * R - 1) * TILE, 1.5 * TILE)
+      tick(scene, 1)
+      expect(boxCount(tileMap)).toBe(1)
+      actor.vel = vec(90, 0)
+      tick(scene, 120)
+      expect(actor.pos.x + 4 <= (2 * R + 3) * TILE + 0.5).toBe(true)
+
+      walkTo(2 * R + 5)
+      // The wall took the speed away.
+      actor.vel = vec(90, 0)
+      tick(scene, 120)
+      expect(actor.pos.x > (2 * R + 4) * TILE).toBe(true)
+      expect(actor.pos.x + 4 <= (2 * R + 5) * TILE + 0.5).toBe(true)
     })
   })
 }

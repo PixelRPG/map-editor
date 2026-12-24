@@ -65,6 +65,7 @@ function makeWalkScene(options: { layerVisible?: boolean } = { layerVisible: tru
   tileMap.addComponent(new TileMapPlaneComponent('ground'))
   const editor = new MapEditorComponent()
   tileMap.addComponent(editor)
+  Object.assign(mapResource, { getTileMapForLayer: () => tileMap })
   // LIVE shadow: water at (1,1) — e.g. painted mid-play.
   setSpritesAt(editor, 1, 1, 'ground-layer', [{ spriteId: 1, spriteSetId: 'terrain' }])
 
@@ -120,6 +121,7 @@ function makeTwoPlaneScene(): WalkFixture {
   }
   const [ground, groundEditor] = makeTileMap('ground')
   const [overlay, overlayEditor] = makeTileMap('overlay')
+  Object.assign(mapResource, { getTileMapForLayer: (id: string) => (id === 'river' ? ground : overlay) })
   setSpritesAt(groundEditor, 1, 1, 'river', [{ spriteId: 1, spriteSetId: 'terrain' }])
   setSpritesAt(overlayEditor, 1, 1, 'bridge', [{ spriteId: 2, spriteSetId: 'terrain' }])
 

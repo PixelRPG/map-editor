@@ -142,7 +142,7 @@ a start.
 |---|---|---|
 | `world.flags` | `FlagSystem` | `FLAG_SET` without a `thing` |
 | `world.things[placementId][flagId]` | `FlagSystem` | `FLAG_SET` carrying `thing` |
-| `world.removedThings` | `InventorySystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed) |
+| `world.removedThings` | `InventorySystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed, and by `DefeatSystem` for an enemy that does not come back) |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | when the hero arrives on a map, enters a tile or turns |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
@@ -495,7 +495,7 @@ The file format and the store are landed (see [The save file](#the-save-file) an
 | 2 | `scope: 'thing'` resolves per placement id — `FLAG_SET`/`COUNTER_CHANGED` carry `thing`, `StateSystem` layers the view | **landed** |
 | 3 | `scope` selectable in the editor's new-flag dialog | **landed** |
 | 4 | Player id from the host (`player-id`, GSettings), `players[id]` written by `PlayerSystem` | **landed** (one local player) |
-| 5 | `world.removedThings` written — a taken pickup stays taken; a run does not build the id again, the editor does | **landed** (M5; a chest follows with its opening action) |
+| 5 | `world.removedThings` written — a taken pickup stays taken, an enemy beaten for good stays away; a run does not build the id again, the editor does | **landed** (M5; a chest follows with its opening action) |
 | 6a | `PlayerRecord.bag` / `gold`, `InventorySystem` as their writer, `take-item` / `change-gold` | **landed** (M5) |
 | 6b | `has-item` reading the bag (union view) | **landed** (M5) |
 | 6c | component data in the record (`ComponentSpec.saved`), live hit points, level and experience first; they survive a map change | **landed** |

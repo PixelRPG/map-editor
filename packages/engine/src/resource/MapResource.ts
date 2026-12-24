@@ -12,6 +12,7 @@ import {
   setInitialSprites,
 } from '../services/map-editor-shadow.service.ts'
 import type { LayerPlane, MapData, MapResourceOptions } from '../types'
+import type { SpriteDataSet } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
@@ -347,6 +348,18 @@ export class MapResource implements Loadable<TileMap> {
   }
 
   private swimming = false
+  /** Tiles that are open for this run's swimmer only. */
+  private readonly swimOnly = new Set<Tile>()
+
+  /** Whether a run whose hero can swim is on. */
+  get isSwimming(): boolean {
+    return this.swimming
+  }
+
+  /** Whether `tile` is a wall for everybody but the swimmer. */
+  needsSwimming(tile: Tile): boolean {
+    return this.swimOnly.has(tile)
+  }
 
   /** Open the `swimmable` walls of this map for a run whose hero can swim, or close them again. */
   setSwimming(swimming: boolean): void {
@@ -397,6 +410,8 @@ export class MapResource implements Loadable<TileMap> {
     if (!editor) return
     const collision = this.collisionAt(editor, tile.x, tile.y)
     tile.isSolid = collision.solid
+    if (!collision.solid && this.isSwimmableWall(editor, tile.x, tile.y)) this.swimOnly.add(tile)
+    else this.swimOnly.delete(tile)
     applyTileColliders(tile, collision.colliders ?? [])
   }
 
@@ -445,8 +460,19 @@ export class MapResource implements Loadable<TileMap> {
   private collisionRef(spriteSetId: string, spriteId: number, placementSolid?: boolean): TileCollisionRef {
     const definition = this.definitionOf(spriteSetId, spriteId)
     const ref = spriteCollisionRef(definition, placementSolid)
-    const open = this.swimming && definition?.tileProperties?.swimmable && placementSolid === undefined
-    return open ? { ...ref, solid: false } : ref
+    return this.opensForSwimmer(definition, placementSolid) ? { ...ref, solid: false } : ref
+  }
+
+  private opensForSwimmer(definition: SpriteDataSet | undefined, placementSolid?: boolean): boolean {
+    return this.swimming && definition?.tileProperties?.swimmable === true && placementSolid === undefined
+  }
+
+  private isSwimmableWall(editor: MapEditorComponent, tileX: number, tileY: number): boolean {
+    if (!this.swimming) return false
+    return getSpritesAt(editor, tileX, tileY).some((r) => {
+      const definition = this.definitionOf(r.spriteSetId, r.spriteId)
+      return this.opensForSwimmer(definition, r.solid) && spriteCollisionRef(definition).solid
+    })
   }
 
   private definitionOf(spriteSetId: string, spriteId: number) {

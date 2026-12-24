@@ -5,13 +5,14 @@ import {
   Colliders,
   type CompositeCollider,
   type ExcaliburGraphicsContext,
+  type Tile,
   TileMap,
   type TileMapOptions,
   Vector,
   vec,
 } from 'excalibur'
 import { CollisionRegionsComponent } from '../components/collision-regions.component.ts'
-import { createRegionGrid } from '../services/collision-regions.ts'
+import { createRegionGrid, regionIndexOfTile } from '../services/collision-regions.ts'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import { drawBakedChunks } from '../services/baked-chunks.ts'
 
@@ -224,6 +225,18 @@ export class PlaneTileMap extends TileMap {
 
   override flagCollidersDirty(): void {
     if (this._collisionActive) super.flagCollidersDirty()
+  }
+
+  /**
+   * Run `change`, which alters what blocks on `tile`. Away from every active
+   * region nothing is built from the tile, so nothing is rebuilt for it: the
+   * region reads it when somebody comes near.
+   */
+  changeTile(tile: Tile, change: () => void): void {
+    const wasDirty = this.internals._collidersDirty
+    change()
+    const { grid, active } = this.regions
+    if (!wasDirty && !active[regionIndexOfTile(grid, tile.x, tile.y)]) this.internals._collidersDirty = false
   }
 
   /**

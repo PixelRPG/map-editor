@@ -14,6 +14,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 
@@ -115,7 +116,10 @@ export class SolidThingSystem extends System {
     entry.holders++
     this.tiles.set(tile, entry)
     this.held.set(entity, tile)
-    if (!tile.isSolid) tile.isSolid = true
+    if (tile.isSolid) return
+    changeTile(tile, () => {
+      tile.isSolid = true
+    })
   }
 
   private release(entity: Entity): void {
@@ -126,12 +130,20 @@ export class SolidThingSystem extends System {
     if (!entry) return
     if (--entry.holders > 0) return
     this.tiles.delete(tile)
-    if (tile.isSolid !== entry.wasSolid) tile.isSolid = entry.wasSolid
-    // What is under the thing may have changed since it took the tile (water opening or closing).
-    this.mapResource.refreshTileSolidFromEditor(tile.map, tile)
+    changeTile(tile, () => {
+      if (tile.isSolid !== entry.wasSolid) tile.isSolid = entry.wasSolid
+      // What is under the thing may have changed since it took the tile (water opening or closing).
+      this.mapResource.refreshTileSolidFromEditor(tile.map, tile)
+    })
   }
 
   private releaseAll(): void {
     for (const entity of [...this.held.keys()]) this.release(entity)
   }
+}
+
+/** A thing that walks far from the hero must not cost a rebuild of the walls around them. */
+function changeTile(tile: Tile, change: () => void): void {
+  if (tile.map instanceof PlaneTileMap) tile.map.changeTile(tile, change)
+  else change()
 }

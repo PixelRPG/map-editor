@@ -161,6 +161,8 @@ import sessionProtocolSuite from './sync/session-protocol.spec.js'
 import snapshotExchangeSuite from './sync/snapshot-exchange.spec.js'
 import snapshotPathsSuite from './sync/snapshot-paths.spec.js'
 import combatActionSuite from './systems/combat-action.spec.js'
+import walkersSuite from './systems/walkers.spec.js'
+import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
 import uiAnchorSuite from './services/ui-anchor.spec.js'
@@ -466,6 +468,8 @@ run({
   statsSystemSuite,
   systemLifetimeSuite,
   combatActionSuite,
+  walkersSuite,
+  enemiesInARunSuite,
   tileEditorSystemSuite,
   walkOnTileSuite,
   swimSuite,

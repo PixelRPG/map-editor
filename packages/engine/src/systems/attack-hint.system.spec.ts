@@ -34,6 +34,8 @@ const enemy = {
 async function play({ armed = true } = {}) {
   const game = await open((maps) => {
     for (const map of Object.values(maps)) {
+      // Room for an enemy nine tiles from the middle.
+      map.columns = 30
       map.objectPlacements = [{ id: 'slime', defId: 'slime', layerId: 'ground', tileX: 0, tileY: 0 }]
     }
   })

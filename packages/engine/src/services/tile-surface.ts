@@ -1,12 +1,10 @@
-import type { Scene } from 'excalibur'
+import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { MapScene } from '../scenes/map.scene.ts'
 import type { TileProperties } from '../types/data/index.ts'
 import { orderLayersForWalkOn } from './layer-order.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
 import { isOnMap } from './tile-entry.ts'
-import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /**
  * The properties of the tile at `(tileX, tileY)`: what is underfoot there.
@@ -31,17 +29,17 @@ import { findTileMapForLayer } from './tile-paint.service.ts'
  * Meant for a tile step or an arrival, not for every frame: it sorts the
  * layer list on each call.
  */
-export function tilePropertiesAt(mapResource: MapResource, scene: Scene, tileX: number, tileY: number): TileProperties {
+export function tilePropertiesAt(mapResource: MapResource, tileX: number, tileY: number): TileProperties {
   const mapData = mapResource.mapData
   if (!mapData) return { walkable: true }
 
   for (const layer of orderLayersForWalkOn(mapData.layers)) {
     if (!isLayerDataVisible(layer)) continue
 
-    const found = scene instanceof MapScene ? findTileMapForLayer(scene, layer.id) : null
+    const editor = mapResource.getTileMapForLayer(layer.id)?.get(MapEditorComponent)
     let ref: { spriteSetId: string; spriteId: number } | undefined
-    if (found) {
-      const refs = getSpritesAt(found.editor, tileX, tileY, layer.id)
+    if (editor) {
+      const refs = getSpritesAt(editor, tileX, tileY, layer.id)
       ref = refs[refs.length - 1]
     } else {
       ref = layer.sprites?.find((s) => s.x === tileX && s.y === tileY)
@@ -66,14 +64,13 @@ export function tilePropertiesAt(mapResource: MapResource, scene: Scene, tileX: 
  */
 export function isSurroundedBySurface(
   mapResource: MapResource,
-  scene: Scene,
   tileX: number,
   tileY: number,
   surface: string,
 ): boolean {
   for (let y = tileY - 1; y <= tileY + 1; y++) {
     for (let x = tileX - 1; x <= tileX + 1; x++) {
-      if (isOnMap(mapResource, x, y) && tilePropertiesAt(mapResource, scene, x, y).surface !== surface) return false
+      if (isOnMap(mapResource, x, y) && tilePropertiesAt(mapResource, x, y).surface !== surface) return false
     }
   }
   return true

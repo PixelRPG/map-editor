@@ -23,7 +23,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
-import { isTileOpen } from '../services/tile-entry.ts'
+import { isTileOpen, isWaterToSwim, keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { DIR_DX, DIR_DY, directionToward, hashString, mixStep } from '../utils/npc-walk.ts'
@@ -75,7 +75,8 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  * the wire (`docs/concepts/collaboration-and-multiplayer.md`).
  *
  * A person never enters a wall (any plane), a tile another solid thing
- * holds, or the one a player is on. A hostile is left to `HostileAiSystem`,
+ * holds, or the one a player is on. One that chooses its own way (`wander`,
+ * `follow`) stays out of water too (`keepsAshore`). A hostile is left to `HostileAiSystem`,
  * and anyone carrying a {@link MoveRouteComponent} to `MoveRouteSystem`;
  * when that route is over the person carries on from the tile it stands on.
  * When a run ends, everything a system moved (`HomeTileComponent`) goes back
@@ -97,6 +98,8 @@ export class NpcMovementSystem extends System {
   private nearX = 0
   private nearY = 0
   private nearDist = Number.POSITIVE_INFINITY
+  /** Scratch: whether the person that decides right now has to stay out of water. */
+  private ashore = false
 
   constructor(
     private readonly mapResource: MapResource,
@@ -189,6 +192,7 @@ export class NpcMovementSystem extends System {
       return
     }
 
+    this.ashore = route.behavior !== 'route' && keepsAshore(this.mapResource, actor)
     let dir: number
     switch (route.behavior) {
       case 'wander':
@@ -295,6 +299,7 @@ export class NpcMovementSystem extends System {
   /** Inside the map, no wall on any plane, and no player on or against the tile. */
   private canEnter(x: number, y: number): boolean {
     if (!isTileOpen(this.mapResource, x, y)) return false
+    if (this.ashore && isWaterToSwim(this.mapResource, x, y)) return false
     const players = this.players
     if (!players) return true
     const tw = this.tileWidth()

@@ -5,7 +5,7 @@
  * usage: node scripts/bench/make-large-map.mjs [--seed N] [--out DIR]
  *          [--size 256] [--props 2000] [--people 50] [--hostiles 20]
  *          [--fill-ground 1] [--fill-hero 0.35] [--fill-overlay 0.15]
- *          [--zones 0] [--water 0]
+ *          [--zones 0] [--water 0] [--chasing]
  *          [--no-validate]
  *
  * Prints the path of the written `game-project.json` on stdout (everything
@@ -34,6 +34,8 @@
  * `--water F` turns a square pond with that share of the map's cells into the
  * ground around the spawn, clear of trees and things, and switches swimming
  * on: a run then starts with the hero in the water.
+ * `--chasing` puts the hostiles around the spawn and lets them run after the hero,
+ * as fast as the hero is, so that all of them ask for walls all the time.
  */
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -58,6 +60,7 @@ function parseArgs(argv) {
     fillOverlay: 0.15,
     zones: 0,
     water: 0,
+    chasing: false,
     validate: true,
   }
   const numeric = {
@@ -76,6 +79,7 @@ function parseArgs(argv) {
     const arg = argv[i]
     if (arg === '--out') opts.out = argv[++i]
     else if (arg === '--no-validate') opts.validate = false
+    else if (arg === '--chasing') opts.chasing = true
     else if (arg in numeric) {
       const value = Number(argv[++i])
       if (!Number.isFinite(value)) throw new Error(`${arg} needs a number`)
@@ -149,7 +153,10 @@ function route(rng, size, cx, cy, radius) {
   return points
 }
 
-function buildEntityLibrary() {
+/** How far from the spawn the hostiles of `--chasing` may start, in tiles. */
+const CHASE_RING = 12
+
+function buildEntityLibrary({ chasing }) {
   return [
     {
       id: 'link',
@@ -175,9 +182,9 @@ function buildEntityLibrary() {
       name: 'Goblin',
       components: [
         { type: 'visual', spriteSetId: 'scientist', spriteId: 0, animationId: 'idle-down' },
-        { type: 'movement', tilesPerSec: 2 },
+        { type: 'movement', tilesPerSec: chasing ? 6 : 2 },
         { type: 'stats', maxHp: 3, hp: 3, attack: 0, defense: 0 },
-        { type: 'hostile', behaviour: 'patrol', aggroTiles: 4, contactDamage: 1 },
+        { type: 'hostile', behaviour: chasing ? 'chase' : 'patrol', aggroTiles: chasing ? 32 : 4, contactDamage: 1 },
         { type: 'hurtbox' },
         { type: 'collision' },
       ],
@@ -244,13 +251,14 @@ function buildMap(opts, rng) {
   const center = Math.floor(size / 2)
   const wet = opts.water > 0 ? pond(opts) : () => false
   const occupied = new Set([`${center},${center}`])
-  const free = () => {
+  const free = (near = size) => {
     for (;;) {
       const tileX = 1 + rng.int(size - 2)
       const tileY = 1 + rng.int(size - 2)
       const key = `${tileX},${tileY}`
       // Keep the spawn clearing empty so the hero is not born inside a tree.
       if (Math.abs(tileX - center) < 4 && Math.abs(tileY - center) < 4) continue
+      if (Math.max(Math.abs(tileX - center), Math.abs(tileY - center)) > near) continue
       if (occupied.has(key)) continue
       if (wet(tileX, tileY)) continue
       occupied.add(key)
@@ -259,8 +267,8 @@ function buildMap(opts, rng) {
   }
 
   const placements = []
-  const place = (prefix, index, defId, extra = {}) => {
-    const { tileX, tileY } = free()
+  const place = (prefix, index, defId, extra = {}, near = size) => {
+    const { tileX, tileY } = free(near)
     placements.push({ id: `${prefix}-${index}`, layerId: 'layer_hero', tileX, tileY, defId, ...extra })
     return { tileX, tileY }
   }
@@ -282,7 +290,7 @@ function buildMap(opts, rng) {
     }
   }
   for (let i = 0; i < opts.hostiles; i++) {
-    const spot = place('hostile', i, 'goblin')
+    const spot = place('hostile', i, 'goblin', {}, opts.chasing ? CHASE_RING : size)
     placements[placements.length - 1].overrides = {
       components: [{ type: 'npc-route', waypoints: route(rng, size, spot.tileX, spot.tileY, 4), facing: 'down' }],
     }
@@ -347,7 +355,7 @@ function buildProject(opts) {
       reference('link', 'characters'),
     ],
     properties: { gameTitle: 'Large map (bench)', author: 'generated', version: '0.0.0', defaultTileSize: 16 },
-    entityLibrary: buildEntityLibrary(),
+    entityLibrary: buildEntityLibrary(opts),
     playerActorId: 'link',
     gameSystems: { 'combat-action': { enabled: true } },
   }

@@ -108,6 +108,9 @@ function rig(options: RigOptions = {}) {
       objectPlacements: [placement],
     },
     getSpriteSetResource: () => undefined,
+    // No tiles: open everywhere. Walls are `walkers.spec.ts`.
+    getTileMapForPlane: () => undefined,
+    isSwimming: false,
   } as unknown as MapResource
 
   const entityLibrary = [
