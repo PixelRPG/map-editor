@@ -11,6 +11,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { MapPreview } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
@@ -30,6 +31,10 @@ function settle(): void {
   const context = GLib.MainContext.default()
   for (let i = 0; i < 200 && context.iteration(false); i++);
 }
+
+// Every window starts the welcome page's live maps. Nothing here looks at them or waits for them, so
+// they pile up, and the first spec that waits for a load of its own pays for all of them (5 s and more).
+MapPreview.prototype.loadProject = async () => {}
 
 /** The window's private parts the callbacks under test hang on. */
 interface Internals {
