@@ -67,6 +67,46 @@ export default async () => {
       expect(kinds(buildGameCheckup({ ...healthy, heroCannotFight: false }))).toStrictEqual(['ready'])
     })
 
+    await it('reports a task nobody can finish, and leads to it', async () => {
+      const rows = buildGameCheckup({ ...healthy, tasksNeverDone: [{ taskId: 'look', title: 'Find the treasure' }] })
+      expect(factOf(rows, 'task-never-done').title).toBe('Find the treasure')
+      expect(rows[0].severity).toBe('problem')
+      expect(rows[0].link).toStrictEqual({ action: 'win.edit-task', target: 'look' })
+    })
+
+    await it('hints at holes in the ground in one row, however many maps have some', async () => {
+      const groundHoles = [
+        { mapId: 'forest', count: 0 },
+        { mapId: 'house', count: 3 },
+      ]
+      const rows = buildGameCheckup({ ...healthy, groundHoles })
+      expect(rows.map(({ fact, severity, link }) => ({ fact, severity, link }))).toStrictEqual([
+        {
+          fact: { kind: 'ground-holes', mapName: "Link's Tree House", count: 3, others: 0 },
+          severity: 'hint',
+          link: { action: 'win.open-scene-by-id', target: 'house' },
+        },
+      ])
+      const both = groundHoles.map(({ mapId }) => ({ mapId, count: 2 }))
+      expect(factOf(buildGameCheckup({ ...healthy, groundHoles: both }), 'ground-holes').others).toBe(1)
+    })
+
+    await it('hints at each language with texts missing, and only at those', async () => {
+      const languages = [
+        { code: 'en', label: 'English', missing: 0 },
+        { code: 'de', label: 'Deutsch', missing: 2 },
+      ]
+      const rows = buildGameCheckup({ ...healthy, languages })
+      expect(kinds(rows)).toStrictEqual(['texts-missing'])
+      expect(rows[0].severity).toBe('hint')
+      expect(factOf(rows, 'texts-missing')).toStrictEqual({
+        kind: 'texts-missing',
+        code: 'de',
+        label: 'Deutsch',
+        count: 2,
+      })
+    })
+
     await it('reports enemies nobody can see', async () => {
       const rows = buildGameCheckup({ ...healthy, unseenEnemies: 2 })
       expect([kinds(rows), factOf(rows, 'enemy-unseen').count]).toStrictEqual([['enemy-unseen'], 2])

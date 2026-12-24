@@ -69,3 +69,33 @@ export function isBareFloor(sprites: CellSprites, floor: LayerFloor | null): boo
 function isFloor(sprite: TileSprite, { tile }: LayerFloor): boolean {
   return sprite.spriteSetId === tile.spriteSetId && sprite.spriteId === tile.spriteId
 }
+
+/**
+ * On how many cells of a map with a {@link MapData.floor} nothing covers the
+ * ground, on any layer: they are empty, or their pictures let what is below
+ * show. 0 for a map without a floor, where nobody can say what is meant.
+ * Reads what is saved of the map, not what is painted on it this moment.
+ */
+export function countGroundHoles(mapResource: MapResource): number {
+  const map = mapResource.mapData
+  const floorLayer = map?.layers.find(({ id }) => id === map.floor?.layerId)
+  if (!map || !floorLayer || !floorOnLayer(mapResource, floorLayer.id)) return 0
+  const known = new Map<string, boolean>()
+  const covers = (spriteSetId: string, spriteId: number): boolean => {
+    const key = `${spriteSetId}#${spriteId}`
+    let full = known.get(key)
+    if (full === undefined) {
+      full = !(mapResource.getSpriteSetResource(spriteSetId)?.hasHoles(spriteId) ?? false)
+      known.set(key, full)
+    }
+    return full
+  }
+  const covered = new Set<number>()
+  for (const { sprites } of map.layers) {
+    for (const { x, y, spriteSetId, spriteId } of sprites ?? []) {
+      const onMap = x >= 0 && y >= 0 && x < map.columns && y < map.rows
+      if (onMap && covers(spriteSetId, spriteId)) covered.add(y * map.columns + x)
+    }
+  }
+  return map.columns * map.rows - covered.size
+}

@@ -145,6 +145,12 @@ msgstr[0] "%d Gold"
 msgstr[1] "%d Gold"
 
 #, javascript-format
+msgid "%d hole in the ground of “%s”"
+msgid_plural "%d holes in the ground of “%s”"
+msgstr[0] "%d Loch im Boden von „%s“"
+msgstr[1] "%d Löcher im Boden von „%s“"
+
+#, javascript-format
 msgid "%d hour"
 msgid_plural "%d hours"
 msgstr[0] "%d Stunde"
@@ -199,6 +205,12 @@ msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] "%d weitere Karte hat keinen Zugang"
 msgstr[1] "%d weitere Karten haben keinen Zugang"
+
+#, javascript-format
+msgid "%d more map is like that."
+msgid_plural "%d more maps are like that."
+msgstr[0] "%d weitere Karte ist auch so."
+msgstr[1] "%d weitere Karten sind auch so."
 
 #, javascript-format
 msgid "%d more step"
@@ -377,6 +389,13 @@ msgstr "%s → ins Leere"
 #, javascript-format
 msgid "%s, chosen"
 msgstr "%s, ausgewählt"
+
+#. Translators: %s is a language, like English; %d counts texts of the game.
+#, javascript-format
+msgid "%s: %d text is missing"
+msgid_plural "%s: %d texts are missing"
+msgstr[0] "%s: %d Text fehlt"
+msgstr[1] "%s: %d Texte fehlen"
 
 #, javascript-format
 msgid "%s: a part of it never happens"
@@ -1926,6 +1945,9 @@ msgstr[1] "Sie tun weh, aber niemand kann sie im Spiel sehen."
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
 msgstr "Es ist %s Pixel groß, muss aber %t groß sein. Speicher die Vorlage und mal darauf, dann passt es."
 
+msgid "It is black there in the game. If you do not want that, paint over it."
+msgstr "Dort ist es im Spiel schwarz. Wenn du das nicht willst, male darüber."
+
 msgid "It is defeated"
 msgstr "Wenn es besiegt ist"
 
@@ -2553,6 +2575,11 @@ msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
+#. Translators: a task is something there is to do in the game; %s is its title.
+#, javascript-format
+msgid "Nobody can finish the task “%s”"
+msgstr "Die Aufgabe „%s“ kann niemand schaffen"
+
 msgid "Nobody can see them in the game."
 msgstr "Im Spiel kann sie niemand sehen."
 
@@ -2670,6 +2697,9 @@ msgstr "Noch passiert nichts. Füge hinzu, was diese Routine tun soll."
 
 msgid "Nothing here yet"
 msgstr "Hier ist noch nichts"
+
+msgid "Nothing in the game ticks it off yet. Choose when it is done."
+msgstr "Noch hakt nichts im Spiel sie ab. Wähle, wann sie erledigt ist."
 
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr "Nichts wird gelöscht — die Einstellungen bleiben und wirken wieder, sobald du das erneut einschaltest."
@@ -3982,6 +4012,9 @@ msgstr "Das Spiel ist vorbei"
 #, javascript-format
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
+
+msgid "The game shows another language there."
+msgstr "Das Spiel zeigt dort eine andere Sprache."
 
 msgid "The game skips that part."
 msgstr "Das Spiel überspringt diesen Teil."

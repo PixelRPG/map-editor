@@ -141,6 +141,30 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('The task “%s” asks for something that is gone').replace('%s', () => fact.title),
         subtitle: lostRef(fact),
       }
+    case 'task-never-done':
+      return {
+        // Translators: a task is something there is to do in the game; %s is its title.
+        title: _('Nobody can finish the task “%s”').replace('%s', () => fact.title),
+        subtitle: _('Nothing in the game ticks it off yet. Choose when it is done.'),
+      }
+    case 'ground-holes': {
+      const what = _('It is black there in the game. If you do not want that, paint over it.')
+      const more = ngettext('%d more map is like that.', '%d more maps are like that.', fact.others)
+      return {
+        title: ngettext('%d hole in the ground of “%s”', '%d holes in the ground of “%s”', fact.count)
+          .replace('%d', String(fact.count))
+          .replace('%s', () => fact.mapName),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
+    case 'texts-missing':
+      return {
+        // Translators: %s is a language, like English; %d counts texts of the game.
+        title: ngettext('%s: %d text is missing', '%s: %d texts are missing', fact.count)
+          .replace('%d', String(fact.count))
+          .replace('%s', () => fact.label),
+        subtitle: _('The game shows another language there.'),
+      }
     case 'unfinished': {
       const what = _('Something in it is still to be chosen. The game skips that part.')
       const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)

@@ -626,6 +626,10 @@ export class GameView extends ResponsiveEditorView {
       return () => this._activateLink(link)
     }
     if (row.fact.kind === 'no-start-map') return () => this._pickStartMap()
+    if (row.fact.kind === 'texts-missing') {
+      const { code } = row.fact
+      return () => this.openTexts(code)
+    }
     return null
   }
 

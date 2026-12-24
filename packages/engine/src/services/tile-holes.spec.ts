@@ -13,6 +13,7 @@ import type { LayerPlane } from '../types/data/LayerData.ts'
 import type { MapFloor } from '../types/data/MapData.ts'
 import { hasTransparency } from './sheet-pixels.ts'
 import { getSpritesAt, setSpritesAt } from './map-editor-shadow.service.ts'
+import { countGroundHoles } from './tile-holes.ts'
 import { buildEraseCommand, buildPeelCommand, buildTerrainPaintCommand } from './terrain-paint.service.ts'
 import { buildTileFillCommand } from './tile-fill.service.ts'
 import { buildTilePaintCommand } from './tile-paint.service.ts'
@@ -194,6 +195,35 @@ export default async () => {
       Object.assign(mapResource.mapData.layers[0], { sprites })
       Object.assign(mapResource, { getTileMapForLayer: () => undefined })
       expect(tilePropertiesAt(mapResource, 1, 1).surface).toBe('grass')
+    })
+  })
+
+  await describe('countGroundHoles', async () => {
+    const lay = (x: number, y: number, spriteId: number) => ({ x, y, spriteSetId: SET, spriteId })
+    const holes = (floor: MapFloor | undefined, ...layers: ReturnType<typeof lay>[][]) => {
+      const mapResource = mapOf('ground', floor)
+      Object.assign(mapResource.mapData, {
+        ...{ columns: 2, rows: 2 },
+        layers: layers.map((sprites, i) => ({ id: i === 0 ? LAYER : `l${i}`, sprites })),
+      })
+      return countGroundHoles(mapResource)
+    }
+    const three = [lay(0, 0, GRASS), lay(1, 0, GRASS), lay(0, 1, GRASS)]
+
+    await it('counts an empty cell, and one with only a flower', async () => {
+      expect(holes(GRASS_FLOOR, three)).toBe(1)
+      expect(holes(GRASS_FLOOR, [...three, lay(1, 1, FLOWER)])).toBe(1)
+      expect(holes(GRASS_FLOOR, [...three, lay(1, 1, GRASS), lay(1, 1, FLOWER)])).toBe(0)
+    })
+
+    await it('is content with a full picture on any layer, and does not count beside the map', async () => {
+      expect(holes(GRASS_FLOOR, three, [lay(1, 1, SAND)])).toBe(0)
+      expect(holes(GRASS_FLOOR, [...three, lay(5, 0, GRASS)])).toBe(1)
+    })
+
+    await it('says nothing about a map without a floor', async () => {
+      expect(holes(undefined, three)).toBe(0)
+      expect(holes({ ...GRASS_FLOOR, layerId: 'gone' }, three)).toBe(0)
     })
   })
 
