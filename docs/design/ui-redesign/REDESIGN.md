@@ -308,7 +308,11 @@ split holding every view's sidebar.
 1. **Continue** — only when a recent project exists: one large card with the start map's live
    preview (`MapPreview`), project name, "Continue" (`suggested-action pill`). On phone this is
    the first thing under the title and sits in the thumb zone.
-2. **Start something new** — one card per bundled template, in an `Adw.WrapBox`: side by side
+2. **Recent** — at most four rows, before the cards for a new game: one's own games come
+   first, not the example. Missing projects are not listed; one
+   `Adw.ButtonRow` "7 games could not be found — Tidy up" removes them. Two recents with the
+   same name show their folder as the caption instead of the description.
+3. **Start something new** — one card per bundled template, in an `Adw.WrapBox`: side by side
    from 560 px, stacked below. The bundle holds two, so there is no heading with a filter
    entry and no gallery chrome; the section is two large cards and a flat "Open a game from a
    file…" button under them.
@@ -324,9 +328,6 @@ split holding every view's sidebar.
      Blank becomes "New game" (it scaffolds `blank-starter`, which already carries the
      Roguelike pack and a floor, and opens its start map), gets the caption "Good first game"
      and moves to the front.
-3. **Recent** — at most four rows. Missing projects are not listed; one
-   `Adw.ButtonRow` "7 games could not be found — Tidy up" removes them. Two recents with the
-   same name show their folder as the caption instead of the description.
 4. **Play together** — nearby sessions as rows (hidden when none; no "No sessions found" row)
    and one `Adw.ButtonRow` "Join with a code…" that opens an `Adw.Dialog` with an entry.
 

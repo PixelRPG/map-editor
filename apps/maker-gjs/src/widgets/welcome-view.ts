@@ -44,8 +44,8 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
 
 /**
  * Welcome / home view — one scrolling column at every width
- * (REDESIGN § 4.1): hero, Continue card, "Start something new" cards,
- * Recent rows, then the *Play together* section.
+ * (REDESIGN § 4.1): hero, Continue card, Recent rows, "Start something new" cards,
+ * then the *Play together* section.
  *
  * It used to be an `Adw.OverlaySplitView` whose 380 px recents sidebar
  * was REPARENTED inline below the hero on phone. The column reads the
@@ -137,7 +137,7 @@ export class WelcomeView extends Adw.Bin {
    * Render the persisted recents list: the newest surviving project as
    * the Continue card, the next few as rows, and one "Tidy up" row when
    * bookmarks point at files that are gone. Passing an empty array
-   * leaves the whole Recent section hidden — the templates above it are
+   * leaves the whole Recent section hidden — the templates below it are
    * what a first-time user needs, and an empty list says nothing.
    *
    * Rows come from {@link buildRecentProjectRow}, shared with the "Open
