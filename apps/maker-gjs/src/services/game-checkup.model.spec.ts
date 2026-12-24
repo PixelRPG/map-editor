@@ -73,6 +73,12 @@ export default async () => {
       expect(kinds(buildGameCheckup({ ...healthy, unseenEnemies: 0 }))).toStrictEqual(['ready'])
     })
 
+    await it('reports people nobody can see', async () => {
+      const rows = buildGameCheckup({ ...healthy, unseenPeople: 2 })
+      expect([kinds(rows), factOf(rows, 'person-unseen').count]).toStrictEqual([['person-unseen'], 2])
+      expect(kinds(buildGameCheckup({ ...healthy, unseenPeople: 0 }))).toStrictEqual(['ready'])
+    })
+
     await it('names a task that asks for something that is gone, once for each thing', async () => {
       const lantern = {
         id: 'lantern',

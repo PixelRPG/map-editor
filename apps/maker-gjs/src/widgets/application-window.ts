@@ -114,6 +114,7 @@ import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
+import type { UnseenKind } from '../services/thing-pictures.ts'
 import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
 import { ViewRouter } from '../services/view-router.ts'
 import Template from './application-window.blp'
@@ -2801,8 +2802,9 @@ export class ApplicationWindow
   }
 
   /** {@link GameHost} — the Checkup gave the enemies a picture. */
-  reportEnemiesSeen(offer: UndoOffer): void {
-    this._showWrappingUndoToast(_('Now everybody can see your enemies.'), offer)
+  reportSeen(kind: UnseenKind, offer: UndoOffer): void {
+    const enemies = _('Now everybody can see your enemies.')
+    this._showWrappingUndoToast(kind === 'enemy' ? enemies : _('Now everybody can see your people.'), offer)
   }
 
   /**

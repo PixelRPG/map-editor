@@ -33,6 +33,7 @@ import castMembershipSuite from './services/cast-membership.spec.js'
 import sceneNavigatorSuite from './services/scene-navigator.spec.js'
 import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import missingPicturesSuite from './services/missing-pictures.spec.js'
+import germanWordingSuite from './services/german-wording.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
 import lookScreenSuite from './services/look-screen.spec.js'
@@ -181,6 +182,7 @@ run({
   missingPicturesSuite,
   fileSaveStoreSuite,
   testRunSuite,
+  germanWordingSuite,
   gameCheckupModelSuite,
   lookPageModelSuite,
   lookScreenSuite,

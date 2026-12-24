@@ -26,6 +26,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
+import type { UnseenKind } from '../services/thing-pictures.ts'
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
 import type { ActionHome, AskActionArrival } from '../services/action-asker.ts'
@@ -162,7 +163,8 @@ export interface GameViewCallbacks {
   setHeartsEmpty: (choice: HeartsEmpty) => void
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
-  giveEnemiesPictures: () => void
+  /** Give a picture to all who have none; the window shows a toast with Undo. */
+  givePictures: (kind: UnseenKind) => void
   /** Point the game at a different start map. */
   setStartMap: (mapId: string) => void
   /** Make one character the hero. */
@@ -603,8 +605,9 @@ export class GameView extends ResponsiveEditorView {
           ),
         )
       }
-      if (row.fact.kind === 'enemy-unseen') {
-        this._checkup_list.append(buildCheckupFixRow(_('Give a picture'), () => this._callbacks?.giveEnemiesPictures()))
+      if (row.fact.kind === 'enemy-unseen' || row.fact.kind === 'person-unseen') {
+        const kind = row.fact.kind === 'enemy-unseen' ? 'enemy' : 'npc'
+        this._checkup_list.append(buildCheckupFixRow(_('Give a picture'), () => this._callbacks?.givePictures(kind)))
       }
     }
     this._checkup_list.set_visible(rows.length > 0)

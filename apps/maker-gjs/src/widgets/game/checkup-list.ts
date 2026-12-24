@@ -127,6 +127,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
           fact.count,
         ),
       }
+    case 'person-unseen':
+      return {
+        title: ngettext('%d person has no picture', '%d people have no picture', fact.count).replace(
+          '%d',
+          String(fact.count),
+        ),
+        subtitle: _('Nobody can see them in the game.'),
+      }
     case 'task-lost-ref':
       return {
         // Translators: a task is something there is to do in the game; %s is its title.

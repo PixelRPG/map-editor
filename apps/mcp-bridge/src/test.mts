@@ -9,5 +9,6 @@ import { run } from '@gjsify/unit'
 import dbusErrorSuite from './dbus/dbus-error.spec.js'
 import instanceRoutingSuite from './instance-routing.spec.js'
 import windowSizeSuite from './tools/window-size.spec.js'
+import testRunnerSuite from './test-runner.spec.js'
 
-run({ instanceRoutingSuite, dbusErrorSuite, windowSizeSuite })
+run({ instanceRoutingSuite, dbusErrorSuite, windowSizeSuite, testRunnerSuite })

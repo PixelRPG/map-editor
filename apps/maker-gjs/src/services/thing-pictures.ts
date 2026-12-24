@@ -1,5 +1,7 @@
 import type { ComponentData, EntityDefinition, GameProjectData, MapData } from '@pixelrpg/engine'
 
+import { behaviourOf, offersBehaviour } from './behaviour-choice.ts'
+import { figureFor } from './figures.ts'
 import { type ThingPicture, thingPicture } from './new-thing.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { StarterPackEntry } from './starter-pack-catalog.ts'
@@ -77,12 +79,22 @@ function names(value: unknown, id: string): boolean {
 
 const isBareVisual = (component: ComponentData) => component.type === 'visual' && !component.spriteSetId
 
-/** The enemies nobody can see: they are there and hurt, without a picture. */
-export function unseenEnemies(project: Pick<GameProjectData, 'entityLibrary'> | null): EntityDefinition[] {
-  return (project?.entityLibrary ?? []).filter(
-    ({ components }) => components.some(({ type }) => type === 'hostile') && components.some(isBareVisual),
-  )
+const isEnemy = ({ components }: EntityDefinition) => components.some(({ type }) => type === 'hostile')
+
+/** Who is looked for: the template a new one of them is made from. */
+export type UnseenKind = 'enemy' | 'npc'
+
+function unseen(project: Pick<GameProjectData, 'entityLibrary'> | null, kind: UnseenKind): EntityDefinition[] {
+  // A teleport or a trigger shows its marker on purpose: only those who are somebody count.
+  const is = kind === 'enemy' ? isEnemy : (entity: EntityDefinition) => !isEnemy(entity) && offersBehaviour(entity)
+  return (project?.entityLibrary ?? []).filter((entity) => is(entity) && entity.components.some(isBareVisual))
 }
+
+/** The enemies nobody can see: they are there and hurt, without a picture. */
+export const unseenEnemies = (project: Pick<GameProjectData, 'entityLibrary'> | null) => unseen(project, 'enemy')
+
+/** The people nobody can see, made before a person could be given a figure. */
+export const unseenPeople = (project: Pick<GameProjectData, 'entityLibrary'> | null) => unseen(project, 'npc')
 
 function painted(entity: EntityDefinition, { spriteSetId, ids }: ThingPicture): EntityDefinition {
   const paint = (c: ComponentData) => (isBareVisual(c) ? { ...c, spriteSetId, spriteId: ids[0] } : c)
@@ -90,22 +102,31 @@ function painted(entity: EntityDefinition, { spriteSetId, ids }: ThingPicture): 
 }
 
 /**
- * Give every enemy without a picture the one a new enemy gets. Answers the way
- * back, or `null` when the sheet could not be brought.
+ * Give everybody of a kind who has no picture the one a new one gets: for a
+ * person the figure that suits what they do. Answers the way back, or `null`
+ * when no sheet could be brought.
  */
-export async function giveEnemiesPictures(
+export async function givePictures(
   store: PictureStore,
   entries: readonly PackFiles[],
+  kind: UnseenKind,
 ): Promise<UndoOffer | null> {
   const data = store.data
   if (!data) return null
-  const entry = packToBring(entries, data, 'enemy')
-  const brought = entry && (await bringPack(store, entry))
-  if (store.data !== data) return null
+  const figureOf = (entity: EntityDefinition) => (kind === 'npc' ? figureFor(behaviourOf(entity)) : undefined)
+  const brought: BroughtPack[] = []
+  for (const figure of new Set(unseen(data, kind).map(figureOf))) {
+    const entry = packToBring(entries, data, kind, figure)
+    const pack = entry && (await bringPack(store, entry))
+    if (store.data !== data) return null
+    if (pack) brought.push(pack)
+  }
   const packs = entries.map(({ pack }) => pack)
-  const picture = thingPicture(packs, data, 'enemy')
-  if (!picture) return null
-  const changes = unseenEnemies(data).map((before) => ({ before, after: painted(before, picture) }))
+  const changes = unseen(data, kind).flatMap((before) => {
+    const picture = thingPicture(packs, data, kind, figureOf(before))
+    return picture ? [{ before, after: painted(before, picture) }] : []
+  })
+  if (changes.length === 0) return null
   for (const { after } of changes) store.upsertEntity(after, 'game')
   const now = (id: string) => data.entityLibrary?.find((entity) => entity.id === id)
   return {
@@ -116,7 +137,7 @@ export async function giveEnemiesPictures(
         // One that somebody changed meanwhile is theirs now.
         if (JSON.stringify(now(before.id)) === JSON.stringify(after)) store.upsertEntity(before, 'game')
       }
-      brought?.undo()
+      for (const pack of brought) pack.undo()
     },
   }
 }

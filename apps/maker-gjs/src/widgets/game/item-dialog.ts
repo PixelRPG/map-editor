@@ -10,7 +10,7 @@ import {
   type SwingId,
 } from '@pixelrpg/engine'
 import { type ActionPlace, calmNumberRow, type ComponentRefOptions, whenShown } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { gettext as _, pgettext } from 'gettext'
 
 import {
   type ItemDraft,
@@ -132,7 +132,8 @@ export function presentItemDialog(
   }
 
   const effectsGroup = new Adw.PreferencesGroup({
-    title: _('What it does'),
+    // Translators: the heading over what an item changes in the one who carries it.
+    title: pgettext('item', 'What it does'),
     description: _('Only while you are holding or wearing it.'),
   })
   const modifierRow = (title: string): Adw.SpinRow =>
