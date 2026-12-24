@@ -537,6 +537,10 @@ export class ApplicationWindow
     setPicking: (picking) => this._scene_editor_view.setPicking(picking),
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
     pointDoor: (placementId, targetMapId, tile) => this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile),
+    selectDoor: (placementId) => {
+      this._engineCtl.engine?.setSelectedPlacements([placementId])
+      this._scene_editor_view.highlightPlacement(placementId)
+    },
     reportCancelled: () => this._showToast(_('Left the door as it was')),
     reportTargetSet: (targetMapId) =>
       this._showToast(_('This door now leads to “%s”').replace('%s', this._mapNameOf(targetMapId))),

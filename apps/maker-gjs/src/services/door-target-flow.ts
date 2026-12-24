@@ -43,6 +43,8 @@ export interface DoorTargetFlowContext {
   placeInline(definition: EntityDefinition, tile: Tile): boolean
   /** Write the door's teleport on the active map. */
   pointDoor(placementId: string, targetMapId: string, tile: Tile): boolean
+  /** Select the door on the active map again: opening a map starts with nothing selected. */
+  selectDoor(placementId: string): void
   /** The person tapped Cancel in the pick banner. */
   reportCancelled(): void
   /** The door now leads to `targetMapId`. */
@@ -148,7 +150,7 @@ export class DoorTargetFlow {
     this._disarm()
     this.ctx.reportCancelled()
     if (pending.targetMapId !== pending.sourceMapId) {
-      this.ctx.openMap(pending.sourceMapId, () => {})
+      this.ctx.openMap(pending.sourceMapId, () => this.ctx.selectDoor(pending.doorPlacementId))
     }
   }
 
@@ -189,6 +191,7 @@ export class DoorTargetFlow {
     const doorBackPlaced = pending.addDoorBack ? this._placeDoorBack(pending, arrival) : true
 
     const finish = (): void => {
+      this.ctx.selectDoor(pending.doorPlacementId)
       if (this.ctx.pointDoor(pending.doorPlacementId, pending.targetMapId, arrival)) {
         this.ctx.reportTargetSet(pending.targetMapId)
         if (!doorBackPlaced) this.ctx.reportDoorBackFailed()
