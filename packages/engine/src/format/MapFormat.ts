@@ -1,4 +1,4 @@
-import { validateEntityDefinition } from '../entity/validate'
+import { validateEntityDefinitionDetailed } from '../entity/validate'
 import { migrateMapDialogue } from './migrate-dialogue'
 import { addCells, sharedCells } from '../services/zone-cells'
 import type { MapData } from '../types'
@@ -266,7 +266,7 @@ export class MapFormat {
         // unregistered component types loudly (the structural guard above
         // only checks component shape).
         if (placement.inline) {
-          const errors = validateEntityDefinition(placement.inline)
+          const { errors, warnings } = validateEntityDefinitionDetailed(placement.inline)
           if (errors.length > 0) {
             throw new MapValidationError(
               `Object placement "${placement.id}" inline definition is invalid: ${errors[0]}`,
@@ -274,6 +274,7 @@ export class MapFormat {
               placement.inline,
             )
           }
+          for (const warning of warnings) console.warn(`[MapFormat] ${warning}`)
         }
       })
     }

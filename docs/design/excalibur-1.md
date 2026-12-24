@@ -575,6 +575,25 @@ p95 55 and 75 ms; draw is untouched by P4), not a regression to attribute
 to collision. The remaining ~4.5 ms on the large map is its ~2,000 live
 entities, not tiles. Raw: `scripts/bench/results/p4-*.json`.
 
+**Only the regions that changed.** The rebuild above meshed every active region again, also when one
+solid thing near the hero had taken a step. `PlaneTileMap` now keeps the colliders per region and
+builds only the ones that are new or whose tiles changed; no box crosses a region border, so a
+neighbour never has to follow. Large map with `--chasing` (20 solid hostiles run after the hero),
+`run`, 400×880, both builds at the same time on one machine and starting in turns:
+
+| pair | base p50 / p95 | new p50 / p95 | base rebuild, ms (count × mean) | new rebuild, ms (count × mean) |
+|---|---|---|---|---|
+| 1 | 25.9 / 44.2 | 28.0 / 39.7 | 497 (123 × 4.0) | 200 (87 × 2.3) |
+| 2 | 25.7 / 36.4 | 25.3 / 39.7 | 424 (91 × 4.7) | 340 (132 × 2.6) |
+| 3 | 24.2 / 40.9 | 24.6 / 40.9 | 407 (73 × 5.6) | 208 (86 × 2.4) |
+| 4 | 25.8 / 44.5 | 27.3 / 51.5 | 422 (76 × 5.6) | 238 (69 × 3.4) |
+| 5 | 41.1 / 74.3 | 38.0 / 52.7 | 328 (53 × 6.2) | 279 (67 × 4.2) |
+| 6 | 28.6 / 49.1 | 29.5 / 47.9 | 467 (86 × 5.4) | 260 (90 × 2.9) |
+
+A rebuild takes 2.9 ms instead of 5.1 ms on average. That is about half a millisecond per frame, and it
+does not show in p50 or p95, which differ more from pair to pair than between the builds. The machine
+had other work (load 8 to 13).
+
 ---
 
 ## 7. Questions for the owner

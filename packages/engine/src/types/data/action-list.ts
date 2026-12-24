@@ -1,10 +1,12 @@
 import {
+  ACTION_TYPES,
   ASK_MAX_OPTIONS,
   ASK_MIN_OPTIONS,
   BLOCK_MAX_DEPTH,
   blockBodies,
   isActionData,
   isBlockAction,
+  rawBlockBodies,
 } from './ActionData.ts'
 
 /**
@@ -15,6 +17,24 @@ import {
  */
 export function actionListErrors(list: readonly unknown[]): string[] {
   return checkList(list, new Set(), 0)
+}
+
+/** The types in `list`, nested lists too, that this version does not know. Each once; anything may be in it. */
+export function unknownActionTypes(list: unknown): string[] {
+  if (!Array.isArray(list)) return []
+  const types = list.flatMap((entry) => {
+    const type: unknown = entry?.type
+    const isUnknown = typeof type === 'string' && !(ACTION_TYPES as readonly string[]).includes(type)
+    return [...(isUnknown ? [type] : []), ...rawBlockBodies(entry).flatMap(unknownActionTypes)]
+  })
+  return [...new Set(types)]
+}
+
+/** What to say about `list` when a newer version wrote a part of it, or `null`. */
+export function unknownActionsWarning(list: unknown): string | null {
+  const types = unknownActionTypes(list)
+  if (types.length === 0) return null
+  return `this version does not know the action ${types.map((type) => `"${type}"`).join(', ')}; it is kept and a run goes past it`
 }
 
 /**

@@ -217,6 +217,15 @@ export default async () => {
       expect(validateEntityDefinitionDetailed(known, { registry: BUILT_IN_COMPONENT_SPECS }).warnings).toStrictEqual([])
     })
 
+    await it('warns, and keeps the list, when a newer version wrote one of its actions', async () => {
+      const actions = [{ id: 'r', type: 'repeat', times: 2, actions: [{ id: 'f', type: 'fly' }] }]
+      const def: EntityDefinition = { id: 'x', name: 'X', components: [{ type: 'actions', actions }] }
+      const result = validateEntityDefinitionDetailed(def, { registry: BUILT_IN_COMPONENT_SPECS })
+      expect(result.errors).toStrictEqual([])
+      expect(result.warnings).toHaveLength(1)
+      expect(result.warnings[0].includes('"fly"')).toBe(true)
+    })
+
     await it('warns — never errors — on a condition shape this build cannot evaluate', async () => {
       // Forward compatibility: a template from a newer editor must open.
       const def: EntityDefinition = {

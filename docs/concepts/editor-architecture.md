@@ -283,7 +283,7 @@ One unfinished or wrong entry never keeps the rest of the game from being saved.
 
 1. **Unfinished is valid.** An editor that adds a line with something still to choose writes it as an empty id: `itemId: ''` in a shop line, a pickup or a step, `routineId`, `targetMapId`. The format takes it, a run skips it, and the Checkup names the thing (`unfinished-things.ts`). A new component or step must start as something the format takes; `component-inspector.model.spec.ts` checks all of them.
 2. **What cannot be unfinished is not written.** A dialog keeps its button off, an empty name of the game leaves the old one, and half-typed JSON is marked in its row while the last good value stands.
-3. **The rest is saved anyway.** For an entity that `GameProjectFormat.entityError` refuses, `writeProjectData` keeps the version the file has and writes everything else. No check is relaxed for it. A file that cannot be read is not written over.
+3. **The rest is saved anyway.** For an entity that `GameProjectFormat.entityError` refuses, `writeProjectData` keeps the version the file has and writes everything else. No check is relaxed for it. An action of a newer version is no wrong entry: it is kept and written ([The action sequencer](action-sequencer.md)). A file that cannot be read is not written over.
 
 `ProjectStore.unsaved` says what is missing. The window names it once, until the cause changes, and offers to open it; every way out of a map and the loss of focus try again (`saveEdits()`). Closing the window or quitting with something unsaved asks first (`ApplicationWindow.mayClose`), for a map the disk refused as well.
 

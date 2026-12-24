@@ -11,6 +11,7 @@ import {
   TileTransformComponent,
   TriggerComponent,
   TriggerFiredComponent,
+  VisitBegunComponent,
   VisitGoesOnComponent,
 } from '../components/index.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
@@ -139,11 +140,14 @@ export class TriggerSystem extends System {
     }
     if (this.auto === 'shown') this.markAuto()
     this.fireDue()
+    if (this.dueQuery?.entities.length || SessionState.get(this.scene, VisitBegunComponent)) return
+    SessionState.set(this.scene, new VisitBegunComponent())
   }
 
   private setRunning(running: boolean): void {
     if (running === this.running) return
     this.running = running
+    if (this.scene) SessionState.unset(this.scene, VisitBegunComponent)
     this.dropAuto()
     this.dropDefeatLists(() => true)
     if (!running) return

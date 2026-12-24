@@ -1,6 +1,7 @@
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  type ActionData,
   createLanguagesSetOp,
   CREDITS_SET_KIND,
   createFlagRemoveOp,
@@ -320,6 +321,36 @@ export default async () => {
       for (const entity of [npc, newer, null, { id: 'half' }]) receive(entity)
       expect(data.entityLibrary).toStrictEqual([npc, newer])
       expect(names(io)).toStrictEqual(['NPC'])
+    })
+
+    await it('is written and opens again when a peer sends an action of a newer version', async () => {
+      const { store, io, toasts } = makeStore()
+      const actions = [
+        { id: 'r', type: 'repeat', times: 2, actions: [{ id: 'f', type: 'fly', height: 3 }] },
+      ] as unknown as ActionData[]
+      const bird: EntityDefinition = { id: 'bird', name: 'Bird', components: [{ type: 'actions', actions }] }
+      const from = { peerId: 'peer', seq: 1 }
+      store.applyRemoteProjectOp(createEntityUpsertOp({ ...from, entity: bird }))
+      store.applyRemoteProjectOp(createRoutineUpsertOp({ ...from, routine: { id: 'song', name: 'Song', actions } }))
+      store.applyRemoteProjectOp(
+        createItemUpsertOp({ ...from, item: { id: 'wing', name: 'Wing', kind: 'thing', use: { actions } } }),
+      )
+      const file = saved(io)
+      expect(file.entityLibrary).toStrictEqual([bird])
+      expect(file.routines?.[0]?.actions).toStrictEqual(actions)
+      expect(file.items?.[0]?.use?.actions).toStrictEqual(actions)
+      expect(toasts).toStrictEqual([])
+      expect(store.unsaved).toBe(null)
+    })
+
+    await it('keeps the rest when a peer sends an action that is wrong', async () => {
+      const { store, io } = makeStore()
+      const wrong = { ...npc, id: 'wrong', components: [{ type: 'actions', actions: [{ id: 'w', type: 'wait' }] }] }
+      for (const entity of [npc, wrong]) {
+        store.applyRemoteProjectOp(createEntityUpsertOp({ peerId: 'peer', seq: 1, entity }))
+      }
+      expect(names(io)).toStrictEqual(['NPC'])
+      expect(store.unsaved?.kind).toBe('entity-save-failed')
     })
   })
 

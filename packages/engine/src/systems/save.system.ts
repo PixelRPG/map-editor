@@ -1,11 +1,14 @@
 import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DefeatListComponent } from '../components/defeat-list.component.ts'
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { TitleStateComponent } from '../components/title-state.component.ts'
+import { VisitBegunComponent } from '../components/visit-begun.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { hasAutoListWaiting } from '../services/auto-list.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { hasDefeatListWaiting } from '../services/defeat-list.ts'
 import { hasStoryEnded } from '../services/run-over.ts'
@@ -19,7 +22,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /**
  * Takes a save when somebody asks (`SAVE_REQUESTED`), and by itself into the
- * `auto` slot at a rest point (`SAVE_POINT_REACHED`) and after a door. Every
+ * `auto` slot at a rest point (`SAVE_POINT_REACHED`) and after a door, when the
+ * `auto` lists of the map are over. Every
  * request is answered by `SAVE_WRITTEN` or `SAVE_FAILED`.
  *
  * It only hears events and has nothing to do per frame. The save is taken
@@ -75,6 +79,12 @@ export class SaveSystem extends System {
         this.schedule()
       }),
       this.events.on(EngineEvent.MAP_LOADED, () => this.autosaveIfDue()),
+      SessionState.subscribe(scene, VisitBegunComponent, () => this.autosaveIfDue()),
+      SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
+        const session = SessionState.get(scene, SaveSessionComponent)
+        // One that still waited belongs to the run that is over.
+        if (!mode && session) session.autosaveDue = false
+      }),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.setLeaving(true)),
       // The other side could not be loaded, so the player is still here.
       this.events.on(EngineEvent.ERROR, () => {
@@ -110,9 +120,10 @@ export class SaveSystem extends System {
     })
   }
 
-  /** A list is running, or one of somebody defeated is about to. */
-  private isListLeft({ world }: Scene): boolean {
-    return hasBlockingRun(world.entities) || hasDefeatListWaiting(world.entities)
+  /** A list is running, or one of the map or of somebody defeated is about to. */
+  private isListLeft(scene: Scene): boolean {
+    const { entities } = scene.world
+    return hasAutoListWaiting(scene) || hasBlockingRun(entities) || hasDefeatListWaiting(entities)
   }
 
   private takeSaves(): void {

@@ -1889,6 +1889,9 @@ msgstr ""
 msgid "It looks the wrong way"
 msgstr ""
 
+msgid "It stays in your game. When you play here, nothing happens."
+msgstr ""
+
 msgid "It would run itself"
 msgstr ""
 
@@ -4017,6 +4020,9 @@ msgid "Things"
 msgstr ""
 
 msgid "Things are what your hero finds"
+msgstr ""
+
+msgid "This app does not know this action"
 msgstr ""
 
 msgid "This door no longer leads anywhere"

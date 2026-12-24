@@ -135,7 +135,7 @@ export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | un
 export function applyEntityLibraryOp(data: GameProjectData, op: ProjectOp): boolean {
   if (op.kind === ENTITY_UPSERT_KIND) {
     const { entity } = op.payload
-    // One with a step of a newer build is kept: the store holds it back from the file, and only it.
+    // What a newer version wrote is kept. One the file does not take is held back from it, and only that one.
     if (isEntityDefinition(entity)) applyEntityUpsert(data, entity)
     else console.warn('[ProjectStore] a peer sent a thing that is none, ignored')
   } else if (op.kind === ENTITY_REMOVE_KIND) {

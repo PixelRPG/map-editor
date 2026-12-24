@@ -58,6 +58,12 @@ export default async () => {
       expect(routineError({ id: 'd', name: 'Draft', actions: [draft] })).toBe(null)
     })
 
+    await it('keeps an action of a newer version', async () => {
+      const newer = { ...greet, actions: [{ id: 'f', type: 'fly', height: 3 }] } as unknown as RoutineDefinition
+      expect(routineError(newer)).toBe(null)
+      expect(sanitizeRoutines([newer])[0]?.actions).toStrictEqual(newer.actions)
+    })
+
     await it('names what is wrong', async () => {
       let deep: unknown = step
       for (let i = 0; i < 9; i++) deep = { id: `r${i}`, type: 'repeat', times: 1, actions: [deep] }
@@ -69,7 +75,7 @@ export default async () => {
         [{ ...greet, name: { en: 'Greet' } }, 'name is required'],
         [{ ...greet, note: 1 }, 'note must be text'],
         [{ id: 'x', name: 'X' }, 'actions must be a list'],
-        [{ ...greet, actions: [{ id: 'a', type: 'nope' }] }, 'entry 0 is not a valid action'],
+        [{ ...greet, actions: [{ id: 'a', type: 'wait' }] }, 'entry 0 is not a valid action'],
         [{ ...greet, actions: [{ id: 'a', type: 'repeat', times: 1, actions: [{}] }] }, 'not a valid action'],
         [{ ...greet, actions: [step, step] }, 'duplicate action id'],
         [{ ...greet, actions: [deep] }, 'nests deeper'],

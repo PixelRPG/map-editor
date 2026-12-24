@@ -633,7 +633,7 @@ export class EventActionSystem extends System {
         this.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: run.playerId })
         return DONE
       default:
-        // A type of a newer build, from somebody else in the session: a file with one does not open.
+        // A type of a newer version, from a file or from somebody else in the session. It is kept.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
   }

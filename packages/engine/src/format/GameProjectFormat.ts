@@ -2,7 +2,8 @@ import { Logger } from 'excalibur'
 import { migrateProjectDialogue } from './migrate-dialogue'
 import { migrateProjectFlags } from './migrate-flags'
 import { migrateProjectItems } from './migrate-items'
-import { validateEntityDefinition } from '../entity/validate'
+import { unknownActionsWarning } from '../types/data/action-list.ts'
+import { validateEntityDefinition, validateEntityDefinitionDetailed } from '../entity/validate'
 import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
 import { titleWarnings } from '../services/title-config'
 import { projectUiWarnings } from '../services/ui-skin'
@@ -189,6 +190,7 @@ export class GameProjectFormat {
 
     GameProjectFormat.reportUnlistedLocales(data)
     GameProjectFormat.reportItemWarnings(data)
+    GameProjectFormat.reportNewerActions(data)
     GameProjectFormat.reportUnknownGameSystems(data)
     GameProjectFormat.reportConflictingProviders(data)
     GameProjectFormat.reportUiWarnings(data)
@@ -213,6 +215,20 @@ export class GameProjectFormat {
       const warning = itemWarning(item)
       if (warning) Logger.getInstance().warn(`[GameProjectFormat] item ${warning}`)
     }
+  }
+
+  /** Reported, never rejected: an action or a choice of a newer version stays where it is, without effect. */
+  private static reportNewerActions(data: GameProjectData): void {
+    const warnings = (data.entityLibrary ?? []).flatMap((def) => validateEntityDefinitionDetailed(def).warnings)
+    const lists = [
+      ...(data.items ?? []).map(({ id, use }) => ({ of: `item "${id}"`, actions: use?.actions })),
+      ...(data.routines ?? []).map(({ id, actions }) => ({ of: `routine "${id}"`, actions })),
+    ]
+    for (const { of, actions } of lists) {
+      const warning = unknownActionsWarning(actions)
+      if (warning) warnings.push(`${of}: ${warning}`)
+    }
+    for (const warning of warnings) Logger.getInstance().warn(`[GameProjectFormat] ${warning}`)
   }
 
   /** Reported, never rejected: `resolveUiSkin` draws the default for whatever is not usable. */

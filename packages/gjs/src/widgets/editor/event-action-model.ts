@@ -98,6 +98,8 @@ export interface SummaryText {
   friendGoesHome(): string
   /** The game ends; `words` is what the player reads then, `''` for the game's own. */
   endGame(words: string): string
+  /** An action of a newer version, which this one does not know. */
+  newerAction(): string
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
@@ -136,6 +138,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   missingComesAlong: () => 'A thing that was removed comes along',
   friendGoesHome: () => 'The friend goes home',
   endGame: (words) => (words ? `The game ends: ${words}` : 'The game ends'),
+  newerAction: () => 'From a newer version',
 }
 
 /** Prefix icon per action type (Adwaita symbolic names). */
@@ -164,6 +167,16 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'friend-join': 'system-users-symbolic',
   'friend-leave': 'go-home-symbolic',
   'end-game': 'video-x-generic-symbolic',
+}
+
+/** The icon of an action's row; one of a newer version has a question mark. */
+export function actionIcon(action: ActionData): string {
+  return isKnownAction(action) ? ACTION_ICONS[action.type] : 'dialog-question-symbolic'
+}
+
+/** Whether this version knows what `action` does. */
+export function isKnownAction(action: ActionData): boolean {
+  return Object.hasOwn(ACTION_ICONS, action.type)
 }
 
 /** The headings of the "Add action" chooser, in the order they are shown. */
@@ -384,6 +397,8 @@ export function actionSummary(
       return text.friendGoesHome()
     case 'end-game':
       return text.endGame(editableText(a.text))
+    default:
+      return text.newerAction()
   }
 }
 

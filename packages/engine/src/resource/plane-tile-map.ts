@@ -63,8 +63,15 @@ export class PlaneTileMap extends TileMap {
   readonly regions: CollisionRegionsComponent
   private readonly originalOffsets = new WeakMap<Collider, Vector>()
 
+  /** The colliders in the composite, by region index. A region without an entry has none built. */
+  private readonly built = new Map<number, Collider[]>()
+  /** Regions whose tiles changed since they were built. */
+  private readonly stale = new Set<number>()
+  /** Something other than {@link changeTile} asked for a build, so any region may be out of date. */
+  private allStale = false
+
   /**
-   * Rebuild the composite from the active regions now (not on the next
+   * Bring the composite in line with the active regions now (not on the next
    * update), so the collision system of the same frame sees it. Called by
    * the region system when the mask changed.
    */
@@ -74,29 +81,50 @@ export class PlaneTileMap extends TileMap {
     this.rebuildColliders()
   }
 
+  /**
+   * Build what is missing or out of date and drop what nobody is near any
+   * more. No box crosses a region border ({@link meshRegion}), so a region
+   * can be built without looking at its neighbours, and the ones that did
+   * not change keep their colliders.
+   */
   private rebuildColliders(): void {
-    const internals = this.internals
-    this.collider.$colliderRemoved.notifyAll(internals._composite)
-    internals._composite.clearColliders()
-    const composite = this.collider.useCompositeCollider([])
-    composite.compositeStrategy = internals._strategy
-    internals._composite = composite
-
     const { grid, active } = this.regions
-    const boxes: BoundingBox[] = []
-    for (let ry = 0; ry < grid.regionRows; ry++) {
-      for (let rx = 0; rx < grid.regionColumns; rx++) {
-        if (!active[ry * grid.regionColumns + rx]) continue
-        this.meshRegion(rx, ry, composite, boxes)
-      }
+    for (const index of [...this.built.keys()]) {
+      if (!active[index] || this.allStale || this.stale.has(index)) this.dropRegion(index)
     }
-    for (const c of boxes) {
-      const box = Colliders.Box(c.width, c.height, Vector.Zero, vec(c.left - this.pos.x, c.top - this.pos.y))
-      box.owner = this
-      composite.addCollider(box)
+    this.allStale = false
+    this.stale.clear()
+    const added: Collider[] = []
+    for (let index = 0; index < grid.count; index++) {
+      if (active[index] && !this.built.has(index)) added.push(...this.buildRegion(index))
     }
+    if (added.length === 0) return
     this.collider.update()
-    this.collider.$colliderAdded.notifyAll(composite)
+    for (const collider of added) this.collider.$colliderAdded.notifyAll(collider)
+  }
+
+  private dropRegion(index: number): void {
+    const composite = this.internals._composite
+    for (const collider of this.built.get(index) ?? []) {
+      this.collider.$colliderRemoved.notifyAll(collider)
+      composite.removeCollider(collider)
+    }
+    this.built.delete(index)
+  }
+
+  private buildRegion(index: number): Collider[] {
+    const { regionColumns } = this.regions.grid
+    const { custom, boxes } = this.meshRegion(index % regionColumns, Math.floor(index / regionColumns))
+    const colliders = [
+      ...custom,
+      ...boxes.map((b) => Colliders.Box(b.width, b.height, Vector.Zero, vec(b.left - this.pos.x, b.top - this.pos.y))),
+    ]
+    for (const collider of colliders) {
+      collider.owner = this
+      this.internals._composite.addCollider(collider)
+    }
+    this.built.set(index, colliders)
+    return colliders
   }
 
   /**
@@ -106,16 +134,17 @@ export class PlaneTileMap extends TileMap {
    * on the border is two boxes sharing an edge — the same shape Excalibur
    * already produces where its look-behind gives up.
    */
-  private meshRegion(rx: number, ry: number, composite: CompositeCollider, out: BoundingBox[]): void {
+  private meshRegion(rx: number, ry: number): { custom: Collider[]; boxes: BoundingBox[] } {
     const { grid } = this.regions
     const x0 = rx * grid.regionTiles
     const y0 = ry * grid.regionTiles
     const x1 = Math.min(grid.columns, x0 + grid.regionTiles)
     const y1 = Math.min(grid.rows, y0 + grid.regionTiles)
-    const first = out.length
+    const custom: Collider[] = []
+    const boxes: BoundingBox[] = []
     let current: BoundingBox | null = null
     const flush = () => {
-      if (current && !this.combineBack(current, out, first)) out.push(current)
+      if (current && !this.combineBack(current, boxes)) boxes.push(current)
       current = null
     }
     for (let x = x0; x < x1; x++) {
@@ -125,9 +154,9 @@ export class PlaneTileMap extends TileMap {
           flush()
           continue
         }
-        const custom = tile.getColliders()
-        if (custom.length > 0) {
-          for (const collider of custom) {
+        const own = tile.getColliders()
+        if (own.length > 0) {
+          for (const collider of own) {
             let original = this.originalOffsets.get(collider)
             if (!original) {
               original = collider.offset
@@ -136,8 +165,7 @@ export class PlaneTileMap extends TileMap {
             collider.offset = vec(tile.x * this.tileWidth * this.scale.x, tile.y * this.tileHeight * this.scale.y).add(
               original,
             )
-            collider.owner = this
-            composite.addCollider(collider)
+            custom.push(collider)
           }
           flush()
         } else {
@@ -146,11 +174,12 @@ export class PlaneTileMap extends TileMap {
       }
       flush()
     }
+    return { custom, boxes }
   }
 
-  private combineBack(current: BoundingBox, out: BoundingBox[], first: number): boolean {
+  private combineBack(current: BoundingBox, out: BoundingBox[]): boolean {
     let lookBack = this.meshingLookBehind
-    for (let i = out.length - 1; i >= first; i--) {
+    for (let i = out.length - 1; i >= 0; i--) {
       if (lookBack-- < 0) return false
       const prev = out[i]
       if (prev.top === current.top && prev.bottom === current.bottom && prev.right === current.left) {
@@ -224,19 +253,26 @@ export class PlaneTileMap extends TileMap {
   }
 
   override flagCollidersDirty(): void {
-    if (this._collisionActive) super.flagCollidersDirty()
+    if (!this._collisionActive) return
+    this.allStale = true
+    super.flagCollidersDirty()
   }
 
   /**
-   * Run `change`, which alters what blocks on `tile`. Away from every active
-   * region nothing is built from the tile, so nothing is rebuilt for it: the
-   * region reads it when somebody comes near.
+   * Run `change`, which alters what blocks on `tile` and on no other. Only the
+   * region of the tile is built again, and away from every active region
+   * nothing: the region reads the tile when somebody comes near.
    */
   changeTile(tile: Tile, change: () => void): void {
     const wasDirty = this.internals._collidersDirty
+    const wasAllStale = this.allStale
     change()
+    if (!this._collisionActive) return
+    this.allStale = wasAllStale
     const { grid, active } = this.regions
-    if (!wasDirty && !active[regionIndexOfTile(grid, tile.x, tile.y)]) this.internals._collidersDirty = false
+    const region = regionIndexOfTile(grid, tile.x, tile.y)
+    if (active[region]) this.stale.add(region)
+    else this.internals._collidersDirty = wasDirty
   }
 
   /**
@@ -244,10 +280,9 @@ export class PlaneTileMap extends TileMap {
    * from this map. Leaves the same state as a freshly constructed map.
    */
   private dropColliders(): void {
-    const composite = this.collider.get()
-    if (!composite) return
-    this.collider.$colliderRemoved.notifyAll(composite)
-    this.collider.useCompositeCollider([])
+    for (const index of [...this.built.keys()]) this.dropRegion(index)
+    this.stale.clear()
+    this.allStale = false
   }
 
   private get internals(): TileMapColliderInternals {

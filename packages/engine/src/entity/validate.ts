@@ -102,14 +102,16 @@ export function validateComponentData(spec: ComponentSpec, data: ComponentData, 
   return errors
 }
 
-/** The choices of a newer version in `data`, on the fields that keep them (`keepsUnknown`). */
-function unknownChoices(spec: ComponentSpec, data: ComponentData): string[] {
-  return spec.fields
+/** What a newer version wrote into `data`: choices on the fields that keep them (`keepsUnknown`), and what the spec names. */
+function writtenByNewer(spec: ComponentSpec, data: ComponentData): string[] {
+  const warning = spec.warn?.(data)
+  const choices = spec.fields
     .filter((field) => {
       const value = data[field.key]
       return field.keepsUnknown && typeof value === 'string' && value !== '' && !isChoice(field, value)
     })
     .map((field) => `${spec.type}: "${field.key}" is "${data[field.key]}", which this version does not know`)
+  return warning ? [...choices, `${spec.type}: ${warning}`] : choices
 }
 
 function isChoice(field: FieldDescriptor, value: unknown): boolean {
@@ -203,7 +205,7 @@ export function validateEntityDefinitionDetailed(
       }
       seenTypes.add(comp.type)
       result.errors.push(...validateComponentData(spec, comp, requireComplete))
-      result.warnings.push(...unknownChoices(spec, comp).map((what) => `Entity "${def.id}" ${where}: ${what}`))
+      result.warnings.push(...writtenByNewer(spec, comp).map((what) => `Entity "${def.id}" ${where}: ${what}`))
     }
   }
 

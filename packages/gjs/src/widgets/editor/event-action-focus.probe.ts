@@ -69,6 +69,39 @@ export function focusAcrossRename(): { redrawn: boolean; focusedText: string | n
   return result
 }
 
+/** A list whose first action a newer version wrote is opened, and the action after it is edited. */
+export function openNewerAction(): { title: string; skipped: boolean; info: string | null; stored: unknown } {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  let stored: unknown = null
+  editor.connect('data-changed', (_editor, json) => {
+    stored = JSON.parse(json).actions
+  })
+  editor.setData({
+    type: 'actions',
+    actions: [
+      { id: 'f', type: 'fly', height: 3 },
+      { id: 'w', type: 'wait', ms: 500 },
+    ],
+  } as never)
+  const page = new Adw.PreferencesPage()
+  page.add(editor)
+  const window = new Gtk.Window({ child: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const row = find(editor, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow
+  row.set_expanded(true)
+  settle()
+  const warning = find(row, (w) => w instanceof Gtk.Image && w.iconName === 'dialog-warning-symbolic')
+  const info = find(row, (w) => w instanceof Adw.ActionRow && w.subtitle !== '') as Adw.ActionRow | null
+  const wait = find(editor, (w) => w instanceof Adw.SpinRow) as Adw.SpinRow | null
+  wait?.set_value(700)
+  settle()
+  const result = { title: row.title, skipped: warning !== null, info: info?.title ?? null, stored }
+  window.destroy()
+  return result
+}
+
 /** A thing is renamed (by a peer, say) while the person types: the look's row follows, the cursor stays. */
 export function focusAcrossThingRename(): { title: string | null; focusedText: string | null; cursor: number | null } {
   Adw.init()

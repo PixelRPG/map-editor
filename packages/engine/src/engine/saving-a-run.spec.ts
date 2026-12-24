@@ -14,7 +14,7 @@ import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operatio
 import type { ActionData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { DOM_AVAILABLE, hero, open } from './played-project.ts'
+import { DOM_AVAILABLE, hero, open, place } from './played-project.ts'
 
 interface Written {
   slotId: SaveSlotId
@@ -313,6 +313,47 @@ export default async () => {
       game.tick()
       await settled()
       expect(game.written.map(({ file }) => file.record.world.flags.count)).toStrictEqual([3])
+    })
+
+    await it('waits for the lists of that map to begin, and is dropped by Stop meanwhile', async () => {
+      const game = await play()
+      const components = [
+        { type: 'trigger', on: 'auto' },
+        { type: 'actions', actions: [{ id: 'c', ...count(1) }] },
+      ]
+      applyEntityUpsert(game.data, { id: 'intro', name: 'Intro', components } as EntityDefinition)
+      game.maps.cave.objectPlacements = [place('intro', 1), place('again', 2, 'intro')]
+      // A run keeps the things it began with.
+      game.engine.setRuntimeMode(false)
+      await game.engine.loadMap('room')
+      game.engine.setRuntimeMode(true)
+      game.tick()
+      const arrive = async () => {
+        await game.door('cave')
+        await settled()
+        expect(game.written).toHaveLength(0)
+      }
+      const run = async () => {
+        for (let i = 0; i < 6; i++) game.tick()
+        await settled()
+      }
+      await arrive()
+      game.engine.setRuntimeMode(false)
+      game.engine.setRuntimeMode(true)
+      await run()
+      expect(game.answers).toStrictEqual([])
+
+      await game.engine.loadMap('room', { keepRuntimeMode: true })
+      await settled()
+      game.written.length = 0
+      await arrive()
+      await run()
+      const [{ file }, ...more] = game.written
+      expect([more.length, file.mapName, file.record.players.local.wentOff]).toStrictEqual([
+        0,
+        'Cave',
+        ['intro', 'again'],
+      ])
     })
 
     await it('fails quietly where a newer save is, and in the game of somebody else', async () => {

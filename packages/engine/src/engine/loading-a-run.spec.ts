@@ -178,15 +178,20 @@ export default async () => {
       game.frame(10)
       expect(game.counted()).toBe(11)
 
-      // The save after a door comes before the lists of that map.
+      // The save after a door comes when the lists of that map are over.
       await game.door('cave')
       await game.door('room')
+      game.frame(5)
+      await settled()
+      expect((await game.read('auto')).mapName).toBe('Cave')
+      game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {} as never)
+      game.frame(5)
       await settled()
       const arrived = await game.read('auto')
-      expect(arrived.record.players.local.wentOff).toStrictEqual([])
+      expect([arrived.mapName.toLowerCase(), arrived.record.players.local.wentOff]).toStrictEqual(['room', ['a', 'b']])
       await game.engine.loadSave(arrived)
-      game.frame(5)
-      expect(game.counted()).toBe(12)
+      game.frame(10)
+      expect([game.counted(), run()]).toStrictEqual([22, undefined])
 
       // Stop and Play is a new visit, also right after a load.
       await game.engine.loadSave(after)
