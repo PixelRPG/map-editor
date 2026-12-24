@@ -8,6 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { EntityStatesComponent } from '../components/entity-states.component.ts'
 import {
   conditionStateFor,
@@ -156,7 +157,8 @@ export class StateSystem extends System {
         tileWidth: mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
         tileHeight: mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
       },
-      plane: layer?.plane ?? DEFAULT_LAYER_PLANE,
+      // A friend who comes along is on the hero's plane, and on no layer of this map.
+      plane: entity.has(CompanionComponent) ? 'hero' : (layer?.plane ?? DEFAULT_LAYER_PLANE),
       elevation: layer?.elevation ?? 0,
       mapHeight: mapHeightPx(mapData),
       runtime: true,

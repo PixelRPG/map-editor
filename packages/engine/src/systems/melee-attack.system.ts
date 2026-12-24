@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
@@ -100,7 +101,8 @@ export class MeleeAttackSystem extends System {
     const amount = weapon.damage + (player.get(StatsComponent)?.attack ?? 0)
 
     for (const target of this.hurtboxQuery?.entities ?? []) {
-      if (target.id === player.id) continue // a swing never hits its own owner
+      // A swing never hits its own owner, nor who comes along with them.
+      if (target.id === player.id || target.has(CompanionComponent)) continue
       const actor = target as Actor
       if (!actor.pos) continue
       const at = actorFoot(actor, this.feet)

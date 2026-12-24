@@ -1,6 +1,7 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { AttackFoundComponent } from '../components/attack-found.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
@@ -97,6 +98,7 @@ export class AttackHintSystem extends System {
     const reach = (this.shown ? GONE_TILES : NEAR_TILES) * tileWidth
     const from = actorFoot(hero, this.heroFeet)
     return (this.hostiles?.entities ?? []).some((entity) => {
+      if (entity.has(CompanionComponent)) return false
       const at = actorFoot(entity as Actor, this.feet)
       return Math.hypot(at.x - from.x, at.y - from.y) <= reach
     })

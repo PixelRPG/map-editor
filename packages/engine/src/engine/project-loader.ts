@@ -361,6 +361,7 @@ export class ProjectLoader {
     if (this.host.isGuest?.()) return SaveLoadFailure.Guest
     const { record, mapId, isSavedMap, at } = savedRunOf(file, this.host.localPlayerId(), resource.data)
     const mapResource = await resource.loadMap(mapId)
+    await this.loadFriendsHome(resource, record.players[this.host.localPlayerId()]?.friend?.mapId)
     if (!isWanted()) return SaveLoadFailure.Stopped
 
     this.taken = structuredClone(resource.data)
@@ -384,6 +385,14 @@ export class ProjectLoader {
     const stands = SessionState.get(scene, PlayerSessionComponent)
     const isThere = at !== null && stands?.lastTileX === at.tileX && stands.lastTileY === at.tileY
     return { mapId, place: !isSavedMap ? SavePlace.StartMap : isThere ? SavePlace.Saved : SavePlace.SpawnPoint }
+  }
+
+  /** Who comes along is described on the map they live on. Without it the run goes on, and they stand at home. */
+  private async loadFriendsHome(resource: GameProjectResource, mapId: string | undefined): Promise<void> {
+    if (mapId === undefined || !resource.data.maps.some(({ id }) => id === mapId)) return
+    await resource.loadMap(mapId).catch((error: unknown) => {
+      this.logger.warn(`[Engine] the map of a friend could not be loaded:`, formatError(error))
+    })
   }
 
   private async changeMap(mapId: string, options?: MapLoadOptions): Promise<void> {
@@ -510,6 +519,10 @@ export class ProjectLoader {
       entityLibrary: projectData?.entityLibrary ?? [],
       languages: projectData?.languages,
       mapIds: projectData?.maps.map(({ id }) => id),
+      findPlacement: (mapId, placementId) =>
+        projectData?.maps.some(({ id }) => id === mapId)
+          ? this.resource?.maps.get(mapId)?.mapData?.objectPlacements?.find(({ id }) => id === placementId)
+          : undefined,
       flags: projectData?.flags,
       items: projectData?.items,
       routines: projectData?.routines,

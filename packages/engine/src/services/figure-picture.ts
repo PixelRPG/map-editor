@@ -6,14 +6,16 @@
  * anything per frame, and asking again for what is shown does nothing.
  */
 
-import type { Actor, Graphic } from 'excalibur'
+import { type Actor, Animation, type Graphic, vec } from 'excalibur'
 import { FigureComponent, type FigurePictures } from '../components/figure.component.ts'
+import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { type Facing, REQUIRED_ROLES } from '../types/data/index.ts'
 import { buildFigureRoles } from '../utils/character.ts'
 import { roleFromState } from '../utils/player-input.ts'
+import { sunkAnimation } from './sunk-animation.ts'
 
 /** What is authored about somebody's picture. */
 type Look = Pick<SpriteRefComponent, 'spriteSetId' | 'spriteId' | 'animationId'>
@@ -67,10 +69,36 @@ export function standingPicture(look: Look, facing: Facing, mapResource: MapReso
   return buildFigureRoles(spriteSet)?.[roleFromState(facing, false)]?.clone() ?? null
 }
 
-function show(actor: Actor, { pictures, facing, moving }: FigureComponent, asAuthored: boolean): void {
+/** The ground under `actor` changed: show the same picture as deep in it as it stands now. */
+export function refreshFigure(actor: Actor): void {
+  const figure = actor.get(FigureComponent)
+  if (figure) show(actor, figure, !figure.moving && (figure.pictures?.hasPose ?? false))
+}
+
+function show(actor: Actor, figure: FigureComponent, asAuthored: boolean): void {
+  const { pictures, facing, moving } = figure
   if (!pictures || !facing) return
-  const picture = (asAuthored ? undefined : pictures.byRole[roleFromState(facing, moving)]) ?? pictures.authored
-  if (actor.graphics.current !== picture) actor.graphics.use(picture)
+  const whole = (asAuthored ? undefined : pictures.byRole[roleFromState(facing, moving)]) ?? pictures.authored
+  const sunkPx = actor.get(GroundEffectComponent)?.sunkPx ?? 0
+  const { picture, cutPx } = sunkPx > 0 ? sunkPicture(figure, whole, sunkPx) : { picture: whole, cutPx: 0 }
+  if (actor.graphics.current === picture) return
+  // A picture hangs by its middle: half the cut higher, its upper edge stays where it was.
+  actor.graphics.use(picture, { offset: vec(0, -cutPx / 2) })
+}
+
+/** `whole` cut at the waterline. A still picture is made one of a single frame, so there is one way to cut. */
+function sunkPicture(figure: FigureComponent, whole: Graphic, sunkPx: number): { picture: Graphic; cutPx: number } {
+  if (figure.sunkPx !== sunkPx) {
+    figure.sunkPx = sunkPx
+    figure.sunk.clear()
+  }
+  let sunk = figure.sunk.get(whole)
+  if (!sunk) {
+    const moving = whole instanceof Animation ? whole : new Animation({ frames: [{ graphic: whole, duration: 1000 }] })
+    sunk = sunkAnimation(moving, sunkPx)
+    figure.sunk.set(whole, sunk)
+  }
+  return { picture: sunk.animation, cutPx: sunk.cutPx }
 }
 
 function figureOf(actor: Actor, mapResource: MapResource): FigureComponent {

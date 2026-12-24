@@ -52,6 +52,14 @@ export interface WorldRecord {
   components: Record<string, SavedComponents>
 }
 
+/** Somebody who comes along: the placed person, by the map they live on and what they are made from. */
+export interface FriendRecord {
+  mapId: string
+  placementId: string
+  /** The definition that stood there. Another one there now is somebody else. */
+  entityId: string
+}
+
 /**
  * What belongs to one person: where they stand, what they carry, what
  * they hold and how they are.
@@ -92,6 +100,8 @@ export interface PlayerRecord {
    * Written only by `TriggerSystem`.
    */
   wentOff: string[]
+  /** Who comes along with this player; absent = nobody. Written only by `CompanionSystem`. */
+  friend?: FriendRecord
 }
 
 /**
@@ -209,7 +219,8 @@ function worldRecordOf(value: unknown): WorldRecord {
 }
 
 function playerRecordOf(value: unknown): PlayerRecord {
-  const raw = Object.fromEntries(entriesOf(value))
+  const { friend: savedFriend, ...raw } = Object.fromEntries(entriesOf(value))
+  const friend = friendOf(savedFriend)
   return {
     ...raw,
     mapId: typeof raw.mapId === 'string' ? raw.mapId : null,
@@ -221,7 +232,15 @@ function playerRecordOf(value: unknown): PlayerRecord {
     equipped: equippedOf(raw.equipped),
     components: savedComponentsOf(raw.components),
     wentOff: idsOf(raw.wentOff),
+    ...(friend && { friend }),
   }
+}
+
+/** A friend with all three names, and whatever a newer build wrote beside them. */
+function friendOf(value: unknown): FriendRecord | null {
+  const raw = Object.fromEntries(entriesOf(value))
+  const isWhole = [raw.mapId, raw.placementId, raw.entityId].every((id) => typeof id === 'string' && id !== '')
+  return isWhole ? (raw as unknown as FriendRecord) : null
 }
 
 function idsOf(value: unknown): string[] {

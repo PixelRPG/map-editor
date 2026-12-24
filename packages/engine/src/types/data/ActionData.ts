@@ -99,6 +99,25 @@ export type ActionData =
       /** Walk through walls, things and people; absent = they are in the way. */
       throughWalls?: boolean
     }
+  /**
+   * Somebody comes along with the player who started the run, through doors
+   * too; whoever did so before goes home. With nobody picked yet (`''`) it
+   * loads and does nothing, as it does while the `companion` system is off.
+   */
+  | {
+      id: string
+      type: 'friend-join'
+      target: FriendTarget
+      /** Who comes along when `target` is `'placement'`, on the map the run is on. */
+      targetPlacementId?: string
+    }
+  /** Whoever comes along goes home: they stand there again after the next door. */
+  | { id: string; type: 'friend-leave' }
+
+/** Who a `friend-join` brings along: whoever has the list, or a thing picked on the map. */
+export type FriendTarget = 'this' | 'placement'
+
+export const FRIEND_TARGETS: readonly FriendTarget[] = ['this', 'placement']
 
 /** Who a `move-route` walks: the thing whose list runs, the player who started it, or another thing. */
 export type MoveRouteTarget = 'this' | 'player' | 'placement'
@@ -249,6 +268,8 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'wait',
   'camera-look-at',
   'move-route',
+  'friend-join',
+  'friend-leave',
   'end-game',
   'if',
   'repeat',
@@ -310,7 +331,13 @@ export function isActionData(value: unknown): value is ActionData {
     case 'repeat':
       return isRepeatTimes(a.times) && isActionList(a.actions)
     case 'stop':
+    case 'friend-leave':
       return true
+    case 'friend-join':
+      return (
+        FRIEND_TARGETS.includes(a.target as FriendTarget) &&
+        (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string')
+      )
     case 'end-game':
       return a.text === undefined || isLocalizedText(a.text)
     case 'call-routine':

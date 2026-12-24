@@ -26,6 +26,8 @@ export const MENU_WORDS = {
   bagEmpty: { en: 'Your bag is empty.', de: 'Dein Beutel ist leer.' },
   /** A hero whose project gives no name. */
   you: { en: 'You', de: 'Du' },
+  comesAlong: { en: 'Comes along', de: 'Kommt mit' },
+  aFriend: { en: 'Somebody comes along', de: 'Jemand kommt mit' },
   tasks: { en: 'Tasks', de: 'Aufgaben' },
   tasksEmpty: { en: 'Nothing to do right now.', de: 'Gerade gibt es nichts zu tun.' },
   oneMoment: { en: 'One moment…', de: 'Einen Moment…' },

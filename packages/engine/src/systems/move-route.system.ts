@@ -8,6 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
@@ -207,7 +208,7 @@ export class MoveRouteSystem extends System {
    * decides the same.
    */
   private canEnter(actor: Actor, route: MoveRouteComponent, x: number, y: number): boolean {
-    if (!isRouteTileOpen(this.mapResource, x, y, route.throughWalls, actor.has(PlayerComponent))) return false
+    if (!isRouteTileOpen(this.mapResource, x, y, route.throughWalls, canSwim(actor))) return false
     if (route.throughWalls) return true
     const players = this.players?.entities ?? []
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
@@ -252,6 +253,11 @@ export class MoveRouteSystem extends System {
     if (route.collisionType !== null) actor.body.collisionType = route.collisionType
     this.events.emit(EngineEvent.MOVE_ROUTE_FINISHED, { routeId: route.id, entityId: actor.id, reason })
   }
+}
+
+/** The hero, and whoever comes along with them. */
+function canSwim(actor: Actor): boolean {
+  return actor.has(PlayerComponent) || actor.has(CompanionComponent)
 }
 
 /** Put the actor on the centre of the tile it was walking to. */

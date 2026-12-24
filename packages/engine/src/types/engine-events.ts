@@ -40,6 +40,8 @@ export enum EngineEvent {
   PLAYER_ACTION_PRESSED = 'player-action-pressed',
   NPC_TILE_CHANGED = 'npc-tile-changed',
   MOVE_ROUTE_FINISHED = 'move-route-finished',
+  FRIEND_JOIN_REQUESTED = 'friend-join-requested',
+  FRIEND_LEAVE_REQUESTED = 'friend-leave-requested',
   TRIGGER_FIRED = 'trigger-fired',
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
@@ -255,7 +257,7 @@ export interface EngineEventMap {
   [EngineEvent.PLAYER_FACING_CHANGED]: { facing: Facing }
   /**
    * Emitted by whoever moves a placed thing (`NpcMovementSystem`,
-   * `MoveRouteSystem`, `PlacedStepper` for enemies and pushed things) when it claims its next tile, with
+   * `MoveRouteSystem`, `PlacedStepper` for enemies and pushed things, `CompanionSystem`) when it claims its next tile, with
    * `TileTransformComponent` already pointing at it. `SolidThingSystem`
    * moves the person's solid tile along. In-process only: a peer runs its
    * own copy of the walk, so nothing here rides the wire.
@@ -267,6 +269,13 @@ export interface EngineEventMap {
    * that call returned. In-process only, like `NPC_TILE_CHANGED`.
    */
   [EngineEvent.MOVE_ROUTE_FINISHED]: { routeId: number; entityId: number; reason: MoveRouteEnd }
+  /**
+   * A `friend-join` action: `entityId` comes along with `playerId`.
+   * `CompanionSystem` is the one reader; without it nobody does.
+   */
+  [EngineEvent.FRIEND_JOIN_REQUESTED]: { entityId: number; playerId: string }
+  /** A `friend-leave` action: whoever comes along with `playerId` goes home. */
+  [EngineEvent.FRIEND_LEAVE_REQUESTED]: { playerId: string }
   /**
    * Emitted by {@link PlayerSystem} when the player presses the action
    * button. `facing` resolves the adjacent tile that the `TriggerSystem`

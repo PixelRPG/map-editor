@@ -15,6 +15,7 @@ import type {
   TaskData,
   UiHud,
 } from '../types/data/index.ts'
+import type { FindPlacement } from '../services/friend-home.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
@@ -101,6 +102,8 @@ export interface GameSystemRuntimeContext {
   readonly locale?: string
   /** The project's maps; absent = not known. */
   readonly mapIds?: readonly string[]
+  /** A thing of any map that was loaded; absent = only this one is known. */
+  readonly findPlacement?: FindPlacement
   /**
    * The key the local player's half of the save record is filed under
    * (`players[id]`) — a stable per-installation id from the host, never

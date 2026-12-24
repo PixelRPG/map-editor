@@ -13,7 +13,7 @@ export function isOnMap(mapResource: MapResource, x: number, y: number): boolean
 
 /**
  * Whether an actor that walks from tile to tile may enter `(x, y)`: on the map, and nothing solid there on any plane.
- * Only a hero `swims`. For everyone else water that is a wall stays one, also while the run has it open.
+ * Only a hero `swims`, and a friend who comes along. For everyone else water that is a wall stays one, also while the run has it open.
  */
 export function isTileOpen(mapResource: MapResource, x: number, y: number, swims = false): boolean {
   if (!isOnMap(mapResource, x, y)) return false

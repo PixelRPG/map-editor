@@ -11,6 +11,7 @@ import {
 } from 'excalibur'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -108,7 +109,8 @@ export class SolidThingSystem extends System {
   }
 
   private hold(entity: Entity): void {
-    if (this.held.has(entity)) return
+    // A friend who comes along is in nobody's way.
+    if (this.held.has(entity) || entity.has(CompanionComponent)) return
     const at = entity.get(TileTransformComponent)
     const tile = at ? this.mapResource.getTileMapForPlane(DEFAULT_LAYER_PLANE)?.getTile(at.tileX, at.tileY) : null
     if (!tile) return

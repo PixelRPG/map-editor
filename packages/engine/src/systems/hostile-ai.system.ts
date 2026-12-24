@@ -1,5 +1,6 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
@@ -137,7 +138,7 @@ export class HostileAiSystem extends System {
     for (const entity of this.hostileQuery.entities) {
       const hostile = entity.get(HostileComponent)
       const actor = entity as Actor
-      if (!hostile || !actor.pos || !actor.vel) continue
+      if (!hostile || !actor.pos || !actor.vel || entity.has(CompanionComponent)) continue
 
       const runtime = this.runtimeOf(actor, tileWidth)
       // A scene is walking it, by its own rules: it still hurts to touch, but it does not steer.

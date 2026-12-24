@@ -32,6 +32,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
+import { type FindPlacement, friendOfPlayer } from '../services/friend-home.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
@@ -90,6 +91,8 @@ export interface MapSceneOptions {
   locale?: string
   /** The project's maps, so that a door to one that is gone offers nothing. */
   mapIds?: readonly string[]
+  /** A thing of any map that was loaded: a friend may live on another one than this. */
+  findPlacement?: FindPlacement
   /**
    * The key the local player's half of the save record is filed under
    * (`players[id]`). Supplied by the host; absent falls back to
@@ -158,6 +161,9 @@ export interface MapSceneOptions {
  * `docs/concepts/editor-architecture.md` and
  * `docs/concepts/game-systems.md`.
  */
+/** The game system that brings a friend along; its spec imports the systems, so it is named here. */
+const COMPANION = 'companion'
+
 /** Whether `system` shows text of its own, in the language of the run. */
 function speaksToPlayer(system: object): system is { setLocale(locale: string | undefined): void } {
   return 'setLocale' in system && typeof system.setLocale === 'function'
@@ -202,7 +208,7 @@ export class MapScene extends Scene {
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
     this.world.add(new RouteOverlaySystem(mapResource, events))
-    this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry))
+    this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayId()))
 
     this.addGameSystems()
 
@@ -272,6 +278,7 @@ export class MapScene extends Scene {
         routines: options.routines,
         locale: options.locale,
         mapIds: options.mapIds,
+        findPlacement: options.findPlacement,
         localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
         saves: options.saves,
         playerCharacter: options.playerCharacter,
@@ -339,10 +346,25 @@ export class MapScene extends Scene {
     // With what only the run knew, like something an enemy dropped.
     for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
     const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
+    const away = this.awayId()
     for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
-      if (!taken?.includes(placement.id)) this.spawnPlacement(placement)
+      if (!taken?.includes(placement.id) && placement.id !== away) this.spawnPlacement(placement)
     }
     if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
+  }
+
+  /**
+   * Who of this map comes along with the hero, so their place here is empty:
+   * `CompanionSystem` builds them where the hero arrives. `null` = nobody.
+   */
+  private awayId(): string | null {
+    const { gameSystems = [], localPlayerId = LOCAL_PLAYER_ID } = this.options
+    if (!isRuntimeModeActive(this) || !gameSystems.some(({ id }) => id === COMPANION)) return null
+    const map = this.mapResource.mapData
+    const here = (mapId: string, placementId: string) =>
+      mapId === map?.id ? map.objectPlacements?.find(({ id }) => id === placementId) : undefined
+    const { record } = SessionState.get(this, GameSaveStateComponent) ?? {}
+    return friendOfPlayer(record, localPlayerId, here, this.entityLibrary)?.placement.id ?? null
   }
 
   /** A flag still at its old `initial` has not been written: it starts from the new one. */

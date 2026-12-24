@@ -1,8 +1,11 @@
-import { type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { type Actor, type Entity, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { refreshFigure } from '../services/figure-picture.ts'
 import { isSurroundedBySurface, tilePropertiesAt } from '../services/tile-surface.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -34,7 +37,7 @@ type GroundEffect = Pick<GroundEffectComponent, 'speedFactor' | 'sunkPx'>
  * nobody stepped anywhere. A tile painted under a hero who stands still
  * counts from its next step.
  *
- * Only this scene's hero, which is the person at this machine: everyone's
+ * Only this scene's hero and the friend who comes along, which is the person at this machine: everyone's
  * own game slows its own hero, and nothing goes on the wire.
  */
 export class SwimSystem extends System {
@@ -60,6 +63,15 @@ export class SwimSystem extends System {
       this.events.on(EngineEvent.PLAYER_ARRIVED, ({ tileX, tileY }) => {
         const { surface } = tilePropertiesAt(this.mapResource, tileX, tileY)
         this.stand(this.effectAt(tileX, tileY, surface))
+      }),
+      // Whoever comes along with the hero swims as they do.
+      this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
+        const friend = world.entityManager.getById(entityId)
+        const at = friend?.has(CompanionComponent) && friend.get(TileTransformComponent)
+        if (!friend || !at) return
+        const { surface } = tilePropertiesAt(this.mapResource, at.tileX, at.tileY)
+        this.apply(friend, this.effectAt(at.tileX, at.tileY, surface))
+        refreshFigure(friend as Actor)
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
         this.mapResource.setSwimming(Boolean(running))
