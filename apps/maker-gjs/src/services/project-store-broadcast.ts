@@ -40,6 +40,7 @@ import {
   type MapReference,
   type SpriteSetReference,
   type ProjectOp,
+  type RecordCounts,
   type ProjectMetaUpdateOp,
   type SkinPicturePayload,
   type SoundEntry,
@@ -87,6 +88,21 @@ export interface ProjectSyncSession {
   onSkinPictureReceived: ((payload: SkinPicturePayload) => void) | null
   /** Where edits of a map go that no engine shows. */
   closedMaps?: ClosedMaps | null
+  /** Everything of the host below this number is in the copy of the game a guest opened. */
+  readonly recordStart?: number
+  /** The project record, to compare it with the other side's. */
+  projectRecord?: SharedRecord | null
+}
+
+/** The part of a session that carries small edits. */
+export type ProjectOpSender = Pick<ProjectSyncSession, 'sendProjectOp'>
+
+/** What a session has to know of the project record to notice that the two are not the same. */
+export interface SharedRecord {
+  digest(): string
+  readonly counts: Readonly<RecordCounts>
+  /** The host has all our edits below `seen`. */
+  confirm(seen: number): void
 }
 
 /** The inbound handlers the single applier registers on a session. */
@@ -97,6 +113,7 @@ export interface ProjectOpSinks {
   mapCreate: (payload: MapCreatePayload) => void
   skinPicture: (payload: SkinPicturePayload) => void
   closedMaps?: ClosedMaps
+  projectRecord?: SharedRecord
 }
 
 /**
@@ -113,26 +130,31 @@ export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSi
   session.onMapCreateReceived = sinks?.mapCreate ?? null
   // Last: an edit may be for a map that one of the others brings.
   session.closedMaps = sinks?.closedMaps ?? null
+  session.projectRecord = sinks?.projectRecord ?? null
 }
 
-/** Broadcast a created / edited entity definition; peers replace it by id. */
-export function broadcastEntityUpsert(session: ProjectSyncSession | null, entity: EntityDefinition): void {
-  session?.sendProjectOp(({ peerId, seq }) => createEntityUpsertOp({ peerId, seq, entity }))
+/** Broadcast a created or edited entity definition; `before` is what the edit replaced, so peers keep their own changes. */
+export function broadcastEntityUpsert(
+  session: ProjectOpSender | null,
+  entity: EntityDefinition,
+  before?: EntityDefinition,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createEntityUpsertOp({ peerId, seq, entity, before }))
 }
 
 /** Broadcast an entity removal; peers drop it by id. */
-export function broadcastEntityRemove(session: ProjectSyncSession | null, entityId: string): void {
+export function broadcastEntityRemove(session: ProjectOpSender | null, entityId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createEntityRemoveOp({ peerId, seq, entityId }))
 }
 
 /** Broadcast the project's player actor (`null` clears it). */
-export function broadcastPlayerSet(session: ProjectSyncSession | null, playerActorId: string | null): void {
+export function broadcastPlayerSet(session: ProjectOpSender | null, playerActorId: string | null): void {
   session?.sendProjectOp(({ peerId, seq }) => createPlayerSetOp({ peerId, seq, playerActorId }))
 }
 
 /** Broadcast the project's whole name + properties bag; peers replace both wholesale. */
 export function broadcastProjectMeta(
-  session: ProjectSyncSession | null,
+  session: ProjectOpSender | null,
   name: string,
   properties: ProjectMetaUpdateOp['payload']['properties'],
 ): void {
@@ -147,7 +169,7 @@ export function broadcastProjectMeta(
  * "that peer sees fewer rows".
  */
 export function broadcastGameSystems(
-  session: ProjectSyncSession | null,
+  session: ProjectOpSender | null,
   gameSystems: NonNullable<GameProjectData['gameSystems']>,
 ): void {
   session?.sendProjectOp(({ peerId, seq }) => createGameSystemsSetOp({ peerId, seq, gameSystems }))
@@ -155,7 +177,7 @@ export function broadcastGameSystems(
 
 /** Broadcast the project's whole languages block; peers validate and replace it. */
 export function broadcastLanguages(
-  session: ProjectSyncSession | null,
+  session: ProjectOpSender | null,
   languages: ProjectLanguages,
   plainTextLanguage: string | undefined,
 ): void {
@@ -163,7 +185,7 @@ export function broadcastLanguages(
 }
 
 /** Broadcast one section of the project's `ui`; peers validate and replace it. */
-export function broadcastUi(session: ProjectSyncSession | null, edit: UiSetPayload): void {
+export function broadcastUi(session: ProjectOpSender | null, edit: UiSetPayload): void {
   session?.sendProjectOp(({ peerId, seq }) => createUiSetOp({ peerId, seq, ...edit }))
 }
 
@@ -173,12 +195,12 @@ export function broadcastSkinPicture(session: ProjectSyncSession | null, path: s
 }
 
 /** Broadcast the project's whole sound bank; peers sanitise and replace it wholesale. */
-export function broadcastSounds(session: ProjectSyncSession | null, sounds: SoundEntry[]): void {
+export function broadcastSounds(session: ProjectOpSender | null, sounds: SoundEntry[]): void {
   session?.sendProjectOp(({ peerId, seq }) => createSoundsSetOp({ peerId, seq, sounds }))
 }
 
 /** Broadcast the project's whole credits list; peers replace it wholesale. */
-export function broadcastCredits(session: ProjectSyncSession | null, credits: CreditEntry[]): void {
+export function broadcastCredits(session: ProjectOpSender | null, credits: CreditEntry[]): void {
   session?.sendProjectOp(({ peerId, seq }) => createCreditsSetOp({ peerId, seq, credits }))
 }
 
@@ -196,28 +218,28 @@ export function broadcastMapCreate(
 }
 
 /** Broadcast a map rename; peers rename reference + live map by id. */
-export function broadcastMapRename(session: ProjectSyncSession | null, mapId: string, name: string): void {
+export function broadcastMapRename(session: ProjectOpSender | null, mapId: string, name: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createMapRenameOp({ peerId, seq, mapId, name }))
 }
 
 /** Broadcast a map deletion; peers drop the reference and the map file. */
-export function broadcastMapRemove(session: ProjectSyncSession | null, mapId: string): void {
+export function broadcastMapRemove(session: ProjectOpSender | null, mapId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createMapRemoveOp({ peerId, seq, mapId }))
 }
 
 /** Broadcast a map's music (`null` = none); peers replace it wholesale. */
-export function broadcastMapMusic(session: ProjectSyncSession | null, mapId: string, music: MapMusic | null): void {
+export function broadcastMapMusic(session: ProjectOpSender | null, mapId: string, music: MapMusic | null): void {
   session?.sendProjectOp(({ peerId, seq }) => createMapMusicSetOp({ peerId, seq, mapId, music }))
 }
 
 /** Broadcast a map's mood (`null` = full light). */
-export function broadcastMapMood(session: ProjectSyncSession | null, mapId: string, mood: MapMood | null): void {
+export function broadcastMapMood(session: ProjectOpSender | null, mapId: string, mood: MapMood | null): void {
   session?.sendProjectOp(({ peerId, seq }) => createMapMoodSetOp({ peerId, seq, mapId, mood }))
 }
 
 /** Broadcast one map's whole sprite-set list; peers replace it wholesale. */
 export function broadcastMapSpriteSets(
-  session: ProjectSyncSession | null,
+  session: ProjectOpSender | null,
   mapId: string,
   spriteSets: readonly SpriteSetReference[],
 ): void {
@@ -225,12 +247,12 @@ export function broadcastMapSpriteSets(
 }
 
 /** Broadcast the map the game starts on (`startup.initialMapId`). */
-export function broadcastStartupSet(session: ProjectSyncSession | null, initialMapId: string): void {
+export function broadcastStartupSet(session: ProjectOpSender | null, initialMapId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createStartupSetOp({ peerId, seq, initialMapId }))
 }
 
 /** Broadcast a sprite-set deletion; peers drop the reference and its files. */
-export function broadcastSpriteSetRemove(session: ProjectSyncSession | null, spriteSetId: string): void {
+export function broadcastSpriteSetRemove(session: ProjectOpSender | null, spriteSetId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createSpriteSetRemoveOp({ peerId, seq, spriteSetId }))
 }
 
@@ -248,47 +270,55 @@ export function broadcastSpriteSetUpdate(session: ProjectSyncSession | null, dat
   session?.sendSpriteSetUpdate({ data })
 }
 
-/** Broadcast one created or edited flag; peers replace it by id. */
-export function broadcastFlagUpsert(session: ProjectSyncSession | null, flag: FlagData): void {
-  session?.sendProjectOp(({ peerId, seq }) => createFlagUpsertOp({ peerId, seq, flag }))
+/** Broadcast a created or edited flag; `before` is what the edit replaced, so peers keep their own changes. */
+export function broadcastFlagUpsert(session: ProjectOpSender | null, flag: FlagData, before?: FlagData): void {
+  session?.sendProjectOp(({ peerId, seq }) => createFlagUpsertOp({ peerId, seq, flag, before }))
 }
 
 /** Broadcast a flag removal (just the id). */
-export function broadcastFlagRemove(session: ProjectSyncSession | null, flagId: string): void {
+export function broadcastFlagRemove(session: ProjectOpSender | null, flagId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createFlagRemoveOp({ peerId, seq, flagId }))
 }
 
-/** Broadcast one created or edited item; peers replace it by id. */
-export function broadcastItemUpsert(session: ProjectSyncSession | null, item: ItemDefinition): void {
-  session?.sendProjectOp(({ peerId, seq }) => createItemUpsertOp({ peerId, seq, item }))
+/** Broadcast a created or edited item; `before` is what the edit replaced, so peers keep their own changes. */
+export function broadcastItemUpsert(
+  session: ProjectOpSender | null,
+  item: ItemDefinition,
+  before?: ItemDefinition,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createItemUpsertOp({ peerId, seq, item, before }))
 }
 
 /** Broadcast an item removal (just the id). */
-export function broadcastItemRemove(session: ProjectSyncSession | null, itemId: string): void {
+export function broadcastItemRemove(session: ProjectOpSender | null, itemId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createItemRemoveOp({ peerId, seq, itemId }))
 }
 
-/** Broadcast one created or edited routine; peers replace it by id. */
-export function broadcastRoutineUpsert(session: ProjectSyncSession | null, routine: RoutineDefinition): void {
-  session?.sendProjectOp(({ peerId, seq }) => createRoutineUpsertOp({ peerId, seq, routine }))
+/** Broadcast a created or edited routine; `before` is what the edit replaced, so peers keep their own changes. */
+export function broadcastRoutineUpsert(
+  session: ProjectOpSender | null,
+  routine: RoutineDefinition,
+  before?: RoutineDefinition,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createRoutineUpsertOp({ peerId, seq, routine, before }))
 }
 
-/** Broadcast one created or edited task; peers replace it by id. */
-export function broadcastTaskUpsert(session: ProjectSyncSession | null, task: TaskData): void {
-  session?.sendProjectOp(({ peerId, seq }) => createTaskUpsertOp({ peerId, seq, task }))
+/** Broadcast a created or edited task; `before` is what the edit replaced, so peers keep their own changes. */
+export function broadcastTaskUpsert(session: ProjectOpSender | null, task: TaskData, before?: TaskData): void {
+  session?.sendProjectOp(({ peerId, seq }) => createTaskUpsertOp({ peerId, seq, task, before }))
 }
 
 /** Broadcast a task removal (just the id). */
-export function broadcastTaskRemove(session: ProjectSyncSession | null, taskId: string): void {
+export function broadcastTaskRemove(session: ProjectOpSender | null, taskId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createTaskRemoveOp({ peerId, seq, taskId }))
 }
 
 /** Broadcast a routine removal (just the id). */
-export function broadcastRoutineRemove(session: ProjectSyncSession | null, routineId: string): void {
+export function broadcastRoutineRemove(session: ProjectOpSender | null, routineId: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createRoutineRemoveOp({ peerId, seq, routineId }))
 }
 
 /** Broadcast the tasks' new order; peers sort theirs the same way. */
-export function broadcastTaskOrder(session: ProjectSyncSession | null, taskIds: string[]): void {
+export function broadcastTaskOrder(session: ProjectOpSender | null, taskIds: string[]): void {
   session?.sendProjectOp(({ peerId, seq }) => createTaskOrderOp({ peerId, seq, taskIds }))
 }

@@ -1,0 +1,28 @@
+/**
+ * What the item form does when somebody else removes the item while it is
+ * open. Needs GTK and a display.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('item form — the item is gone', async () => {
+    const probe = isGjs ? await import('./item-dialog.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: saving an item somebody removed')
+      return
+    }
+
+    await it('stays open and says so, and saves again once the item is back', async () => {
+      const [open, gone, pressedAgain, back, saved] = probe.savingAGoneItem()
+      expect(open).toStrictEqual({ told: false, maySave: true, asked: 0, closed: false })
+      expect(gone).toStrictEqual({ told: true, maySave: false, asked: 1, closed: false })
+      expect(pressedAgain).toStrictEqual(gone)
+      expect(back).toStrictEqual({ told: false, maySave: true, asked: 1, closed: false })
+      expect(saved.asked).toBe(2)
+    })
+  })
+}

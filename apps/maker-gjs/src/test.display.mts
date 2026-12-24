@@ -21,6 +21,7 @@ import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec
 import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
 import lookSectionProbeSuite from './widgets/game/look-section.probe.spec.js'
 import playerOptionsRowProbeSuite from './widgets/game/player-options-row.probe.spec.js'
+import itemDialogProbeSuite from './widgets/game/item-dialog.probe.spec.js'
 import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js'
 import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
@@ -49,6 +50,7 @@ run({
   lookScreenProbeSuite,
   lookSectionProbeSuite,
   playerOptionsRowProbeSuite,
+  itemDialogProbeSuite,
   routineDialogProbeSuite,
   ruleUsageSuite,
   tasksPageProbeSuite,

@@ -224,7 +224,8 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
       wm.peerId.length === 0 ||
       typeof wm.nextSeq !== 'number' ||
       !Number.isInteger(wm.nextSeq) ||
-      wm.nextSeq < 0
+      wm.nextSeq < 0 ||
+      (wm.projectNextSeq !== undefined && !(Number.isInteger(wm.projectNextSeq) && wm.projectNextSeq >= 0))
     ) {
       throw new Error('parseProjectSnapshot: malformed opWatermark (expected { peerId: string, nextSeq: int >= 0 })')
     }
