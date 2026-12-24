@@ -1,0 +1,33 @@
+/** The generated rows of a component on real widgets: nothing cut, no bare heading. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('component rows — measured by GTK', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./component-rows.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: the choices of an enemy, the note of "Can be hit"')
+      return
+    }
+
+    await it('cuts no choice, in the sidebar or on a phone', async () => {
+      // The 300 px sidebar and the 360 px sheet, less the page margins.
+      for (const width of [276, 336]) {
+        expect(probe.readRows('hostile', width).cut).toStrictEqual([])
+        expect(probe.readRows('npc-route', width).cut).toStrictEqual([])
+      }
+    })
+
+    await it('says something under "Can be hit"', async () => {
+      expect(probe.readRows('hurtbox', 336).words).toContain('Hits take hearts away.')
+    })
+
+    await it('says who comes along by name, where the thing is known', async () => {
+      expect(probe.friendTitles('Anna')).toStrictEqual(['Anna comes along'])
+    })
+  })
+}

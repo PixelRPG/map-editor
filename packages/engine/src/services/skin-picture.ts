@@ -1,6 +1,6 @@
 import { ImageSource } from 'excalibur'
 import { toFetchUrl } from '../utils/file.ts'
-import { pixelsOf } from './baked-chunks.ts'
+import { pixelsOf } from './sheet-pixels.ts'
 import type { SkinArt } from './skin-art.ts'
 import { SKIN_PIECE_SIZE, SKIN_SHEET_SIZE, type SkinPiece, skinPieceRect } from './skin-sheet.ts'
 import { builtInSkinArt, type ResolvedUiSkin } from './ui-skin.ts'

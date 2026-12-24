@@ -5,7 +5,27 @@ import {
   type PaintCellsPayload,
   type PaintZonePayload,
   type PlaceObjectCommand,
+  roundStops,
 } from '@pixelrpg/engine'
+
+/** The stops drawn onto `placement` itself. */
+function drawnStops(placement: PlaceObjectCommand['payload']['placement']) {
+  return roundStops(placement.overrides?.components ?? [])
+}
+
+/**
+ * What a change to a thing that stayed where it is did to its round, or `null`
+ * for another change. Stops a kind brings along are not on the placement, so
+ * from none only a first stop is told apart.
+ */
+function roundWords({ placement, replaced }: PlaceObjectCommand['payload']): string | null {
+  if (!replaced) return null
+  const [before, after] = [drawnStops(replaced), drawnStops(placement)]
+  if (JSON.stringify(before) === JSON.stringify(after)) return null
+  if (after.length === before.length + 1) return N_('Set stop')
+  if (after.length === before.length - 1) return N_('Remove stop')
+  return N_('Change round')
+}
 
 /** One entry per command kind; the spec fails for a kind that is missing here. */
 const WORDS: Record<string, (payload: unknown) => string> = {
@@ -22,7 +42,8 @@ const WORDS: Record<string, (payload: unknown) => string> = {
     const { placement, replaced } = payload as PlaceObjectCommand['payload']
     if (!replaced) return N_('Place thing')
     const moved = replaced.tileX !== placement.tileX || replaced.tileY !== placement.tileY
-    return moved ? N_('Move thing') : N_('Change thing')
+    if (moved) return N_('Move thing')
+    return roundWords(payload as PlaceObjectCommand['payload']) ?? N_('Change thing')
   },
   'object.remove': () => N_('Remove thing'),
   'layer.add': () => N_('New layer'),

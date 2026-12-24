@@ -279,6 +279,7 @@ export class ApplicationWindow
   declare _scene_editor_view: SceneEditorView
   declare _game_view: GameView
   declare _root_stack: Gtk.Stack
+  declare _view_switcher_bar: Adw.ViewSwitcherBar
   declare _shell_stack: Adw.ViewStack
   declare _toast_overlay: Adw.ToastOverlay
   declare _connection_chip: Gtk.Box
@@ -799,6 +800,7 @@ export class ApplicationWindow
           'scene_editor_view',
           'game_view',
           'root_stack',
+          'view_switcher_bar',
           'shell_stack',
           'toast_overlay',
           'connection_chip',
@@ -1382,6 +1384,13 @@ export class ApplicationWindow
     // `win.mode` with `set_state`, not `change_state`: the page is
     // already showing, and re-entering the change-state handler would
     // route back into the router for no reason.
+    for (const [widget, signal] of [
+      [this._view_switcher_bar, 'notify::reveal'],
+      [this._root_stack, 'notify::visible-child-name'],
+    ] as const) {
+      this.signals.connect(widget, signal, () => this._liftToasts())
+    }
+    this._liftToasts()
     this.signals.connect(this._shell_stack, 'notify::visible-child-name', () => {
       this._dropFocus()
       const page = this._shell_stack.get_visible_child_name()
@@ -1406,6 +1415,11 @@ export class ApplicationWindow
 
     // A layer was deleted from its row menu.
     this.signals.connect(this._scene_editor_view, 'layer-deleted', (_v: unknown, name: string) => {
+      this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
+    })
+
+    // One tap deletes, so the answer is the way back.
+    this.signals.connect(this._scene_editor_view, 'thing-deleted', (_v: unknown, name: string) => {
       this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
     })
 
@@ -2552,6 +2566,13 @@ export class ApplicationWindow
     this._connection_chip.set_visible(indicator !== 'none')
     if (indicator === 'connecting') this._connection_label.set_label(_('Connecting…'))
     else if (indicator === 'reconnecting') this._connection_label.set_label(_('Reconnecting…'))
+  }
+
+  /** On a phone the three destinations are tabs at the bottom, where a toast would lie. */
+  private _liftToasts(): void {
+    const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
+    if (tabs) this._toast_overlay.add_css_class('above-tabs')
+    else this._toast_overlay.remove_css_class('above-tabs')
   }
 
   /**

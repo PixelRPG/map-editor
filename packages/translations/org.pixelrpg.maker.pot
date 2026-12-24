@@ -871,6 +871,9 @@ msgstr ""
 msgid "Change item"
 msgstr ""
 
+msgid "Change round"
+msgstr ""
+
 msgid "Change the game"
 msgstr ""
 
@@ -967,6 +970,9 @@ msgid "Choose a picture…"
 msgstr ""
 
 msgid "Choose a start map first"
+msgstr ""
+
+msgid "Choose a thing"
 msgstr ""
 
 msgid "Choose another set above."
@@ -1765,6 +1771,9 @@ msgstr ""
 msgid "Hits only what is right next to you, and swings again fast"
 msgstr ""
 
+msgid "Hits take hearts away."
+msgstr ""
+
 msgid "Holds"
 msgstr ""
 
@@ -2148,6 +2157,9 @@ msgid "Make a character for the player to be."
 msgstr ""
 
 msgid "Make a map for the game to start on."
+msgstr ""
+
+msgid "Make a new thing in the Library"
 msgstr ""
 
 msgid "Make default"
@@ -3235,6 +3247,9 @@ msgstr ""
 msgid "Remove step"
 msgstr ""
 
+msgid "Remove stop"
+msgstr ""
+
 msgid "Remove thing"
 msgstr ""
 
@@ -3425,6 +3440,9 @@ msgid "Set it by hand"
 msgstr ""
 
 msgid "Set of pictures"
+msgstr ""
+
+msgid "Set stop"
 msgstr ""
 
 msgid "Set to yes"

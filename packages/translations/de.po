@@ -870,6 +870,9 @@ msgstr "Gold um +%1$s ändern"
 msgid "Change item"
 msgstr "Gegenstand ändern"
 
+msgid "Change round"
+msgstr "Runde ändern"
+
 msgid "Change the game"
 msgstr "Spiel verändern"
 
@@ -967,6 +970,9 @@ msgstr "Bild aussuchen …"
 
 msgid "Choose a start map first"
 msgstr "Wähle zuerst eine Startkarte"
+
+msgid "Choose a thing"
+msgstr "Wähle ein Ding"
 
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
@@ -1764,6 +1770,9 @@ msgstr "Verlauf"
 msgid "Hits only what is right next to you, and swings again fast"
 msgstr "Trifft nur, was direkt neben dir ist, und schlägt schnell wieder zu"
 
+msgid "Hits take hearts away."
+msgstr "Treffer kosten Herzen."
+
 msgid "Holds"
 msgstr "Enthält"
 
@@ -2148,6 +2157,9 @@ msgstr "Erstelle eine Figur, die die Spielerin oder der Spieler verkörpert."
 
 msgid "Make a map for the game to start on."
 msgstr "Erstelle eine Karte, auf der das Spiel beginnt."
+
+msgid "Make a new thing in the Library"
+msgstr "Mach ein neues Ding in der Bibliothek"
 
 msgid "Make default"
 msgstr "Zum Standard machen"
@@ -3235,6 +3247,9 @@ msgstr "Routine entfernen"
 msgid "Remove step"
 msgstr "Schritt entfernen"
 
+msgid "Remove stop"
+msgstr "Station entfernen"
+
 msgid "Remove thing"
 msgstr "Ding entfernen"
 
@@ -3426,6 +3441,9 @@ msgstr "Selbst einstellen"
 
 msgid "Set of pictures"
 msgstr "Bilder-Set"
+
+msgid "Set stop"
+msgstr "Station setzen"
 
 msgid "Set to yes"
 msgstr "Auf „Ja“ setzen"

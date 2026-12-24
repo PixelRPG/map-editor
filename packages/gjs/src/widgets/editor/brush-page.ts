@@ -136,15 +136,18 @@ export class BrushPage extends Adw.Bin {
   declare _terrain_row: Gtk.ScrolledWindow
   declare _terrain_chips: Adw.ToggleGroup
   declare _sheet_scroller: Gtk.ScrolledWindow
+  declare _things_scroller: Gtk.ScrolledWindow
+  declare _zones_scroller: Gtk.ScrolledWindow
   declare _sheet: TileSheet
   declare _empty_state: Adw.StatusPage
   declare _starter_shelf: StarterPackShelf
   declare _empty_shelf: StarterPackShelf
   declare _object_palette: TilePalette
   declare _objects_empty: Gtk.Label
+  declare _object_name: Gtk.Label
 
   private _layerName = ''
-  private _objectBrushIds: string[] = []
+  private _objectBrushes: readonly ObjectBrushDescriptor[] = []
   private _planes = new Set<LayerPlane>()
   /** Set while a programmatic plane write is in flight, so it never re-emits. */
   private _echo = false
@@ -179,12 +182,15 @@ export class BrushPage extends Adw.Bin {
           'terrain_row',
           'terrain_chips',
           'sheet_scroller',
+          'things_scroller',
+          'zones_scroller',
           'sheet',
           'empty_state',
           'starter_shelf',
           'empty_shelf',
           'object_palette',
           'objects_empty',
+          'object_name',
         ],
         Properties: {
           'layer-name': GObject.ParamSpec.string(
@@ -249,8 +255,10 @@ export class BrushPage extends Adw.Bin {
       this.emit('stamp-selected', pick),
     )
     this._signals.connect(this._object_palette, 'tile-selected', (_p: TilePalette, idx: number) => {
-      const defId = this._objectBrushIds[idx]
-      if (defId) this.emit('object-brush-selected', defId)
+      const chosen = this._objectBrushes[idx]
+      if (!chosen) return
+      this._nameObject(idx)
+      this.emit('object-brush-selected', chosen.id)
     })
     this._signals.connect(this._plane_chips, 'notify::active-name', () => {
       if (this._echo) return
@@ -488,11 +496,21 @@ export class BrushPage extends Adw.Bin {
   }
 
   setObjectBrushes(brushes: ReadonlyArray<ObjectBrushDescriptor>): void {
-    this._objectBrushIds = brushes.map((b) => b.id)
+    this._objectBrushes = [...brushes]
     this._object_palette.setTiles(
       brushes.map((b, idx) => ({ id: idx, name: b.name, color: b.color, paintable: b.paintable ?? undefined })),
     )
     this._objects_empty.set_visible(brushes.length === 0)
+    this._nameObject(-1)
+  }
+
+  /** The chosen thing's name above the grid; `-1` while none is chosen. */
+  private _nameObject(index: number): void {
+    const name = this._objectBrushes[index]?.name
+    this._object_name.set_label(name ?? _('Choose a thing'))
+    if (name) this._object_name.remove_css_class('dim-label')
+    else this._object_name.add_css_class('dim-label')
+    this._object_name.set_visible(this._objectBrushes.length > 0)
   }
 
   /**
@@ -501,13 +519,22 @@ export class BrushPage extends Adw.Bin {
    * the brush the user just armed has to be the one they can see.
    */
   selectObjectBrush(defId: string | null): void {
-    const idx = defId ? this._objectBrushIds.indexOf(defId) : -1
+    const idx = defId ? this._objectBrushes.findIndex(({ id }) => id === defId) : -1
+    this._nameObject(idx)
     if (idx < 0) {
       this._object_palette.clearSelection()
       return
     }
     this._object_palette.selectTile(idx)
     this.mode = 'things'
+  }
+
+  /** The sheet and the two lists from their start, as for a map not looked at yet. */
+  scrollToTop(): void {
+    for (const scroller of [this._sheet_scroller, this._things_scroller, this._zones_scroller]) {
+      scroller.get_vadjustment().set_value(0)
+      scroller.get_hadjustment().set_value(0)
+    }
   }
 
   /**

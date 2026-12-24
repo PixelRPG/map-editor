@@ -8,6 +8,7 @@ import {
   type SpriteSheet,
 } from 'excalibur'
 import { SpriteSetFormat } from '../format/SpriteSetFormat'
+import { hasTransparency } from '../services/sheet-pixels.ts'
 import type { SpriteSetData, SpriteSetResourceOptions } from '../types'
 import { loadTextFile, toFetchUrl } from '../utils'
 import { extractDirectoryPath, getFilename, isAbsoluteOrUrl, joinPaths } from '../utils/url'
@@ -205,6 +206,17 @@ export class SpriteSetResource {
    */
   getSprite(id: number): Sprite | undefined {
     return this.sprites[id]
+  }
+
+  /**
+   * Whether something shows through the sprite's picture. `false` when the
+   * picture is not there to look at.
+   */
+  hasHoles(id: number): boolean {
+    const sprite = this.sprites[id]
+    if (!sprite?.image?.isLoaded) return false
+    const { x, y, width, height } = sprite.sourceView
+    return hasTransparency(sprite.image.image, { x, y, width, height })
   }
 
   /**

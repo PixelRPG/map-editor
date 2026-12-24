@@ -11,6 +11,7 @@ import {
 } from '../resource/terrain.ts'
 import type { TerrainAddress, TerrainBounds } from '../resource/terrain.ts'
 import type { SpriteSetData, TerrainData } from '../types/data/index.ts'
+import { type HoleTest, layTile } from './tile-holes.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 
 /**
@@ -45,7 +46,7 @@ export type TerrainPaintIntent =
   | { readonly kind: 'terrain'; readonly x: number; readonly y: number; readonly terrain: TerrainAddress }
   /** Take the top thing off this cell — the eraser's whole rule (§6.2). */
   | { readonly kind: 'clear'; readonly x: number; readonly y: number }
-  /** Put exactly this sprite here, replacing the cell — the plain pencil, the stamp. Never swapped for another piece. */
+  /** Put exactly this sprite here ({@link layTile}) — the plain pencil, the stamp. Never swapped for another piece. */
   | { readonly kind: 'tile'; readonly x: number; readonly y: number; readonly sprite: TileSpriteSlot }
 
 export type { TerrainAddress }
@@ -107,6 +108,8 @@ export interface TerrainPlanRequest {
   readonly catalog: TerrainCatalog
   /** Map extent — cells beyond it count as the same terrain, so water runs off the edge (§3.1). */
   readonly bounds?: TerrainBounds
+  /** Which tiles keep the ground under them ({@link holesOnLayer}). Without it every tile replaces its cell. */
+  readonly hasHoles?: HoleTest
   readonly intents: readonly TerrainPaintIntent[]
 }
 
@@ -149,7 +152,7 @@ function spriteKey({ spriteSetId, spriteId }: TileSpriteSlot): string {
  * terrain intent takes over everything it borders on.
  */
 export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
-  const { editor, layerId, catalog, bounds, intents } = request
+  const { editor, layerId, catalog, bounds, intents, hasHoles = () => false } = request
   const scratch = new Map<string, CellSprites>()
   const touched = new Set<string>()
   let touchesTerrain = false
@@ -195,12 +198,12 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
 
     if (outside(intent.x, intent.y, bounds)) continue
     const before = read(intent.x, intent.y)
-    // A plain tile REPLACES the cell, exactly as `addSpriteToTileForLayer`
-    // has always done. It counts as a terrain edit when it removes a
+    // A plain tile replaces the cell, but for the ground under one with
+    // holes. It counts as a terrain edit when it removes a
     // member — that is what closes a path around a flower stamped into
     // it (§6.2) — or when the placed tile is itself a member.
     if (before.some((sprite) => terrainOf(sprite)) || terrainOf(intent.sprite)) touchesTerrain = true
-    write(intent.x, intent.y, [intent.sprite])
+    write(intent.x, intent.y, layTile(before, intent.sprite, hasHoles))
   }
 
   // --- Pass two: re-resolve the touched cells and the ring around them.
@@ -360,18 +363,17 @@ export function buildTerrainPaintCommand(
 }
 
 /**
- * The eraser over a cell whose top sprite belongs to a terrain: take
- * that one thing off and re-resolve the ring (§6.2).
+ * The eraser over a cell that holds more than one sprite, or a piece of a
+ * terrain: take the top thing off and re-resolve the ring (§6.2).
  *
- * `null` means **this is not a terrain edit** — the cell's top sprite
- * belongs to no terrain, or the map defines none — and the caller keeps
- * the plain `tile.erase` it has always dispatched, which clears the
- * whole cell rather than peeling one sprite off it.
+ * `null` means the cell holds one plain tile or nothing, and the caller
+ * keeps the plain `tile.erase` it has always dispatched.
  */
-export function buildTerrainEraseCommand(request: TerrainToolRequest): PaintCellsCommand | null {
+export function buildPeelCommand(request: TerrainToolRequest): PaintCellsCommand | null {
   const { editor, layerId, bounds, tileX, tileY } = request
   const catalog = terrainCatalogForMap(request.mapResource)
-  if (!catalog.hasTerrains) return null
+  const stacked = getSpritesAt(editor, tileX, tileY, layerId).length > 1
+  if (!catalog.hasTerrains && !stacked) return null
   const plan = planTerrainEdit({
     editor,
     layerId,
@@ -379,6 +381,6 @@ export function buildTerrainEraseCommand(request: TerrainToolRequest): PaintCell
     bounds,
     intents: [{ kind: 'clear', x: tileX, y: tileY }],
   })
-  if (!plan.touchesTerrain || plan.cells.length === 0) return null
+  if ((!plan.touchesTerrain && !stacked) || plan.cells.length === 0) return null
   return new PaintCellsCommand({ layerId, label: { verb: 'erase' }, cells: plan.cells })
 }

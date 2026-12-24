@@ -337,7 +337,9 @@ well as taking the reveal back: the property follows the slide, and
 would resize the canvas on every frame of it. The window's toasts need the same clearance, which is why
 `SceneEditor` puts a `sheet-peeking` class on the *window* — the
 `Adw.ToastOverlay` is this widget's ancestor, so a selector rooted
-here could never reach a toast.
+here could never reach a toast. In a run on the phone the class is
+`phone-run`: it lifts them above the two buttons the game draws for the
+thumb.
 
 ### Crossing the phone breakpoint
 

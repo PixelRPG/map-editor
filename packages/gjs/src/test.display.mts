@@ -16,6 +16,8 @@ import rightInspectorProbeSuite from './widgets/editor/right-inspector.probe.spe
 import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
 import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-dialog.probe.spec.js'
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
+import coachMarksProbeSuite from './widgets/common/coach-marks.probe.spec.js'
+import componentRowsProbeSuite from './widgets/editor/component-rows.probe.spec.js'
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
 import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
@@ -31,12 +33,15 @@ import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.j
 import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
 import itemRowNewProbeSuite from './widgets/editor/item-row-new.probe.spec.js'
 import teleportRowProbeSuite from './widgets/editor/teleport-row.probe.spec.js'
+import thingsPaletteProbeSuite from './widgets/editor/things-palette.probe.spec.js'
 import triggerWhenProbeSuite from './widgets/editor/trigger-when.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
+  coachMarksProbeSuite,
+  componentRowsProbeSuite,
   gdkSpritePaintableSuite,
   atlasCanvasProbeSuite,
   numberRowProbeSuite,
@@ -59,6 +64,7 @@ run({
   toastClearanceProbeSuite,
   itemRowNewProbeSuite,
   teleportRowProbeSuite,
+  thingsPaletteProbeSuite,
   triggerWhenProbeSuite,
   zoneDialogProbeSuite,
   touchSeenSuite,

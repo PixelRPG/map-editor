@@ -11,6 +11,7 @@ import {
   planTerrainEdit,
   terrainCatalogForMap,
 } from './terrain-paint.service.ts'
+import { holesOnLayer, layTile } from './tile-holes.ts'
 import { snapshotPreviousSprites } from './tile-paint.service.ts'
 
 /**
@@ -54,14 +55,14 @@ export function resolveTileFillRegion(
 ): GridCell[] | null {
   const targetInfo = findSpriteInfoForTileId(mapResource, spriteId)
   if (!targetInfo) return null
-  const targetSignature = `${targetInfo.spriteSetId}#${targetInfo.spriteId}`
-
   const signatureAt = (x: number, y: number): string => layerSignature(snapshotPreviousSprites(editor, layerId, x, y))
 
-  // Every cell in the region shares the origin's signature; if that
-  // already equals the fill tile there's nothing to change (and no
-  // point pushing a useless undo entry).
-  if (signatureAt(originX, originY) === targetSignature) return null
+  // Every cell in the region shares the origin's signature; if the fill
+  // leaves that as it is there's nothing to change (and no point pushing
+  // a useless undo entry).
+  const origin = snapshotPreviousSprites(editor, layerId, originX, originY)
+  const filled = layTile(origin, targetInfo, holesOnLayer(mapResource, layerId))
+  if (layerSignature(origin) === layerSignature(filled)) return null
 
   const region = computeFloodFillRegion({ x: originX, y: originY }, bounds, signatureAt)
   return region.length === 0 ? null : region
@@ -72,12 +73,12 @@ export function resolveTileFillRegion(
  * resolves, replacing each cell with `spriteId`. Returns `null` when
  * that region is `null` (nothing would change).
  *
- * A fill that neither covers nor places a terrain member stays
- * `tile.fill` — one sprite id for the whole region, the smallest
- * payload for the commonest case. A fill that touches terrain goes
- * through the planner instead and comes back as `tile.cells`, because
- * the one-cell border around the region has to re-resolve (TERRAIN.md
- * §6.2) and `tile.fill` cannot carry a different tile per cell.
+ * A fill that neither covers nor places a terrain member and keeps no
+ * ground stays `tile.fill` — one sprite id for the whole region, the
+ * smallest payload for the commonest case. Any other goes through the
+ * planner and comes back as `tile.cells`: the one-cell border around a
+ * terrain has to re-resolve (TERRAIN.md §6.2), and `tile.fill` cannot
+ * carry more than one sprite per cell.
  */
 export function buildTileFillCommand(
   editor: MapEditorComponent,
@@ -93,10 +94,11 @@ export function buildTileFillCommand(
 
   const sprite = findSpriteInfoForTileId(mapResource, spriteId)
   const catalog = terrainCatalogForMap(mapResource)
-  if (sprite && catalog.hasTerrains) {
+  const hasHoles = holesOnLayer(mapResource, layerId)
+  if (sprite && (catalog.hasTerrains || hasHoles(sprite))) {
     const intents: TerrainPaintIntent[] = region.map((cell) => ({ kind: 'tile', x: cell.x, y: cell.y, sprite }))
-    const plan = planTerrainEdit({ editor, layerId, catalog, bounds, intents })
-    if (plan.touchesTerrain) {
+    const plan = planTerrainEdit({ editor, layerId, catalog, bounds, hasHoles, intents })
+    if (plan.touchesTerrain || plan.cells.some(({ sprites }) => sprites.length > 1)) {
       return plan.cells.length === 0
         ? null
         : new PaintCellsCommand({ layerId, label: { verb: 'fill' }, cells: plan.cells })

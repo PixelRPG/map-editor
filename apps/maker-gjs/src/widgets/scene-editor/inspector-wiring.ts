@@ -11,9 +11,8 @@ import type { BrushMode, BrushPage, LayersPage, SelectedPage, SheetStampPick } f
 
 /** What the Brush page's picks drive. */
 export interface BrushPageWiring {
-  /** Whether the Object tool is armed — a tile pick then falls back to pencil. */
-  isObjectToolActive(): boolean
-  armPencilTool(): void
+  /** Switch to Paint unless the armed tool already paints a tile. */
+  armPaintingTool(): void
   setActiveTile(tileId: number): void
   /**
    * Widen the tile just picked to the whole dragged block. Always
@@ -51,10 +50,9 @@ export interface BrushPageWiring {
 
 export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
   page.connect('tile-selected', (_p: BrushPage, tileId: number) => {
-    // Picking a tile while the Object tool is armed means "paint this
-    // tile" — switch back to the pencil, the mirror of an object pick
+    // Picking a tile means "paint this tile", the mirror of an object pick
     // arming the Object tool.
-    if (ctx.isObjectToolActive()) ctx.armPencilTool()
+    ctx.armPaintingTool()
     ctx.setActiveTile(tileId)
   })
   // Second half of a dragged pick: the sheet emits this straight after

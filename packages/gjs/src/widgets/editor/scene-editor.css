@@ -282,3 +282,11 @@
 window.sheet-peeking toastoverlay > toast {
   margin-bottom: 196px;
 }
+
+/*
+ * In a run the thumb has the two buttons of the game down there: they
+ * reach 161px up (`touch-layout.ts`: 32 margin, 64, 9 between, 56).
+ */
+window.phone-run toastoverlay > toast {
+  margin-bottom: 170px;
+}

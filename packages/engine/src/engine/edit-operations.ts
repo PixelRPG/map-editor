@@ -2,7 +2,7 @@ import type { TileMap } from 'excalibur'
 import { type Command, PlaceObjectCommand, RemoveObjectCommand } from '../commands/index.ts'
 import type { MapEditorComponent } from '../components/index.ts'
 import { makePlacementId } from '../services/placement-id.ts'
-import { buildTerrainEraseCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
+import { buildPeelCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
 import { buildTilePaintCommand, findTileMapForLayer } from '../services/tile-paint.service.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
@@ -164,20 +164,20 @@ export class EditOperations {
           // into a terrain re-resolves the ring around it (§6.2).
           mapResource: scene.mapResource,
         })
-      : // An erase over a terrain member peels that one sprite off and
-        // reshapes its neighbours; over anything else it is the plain
-        // full-cell erase, and that is what `null` from the terrain
-        // builder means.
+      : // An erase peels the top sprite off a stack or a terrain; over
+        // one plain tile it is the plain erase, and that is what `null`
+        // from the peel builder means.
         ((spriteId && spriteId > 0
           ? null
-          : buildTerrainEraseCommand({
+          : buildPeelCommand({
               editor: target.editor,
               mapResource: scene.mapResource,
               layerId: target.layerId,
               tileX: request.tileX,
               tileY: request.tileY,
               bounds,
-            })) ?? buildTilePaintCommand(target.editor, target.layerId, request.tileX, request.tileY, spriteId))
+            })) ??
+        buildTilePaintCommand(target.editor, target.layerId, request.tileX, request.tileY, spriteId, scene.mapResource))
     // A stamp entirely off the map builds nothing; an erase always does.
     if (!command) return false
     this.execute(command, request.origin)

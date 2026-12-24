@@ -46,11 +46,7 @@ import { findTileIdForSpriteInfo } from '../services/sprite-info.resolver.ts'
 import { worldToTile } from '../services/tile-geometry.ts'
 import { isTileOutsideMap, resolveMapBounds } from '../services/tile-edit-target.ts'
 import { buildTerrainFillCommand, buildTileFillCommand } from '../services/tile-fill.service.ts'
-import {
-  buildTerrainEraseCommand,
-  buildTerrainPaintCommand,
-  terrainCatalogForMap,
-} from '../services/terrain-paint.service.ts'
+import { buildPeelCommand, buildTerrainPaintCommand, terrainCatalogForMap } from '../services/terrain-paint.service.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
 import { makeTilePaintCommand, snapshotPreviousSprites } from '../services/tile-paint.service.ts'
 import type { LayerPlane } from '../types/data/index.ts'
@@ -575,10 +571,9 @@ export class TileEditorSystem extends System {
    * The pencil lays the armed TERRAIN first and falls through to the
    * tile stamp — a terrain is *what* is painted, not a sixth tool
    * (§6.2), and `EditorSession` guarantees the two are never both set.
-   * The eraser takes a terrain member off and re-resolves the ring
-   * around it, so erasing into a path reshapes its edges instead of
-   * leaving a hole with the old corner pieces still pointing at it;
-   * over anything else it is the plain full-cell erase it always was.
+   * The eraser takes the top thing off a cell. When that is a piece of
+   * a path it re-resolves the ring around it, so the path's edges are
+   * reshaped instead of still pointing at the hole.
    */
   private buildBrushCommand(ctx: ToolContext, tool: BrushTool): { command: Command; tileId: number } | null {
     // Same bounds authority as the fill and the hit test: the map's
@@ -586,7 +581,7 @@ export class TileEditorSystem extends System {
     const bounds = resolveMapBounds(ctx.scene.mapResource?.mapData, ctx.hit.tileMap)
 
     if (tool === 'eraser') {
-      const terrainErase = buildTerrainEraseCommand({
+      const peel = buildPeelCommand({
         editor: ctx.hit.editor,
         mapResource: ctx.scene.mapResource,
         layerId: ctx.layerId,
@@ -595,7 +590,7 @@ export class TileEditorSystem extends System {
         bounds,
       })
       const command =
-        terrainErase ?? makeTilePaintCommand(ctx.layerId, ctx.hit.coords.x, ctx.hit.coords.y, null, ctx.previousSprites)
+        peel ?? makeTilePaintCommand(ctx.layerId, ctx.hit.coords.x, ctx.hit.coords.y, null, ctx.previousSprites)
       // Reported as tile `0`: an erase has no tile id to name.
       return { command, tileId: 0 }
     }

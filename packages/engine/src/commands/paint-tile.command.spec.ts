@@ -57,6 +57,7 @@ interface PlaneFixture {
 function makePlaneScene(sprites: Record<number, unknown> = { 0: makeFakeSprite(), 1: makeFakeSprite() }): PlaneFixture {
   const spriteSet = {
     sprites,
+    hasHoles: () => false,
     animations: {},
     data: {
       sprites: [
