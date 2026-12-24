@@ -32,6 +32,7 @@ import {
   walksRound,
 } from '@pixelrpg/engine'
 import {
+  type ActionPlace,
   type CoachStore,
   CoachMarks,
   type ComponentRefOptions,
@@ -72,7 +73,8 @@ import {
   zoneRows,
 } from '@pixelrpg/gjs'
 import { terrainBrushKey, terrainIdOfBrushKey, tileBrushKey, tileIdOfBrushKey } from '../services/brush-keys.ts'
-import type { DoorInfo } from '../services/door-target-flow.ts'
+import { type AskActionArrival, withEntityActionTarget } from '../services/action-asker.ts'
+import type { DoorInfo } from '../services/arrival-flow.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
 import type { LiveStateService } from '../services/live-state.service.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
@@ -215,6 +217,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   itemCreator: ((name: string) => string | null) | null = null
   /** The routine picker's "New routine…", wired by the window like `itemCreator`. */
   routineCreator: ((name: string) => string | null) | null = null
+  /** Set by the window: where a teleport in a thing's list goes. */
+  askActionArrival: AskActionArrival | null = null
   /** The sound bank and the preview / import hooks the sound pickers use. */
   soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
@@ -338,6 +342,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     // layout has to be hosted by hand — otherwise the pages stay
     // unparented until the first breakpoint crossing.
     this._pages.host(this.inspectorCollapsed ? this._editor.pageSlots : this._inspector.pageSlots)
+    // The same goes for the tier: the pages start in Full view.
+    this._onFullViewChanged(this.fullView)
     this._wireInspectorSignals()
     this._wireEditorSignals()
   }
@@ -1063,6 +1069,23 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
+   * Send the teleport action at `place` of a thing's list to `tile` of
+   * `targetMapId`: the same overrides diff as a hand edit of that list, and
+   * one undo step.
+   */
+  pointActionAt(placementId: string, place: ActionPlace, targetMapId: string, tile: Tile): boolean {
+    const definition = this._definitionOf(placementId)
+    const edited = definition && withEntityActionTarget(definition, place, targetMapId, tile)
+    return !!edited && this._applyPlacementEdit(placementId, JSON.stringify(edited))
+  }
+
+  /** Bring the *Selected* page up with the action at `place` of the thing it shows open. */
+  revealAction(place: ActionPlace, then: () => void): void {
+    this.showSheetPage('selected')
+    this._pages.selected.revealAction(place, then)
+  }
+
+  /**
    * Take a door's destination away — the atlas popover's *Remove*
    * (REDESIGN § 6.2).
    *
@@ -1443,6 +1466,11 @@ export class SceneEditorView extends ResponsiveEditorView {
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
+      pickArrival: (ask) => {
+        const placementId = this._selectedPlacementId()
+        const mapId = this._mapData?.id
+        if (placementId && mapId) this.askActionArrival?.({ kind: 'placement', mapId, placementId }, ask)
+      },
       ...(this.soundOptions?.() ?? {}),
     })
   }

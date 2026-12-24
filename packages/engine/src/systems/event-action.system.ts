@@ -529,6 +529,8 @@ export class EventActionSystem extends System {
         return run.pending ? WAITING : DONE
       }
       case 'teleport':
+        // Nobody picked a map yet: like every open choice, the step is passed over.
+        if (!action.targetMapId) return DONE
         this.events.emit(EngineEvent.TELEPORT_REQUESTED, {
           targetMapId: action.targetMapId,
           targetTileX: action.targetTileX,

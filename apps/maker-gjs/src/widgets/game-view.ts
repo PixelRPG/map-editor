@@ -13,6 +13,7 @@ import type {
   UiSkinEdges,
 } from '@pixelrpg/engine'
 import {
+  type ActionPlace,
   type ComponentRefOptions,
   existingRoutineId,
   MapPreview,
@@ -20,12 +21,14 @@ import {
   promptNewRoutine,
   RosterChip,
   SignalScope,
+  whenShown,
   calmNumberRow,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
+import type { ActionHome, AskActionArrival } from '../services/action-asker.ts'
 import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
@@ -206,6 +209,9 @@ export interface GameViewCallbacks {
   /** Remove one routine; the controller refuses a used one and tells the user why. */
   removeRoutine: (routineId: string) => void
 }
+
+/** An item's form as it was left, saved or not. */
+type KeptItemForm = Pick<Extract<ActionHome, { kind: 'item' }>, 'id' | 'draft'>
 
 /**
  * Game page — a HOME for the game, the third shell destination
@@ -417,6 +423,7 @@ export class GameView extends ResponsiveEditorView {
   // doesn't accumulate duplicate handlers and an unmapped one stops firing.
   vfunc_map(): void {
     super.vfunc_map()
+    whenShown(this, () => this._showKeptItemForm())
     this.signals.connect(this._name_row, 'apply', () => this._emitField('name', this._name_row.get_text()))
     this.signals.connect(this._author_row, 'apply', () => this._emitField('author', this._author_row.get_text()))
     this.signals.connect(this._version_row, 'apply', () => this._emitField('version', this._version_row.get_text()))
@@ -654,21 +661,73 @@ export class GameView extends ResponsiveEditorView {
           maxHp: row.modifiers?.maxHp ?? 0,
         }
       : { ...EMPTY_ITEM_DRAFT }
-    const form = presentItemDialog(
+    this._showItemForm(row?.id ?? null, draft)
+  }
+
+  private _showItemForm(id: string | null, draft: ItemDraft): void {
+    const callbacks = this._callbacks
+    if (!callbacks || !this._model) return
+    const form: ItemDialog = presentItemDialog(
       this,
       {
-        title: row ? _('Change item') : _('Add an item'),
+        title: id ? _('Change item') : _('Add an item'),
         draft,
-        saveLabel: row ? _('Save') : _('Add'),
+        saveLabel: id ? _('Save') : _('Add'),
         sheets: this._model.itemSheets,
-        refOptions: callbacks.refOptions(),
+        refOptions: this._itemRefOptions(id, () => form),
+        fullView: this.fullView,
       },
-      (saved) => callbacks.saveItem(saved, row?.id ?? null),
+      (saved) => callbacks.saveItem(saved, id),
     )
     this._itemDialog = form
+    this._itemFormId = id
     form.dialog.connect('closed', () => {
       if (this._itemDialog === form) this._itemDialog = null
     })
+  }
+
+  /** The form goes away for the tap on the map and comes back as it was: what it holds is saved by its button only. */
+  private _itemRefOptions(id: string | null, form: () => ItemDialog | null): ComponentRefOptions {
+    return {
+      ...this._callbacks?.refOptions(),
+      pickArrival: (ask) => {
+        const open = form()
+        if (!open) return
+        const leave = () => {
+          ask.leave()
+          open.dialog.force_close()
+        }
+        this.askActionArrival?.({ kind: 'item', id, draft: open.draft() }, { ...ask, leave })
+      },
+    }
+  }
+
+  /** Put an item's form up again as `form` holds it, with the action at `place` open. */
+  showItemAction(form: KeptItemForm, place: ActionPlace, then: () => void): void {
+    this.openSection('items')
+    this._showItemForm(form.id, form.draft)
+    this._itemDialog?.revealAction(place, then)
+  }
+
+  /** Hold on to a form somebody left for the map and did not come back to; the Game page opens with it. */
+  keepItemForm(form: KeptItemForm, place: ActionPlace): void {
+    this._keptItemForm = { form, place, project: this._model?.projectResource?.path ?? null }
+  }
+
+  private _showKeptItemForm(): void {
+    const kept = this._keptItemForm
+    this._keptItemForm = null
+    if (!kept || kept.project !== (this._model?.projectResource?.path ?? null)) return
+    this.showItemAction(kept.form, kept.place, () => {})
+  }
+
+  /** What using the item does, as the open form holds it; `null` without one. */
+  itemActions(): readonly ActionData[] | null {
+    return this._itemDialog?.draft().useActions ?? null
+  }
+
+  setItemActions(actions: readonly ActionData[]): void {
+    this._itemDialog?.setUseActions(actions)
   }
 
   /** `win.edit-item`: open that item's form on Game › Items. */
@@ -692,6 +751,11 @@ export class GameView extends ResponsiveEditorView {
   /** The project the open routine page belongs to; a copy of a project shares routine ids. */
   private _routineProject: string | null = null
   private _itemDialog: ItemDialog | null = null
+  /** The item the open form is about; `null` for a new one. */
+  private _itemFormId: string | null = null
+  private _keptItemForm: { form: KeptItemForm; place: ActionPlace; project: string | null } | null = null
+  /** Set by the window: where a teleport in the list of an item or a routine goes. */
+  askActionArrival: AskActionArrival | null = null
   private readonly _routineRows = new Map<string, Adw.ActionRow>()
 
   private _setRoutines(rows: readonly RoutineRow[]): void {
@@ -713,10 +777,10 @@ export class GameView extends ResponsiveEditorView {
     if (!callbacks) return
     if (open) {
       const row = openRoutineRow(open.routineId, this._routineProject, model)
-      if (row) open.update(row, callbacks.refOptions())
+      if (row) open.update(row, this._routineRefOptions(open.routineId))
       else open.discard()
     }
-    if (model) this._itemDialog?.setRefOptions(callbacks.refOptions())
+    if (model) this._itemDialog?.setRefOptions(this._itemRefOptions(this._itemFormId, () => this._itemDialog))
     else this._itemDialog?.dialog.force_close()
   }
 
@@ -731,6 +795,25 @@ export class GameView extends ResponsiveEditorView {
     })
   }
 
+  private _routineRefOptions(id: string): ComponentRefOptions {
+    return {
+      ...this._callbacks?.refOptions(),
+      pickArrival: (ask) => {
+        const leave = () => {
+          ask.leave()
+          this._routineDialog?.close()
+        }
+        this.askActionArrival?.({ kind: 'routine', id }, { ...ask, leave })
+      },
+    }
+  }
+
+  /** Open a routine's page with the action at `place` open. */
+  showRoutineAction(id: string, place: ActionPlace, then: () => void): void {
+    this.editRoutine(id)
+    this._routineDialog?.revealAction(place, then)
+  }
+
   /** `win.edit-routine`: `''` makes a new routine, an id opens that one's page. */
   editRoutine(id: string): void {
     this.openSection('routines')
@@ -743,7 +826,7 @@ export class GameView extends ResponsiveEditorView {
     if (!callbacks || !row || this._routineDialog?.routineId === id) return
     this._routineDialog?.close()
     this._routineProject = this._model?.projectResource?.path ?? null
-    const open = presentRoutineDialog(this, row, callbacks.refOptions(), {
+    const open = presentRoutineDialog(this, row, this._routineRefOptions(id), this.fullView, {
       save: (routine) => callbacks.saveRoutine(routine),
       remove: () => callbacks.removeRoutine(id),
       open: (link) => this._activateLink(link),

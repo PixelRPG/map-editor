@@ -4,8 +4,9 @@ import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { isCharacterEntity } from '@pixelrpg/engine'
-import type { ComponentRefOptions, PeerDots, PeerMarker } from '@pixelrpg/gjs'
+import type { ActionPlace, ComponentRefOptions, PeerDots, PeerMarker } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
+import type { AskActionArrival } from '../services/action-asker.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
 import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
@@ -68,6 +69,8 @@ export class ObjectsView extends Adw.Bin {
   private _fights = true
   private _activeId: string | null = null
   private _refOptions: ComponentRefOptions = {}
+  /** Set by the window: where a teleport in a thing's list goes. */
+  askActionArrival: AskActionArrival | null = null
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _keys: NewThingOptions['keys'] = []
   private _fullView = false
@@ -214,8 +217,18 @@ export class ObjectsView extends Adw.Bin {
 
   /** Project-scoped picker options for the inspector's `*-ref` fields. */
   setRefOptions(options: ComponentRefOptions): void {
-    this._refOptions = options
-    this._detail?.setRefOptions(options)
+    this._refOptions = {
+      ...options,
+      pickArrival: (ask) => {
+        if (this._activeId) this.askActionArrival?.({ kind: 'entity', id: this._activeId }, ask)
+      },
+    }
+    this._detail?.setRefOptions(this._refOptions)
+  }
+
+  /** Show the action at `place` of the open thing; `then` runs once it is on screen. */
+  revealAction(place: ActionPlace, then: () => void): void {
+    this._detail?.revealAction(place, then)
   }
 
   /**

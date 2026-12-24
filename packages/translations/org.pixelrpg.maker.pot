@@ -1134,6 +1134,9 @@ msgstr ""
 msgid "Could not save the template"
 msgstr ""
 
+msgid "Could not set where it leads"
+msgstr ""
+
 msgid "Could not set where this door leads"
 msgstr ""
 
@@ -1909,6 +1912,10 @@ msgstr ""
 msgid "It looks the wrong way"
 msgstr ""
 
+#, javascript-format
+msgid "It now leads to “%s”"
+msgstr ""
+
 msgid "It stays in your game. When you play here, nothing happens."
 msgstr ""
 
@@ -2046,6 +2053,9 @@ msgid "Left"
 msgstr ""
 
 msgid "Left half blocks"
+msgstr ""
+
+msgid "Left it as it was"
 msgstr ""
 
 msgid "Left the door as it was"
@@ -3848,6 +3858,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Teleport → %1$s (%2$s, %3$s)"
+msgstr ""
+
+msgid "Teleport: nowhere yet"
 msgstr ""
 
 msgid "Template not found"

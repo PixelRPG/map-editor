@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation, CharacterDefinition, ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import {
+  type ActionPlace,
   type ComponentRefOptions,
   type GdkSpriteSetResource,
   type NewCharacterDraft,
@@ -13,6 +14,7 @@ import {
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
+import type { AskActionArrival } from '../services/action-asker.ts'
 
 import {
   countSheetUsers,
@@ -100,6 +102,8 @@ export class CastView extends Adw.Bin {
   private _onRenameRequested: ((charId: string, name: string) => void) | null = null
   private _onSetPlayerRequested: ((charId: string, isPlayer: boolean) => void) | null = null
   private _onGetCharacterEntity: ((charId: string) => EntityDefinition | null) | null = null
+  /** Set by the window: where a teleport in a character's list goes. */
+  askActionArrival: AskActionArrival | null = null
   private _onGetRefOptions: (() => ComponentRefOptions) | null = null
   private _onGetComponentRegistry: (() => ComponentSpecRegistry) | null = null
   private _onSetSpeedRequested: ((charId: string, tilesPerSec: number) => void) | null = null
@@ -488,8 +492,20 @@ export class CastView extends Adw.Bin {
 
     const entity = this._onGetCharacterEntity?.(character.id) ?? null
     if (entity) {
-      detail.setEntity(entity, this._onGetRefOptions?.() ?? {}, this._onGetComponentRegistry?.())
+      detail.setEntity(entity, this._refOptionsFor(entity.id), this._onGetComponentRegistry?.())
     }
+  }
+
+  private _refOptionsFor(id: string): ComponentRefOptions {
+    return {
+      ...this._onGetRefOptions?.(),
+      pickArrival: (ask) => this.askActionArrival?.({ kind: 'entity', id: this._activeCharacterId ?? id }, ask),
+    }
+  }
+
+  /** Show the action at `place` of the open character; `then` runs once it is on screen. */
+  revealAction(place: ActionPlace, then: () => void): void {
+    this._detail?.revealAction(place, then)
   }
 
   /** Deep-link into the active character's raw appearance ASSET (Graphics). */

@@ -3,8 +3,9 @@ import { gettext as _, ngettext } from 'gettext'
 import type { EntityDefinition } from '@pixelrpg/engine'
 import { markerColorFor, roundStops, walksRound } from '@pixelrpg/engine'
 import {
+  arrivalSummary,
+  type ArrivalSummary,
   doorTargetState,
-  type DoorTargetSummary,
   GdkSpriteSetResource,
   type GdkSpriteSheet,
   readDoorTeleport,
@@ -77,24 +78,14 @@ export function paintableFor(def: EntityDefinition | null, sheets: ObjectSheets)
 /**
  * The "Goes to" sentence for a door, or `null` when the thing carries no
  * teleport and therefore is not a door at all.
- *
- * The model decides WHAT the state is; this decides how to say it.
- * `broken` keeps the target id in the sentence on purpose — it is the
- * only clue left about which map went missing, and the user is the one
- * who renamed or deleted it.
  */
 export function doorSummaryFor(
   def: EntityDefinition | null,
   mapNames: ReadonlyMap<string, string>,
-): DoorTargetSummary | null {
+): ArrivalSummary | null {
   const teleport = readDoorTeleport(def?.components)
   if (!teleport) return null
-  const state = doorTargetState(teleport, mapNames)
-  if (state.kind === 'unset') return { summary: _('Nowhere yet'), broken: false }
-  if (state.kind === 'broken') {
-    return { summary: _('Missing map “%s”').replace('%s', state.targetMapId), broken: true }
-  }
-  return { summary: `${state.mapName} · (${state.tile.x}, ${state.tile.y})`, broken: false }
+  return arrivalSummary(doorTargetState(teleport, mapNames))
 }
 
 /**

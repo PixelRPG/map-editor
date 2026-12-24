@@ -37,8 +37,7 @@ export default async () => {
       const coords = { x: 3, y: 4 }
       events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId: 'sign', coords })
       events.emit(EngineEvent.ARRIVAL_PICK_REQUESTED, {
-        sourceMapId: 'yard',
-        doorPlacementId: 'door',
+        askId: 'ask-1',
         targetMapId: 'house',
         coords,
       })

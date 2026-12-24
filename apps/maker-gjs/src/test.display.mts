@@ -6,7 +6,8 @@ import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
 
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
-import doorTargetFlowSuite from './services/door-target-flow.gjs.spec.js'
+import actionAskerSuite from './services/action-asker.gjs.spec.js'
+import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
@@ -21,12 +22,14 @@ import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
+import sceneEditorTierProbeSuite from './widgets/scene-editor-tier.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 
 run({
   newMapPaintingSuite,
-  doorTargetFlowSuite,
+  actionAskerSuite,
+  arrivalFlowSuite,
   coverKeySuite,
   newThingPicturesSuite,
   ownCopySuite,
@@ -42,5 +45,6 @@ run({
   newThingDialogProbeSuite,
   firstStepsHelpSuite,
   windowShortcutsProbeSuite,
+  sceneEditorTierProbeSuite,
   zonesPageProbeSuite,
 })

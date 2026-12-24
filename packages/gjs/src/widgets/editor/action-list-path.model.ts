@@ -84,6 +84,30 @@ export function resolveSteps(root: ActionData[], path: ActionPath, rootQuestions
   return action?.type === 'move-route' ? action.steps : undefined
 }
 
+/** One action of a component: the list it is in, and which one it is there. */
+export interface ActionPlace {
+  readonly path: ActionPath
+  readonly action: string
+}
+
+/**
+ * `root` with the teleport at `place` going to `tile` of `mapId`, everything
+ * else as it was (its facing is an answer to a question nobody asked again).
+ * `null` when there is no teleport there any more.
+ */
+export function withActionTarget(
+  root: readonly ActionData[],
+  place: ActionPlace,
+  mapId: string,
+  tile: { readonly x: number; readonly y: number },
+): ActionData[] | null {
+  const next = JSON.parse(JSON.stringify(root)) as ActionData[]
+  const action = resolveList(next, place.path)?.list.find(({ id }) => id === place.action)
+  if (action?.type !== 'teleport') return null
+  Object.assign(action, { targetMapId: mapId, targetTileX: tile.x, targetTileY: tile.y })
+  return next
+}
+
 /** `path` one step further, into `body` of the block `action`. */
 export function childPath(path: ActionPath, action: string, body: string): ActionPath {
   return [...path, { action, body }]

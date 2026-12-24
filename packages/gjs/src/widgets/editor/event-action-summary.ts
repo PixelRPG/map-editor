@@ -16,6 +16,7 @@ export function summaryText(): SummaryText {
   return {
     showText: (text) => fill(_('Show text: %1$s'), text),
     teleport: (map, x, y) => fill(_('Teleport → %1$s (%2$s, %3$s)'), map, x, y),
+    teleportNowhere: () => _('Teleport: nowhere yet'),
     giveItem: (qty, item) => fill(_('Give %1$s× %2$s'), qty, item),
     takeItem: (qty, item) => fill(_('Take %1$s× %2$s'), qty, item),
     changeGold: (amount) => fill(amount < 0 ? _('Change gold by %1$s') : _('Change gold by +%1$s'), amount),

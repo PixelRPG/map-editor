@@ -4,26 +4,12 @@ import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import type { ActionPlace } from './action-list-path.model.ts'
+import type { ArrivalSummary } from './arrival-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 
 import Template from './selected-page.blp'
-
-/**
- * What the "Goes to" row shows for a door, already in words.
- *
- * The page cannot work this out itself: resolving a teleport's target
- * needs the project's map list, which lives at the host. So the host
- * runs `doorTargetState` from `door-target.model.ts` and translates the
- * result; `broken` only decides whether the warning icon shows, because
- * the sentence alone cannot say "this map is gone" loudly enough.
- */
-export interface DoorTargetSummary {
-  /** The destination as a sentence — "Tree House · (10, 12)", "Nowhere yet". */
-  summary: string
-  /** The target names a map the project does not have. */
-  broken: boolean
-}
 
 /**
  * The placement this page edits, fed into {@link SelectedPage.setPlacement}.
@@ -67,7 +53,7 @@ export interface SelectedPlacementDescriptor {
    * it fails to compile instead of showing a stale destination from
    * whatever was selected before.
    */
-  doorTarget: DoorTargetSummary | null
+  doorTarget: ArrivalSummary | null
   /** The stops of its round as a sentence — "4 stops", "No stops yet" — or `null` when it walks none. */
   round: string | null
 }
@@ -226,6 +212,11 @@ export class SelectedPage extends Adw.Bin {
   /** Project-scoped picker options for the `*-ref` component fields. */
   setRefOptions(options: ComponentRefOptions): void {
     this._editor.setRefOptions(options)
+  }
+
+  /** Show the action at `place` of the selected thing open; `done` runs after that. */
+  revealAction(place: ActionPlace, done?: () => void): void {
+    this._editor.revealAction(place, done)
   }
 
   /**

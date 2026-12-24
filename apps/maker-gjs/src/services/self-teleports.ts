@@ -111,7 +111,8 @@ function run(list: readonly ActionData[], walk: Walk, calling: ReadonlySet<strin
 function step(action: ActionData, walk: Walk, calling: ReadonlySet<string>): Set<End> {
   switch (action.type) {
     case 'teleport':
-      // Nobody picked a map yet, or it is gone: the list ends and nobody moves.
+      // Nobody picked a map yet: the step is passed over. It is gone: the list ends and nobody moves.
+      if (!action.targetMapId) return new Set(['on'])
       return new Set([action.targetMapId === walk.mapId && walk.maps.has(walk.mapId) ? 'home' : 'gone'])
     case 'stop':
     case 'end-game':

@@ -35,6 +35,8 @@ export default async () => {
       expect(cutsOff({ id: 's', type: 'stop' })).toBe(true)
       expect(cutsOff({ id: 'e', type: 'end-game' })).toBe(true)
       expect(cutsOff({ id: 'w', type: 'wait', ms: 1 })).toBe(false)
+      // Without a map it is passed over.
+      expect(cutsOff({ ...door, targetMapId: '' } as ActionData)).toBe(false)
       expect(endBefore([text, door], 1, () => false)).toBe(undefined)
     })
 

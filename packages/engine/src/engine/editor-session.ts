@@ -247,7 +247,7 @@ export class EditorSession {
   }
 
   /**
-   * The door waiting for an arrival tile on THIS map, or `null`. See
+   * The question waiting for an arrival tile on THIS map, or `null`. See
    * {@link PendingArrivalPickComponent} for why pick mode is session
    * state on the target scene rather than a host-side flag.
    */
@@ -256,7 +256,7 @@ export class EditorSession {
     if (!scene) return null
     const pick = SessionState.get(scene, PendingArrivalPickComponent)
     if (!pick) return null
-    return { sourceMapId: pick.sourceMapId, doorPlacementId: pick.doorPlacementId }
+    return { askId: pick.askId }
   }
 
   /** `null` disarms, so there is no "armed for nobody" state to get wrong. */
@@ -267,7 +267,7 @@ export class EditorSession {
       SessionState.unset(scene, PendingArrivalPickComponent)
       return
     }
-    SessionState.set(scene, new PendingArrivalPickComponent(request.sourceMapId, request.doorPlacementId))
+    SessionState.set(scene, new PendingArrivalPickComponent(request.askId))
   }
 
   /** The placement whose round is being drawn, or `null`. See {@link PendingStopsComponent}. */

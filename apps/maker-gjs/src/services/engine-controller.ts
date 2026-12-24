@@ -95,7 +95,7 @@ export interface EngineControllerEvents {
    * that was in § 6.2's pick mode, naming the tile a door on ANOTHER
    * map arrives at. Unlike the move above, nothing is performed here:
    * the answer is an edit on each of two maps with a navigation between
-   * them, and only the window can do that (`DoorTargetFlow`).
+   * them, and only the window can do that (`ArrivalFlow`).
    */
   'arrival-picked': ArrivalPickPayload
   /**

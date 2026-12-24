@@ -17,6 +17,7 @@ import { isSlotId, type SlotId } from './slots.ts'
  */
 export type ActionData =
   | { id: string; type: 'show-text'; text: LocalizedText; speaker?: LocalizedText }
+  /** Takes the hero to a tile of a map. `''` is a step nobody picked a map for yet: it loads and does nothing. */
   | { id: string; type: 'teleport'; targetMapId: string; targetTileX: number; targetTileY: number; facing?: string }
   | { id: string; type: 'give-item'; itemId: string; qty?: number }
   | { id: string; type: 'take-item'; itemId: string; qty?: number }

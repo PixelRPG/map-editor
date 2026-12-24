@@ -1001,8 +1001,8 @@ export class TileEditorSystem extends System {
   }
 
   /**
-   * If this map is in pick mode, disarm it and ask the host to point the
-   * waiting door at `coords` — returning `true` so the caller skips the
+   * If this map is in pick mode, disarm it and hand the host `coords` as
+   * the answer — returning `true` so the caller skips the
    * tool entirely.
    *
    * Disarming BEFORE the request is what makes it one tap even when the
@@ -1015,8 +1015,7 @@ export class TileEditorSystem extends System {
     if (!pick) return false
     SessionState.unset(scene, PendingArrivalPickComponent)
     this.events.emit(EngineEvent.ARRIVAL_PICK_REQUESTED, {
-      sourceMapId: pick.sourceMapId,
-      doorPlacementId: pick.doorPlacementId,
+      askId: pick.askId,
       targetMapId: scene.mapResource?.mapData?.id ?? '',
       coords,
     })

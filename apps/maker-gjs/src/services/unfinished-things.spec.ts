@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { ComponentData, EntityDefinition } from '@pixelrpg/engine'
+import type { ComponentData, EntityDefinition, GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { unfinishedThings } from './unfinished-things.ts'
 
@@ -8,7 +8,13 @@ const thing = (id: string, components: unknown[], states?: unknown[]) =>
 
 export default async () => {
   await describe('unfinished things', async () => {
-    const found = (...entityLibrary: EntityDefinition[]) => unfinishedThings({ entityLibrary }).map(({ id }) => id)
+    const all = (project: Partial<GameProjectData>, maps: MapData[] = []) =>
+      unfinishedThings({
+        project: { maps: [{ id: 'town' }] as GameProjectData['maps'], ...project },
+        maps,
+        characterIds: [],
+      })
+    const found = (...entityLibrary: EntityDefinition[]) => all({ entityLibrary }).map(({ name }) => name)
 
     await it('finds what is still to be chosen, at any depth', async () => {
       const give = { id: 'g', type: 'give-item', itemId: '' }
@@ -21,6 +27,33 @@ export default async () => {
           thing('lever', [], [{ id: 'on', components: [{ type: 'actions', actions: [give] }] }]),
         ),
       ).toStrictEqual(['shop', 'pickup', 'chest', 'lever'])
+    })
+
+    await it('finds a teleport step without a map, or to one that is gone, wherever it is', async () => {
+      const to = (targetMapId: string) => ({ id: 't', type: 'teleport', targetMapId, targetTileX: 0, targetTileY: 0 })
+      const steps = (targetMapId: string) => ({
+        type: 'actions',
+        actions: [{ id: 'r', type: 'repeat', actions: [to(targetMapId)] }],
+      })
+      const map = {
+        id: 'town',
+        objectPlacements: [
+          { id: 'p1', inline: thing('Lever', [steps('')]) },
+          { id: 'p2', defId: 'sign', overrides: { name: 'Old sign', components: [steps('burnt')] } },
+          { id: 'p3', inline: thing('Stairs', [steps('town')]) },
+        ],
+      } as unknown as MapData
+      const project = {
+        entityLibrary: [thing('sign', [])],
+        items: [{ id: 'i', name: { en: 'Feather' }, use: { actions: [to('')] } }],
+        routines: [{ id: 'home', name: 'Go home', actions: [to('burnt')] }],
+      } as unknown as Partial<GameProjectData>
+      expect(all(project, [map])).toStrictEqual([
+        { name: 'Feather', link: { action: 'win.game-section', target: 'items' } },
+        { name: 'Go home', link: { action: 'win.edit-routine', target: 'home' } },
+        { name: 'Lever', link: { action: 'win.focus-placement', target: ['town', 'p1'] } },
+        { name: 'Old sign', link: { action: 'win.focus-placement', target: ['town', 'p2'] } },
+      ])
     })
 
     await it('leaves alone what may be empty', async () => {

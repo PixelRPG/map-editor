@@ -36,6 +36,7 @@ function open() {
     host,
     { id: 'r', name: 'Before', note: '', actions: [], usages: [] },
     { routines: [] },
+    false,
     { save: (routine) => saved.push(routine.name), remove: () => {}, open: () => {} },
   )
   settle()

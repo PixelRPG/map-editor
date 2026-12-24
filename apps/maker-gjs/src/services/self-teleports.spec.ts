@@ -53,6 +53,11 @@ export default async () => {
       expect(found([], { components: [{ type: 'teleport', targetMapId: 'yard' }] })).toBe(true)
     })
 
+    await it('looks past a teleport nobody picked a map for, as the run does', async () => {
+      expect(found([to(''), HOME])).toBe(true)
+      expect(found([to('')])).toBe(null)
+    })
+
     await it('is only possible when one way through does', async () => {
       expect(found([when(SEEN, [HOME])])).toBe(false)
       const answers = [

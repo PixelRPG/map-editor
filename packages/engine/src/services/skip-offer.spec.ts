@@ -55,6 +55,10 @@ export default async () => {
       expect(ahead([text, wait, ask])).toBe(true)
     })
 
+    await it('looks past a teleport nobody picked a map for, as the run does', async () => {
+      expect(ahead([text, { ...door, targetMapId: '' } as ActionData, text])).toBe(true)
+    })
+
     await it('counts either branch, and stops only where both do', async () => {
       expect(ahead([text, either([text])])).toBe(true)
       expect(ahead([text, either([flag], [wait])])).toBe(true)

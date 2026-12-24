@@ -8,13 +8,12 @@ import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
 
 /**
- * The door a map in pick mode is collecting an arrival tile for — see
- * `PendingArrivalPickComponent`. It names a placement on a map that is
- * NOT the active one, so both halves are needed to find it again.
+ * Who a map in pick mode is collecting an arrival tile for — see
+ * `PendingArrivalPickComponent`. The host's own name for one question: a
+ * door or a teleport action asked it, and that one may be on no map at all.
  */
 export interface ArrivalPickRequest {
-  sourceMapId: string
-  doorPlacementId: string
+  askId: string
 }
 
 /**
@@ -206,16 +205,14 @@ export interface EngineEventMap {
   /**
    * Emitted by `TileEditorSystem` when a tap landed on a map in **pick
    * mode** (`PendingArrivalPickComponent`) — the §6.2 "Goes to" flow's
-   * third step, where the user names the tile the door arrives at. The
+   * third step, where the user names the tile the hero arrives at. The
    * system has already disarmed the pick and deliberately did NOT let
    * the tap reach the armed tool.
    *
-   * `sourceMapId` + `doorPlacementId` name the door that asked, which is
-   * on a DIFFERENT map than the one that was tapped: `targetMapId` is
-   * the map the user is looking at, and `coords` the arrival tile on it.
-   * The system writes nothing itself — the door's teleport data and the
-   * optional door back are placement commands on two different maps, and
-   * only the host knows how to get back to the first one.
+   * `askId` is the question the host armed, `targetMapId` the map the user
+   * is looking at, and `coords` the arrival tile on it. The system writes
+   * nothing itself: who asked is usually on another map, or in a routine or
+   * an item, and only the host knows how to get back there.
    */
   [EngineEvent.ARRIVAL_PICK_REQUESTED]: ArrivalPickRequest & {
     targetMapId: string

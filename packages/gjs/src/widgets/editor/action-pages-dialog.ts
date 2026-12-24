@@ -31,7 +31,8 @@ export class ActionPagesDialog extends Adw.Dialog {
 
   constructor() {
     super({ contentWidth: CONTENT_WIDTH, contentHeight: CONTENT_HEIGHT })
-    this.set_child(this._view)
+    // Its own place for a toast: one of the window would lie under this dialog.
+    this.set_child(new Adw.ToastOverlay({ child: this._view }))
     this._view.connect('popped', (_v: Adw.NavigationView, page: Adw.NavigationPage) => this._detach(page, true))
     this.connect('closed', () => {
       for (const page of this._pages()) this._detach(page, false)

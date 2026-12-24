@@ -37,10 +37,20 @@ import { soundPickerRow } from './sound-picker-row.ts'
 import type { RoutineChoice } from './routine-picker.model.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
+import type { ActionPlace } from './action-list-path.model.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { calmNumberRow } from '../common/number-row.ts'
+
+/** A teleport action that wants to know where it goes. */
+export interface ActionArrivalAsk {
+  readonly place: ActionPlace
+  /** The map it goes to so far. */
+  readonly targetMapId: string | null
+  /** Close the pages that are open above the list: the map to tap on comes next. */
+  leave(): void
+}
 
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
 export interface ComponentRefOptions {
@@ -61,6 +71,12 @@ export interface ComponentRefOptions {
   createRoutine?: (name: string) => string | null
   /** The things placed on the maps, by name; an action that looks at one picks from these. */
   placements?: ReadonlyArray<ThingChoice>
+  /**
+   * Ask for a map and a tap on it, for the teleport action `ask` names; the
+   * host stores the answer and shows that action again. A function, like
+   * `createItem`. Without it a teleport is set in numbers.
+   */
+  pickArrival?: (ask: ActionArrivalAsk) => void
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: { readonly id: string; readonly columns: number; readonly rows: number }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */

@@ -1,7 +1,15 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { canConsume, ITEM_KINDS, ITEM_SWINGS, type ItemKind, MODIFIER_LIMIT, type SwingId } from '@pixelrpg/engine'
-import type { ComponentRefOptions } from '@pixelrpg/gjs'
+import {
+  type ActionData,
+  canConsume,
+  ITEM_KINDS,
+  ITEM_SWINGS,
+  type ItemKind,
+  MODIFIER_LIMIT,
+  type SwingId,
+} from '@pixelrpg/engine'
+import { type ActionPlace, calmNumberRow, type ComponentRefOptions, whenShown } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import {
@@ -13,7 +21,6 @@ import {
 } from '../../services/items-edit.ts'
 import { actionListField } from './action-list-field.ts'
 import { itemKindLabels } from './items-list.ts'
-import { calmNumberRow } from '@pixelrpg/gjs'
 
 const DIALOG_WIDTH = 420
 const PRICE_MAX = 999999
@@ -52,6 +59,12 @@ export interface ItemDialog {
   readonly dialog: Adw.Dialog
   /** The project's lists changed under the form (a "New…" in its actions, a peer). */
   setRefOptions(options: ComponentRefOptions): void
+  /** What the form holds now, saved or not. */
+  draft(): ItemDraft
+  /** Replace what using the item does. */
+  setUseActions(actions: readonly ActionData[]): void
+  /** Show the action at `place` open; `then` runs once it is on screen. */
+  revealAction(place: ActionPlace, then: () => void): void
 }
 
 /**
@@ -67,6 +80,7 @@ export function presentItemDialog(
     readonly saveLabel: string
     readonly sheets: readonly PictureSheet[]
     readonly refOptions: ComponentRefOptions
+    readonly fullView: boolean
   },
   onSave: (draft: ItemDraft) => void,
 ): ItemDialog {
@@ -191,6 +205,7 @@ export function presentItemDialog(
     emptyText: _('Nothing happens yet. Add what should happen when someone uses this.'),
     ownerName: draft.name,
     refOptions: options.refOptions,
+    fullView: options.fullView,
     actions: draft.useActions,
     onChange: (actions) => {
       draft.useActions = actions
@@ -240,7 +255,7 @@ export function presentItemDialog(
     }),
   })
   view.add_top_bar(header)
-  dialog.set_child(view)
+  dialog.set_child(new Adw.ToastOverlay({ child: view }))
   dialog.set_default_widget(save)
 
   const sync = (): void => {
@@ -280,5 +295,21 @@ export function presentItemDialog(
 
   dialog.present(parent)
   nameRow.grab_focus()
-  return { dialog, setRefOptions: (refOptions) => useEditor.setRefOptions(refOptions) }
+  return {
+    dialog,
+    setRefOptions: (refOptions) => useEditor.setRefOptions(refOptions),
+    draft: () => {
+      sync()
+      return { ...draft }
+    },
+    setUseActions: (actions) => {
+      draft.useActions = [...actions]
+      useEditor.setData({ type: 'actions', actions } as never)
+    },
+    revealAction: (place, then) =>
+      whenShown(useEditor, () => {
+        useEditor.reveal(place)
+        then()
+      }),
+  }
 }

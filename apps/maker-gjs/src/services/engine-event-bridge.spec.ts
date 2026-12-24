@@ -26,7 +26,7 @@ function wire() {
     requestPlacementContext: noop,
     placementMoved: (id) => toasts.push(`moved:${id}`),
     roundStopTapped: (id, done) => toasts.push(`stop:${id}:${done}`),
-    arrivalPicked: ({ doorPlacementId }) => toasts.push(`arrival:${doorPlacementId}`),
+    arrivalPicked: ({ askId }) => toasts.push(`arrival:${askId}`),
     setLayerFlag: noop,
     refreshLayers: noop,
     mapEdited: (mapId) => edited.push(mapId),
@@ -98,7 +98,7 @@ export default () => {
       const b = wire()
       b.fire('placement-moved', { placementId: 'sign', moved: true })
       b.fire('round-stop-tapped', { placementId: 'guard', done: true })
-      b.fire('arrival-picked', { doorPlacementId: 'door' })
+      b.fire('arrival-picked', { askId: 'door' })
       expect(b.toasts).toStrictEqual([])
       b.endFrame()
       expect(b.toasts).toStrictEqual(['moved:sign', 'stop:guard:true', 'arrival:door'])
