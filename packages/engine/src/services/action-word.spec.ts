@@ -38,6 +38,14 @@ export default async () => {
       expect(wordFor(list({ type: 'call-routine', routineId: 'r' }), new MovementComponent(3))).toBe(ACTION_WORDS.talk)
     })
 
+    await it('talks to somebody whose words are in a list', async () => {
+      const line = { ...SAY, id: 's', speaker: 'Mia' }
+      const twice = { type: 'repeat', times: 2, actions: [line] }
+      expect(wordFor(list(line, GIVE))).toBe(ACTION_WORDS.talk)
+      expect(wordFor(list(twice))).toBe(ACTION_WORDS.talk)
+      expect(wordFor(list(SAY))).toBe(ACTION_WORDS.look)
+    })
+
     await it('names what a thing is for before what it says', async () => {
       const hello = () => new DialogueComponent(['Hello'], 'Mia')
       expect(wordFor(hello(), new ShopComponent([]))).toBe(ACTION_WORDS.shop)

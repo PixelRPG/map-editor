@@ -8,6 +8,7 @@ import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { ShopComponent } from '../components/shop.component.ts'
 import { TeleportComponent } from '../components/teleport.component.ts'
+import { type ActionData, blockBodies } from '../types/data/ActionData.ts'
 import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { dialogueSteps } from './dialogue-steps.ts'
 
@@ -52,6 +53,13 @@ export function actionWord(thing: Entity, languages?: ProjectLanguages, locale?:
   // A gate: one of its states stops blocking the way.
   const clears = states?.states.some((s) => s.components.some((c) => c.type === 'collision' && c.blocking === false))
   if (closed && (leads || gives || clears)) return ACTION_WORDS.open
+  if (actions.some(namesSpeaker)) return ACTION_WORDS.talk
   if (leads) return ACTION_WORDS.enter
   return gives ? ACTION_WORDS.take : ACTION_WORDS.look
+}
+
+/** Whether somebody with a name says something in this step, or in a list inside it. */
+function namesSpeaker(action: ActionData): boolean {
+  if (action.type === 'show-text') return Boolean(action.speaker)
+  return blockBodies(action).some((list) => list.some(namesSpeaker))
 }

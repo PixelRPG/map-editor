@@ -230,7 +230,8 @@ What the player sees at the edge of the screen is a **slot** a game system decla
 - **The word comes from what a thing is made of** (`actionWord`, `services/action-word.ts`), first match
   wins: `shop` Shop, `inn` Rest, `item` Take, `teleport` Enter, a thing that speaks with a speaker or
   walks Talk, any other `dialogue` Read, then its action list: Open for a list that gives or leads
-  somewhere on a thing with states it has not entered yet, Enter for one that teleports, Take for one
+  somewhere on a thing with states it has not entered yet, Talk for one in which a named speaker says
+  something (also inside a block), Enter for one that teleports, Take for one
   that gives, Look for the rest. `ACTION_WORDS` carries them in every language the engine ships. No
   component has a field for an author's own word yet.
 - **It is playtest state**: scene-lifetime, never in a save, on the wire or on the undo stack.
