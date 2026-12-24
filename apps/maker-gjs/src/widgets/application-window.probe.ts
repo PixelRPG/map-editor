@@ -301,15 +301,9 @@ export function newMapDialogFocus(): { inName: boolean; selected: number } {
     },
     () => {},
   )
-  // The dialog's content is mapped with its first frame, and the focus is settled there.
-  const context = GLib.MainContext.default()
-  let waited = false
-  GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
-    waited = true
-    return GLib.SOURCE_REMOVE
-  })
-  while (!waited) context.iteration(true)
-  let widget = window.get_focus()
+  settle()
+  // The dialog's own word for it: the window's focus follows only with a drawn frame.
+  let widget = window.visibleDialog?.get_focus() ?? null
   const text = widget instanceof Gtk.Text ? widget : null
   while (widget && !(widget instanceof Adw.EntryRow)) widget = widget.get_parent()
   const [ok, start, end] = text ? text.get_selection_bounds() : [false, 0, 0]
