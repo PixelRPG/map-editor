@@ -647,14 +647,14 @@ export function isProjectOp(rawOp: unknown): rawOp is ProjectOp {
   return typeof k === 'string' && k.startsWith(PROJECT_OP_PREFIX)
 }
 
-/** An op larger than this is not sent at all: WebRTC drops a message above 64 KiB without a word. */
-const MAX_BEFORE_LENGTH = 48 * 1024
+/** In bytes, with room for the rest of the op: WebRTC drops a message above 64 KiB without a word. */
+const MAX_UPSERT_BYTES = 48 * 1024
 
 /** The record with what it was before, unless both together would be too much for one message. */
 function upsert<P extends object, T>(record: P, before: T | undefined): P & { before?: T } {
   if (before === undefined) return record
   const both = { ...record, before }
-  return JSON.stringify(both).length > MAX_BEFORE_LENGTH ? record : both
+  return new TextEncoder().encode(JSON.stringify(both)).length > MAX_UPSERT_BYTES ? record : both
 }
 
 /**

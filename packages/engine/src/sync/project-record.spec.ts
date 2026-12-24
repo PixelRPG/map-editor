@@ -66,6 +66,16 @@ export default async () => {
       expect(createEntityUpsertOp({ peerId: 'p', seq: 0, entity: npc, before: npc }).payload.before).toBeDefined()
       expect(createEntityUpsertOp({ peerId: 'p', seq: 0, entity: long, before: long }).payload.before).toBeUndefined()
     })
+
+    await it('counts bytes, for a letter of another script takes two or three', async () => {
+      const both = (letter: string) => {
+        const entity = { ...npc, name: letter.repeat(12_000) }
+        return createEntityUpsertOp({ peerId: 'p', seq: 0, entity, before: entity })
+      }
+      expect(both('x').payload.before).toBeDefined()
+      expect(both('あ').payload.before).toBeUndefined()
+      expect(new TextEncoder().encode(JSON.stringify(both('я'))).length < 64 * 1024).toBe(true)
+    })
   })
 
   await describe('RecordOrder', async () => {
