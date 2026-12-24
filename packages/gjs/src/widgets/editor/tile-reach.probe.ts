@@ -84,6 +84,7 @@ interface SheetParts {
   _touch: boolean
   _drag: { set_state(state: Gtk.EventSequenceState): boolean }
   _onDragBegin(gesture: unknown, x: number, y: number): void
+  _onHold(): void
   _onDragUpdate(dx: number, dy: number): void
   _onDragEnd(dx: number, dy: number): void
 }
@@ -96,7 +97,7 @@ export interface DragReport {
 }
 
 /** Pull from the first tile two to the right and one down. */
-export function pullOverTiles(by: 'mouse' | 'finger'): DragReport {
+export function pullOverTiles(by: 'mouse' | 'finger' | 'held finger'): DragReport {
   Adw.init()
   const sheet = new TileSheet()
   sheet.setSheet(solidPaintableRect(57 * 17 - 1, 31 * 17 - 1, BLUE), starterGrid())
@@ -117,6 +118,7 @@ export function pullOverTiles(by: 'mouse' | 'finger'): DragReport {
   // No real finger in a test: the device a press came from is all that differs.
   const device = { get_source: () => Gdk.InputSource.TOUCHSCREEN }
   parts._onDragBegin(by === 'mouse' ? gesture : { ...gesture, get_current_event_device: () => device }, 10, 10)
+  if (by === 'held finger') parts._onHold()
   const step = 17 * sheet.scale
   parts._onDragUpdate(2 * step, step)
   parts._onDragEnd(2 * step, step)

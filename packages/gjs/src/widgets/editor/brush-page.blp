@@ -146,6 +146,16 @@ template $PixelRpgBrushPage : Adw.Bin {
             };
           }
 
+          // A finger has no hover and no tooltip: how to take more than
+          // one tile has to be written down.
+          Gtk.Label sheet_hint {
+            label: _("Hold a tile, then slide to take more");
+            halign: start;
+            wrap: true;
+            xalign: 0;
+            styles ["caption", "dim-label"]
+          }
+
           // Above the sheet: its foot is many screens further down.
           Gtk.Scrollbar sheet_bar {
             orientation: horizontal;

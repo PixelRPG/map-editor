@@ -25,5 +25,10 @@ export default async () => {
     await it('a mouse takes a block of tiles, and nothing around the sheet gets the press', async () => {
       expect(probe.pullOverTiles('mouse')).toStrictEqual({ claimed: true, picked: '3 × 2' })
     })
+
+    await it('a finger that rests first takes a block of tiles, any other finger scrolls', async () => {
+      expect(probe.pullOverTiles('held finger')).toStrictEqual({ claimed: true, picked: '3 × 2' })
+      expect(probe.pullOverTiles('finger')).toStrictEqual({ claimed: false, picked: null })
+    })
   })
 }

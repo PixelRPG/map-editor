@@ -137,6 +137,7 @@ export class BrushPage extends Adw.Bin {
   declare _terrain_chips: Adw.ToggleGroup
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_bar: Gtk.Scrollbar
+  declare _sheet_hint: Gtk.Label
   declare _sheet: TileSheet
   declare _empty_state: Adw.StatusPage
   declare _starter_shelf: StarterPackShelf
@@ -182,6 +183,7 @@ export class BrushPage extends Adw.Bin {
           'terrain_chips',
           'sheet_scroller',
           'sheet_bar',
+          'sheet_hint',
           'sheet',
           'empty_state',
           'starter_shelf',
@@ -360,7 +362,7 @@ export class BrushPage extends Adw.Bin {
     this._sheet.setSheet(texture, grid)
     this._sheet.setCollision(collision)
     this._tileset_row.set_visible(has)
-    for (const part of [this._sheet_bar, this._sheet_scroller]) part.set_visible(has)
+    for (const part of [this._sheet_hint, this._sheet_bar, this._sheet_scroller]) part.set_visible(has)
     this._empty_state.set_visible(!has)
     this._syncTerrainRow()
     this._syncShelves()
