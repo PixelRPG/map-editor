@@ -75,6 +75,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'edit-credit',
     'edit-routine',
     'edit-item',
+    'edit-task',
     'show-full-view',
     'show-help-overlay',
   ],

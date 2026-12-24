@@ -1,10 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import { newTaskId } from '../types/data/TaskData.ts'
 import type { GameProjectData, TaskData } from '../types/index.ts'
 import { classifyOp } from './op-category.ts'
 import {
+  applyTaskOrder,
   applyTaskRemove,
   applyTaskUpsert,
+  createTaskOrderOp,
   createTaskRemoveOp,
   createTaskUpsertOp,
   isProjectOp,
@@ -17,6 +20,44 @@ function project(tasks?: TaskData[]): GameProjectData {
 }
 
 export default async () => {
+  const ids = (data: GameProjectData) => data.tasks?.map(({ id }) => id)
+  const three = () => project(['a', 'b', 'c'].map((id) => ({ ...rest, id })))
+
+  await describe('task.order', async () => {
+    await it('sorts over a JSON wire, and applied twice changes nothing', async () => {
+      const op = createTaskOrderOp({ peerId: 'p', seq: 1, taskIds: ['c', 'a', 'b'] })
+      expect(op.kind).toBe('__project/task.order')
+      expect(classifyOp(op)).toBe('project')
+      const data = three()
+      const wire = JSON.parse(JSON.stringify(op)) as typeof op
+      expect(applyTaskOrder(data, wire.payload.taskIds)).toBe(true)
+      expect(applyTaskOrder(data, wire.payload.taskIds)).toBe(false)
+      expect(ids(data)).toStrictEqual(['c', 'a', 'b'])
+    })
+
+    await it('keeps a task the sender does not know yet behind the named ones', async () => {
+      const data = three()
+      applyTaskOrder(data, ['gone', 'b', 'a'])
+      expect(ids(data)).toStrictEqual(['b', 'a', 'c'])
+    })
+
+    await it('ignores what is no list of ids', async () => {
+      const data = three()
+      for (const bad of [null, 'c', ['c', 1], ['No Good'], { 0: 'c' }]) expect(applyTaskOrder(data, bad)).toBe(false)
+      expect(ids(data)).toStrictEqual(['a', 'b', 'c'])
+      expect(applyTaskOrder(project(), ['a'])).toBe(false)
+    })
+  })
+
+  await describe('newTaskId', async () => {
+    await it('avoids the ids of tasks and of the flags deleted tasks left behind', async () => {
+      const first = newTaskId([], [], 'Find the lantern')
+      expect(newTaskId([{ id: first }], [], 'Find the lantern')).toBe(`${first}-2`)
+      expect(newTaskId([], [{ id: `${first}-done` }], 'Find the lantern')).toBe(`${first}-2`)
+      expect(newTaskId([], [], '   ').startsWith('task')).toBe(true)
+    })
+  })
+
   await describe('task.upsert / task.remove', async () => {
     await it('build project ops recognised and classified as project', async () => {
       const up = createTaskUpsertOp({ peerId: 'p1', seq: 1, task: rest })

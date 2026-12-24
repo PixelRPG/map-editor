@@ -1,6 +1,6 @@
 import { type Condition, isDraftCondition } from './Condition.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
-import { isStableId } from './stable-id.ts'
+import { isStableId, stableIdFromName } from './stable-id.ts'
 
 /**
  * One thing there is to do in the game. Whether it is open or done is never
@@ -34,6 +34,23 @@ export function taskError(value: unknown): string | null {
   if (v.showWhen !== undefined && !isDraftCondition(v.showWhen)) return 'showWhen is not a condition'
   if (!isDraftCondition(v.doneWhen)) return 'doneWhen is not a condition'
   return null
+}
+
+/** The id of the flag a task gets as its own; it stays when the task is renamed. */
+export function taskFlagId(taskId: string): string {
+  return `${taskId}-done`
+}
+
+/**
+ * A new id for a task called `title`: no task uses it, and no flag has the id
+ * of its own flag, so a task never takes over a flag another one left behind.
+ */
+export function newTaskId(tasks: readonly { id: string }[], flags: readonly { id: string }[], title: string): string {
+  const base = stableIdFromName(title.trim() || 'task', 'task')
+  for (let n = 1; ; n++) {
+    const id = n === 1 ? base : `${base.slice(0, 52)}-${n}`
+    if (!tasks.some((task) => task.id === id) && !flags.some((flag) => flag.id === taskFlagId(id))) return id
+  }
 }
 
 export function isTaskData(value: unknown): value is TaskData {

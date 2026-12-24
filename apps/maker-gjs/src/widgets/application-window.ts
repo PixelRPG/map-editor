@@ -962,6 +962,7 @@ export class ApplicationWindow
       'flags-changed',
       'items-changed',
       'routines-changed',
+      'tasks-changed',
       'ui-changed',
       'map-music-changed',
       'maps-changed',
@@ -1558,6 +1559,7 @@ export class ApplicationWindow
       editCredit: (target) => this._game_view.editCredit(target),
       editRoutine: (routineId) => this._game_view.editRoutine(routineId),
       editItem: (itemId) => this._game_view.editItem(itemId),
+      editTask: (taskId) => this._game_view.editTask(taskId),
     })
 
     installProjectActions(group, {
@@ -2694,6 +2696,14 @@ export class ApplicationWindow
       ngettext('“%s” is still used in %d place.', '“%s” is still used in %d places.', count)
         .replace('%d', String(count))
         .replace('%s', () => name),
+    )
+  }
+
+  /** {@link TaskRemoveHost} — a task was deleted; Undo puts it back. */
+  reportTaskRemoved(title: string, offer: UndoOffer): void {
+    this._showUndoToast(
+      _('Deleted “%s”').replace('%s', () => title),
+      offer,
     )
   }
 

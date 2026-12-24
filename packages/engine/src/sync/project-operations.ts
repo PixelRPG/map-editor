@@ -37,6 +37,7 @@ import { languagesError, type ProjectLanguages } from '../types/data/LocalizedTe
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
 import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
+import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiHudErrors } from '../services/hud-choices.ts'
@@ -79,6 +80,7 @@ export const ROUTINE_UPSERT_KIND = '__project/routine.upsert'
 export const ROUTINE_REMOVE_KIND = '__project/routine.remove'
 export const TASK_UPSERT_KIND = '__project/task.upsert'
 export const TASK_REMOVE_KIND = '__project/task.remove'
+export const TASK_ORDER_KIND = '__project/task.order'
 export const MAP_EDITOR_DATA_KIND = '__project/map.editor-data'
 export const MAP_MUSIC_SET_KIND = '__project/map.music.set'
 export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
@@ -537,9 +539,18 @@ export interface TaskRemoveOp {
   seq: number
 }
 
+/** Peer → peers: the author moved a task. Carries the ids in their new order. */
+export interface TaskOrderOp {
+  kind: typeof TASK_ORDER_KIND
+  payload: { taskIds: string[] }
+  peerId: string
+  seq: number
+}
+
 export type ProjectOp =
   | TaskUpsertOp
   | TaskRemoveOp
+  | TaskOrderOp
   | RoutineUpsertOp
   | RoutineRemoveOp
   | FlagUpsertOp
@@ -802,6 +813,27 @@ export function createTaskUpsertOp(args: { peerId: string; seq: number; task: Ta
 /** Build a task-remove envelope. */
 export function createTaskRemoveOp(args: { peerId: string; seq: number; taskId: string }): TaskRemoveOp {
   return { kind: TASK_REMOVE_KIND, payload: { taskId: args.taskId }, peerId: args.peerId, seq: args.seq }
+}
+
+/** Build a task-order envelope. */
+export function createTaskOrderOp(args: { peerId: string; seq: number; taskIds: string[] }): TaskOrderOp {
+  return { kind: TASK_ORDER_KIND, payload: { taskIds: args.taskIds }, peerId: args.peerId, seq: args.seq }
+}
+
+/**
+ * Put the tasks in the order of `taskIds` IN PLACE. Ids nobody has are
+ * skipped, and a task the list does not name (another person just made it)
+ * stays behind the named ones. Anything that is no list of ids is ignored.
+ * `false` when nothing moved.
+ */
+export function applyTaskOrder(data: GameProjectData, taskIds: unknown): boolean {
+  const tasks = data.tasks
+  if (!tasks || !Array.isArray(taskIds) || !taskIds.every(isStableId)) return false
+  const rank = new Map(taskIds.map((id, at) => [id, at]))
+  const next = [...tasks].sort((a, b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size))
+  if (next.every((task, at) => task === tasks[at])) return false
+  tasks.splice(0, tasks.length, ...next)
+  return true
 }
 
 /**

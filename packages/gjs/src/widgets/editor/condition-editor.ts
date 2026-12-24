@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import { gettext as _ } from 'gettext'
 import { type ConditionFlag, conditionSummary } from './condition-model.ts'
@@ -43,9 +44,11 @@ export class ConditionEditor extends Adw.PreferencesGroup {
 
   constructor() {
     super({ title: _('When') })
-    this._conditionRows = new ConditionRows(this, (next) => {
+    this._conditionRows = new ConditionRows(this, (next, created) => {
       this.emit('condition-changed', JSON.stringify(next))
-      this._refreshSummary()
+      // A flag or item just made leaves the rows for the host to rebuild.
+      if (created) this._show(next)
+      else this._refreshSummary()
     })
     this._show(undefined)
   }
@@ -72,11 +75,11 @@ export class ConditionEditor extends Adw.PreferencesGroup {
       label: f.label,
       kind: f.kind,
     }))
-    this.set_description(
-      conditionSummary(this._conditionRows.condition, flags, conditionText(), (id) =>
-        itemDisplayName(this._refOptions.items ?? [], id, _('Missing item')),
-      ),
+    const summary = conditionSummary(this._conditionRows.condition, flags, conditionText(), (id) =>
+      itemDisplayName(this._refOptions.items ?? [], id, _('Missing item')),
     )
+    // A group's description is read as markup, and the names in it are a person's own.
+    this.set_description(GLib.markup_escape_text(summary, -1))
   }
 }
 

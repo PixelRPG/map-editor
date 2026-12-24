@@ -98,8 +98,8 @@ export default async () => {
         ({ fact }) => fact.kind === 'task-lost-ref',
       )
       expect(rows.map(({ id, severity, link }) => [id, severity, link])).toStrictEqual([
-        ['task-lost-ref:lantern:flag:gone', 'problem', null],
-        ['task-lost-ref:lantern:item:lamp', 'problem', null],
+        ['task-lost-ref:lantern:flag:gone', 'problem', { action: 'win.edit-task', target: 'lantern' }],
+        ['task-lost-ref:lantern:item:lamp', 'problem', { action: 'win.edit-task', target: 'lantern' }],
       ])
     })
 

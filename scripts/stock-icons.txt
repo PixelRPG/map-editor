@@ -73,6 +73,7 @@ user-trash-symbolic
 video-x-generic-symbolic
 view-conceal-symbolic
 view-grid-symbolic
+view-list-bullet-symbolic
 view-list-ordered-symbolic
 view-list-symbolic
 view-more-symbolic

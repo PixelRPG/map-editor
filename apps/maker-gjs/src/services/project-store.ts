@@ -9,6 +9,7 @@ import {
   applyItemUpsert,
   applyRoutineRemove,
   applyRoutineUpsert,
+  applyTaskOrder,
   applyTaskRemove,
   applyTaskUpsert,
   applyEntityRemove,
@@ -40,6 +41,7 @@ import {
   ITEM_UPSERT_KIND,
   ROUTINE_REMOVE_KIND,
   ROUTINE_UPSERT_KIND,
+  TASK_ORDER_KIND,
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
   type TaskData,
@@ -125,6 +127,7 @@ import {
   broadcastItemUpsert,
   broadcastRoutineRemove,
   broadcastRoutineUpsert,
+  broadcastTaskOrder,
   broadcastTaskRemove,
   broadcastTaskUpsert,
   broadcastGameSystems,
@@ -917,6 +920,16 @@ export class ProjectStore {
     return previous
   }
 
+  /** Put the tasks in this order: persist + broadcast a `__project/task.order` + notify. */
+  orderTasks(taskIds: string[]): boolean {
+    const data = this.data
+    if (!data || !applyTaskOrder(data, taskIds)) return false
+    this._persistProject()
+    broadcastTaskOrder(this._session, taskIds)
+    this._events.emit('tasks-changed', undefined)
+    return true
+  }
+
   // ────────────────────────────────────────────────────────────
   // Maps (create / duplicate / rename / delete / start map)
   // ────────────────────────────────────────────────────────────
@@ -1112,6 +1125,11 @@ export class ProjectStore {
       }
     } else if (op.kind === TASK_REMOVE_KIND) {
       if (applyTaskRemove(data, op.payload.taskId)) {
+        this._persistProject()
+        this._events.emit('tasks-changed', undefined)
+      }
+    } else if (op.kind === TASK_ORDER_KIND) {
+      if (applyTaskOrder(data, op.payload.taskIds)) {
         this._persistProject()
         this._events.emit('tasks-changed', undefined)
       }

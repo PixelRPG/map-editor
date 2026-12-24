@@ -55,7 +55,8 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
     }
     if (kind === 'task') {
       const title = tasks.get(id)?.title
-      return { ownerKind: kind, ownerName: title ? resolveText(title, locale, locale) : id, mapName: null, link: null }
+      const link: CheckupLink = { action: 'win.edit-task', target: id }
+      return { ownerKind: kind, ownerName: title ? resolveText(title, locale, locale) : id, mapName: null, link }
     }
     const map = mapId ? mapById.get(mapId) : undefined
     const placement = map?.objectPlacements?.find((p) => p.id === placementId)

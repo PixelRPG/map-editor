@@ -53,6 +53,7 @@ import { type LookModel, LookSection, type SkinCut } from './game/look-section.t
 import { buildItemRow } from './game/items-list.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
 import { buildRoutineRow } from './game/routines-list.ts'
+import { TasksPage, type TasksPageCallbacks, type TasksPageModel } from './game/tasks-page.ts'
 import { CREDIT_ROLE_LABELS, presentCreditDialog } from './game/credit-dialog.ts'
 import {
   confirmRuleSwitchOff,
@@ -73,6 +74,7 @@ GObject.type_ensure(ProjectMenuButton.$gtype)
 GObject.type_ensure(RosterChip.$gtype)
 GObject.type_ensure(ShellSidebarHeader.$gtype)
 GObject.type_ensure(LookSection.$gtype)
+GObject.type_ensure(TasksPage.$gtype)
 
 /** Sidebar label per section; the msgids are the ones the blueprint rows use. */
 const SECTION_TITLES: Record<GameSection, () => string> = {
@@ -80,6 +82,7 @@ const SECTION_TITLES: Record<GameSection, () => string> = {
   rules: () => _('Rules'),
   languages: () => _('Languages'),
   look: () => _('Look'),
+  tasks: () => _('Tasks'),
   items: () => _('Items'),
   flags: () => _('Flags'),
   routines: () => _('Routines'),
@@ -122,6 +125,8 @@ export interface GameViewModel {
   look: LookModel
   /** Every flag with the places that read or write it. */
   flags: readonly FlagRow[]
+  /** What there is to do, for the Tasks section. */
+  tasks: TasksPageModel
   /** Every item with the places that name it. */
   items: readonly ItemRow[]
   /** Every routine with the places that run it. */
@@ -186,6 +191,8 @@ export interface GameViewCallbacks {
   refOptions: () => ComponentRefOptions
   /** Remove one item; the controller refuses a used one and tells the user why. */
   removeItem: (itemId: string) => void
+  /** What the Tasks section and a task's page do. */
+  tasks: TasksPageCallbacks
   /** Make an empty routine and return its id, or `null`. */
   createRoutine: (name: string) => string | null
   /** Store a routine as its page holds it now. */
@@ -216,6 +223,7 @@ export class GameView extends ResponsiveEditorView {
   declare _checkup_list: Gtk.ListBox
   declare _flags_list: Gtk.ListBox
   declare _flags_empty: Adw.StatusPage
+  declare _tasks_page: TasksPage
   declare _items_list: Gtk.ListBox
   declare _items_empty: Adw.StatusPage
   declare _add_item_row: Adw.ButtonRow
@@ -267,6 +275,7 @@ export class GameView extends ResponsiveEditorView {
           'checkup_list',
           'flags_list',
           'flags_empty',
+          'tasks_page',
           'items_list',
           'items_empty',
           'add_item_row',
@@ -296,7 +305,7 @@ export class GameView extends ResponsiveEditorView {
           section: GObject.ParamSpec.string(
             'section',
             'Section',
-            'The open section: start, rules, languages, look, items, flags, routines, checkup or about',
+            'The open section: start, rules, languages, look, tasks, items, flags, routines, checkup or about',
             GObject.ParamFlags.READWRITE,
             DEFAULT_GAME_SECTION,
           ),
@@ -369,6 +378,7 @@ export class GameView extends ResponsiveEditorView {
 
   /** Reset to the section list (project swap). */
   resetToOverview(): void {
+    this._tasks_page.discard()
     this._routineDialog?.discard()
     this._itemDialog?.dialog.force_close()
     this._split.set_show_content(false)
@@ -454,6 +464,7 @@ export class GameView extends ResponsiveEditorView {
 
   bindCallbacks(callbacks: GameViewCallbacks): void {
     this._callbacks = callbacks
+    this._tasks_page.bindCallbacks(callbacks.tasks)
   }
 
   /** Replace the whole view from a freshly built model. */
@@ -497,6 +508,7 @@ export class GameView extends ResponsiveEditorView {
     if (model) this._look_section.setLook(model.look)
     this._look_section.set_sensitive(model !== null)
     this._setFlags(model?.flags ?? [])
+    this._tasks_page.setData(model?.tasks ?? null)
     this._setItems(model?.items ?? [])
     this._setRoutines(model?.routines ?? [])
     this._updateDialogs(model)
@@ -650,6 +662,12 @@ export class GameView extends ResponsiveEditorView {
     this.openSection('items')
     const row = this._model?.items.find((i) => i.id === id)
     if (row) this._editItem(row)
+  }
+
+  /** `win.edit-task`: open that task's page on Game › Tasks. */
+  editTask(id: string): void {
+    this.openSection('tasks')
+    this._tasks_page.editTask(id)
   }
 
   // ────────────────────────────────────────────────────────────

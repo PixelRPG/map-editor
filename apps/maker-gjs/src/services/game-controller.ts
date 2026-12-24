@@ -29,6 +29,15 @@ import { unfinishedThings } from './unfinished-things.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
+import {
+  createTask,
+  moveTask,
+  removeTaskWithUndo,
+  saveTask,
+  type TaskRemoveHost,
+  TASKS,
+  tasksOn,
+} from './tasks-edit.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
 import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
@@ -102,7 +111,20 @@ export interface CreditRemoveHost {
 }
 
 /** The window's side of removing an item, as {@link ItemRemoveHost}. */
-export type GameHost = CreditRemoveHost & ItemRemoveHost & RoutineRemoveHost & FightingHost
+export type GameHost = CreditRemoveHost &
+  ItemRemoveHost &
+  RoutineRemoveHost &
+  TaskRemoveHost &
+  FightingHost & {
+    /** A part of the game was switched on along the way: say so, with Undo. */
+    reportSystemTurnedOn(label: string, offer: UndoOffer): void
+  }
+
+/** What the flag a new task gets is named. */
+function taskFlagName(title: string): string {
+  // Translators: the name of a flag that says a task is done; %s is the task's title.
+  return _('%s: done').replace('%s', () => title)
+}
 
 export class GameController {
   private readonly skinCheck = new SkinCheck(() => this._rebuild())
@@ -143,6 +165,14 @@ export class GameController {
       saveItem: (draft, itemId) => this._saveItem(draft, itemId),
       refOptions: () => this.store.refOptions(),
       removeItem: (itemId) => this._removeItem(itemId, host),
+      tasks: {
+        create: (title) => this._createTask(title, host),
+        save: (task) => void saveTask(this.store, task, taskFlagName),
+        move: (taskId, by) => void moveTask(this.store, taskId, by),
+        remove: (taskId) => void removeTaskWithUndo(this.store, host, taskId),
+        turnOn: () => this.store.setGameSystemEnabled(TASKS, true),
+        refOptions: () => this.store.refOptions(),
+      },
       createRoutine: (name) => this.store.createRoutine(name),
       saveRoutine: (routine) => {
         saveRoutine(this.store, routine)
@@ -222,6 +252,17 @@ export class GameController {
     // A hero who was ready before needs no word about it: the switch shows the rest.
     const fight = turnFightingOn(this.store)
     if (fight && fight.hero !== 'ready') host.reportFighting(fight, _('Turn on fighting'), fight)
+  }
+
+  private _createTask(title: string, host: GameHost): { taskId: string; turnedOn: boolean } | null {
+    const made = createTask(this.store, title, taskFlagName)
+    if (made?.turnedOn) {
+      host.reportSystemTurnedOn(_('Tasks'), {
+        undo: () => this.store.setGameSystemEnabled(TASKS, false),
+        left: () => !!this.store.data && tasksOn(this.store.data),
+      })
+    }
+    return made
   }
 
   private _givingPictures = false
@@ -395,6 +436,12 @@ export class GameController {
       flags: buildFlagRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       items: buildItemRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
       routines: buildRoutineRows({ project: data, maps, characterIds: characters.map((c) => c.id) }),
+      tasks: {
+        project: resource.path,
+        tasks: this.store.tasks(),
+        languages: effectiveLanguages(data.languages),
+        isOn: tasksOn(data),
+      },
       itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: set.data?.name ?? id })),
     }
     this.view.setData(model)

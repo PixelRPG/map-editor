@@ -70,6 +70,7 @@ import {
   type ProjectSyncSession,
   uniqueIdFrom,
 } from './project-store.ts'
+import { createTask, moveTask, removeTaskWithUndo, saveTask, tasksOn, taskTitle } from './tasks-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -1778,6 +1779,146 @@ export default async () => {
       ])
     })
   })
+  await describe('the Tasks page — editing', async () => {
+    const flagName = (title: string) => `${title}: done`
+
+    const edits = () => {
+      const made = makeStore()
+      const session = makeSession()
+      made.store.setCollabSession(session)
+      const offers: UndoOffer[] = []
+      const host = { reportTaskRemoved: (_title: string, offer: UndoOffer) => void offers.push(offer) }
+      const add = (title: string) => createTask(made.store, title, flagName)?.taskId ?? ''
+      const task = (id: string) => made.store.tasks().find((t) => t.id === id) as TaskData
+      const titles = () => made.store.tasks().map((t) => taskTitle(t, made.data))
+      const flags = () => made.store.flags().map((f) => f.name)
+      return { ...made, session, offers, host, add, task, titles, flags }
+    }
+
+    await it('makes a task with its own flag, and the first one switches tasks on', async () => {
+      const { store, io, data } = edits()
+      expect(tasksOn(data)).toBe(false)
+      const first = createTask(store, '  Find the lantern ', flagName)
+      expect(first?.turnedOn).toBe(true)
+      expect(tasksOn(data)).toBe(true)
+      const [task] = store.tasks()
+      const flag = `${task.id}-done`
+      expect(task).toStrictEqual({
+        id: task.id,
+        title: 'Find the lantern',
+        doneWhen: { type: 'flag-is', flag, equals: true },
+      })
+      expect(store.flags()).toStrictEqual([
+        { id: flag, name: 'Find the lantern: done', kind: 'yes-no', initial: false, scope: 'game' },
+      ])
+      expect(GameProjectFormat.deserialize(io.writes.at(-1)?.contents ?? '').tasks).toStrictEqual([task])
+      store.setGameSystemEnabled('tasks', false)
+      expect(createTask(store, 'Go home', flagName)?.turnedOn).toBe(false)
+      expect(tasksOn(data)).toBe(false)
+    })
+
+    await it('never lets an empty title into the file', async () => {
+      const { store, io, add, task } = edits()
+      expect(createTask(store, '   ', flagName)).toBe(null)
+      expect(io.writes).toHaveLength(0)
+      const id = add('Rest')
+      const writes = io.writes.length
+      expect(saveTask(store, { ...task(id), title: '  ' }, flagName)).toBe(false)
+      expect(saveTask(store, { ...task(id), title: { en: '', de: 'Ruhen' } }, flagName)).toBe(false)
+      expect(io.writes).toHaveLength(writes)
+      expect(task(id).title).toBe('Rest')
+    })
+
+    await it('keeps the flag over a new title, and leaves a name somebody chose', async () => {
+      const { store, add, task, flags } = edits()
+      const id = add('Find the lantren')
+      saveTask(store, { ...task(id), title: 'Find the lantern' }, flagName)
+      expect(task(id).doneWhen).toStrictEqual({ type: 'flag-is', flag: `${id}-done`, equals: true })
+      expect(flags()).toStrictEqual(['Find the lantern: done'])
+      store.upsertFlag({ ...store.flags()[0], name: 'Lantern found' })
+      saveTask(store, { ...task(id), title: 'Fetch the lantern' }, flagName)
+      expect(flags()).toStrictEqual(['Lantern found'])
+    })
+
+    await it('deletes the flag with the task, and Undo brings both back to their place', async () => {
+      const { store, add, titles, flags, offers, host } = edits()
+      add('One')
+      const two = add('Two')
+      add('Three')
+      expect(removeTaskWithUndo(store, host, two)).toBe(true)
+      expect(titles()).toStrictEqual(['One', 'Three'])
+      expect(flags()).toStrictEqual(['One: done', 'Three: done'])
+      const [offer] = offers
+      const stood = offer.left()
+      // Somebody else moves the others: Undo leaves that alone.
+      moveTask(store, store.tasks()[1].id, -1)
+      expect(offer.left()).toBe(stood)
+      offer.undo()
+      expect(titles()).toStrictEqual(['Three', 'One', 'Two'])
+      expect(flags().includes('Two: done')).toBe(true)
+      expect(offer.left() === stood).toBe(false)
+    })
+
+    await it('keeps a flag that something else uses', async () => {
+      const { store, add, task, flags, offers, host } = edits()
+      const one = add('One')
+      const two = add('Two')
+      saveTask(store, { ...task(two), showWhen: task(one).doneWhen }, flagName)
+      removeTaskWithUndo(store, host, one)
+      expect(flags()).toStrictEqual(['One: done', 'Two: done'])
+      offers[0].undo()
+      expect(store.tasks().map((t) => t.id)).toStrictEqual([one, two])
+    })
+
+    await it('moves a task one place, and not past either end', async () => {
+      const { store, add, titles } = edits()
+      const one = add('One')
+      add('Two')
+      expect(moveTask(store, one, -1)).toBe(false)
+      expect(moveTask(store, one, 1)).toBe(true)
+      expect(titles()).toStrictEqual(['Two', 'One'])
+      expect(moveTask(store, one, 1)).toBe(false)
+    })
+
+    await it('keeps the other languages and names the flag in the default one', async () => {
+      const { store, add, task, flags } = edits()
+      store.setLanguages({ default: 'en', others: ['de'] })
+      const id = add('Rest')
+      const title = { en: 'Rest', de: 'Ruh dich aus' }
+      saveTask(store, { ...task(id), title }, flagName)
+      expect(task(id).title).toStrictEqual(title)
+      saveTask(store, { ...task(id), title: { ...title, en: 'Sleep' } }, flagName)
+      expect(flags()).toStrictEqual(['Sleep: done'])
+    })
+
+    await it('reaches another person: create, edit, move, delete and Undo', async () => {
+      const mine = edits()
+      const theirs = makeStore()
+      let seen = 0
+      const follow = () => {
+        for (const op of mine.session.sent.slice(seen)) {
+          theirs.store.applyRemoteProjectOp(JSON.parse(JSON.stringify(op)) as ProjectOp)
+        }
+        seen = mine.session.sent.length
+        expect(theirs.store.tasks()).toStrictEqual(mine.store.tasks())
+        expect(theirs.store.flags()).toStrictEqual(mine.store.flags())
+        expect(tasksOn(theirs.data)).toBe(tasksOn(mine.data))
+      }
+      const one = mine.add('One')
+      const two = mine.add('Two')
+      follow()
+      saveTask(mine.store, { ...mine.task(one), note: 'Look around.' }, flagName)
+      follow()
+      moveTask(mine.store, two, -1)
+      follow()
+      removeTaskWithUndo(mine.store, mine.host, two)
+      follow()
+      mine.offers[0].undo()
+      follow()
+      expect(theirs.store.tasks().map((t) => t.id)).toStrictEqual([two, one])
+    })
+  })
+
   await describe('ProjectStore — routines', async () => {
     const rest = { id: 'rest', name: 'Rest', actions: [] }
 
