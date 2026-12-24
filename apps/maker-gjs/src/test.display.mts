@@ -11,6 +11,7 @@ import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
+import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
@@ -36,6 +37,7 @@ run({
   newThingPicturesSuite,
   ownCopySuite,
   projectLifecycleSuite,
+  sessionCoordinatorSuite,
   sessionSentencesSuite,
   applicationWindowProbeSuite,
   heartsEmptyRowProbeSuite,

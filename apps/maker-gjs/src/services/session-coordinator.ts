@@ -9,7 +9,7 @@ import { JoinError, type JoinProblem } from './join-error.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
-import { generatePeerId, SessionService, type SessionState } from './session-service.ts'
+import { generatePeerId, type SessionBackend, SessionService, type SessionState } from './session-service.ts'
 import { endSentence } from './session-sentences.ts'
 import { blocksJoin } from './session-state.ts'
 import { TogetherController } from './together-controller.ts'
@@ -22,7 +22,8 @@ export interface SessionCoordinatorContext {
   isEngineComing(): boolean
   /** The open project, which a guest gets a copy of. */
   getProject(): GameProjectResource | null
-  showToast(message: string): void
+  /** Returns how to take the toast down again. */
+  showToast(message: string): () => void
   /** A sentence that has to be read: it wraps, and `stays` until it is closed. */
   showNotice(message: string): void
   /** The loaded project's display name, or `null` when none is open. */
@@ -81,7 +82,10 @@ export class SessionCoordinator {
    */
   private readonly _peerId = generatePeerId()
 
-  constructor(private readonly ctx: SessionCoordinatorContext) {
+  constructor(
+    private readonly ctx: SessionCoordinatorContext,
+    private readonly backend: SessionBackend = new LanSessionBackend(),
+  ) {
     this._together = new TogetherController({
       getSessionService: () => this._svc,
       getProjectName: () => this.ctx.getProjectName(),
@@ -117,7 +121,7 @@ export class SessionCoordinator {
     if (!this._svc) {
       this._svc = new SessionService(
         () => this.ctx.getProject(),
-        new LanSessionBackend(),
+        this.backend,
         this._peerId,
         // snapshotTimeoutMs, peerConnectTimeoutMs, rtcFactory — all
         // production defaults; only tests override them.
@@ -255,9 +259,10 @@ export class SessionCoordinator {
   /** Asks about the open game first, so nobody connects to a host only to turn back. */
   private async _join(message: string, join: () => Promise<void> | undefined, notFound: string): Promise<boolean> {
     const connect = async () => {
-      this.ctx.showToast(message)
+      const hopeful = this.ctx.showToast(message)
       this._opening = null
-      const joined = await this._tellProblem(join(), notFound)
+      // Taken down before anything else is said: it would wait behind that and come up again.
+      const joined = await this._tellProblem(join()?.finally(hopeful), notFound)
       // One answer counts until the copy is open.
       await this._opening
       return joined

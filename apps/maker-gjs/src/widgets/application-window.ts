@@ -646,7 +646,10 @@ export class ApplicationWindow
     getEngine: () => (this._engineCtl.phase === 'up' ? (this._engineCtl.engine?.excalibur ?? null) : null),
     isEngineComing: () => this._engineCtl.phase === 'coming',
     getProject: () => this._projectStore.resource,
-    showToast: (message) => this._showToast(message),
+    showToast: (message) => {
+      const toast = this._showToast(message)
+      return () => toast.dismiss()
+    },
     showNotice: (message) => this._showSessionNotice(message),
     getProjectName: () => this._loadedProject?.projectName ?? null,
     getParentWindow: () => this,

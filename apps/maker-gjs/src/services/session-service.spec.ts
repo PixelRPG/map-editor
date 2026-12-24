@@ -365,6 +365,42 @@ export default async () => {
     })
   })
 
+  await describe('SessionService — a game that is not shared any more', async () => {
+    const service = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc' } }
+
+    await it('leaves the list when joining it finds nobody', async () => {
+      const backend = new MockBackend()
+      backend.lanConnectMock = async () => {
+        throw new Error('refused')
+      }
+      const sessions = new SessionService(openProject, backend, 'peer-test', 50, 50)
+      const gone: string[] = []
+      sessions.on('service-gone', (name) => gone.push(name))
+      sessions.startBrowsing()
+      backend.browseListener?.({ kind: 'resolved', service })
+      await sessions.joinLan(service).catch(() => {})
+      expect(gone).toStrictEqual(['Demo'])
+      // Its code does not lead there either.
+      backend.lanConnectArgs = null
+      await sessions.joinByRoomId('abc').catch(() => {})
+      expect(backend.lanConnectArgs).toBe(null)
+    })
+
+    await it('is not in the list when the list comes back: nobody listened meanwhile', async () => {
+      const backend = new MockBackend()
+      const sessions = new SessionService(openProject, backend, 'peer-test')
+      const listed = new Set<string>()
+      sessions.on('service-discovered', ({ name }) => listed.add(name))
+      sessions.on('service-gone', (name) => listed.delete(name))
+      sessions.startBrowsing()
+      backend.browseListener?.({ kind: 'resolved', service })
+      expect([...listed]).toStrictEqual(['Demo'])
+      sessions.stopBrowsing()
+      sessions.startBrowsing()
+      expect([...listed]).toStrictEqual([])
+    })
+  })
+
   await describe('SessionService — a game that is not in the list', async () => {
     const HIDDEN = advertisementOf(
       { roomId: 'ukiu8fi3', sessionName: 'Demo', projectName: 'Demo', hostDisplayName: 'Mia' },

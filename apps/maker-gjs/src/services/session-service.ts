@@ -123,6 +123,8 @@ export class SessionService {
   private readonly lookingFor = new Set<() => void>()
   /** Updated as `service-discovered` / `service-gone` events flow. */
   private readonly discoveredByRoom: DiscoveredByRoom = new Map()
+  /** The names somebody was told of with `service-discovered`. */
+  private readonly listed = new Set<string>()
 
   constructor(
     /** The open project; what a guest gets a copy of. */
@@ -202,18 +204,28 @@ export class SessionService {
   private closeBrowser(): void {
     this.backend.stopBrowsing()
     this.browserOpen = false
+    // Nobody tells us any more when one of them ends.
+    for (const name of [...this.listed]) this.drop(name)
     this.discoveredByRoom.clear()
   }
 
   private discovered(event: LanDiscoveryEvent): void {
     const outcome = applyDiscoveryEvent(this.discoveredByRoom, event)
-    if (outcome.kind === 'gone') this.emit('service-gone', outcome.serviceName)
+    if (outcome.kind === 'gone') this.drop(outcome.serviceName)
     else {
       if (outcome.kind === 'discovered' && !this.isOwn(outcome.service)) {
+        this.listed.add(outcome.service.name)
         this.emit('service-discovered', outcome.service)
       }
       for (const look of [...this.lookingFor]) look()
     }
+  }
+
+  /** A game that is over: out of the list, and its code leads nowhere. */
+  private drop(serviceName: string): void {
+    applyDiscoveryEvent(this.discoveredByRoom, { kind: 'gone', serviceName })
+    this.listed.delete(serviceName)
+    this.emit('service-gone', serviceName)
   }
 
   private isOwn({ txt }: DiscoveredService): boolean {
@@ -305,7 +317,12 @@ export class SessionService {
 
   async joinLan(service: DiscoveredService): Promise<void> {
     const roomId = service.txt.room ?? service.name
-    await this.join(roomId, () => this.backend.connectLan(service.address, service.port))
+    try {
+      await this.join(roomId, () => this.backend.connectLan(service.address, service.port))
+    } catch (err) {
+      if (err instanceof JoinError && err.problem === 'not-found') this.drop(service.name)
+      throw err
+    }
   }
 
   async joinByRoomId(code: string): Promise<void> {
