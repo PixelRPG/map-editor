@@ -1354,6 +1354,12 @@ export class Engine {
     }
   }
 
+  /** The stable placement id of a runtime entity, for events that carry `Entity.id`. */
+  placementIdOf(entityId: number): string | null {
+    const entity = this.activeMapScene()?.world.entityManager.getById(entityId)
+    return entity?.get(PlacementIdComponent)?.id ?? null
+  }
+
   /**
    * Set one flag of the running game — what the Game memory panel calls.
    * `thing` names the owning placement for a `scope: 'thing'` flag.

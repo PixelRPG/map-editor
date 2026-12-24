@@ -171,6 +171,11 @@ msgid_plural "%d objects stop using it."
 msgstr[0] "%d Objekt verwendet es dann nicht mehr."
 msgstr[1] "%d Objekte verwenden es dann nicht mehr."
 
+#. Translators: which of the first tasks this is, "2 of 5".
+#, javascript-format
+msgid "%d of %d"
+msgstr "%d von %d"
+
 #. Concatenated rather than one msgid with three placeholders: each
 #. part pluralises on a different number.
 #, javascript-format
@@ -515,6 +520,9 @@ msgstr[1] "Fügt hinzu: %s und %d weitere"
 msgid "All"
 msgstr "Alle"
 
+msgid "All done! Now it's your turn."
+msgstr "Geschafft! Jetzt bist du dran."
+
 msgid "All layers on this map"
 msgstr "Alle Ebenen dieser Karte"
 
@@ -747,6 +755,9 @@ msgstr "Gegenstand ändern"
 msgid "Change the game"
 msgstr "Spiel verändern"
 
+msgid "Change the words here"
+msgstr "Ändere hier den Text"
+
 msgid "Change zone"
 msgstr "Zone ändern"
 
@@ -808,6 +819,15 @@ msgstr "Truhe"
 
 msgid "Chest is open"
 msgstr "Truhe ist offen"
+
+msgid "Choose Paint here"
+msgstr "Wähle hier „Malen“"
+
+msgid "Choose Select here"
+msgstr "Wähle hier „Auswählen“"
+
+msgid "Choose Selected here"
+msgstr "Wähle hier „Ausgewählt“"
 
 msgid "Choose a picture"
 msgstr "Bild aussuchen"
@@ -1284,6 +1304,9 @@ msgstr "Suche den Kachelblock, in dem dein Boden gezeichnet ist, und wähle die 
 msgid "Fire once per visit"
 msgstr "Pro Besuch nur einmal auslösen"
 
+msgid "First steps"
+msgstr "Erste Schritte"
+
 msgid "Fit"
 msgstr "Einpassen"
 
@@ -1407,6 +1430,9 @@ msgstr "Gibt ihn her"
 #, javascript-format
 msgid "Gives it, on %s"
 msgstr "Gibt ihn her, auf %s"
+
+msgid "Go back, then make a chest in the Library"
+msgstr "Geh zurück und mach in der Bibliothek eine Truhe"
 
 msgid "Go to another map"
 msgstr "Zu einer anderen Karte"
@@ -1887,6 +1913,9 @@ msgstr "Jemanden laufen lassen"
 
 msgid "Make the things your game gives out"
 msgstr "Mach die Dinge, die dein Spiel verteilt"
+
+msgid "Make this small"
+msgstr "Klein machen"
 
 #, javascript-format
 msgid "Map %d"
@@ -2442,6 +2471,9 @@ msgstr "Karte öffnen"
 msgid "Open the bag"
 msgstr "Beutel öffnen"
 
+msgid "Open this and choose the chest under Things"
+msgstr "Öffne das und wähle bei „Dinge“ die Truhe"
+
 msgid "Open this map in the editor"
 msgstr "Diese Karte im Editor öffnen"
 
@@ -2484,6 +2516,9 @@ msgstr "Malen"
 
 msgid "Paint a kind of ground — the edges sort themselves out"
 msgstr "Male eine Bodenart — die Kanten ergeben sich von selbst"
+
+msgid "Paint something on the ground"
+msgstr "Male etwas auf den Boden"
 
 msgid "Paint the ground, walls and water"
 msgstr "Male Boden, Wände und Wasser"
@@ -2628,6 +2663,9 @@ msgstr "Pixel zwischen den Kacheln"
 msgid "Place"
 msgstr "Platz"
 
+msgid "Place a chest with something in it"
+msgstr "Stell eine gefüllte Truhe auf"
+
 msgid "Place a door on the other map that leads back here."
 msgstr "Platziere auf der anderen Karte eine Tür, die hierher zurückführt."
 
@@ -2707,6 +2745,12 @@ msgstr "Position"
 msgid "Preferences"
 msgstr "Einstellungen"
 
+msgid "Press Play and open your chest"
+msgstr "Drück Spielen, öffne deine Truhe"
+
+msgid "Press Play and read the sign"
+msgstr "Drück Spielen, lies das Schild"
+
 msgid "Press Play to try your game"
 msgstr "Drücke „Spielen“, um dein Spiel auszuprobieren"
 
@@ -2733,6 +2777,9 @@ msgstr "Lila"
 
 msgid "Purple leaves"
 msgstr "Violettes Laub"
+
+msgid "Put something in the chest here"
+msgstr "Leg hier etwas in die Truhe"
 
 msgid "Quantity"
 msgstr "Menge"
@@ -3064,6 +3111,9 @@ msgstr "Raster anzeigen"
 msgid "Show grid by default"
 msgstr "Raster standardmäßig anzeigen"
 
+msgid "Show me"
+msgstr "Zeig mir"
+
 msgid "Show or hide layer"
 msgstr "Ebene zeigen oder verstecken"
 
@@ -3209,6 +3259,12 @@ msgstr "Neu anfangen"
 msgid "Start from a template"
 msgstr "Mit einer Vorlage beginnen"
 
+msgid "Start here, then walk up to the sign"
+msgstr "Starte hier und geh dann zum Schild"
+
+msgid "Start here, then walk up to your chest"
+msgstr "Starte hier und geh dann zu deiner Truhe"
+
 #. Built before the rows so their handlers can close it — the rows go
 #. into the group after it is already inside the page, which libadwaita
 #. is happy with.
@@ -3345,6 +3401,12 @@ msgstr "Tippe auf eine Kachel, um das gewählte Teil dorthin zu verschieben."
 msgid "Tap the map to paint"
 msgstr "Tippe auf die Karte, um zu malen"
 
+msgid "Tap the map where the chest should stand"
+msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
+
+msgid "Tap the sign"
+msgstr "Tippe auf das Schild"
+
 msgid "Tap the tiles that already count as this ground — plain water next to a shore, say."
 msgstr "Tippe auf die Kacheln, die bereits als dieser Boden zählen — etwa einfaches Wasser neben einem Ufer."
 
@@ -3353,6 +3415,9 @@ msgstr "Tippen für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
 
 msgid "Tap where the hero arrives"
 msgstr "Tippe dorthin, wo die Heldenfigur ankommt"
+
+msgid "Tap your chest"
+msgstr "Tippe auf deine Truhe"
 
 #. A short title: the choices need the width on a phone.
 msgid "Target"
@@ -3943,6 +4008,9 @@ msgstr "Webadresse"
 msgid "Welcome"
 msgstr "Willkommen"
 
+msgid "Well done!"
+msgstr "Gut gemacht!"
+
 msgid "What does it look like?"
 msgstr "Wie sieht es aus?"
 
@@ -4076,6 +4144,9 @@ msgstr "Welt"
 
 msgid "Write a list of actions once and run it from many places."
 msgstr "Schreib eine Aktionsliste einmal und führe sie an vielen Stellen aus."
+
+msgid "Write your own words on the sign"
+msgstr "Schreib etwas Eigenes aufs Schild"
 
 msgid "Writes how long each frame took to a file."
 msgstr "Schreibt in eine Datei, wie lange jedes Bild gedauert hat."

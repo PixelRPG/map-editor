@@ -1,7 +1,11 @@
 import Adw from '@girs/adw-1'
+import type Gtk from '@girs/gtk-4.0'
 import GObject from '@girs/gobject-2.0'
 import type { PageSlots } from './editor-pages.ts'
 import Template from './right-inspector.blp'
+
+/** Brush, Layers, Selected. */
+const SELECTED_TAB = 2
 
 /**
  * Right-side inspector for the scene editor.
@@ -91,6 +95,16 @@ export class RightInspector extends Adw.Bin {
       this._stack.set_visible_child_name(this._pageBeforeMemory ?? 'brush')
       this._pageBeforeMemory = null
     }
+  }
+
+  /** The tab of the Selected page, for a tip to point at; all tabs while it has none. */
+  get selectedTab(): Gtk.Widget {
+    const tabs: Gtk.Widget[] = []
+    const group = this._switcher.get_first_child()
+    for (let child = group?.get_first_child(); child; child = child.get_next_sibling()) {
+      if (child.get_css_name() === 'toggle') tabs.push(child)
+    }
+    return tabs[SELECTED_TAB] ?? this._switcher
   }
 
   get visiblePage(): string {

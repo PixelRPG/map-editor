@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
+import type Gtk from '@girs/gtk-4.0'
 import type { EditorTool } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
@@ -124,6 +125,15 @@ export class ToolGroup extends Adw.Bin {
     this._showLabels = value
     this._applyLabels()
     this.notify('show-labels')
+  }
+
+  /** The toggle of `tool`, for a tip to point at; the whole group while it has none. */
+  toggleFor(tool: EditorTool): Gtk.Widget {
+    const toggles: Gtk.Widget[] = []
+    for (let child = this._group.get_first_child(); child; child = child.get_next_sibling()) {
+      if (child.get_css_name() === 'toggle') toggles.push(child)
+    }
+    return toggles[this.tools.indexOf(tool)] ?? this
   }
 
   /** The tools this group currently offers, in display order. */

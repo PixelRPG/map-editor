@@ -56,6 +56,7 @@ export declare const InternalChildren: [
   "follow_banner",
   "follow_label",
   "follow_stop",
+  "first_steps",
   "history_pill",
   "phone_undo",
   "phone_redo",
@@ -71,6 +72,7 @@ export declare const InternalChildren: [
   "bar_row_b",
   "recent_tiles",
   "selection_label",
+  "edit_button",
   "sheet_view",
   "sheet_grabber",
   "sheet_switcher",
@@ -117,6 +119,7 @@ export interface Children {
   _follow_banner: Gtk.Box;
   _follow_label: Gtk.Label;
   _follow_stop: Gtk.Button;
+  _first_steps: GObject.Object;
   _history_pill: Gtk.Box;
   _phone_undo: Gtk.Button;
   _phone_redo: Gtk.Button;
@@ -132,6 +135,7 @@ export interface Children {
   _bar_row_b: Gtk.Stack;
   _recent_tiles: GObject.Object;
   _selection_label: Gtk.Inscription;
+  _edit_button: Gtk.Button;
   _sheet_view: Gtk.Box;
   _sheet_grabber: Gtk.Box;
   _sheet_switcher: Adw.InlineViewSwitcher;

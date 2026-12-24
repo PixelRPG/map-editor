@@ -15,6 +15,7 @@ type EquipmentChangedPayload = EngineEventMap[EngineEvent.EQUIPMENT_CHANGED]
 type FlagSetPayload = EngineEventMap[EngineEvent.FLAG_SET]
 type InventoryChangedPayload = EngineEventMap[EngineEvent.INVENTORY_CHANGED]
 type GoldChangedPayload = EngineEventMap[EngineEvent.GOLD_CHANGED]
+type CommandExecutedPayload = EngineEventMap[EngineEvent.COMMAND_EXECUTED]
 type MapLoadedPayload = EngineEventMap[EngineEvent.MAP_LOADED]
 
 /**
@@ -110,6 +111,12 @@ export interface EngineControllerEvents {
    */
   'map-edited': { mapId: string }
   /**
+   * A command was done here: by the person, or by the actor `origin` names.
+   * A redo comes this way too, with the very command it does again. Never a
+   * peer's edit, never an undo.
+   */
+  'command-executed': CommandExecutedPayload & { mapId: string }
+  /**
    * Fired once per pointer tile-transition over the active map — drives
    * the floating-zoom OSD's coord readout (the `12, 7` label).
    */
@@ -132,6 +139,8 @@ export interface EngineControllerEvents {
    * in-game text box inside the engine and no host event.
    */
   'item-picked-up': ItemPickedUpPayload
+  /** The local player set off a thing of the map in a run. */
+  'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
   /** What a player holds or wears changed; `auto` = a pickup equipped itself. */
   'equipment-changed': EquipmentChangedPayload
@@ -582,7 +591,11 @@ export class EngineController {
         if (mapId) this._events.emit('map-edited', { mapId })
       }
       this._hookSubs.push(
-        engine.events.on(EngineEvent.COMMAND_EXECUTED, report),
+        engine.events.on(EngineEvent.COMMAND_EXECUTED, (payload) => {
+          report()
+          const mapId = engine.currentMapId
+          if (mapId) this._events.emit('command-executed', { ...payload, mapId })
+        }),
         engine.events.on(EngineEvent.COMMAND_REVERTED, report),
         engine.events.on(EngineEvent.REMOTE_COMMAND_APPLIED, report),
       )
@@ -619,6 +632,10 @@ export class EngineController {
   private _attachRuntimeEffectHooks(): void {
     this._attachOnce('runtime-effects', (engine) => {
       this._hookSubs.push(
+        engine.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId, playerId }) => {
+          const placementId = playerId ? null : engine.excalibur?.placementIdOf(entityId)
+          if (placementId) this._events.emit('thing-triggered', { placementId })
+        }),
         engine.events.on(EngineEvent.ITEM_PICKED_UP, (payload) => this._events.emit('item-picked-up', payload)),
         engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
         engine.events.on(EngineEvent.EQUIPMENT_CHANGED, (payload) => this._events.emit('equipment-changed', payload)),

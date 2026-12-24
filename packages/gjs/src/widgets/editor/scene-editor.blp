@@ -438,6 +438,18 @@ template $PixelRpgSceneEditor : Adw.Bin {
           }
         }
 
+        // The next of the first tasks, under the top pills: the bottom edge
+        // belongs to undo, Play and the toasts.
+        [overlay]
+        $PixelRpgFirstStepsCard first_steps {
+          visible: false;
+          halign: start;
+          valign: start;
+          margin-top: 78;
+          margin-start: 12;
+          margin-end: 12;
+        }
+
         // ============================================================
         // HISTORY PILL - phone only, bottom-left, floating 12 px above
         // the docked bar (the overlay's margin-bottom is bound to the
@@ -577,7 +589,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
                 styles ["heading"]
               }
 
-              Gtk.Button {
+              Gtk.Button edit_button {
                 label: _("Edit");
                 action-name: "win.edit-placement";
                 valign: center;

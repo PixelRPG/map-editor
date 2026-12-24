@@ -283,6 +283,9 @@ $PixelRpgSceneEditor
       │  ├─ [overlay] back_circle "‹"   (phone only, top-left)
       │  ├─ [overlay] Gtk.WindowHandle → context pill  (halign: end)
       │  │     RosterChip · "⋯" · inspector toggle
+      │  ├─ [overlay] first_steps  (under the top pills, left; only with a
+      │  │     task open: away in a run, in a pick and while the sheet is up;
+      │  │     "×" folds it to a pill, `win.first-steps` (H) brings it back)
       │  ├─ [overlay] history_pill  (phone only, bottom-left)
       │  │     undo · redo, in thumb reach above the docked bar
       │  ├─ [overlay] ZoomOsd        (bottom-centre, transient)

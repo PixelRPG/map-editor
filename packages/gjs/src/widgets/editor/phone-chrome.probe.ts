@@ -107,7 +107,7 @@ const PROBE_FONT = 'Adwaita Sans 11'
  * button measures at Adwaita's defaults, and the numbers this probe
  * exists for — the 44 px targets, the pill table — are the CSS's doing.
  */
-function ensureStyles(): void {
+export function loadPackageStyles(): void {
   Adw.init()
   if (styled) return
   const display = Gdk.Display.get_default()
@@ -175,7 +175,7 @@ function populate(editor: SceneEditor): EditorPages {
 export function probePhoneChrome(): PhoneChromeReport {
   // The template names libadwaita types, which only `Adw.init()` registers
   // in a bare test process (the app gets it from `Adw.Application`).
-  ensureStyles()
+  loadPackageStyles()
   const editor = new SceneEditor()
   const floorPx = editor._ladder.width_request
   const window = new Gtk.Window({ default_width: floorPx, default_height: 780, decorated: false })
@@ -255,7 +255,7 @@ export interface PillWidths {
  * yields every rung; the widget only has to be rooted for its CSS.
  */
 export function probePillWidths(): PillWidths {
-  ensureStyles()
+  loadPackageStyles()
   // Window controls take their width from the session's decoration layout;
   // pin one close button (the GNOME default) so the measurement is the same everywhere.
   Gtk.Settings.get_default()?.set_property('gtk-decoration-layout', ':close')
@@ -317,7 +317,7 @@ export function probeConditionEditor(): ConditionWidthReport {
     bindtextdomain('org.pixelrpg.maker', dir)
     textdomain('org.pixelrpg.maker')
   }
-  ensureStyles()
+  loadPackageStyles()
   const editor = new SceneEditor()
   const floorPx = editor._ladder.width_request
   const window = new Gtk.Window({ default_width: floorPx, default_height: 780, decorated: false })
@@ -382,7 +382,7 @@ export function probeGameMemory(): ConditionWidthReport {
     bindtextdomain('org.pixelrpg.maker', dir)
     textdomain('org.pixelrpg.maker')
   }
-  ensureStyles()
+  loadPackageStyles()
   const editor = new SceneEditor()
   const floorPx = editor._ladder.width_request
   const window = new Gtk.Window({ default_width: floorPx, default_height: 780, decorated: false })

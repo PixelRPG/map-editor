@@ -70,6 +70,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.COMMAND_EXECUTED),
     fwd(EngineEvent.COMMAND_REVERTED),
     fwd(EngineEvent.REMOTE_COMMAND_APPLIED),
+    // A thing went off in a run: the host ticks off the first steps on it.
+    fwd(EngineEvent.TRIGGER_FIRED),
     // Runtime event-script effects (playtest). The `EventActionSystem`
     // emits these on `TRIGGER_FIRED`; the host surfaces them (toasts
     // today — an inventory / audio layer later). Text is drawn in-game.
@@ -83,6 +85,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.GOLD_CHANGED),
     fwd(EngineEvent.FLAG_SET),
     fwd(EngineEvent.PLAY_SFX_REQUESTED),
+    // The text box is gone: toasts that waited behind it may come.
+    fwd(EngineEvent.DIALOGUE_CLOSED),
     // The player confirmed "Quit" in the pause menu; the host ends the run.
     fwd(EngineEvent.QUIT_REQUESTED),
     // The slots were read again: after a save, a load and a copy put back. The Game memory panel shows them.

@@ -43,5 +43,21 @@ export default async () => {
       })
       expect(heard).toStrictEqual(['move:sign', 'arrive:house'])
     })
+
+    await it('relays that a thing went off and that its text box closed', async () => {
+      const events = new EventEmitter<EngineEventMap>()
+      const sink = new EventEmitter<EngineEventMap>()
+      forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
+        events: sink,
+        emit: () => {},
+        status: undefined as never,
+      })
+      const heard: string[] = []
+      sink.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => heard.push(`fired:${entityId}`))
+      sink.on(EngineEvent.DIALOGUE_CLOSED, () => heard.push('closed'))
+      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: 7, by: 'action-button' })
+      events.emit(EngineEvent.DIALOGUE_CLOSED, {})
+      expect(heard).toStrictEqual(['fired:7', 'closed'])
+    })
   })
 }
