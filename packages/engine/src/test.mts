@@ -229,6 +229,8 @@ import sunkAnimationSuite from './services/sunk-animation.spec.js'
 import graphicsRecoverySuite from './engine/graphics-recovery.plugin.spec.js'
 import spriteEdgeSuite from './engine/sprite-edge.plugin.spec.js'
 import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
+import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
+import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
 import depthSortSuite from './services/depth-sort.spec.js'
 import depthSortSystemSuite from './systems/depth-sort.system.spec.js'
@@ -481,6 +483,8 @@ run({
   graphicsRecoverySuite,
   spriteEdgeSuite,
   swimmingInARunSuite,
+  figuresInARunSuite,
+  gaitSuite,
   gateInARunSuite,
   depthSortSuite,
   depthSortSystemSuite,

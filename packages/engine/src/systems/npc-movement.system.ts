@@ -21,12 +21,13 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { standFigure, walkFigure } from '../services/figure-picture.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen, isWaterToSwim, keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { DIR_DX, DIR_DY, directionToward, hashString, mixStep } from '../utils/npc-walk.ts'
+import { DIR_DX, DIR_DY, directionToward, FACING_OF, hashString, mixStep } from '../utils/npc-walk.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -182,6 +183,8 @@ export class NpcMovementSystem extends System {
     walk.moving = false
     walk.waitMs = walk.pauseMs
     walk.pauseMs = 0
+    // Without a rest the next step may follow at once, and the feet go on.
+    if (walk.waitMs > 0) standFigure(actor)
   }
 
   /** Pick the next step; claim its tile and start walking, or wait and look again. */
@@ -189,6 +192,7 @@ export class NpcMovementSystem extends System {
     this.nearestPlayer(actor)
     if (this.nearDist > NPC_ACTIVE_TILES) {
       walk.waitMs = IDLE_RECHECK_MS
+      standFigure(actor)
       return
     }
 
@@ -210,6 +214,7 @@ export class NpcMovementSystem extends System {
 
     if (dir < 0) {
       walk.waitMs = walk.waitMs > 0 ? walk.waitMs : BLOCKED_RETRY_MS
+      standFigure(actor)
       return
     }
     walk.blocked = 0
@@ -227,6 +232,7 @@ export class NpcMovementSystem extends System {
     walk.moving = true
     actor.vel.x = DIR_DX[dir] * walk.speedPxPerSec
     actor.vel.y = DIR_DY[dir] * walk.speedPxPerSec
+    walkFigure(actor, this.mapResource, FACING_OF[dir])
     this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id })
   }
 

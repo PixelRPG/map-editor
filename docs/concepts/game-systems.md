@@ -166,7 +166,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 - **The body does not collide on a route.** The tile check has already decided, and the hero's foot box standing off centre would catch on a corner. The end of the route gives the body its collision type back.
 - **Distance does not matter.** `NpcMovementSystem` lets people further than 20 tiles from every player stand. A route walks there too, because a scene may be waiting for it; when it is over the person stands still again if nobody is near.
 - **A skipped scene** passes many frames within one (`FRAME_SKIPPED`): the route takes the same steps in the same order, undrawn. See [Skip](action-sequencer.md#skip).
-- **`face` shows on the hero only.** Other things have one picture, so the step passes without a change.
+- **`face` turns everybody** whose sheet has a picture for that side, see [Looking and walking](#looking-and-walking).
 
 **The hero.** A scene drives one hero, and a route walks only the one it is given: the player whose trigger started the scene. While a list blocks, `ControlLockComponent` already silences the controls. A route nobody waits for can outlive that lock, so `InputSystem` treats a hero on a route as locked as well: no steering, no action button, no attack; menus still answer. Walk-on triggers and doors fire on the way as they always do.
 
@@ -182,6 +182,22 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | the map is left | `map-changed` | the system's `dispose` |
 
 **Handing back.** `NpcMovementSystem` hears the event and decides afresh from the tile the person stands on: a patrol goes on to its next stop, a follower follows, a wanderer wanders around that tile. When the run ends, everything that was moved goes back to the tile it was placed on. `HomeTileComponent` remembers that tile, attached by whichever system moves the thing first, and `NpcMovementSystem` puts them back.
+
+## Looking and walking
+
+People and enemies show the eight roles of their sheet (`idle-*`, `walk-*`, `CharacterAnimationRole`) as the hero does. Core, no switch, no data of its own: any figure whose sheet has the roles does it.
+
+- **Whoever moves a figure says so** through `services/figure-picture.ts`: `walkFigure`, `standFigure`, `turnFigure`. Only a change swaps the picture, so somebody who stands costs nothing per frame. `FigureComponent` holds what is shown; it is made when a figure first walks or turns, and it is runtime only.
+- **People and routes** go from tile to tile and know their direction. Between two steps without a rest the feet go on.
+- **Enemies** move by pixels, so the way they really went decides, after walls and others took back their part (`utils/gait.ts`). Speed is smoothed over about 60 ms, and the other axis has to be 1.4 times as strong before the figure turns. So an enemy looks along the wall it slides on, does not flicker on a diagonal, and stands still where it is stuck. A push turns nobody and moves no feet.
+- **A figure that stands** keeps looking where it went. One that has not moved shows the authored picture.
+- **A picture of its own** (`visual.animationId` that is no role, or a sprite that is in none of them) comes back whenever the figure stands. A `face` step goes before it until the next walk.
+- **What the sheet lacks:** a direction with only a walk stands on its first picture; one with only a standing picture turns without moving the feet. A direction without either shows the authored picture. So does one that still has the single picture an import puts into all roles. The hero's placeholder squares never show here.
+- **Another look by a state** goes on the same way at once. Stop builds every thing anew, and with it the authored picture.
+- **Reduced motion** changes nothing: walking is what happens, not decoration. The hero does the same.
+- **A shared session** sends nothing for it. Each side works the picture out from the walk it computes.
+
+Specs: `engine/figures-in-a-run.spec.ts`, `utils/gait.spec.ts`.
 
 ## The ground under the hero
 

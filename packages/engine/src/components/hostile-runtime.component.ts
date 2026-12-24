@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import { newGait } from '../utils/gait.ts'
 
 /**
  * One hostile's live AI state: where it is along its patrol, when it may
@@ -25,6 +26,8 @@ export class HostileRuntimeComponent extends Component {
     super()
   }
 
+  /** Which way it looks and whether its feet move, from the way it really went. */
+  public readonly gait = newGait()
   /** Whether it stays out of water; `null` = not looked up for the tile it is on. */
   public ashore: boolean | null = null
   /** What it was walking to when it last came closer, how near it was then, and when that was. */

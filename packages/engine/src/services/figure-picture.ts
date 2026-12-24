@@ -1,0 +1,93 @@
+/**
+ * Turns placed people and enemies and moves their feet.
+ *
+ * Whoever moves a figure says so here, and only when something changed: a
+ * step begins, the figure stands, a scene turns it. So nobody who stands costs
+ * anything per frame, and asking again for what is shown does nothing.
+ */
+
+import type { Actor, Graphic } from 'excalibur'
+import { FigureComponent, type FigurePictures } from '../components/figure.component.ts'
+import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import { type Facing, REQUIRED_ROLES } from '../types/data/index.ts'
+import { buildFigureRoles } from '../utils/character.ts'
+import { roleFromState } from '../utils/player-input.ts'
+
+/** `actor` walks toward `facing`. */
+export function walkFigure(actor: Actor, mapResource: MapResource, facing: Facing): void {
+  const figure = figureOf(actor, mapResource)
+  if (figure.moving && figure.facing === facing) return
+  figure.moving = true
+  figure.facing = facing
+  show(actor, figure, false)
+}
+
+/** `actor` stands, and looks where it went. One that never walked keeps its picture. */
+export function standFigure(actor: Actor): void {
+  const figure = actor.get(FigureComponent)
+  if (!figure?.moving) return
+  figure.moving = false
+  show(actor, figure, figure.pictures?.hasPose ?? false)
+}
+
+/** `actor` turns on the spot, because a scene says so: this goes before a pose of its own. */
+export function turnFigure(actor: Actor, mapResource: MapResource, facing: Facing): void {
+  const figure = figureOf(actor, mapResource)
+  figure.moving = false
+  figure.facing = facing
+  show(actor, figure, false)
+}
+
+/** `actor` was given another picture: what it walked with is gone, and it goes on the way it looked. */
+export function renewFigure(actor: Actor, mapResource: MapResource): void {
+  const before = actor.get(FigureComponent)
+  if (!before) return
+  actor.removeComponent(FigureComponent, true)
+  if (!before.facing) return
+  const figure = figureOf(actor, mapResource)
+  figure.facing = before.facing
+  figure.moving = before.moving
+  show(actor, figure, !figure.moving && (figure.pictures?.hasPose ?? false))
+}
+
+function show(actor: Actor, { pictures, facing, moving }: FigureComponent, asAuthored: boolean): void {
+  if (!pictures || !facing) return
+  const picture = (asAuthored ? undefined : pictures.byRole[roleFromState(facing, moving)]) ?? pictures.authored
+  if (actor.graphics.current !== picture) actor.graphics.use(picture)
+}
+
+function figureOf(actor: Actor, mapResource: MapResource): FigureComponent {
+  const known = actor.get(FigureComponent)
+  if (known) return known
+  const figure = new FigureComponent(picturesOf(actor, mapResource))
+  actor.addComponent(figure)
+  return figure
+}
+
+function picturesOf(actor: Actor, mapResource: MapResource): FigurePictures | null {
+  const look = actor.get(SpriteRefComponent)
+  const authored = actor.graphics.current
+  const spriteSet = look && mapResource.getSpriteSetResource(look.spriteSetId)
+  const byRole = spriteSet && buildFigureRoles(spriteSet)
+  if (!look || !authored || !byRole) return null
+  return { byRole, authored: authored as Graphic, hasPose: isPose(look, spriteSet) }
+}
+
+/**
+ * Whether the authored look is none of the walking pictures. An animation that
+ * is one of the eight roles only says how the figure stood at first, and so
+ * does a single picture out of one of them.
+ */
+function isPose({ animationId, spriteId }: SpriteRefComponent, { data, animations }: SpriteSetResource): boolean {
+  const own = data?.characterAnimations ?? []
+  if (animationId) {
+    if ((REQUIRED_ROLES as readonly string[]).includes(animationId)) return false
+    if (animations[animationId] || own.some(({ id }) => id === animationId)) return true
+  }
+  return !own.some(
+    ({ id, frames }) =>
+      (REQUIRED_ROLES as readonly string[]).includes(id) && frames.some((frame) => frame.spriteId === spriteId),
+  )
+}

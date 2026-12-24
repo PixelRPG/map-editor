@@ -1,5 +1,6 @@
 import { type Actor, Color, GraphicsGroup, type GraphicsGrouping, Polygon, Rectangle, vec } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
+import { renewFigure } from '../services/figure-picture.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { ComponentSpecRegistry } from './component-spec.ts'
@@ -161,4 +162,5 @@ export function applyPlacementGraphic(
   const tileHeight = mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   actor.graphics.use(buildPlacementGraphic(def, mapResource, tileWidth, tileHeight, registry, options))
   actor.graphics.anchor = vec(0.5, 0.5)
+  renewFigure(actor, mapResource)
 }
