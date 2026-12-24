@@ -21,6 +21,12 @@ export default async () => {
       expect(probe.undoFromToast()).toStrictEqual(['undo'])
     })
 
+    await it('shows a deleted zone’s name as typed, not as markup', async () => {
+      const shown = probe.zoneDeletedToast('<Pond> & $& co')
+      expect(shown.useMarkup).toBe(false)
+      expect(shown.title.includes('<Pond> & $& co')).toBe(true)
+    })
+
     await it('arms the object brush from "Place on map"', async () => {
       expect(probe.armFromPlace()).toStrictEqual(['set-object-brush hero', 'set-object-brush chest'])
     })

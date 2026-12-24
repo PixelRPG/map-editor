@@ -28,7 +28,7 @@ function settle(): void {
 
 /** The window's private parts the callbacks under test hang on. */
 interface Internals {
-  _scene_editor_view: { emit(signal: 'layer-deleted', name: string): void }
+  _scene_editor_view: { emit(signal: 'layer-deleted' | 'zone-deleted', name: string): void }
   _liveToasts: Set<Adw.Toast>
   _winActions: Gio.SimpleActionGroup
   _scenes: object
@@ -89,6 +89,18 @@ export function undoFromToast(): string[] {
   toast?.emit('button-clicked')
   window.destroy()
   return ran
+}
+
+/** Delete a zone under a name that looks like markup; report what the toast reads and how. */
+export function zoneDeletedToast(name: string): { title: string; useMarkup: boolean } {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  internals._scene_editor_view.emit('zone-deleted', name)
+  const [toast] = internals._liveToasts
+  const shown = { title: toast?.get_title() ?? '', useMarkup: toast?.get_use_markup() ?? true }
+  window.destroy()
+  return shown
 }
 
 /** "Place on map" for a character and for a thing; report the brushes armed. */
