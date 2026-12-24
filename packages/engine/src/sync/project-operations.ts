@@ -56,7 +56,7 @@ import type {
   UiHud,
   UiSkin,
 } from '../types/index.ts'
-import { assertSafeRelativePath } from './snapshot-paths.ts'
+import { isPlainFilename, MAP_FOLDER, staysInProject } from './project-paths.ts'
 import {
   buildChunkEnvelopes,
   CHUNK_SIZE_BYTES,
@@ -1061,19 +1061,10 @@ export function createMapSpriteSetsSetOp(args: {
   }
 }
 
-function isSafeRelativePath(value: string): boolean {
-  try {
-    assertSafeRelativePath(value, 'map.spritesets.set')
-    return true
-  } catch {
-    return false
-  }
-}
-
 /**
  * Replace the sprite-set list of the map with the matching id IN PLACE
  * with the sanitised payload list (entries with a non-string id or path,
- * an unsafe `path` (absolute, `..`, backslash, NUL), an id that is not a
+ * a `path` that leaves the project, an id that is not a
  * single safe segment, or a non-finite `firstGid`, are dropped; duplicates by id keep the
  * first). Idempotent. Returns the map so the caller can persist it, or
  * `null` when no map matches.
@@ -1088,9 +1079,8 @@ export function applyMapSpriteSetsSet(
     const refs: SpriteSetReference[] = []
     for (const raw of Array.isArray(payload.spriteSets) ? payload.spriteSets : []) {
       const r = raw as Partial<SpriteSetReference> | null
-      if (!r || typeof r.id !== 'string' || typeof r.path !== 'string') continue
+      if (!r || !isPlainFilename(r.id) || !staysInProject(MAP_FOLDER, r.path)) continue
       if (typeof r.firstGid !== 'number' || !Number.isFinite(r.firstGid) || seen.has(r.id)) continue
-      if (!isSafeRelativePath(r.path) || !isSafeRelativePath(r.id) || r.id.includes('/')) continue
       seen.add(r.id)
       refs.push({ id: r.id, path: r.path, type: 'spriteset', firstGid: r.firstGid })
     }
@@ -1348,11 +1338,12 @@ export function applySpriteSetReference(data: GameProjectData, reference: Sprite
  * Merge an inbound sprite-set DESCRIPTOR update into the locally-held
  * descriptor: take the peer's data wholesale (name, animations,
  * `sprites[].solid`/`tileProperties`, …) but pin the image to the local
- * one — an update never carries image bytes (the `<id>.png` on disk is
+ * one, also when there is none — an update never carries image bytes (the `<id>.png` on disk is
  * unchanged) and a peer must not be able to repoint our image file.
  * Pure + idempotent; the caller swaps the result into its live resource
  * and persists.
  */
 export function applySpriteSetUpdate(local: SpriteSetData, payload: SpriteSetUpdatePayload): SpriteSetData {
-  return { ...payload.data, image: local.image ?? payload.data.image }
+  const { image: _theirs, ...data } = payload.data
+  return local.image ? { ...data, image: local.image } : data
 }

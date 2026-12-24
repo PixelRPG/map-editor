@@ -160,6 +160,7 @@ import projectSnapshotSuite from './sync/project-snapshot.spec.js'
 import sessionControllerSuite from './sync/session-controller.spec.js'
 import sessionProtocolSuite from './sync/session-protocol.spec.js'
 import snapshotExchangeSuite from './sync/snapshot-exchange.spec.js'
+import projectPathsSuite from './sync/project-paths.spec.js'
 import snapshotPathsSuite from './sync/snapshot-paths.spec.js'
 import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
@@ -412,6 +413,7 @@ run({
   sessionControllerSuite,
   sessionProtocolSuite,
   snapshotExchangeSuite,
+  projectPathsSuite,
   snapshotPathsSuite,
   inputSystemSuite,
   askStateSuite,

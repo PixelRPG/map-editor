@@ -362,6 +362,8 @@ The host needs an open project, not an open map: the copy is made from `GameProj
 
 **Getting the copy.** The joiner connects, asks for a snapshot, writes it to `$XDG_DATA_HOME/pixelrpg-maker/shared/<roomId>` and opens it (`opening-copy`, then `connected`). Edits that arrive meanwhile wait in the session. The host stamps `ProjectSnapshot.opWatermark` (its next command `seq`) in the same moment as it brings the painted tiles into the data; the joiner drops waiting edits below it. An edit made while the host still reads its pictures can be in the copy and also sent after it, so every command must converge when applied twice (paint and erase set absolute state, place and remove key on stable ids).
 
+**What is in the copy is checked before a file is written.** Every path in a snapshot has to stay inside the project folder: where its files go, and also the paths *inside* the project, its maps and its sprite sets (`sync/project-paths.ts`), because the maker reads and saves by them later. Ids that become file names have to be plain ones. One bad entry refuses the whole copy, in `parseProjectSnapshot` and again in `applyProjectSnapshot`. A map file names its sprite sets from its own folder (`../spritesets/…`), so there `..` is fine as far as the project folder. Project ops that carry a path go through the same functions, or the path is made from the checked id. Saving a map is the one write whose place is read from the project file: `writeMapData` refuses one outside the project folder. **A new path field belongs in `project-paths.ts`.**
+
 ### Maps are opened and left
 
 A session (`CollabSession`) lives longer than an engine. The maker starts an engine when a map is opened and ends it when the map is left, so the session is only told which one is there (`setEngine`, plus "one is coming").
@@ -375,6 +377,8 @@ Every map edit of the peer goes through one queue, `MapOpRouter`, one after the 
 | deleted meanwhile | nowhere |
 
 The queue stands still while an engine is coming, a map is being loaded or no project is open. That is what makes "lost" and "painted twice" impossible: the data of a map and its tiles on screen are never written at the same time. When the engine still holds the tiles of a map it does not show, `Engine.releaseMap` folds them into the data first.
+
+The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people make while a map opens. Edits beyond it are given up, the ones already waiting are still applied, and both sides are told that their games are not the same any more. `SinkBuffer`, where changes of the project wait for it to open, has a limit too, with the same outcome.
 
 - **Undo** is the engine's: a new engine starts with an empty history, as when working alone. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.

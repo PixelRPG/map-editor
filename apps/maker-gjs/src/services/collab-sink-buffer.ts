@@ -14,10 +14,18 @@
  * pending values: the store detaches its sinks whenever no project is
  * loaded and re-attaches on the next load, and the traffic in between
  * still has to land.
+ *
+ * It holds up to `limit` values. One more is given up, and `onFull` is told:
+ * from then on the two projects are not the same.
  */
 export class SinkBuffer<T> {
   private sink: ((value: T) => void) | null = null
   private readonly pending: T[] = []
+
+  constructor(
+    private readonly limit: number,
+    private readonly onFull: () => void,
+  ) {}
 
   /** The registered sink, or `null` while values are being buffered. */
   get(): ((value: T) => void) | null {
@@ -33,7 +41,8 @@ export class SinkBuffer<T> {
   /** Hand a value to the sink, or hold it until one is registered. */
   deliver(value: T): void {
     if (this.sink) this.sink(value)
-    else this.pending.push(value)
+    else if (this.pending.length < this.limit) this.pending.push(value)
+    else this.onFull()
   }
 
   /** Discard everything held. Does not touch the registered sink. */

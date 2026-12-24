@@ -369,6 +369,7 @@ export class ApplicationWindow
   // window's concern).
   private _mapPersistCtl = new MapPersistenceController({
     getMapResource: (mapId) => this._loadedProject?.resource.maps.get(mapId) ?? null,
+    projectPath: () => this._loadedProject?.resource.path ?? '',
     collectPaintedTiles: (mapId) =>
       this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData(),
     isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,

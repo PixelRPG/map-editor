@@ -4,6 +4,12 @@ import { scopedLogger } from './collab-log.ts'
 
 const log = scopedLogger('collab-map-ops')
 
+/**
+ * How many edits may wait. Far more than two people make while a copy or a map
+ * is opened; only a map that never opens, or a broken app, gets there.
+ */
+export const MAX_WAITING_EDITS = 5_000
+
 /** The maps of the open project, for edits that arrive while no engine shows them. */
 export interface ClosedMaps {
   /** `null` = the project has no such map, a promise = it is just being loaded. */
@@ -32,7 +38,8 @@ export interface MapOpRouterOptions {
  * the engine when its map is on screen, else into the map's data. Edits wait
  * here while neither is possible, because an engine is coming up, a map is
  * being loaded or no project is open yet. An edit goes to exactly one of the
- * two, so none is lost and none counts twice.
+ * two, so none is lost and none counts twice. When more than
+ * {@link MAX_WAITING_EDITS} wait, the newest is given up and reported as failed.
  */
 export class MapOpRouter {
   private readonly waiting: Operation[] = []
@@ -62,6 +69,10 @@ export class MapOpRouter {
 
   push(op: Operation): void {
     if (this.closed) return
+    if (this.waiting.length >= MAX_WAITING_EDITS) {
+      this.options.failed(op.mapId, new Error('too many edits are waiting'))
+      return
+    }
     this.waiting.push(op)
     this.goOn()
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
+import { MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { type Rig, stroke, twoGames, wait } from './two-games.test-data.ts'
 
 const settle = () => wait(20)
@@ -188,6 +189,41 @@ export default async () => {
       await host.switchMap('cave')
       host.paint(1, 1)
       await wait(3_200)
+      expect([host.differs, guest.differs]).toStrictEqual([1, 1])
+      await rig.close()
+    })
+
+    await it('says it on both sides when more edits wait than it can hold', async () => {
+      const rig = await twoGames()
+      const { host, guest } = rig
+      await rig.join()
+      host.session?.setEngine(null, true)
+      const send = (seq: number, sprite: number) =>
+        rig.smuggle({ kind: 'tile.cells', payload: stroke(1, sprite).payload, peerId: 'peer-Tom', seq, mapId: 'room' })
+      for (let seq = 0; seq < MAX_WAITING_EDITS; seq++) send(seq, seq === MAX_WAITING_EDITS - 1 ? 7 : 1)
+      await settle()
+      expect([host.differs, guest.differs]).toStrictEqual([0, 0])
+      for (let more = 0; more < 3; more++) send(MAX_WAITING_EDITS + more, 9)
+      await settle()
+      expect([host.differs, guest.differs]).toStrictEqual([1, 1])
+      // What did wait is not lost with it.
+      host.session?.setEngine(null)
+      await settle()
+      expect(host.row('room')).toStrictEqual({ 1: 7 })
+      await rig.close()
+    })
+
+    await it('says it on both sides when more changes of the project wait than it can hold', async () => {
+      const rig = await twoGames()
+      const { host, guest } = rig
+      await rig.join()
+      if (host.session) host.session.onProjectOpReceived = null
+      const payload = { initialMapId: 'room' }
+      for (let seq = 0; seq <= MAX_WAITING_EDITS; seq++) {
+        expect(host.differs).toBe(0)
+        rig.smuggle({ kind: '__project/startup.set', payload, peerId: 'peer-Tom', seq })
+      }
+      await settle()
       expect([host.differs, guest.differs]).toStrictEqual([1, 1])
       await rig.close()
     })

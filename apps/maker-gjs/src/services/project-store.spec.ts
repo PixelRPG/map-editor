@@ -1610,6 +1610,22 @@ export default async () => {
       expect(data.maps).toHaveLength(1)
     })
 
+    await it('applyRemoteMapCreate rejects a map that names a picture set outside the project', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
+      const create = (path: string) =>
+        store.applyRemoteMapCreate({
+          reference: { id: 'peer-map', path: './maps/peer-map.json', type: 'map' },
+          mapData: makeMapData('peer-map', 'Peer', { spriteSets: [{ id: 's', path, type: 'spriteset', firstGid: 1 }] }),
+        })
+
+      create('../../s.json')
+      expect(io.writes).toHaveLength(0)
+      expect(data.maps).toHaveLength(1)
+      create('../spritesets/s.json')
+      expect(data.maps).toHaveLength(2)
+    })
+
     await it('applyRemoteProjectOp routes rename, startup and remove', async () => {
       if (!hasGLibPaths) return
       const data = makeProjectData({

@@ -114,6 +114,7 @@ async function openProject() {
   const errors: string[] = []
   const disk = { fails: false }
   const canvas = { stroking: false }
+  const folder = { maps: '/game/maps' }
   const engine = makeEngine()
   const controller = new EngineController(
     () => {},
@@ -125,8 +126,9 @@ async function openProject() {
     {
       getMapResource: (id) => {
         const mapData = project.get(id)
-        return mapData ? ({ mapData, sourcePath: `maps/${id}.json` } as MapResource) : null
+        return mapData ? ({ mapData, sourcePath: `${folder.maps}/${id}.json` } as MapResource) : null
       },
+      projectPath: () => '/game/game-project.json',
       collectPaintedTiles: (id) =>
         void controller.engine?.excalibur?.gameProjectResource?.getMapResource(id)?.syncShadowToMapData(),
       isStroking: () => canvas.stroking,
@@ -144,7 +146,7 @@ async function openProject() {
   )
   controller.on('map-edited', ({ mapId }) => saver.markEdited(mapId))
   await controller.ensureForMap('/game/game-project.json', 'a')
-  return { project, writes, errors, disk, canvas, engine, controller, saver }
+  return { project, writes, errors, disk, folder, canvas, engine, controller, saver }
 }
 
 const paint = (tileX: number, spriteId = 3) =>
@@ -165,10 +167,19 @@ export default async () => {
       engine.execute(new AddLayerCommand({ layer: { id: 'roof', name: 'Roof', visible: true } }))
       await later()
       expect(writes).toHaveLength(1)
-      expect(writes[0].path).toBe('maps/a.json')
+      expect(writes[0].path).toBe('/game/maps/a.json')
       expect(tilesOf(writes[0].map)).toStrictEqual([2])
       expect(writes[0].map.objectPlacements?.map((p) => p.id)).toStrictEqual(['sign-1'])
       expect(writes[0].map.layers.map((l) => l.id)).toStrictEqual(['ground', 'roof'])
+    })
+
+    await it('writes no map outside the project, and says that it is not saved', async () => {
+      const { engine, writes, errors, folder } = await openProject()
+      folder.maps = '/elsewhere'
+      engine.execute(paint(2))
+      await later()
+      expect(writes).toHaveLength(0)
+      expect(errors).toStrictEqual(['edits'])
     })
 
     await it('writes what undo left', async () => {
@@ -239,8 +250,8 @@ export default async () => {
       engine.execute(paint(3))
       saver.flush()
       expect(writes.map((w) => [w.path, tilesOf(w.map)])).toStrictEqual([
-        ['maps/a.json', [2]],
-        ['maps/b.json', [3]],
+        ['/game/maps/a.json', [2]],
+        ['/game/maps/b.json', [3]],
       ])
       await later()
       expect(writes).toHaveLength(2)
@@ -253,7 +264,7 @@ export default async () => {
       saver.markEdited('b')
       saver.flush()
       expect(saver.unsaved).toBe(null)
-      expect(writes.map((w) => w.path)).toStrictEqual(['maps/a.json', 'maps/b.json'])
+      expect(writes.map((w) => w.path)).toStrictEqual(['/game/maps/a.json', '/game/maps/b.json'])
       await later()
       expect(writes).toHaveLength(2)
     })

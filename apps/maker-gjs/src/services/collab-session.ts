@@ -39,7 +39,7 @@ import {
 import { scopedLogger, withTimeout } from './collab-log.ts'
 import { routeInboundOp } from './collab-inbound-route.ts'
 import { MapCheck } from './collab-map-check.ts'
-import { type ClosedMaps, MapOpRouter } from './collab-map-ops.ts'
+import { type ClosedMaps, MapOpRouter, MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { OutboundOpStamper } from './collab-op-stamper.ts'
 import { UnconfirmedOps } from './collab-own-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
@@ -48,6 +48,9 @@ import { SinkBuffer } from './collab-sink-buffer.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 const log = scopedLogger('collab-session')
+
+/** How many whole maps, picture sets or pictures may wait for the project to open. Each can be large. */
+const MAX_WAITING_FILES = 200
 
 export { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 
@@ -203,11 +206,13 @@ export class CollabSession {
   }
 
   private maps: ClosedMaps | null = null
-  private readonly projectOps = new SinkBuffer<ProjectOp>()
-  private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>()
-  private readonly spriteSetUpdates = new SinkBuffer<SpriteSetUpdatePayload>()
-  private readonly mapCreates = new SinkBuffer<MapCreatePayload>()
-  private readonly skinPictures = new SinkBuffer<SkinPicturePayload>()
+  private readonly projectOps = new SinkBuffer<ProjectOp>(MAX_WAITING_EDITS, () => this.drifted(true))
+  private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>(MAX_WAITING_FILES, () => this.drifted(true))
+  private readonly spriteSetUpdates = new SinkBuffer<SpriteSetUpdatePayload>(MAX_WAITING_FILES, () =>
+    this.drifted(true),
+  )
+  private readonly mapCreates = new SinkBuffer<MapCreatePayload>(MAX_WAITING_FILES, () => this.drifted(true))
+  private readonly skinPictures = new SinkBuffer<SkinPicturePayload>(MAX_WAITING_FILES, () => this.drifted(true))
   /** Nothing goes in or out any more, though the line may be open for the goodbye. */
   private over = false
   private goodbye: ReturnType<typeof setTimeout> | null = null

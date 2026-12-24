@@ -428,12 +428,11 @@ export default async () => {
       }
     })
 
-    await it('is not written when it is no picture or would leave the project', async () => {
+    await it('is not written when it is no picture', async () => {
       const from = (path: string, skinPicture: unknown) =>
         received({ ...FAKE_SNAPSHOT, project: using(path), skinPicture: skinPicture as string })
       expect(await from('ui/skin-1.png', bytesToBase64(fakePng(40, 40)))).toStrictEqual([])
       expect(await from('ui/skin-1.png', { not: 'text' })).toStrictEqual([])
-      expect(await from('../skin-1.png', bytesToBase64(png))).toStrictEqual([])
       expect(await from('game-project.json', bytesToBase64(png))).toStrictEqual([])
     })
   })

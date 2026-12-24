@@ -17,6 +17,8 @@ import {
   applyGameSystemsSet,
   applyLanguagesSet,
   applyUiSet,
+  assertMapPaths,
+  isPlainFilename,
   applyMapCreate,
   applyMapEditorData,
   applyMapMusicSet,
@@ -179,7 +181,6 @@ import {
   DEFAULT_PROJECT_STORE_IO,
   deleteMapFile,
   deleteSpriteSetFiles,
-  isPlainFilename,
   type MapPaths,
   mapPaths,
   newSkinPicturePath,
@@ -1173,7 +1174,14 @@ export class ProjectStore {
       console.warn('[ProjectStore] Rejected peer map with unsafe id:', id)
       return
     }
-    if (!writeMapData(this.io, paths.file, { ...payload.mapData, id })) {
+    const mapData = { ...payload.mapData, id }
+    try {
+      assertMapPaths(mapData)
+    } catch (error) {
+      console.warn('[ProjectStore] Rejected peer map:', error)
+      return
+    }
+    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
       console.warn('[ProjectStore] Failed to write peer map:', paths.file)
       return
     }
@@ -1760,7 +1768,7 @@ export class ProjectStore {
     const paths = this._mapPaths(id)
     if (!paths) return null
     const mapData = build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas())))
-    if (!writeMapData(this.io, paths.file, mapData)) {
+    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
       this._events.emit('notice', { kind: 'map-save-failed' })
       return null
     }
@@ -1798,7 +1806,7 @@ export class ProjectStore {
   private _persistMap(mapData: MapData): void {
     const paths = this._mapPaths(mapData.id)
     if (!paths) return
-    if (!writeMapData(this.io, paths.file, mapData)) {
+    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
       this._events.emit('notice', { kind: 'map-save-failed' })
     }
   }
