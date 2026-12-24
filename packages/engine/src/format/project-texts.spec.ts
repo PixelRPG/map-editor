@@ -4,8 +4,9 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { ComponentSpecRegistry } from '../entity/component-spec'
 import type { GameProjectData, MapData } from '../types'
 import { GameProjectFormat } from './GameProjectFormat'
-import { localeLabel, localesToAdd } from '../types/data/index'
-import { hasTextIn, missingTextCount, projectTexts, textPlaces } from './project-texts'
+import { applyLanguagesSet } from '../sync/project-operations'
+import { localeLabel, localesToAdd, newText, textLanguages, withLocaleText } from '../types/data/index'
+import { hasTextIn, isTextMissing, missingTextCount, projectTexts, textPlaces } from './project-texts'
 
 /** The suites run in the folder of their package. */
 const SAMPLE = '../../games/zelda-like'
@@ -97,6 +98,69 @@ export default async () => {
       const maps = [map([place({ inline: { id: 'i', name: 'I', components: [sign({ en: 'Hi', fr: 'Salut' })] } })])]
       expect(GameProjectFormat.unlistedLocales(data)).toStrictEqual([])
       expect(GameProjectFormat.unlistedLocales(data, maps)).toStrictEqual(['fr'])
+    })
+  })
+
+  await describe('project texts — after another language became the default', async () => {
+    const swapTo = (data: GameProjectData, first: string, others: string[]) =>
+      applyLanguagesSet(data, { default: first, others })
+    const lines = (...texts: unknown[]) => project([{ id: 'a', name: 'A', components: texts.map(sign) }])
+
+    await it('changes no word: there and back every count is what it was', async () => {
+      const data = lines('Plain', { en: 'Both', de: 'Beides' }, '')
+      const before = JSON.stringify(data.entityLibrary)
+      const counts = () => ['en', 'de'].map((code) => missingTextCount(data, [], code))
+      expect(counts()).toStrictEqual([0, 1])
+      swapTo(data, 'de', ['en'])
+      expect(counts()).toStrictEqual([0, 1])
+      swapTo(data, 'en', ['de'])
+      expect(counts()).toStrictEqual([0, 1])
+      expect(JSON.stringify(data.entityLibrary)).toBe(before)
+    })
+
+    await it('counts an edited and a new text right', async () => {
+      const data = lines('One', 'Two')
+      swapTo(data, 'de', ['en'])
+      const languages = textLanguages(data)
+      const [one, two] = projectTexts(data)
+      data.entityLibrary = lines(
+        withLocaleText(one, 'de', 'Eins', languages),
+        two,
+        newText('Drei', languages),
+      ).entityLibrary
+      expect(projectTexts(data)).toStrictEqual([{ en: 'One', de: 'Eins' }, 'Two', { de: 'Drei' }])
+      expect(missingTextCount(data, [], 'de')).toBe(1)
+      expect(missingTextCount(data, [], 'en')).toBe(1)
+    })
+
+    await it('misses a text only while somebody has written it', async () => {
+      const languages = textLanguages({ languages: { default: 'de', others: ['en', 'fr'] }, plainTextLanguage: 'en' })
+      expect(isTextMissing('', 'de', languages)).toBe(false)
+      expect(isTextMissing({ en: '', fr: 'Salut' }, 'de', languages)).toBe(true)
+      expect(isTextMissing({ en: 'Hi', de: '' }, 'fr', languages)).toBe(false)
+    })
+
+    await it('still knows the old words when their language leaves the list', async () => {
+      const data = lines('Plain')
+      swapTo(data, 'de', ['en'])
+      expect(hasTextIn(data, [], 'en')).toBe(true)
+      expect(hasTextIn(data, [], 'de')).toBe(false)
+      swapTo(data, 'de', [])
+      expect(GameProjectFormat.unlistedLocales(data)).toStrictEqual(['en'])
+      expect(missingTextCount(data, [], 'de')).toBe(1)
+      swapTo(data, 'de', ['en'])
+      expect(missingTextCount(data, [], 'en')).toBe(0)
+    })
+
+    await it('is still true in a saved game that is read again', async () => {
+      const data = lines('Plain')
+      data.maps = [{ id: 'm', name: 'M', path: 'maps/m.json', type: 'map' }]
+      swapTo(data, 'de', ['en'])
+      const read = GameProjectFormat.deserialize(GameProjectFormat.serialize(data))
+      expect(read).toStrictEqual(data)
+      expect(textLanguages(read).plain).toBe('en')
+      expect(missingTextCount(read, [], 'de')).toBe(1)
+      expect(() => GameProjectFormat.validate({ ...data, plainTextLanguage: 'x y' })).toThrow()
     })
   })
 

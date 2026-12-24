@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { isItemId, type ItemDefinition } from '@pixelrpg/engine'
+import { isItemId, type ItemDefinition, textLanguages } from '@pixelrpg/engine'
 
 import {
   draftOfItem,
@@ -66,11 +66,15 @@ function fakeHost() {
   return { host, log, undos }
 }
 
+const EN = textLanguages(null)
+/** The game's words are English, and German became the default later. */
+const SWAPPED = textLanguages({ languages: { default: 'de', others: ['en'] }, plainTextLanguage: 'en' })
+
 export default async () => {
   await describe('items-edit', async () => {
     await it('adds an item with a free id and the default-language name', async () => {
       const store = fakeStore([potion])
-      const made = saveItemDraft(store, { ...EMPTY_ITEM_DRAFT, name: ' Potion ', kind: 'key', price: 12 }, null, 'en')
+      const made = saveItemDraft(store, { ...EMPTY_ITEM_DRAFT, name: ' Potion ', kind: 'key', price: 12 }, null, EN)
       expect(made?.previous).toBe(null)
       expect(isItemId(made?.item.id)).toBe(true)
       expect(made?.item.id).not.toBe('potion')
@@ -81,7 +85,7 @@ export default async () => {
 
     await it('refuses a draft without a name', async () => {
       expect(itemDraftComplete({ ...EMPTY_ITEM_DRAFT, name: '   ' })).toBe(false)
-      expect(saveItemDraft(fakeStore([]), EMPTY_ITEM_DRAFT, null, 'en')).toBe(null)
+      expect(saveItemDraft(fakeStore([]), EMPTY_ITEM_DRAFT, null, EN)).toBe(null)
     })
 
     await it('edits in place: keeps id, note and stack, drops a zero price and an empty picture', async () => {
@@ -90,14 +94,24 @@ export default async () => {
         price: 0,
         spriteSetId: '',
       }
-      const next = itemFromDraft({ ...draft, name: 'Elixir' }, potion, [potion], 'en')
+      const next = itemFromDraft({ ...draft, name: 'Elixir' }, potion, [potion], EN)
       expect(next).toStrictEqual({ id: 'potion', name: 'Elixir', kind: 'thing', note: 'heals', stack: 5 })
     })
 
     await it('renames only the default language of a translated name', async () => {
       const base: ItemDefinition = { ...potion, name: { en: 'Potion', de: 'Trank' } }
-      const next = itemFromDraft({ ...draftOfItem(base, 'en'), name: 'Elixir' }, base, [base], 'en')
+      const next = itemFromDraft({ ...draftOfItem(base, 'en'), name: 'Elixir' }, base, [base], EN)
       expect(next.name).toStrictEqual({ en: 'Elixir', de: 'Trank' })
+    })
+
+    await it('keeps the language of an older name after another one became the default', async () => {
+      const draft = draftOfItem(potion, 'de')
+      expect(draft.name).toBe('Potion')
+      expect(itemFromDraft({ ...draft, price: 3 }, potion, [potion], SWAPPED).name).toBe('Potion')
+      const renamed = itemFromDraft({ ...draft, name: 'Trank' }, potion, [potion], SWAPPED)
+      expect(renamed.name).toStrictEqual({ en: 'Potion', de: 'Trank' })
+      const fresh = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Seil' }, null, [], SWAPPED)
+      expect(fresh.name).toStrictEqual({ de: 'Seil' })
     })
 
     await it('opens an item as a draft, with the picture and price', async () => {
@@ -123,11 +137,11 @@ export default async () => {
         { ...EMPTY_ITEM_DRAFT, name: 'Sword', kind: 'gear', slot: 'body', attack: 2 },
         null,
         [],
-        'en',
+        EN,
       )
       expect(gear.slot).toBe('body')
       expect(gear.modifiers).toStrictEqual({ attack: 2 })
-      const thing = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Rock', attack: 2, slot: 'hand' }, null, [], 'en')
+      const thing = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Rock', attack: 2, slot: 'hand' }, null, [], EN)
       expect(thing.slot).toBe(undefined)
       expect(thing.modifiers).toBe(undefined)
     })
@@ -156,20 +170,20 @@ export default async () => {
         { ...EMPTY_ITEM_DRAFT, name: 'Spear', kind: 'gear', slot: 'hand', swing: 'long' },
         null,
         [],
-        'en',
+        EN,
       )
       expect(spear.swing).toBe('long')
-      const steady = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Stick', kind: 'gear', slot: 'hand' }, null, [], 'en')
+      const steady = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Stick', kind: 'gear', slot: 'hand' }, null, [], EN)
       expect(steady.swing).toBe(undefined)
       const body = itemFromDraft(
         { ...EMPTY_ITEM_DRAFT, name: 'Cloak', kind: 'gear', slot: 'body', swing: 'long' },
         null,
         [],
-        'en',
+        EN,
       )
       expect(body.swing).toBe(undefined)
       const newer: ItemDefinition = { id: 'whip', name: 'Whip', kind: 'gear', slot: 'hand', swing: 'lash' }
-      const kept = itemFromDraft(draftOfItem(newer, 'en'), newer, [newer], 'en')
+      const kept = itemFromDraft(draftOfItem(newer, 'en'), newer, [newer], EN)
       expect(kept.swing).toBe('lash')
       expect(draftOfItem(newer, 'en').swing).toBe('steady')
     })
@@ -179,7 +193,7 @@ export default async () => {
         { ...EMPTY_ITEM_DRAFT, name: 'Trophy', kind: 'gear', slot: 'none', attack: 3 },
         null,
         [],
-        'en',
+        EN,
       )
       expect(trophy.slot).toBe(undefined)
       expect(trophy.modifiers).toBe(undefined)
@@ -189,7 +203,7 @@ export default async () => {
       const spear: ItemDefinition = { id: 'spear', name: 'Spear', kind: 'gear', slot: 'hand' }
       const list = [spear]
       const store = fakeStore(list)
-      const saved = saveItemDraft(store, { ...draftOfItem(spear, 'en'), swing: 'long' }, spear, 'en')
+      const saved = saveItemDraft(store, { ...draftOfItem(spear, 'en'), swing: 'long' }, spear, EN)
       expect(saved?.item.swing).toBe('long')
       expect(list[0].swing).toBe('long')
       store.upsertItem(saved!.previous!)
@@ -202,14 +216,14 @@ export default async () => {
         { ...EMPTY_ITEM_DRAFT, name: 'Potion', useActions: heal, useConsumed: true },
         null,
         [],
-        'en',
+        EN,
       )
       expect(thing.use).toStrictEqual({ consumed: true, actions: heal })
       const key = itemFromDraft(
         { ...EMPTY_ITEM_DRAFT, name: 'Key', kind: 'key', useActions: heal, useConsumed: true },
         null,
         [],
-        'en',
+        EN,
       )
       expect(key.use).toStrictEqual({ actions: heal })
       expect(draftOfItem(thing, 'en').useConsumed).toBe(true)

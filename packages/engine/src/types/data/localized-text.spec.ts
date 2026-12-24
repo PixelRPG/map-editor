@@ -1,6 +1,19 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { isLocalizedText, languagesError, resolveText, withLocaleText } from './LocalizedText.ts'
+import {
+  isLocalizedText,
+  languagesError,
+  localesOfText,
+  newText,
+  ownText,
+  resolveText,
+  textLanguages,
+  withLocaleText,
+} from './LocalizedText.ts'
+
+const EN = textLanguages({ languages: { default: 'en', others: ['de'] } })
+/** The game's words are English, and German became the default later. */
+const SWAPPED = textLanguages({ languages: { default: 'de', others: ['en'] }, plainTextLanguage: 'en' })
 
 export default async () => {
   await describe('resolveText', async () => {
@@ -25,11 +38,41 @@ export default async () => {
 
   await describe('withLocaleText', async () => {
     await it('keeps a plain string plain when edited in the default language', async () => {
-      expect(withLocaleText('Hi', 'en', 'Hey', 'en')).toBe('Hey')
+      expect(withLocaleText('Hi', 'en', 'Hey', EN)).toBe('Hey')
     })
 
     await it('upgrades a plain string to a map when another language is written', async () => {
-      expect(withLocaleText('Hi', 'de', 'Hallo', 'en')).toStrictEqual({ en: 'Hi', de: 'Hallo' })
+      expect(withLocaleText('Hi', 'de', 'Hallo', EN)).toStrictEqual({ en: 'Hi', de: 'Hallo' })
+    })
+
+    await it('keeps old words in their language after another one became the default', async () => {
+      expect(withLocaleText('Hi', 'de', 'Hallo', SWAPPED)).toStrictEqual({ en: 'Hi', de: 'Hallo' })
+      expect(withLocaleText('Hi', 'en', 'Hey', SWAPPED)).toBe('Hey')
+    })
+
+    await it('never writes a plain string that would mean another language', async () => {
+      expect(newText('Hallo', SWAPPED)).toStrictEqual({ de: 'Hallo' })
+      expect(newText('Hi', EN)).toBe('Hi')
+      expect(withLocaleText(undefined, 'de', 'Hallo', EN)).toStrictEqual({ de: 'Hallo' })
+      // An untouched line of a new sign: English must not come out as an empty page.
+      expect(withLocaleText('', 'de', 'Hallo', SWAPPED)).toStrictEqual({ de: 'Hallo' })
+    })
+  })
+
+  await describe('the language of a plain string', async () => {
+    await it('is the default one until another is recorded', async () => {
+      expect(textLanguages(undefined).plain).toBe('en')
+      expect(EN.plain).toBe('en')
+      expect(textLanguages({ languages: { default: 'de', others: [] } }).plain).toBe('de')
+      expect(SWAPPED.plain).toBe('en')
+    })
+
+    await it('decides what the string says in a language', async () => {
+      expect(ownText('Hi', 'en', SWAPPED)).toBe('Hi')
+      expect(ownText('Hi', 'de', SWAPPED)).toBe(undefined)
+      expect(ownText({ de: 'Hallo' }, 'constructor', SWAPPED)).toBe(undefined)
+      expect(localesOfText('Hi', SWAPPED)).toStrictEqual(['en'])
+      expect(localesOfText('', SWAPPED)).toStrictEqual([])
     })
   })
 

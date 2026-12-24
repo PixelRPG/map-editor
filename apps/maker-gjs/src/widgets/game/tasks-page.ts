@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type ProjectLanguages, resolveText, type TaskData } from '@pixelrpg/engine'
+import { resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine'
 import { type ComponentRefOptions, promptName } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -13,7 +13,7 @@ export interface TasksPageModel {
   /** The project's path: an open page never crosses into another project. */
   readonly project: string
   readonly tasks: readonly TaskData[]
-  readonly languages: ProjectLanguages
+  readonly languages: TextLanguages
   /** Whether players see tasks at all. */
   readonly isOn: boolean
 }

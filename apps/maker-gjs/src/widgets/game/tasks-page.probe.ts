@@ -68,7 +68,7 @@ const LANTERN: TaskData = {
 const MODEL: TasksPageModel = {
   project: '/p',
   tasks: [LANTERN, { ...LANTERN, id: 'boat', title: 'Donaudampfschifffahrtsgesellschaft besuchen' }],
-  languages: { default: 'de', others: ['en'] },
+  languages: { default: 'de', others: ['en'], plain: 'de' },
   isOn: false,
 }
 

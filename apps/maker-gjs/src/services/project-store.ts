@@ -35,6 +35,7 @@ import {
   type ColliderShape,
   type ComponentSpecRegistry,
   CREDITS_SET_KIND,
+  newText,
   SOUNDS_SET_KIND,
   type SoundEntry,
   type SoundKind,
@@ -62,7 +63,6 @@ import {
   effectiveComponentRegistry,
   projectHasSimpleViewHiddenContent,
   type EntityDefinition,
-  effectiveLanguages,
   GAME_SYSTEMS_SET_KIND,
   LANGUAGES_SET_KIND,
   type ImageReference,
@@ -83,6 +83,7 @@ import {
   resolveUiSkin,
   type ProjectFileKind,
   type SkinPicturePayload,
+  type TextLanguages,
   UI_SET_KIND,
   type UiSetPayload,
   type ProjectLanguages,
@@ -118,6 +119,7 @@ import {
   type SpriteSetUpdatePayload,
   STARTUP_SET_KIND,
   type TerrainData,
+  textLanguages,
   withGameSystemConfig,
   withGameSystemEnabled,
   writableCollisionPreset,
@@ -486,21 +488,22 @@ export class ProjectStore {
   }
 
   /** The languages the game's own text is written in; English only when the project has no block. */
-  languages(): ProjectLanguages {
-    return effectiveLanguages(this.data?.languages)
+  languages(): TextLanguages {
+    return textLanguages(this.data)
   }
 
   /**
    * Replace the project's languages: persist + broadcast a
    * `__project/languages.set` + notify. A malformed value is rejected
-   * (returns `false`, nothing changes).
+   * (returns `false`, nothing changes). Setting the value it replaced is
+   * the undo: words keep their language either way.
    */
   setLanguages(languages: ProjectLanguages): boolean {
     const data = this.data
     if (!data) return false
     if (!applyLanguagesSet(data, languages)) return false
     this._persistProject()
-    broadcastLanguages(this._session, this.languages())
+    broadcastLanguages(this._session, this.languages(), data.plainTextLanguage)
     this._events.emit('languages-changed', undefined)
     return true
   }
@@ -575,7 +578,7 @@ export class ProjectStore {
   refOptions(): {
     maps: RefOption[]
     appearances: RefOption[]
-    languages: ProjectLanguages
+    languages: TextLanguages
     flags: FlagOption[]
     items: RefOption[]
     placements: PlacementOption[]
@@ -670,7 +673,11 @@ export class ProjectStore {
   createItem(name: string): string | null {
     const label = name.trim()
     if (!label) return null
-    const made = this.upsertItem({ id: newItemId(this.items(), label), name: label, kind: 'thing' })
+    const made = this.upsertItem({
+      id: newItemId(this.items(), label),
+      name: newText(label, this.languages()),
+      kind: 'thing',
+    })
     return made?.item.id ?? null
   }
 
@@ -1272,7 +1279,7 @@ export class ProjectStore {
         this._events.emit('tasks-changed', undefined)
       }
     } else if (op.kind === LANGUAGES_SET_KIND) {
-      if (applyLanguagesSet(data, op.payload.languages)) {
+      if (applyLanguagesSet(data, op.payload.languages, op.payload.plainTextLanguage)) {
         this._persistProject()
         this._events.emit('languages-changed', undefined)
       }

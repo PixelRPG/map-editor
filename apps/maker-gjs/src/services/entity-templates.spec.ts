@@ -9,6 +9,7 @@ import {
   matchState,
   conditionStateFor,
   EMPTY_HELD,
+  textLanguages,
   validateEntityDefinitionDetailed,
   withLocaleText,
 } from '@pixelrpg/engine'
@@ -43,9 +44,12 @@ export default async () => {
     })
 
     await it('writes no language nobody has written: a German game keeps its line in German only', async () => {
+      const german = { default: 'de', others: ['en'] }
       for (const { components } of ENTITY_TEMPLATES) {
         const [line] = (components.find(({ type }) => type === 'dialogue')?.lines ?? ['']) as LocalizedText[]
-        expect(withLocaleText(line, 'de', 'Hallo!', 'de')).toBe('Hallo!')
+        expect(withLocaleText(line, 'de', 'Hallo!', textLanguages({ languages: german }))).toBe('Hallo!')
+        const swapped = textLanguages({ languages: german, plainTextLanguage: 'en' })
+        expect(withLocaleText(line, 'de', 'Hallo!', swapped)).toStrictEqual({ de: 'Hallo!' })
       }
     })
   })

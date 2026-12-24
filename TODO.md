@@ -11,7 +11,6 @@ Conventions:
 
 - **An item's name cannot be translated** — Game › Languages counts it as missing, but the item editor writes the first language only. *owner: maker*
 - **Names of figures, maps and the game cannot be translated** — plain strings, though a player sees some (Team page, save cards), so no count includes them. *owner: engine*
-- **"Make default" changes the language of words already written** — a plain string means "in the first language" and only the list of languages is rewritten, so after the swap old words count as the new language and as missing in the old one. *owner: engine*
 - **The game canvas keeps Tab** — while a map is open no key leads from the canvas to the header or the side pages. `Z` opens the Zones page with the focus in it; the Layers and Selected pages have no such way in, and nothing paints on the canvas by keyboard. *owner: gjsify (`WebGLBridge` captures keys) + maker*
 - **A sound without a mark in its name can be missing for one side** — when a friend's edit names a file that lies unused in the other folder, it is taken over only if the content mark in its name fits (`ProjectStore._isNotTheirs`); an older name (`sounds/dog.ogg`) or a licence text is left out with a log line. *owner: maker*
 - **A killed host stays on the network's list** — `avahi-publish-service` is a child process and outlives a maker that was killed, so the welcome screens nearby go on listing a game nobody can join. Closing the app withdraws it. *owner: maker*

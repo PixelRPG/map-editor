@@ -31,7 +31,7 @@ export function localizedEntryRow(options: {
   let toggle: Gtk.Button | null = null
 
   const refresh = () => {
-    const shown = textShown(options.get(), state.locale, state.fallback)
+    const shown = textShown(options.get(), state.locale, state.languages)
     syncing = true
     if (row.get_text() !== shown.value) row.set_text(shown.value)
     syncing = false
@@ -45,7 +45,7 @@ export function localizedEntryRow(options: {
 
   row.connect('changed', () => {
     if (syncing) return
-    options.set(textWritten(options.get(), state.locale, state.fallback, row.get_text()))
+    options.set(textWritten(options.get(), state.locale, state.languages, row.get_text()))
   })
 
   if (state.multi) {

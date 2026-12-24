@@ -324,6 +324,50 @@ export default async () => {
     })
   })
 
+  await describe('languages.set — the language of plain strings', async () => {
+    const english = { default: 'en', others: ['de', 'fr'] }
+    const german = { default: 'de', others: ['en', 'fr'] }
+    const french = { default: 'fr', others: ['en', 'de'] }
+
+    await it('is recorded once, when another language first becomes the default', async () => {
+      const data = projectData([])
+      expect(applyLanguagesSet(data, english)).toBe(true)
+      expect('plainTextLanguage' in data).toBe(false)
+      for (const next of [german, french, english, german]) {
+        applyLanguagesSet(data, next)
+        expect(data.plainTextLanguage).toBe('en')
+      }
+    })
+
+    await it('travels with the list, and stays when an older version sends the list alone', async () => {
+      const data = projectData([])
+      const op = createLanguagesSetOp({ peerId: 'p', seq: 1, languages: german, plainTextLanguage: 'en' })
+      const { payload } = JSON.parse(JSON.stringify(op)) as typeof op
+      expect(applyLanguagesSet(data, payload.languages, payload.plainTextLanguage)).toBe(true)
+      expect(data.plainTextLanguage).toBe('en')
+      const old = createLanguagesSetOp({ peerId: 'p', seq: 2, languages: french })
+      expect(old.payload).toStrictEqual({ languages: french })
+      applyLanguagesSet(data, old.payload.languages)
+      expect(data.plainTextLanguage).toBe('en')
+    })
+
+    await it('is the same for two people whose swaps cross', async () => {
+      const [one, two] = [projectData([]), projectData([])]
+      for (const data of [one, two]) data.languages = english
+      applyLanguagesSet(one, german)
+      applyLanguagesSet(two, french)
+      applyLanguagesSet(one, french, two.plainTextLanguage)
+      applyLanguagesSet(two, german, 'en')
+      expect([one.plainTextLanguage, two.plainTextLanguage]).toStrictEqual(['en', 'en'])
+    })
+
+    await it('refuses a language that is none', async () => {
+      const data = projectData([])
+      for (const bad of ['<script>', 7, null]) expect(applyLanguagesSet(data, german, bad)).toBe(false)
+      expect('languages' in data || 'plainTextLanguage' in data).toBe(false)
+    })
+  })
+
   await describe('ui.set', async () => {
     const skin = { base: 'plain', tint: '#336699', palette: { text: '#ffffff' } }
 

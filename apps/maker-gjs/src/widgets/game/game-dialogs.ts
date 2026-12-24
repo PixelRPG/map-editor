@@ -165,7 +165,7 @@ export function presentLanguageDialog(
 function confirmLanguageRemoval(parent: Gtk.Widget, label: string, onConfirmed: () => void): void {
   const dialog = new Adw.AlertDialog({
     heading: _('Remove %s?').replace('%s', label),
-    body: _('Words written in it stay in your game files, but nobody sees them until you add the language again.'),
+    body: _('Words written in it stay in your game files. Players only see them where nothing else is written.'),
   })
   dialog.add_response('cancel', _('Cancel'))
   dialog.add_response('remove', _('Remove'))

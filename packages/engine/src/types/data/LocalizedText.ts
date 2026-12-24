@@ -1,6 +1,7 @@
 /**
- * Authored game text: a plain string (one language, passes through
- * unchanged) or a map from locale code to the text in that language.
+ * Authored game text: a plain string (one language, see
+ * {@link TextLanguages.plain}; passes through unchanged) or a map from
+ * locale code to the text in that language.
  * EVERY player-visible string in game data uses this type from its first
  * commit — it is about the game's own content, not the editor's gettext UI.
  */
@@ -10,6 +11,17 @@ export type LocalizedText = string | Readonly<Record<string, string>>
 export interface ProjectLanguages {
   default: string
   others: string[]
+}
+
+/**
+ * A project's languages together with the one its plain strings are in.
+ * Only {@link textLanguages} makes one, and everything that counts or
+ * writes texts asks for one, so none of them can take a plain string for
+ * the default language.
+ */
+export interface TextLanguages extends ProjectLanguages {
+  /** The language of every plain string. It may be missing from the project's list. */
+  plain: string
 }
 
 /** What a project without a `languages` block means. */
@@ -43,6 +55,14 @@ export function effectiveLanguages(languages: ProjectLanguages | undefined): Pro
   return languages ?? { default: DEFAULT_LANGUAGES.default, others: [] }
 }
 
+/** The project's languages with the one of its plain strings: the recorded one, else the default. */
+export function textLanguages(
+  project: { languages?: ProjectLanguages; plainTextLanguage?: string } | null | undefined,
+): TextLanguages {
+  const { default: first, others } = effectiveLanguages(project?.languages)
+  return { default: first, others, plain: project?.plainTextLanguage ?? first }
+}
+
 /** Every locale the project lists, default first. */
 export function listedLocales(languages: ProjectLanguages | undefined): string[] {
   const l = effectiveLanguages(languages)
@@ -72,24 +92,38 @@ export function resolveText(text: LocalizedText | undefined, locale: string, fal
   return Object.values(text)[0] ?? ''
 }
 
+/** What `text` says in exactly `locale`, without any fallback; `undefined` when it has no entry for it. */
+export function ownText(text: LocalizedText | undefined, locale: string, languages: TextLanguages): string | undefined {
+  if (typeof text === 'string') return locale === languages.plain ? text : undefined
+  return text && Object.hasOwn(text, locale) ? text[locale] : undefined
+}
+
 /**
- * `text` with `value` set for `locale`: a plain string stays plain when
- * edited in `fallback`, otherwise it becomes a map keeping the old text
- * under `fallback`.
+ * `text` with `value` set for `locale`. It is a plain string only while
+ * nothing but the language of plain strings is written, and that is the
+ * default; otherwise a map that keeps the old words under their language.
  */
 export function withLocaleText(
   text: LocalizedText | undefined,
   locale: string,
   value: string,
-  fallback: string,
+  languages: TextLanguages,
 ): LocalizedText {
-  if (text === undefined || (typeof text === 'string' && locale === fallback)) return value
-  const base: Record<string, string> = typeof text === 'string' ? { [fallback]: text } : { ...text }
-  base[locale] = value
-  return base
+  const { plain } = languages
+  if (locale === plain && typeof text !== 'object') return value
+  if (typeof text === 'object') return { ...text, [locale]: value }
+  // An empty line nobody wrote anything on is no wording: kept as an entry it would show as a blank.
+  const written = text !== undefined && (text !== '' || plain === languages.default)
+  return written ? { [plain]: text, [locale]: value } : { [locale]: value }
 }
 
-/** The locale codes a text spells out (none for a plain string). */
-export function localesOfText(text: LocalizedText | undefined): string[] {
-  return text !== undefined && typeof text === 'object' ? Object.keys(text) : []
+/** A new text, written in the default language. */
+export function newText(value: string, languages: TextLanguages): LocalizedText {
+  return withLocaleText(undefined, languages.default, value, languages)
+}
+
+/** The locale codes a text has words in; an empty plain string has none. */
+export function localesOfText(text: LocalizedText | undefined, languages: TextLanguages): string[] {
+  if (typeof text === 'string') return text === '' ? [] : [languages.plain]
+  return Object.keys(text ?? {})
 }

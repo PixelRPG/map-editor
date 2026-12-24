@@ -151,8 +151,12 @@ export function broadcastGameSystems(
 }
 
 /** Broadcast the project's whole languages block; peers validate and replace it. */
-export function broadcastLanguages(session: ProjectSyncSession | null, languages: ProjectLanguages): void {
-  session?.sendProjectOp(({ peerId, seq }) => createLanguagesSetOp({ peerId, seq, languages }))
+export function broadcastLanguages(
+  session: ProjectSyncSession | null,
+  languages: ProjectLanguages,
+  plainTextLanguage: string | undefined,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createLanguagesSetOp({ peerId, seq, languages, plainTextLanguage }))
 }
 
 /** Broadcast one section of the project's `ui`; peers validate and replace it. */

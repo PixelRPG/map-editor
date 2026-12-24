@@ -13,8 +13,8 @@ import {
   type FlagScope,
   isLocalizedText,
   type LocalizedText,
-  type ProjectLanguages,
   type SoundKind,
+  type TextLanguages,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
@@ -60,7 +60,7 @@ export interface ComponentRefOptions {
   /** The pictures of one set, for the "Picture" row. A function, like `createItem`. */
   pictureSheet?: (spriteSetId: string) => Promise<GdkSpriteSetResource | null>
   /** The project's languages; with 2+ every text row offers a language switch. */
-  languages?: ProjectLanguages
+  languages?: TextLanguages
   /** The project's flags by name; the flag pickers of actions list these. */
   flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
   /** The project's items by name; the item pickers list these. */
@@ -676,7 +676,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
 
   /**
    * One authored text. The row edits the project's default-language
-   * wording; a per-language map keeps its other languages (`retype`).
+   * wording; a per-language map keeps its other languages.
    */
   private _buildTextRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     let current: LocalizedText | undefined

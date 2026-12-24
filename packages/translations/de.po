@@ -4689,8 +4689,8 @@ msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie si
 msgid "Wood"
 msgstr "Holz"
 
-msgid "Words written in it stay in your game files, but nobody sees them until you add the language again."
-msgstr "Die Wörter bleiben in deinen Spieldateien, aber niemand sieht sie, bis du die Sprache wieder hinzufügst."
+msgid "Words written in it stay in your game files. Players only see them where nothing else is written."
+msgstr "Die Wörter bleiben in deinen Spieldateien. Man sieht sie im Spiel nur dort, wo sonst nichts geschrieben ist."
 
 msgid "World"
 msgstr "Welt"

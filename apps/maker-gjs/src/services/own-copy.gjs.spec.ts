@@ -83,7 +83,11 @@ export default async () => {
         ]) {
           const { lifecycle, opened } = lifecycleOn(tempDir(), true, locale)
           await lifecycle.openTemplate(EXAMPLE)
-          expect(JSON.parse(read(opened[0]))).toStrictEqual({ ...shipped, languages })
+          expect(JSON.parse(read(opened[0]))).toStrictEqual({
+            ...shipped,
+            languages,
+            ...(locale === 'de' ? { plainTextLanguage: 'en' } : {}),
+          })
         }
       })
 

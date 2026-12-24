@@ -33,7 +33,7 @@
 import { type CreditEntry, sanitizeCredits } from '../types/data/CreditEntry.ts'
 import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
 import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
-import { languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { effectiveLanguages, isLocaleCode, languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
 import type { MapMood } from '../types/data/MapMood.ts'
 import { type RoutineDefinition, sanitizeRoutines } from '../types/data/routines.ts'
@@ -460,12 +460,13 @@ export interface StartupSetOp {
 /**
  * Peer → peers: the languages the game's own text is written in changed.
  * Carries the WHOLE {@link ProjectLanguages}, wholesale and idempotent
- * like `systems.set`. The receiver validates it
+ * like `systems.set`, and the language of plain strings once the project
+ * records one (an older version sends none). The receiver validates both
  * ({@link applyLanguagesSet}); a malformed payload is ignored.
  */
 export interface LanguagesSetOp {
   kind: typeof LANGUAGES_SET_KIND
-  payload: { languages: ProjectLanguages }
+  payload: { languages: ProjectLanguages; plainTextLanguage?: string }
   peerId: string
   seq: number
 }
@@ -905,10 +906,15 @@ export function createLanguagesSetOp(args: {
   peerId: string
   seq: number
   languages: ProjectLanguages
+  plainTextLanguage?: string
 }): LanguagesSetOp {
+  const { languages, plainTextLanguage } = args
   return {
     kind: LANGUAGES_SET_KIND,
-    payload: { languages: { default: args.languages.default, others: [...args.languages.others] } },
+    payload: {
+      languages: { default: languages.default, others: [...languages.others] },
+      ...(plainTextLanguage === undefined ? {} : { plainTextLanguage }),
+    },
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -918,10 +924,19 @@ export function createLanguagesSetOp(args: {
  * Replace the project's `languages` IN PLACE. Idempotent. A malformed
  * payload (bad locale code, duplicate, default listed in `others`) is
  * rejected: nothing changes and `false` is returned.
+ *
+ * THE place that records the language of plain strings: the first time the
+ * default changes, it is the default there was. Without `plainTextLanguage`
+ * (a local edit, an undo, an older version) a recorded one stays.
  */
-export function applyLanguagesSet(data: GameProjectData, languages: unknown): boolean {
+export function applyLanguagesSet(data: GameProjectData, languages: unknown, plainTextLanguage?: unknown): boolean {
   if (languagesError(languages) !== null) return false
+  if (plainTextLanguage !== undefined && !isLocaleCode(plainTextLanguage)) return false
   const l = languages as ProjectLanguages
+  const sent = plainTextLanguage as string | undefined
+  const before = effectiveLanguages(data.languages).default
+  const plain = sent ?? data.plainTextLanguage ?? (l.default === before ? undefined : before)
+  if (plain !== undefined) data.plainTextLanguage = plain
   data.languages = { default: l.default, others: [...l.others] }
   return true
 }

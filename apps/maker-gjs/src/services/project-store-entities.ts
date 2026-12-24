@@ -15,13 +15,13 @@ import {
   isEntityDefinition,
   type MapReference,
   PLAYER_SET_KIND,
-  type ProjectLanguages,
   type ProjectOp,
   resolveText,
   type RoutineDefinition,
   routineEndsIn,
   routineMayAsk,
   routinesRunBy,
+  type TextLanguages,
 } from '@pixelrpg/engine'
 import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
@@ -88,7 +88,7 @@ export function placementChoices(maps: Iterable<MapData>, library: readonly Enti
 export function buildRefOptions(
   maps: readonly MapReference[] | undefined,
   spriteSets: ReadonlyMap<string, { data?: SpriteSetNaming }> | undefined,
-  languages?: ProjectLanguages,
+  languages?: TextLanguages,
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
   items?: readonly RefOption[],
   routines: readonly RoutineDefinition[] = [],
@@ -96,7 +96,7 @@ export function buildRefOptions(
 ): {
   maps: RefOption[]
   appearances: RefOption[]
-  languages?: ProjectLanguages
+  languages?: TextLanguages
   flags: FlagOption[]
   items: RefOption[]
   routines: RoutineOption[]
