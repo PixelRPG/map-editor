@@ -23,7 +23,7 @@ export default async () => {
     })
 
     await it('says something under "Can be hit"', async () => {
-      expect(probe.readRows('hurtbox', 336).words).toContain('The hero can hit it.')
+      expect(probe.readRows('hurtbox', 336).words).toContain('Hits take hearts away.')
     })
 
     await it('says who comes along by name, where the thing is known', async () => {

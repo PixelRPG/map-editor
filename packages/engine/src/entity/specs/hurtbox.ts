@@ -16,7 +16,7 @@ export const hurtboxSpec: ComponentSpec = {
     label: N_('Can be hit'),
     icon: 'dialog-warning-symbolic',
     basic: true,
-    note: N_('The hero can hit it.'),
+    note: N_('Hits take hearts away.'),
   },
   fields: [],
   build: () => new HurtboxComponent(),
