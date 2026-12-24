@@ -375,7 +375,11 @@ jobs:
         # registry-completeness guard that fails if a new Command isn't
         # registered. Runs under both gjs + node. Keeps "new feature must
         # stay collab-compatible" enforced, not just documented.
-        run: gjsify foreach test -v -p --include @pixelrpg/engine
+        #
+        # Runs in parts side by side and prints summaries and failures last
+        # (`scripts/run-test-parts.mjs`). `workspace`, not `foreach -p`: the
+        # latter loses the output of a failing child past some size.
+        run: gjsify workspace @pixelrpg/engine test
 
       - name: Run gjs widget tests (helper logic + display-backed probes)
         # The @pixelrpg/gjs suites: `test.mts` (GTK-free helpers, gjs +

@@ -11,7 +11,7 @@
     "check:barrels": "gjsify barrels --check src/systems src/components src/services src/scenes src/format src/resource src/commands src/sync src/entity src/entity/specs src/game-systems src/game-systems/specs",
     "build": "gjsify run build:barrels && tsc --noEmit",
     "check": "gjsify run build:barrels && tsc --noEmit",
-    "test": "gjsify test",
+    "test": "node ../../scripts/run-test-parts.mjs",
     "test:browser": "gjsify build src/test.browser.mts --app browser --outfile dist/test.browser.mjs && node ../../scripts/test-in-browser.mjs dist/test.browser.mjs"
   },
   "exports": {
