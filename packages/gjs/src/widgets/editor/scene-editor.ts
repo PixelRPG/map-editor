@@ -960,6 +960,8 @@ export class SceneEditor extends Adw.Bin {
     this._roster_slot.set_visible(f.overflowButton)
 
     this._pick_banner.set_visible(f.pickBanner)
+    // At 360 px the words need its place.
+    this._pick_icon.set_visible(this._layout === 'wide')
     // All a pick leaves in the pill is the close button, and that only where the
     // window ends at it. On a phone the banner needs the width.
     const isPillEmpty = this._layout === 'phone' || this._inspector_toggle.get_active()
