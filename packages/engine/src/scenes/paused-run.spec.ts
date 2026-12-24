@@ -37,12 +37,18 @@ import { MapResource } from '../resource/MapResource.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setCanQuit } from '../services/host-quit.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
-import { topMenuPage } from '../services/menu-state.ts'
+import { openMenu, topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { MenuInputComponent } from '../components/menu-input.component.ts'
-import { noteTouch, pauseButtonRect, sceneTouchLayout } from '../services/scene-touch.ts'
+import {
+  noteTouch,
+  PAUSE_BUTTON_REST_MS,
+  pauseButtonRect,
+  sceneTouchLayout,
+  wakePauseButton,
+} from '../services/scene-touch.ts'
 import { claimedUi, scenePicture } from '../services/scene-ui.ts'
 import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
 import { HudSystem } from '../systems/hud.system.ts'
@@ -104,6 +110,7 @@ interface Project {
 async function game(actions: ActionData[] = [], { items, hero: components = [] }: Project = {}) {
   await loadPixelFont()
   const keys = new Set<Keys>()
+  let downBefore = new Set<Keys>()
   const buttons = new Set<Buttons>()
   const fingers = new Set<number>()
   /** What Excalibur's own pointer system reads off a receiver, with nothing in it. */
@@ -149,7 +156,11 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
     screen,
     input: {
       pointers,
-      keyboard: { isHeld: (key: Keys) => keys.has(key), getKeys: () => [...keys] },
+      keyboard: {
+        isHeld: (key: Keys) => keys.has(key),
+        wasPressed: (key: Keys) => keys.has(key) && !downBefore.has(key),
+        getKeys: () => [...keys],
+      },
       gamepads: { at: () => ({ isButtonHeld: (button: Buttons) => buttons.has(button) }) },
     },
   } as unknown as Engine
@@ -200,7 +211,10 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
   events.on(EngineEvent.QUIT_REQUESTED, () => void quits.push(1))
 
   const frame = (times = 1) => {
-    for (let i = 0; i < times; i++) scene.update(engine, FRAME)
+    for (let i = 0; i < times; i++) {
+      scene.update(engine, FRAME)
+      downBefore = new Set(keys)
+    }
   }
   const named = (name: string) =>
     scene.world.entities.find((e) => e.name === name && e.isActive) as ScreenElement | undefined
@@ -559,6 +573,43 @@ export default async () => {
       expect([g.paused(), g.answers]).toStrictEqual([false, []])
     })
 
+    await it('pauses with P whatever is on screen, and goes on with it', async () => {
+      const lists: ActionData[][] = [[], [text()], [ask('no')], [wait(5000), text(), text()], [walk]]
+      for (const actions of lists) {
+        const g = await game(actions)
+        if (actions.length > 0) g.start()
+        g.frame(30)
+        g.tap(Keys.P)
+        expect([g.paused(), g.answers, g.skips]).toStrictEqual([true, [], []])
+        g.tap(Keys.P)
+        expect([g.paused(), g.answers, g.skips]).toStrictEqual([false, [], []])
+      }
+    })
+
+    await it('takes a P that stays down for one press, and one that is part of a shortcut for none', async () => {
+      const g = await game()
+      g.keys.add(Keys.P)
+      g.frame(20)
+      expect(g.paused()).toBe(true)
+      g.keys.clear()
+      g.frame()
+      g.tap(Keys.P)
+      expect(g.paused()).toBe(false)
+      g.keys.add(Keys.ControlLeft).add(Keys.P)
+      g.frame(3)
+      g.keys.delete(Keys.ControlLeft)
+      g.frame(3)
+      expect(g.paused()).toBe(false)
+    })
+
+    await it('does not leave a page of the game itself with P', async () => {
+      const g = await game()
+      openMenu(g.scene, { id: 'over', rows: [{ id: 'again', label: 'Again' }], cursor: 0 })
+      g.frame()
+      g.tap(Keys.P)
+      expect(topMenuPage(SessionState.get(g.scene, MenuStateComponent)!).id).toBe('over')
+    })
+
     await it('ignores an Escape that was down before the run', async () => {
       const g = await game()
       applyRuntimeMode(g.scene, false)
@@ -896,6 +947,35 @@ export default async () => {
       applyRuntimeMode(g.scene, false)
       g.frame()
       expect(claimedUi(g.scene).size).toBe(0)
+    })
+
+    await it('comes with the mouse, in a smaller size, and goes when that rests', async () => {
+      const g = await game([text()])
+      const isShown = () => !!g.named('touch-pause')?.graphics.isVisible
+      g.frame()
+      expect(isShown()).toBe(false)
+      wakePauseButton(g.engine)
+      g.frame()
+      expect([isShown(), g.named('touch-action')]).toStrictEqual([true, undefined])
+      const place = pauseButtonRect(g.scene)!
+      g.frame(PAUSE_BUTTON_REST_MS / FRAME)
+      expect([isShown(), pauseButtonRect(g.scene) === place]).toStrictEqual([false, true])
+
+      g.start()
+      const { x, y } = { x: place.x + place.width / 2, y: place.y + place.height / 2 }
+      g.send('move', x, y, PointerType.Mouse, 0)
+      g.frame()
+      expect(isShown()).toBe(true)
+      g.send('down', x, y, PointerType.Mouse, 0)
+      g.send('up', x, y, PointerType.Mouse, 0)
+      g.frame()
+      expect([g.paused(), g.taps.length]).toStrictEqual([true, 0])
+      resumeRun(g.scene)
+
+      noteTouch(g.engine)
+      g.frame(2 + PAUSE_BUTTON_REST_MS / FRAME)
+      expect(isShown()).toBe(true)
+      expect(pauseButtonRect(g.scene)!.width > place.width).toBe(true)
     })
 
     await it('shows no action hint behind its window', async () => {

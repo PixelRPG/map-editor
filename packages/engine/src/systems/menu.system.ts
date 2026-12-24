@@ -73,6 +73,7 @@ import { isHeroOf } from '../services/save-snapshot.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import { sceneOptions } from '../services/scene-options.ts'
 import { sceneSkin } from '../services/scene-skin.ts'
+import { touchInUse } from '../services/scene-touch.ts'
 import { sceneSurface } from '../services/scene-ui.ts'
 import { TITLE_PAGE } from '../services/title-menu.ts'
 import { onRect } from '../services/touch-layout.ts'
@@ -267,6 +268,7 @@ export class MenuSystem extends System {
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
       options: optionRows(optionsOf(this.context(scene))).length > 0,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
+      keys: !touchInUse(scene.engine),
     })
   }
 

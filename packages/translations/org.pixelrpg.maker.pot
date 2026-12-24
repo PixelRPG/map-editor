@@ -2618,6 +2618,9 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
+msgid "Pause a run or go on"
+msgstr ""
+
 msgid "Pause — show idle pose for the active direction"
 msgstr ""
 

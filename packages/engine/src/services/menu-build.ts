@@ -38,14 +38,18 @@ export interface PauseMenuInput {
   readonly options?: boolean
   /** The host has somewhere to go to when the run ends. */
   readonly quit?: boolean
+  /** The player has a keyboard, as far as anybody can tell: name the key. */
+  readonly keys?: boolean
 }
 
 /**
  * What a paused run shows. Built once per pause: what it depends on stands
  * still with the game.
  */
-export function pauseMenu({ bag, team, save, options, quit }: PauseMenuInput = {}): MenuPage {
-  const rows: MenuRow[] = [{ id: CONTINUE_ROW, label: MENU_WORDS.continue }]
+export function pauseMenu({ bag, team, save, options, quit, keys }: PauseMenuInput = {}): MenuPage {
+  const rows: MenuRow[] = [
+    { id: CONTINUE_ROW, label: MENU_WORDS.continue, ...(keys && { details: [{ text: MENU_WORDS.pauseKey }] }) },
+  ]
   if (bag) rows.push({ id: BAG_ROW, label: MENU_WORDS.bag })
   if (team) rows.push({ id: TEAM_ROW, label: MENU_WORDS.team })
   if (save) {

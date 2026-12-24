@@ -8,6 +8,8 @@ export interface PlaytestActionsContext {
   saveEdits(): void
   /** Swap `EditorModeComponent` ↔ `RuntimeModeComponent` on the active scene. */
   setRuntimeMode(playing: boolean): void
+  /** Pause the run, or go on with it. */
+  togglePause(): void
   /** Swap the FloatingPlay pill's icon + label. */
   setViewPlaying(playing: boolean): void
   /**
@@ -42,6 +44,13 @@ export function installPlaytestActions(
     ctx.setViewPlaying(isPlaying)
   })
   addAction(group, play)
+
+  /** The game hears the same key itself; this is for a run whose focus is beside it. */
+  const pause = new Gio.SimpleAction({ name: 'pause' })
+  pause.connect('activate', () => {
+    if (play.get_state()?.get_boolean()) ctx.togglePause()
+  })
+  addAction(group, pause)
 
   const beginAnew = async () => {
     ctx.saveEdits()

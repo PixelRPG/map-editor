@@ -48,6 +48,23 @@ export function isCancelPressed(kb: KeyboardLike): boolean {
   return kb.isHeld(Keys.Escape) || !!kb.wasPressed?.(Keys.Escape)
 }
 
+const SHORTCUT_KEYS = [
+  Keys.ControlLeft,
+  Keys.ControlRight,
+  Keys.AltLeft,
+  Keys.AltRight,
+  Keys.MetaLeft,
+  Keys.MetaRight,
+] as const
+
+/**
+ * A pause press this frame (P). The press and not the held key, so one that stays
+ * down asks once. Not as part of a shortcut: Ctrl+P prints in a browser.
+ */
+export function isPauseTapped(kb: KeyboardLike): boolean {
+  return !!kb.wasPressed?.(Keys.P) && !SHORTCUT_KEYS.some((key) => kb.isHeld(key))
+}
+
 /** `kb` without the keys in `muted`; the same object when there are none. */
 export function withoutKeys(kb: KeyboardLike, muted: ReadonlySet<Keys> | undefined): KeyboardLike {
   if (!muted?.size) return kb

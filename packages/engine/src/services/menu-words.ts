@@ -12,6 +12,8 @@ import { type SaveSlotId, SaveWrite } from './save-store.ts'
 export const MENU_WORDS = {
   paused: { en: 'Paused', de: 'Pause' },
   continue: { en: 'Continue', de: 'Weiter' },
+  /** The key that begins and ends a pause (`isPauseTapped`). */
+  pauseKey: { en: 'P key', de: 'Taste P' },
   bag: { en: 'Bag', de: 'Beutel' },
   team: { en: 'Team', de: 'Team' },
   save: { en: 'Save', de: 'Speichern' },

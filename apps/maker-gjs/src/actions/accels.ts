@@ -35,6 +35,9 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   // One back, five gestures (REDESIGN.md § 3.4). The mouse back button
   // is not a key: it is a `Gtk.GestureClick` next to these controllers.
   ['win.back', ['Escape', '<Alt>Left']],
+  // Only during a run. The game hears it itself (`isPauseTapped` in the engine);
+  // this binding counts while the focus is on a button beside it.
+  ['win.pause', ['p']],
   // Text fields have an undo of their own on the same chords.
   ['win.undo', ['<Primary>z']],
   ['win.redo', ['<Primary><Shift>z', '<Primary>y']],
@@ -133,6 +136,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
     title: N_('Play'),
     items: [
       { action: 'win.play', title: N_('Play or stop') },
+      { action: 'win.pause', title: N_('Pause a run or go on') },
       { action: 'win.share-session', title: N_('Together — share this project') },
     ],
   },

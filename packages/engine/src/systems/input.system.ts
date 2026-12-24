@@ -13,6 +13,7 @@ import {
   isAttackPressed,
   isCancelPressed,
   isConfirmTapped,
+  isPauseTapped,
   type GamepadLike,
   readGamepadMenu,
   type KeyboardLike,
@@ -126,7 +127,7 @@ export class InputSystem extends System {
     input.cancelHeld = escapeHeld || pad.cancel
     // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
     input.skipHeld = escapeHeld
-    input.pauseHeld = pad.pause || (touch?.pauseHeld ?? false)
+    input.pauseHeld = (kb ? isPauseTapped(kb) : false) || pad.pause || (touch?.pauseHeld ?? false)
   }
 
   /** Nothing is held any more, menus included. */
