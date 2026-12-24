@@ -40,6 +40,10 @@ export default async () => {
       expect(probe.deletedMap('elsewhere', true)).toStrictEqual({ page: 'map', text: null })
     })
 
+    await it('fills the Game page anew on the way back from a map', async () => {
+      expect(probe.gamePageAfterMap()).toStrictEqual([1, 2])
+    })
+
     await it('goes on with a shared session when the close was refused', async () => {
       expect(probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
     })

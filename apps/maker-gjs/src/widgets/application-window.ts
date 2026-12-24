@@ -1356,6 +1356,8 @@ export class ApplicationWindow
     this._refreshSessionBrowsing()
     this.signals.connect(this._root_stack, 'notify::visible-child-name', () => {
       this._dropFocus()
+      // Back from a map to the page it was opened from: the shell stack did not change.
+      if (this._router.currentView === 'game') this._gameCtl?.refresh()
       this._refreshSessionBrowsing()
       this._broadcastPlace()
     })
