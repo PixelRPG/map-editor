@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 
 /** How long the readout stays up after the last zoom change. */
 export const ZOOM_OSD_LINGER_MS = 1200
+const FADE_MS = 150
 
 /**
  * The zoom readout, as feedback rather than furniture.
@@ -42,7 +43,7 @@ export class ZoomOsd extends Gtk.Revealer {
   constructor() {
     super({
       transition_type: Gtk.RevealerTransitionType.CROSSFADE,
-      transition_duration: 150,
+      transition_duration: FADE_MS,
       reveal_child: false,
       halign: Gtk.Align.CENTER,
       valign: Gtk.Align.END,
@@ -71,6 +72,14 @@ export class ZoomOsd extends Gtk.Revealer {
     this._label.set_text(`${Math.round(zoom * 100)}%`)
     this.set_reveal_child(true)
     this._arm()
+  }
+
+  /** Take the readout away at once: a run begins, and this is where the game writes its hint. */
+  dismiss(): void {
+    this._disarm()
+    this.set_transition_duration(0)
+    this.set_reveal_child(false)
+    this.set_transition_duration(FADE_MS)
   }
 
   /** The percentage currently on screen, for tests and stories. */

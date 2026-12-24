@@ -24,6 +24,7 @@ export function cutPlayCamera(scene: Scene, map: MapData | undefined): void {
   play.minK = steps.min
   play.maxK = steps.max
   play.elapsedMs = PLAY_ZOOM_MS
+  play.cut = {}
   scene.camera.zoom = zoomForPixelScale(play.toK, scenePixelRatio(scene))
 }
 

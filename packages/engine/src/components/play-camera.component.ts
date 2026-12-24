@@ -19,6 +19,8 @@ export class PlayCameraComponent extends Component {
   public fromK = 1
   /** Time into the transition; at rest from `PLAY_ZOOM_MS` on. */
   public elapsedMs = PLAY_ZOOM_MS
+  /** Another object after every cut, so a zoom the run set itself is told from a step somebody asked for. */
+  public cut: object = {}
   /** The fixed picture the steps were computed for; `null` = the whole surface. */
   public picture: GamePicture | null = null
 

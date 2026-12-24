@@ -467,6 +467,8 @@ A transition is interpolated in log space with an ease-out. A new target restart
 
 At rest `CameraControlSystem` returns at once and `PlayCameraStrategy` puts the edge of the view on a whole device pixel (`restCameraAxis`). During a transition it clamps the bare position in every frame, so zooming out at the edge of the map never shows what is beside it. In-game UI is laid out in [UI pixels](#in-game-ui-scale-and-placement), which do not know the camera's step, and stays still.
 
+The maker's zoom readout tells of steps and of the editor's own zoom, never of a cut: every cut leaves another object in `PlayCameraComponent.cut` (`ZoomReport`, maker). A readout that is still up goes as a run begins, since the game writes its hint there.
+
 After a stop the zoom is the editor's again but the position stays on the hero, so the spot where the run went wrong is on screen to be fixed.
 
 **Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).

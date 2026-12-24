@@ -2,7 +2,7 @@ import { type ActiveZone, EngineEvent, type EngineEventMap, type GameProjectData
 import type { Engine } from '@pixelrpg/gjs'
 import { SerialQueue } from './serial-queue.ts'
 import { TypedEmitter } from './typed-emitter.ts'
-import { calculateNextZoom, shouldReportZoomChange } from './zoom-math.ts'
+import { calculateNextZoom, ZoomReport } from './zoom-math.ts'
 
 type TilePickedPayload = EngineEventMap[EngineEvent.TILE_PICKED]
 type PlacementSelectedPayload = EngineEventMap[EngineEvent.PLACEMENT_SELECTED]
@@ -233,7 +233,7 @@ export class EngineController {
   private _engine: Engine | null = null
   private _projectPath: string | null = null
   private _phase: EnginePhase = 'none'
-  private _lastReportedZoom = 1
+  private readonly _zoomReport = new ZoomReport()
   /**
    * Which of {@link ENGINE_HOOKS} are live on the CURRENT engine — the
    * only record of that, so {@link dispose} forgets all of them by
@@ -484,10 +484,8 @@ export class EngineController {
 
   private _attachZoomHook(): void {
     this._attachOnce('zoom', (engine) =>
-      engine.onCameraZoomChanged((zoom) => {
-        if (!shouldReportZoomChange(zoom, this._lastReportedZoom)) return
-        this._lastReportedZoom = zoom
-        this._events.emit('zoom-changed', zoom)
+      engine.onCameraZoomChanged((zoom, cut) => {
+        if (this._zoomReport.isNews(zoom, cut)) this._events.emit('zoom-changed', zoom)
       }),
     )
   }

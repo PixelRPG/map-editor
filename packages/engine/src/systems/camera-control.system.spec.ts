@@ -157,6 +157,23 @@ export default async () => {
     })
   })
 
+  await describe('the zoom of a run — who set it', async () => {
+    await it('says of every cut that it is another one, and of a step somebody asked for not', async () => {
+      const rig = makeRig()
+      const cuts = [rig.play()?.cut]
+      rig.wheel(-1)
+      settle(rig)
+      expect(rig.play()?.cut).toBe(cuts[0])
+      rig.resize(1600, 960)
+      cuts.push(rig.play()?.cut)
+      // Restart leaves the run and begins it within one tick.
+      applyRuntimeMode(rig.scene, false)
+      applyRuntimeMode(rig.scene, true)
+      cuts.push(rig.play()?.cut)
+      expect(new Set(cuts).size).toBe(3)
+    })
+  })
+
   await describe('the zoom of a run — a change of step', async () => {
     await it('is eased, in the direction asked for', async () => {
       const rig = makeRig()

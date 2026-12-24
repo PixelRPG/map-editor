@@ -46,6 +46,22 @@ export function probeCoveredAreas(): CoveredAreasReport {
   return report
 }
 
+/** Whether the zoom readout is up: after a zoom in the editor, as a run begins, and after a step in it. */
+export function probeZoomReadout(): boolean[] {
+  Adw.init()
+  const editor = new SceneEditor()
+  const window = new Gtk.Window({ default_width: 1000, default_height: 700, child: editor })
+  window.present()
+  const up = () => editor._zoom_osd.get_reveal_child()
+  const shown: boolean[] = []
+  for (const step of [() => editor.setZoom(1.5), () => editor.setPlaying(true), () => editor.setZoom(4)]) {
+    step()
+    shown.push(up())
+  }
+  window.destroy()
+  return shown
+}
+
 /** The sheet's height in px, as GTK allocated it, before and after the window changed its height. */
 export interface SheetResizeReport {
   half: number[]

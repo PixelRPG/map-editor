@@ -58,6 +58,19 @@ export default async () => {
     })
   })
 
+  await describe('PixelRpgSceneEditor zoom readout', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./scene-editor-engine.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display')
+      return
+    }
+
+    await it('goes as a run begins, and comes for a step in the run', async () => {
+      expect(probe.probeZoomReadout()).toStrictEqual([true, false, true])
+    })
+  })
+
   await describe('PixelRpgSceneEditor phone sheet in a window that changes its height', async () => {
     const rig = isGjs ? await import('./pixel-probe.ts') : null
     const probe = isGjs ? await import('./scene-editor-engine.probe.ts') : null

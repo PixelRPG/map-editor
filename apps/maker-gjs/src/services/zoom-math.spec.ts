@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { ZOOM_MAX, ZOOM_MIN, calculateNextZoom, shouldReportZoomChange } from './zoom-math.ts'
+import { ZOOM_MAX, ZOOM_MIN, calculateNextZoom, shouldReportZoomChange, ZoomReport } from './zoom-math.ts'
 
 export default async () => {
   await describe('calculateNextZoom', async () => {
@@ -54,6 +54,26 @@ export default async () => {
         if (shouldReportZoomChange(zoom, last)) last = zoom
       }
       expect(Math.round(last * 100)).toBe(200)
+    })
+  })
+
+  await describe('ZoomReport', async () => {
+    const run = {}
+
+    await it('tells what somebody asked for, in the editor and in a run', async () => {
+      const report = new ZoomReport()
+      expect([report.isNews(1.5, null), report.isNews(1.5, null)]).toStrictEqual([true, false])
+      report.isNews(3, run)
+      expect([report.isNews(3.4, run), report.isNews(4, run)]).toStrictEqual([true, true])
+    })
+
+    await it('keeps quiet about the zoom a run begins with, sets again and gives back', async () => {
+      const report = new ZoomReport()
+      report.isNews(1.5, null)
+      const surfaceGrew = {}
+      const told = [report.isNews(3, run), report.isNews(3, run), report.isNews(4, surfaceGrew)]
+      expect([...told, report.isNews(1.5, null), report.isNews(1.5, null)]).toStrictEqual(Array(5).fill(false))
+      expect(report.isNews(1.6, null)).toBe(true)
     })
   })
 }
