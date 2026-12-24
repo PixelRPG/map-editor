@@ -114,15 +114,17 @@ export default async () => {
       expect(rowKindFor(field('map-ref'), 0)).toBe('reference')
     })
 
-    await it('renders a short enum inline and a long one as a combo', async () => {
-      const enumField = (count: number) => field('select', { options: options(count) })
+    await it('renders a few pictures inline and many as a combo', async () => {
+      const enumField = (count: number) =>
+        field('select', { options: options(count).map((o) => ({ ...o, icon: 'x-symbolic' })) })
       expect(rowKindFor(enumField(2), 2)).toBe('toggle-group')
       expect(rowKindFor(enumField(TOGGLE_GROUP_MAX_OPTIONS), TOGGLE_GROUP_MAX_OPTIONS)).toBe('toggle-group')
       expect(rowKindFor(enumField(TOGGLE_GROUP_MAX_OPTIONS + 1), TOGGLE_GROUP_MAX_OPTIONS + 1)).toBe('combo')
     })
 
-    await it('renders facing inline — its four directions are the toggle-group case', async () => {
-      expect(rowKindFor(field('facing'), 4)).toBe('toggle-group')
+    await it('renders words as a combo, however few: segments cut them', async () => {
+      expect(rowKindFor(field('select', { options: options(3) }), 3)).toBe('combo')
+      expect(rowKindFor(field('facing'), 4)).toBe('combo')
     })
 
     await it('falls back to a combo for an enum whose options are missing', async () => {

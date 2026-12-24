@@ -16,6 +16,7 @@ import rightInspectorProbeSuite from './widgets/editor/right-inspector.probe.spe
 import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
 import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-dialog.probe.spec.js'
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
+import componentRowsProbeSuite from './widgets/editor/component-rows.probe.spec.js'
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
 import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
@@ -37,6 +38,7 @@ import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
+  componentRowsProbeSuite,
   gdkSpritePaintableSuite,
   atlasCanvasProbeSuite,
   numberRowProbeSuite,
