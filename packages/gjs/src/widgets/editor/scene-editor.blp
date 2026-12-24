@@ -490,6 +490,15 @@ template $PixelRpgSceneEditor : Adw.Bin {
           margin-bottom: 12;
         }
 
+        // What undo or redo just did. High enough to stay clear of a toast
+        // with its own Undo button, and of the Play button.
+        [overlay]
+        $PixelRpgUndoOsd undo_osd {
+          margin-bottom: 72;
+          margin-start: 12;
+          margin-end: 12;
+        }
+
         // Full view only: the tile under the pointer.
         [overlay]
         Gtk.Box cursor_caption {

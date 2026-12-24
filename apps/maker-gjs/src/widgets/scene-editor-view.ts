@@ -27,6 +27,7 @@ import {
   TERRAIN_PREVIEW_CENTRE,
   terrainPreviewSpriteIds,
   effectiveGameSystems,
+  type Command,
 } from '@pixelrpg/engine'
 import {
   type CoachStore,
@@ -450,6 +451,12 @@ export class SceneEditorView extends ResponsiveEditorView {
     const zone = this._mapData?.zones?.find((z) => z.id === open.zoneId)
     if (zone) open.update({ name: zone.name, soundId: zone.music?.soundId ?? '' })
     else open.dialog.close()
+  }
+
+  /** After an undo or redo by hand: fix up the inspector and say what happened. */
+  showHistoryStep(direction: 'undo' | 'redo', command: Command): void {
+    this.refreshSelectedPlacement()
+    this._editor.showHistoryStep(direction, command)
   }
 
   /** Show the current zoom in the transient bottom-centre readout. */

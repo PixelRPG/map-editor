@@ -101,6 +101,13 @@ export class CommandHistory {
     return true
   }
 
+  /** The command {@link undo} or {@link redo} would act on next. */
+  next(direction: 'undo' | 'redo'): Command | null {
+    const stack = this.context()?.stack
+    if (!stack) return null
+    return stack.commands[direction === 'undo' ? stack.cursor - 1 : stack.cursor] ?? null
+  }
+
   canUndo(): boolean {
     const stack = this.context()?.stack
     return stack ? canUndo(stack) : false

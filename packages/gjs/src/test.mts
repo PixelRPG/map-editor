@@ -30,6 +30,7 @@ import brushBadgeGeometrySuite from './widgets/editor/brush-badge.geometry.spec.
 import chromeStagesSuite from './widgets/editor/chrome-stages.spec.js'
 import componentInspectorModelSuite from './widgets/editor/component-inspector.model.spec.js'
 import textLanguageModelSuite from './widgets/editor/text-language.model.spec.js'
+import undoWordsSuite from './widgets/editor/undo-words.spec.js'
 import textListModelSuite from './widgets/editor/text-list.model.spec.js'
 import depthGlyphGeometrySuite from './widgets/editor/depth-glyph.geometry.spec.js'
 import doorTargetModelSuite from './widgets/editor/door-target.model.spec.js'
@@ -83,6 +84,7 @@ run({
   chromeStagesSuite,
   characterAnimationSuite,
   componentInspectorModelSuite,
+  undoWordsSuite,
   textListModelSuite,
   textLanguageModelSuite,
   depthGlyphGeometrySuite,

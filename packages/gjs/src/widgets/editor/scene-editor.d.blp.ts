@@ -59,6 +59,8 @@ export declare const InternalChildren: [
   "phone_undo",
   "phone_redo",
   "zoom_osd",
+  "undo_osd",
+  "undo_osd",
   "cursor_caption",
   "cursor_label",
   "floating_play",
@@ -118,6 +120,8 @@ export interface Children {
   _phone_undo: Gtk.Button;
   _phone_redo: Gtk.Button;
   _zoom_osd: GObject.Object;
+  _undo_osd: GObject.Object;
+  _undo_osd: GObject.Object;
   _cursor_caption: Gtk.Box;
   _cursor_label: Gtk.Inscription;
   _floating_play: GObject.Object;

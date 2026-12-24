@@ -747,6 +747,9 @@ msgstr "Gegenstand ändern"
 msgid "Change the game"
 msgstr "Spiel verändern"
 
+msgid "Change zone"
+msgstr "Zone ändern"
+
 #, javascript-format
 msgid "Change “%1$s” by %2$s"
 msgstr "Ändere „%1$s“ um %2$s"
@@ -919,6 +922,9 @@ msgstr "Weiter"
 msgid "Copy"
 msgstr "Kopieren"
 
+msgid "Copy layer"
+msgstr "Ebene kopieren"
+
 #, javascript-format
 msgid "Copy of %s"
 msgstr "Kopie von %s"
@@ -1035,6 +1041,9 @@ msgstr "Erscheinungsbild löschen"
 
 msgid "Delete appearance?"
 msgstr "Erscheinungsbild löschen?"
+
+msgid "Delete layer"
+msgstr "Ebene löschen"
 
 msgid "Delete map?"
 msgstr "Karte löschen?"
@@ -1211,6 +1220,9 @@ msgstr "Rüstet es aus, auf %s"
 
 msgid "Erase"
 msgstr "Radieren"
+
+msgid "Erase zone"
+msgstr "Zone radieren"
 
 msgid "Event"
 msgstr "Ereignis"
@@ -1816,6 +1828,9 @@ msgstr "Projekt wird geladen …"
 msgid "Lock layer"
 msgstr "Ebene sperren"
 
+msgid "Lock or unlock layer"
+msgstr "Ebene sperren oder entsperren"
+
 msgid "Longer"
 msgstr "Länger"
 
@@ -1964,6 +1979,9 @@ msgstr "Verschieben"
 msgid "Move down"
 msgstr "Nach unten"
 
+msgid "Move layer"
+msgstr "Ebene verschieben"
+
 msgid "Move to plane"
 msgstr "In Ebene verschieben"
 
@@ -2036,6 +2054,9 @@ msgstr "Neues Spiel"
 
 msgid "New item"
 msgstr "Neuer Gegenstand"
+
+msgid "New layer"
+msgstr "Neue Ebene"
 
 msgid "New map"
 msgstr "Neue Karte"
@@ -2471,6 +2492,9 @@ msgstr "Mal die Mitte der Kästen heller oder dunkler."
 msgid "Paint with “%s”"
 msgstr "Mit „%s“ malen"
 
+msgid "Paint zone"
+msgstr "Zone malen"
+
 msgid "Paper"
 msgstr "Papier"
 
@@ -2616,6 +2640,9 @@ msgstr "Auf Karte platzieren"
 msgid "Place the key"
 msgstr "Platzieren"
 
+msgid "Place thing"
+msgstr "Ding hinsetzen"
+
 msgid "Plain"
 msgstr "Schlicht"
 
@@ -2748,6 +2775,10 @@ msgstr "Rot"
 msgid "Red flower bed"
 msgstr "Rotes Blumenbeet"
 
+#, javascript-format
+msgid "Redid: %s"
+msgstr "Wiederhergestellt: %s"
+
 msgid "Redo"
 msgstr "Wiederholen"
 
@@ -2794,6 +2825,9 @@ msgstr "Routine entfernen"
 msgid "Remove step"
 msgstr "Schritt entfernen"
 
+msgid "Remove thing"
+msgstr "Ding entfernen"
+
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
@@ -2815,6 +2849,9 @@ msgstr "„%s“ entfernt"
 
 msgid "Rename"
 msgstr "Umbenennen"
+
+msgid "Rename layer"
+msgstr "Ebene umbenennen"
 
 msgid "Rename map"
 msgstr "Karte umbenennen"
@@ -3024,6 +3061,9 @@ msgstr "Raster anzeigen"
 msgid "Show grid by default"
 msgstr "Raster standardmäßig anzeigen"
 
+msgid "Show or hide layer"
+msgstr "Ebene zeigen oder verstecken"
+
 msgid "Show or hide the maps"
 msgstr "Karten ein- oder ausblenden"
 
@@ -3150,6 +3190,9 @@ msgstr "Bildnummer"
 
 msgid "Square patch"
 msgstr "Quadratisches Feld"
+
+msgid "Stamp"
+msgstr "Stempeln"
 
 msgid "Stands still"
 msgstr "Steht still"
@@ -3702,6 +3745,10 @@ msgstr "Typ"
 #, javascript-format
 msgid "Under Pause → Options: %s"
 msgstr "Unter Pause → Einstellungen: %s"
+
+#, javascript-format
+msgid "Undid: %s"
+msgstr "Rückgängig: %s"
 
 msgid "Undo"
 msgstr "Rückgängig"

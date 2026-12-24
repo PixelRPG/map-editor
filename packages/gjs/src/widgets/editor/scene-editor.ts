@@ -4,7 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { UiRect } from '@pixelrpg/engine'
+import type { Command, UiRect } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { BADGE_SIZES } from './brush-badge.geometry.ts'
@@ -26,12 +26,15 @@ import { RunFocus } from './run-focus.ts'
 import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
+import { UndoOsd } from './undo-osd.ts'
+import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './scene-editor.blp'
 
 GObject.type_ensure(ZoomOsd.$gtype)
+GObject.type_ensure(UndoOsd.$gtype)
 GObject.type_ensure(FloatingPlay.$gtype)
 GObject.type_ensure(RecentTiles.$gtype)
 
@@ -118,6 +121,7 @@ export class SceneEditor extends Adw.Bin {
   declare _phone_redo: Gtk.Button
 
   declare _zoom_osd: ZoomOsd
+  declare _undo_osd: UndoOsd
   declare _cursor_caption: Gtk.Box
   declare _floating_play: FloatingPlay
 
@@ -245,6 +249,7 @@ export class SceneEditor extends Adw.Bin {
           'phone_undo',
           'phone_redo',
           'zoom_osd',
+          'undo_osd',
           'cursor_caption',
           'floating_play',
           'phone_bar',
@@ -616,6 +621,14 @@ export class SceneEditor extends Adw.Bin {
   /** Show `zoom` in the transient bottom-centre readout. */
   setZoom(zoom: number): void {
     this._zoom_osd.setZoom(zoom)
+  }
+
+  /** Say what an undo or redo of the person at this screen just did. */
+  showHistoryStep(direction: 'undo' | 'redo', command: Pick<Command, 'kind' | 'payload'>): void {
+    const msgid = commandWords(command)
+    if (!msgid) return
+    const sentence = direction === 'undo' ? _('Undid: %s') : _('Redid: %s')
+    this._undo_osd.say(sentence.replace('%s', _(msgid)))
   }
 
   /** The tile under the pointer; `null, null` clears the caption. */
