@@ -18,7 +18,7 @@ import {
   scenePixelRatio,
 } from '../services/scene-ui.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import type { UiRect } from '../services/ui-anchor.ts'
+import { scaleRect, type UiRect } from '../services/ui-anchor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
@@ -39,13 +39,6 @@ interface RowsResource {
   /** A tap that landed on a row, waiting for the next tick. */
   tap: { x: number; y: number } | null
 }
-
-const scaled = ({ x, y, width, height }: UiRect, by: number): UiRect => ({
-  x: x * by,
-  y: y * by,
-  width: width * by,
-  height: height * by,
-})
 
 const resources = new WeakMap<Scene, RowsResource>()
 
@@ -194,7 +187,7 @@ export class AskSystem extends System {
   /** Lay the rows out for the current surface and rasterise each look once. */
   private rebuild(scene: Scene, state: AskStateComponent, res: RowsResource, geometry: DialogueGeometry): void {
     const ratio = scenePixelRatio(scene)
-    const pause = res.pause ? [scaled(res.pause, ratio)] : []
+    const pause = res.pause ? [scaleRect(res.pause, ratio)] : []
     res.chosen = state.highlight
     const layout = askLayout(geometry, state.labels, advance, [...pause, ...occupiedPixels(scene)], res.chosen)
     res.geometry = geometry

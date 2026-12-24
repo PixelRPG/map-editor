@@ -186,7 +186,9 @@ import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
+import heroOpacitySuite from './systems/hero-opacity.system.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
+import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
 import uiAnchorSuite from './services/ui-anchor.spec.js'
@@ -483,6 +485,8 @@ const PARTS = {
     projectSnapshotSuite,
     sessionControllerSuite,
     askStateSuite,
+    talkPlaceSuite,
+    heroOpacitySuite,
     uiInsetSuite,
     eventActionSystemSuite,
     actionBlocksSuite,

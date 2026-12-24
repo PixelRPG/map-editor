@@ -1,8 +1,10 @@
 import type { Scene } from 'excalibur'
+import { TalkPlaceComponent } from '../components/talk-place.component.ts'
 import type { Extent } from '../utils/play-camera.ts'
 import { deviceViewport, type UiViewport, uiScale } from '../utils/pixel-scale.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { getCoveredAreas } from './covered-areas.ts'
-import { type DialogueGeometry, dialogueGeometry } from './dialogue-layout.ts'
+import { DEFAULT_TALK_PLACE, type DialogueGeometry, dialogueGeometry, type TalkPlace } from './dialogue-layout.ts'
 import { enginePicture, enginePixelRatio, type GamePicture } from './game-picture.ts'
 import { toUiRect, type UiRect, uiSafeArea } from './ui-anchor.ts'
 import { EMPTY_UI_INSET, getHostInset, type UiInset } from './ui-inset.ts'
@@ -48,10 +50,16 @@ export function deviceSurface(scene: Scene): SceneSurface<Extent> | null {
   return { viewport, inset, ratio }
 }
 
-/** Where the text box goes on the surface as it is now; `null` before there is one. */
-export function sceneDialogueGeometry(scene: Scene): DialogueGeometry | null {
+/** Where the text box goes on the surface as it is now, at `place` or where the talk is; `null` before there is one. */
+export function sceneDialogueGeometry(scene: Scene, place = talkPlace(scene)): DialogueGeometry | null {
   const surface = sceneSurface(scene)
-  return surface && dialogueGeometry(surface.viewport, surface.inset)
+  // Only a box at the top meets the hearts and the host's buttons.
+  const reserved = place.edge === 'top' ? reservedUi(scene) : []
+  return surface && dialogueGeometry(surface.viewport, surface.inset, place, reserved)
+}
+
+function talkPlace(scene: Scene): TalkPlace {
+  return SessionState.get(scene, TalkPlaceComponent)?.place ?? DEFAULT_TALK_PLACE
 }
 
 /** Whether two layouts put the box, and what stacks on it, in the same place at the same size. */
@@ -60,9 +68,14 @@ export function sameDialogueGeometry(a: DialogueGeometry, b: DialogueGeometry | 
     !!b &&
     a.k === b.k &&
     a.boxWidth === b.boxWidth &&
+    a.boxHeight === b.boxHeight &&
     a.originX === b.originX &&
     a.originY === b.originY &&
-    a.safeTop === b.safeTop
+    a.safeTop === b.safeTop &&
+    a.safeBottom === b.safeBottom &&
+    a.rowsX === b.rowsX &&
+    a.rowsWidth === b.rowsWidth &&
+    a.rowsLow === b.rowsLow
   )
 }
 

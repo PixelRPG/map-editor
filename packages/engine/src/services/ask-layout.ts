@@ -4,8 +4,9 @@ import { type AdvanceFn, layoutText, measureText } from './text-layout.ts'
 import { overlaps, type UiRect } from './ui-anchor.ts'
 
 /**
- * Where the `ask` rows sit: a stack above the text box, as wide as the
- * box, or less beside the pause button. Sizes are UI pixels (× `k` for device pixels); the position of the
+ * Where the `ask` rows sit: a stack above the text box (below one that hangs
+ * at the top), as wide as the box or a column at one side, and less beside the
+ * pause button. Sizes are UI pixels (× `k` for device pixels); the position of the
  * stack follows the box, so it clears the same bottom inset. Pure.
  */
 
@@ -24,6 +25,8 @@ const BESIDE_GAP = 4
 const MIN_BESIDE_WIDTH = 96
 /** Gap between rows that had to be made smaller. */
 const TIGHT_GAP = 2
+/** Over and under the words of a low row. */
+const LOW_PADDING_Y = 2
 /** What a cut label ends in; the built-in font, which draws every row, has it. */
 const CUT_MARK = '…'
 
@@ -44,12 +47,14 @@ export interface AskLayout {
   readonly y: number
   readonly width: number
   readonly height: number
-  /** False when even the smallest rows have no room above the box and cover it. */
+  /** False when even the smallest rows have no room beside the box's edge and cover it. */
   readonly fits: boolean
+  /** How many answers end in "…". */
+  readonly cut: number
 }
 
 /**
- * Rows for `labels`, stacked upwards from the box `geometry` describes. Where
+ * Rows for `labels`, stacked from the box `geometry` describes towards the middle. Where
  * the full-sized stack would leave the safe area, in a low window or a small
  * fixed picture, the rows get smaller and lose lines instead, down to one
  * line each; a stack without room even for that covers the box. A label that
@@ -67,9 +72,9 @@ export function askLayout(
   keepOff: readonly UiRect[] = [],
   chosen: number | null = null,
 ): AskLayout {
-  const { k, originX, boxWidth } = geometry
+  const { k, rowsX: originX, rowsWidth } = geometry
   let left = 0
-  let right = boxWidth
+  let right = rowsWidth
   let inTheWay = keepOff
   for (;;) {
     const layout = stack(geometry, labels, advance, { x: originX + left * k, width: right - left }, chosen)
@@ -99,20 +104,26 @@ function stack(
   })
   const wrapped = whole.map((lines, i) => (i === chosen ? [...lines] : lines.slice(0, ASK_ROW_MAX_LINES)))
   const heights = wrapped.map((lines) =>
-    Math.max(ASK_ROW_MIN_HEIGHT, lines.length * PIXEL_LINE_HEIGHT + 2 * ASK_ROW_PADDING_Y),
+    geometry.rowsLow
+      ? lines.length * PIXEL_LINE_HEIGHT + 2 * LOW_PADDING_Y
+      : Math.max(ASK_ROW_MIN_HEIGHT, lines.length * PIXEL_LINE_HEIGHT + 2 * ASK_ROW_PADDING_Y),
   )
   const gaps = Math.max(0, labels.length - 1)
-  const above = Math.floor((geometry.originY - geometry.safeTop) / k) - ASK_STACK_GAP
-  const roomy = sum(heights) + gaps * ASK_ROW_GAP <= above
-  const fits = roomy || labels.length * PIXEL_LINE_HEIGHT + gaps * TIGHT_GAP <= above
+  const roomyGap = geometry.rowsLow ? TIGHT_GAP : ASK_ROW_GAP
+  const below = geometry.edge === 'top'
+  const boxBottom = geometry.originY + (DIALOGUE_TAB_HEIGHT + geometry.boxHeight) * k
+  const free = below ? geometry.safeBottom - boxBottom : geometry.originY - geometry.safeTop
+  const room = Math.floor(free / k) - ASK_STACK_GAP
+  const roomy = sum(heights) + gaps * roomyGap <= room
+  const fits = roomy || labels.length * PIXEL_LINE_HEIGHT + gaps * TIGHT_GAP <= room
   const covered = ASK_STACK_GAP + DIALOGUE_TAB_HEIGHT + geometry.boxHeight
-  const gap = roomy ? ASK_ROW_GAP : TIGHT_GAP
-  if (!roomy) tighten(wrapped, heights, (fits ? above : above + covered) - gaps * TIGHT_GAP, chosen)
-  for (const [i, lines] of wrapped.entries()) {
-    if (lines.length < whole[i].length) lines.push(marked(lines.pop() ?? '', maxWidth, advance))
-  }
+  const gap = roomy ? roomyGap : TIGHT_GAP
+  if (!roomy) tighten(wrapped, heights, (fits ? room : room + covered) - gaps * TIGHT_GAP, chosen)
+  const cut = wrapped.filter((lines, i) => lines.length < whole[i].length)
+  for (const lines of cut) lines.push(marked(lines.pop() ?? '', maxWidth, advance))
   const total = sum(heights) + gaps * gap
-  const top = geometry.originY - ((fits ? ASK_STACK_GAP : ASK_STACK_GAP - covered) + total) * k
+  const gapToBox = (fits ? ASK_STACK_GAP : ASK_STACK_GAP - covered) * k
+  const top = below ? boxBottom + gapToBox : geometry.originY - gapToBox - total * k
   let y = top
   const rows = wrapped.map((lines, index): AskRowLayout => {
     const row = { index, lines, x: span.x, y, width: span.width * k, height: heights[index] * k }
@@ -126,6 +137,7 @@ function stack(
     width: span.width * k,
     height: total * k,
     fits,
+    cut: cut.length,
   }
 }
 

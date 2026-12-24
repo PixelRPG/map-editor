@@ -12,6 +12,7 @@ import {
   Scene,
   type ScreenElement,
   vec,
+  type Vector,
 } from 'excalibur'
 
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
@@ -74,6 +75,7 @@ function makeRig({
     pixelRatio,
     events: new EventEmitter(),
     contentAreaOffset: { x: 0, y: 0 },
+    worldToScreenCoordinates: (at: Vector) => at,
     screenToWorldCoordinates: (at: { x: number; y: number }) =>
       vec(
         scene.camera.pos.x + (at.x - screen.resolution.width / 2) / scene.camera.zoom,
