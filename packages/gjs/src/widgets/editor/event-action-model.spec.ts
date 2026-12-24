@@ -292,7 +292,11 @@ export default async () => {
         '… walks',
       ])
       expect(isActionData(defaultAction('move-route', 'm', ''))).toBe(true)
-      expect(defaultAction('friend-join', 'm', '', true)).toStrictEqual({ id: 'm', type: 'friend-join', target: 'this' })
+      expect(defaultAction('friend-join', 'm', '', true)).toStrictEqual({
+        id: 'm',
+        type: 'friend-join',
+        target: 'this',
+      })
       expect(isActionData(defaultAction('friend-join', 'm', ''))).toBe(true)
       expect(ACTION_SECTIONS['move-route']).toBe(ActionSection.MakeItHappen)
       expect(pickableActionTypes(TOP).includes('move-route')).toBe(true)
@@ -385,7 +389,10 @@ export default async () => {
             'save-game',
           ],
         ],
-        [ActionSection.MakeItHappen, ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route', 'friend-join', 'friend-leave', 'end-game']],
+        [
+          ActionSection.MakeItHappen,
+          ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route', 'friend-join', 'friend-leave', 'end-game'],
+        ],
         [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
       ])
     })

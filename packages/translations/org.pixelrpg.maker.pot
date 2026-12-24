@@ -4860,9 +4860,6 @@ msgstr ""
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."
 msgstr ""
 
-msgid "“Friends” is switched off in Game › Rules, so nobody comes along."
-msgstr ""
-
 msgid "…"
 msgstr ""
 

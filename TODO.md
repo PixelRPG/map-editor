@@ -78,6 +78,8 @@ Conventions:
 
 ## Engine / runtime
 
+- **No condition asks who comes along** — a list cannot say "only if Ann is with you" (`PlayerRecord.friend`); until then a flag set next to "Comes along" and "Goes home" does it. *owner: engine*
+- **One friend at a time** — a second "Comes along" sends the first one home. Several would need a list in the save record and a trail each (`companion.system.ts`). *owner: engine*
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **A solid enemy or person that walks near the hero rebuilds the map's colliders on every tile** — `PlaneTileMap.rebuildColliders` meshes all active regions again, about 3.5 ms each time on the large bench map. Rare enough with a few enemies; twenty that run beside a running hero would cost it nearly every frame. Far from the hero nothing is rebuilt (`changeTile`). Rebuild only the region that changed. *owner: engine*

@@ -1027,7 +1027,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Friends were switched off after this action came: why nothing happens, and the way back. */
   private _friendsOffRows(): Adw.PreferencesRow[] {
     if (!this._refOptions.friendsOff) return []
-    const row = this._warningRow(_('“Friends” is switched off in Game › Rules, so nobody comes along.'))
+    const row = this._warningRow(_('Switched off in Game › Rules'))
     const button = new Gtk.Button({ label: _('Turn on'), valign: Gtk.Align.CENTER })
     button.set_action_name('win.enable-game-system')
     button.set_action_target_value(GLib.Variant.new_string(FRIENDS))
