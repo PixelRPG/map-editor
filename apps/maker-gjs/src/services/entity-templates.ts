@@ -274,6 +274,12 @@ export function entityTemplatesFor(project?: Pick<GameProjectData, 'gameSystems'
   return [...ENTITY_TEMPLATES, ...fromSystems]
 }
 
+/** Every template there is, also those of systems that are switched off: things made from them stay in the project. */
+export const EVERY_TEMPLATE: readonly EntityTemplate[] = [
+  ...ENTITY_TEMPLATES,
+  ...Object.values(BUILT_IN_GAME_SYSTEMS).flatMap((system) => system.templates ?? []),
+]
+
 /**
  * What the chooser lists: {@link entityTemplatesFor}, then, last, the
  * templates of the {@link OFFERED_WHILE_OFF} systems that are still off.

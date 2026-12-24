@@ -171,6 +171,47 @@ export default async () => {
       expect(definitionHasSimpleViewHiddenContent({ components: [triggerWithTwoHidden] }, registry)).toBe(false)
     })
 
+    await it('lets a template keep the states it made, and nothing beyond them', async () => {
+      const states = [
+        {
+          id: 'open',
+          when: { flag: 'chest-open' },
+          components: [
+            { type: 'visual', spriteSetId: '', spriteId: 0 },
+            { type: 'actions', actions: [{ id: 'a', type: 'take-item', itemId: '', qty: 1 }] },
+          ],
+        },
+      ]
+      const templates = [{ id: 'chest', states }]
+      const made = (change: (text: string) => string = (text) => text, template = 'chest'): EntityDefinition => ({
+        id: 'c',
+        name: 'C',
+        components: [],
+        states: JSON.parse(change(JSON.stringify(states))),
+        editorData: { template },
+      })
+      const flagged = (def: EntityDefinition) => definitionHasSimpleViewHiddenContent(def, registry, templates)
+      expect(flagged(made())).toBe(false)
+      // What "Create" fills in: the picture and the item.
+      expect(
+        flagged(
+          made((text) =>
+            text
+              .replace('"spriteSetId":"","spriteId":0', '"spriteSetId":"pack","spriteId":7')
+              .replace('"itemId":""', '"itemId":"key"'),
+          ),
+        ),
+      ).toBe(false)
+      // Everything else was written by somebody.
+      expect(flagged(made((text) => text.replace('"qty":1', '"qty":2')))).toBe(true)
+      expect(flagged(made((text) => text.replace('chest-open', 'night')))).toBe(true)
+      expect(flagged(made((text) => text.replace('"type":"visual"', '"type":"visual","tint":"red"')))).toBe(true)
+      expect(flagged(made((text) => text.replace(/^\[(.*)\]$/, '[$1,$1]')))).toBe(true)
+      expect(flagged(made(undefined, 'sign'))).toBe(true)
+      expect(flagged({ ...made(), components: [{ type: 'script', scriptId: 's' }] })).toBe(true)
+      expect(definitionHasSimpleViewHiddenContent(made(), registry)).toBe(true)
+    })
+
     await it('scans the library, inline placements and placement overrides', async () => {
       const noMaps: Pick<MapData, 'objectPlacements'>[] = []
       expect(projectHasSimpleViewHiddenContent({ entityLibrary: [plain] }, noMaps, registry)).toBe(false)
