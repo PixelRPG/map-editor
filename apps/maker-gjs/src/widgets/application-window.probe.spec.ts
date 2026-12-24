@@ -75,6 +75,18 @@ export default async () => {
       expect(probe.newMapDialogFocus()).toStrictEqual({ inName: true, selected: 'Map 2'.length })
     })
 
+    await it('keeps a toast above the bottom tabs of a phone, and only there', async () => {
+      const { toast, tabs, onTheMap } = probe.toastOverTabs()
+      expect(tabs).toBeGreaterThan(40)
+      // Its height takes the margin under it along: with Adwaita's own it is below the bar's.
+      expect(toast).toBeGreaterThan(tabs + 20)
+      expect(onTheMap).toBe(false)
+    })
+
+    await it('holds the tips back while the sheet lies over the map', async () => {
+      expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
+    })
+
     await it('shows a deleted zone’s name as typed, not as markup', async () => {
       const shown = probe.zoneDeletedToast('<Pond> & $& co')
       expect(shown.useMarkup).toBe(false)

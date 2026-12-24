@@ -205,6 +205,58 @@ export function toolAfterTilePick(tool: string, from: 'sheet' | 'strip'): string
   return after
 }
 
+/** A toast on a phone's World page: the height it takes, and the tabs it has to stay above. */
+export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolean } {
+  const { window, internals } = openWindow()
+  const parts = window as unknown as {
+    _view_switcher_bar: Adw.ViewSwitcherBar
+    _root_stack: Gtk.Stack
+    _toast_overlay: Adw.ToastOverlay
+    _showToast(message: string): Adw.Toast
+  }
+  window.set_default_size(360, 640)
+  window.present()
+  settle()
+  parts._root_stack.set_visible_child_name('shell')
+  parts._view_switcher_bar.reveal = true
+  parts._showToast('Saved')
+  settle()
+  const find = (widget: Gtk.Widget): Gtk.Widget | null => {
+    if (widget.get_css_name() === 'toast') return widget
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+      const hit = find(child)
+      if (hit) return hit
+    }
+    return null
+  }
+  const height = (widget: Gtk.Widget | null) => widget?.measure(Gtk.Orientation.VERTICAL, -1)[1] ?? 0
+  const toast = height(find(parts._toast_overlay))
+  const tabs = height(parts._view_switcher_bar)
+  parts._root_stack.set_visible_child_name('map')
+  const onTheMap = parts._toast_overlay.has_css_class('above-tabs')
+  for (const live of [...internals._liveToasts]) live.dismiss()
+  window.destroy()
+  return { toast, tabs, onTheMap }
+}
+
+/** Open the sheet over the map while the tips run; report what they are told. */
+export function tipsUnderSheet(): boolean[] {
+  const { window } = openWindow()
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _coachMarks: { hold(held: boolean): void; visibleId: null }
+    _editor: Gtk.Widget
+  }
+  const told: boolean[] = []
+  view._coachMarks = { hold: (held) => told.push(held), visibleId: null }
+  let open = true
+  Object.defineProperty(view._editor, 'sheetOpen', { configurable: true, get: () => open })
+  view._editor.emit('detent-changed', 'half')
+  open = false
+  view._editor.emit('detent-changed', 'peek')
+  window.destroy()
+  return told
+}
+
 /** Open the New map dialog; report whether the keys go to its name, and what is selected there. */
 export function newMapDialogFocus(): { inName: boolean; selected: number } {
   const { window } = openWindow()

@@ -379,6 +379,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     // camera, whose sheet is at its own detent.
     this._editor.connect('detent-changed', () => {
       this._pushViewportInset()
+      // The tips point at things the sheet lies over.
+      this._coachMarks?.hold(this._editor.sheetOpen)
     })
     // A round is this view's own. Any other pick was armed by the host's
     // flow controller, which is the only thing that knows where the
@@ -1273,6 +1275,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ],
       store,
     )
+    this._coachMarks.hold(this._editor.sheetOpen)
     return this._coachMarks
   }
 

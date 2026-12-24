@@ -1,2 +1,7 @@
 window#application-window {
 }
+
+/* Clear of the phone's bottom tabs, a bar of some 46px. */
+toastoverlay.above-tabs > toast {
+  margin-bottom: 58px;
+}
