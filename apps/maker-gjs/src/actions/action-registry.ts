@@ -107,7 +107,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
   ],
   inspector: ['sheet-page', 'toggle-inspector', 'toggle-objects', 'toggle-grid', 'toggle-transparency', 'toggle-walls'],
   playtest: ['play', 'pause', 'restart', 'play-from-start'],
-  session: ['share-session', 'toggle-assistant-paused'],
+  session: ['share-session', 'join-session', 'toggle-assistant-paused'],
   cast: [
     'new-character',
     'open-character',

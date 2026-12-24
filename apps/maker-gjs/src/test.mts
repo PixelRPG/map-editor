@@ -59,6 +59,7 @@ import togetherModelSuite from './services/together-model.spec.js'
 import playerOptionsSummarySuite from './services/player-options-summary.model.spec.js'
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
+import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
@@ -121,6 +122,7 @@ import projectStoreEntitiesSuite from './services/project-store-entities.spec.js
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
+import sessionAdvertisementSuite from './services/session-advertisement.spec.js'
 import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.js'
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
 import sessionStateSuite from './services/session-state.spec.js'
@@ -234,9 +236,11 @@ run({
   fileIoSuite,
   projectStoreSuite,
   recentProjectsSuite,
+  sharedCopiesSuite,
   recentTimeSuite,
   relaySignallingSuite,
   sandboxPathSuite,
+  sessionAdvertisementSuite,
   sessionDiscoveryIndexSuite,
   sessionEndingSuite,
   sessionMapsSuite,

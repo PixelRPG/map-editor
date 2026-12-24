@@ -23,6 +23,10 @@ export class UnconfirmedOps {
     if (nextSeq !== undefined) this.edits = this.edits.filter(({ seq }) => seq >= nextSeq)
   }
 
+  get any(): boolean {
+    return this.edits.length > 0
+  }
+
   /** Ours on the same map that the host had not seen when it sent `op`, oldest first. */
   crossedBy(op: Operation): readonly OwnEdit[] {
     if (op.seen === undefined) return []

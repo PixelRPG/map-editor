@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import type { GameProjectResource, SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
+import { advertisementOf } from './session-advertisement.ts'
 import {
   generatePeerId,
   type HostingHandle,
@@ -36,6 +37,8 @@ class MockBackend implements SessionBackend {
   public lanConnectMock: () => Promise<SignallingTransport> = async () => new MockTransport()
   public relayConnectMock: () => Promise<SignallingTransport> = async () => new MockTransport()
   public hostingPort = 8089
+  public answerMs = 0
+  public visible: boolean | null = null
 
   startBrowsing(onEvent: (event: LanDiscoveryEvent) => void): void {
     this.browsing = true
@@ -55,6 +58,9 @@ class MockBackend implements SessionBackend {
     const handle: HostingHandle = {
       port: this.hostingPort,
       onPeerConnected: (cb) => this.peerCallbacks.push(cb),
+      setVisible: (visible) => {
+        this.visible = visible
+      },
       close: async () => {
         this.hostingArgs = null
         this.peerCallbacks = []
@@ -287,6 +293,20 @@ export default async () => {
       expect(backend.relayConnectArgs).toBeNull()
     })
 
+    for (const code of ['UKIU8FI3', 'Ukiu8fi3']) {
+      await it(`finds the room when the code is written ${code}`, async () => {
+        const backend = new MockBackend()
+        const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
+        service.startBrowsing()
+        backend.browseListener?.({
+          kind: 'resolved',
+          service: { name: "Bob's", host: 'bob.local', address: '127.0.0.1', port: 9999, txt: { room: 'ukiu8fi3' } },
+        })
+        await service.joinByRoomId(code).catch(() => {})
+        expect(backend.lanConnectArgs?.port).toBe(9999)
+      })
+    }
+
     await it('joinByRoomId falls back to relay when the room is NOT in the LAN discovery cache', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
@@ -342,6 +362,112 @@ export default async () => {
 
       expect(backend.relayConnectArgs?.roomId).toBe('abc')
       expect(backend.lanConnectArgs).toBeNull()
+    })
+  })
+
+  await describe('SessionService — a game that is not shared any more', async () => {
+    const service = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc' } }
+
+    await it('leaves the list when joining it finds nobody', async () => {
+      const backend = new MockBackend()
+      backend.lanConnectMock = async () => {
+        throw new Error('refused')
+      }
+      const sessions = new SessionService(openProject, backend, 'peer-test', 50, 50)
+      const gone: string[] = []
+      sessions.on('service-gone', (name) => gone.push(name))
+      sessions.startBrowsing()
+      backend.browseListener?.({ kind: 'resolved', service })
+      await sessions.joinLan(service).catch(() => {})
+      expect(gone).toStrictEqual(['Demo'])
+      // Its code does not lead there either.
+      backend.lanConnectArgs = null
+      await sessions.joinByRoomId('abc').catch(() => {})
+      expect(backend.lanConnectArgs).toBe(null)
+    })
+
+    await it('is not in the list when the list comes back: nobody listened meanwhile', async () => {
+      const backend = new MockBackend()
+      const sessions = new SessionService(openProject, backend, 'peer-test')
+      const listed = new Set<string>()
+      sessions.on('service-discovered', ({ name }) => listed.add(name))
+      sessions.on('service-gone', (name) => listed.delete(name))
+      sessions.startBrowsing()
+      backend.browseListener?.({ kind: 'resolved', service })
+      expect([...listed]).toStrictEqual(['Demo'])
+      sessions.stopBrowsing()
+      sessions.startBrowsing()
+      expect([...listed]).toStrictEqual([])
+    })
+  })
+
+  await describe('SessionService — a game that is not in the list', async () => {
+    const HIDDEN = advertisementOf(
+      { roomId: 'ukiu8fi3', sessionName: 'Demo', projectName: 'Demo', hostDisplayName: 'Mia' },
+      9999,
+      false,
+    )
+    const hidden: LanDiscoveryEvent = {
+      kind: 'resolved',
+      service: { name: HIDDEN.name, port: 9999, host: 'a.local', address: '10.0.0.7', txt: { ...HIDDEN.txt } },
+    }
+
+    await it('is joined with its code, and stays out of the list', async () => {
+      const backend = new MockBackend()
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
+      let listed = 0
+      service.on('service-discovered', () => listed++)
+      service.startBrowsing()
+      backend.browseListener?.(hidden)
+      await service.joinByRoomId('ukiu8fi3').catch(() => {})
+      expect(backend.lanConnectArgs).toStrictEqual({ host: '10.0.0.7', port: 9999 })
+      expect(listed).toBe(0)
+    })
+
+    await it('is asked for when nobody has browsed yet, and the browser closes again', async () => {
+      const backend = new MockBackend()
+      backend.answerMs = 1_000
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
+      const joining = service.joinByRoomId('ukiu8fi3').catch(() => {})
+      expect(service.getState().kind).toBe('connecting')
+      expect(backend.browsing).toBe(true)
+      backend.browseListener?.(hidden)
+      await joining
+      expect(backend.lanConnectArgs?.port).toBe(9999)
+      expect(backend.browsing).toBe(false)
+    })
+
+    await it('is shown and hidden while it is shared', async () => {
+      const backend = new MockBackend()
+      const service = new SessionService(openProject, backend, 'peer-test')
+      service.setVisibleNearby(true)
+      expect(backend.visible).toBe(null)
+      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      service.setVisibleNearby(false)
+      expect(backend.visible).toBe(false)
+      expect(service.getState().kind).toBe('hosting')
+      await service.leaveSession()
+    })
+
+    await it('does not offer a host their own game, but the others', async () => {
+      const backend = new MockBackend()
+      const service = new SessionService(openProject, backend, 'peer-test')
+      const room = await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      const listed: string[] = []
+      service.on('service-discovered', ({ name }) => listed.push(name))
+      service.startBrowsing()
+      for (const [name, code] of [
+        ['mine', room],
+        ['theirs', 'abc'],
+      ]) {
+        backend.browseListener?.({
+          kind: 'resolved',
+          service: { name, host: '', address: '', port: 1, txt: { room: code } },
+        })
+      }
+      expect(listed).toStrictEqual(['theirs'])
+      expect(service.getState().kind).toBe('hosting')
+      await service.leaveSession()
     })
   })
 

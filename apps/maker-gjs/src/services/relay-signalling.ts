@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import type { SignallingTransport } from '@pixelrpg/engine'
 import { WebSocket } from 'ws'
 
@@ -101,7 +102,8 @@ export function generateRoomId(): string {
   const alphabet = 'abcdefghijkmnpqrstuvwxyz23456789'
   let id = ''
   for (let i = 0; i < 8; i++) {
-    id += alphabet[Math.floor(Math.random() * alphabet.length)]
+    // Not `Math.random`: the code lets people in, so the next one must not follow from the last.
+    id += alphabet[randomInt(alphabet.length)]
   }
   return id
 }

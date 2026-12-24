@@ -1,0 +1,89 @@
+using Gtk 4.0;
+using Adw 1;
+
+// Joining somebody's game: the games nearby and a field for a code. It stays
+// open until the join worked, so that a mistyped code can be mended.
+template $JoinDialog: Adw.Dialog {
+  title: _("Join a game");
+  content-width: 420;
+  follows-content-size: true;
+  presentation-mode: auto;
+  focus-widget: code_row;
+
+  child: Adw.ToolbarView {
+    // The dialog follows its content, and wrapped texts would let it shrink to a strip.
+    width-request: 340;
+
+    [top]
+    Adw.HeaderBar {
+      show-start-title-buttons: false;
+    }
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup nearby_group {
+        title: _("Games nearby");
+        visible: false;
+      }
+
+      Adw.PreferencesGroup {
+        description: _("Type the code or paste the link that a friend sent you.");
+
+        Adw.EntryRow code_row {
+          title: _("Code or link");
+          // A phone would start the field with a capital and mend the code into a word.
+          input-hints: lowercase | no_spellcheck;
+        }
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 12;
+          margin-top: 12;
+
+          Gtk.Label problem_label {
+            visible: false;
+            wrap: true;
+            wrap-mode: word_char;
+            justify: center;
+
+            styles [
+              "error",
+            ]
+          }
+
+          Gtk.Button join_button {
+            halign: center;
+
+            styles [
+              "suggested-action",
+              "pill",
+            ]
+
+            child: Gtk.Box {
+              spacing: 8;
+
+              Adw.Spinner spinner {
+                visible: false;
+              }
+
+              Gtk.Label {
+                label: _("Join");
+              }
+            };
+          }
+
+          Gtk.Label open_game_label {
+            label: _("The game you have open is saved and closed first.");
+            wrap: true;
+            wrap-mode: word_char;
+            justify: center;
+
+            styles [
+              "dim-label",
+              "caption",
+            ]
+          }
+        }
+      }
+    };
+  };
+}

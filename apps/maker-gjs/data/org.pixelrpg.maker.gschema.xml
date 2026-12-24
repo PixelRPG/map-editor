@@ -50,11 +50,10 @@
       <summary>The name you appear as to collaborators</summary>
       <description>
         Shown on your row in Together and above your cursor on everyone
-        else's screen. Empty means "whatever the system calls me" (the
-        account's real name, else its login), which is why the default is
-        not stored: a derived value written on first run would freeze
-        this machine's login into the settings of a user who never chose
-        it, and would stop tracking an account rename.
+        else's screen, and to the network while a game is shared there.
+        Empty means "not asked yet": the first share or join asks, with a
+        neutral name filled in. The name of the computer's account is
+        never used.
       </description>
     </key>
     <key name="collab-colour" type="s">

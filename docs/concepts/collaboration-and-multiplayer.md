@@ -139,6 +139,12 @@ The TXT-record schema is the contract:
 | `peers` | `<n>/<max>` | Current vs allowed peer count. |
 | `started` | `<unix-ts>` | When the session opened. |
 
+**A hidden game** ("Visible to devices nearby" off) is announced all the same, so that its code works, but with `version`, `kind` and `find` only, under a service name made from `find`. `find` is four letters of a hash of the room id: a browser that knows the code recognises it, everybody else learns neither code, game nor person, and it is in no list.
+
+**The host asks for the code.** A guest on the LAN connects to `ws://host:port/<pass>`, a hash of the room id (`roomPass`), and is turned away with close code 1008 without it. For a listed game the code is in the TXT record, so everybody on the network may come in; for a hidden one only who was told. This keeps strangers out, not an attacker who listens in on the network: the line is not encrypted and the code is short.
+
+The switch works while a game is shared (`HostingHandle.setVisible`). Somebody who types a code asks the network for up to 4 s (`SessionService.findNearby`), so it also works where no list is on screen. Code: `session-advertisement.ts`.
+
 A future `gameMode=coop|versus|...` field can extend the `kind=play` variant without touching the editor flow.
 
 **Layer B — Cross-network signalling.** When the joiner clicks a `pixelrpg://join/<room>` URL from outside the LAN, both peers connect to a small WebSocket relay (`apps/signalling-server/`, GJS-runnable via gjsify) keyed by `<room>`. The relay only forwards opaque SDP / ICE-candidate messages between the two peers — once they have each other's offer + answer, they direct-connect via WebRTC and the relay drops to idle. The relay never sees session content (end-to-end via the WebRTC DTLS layer).
@@ -359,20 +365,31 @@ v1 ships the simplest collaboration shape: **ad-hoc pair-editing**, optimised fo
 2. Open Together → `apps/maker-gjs/src/widgets/together-dialog.ts`, a pure renderer of the `TogetherPresentation` derived in the gi-free `services/together-model.ts`:
    - **People** always exists — solo it is one row, you. Each row carries the participant's colour dot, and a peer whose location is known can be followed.
    - **Invite** is the only group that changes shape: solo it offers "Start sharing"; while sharing it shows the room code and a copyable `pixelrpg://join/<code>` link; joined it names the host.
-   - The host's display name and colour are preferences (`collab-name` / `collab-colour`), edited in Preferences → Together rather than in the dialog; both have derived defaults (system real name / login, and a peer-id hash into the eight-colour palette).
-3. The maker starts the local WebRTC offer endpoint and, unless Preferences → Together → **"Visible to devices nearby"** is off, publishes the Avahi mDNS service (the toggle takes effect on the *next* share). Relay signalling is keyed by the room id once a relay endpoint is deployed.
+   - The host's display name and colour are preferences (`collab-name` / `collab-colour`), edited in Preferences → Together rather than in the dialog; the colour defaults to a peer-id hash into the eight-colour palette. The name is asked for at the first share or join (`services/name-asker.ts`), with a neutral one filled in ("Fox"): the name of the computer's account is often a person's full name and never goes out.
+3. The maker starts the local WebRTC offer endpoint and publishes the Avahi mDNS service: with names when **"Visible to devices nearby"** is on (Together or Preferences), else findable by its code only. The switch takes effect at once. Relay signalling is keyed by the room id once a relay endpoint is deployed.
 
 ### Joiner joins
 
-Three entry points, all converging on the same `SessionController.join(roomId)` call:
+One dialog, **Join a game** (`win.join-session`, `widgets/join-dialog.ts`, owned by `services/join-controller.ts`): the games nearby and a field that takes the bare code or the full `pixelrpg://join/<code>` link. It is reached from
 
-1. **LAN auto-discovery** — Welcome view has a "Sessions on this network" pane below "Recent projects". Renders any `_pixelrpg._tcp.local` services found, one row per session. Click → join.
-2. **Paste link in Welcome view** — a "Join session" entry field accepts the full `pixelrpg://join/<roomid>` URL or just the bare room id.
-3. **Click a `pixelrpg://join/...` URL** in any browser / chat client → the `x-scheme-handler/pixelrpg` Desktop entry launches the maker (or focuses the existing instance) and pre-fills the room id.
+1. the start page, which also lists the games nearby itself (tap → join),
+2. the primary menu of an open game,
+3. a `pixelrpg://join/…` link in any browser or chat client: the `x-scheme-handler/pixelrpg` desktop entry launches the maker (or focuses the running one), the dialog opens with the code filled in and joins at once.
+
+The dialog closes only when the join worked. A code that was not found stays in the field with the reason below it. The open game goes the way it goes for "open another game" (`ProjectLifecycle.leaveGame`): it is asked about and saved before anybody connects, and replaced once the copy is here.
 
 The host needs an open project, not an open map: the copy is made from `GameProjectResource`, so a host on the world page can be joined.
 
-**Getting the copy.** The joiner connects, asks for a snapshot, writes it to `$XDG_DATA_HOME/pixelrpg-maker/shared/<roomId>` and opens it (`opening-copy`, then `connected`). Edits that arrive meanwhile wait in the session. The host stamps `ProjectSnapshot.opWatermark` (its next command `seq`) in the same moment as it brings the painted tiles into the data; the joiner drops waiting edits below it. An edit made while the host still reads its pictures can be in the copy and also sent after it, so every command must converge when applied twice (paint and erase set absolute state, place and remove key on stable ids).
+**Getting the copy.** The joiner connects, asks for a snapshot, writes it to a new folder `$XDG_DATA_HOME/pixelrpg-maker/shared/<roomId>` and opens it (`opening-copy`, then `connected`). Edits that arrive meanwhile wait in the session. The host stamps `ProjectSnapshot.opWatermark` (its next command `seq`) in the same moment as it brings the painted tiles into the data; the joiner drops waiting edits below it. An edit made while the host still reads its pictures can be in the copy and also sent after it, so every command must converge when applied twice (paint and erase set absolute state, place and remove key on stable ids).
+
+**Coming back.** Every join writes a folder of its own (`<roomId>-2` when the name is taken), so nothing is written over what a person made. `SharedCopies` keeps the list `shared/copies.json`: which game a copy is, and a checksum of its files from the moment both had the same game last (written with the copy, renewed when the session ends). Once the new copy is open, an earlier one of the same game is sorted out:
+
+| The earlier copy | What happens |
+|---|---|
+| is as it was when the session ended | it goes to the trash (deleted where the disk has none), the person goes on in the one copy |
+| was changed since | it stays as "Meadow (your version)", "(your version 2)" … in the list of recent games, and the guest is told so |
+
+Two versions are never merged. When in doubt a copy counts as changed: the line broke or the host left while an edit of the guest was not confirmed (`CollabSession.mayLackEdits`), the two games had come apart, something could not be saved, or the app was killed. Which game it is says `ProjectSnapshot.gameId`: an HMAC of the host's project folder and its birthday, keyed with the machine id (`services/game-id.ts`), the same under every new code. A host whose disk keeps no birthdays sends none; then only the same code finds the copy. Saved games lie outside the folder, by project id, and survive.
 
 **What is in the copy is checked before a file is written.** Every path in a snapshot has to stay inside the project folder: where its files go, and also the paths *inside* the project, its maps and its sprite sets (`sync/project-paths.ts`), because the maker reads and saves by them later. Ids that become file names have to be plain ones. One bad entry refuses the whole copy, in `parseProjectSnapshot` and again in `applyProjectSnapshot`. A map file names its sprite sets from its own folder (`../spritesets/…`), so there `..` is fine as far as the project folder. Project ops that carry a path go through the same functions, or the path is made from the checked id. Saving a map is the one write whose place is read from the project file: `writeMapData` refuses one outside the project folder. **A new path field belongs in `project-paths.ts`.**
 
@@ -424,7 +441,7 @@ The project record is what `__project/*` edits change in the project file alone:
 
 ### Ending a session
 
-`__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair: when the guest leaves, the host's room is closed too.
+`__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair, but the room outlives it: when the guest leaves or the connection breaks, the host is back to `hosting` with the same code, and the guest can come back. Only the host's own button, opening another game or closing the app ends the sharing.
 
 **Closing the app** is the same goodbye: the app stays until the other side has read it, at most a second.
 

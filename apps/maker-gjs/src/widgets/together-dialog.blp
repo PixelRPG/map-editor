@@ -127,7 +127,7 @@ template $TogetherDialog: Adw.Dialog {
               }
 
               Gtk.Label code_hint {
-                label: _("Give this code to a friend, or send them the link.");
+                label: _("Give this code to a friend in the same Wi-Fi, or send them the link.");
                 halign: center;
                 justify: center;
                 wrap: true;
@@ -145,7 +145,7 @@ template $TogetherDialog: Adw.Dialog {
       Adw.PreferencesGroup nearby_group {
         Adw.SwitchRow nearby_row {
           title: _("Visible to devices nearby");
-          subtitle: _("People on the same Wi-Fi find the session without typing the code");
+          subtitle: _("People in the same Wi-Fi see your game in their list. Without this they need the code.");
         }
       }
 

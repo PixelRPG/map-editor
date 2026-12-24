@@ -30,10 +30,12 @@
  * in our wrappers.
  */
 
+import { createConnection } from 'node:net'
 import { describe, expect, it, on } from '@gjsify/unit'
-import type { SignallingMessage } from '@pixelrpg/engine'
+import type { SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
 
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
+import { roomKey, roomPass } from './session-advertisement.ts'
 
 // Small helper: poll a predicate up to `timeoutMs`, return whether
 // it became true. Avoids `await new Promise(setTimeout)` sprinkled
@@ -83,6 +85,56 @@ export default async () => {
         expect(receivedTransport).not.toBeNull()
         joinerTransport.close()
       } finally {
+        await server.close()
+      }
+    })
+
+    await it('lets nobody in who does not know the code', async () => {
+      const lines: SignallingTransport[] = []
+      const server = await startLanHostServer({
+        port: 0,
+        pass: roomPass('ukiu8fi3'),
+        onPeerConnected: (line) => lines.push(line),
+      })
+      const { host, port } = server.address
+      try {
+        for (const pass of ['', roomPass('ukiu8fi4'), roomKey('ukiu8fi3')]) {
+          const stranger = await connectLanJoinerTransport(host, port, undefined, pass)
+          const code = await new Promise<number>((resolve) => stranger.onClose?.(resolve))
+          expect(code).toBe(1008)
+        }
+        expect(lines).toHaveLength(0)
+        const guest = await connectLanJoinerTransport(host, port, undefined, roomPass('ukiu8fi3'))
+        expect(await waitFor(() => lines.length === 1)).toBe(true)
+        guest.close()
+      } finally {
+        await server.close()
+      }
+    })
+
+    await it('lets the next one in as soon as the host has hung up on the last', async () => {
+      const lines: SignallingTransport[] = []
+      const server = await startLanHostServer({ port: 0, onPeerConnected: (line) => lines.push(line) })
+      // A guest whose Wi-Fi went away: on the line, but it answers nothing, the closing neither.
+      const vanished = createConnection(server.address.port, server.address.host)
+      vanished.on('error', () => {})
+      const knock = [
+        'GET / HTTP/1.1',
+        'Host: 127.0.0.1',
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+        'Sec-WebSocket-Version: 13',
+      ]
+      vanished.on('connect', () => vanished.write(`${knock.join('\r\n')}\r\n\r\n`))
+      try {
+        expect(await waitFor(() => lines.length === 1)).toBe(true)
+        lines[0].close()
+        const next = await connectLanJoinerTransport(server.address.host, server.address.port)
+        expect(await waitFor(() => lines.length === 2)).toBe(true)
+        next.close()
+      } finally {
+        vanished.destroy()
         await server.close()
       }
     })

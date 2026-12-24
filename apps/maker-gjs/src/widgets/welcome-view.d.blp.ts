@@ -28,7 +28,6 @@ export declare const InternalChildren: [
   "recents_section",
   "recents_list",
   "sessions_list",
-  "join_row",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -39,5 +38,4 @@ export interface Children {
   _recents_section: Gtk.Box;
   _recents_list: Gtk.ListBox;
   _sessions_list: Gtk.ListBox;
-  _join_row: Adw.ButtonRow;
 }

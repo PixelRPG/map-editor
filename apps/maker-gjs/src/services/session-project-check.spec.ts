@@ -52,6 +52,19 @@ export default async () => {
       await rig.close()
     })
 
+    await it('may lack an edit of the guest until the host has said it is there', async () => {
+      for (const hasTime of [false, true]) {
+        const { rig, guest } = await together()
+        if (!hasTime) for (const line of rig.host.pc.channels) line.send = () => {}
+        guest.createItem('Lamp')
+        if (hasTime) await wait(ASKED)
+        for (const line of [...rig.host.pc.channels]) line.close()
+        await wait(30)
+        expect(rig.guest.ends.map(({ undelivered }) => undelivered)).toStrictEqual([hasTime ? undefined : true])
+        await rig.close()
+      }
+    })
+
     await it('is said on both sides', async () => {
       const { rig, guest } = await together()
       // Something no edit did: what the check is there for.

@@ -1,0 +1,38 @@
+import { describe, expect, it } from '@gjsify/unit'
+
+import type { DiscoveredService } from './lan-discovery-parse.ts'
+import { advertisementOf, roomKey, roomPass } from './session-advertisement.ts'
+import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
+
+const GAME = { roomId: 'ukiu8fi3', sessionName: 'New game', projectName: 'New game', hostDisplayName: 'Mia Nguyen' }
+
+export default async () => {
+  await describe('what a shared game says on the network', async () => {
+    await it('says neither the code nor a name when it is hidden', async () => {
+      const said = JSON.stringify(advertisementOf(GAME, 4711, false))
+      for (const word of ['ukiu8fi3', 'New game', 'Mia', 'Nguyen']) expect(said).not.toContain(word)
+    })
+
+    await it('is found by the code all the same, and is in no list', async () => {
+      const { name, port, txt } = advertisementOf(GAME, 4711, false)
+      const service: DiscoveredService = { name, port, host: 'a.local', address: '10.0.0.1', txt: { ...txt } }
+      const index: DiscoveredByRoom = new Map()
+      expect(applyDiscoveryEvent(index, { kind: 'resolved', service })).toStrictEqual({ kind: 'hidden' })
+      expect(findRoom(index, 'ukiu8fi3')?.port).toBe(4711)
+      expect(findRoom(index, 'ukiu8fi4')).toBeNull()
+      applyDiscoveryEvent(index, { kind: 'gone', serviceName: name })
+      expect(findRoom(index, 'ukiu8fi3')).toBeNull()
+    })
+
+    await it('says who and what when it is visible', async () => {
+      const { name, txt } = advertisementOf(GAME, 4711, true)
+      expect(name).toBe('New game')
+      expect('room' in txt && [txt.room, txt.host, txt.project]).toStrictEqual(['ukiu8fi3', 'Mia Nguyen', 'New game'])
+    })
+
+    await it('gives away too little to work back to the code', async () => {
+      expect(roomKey('ukiu8fi3')).toHaveLength(4)
+      expect(roomPass('ukiu8fi3')).not.toContain(roomKey('ukiu8fi3'))
+    })
+  })
+}

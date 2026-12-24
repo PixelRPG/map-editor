@@ -8,9 +8,13 @@ import { run } from '@gjsify/unit'
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
+import joinControllerSuite from './services/join-controller.gjs.spec.js'
+import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
+import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
+import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec.js'
@@ -24,6 +28,7 @@ import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
 import textsPageProbeSuite from './widgets/game/texts-page.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
+import recentProjectRowSuite from './widgets/recent-project-row.gjs.spec.js'
 import sceneEditorTierProbeSuite from './widgets/scene-editor-tier.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
@@ -33,9 +38,13 @@ run({
   actionAskerSuite,
   arrivalFlowSuite,
   coverKeySuite,
+  joinControllerSuite,
+  nameAskerSuite,
   newThingPicturesSuite,
   ownCopySuite,
   projectLifecycleSuite,
+  sessionCoordinatorSuite,
+  sessionSentencesSuite,
   applicationWindowProbeSuite,
   heartsEmptyRowProbeSuite,
   lookScreenProbeSuite,
@@ -49,6 +58,7 @@ run({
   newThingDialogProbeSuite,
   firstStepsHelpSuite,
   windowShortcutsProbeSuite,
+  recentProjectRowSuite,
   sceneEditorTierProbeSuite,
   zonesPageProbeSuite,
 })

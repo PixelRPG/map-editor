@@ -171,9 +171,8 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
    * presenting.
    *
    * The name row is seeded once and then only ever *written* — never
-   * synced back from `notify::display-name`. An empty name means "track
-   * whatever the system calls me", so the service answers the derived
-   * name for it, and syncing that back would refill the entry under a
+   * synced back from `notify::display-name`. For an empty name the
+   * service answers a neutral one, and syncing that back would refill the entry under a
    * user who is in the middle of clearing it.
    */
   setCollabIdentity(service: CollabIdentityService): void {

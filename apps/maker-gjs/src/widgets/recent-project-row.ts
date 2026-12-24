@@ -4,6 +4,7 @@ import { MapPreview } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
+import { ownVersionName } from '../services/session-sentences.ts'
 import { formatRelativeTime, type TimeWords } from '../services/recent-time.ts'
 
 const TIME_WORDS: TimeWords = {
@@ -12,6 +13,10 @@ const TIME_WORDS: TimeWords = {
   daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', `${days}`),
   lastWeek: () => _('last week'),
   weeksAgo: (weeks) => ngettext('%d week ago', '%d weeks ago', weeks).replace('%d', `${weeks}`),
+}
+
+export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
+  return ownVersion ? ownVersionName(name, ownVersion) : name
 }
 
 /**
@@ -40,13 +45,16 @@ export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path:
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
   if (recent.openedAt) parts.push(formatRelativeTime(recent.openedAt, Date.now(), TIME_WORDS))
   const row = new Adw.ActionRow({
-    title: recent.name,
-    subtitle: parts.join(' · ') || recent.path,
+    // Names as they are: `&` and `<` are allowed, and a shared game's name is somebody else's.
+    // Set before them, or they are read as markup once.
+    use_markup: false,
     subtitle_lines: 2,
     tooltip_text: recent.shared ? null : recent.path,
     activatable: !recent.missing,
     sensitive: !recent.missing,
   })
+  row.title = recentTitle(recent)
+  row.subtitle = parts.join(' · ') || recent.path
   if (recent.missing) {
     row.add_prefix(new Gtk.Image({ icon_name: 'dialog-warning-symbolic', pixel_size: 16 }))
     row.add_suffix(new Gtk.Image({ icon_name: 'action-unavailable-symbolic', pixel_size: 12 }))
