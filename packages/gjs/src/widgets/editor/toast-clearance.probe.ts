@@ -17,7 +17,7 @@ export function toastCovers(
   layout: SceneEditorLayout,
   width: number,
   height: number,
-  options: { sheet?: boolean } = {},
+  options: { sheet?: boolean; playing?: boolean } = {},
 ): { covered: string[]; gapBelow: number } {
   loadPackageStyles()
   const settings = Gtk.Settings.get_default()
@@ -33,6 +33,7 @@ export function toastCovers(
   editor.setFirstStepsTask(LONG_TASK)
   window.present()
   if (options.sheet) editor.openSheet()
+  if (options.playing) editor.setPlaying(true)
   overlay.add_toast(new Adw.Toast({ title: '„Welcome sign“ gelöscht', buttonLabel: 'Rückgängig', timeout: 0 }))
   editor.showHistoryStep('undo', { kind: 'paint', payload: {} })
 
@@ -45,7 +46,8 @@ export function toastCovers(
     }
     return null
   }
-  pumpUntil(() => (find(overlay)?.get_height() ?? 0) > 0 && parts._undo_osd.get_height() > 0, 'the toast is laid out')
+  const isReady = () => options.playing || parts._undo_osd.get_height() > 0
+  pumpUntil(() => (find(overlay)?.get_height() ?? 0) > 0 && isReady(), 'the toast is laid out')
 
   const box = (widget: Gtk.Widget) => {
     const [, rect] = widget.compute_bounds(overlay)
