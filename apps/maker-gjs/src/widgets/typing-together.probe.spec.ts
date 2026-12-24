@@ -430,5 +430,15 @@ export default async () => {
         expect(made()).toStrictEqual(['Lit', 'Lantern of the mill: done'])
       })
     })
+
+    await it('quits on Ctrl+Q while a dialog is open', async () => {
+      await shared(async (t) => {
+        const before = t.quits()
+        expect(t.pressCtrl(probe.KEY_Q)).toBe(false)
+        await PAGES['the title of a task'].open(t)
+        expect(t.pressCtrl(probe.KEY_Q)).toBe(true)
+        expect(t.quits() - before).toBe(1)
+      })
+    })
   })
 }

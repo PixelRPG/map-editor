@@ -64,6 +64,7 @@ import {
   saveSkinTemplate,
   type WayOut,
 } from '../services/project-dialogs.ts'
+import { quitOverDialogs } from './quit-key.ts'
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
@@ -864,6 +865,7 @@ export class ApplicationWindow
     private readonly _playerOptions: PlayerOptionsService,
   ) {
     super({ application })
+    quitOverDialogs(this, () => application.activate_action('quit', null))
     this._projectStore.setAudioSettings(this._playerOptions)
     this._scene_editor_view.playLocale = () => this._playLocale()
     this._installActions()
