@@ -30,8 +30,14 @@ export type OfferedTemplate = EntityTemplate & {
   picture?: { spriteSetId: string; spriteId: number }
 }
 
-/** Game systems whose templates are offered while they are off, so a beginner learns they exist. */
-const OFFERED_WHILE_OFF = ['economy']
+/**
+ * The templates offered while their game system is off, so a beginner learns
+ * they exist. Not the weapon: it is an item to find, and makes nobody fight.
+ */
+const OFFERED_WHILE_OFF: Readonly<Record<string, readonly string[]>> = {
+  'combat-action': ['enemy'],
+  economy: ['shop', 'inn'],
+}
 
 /** One memory per placed chest / door: two of them from one template open separately. */
 const CHEST_OPEN_FLAG: FlagData = {
@@ -274,9 +280,11 @@ export function entityTemplatesFor(project?: Pick<GameProjectData, 'gameSystems'
  */
 export function offeredTemplates(project?: Pick<GameProjectData, 'gameSystems'> | null): OfferedTemplate[] {
   const on = new Set(effectiveGameSystems(project).map((system) => system.id))
-  const off = OFFERED_WHILE_OFF.filter((id) => !on.has(id)).flatMap((id) => {
+  const off = Object.entries(OFFERED_WHILE_OFF).flatMap(([id, offered]) => {
+    if (on.has(id)) return []
     const system = BUILT_IN_GAME_SYSTEMS[id]
-    return (system.templates ?? []).map((template) => ({ ...template, turnsOn: system }))
+    const templates = (system.templates ?? []).filter((template) => offered.includes(template.id))
+    return templates.map((template) => ({ ...template, turnsOn: system }))
   })
   return [...entityTemplatesFor(project), ...off]
 }

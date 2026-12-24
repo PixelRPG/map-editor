@@ -183,6 +183,12 @@
       "path": "./spritesets/tree-house-cozy.json",
       "type": "spriteset",
       "category": "environments"
+    },
+    {
+      "id": "plum",
+      "path": "./spritesets/plum.json",
+      "type": "spriteset",
+      "category": "characters"
     }
   ],
   "properties": {
@@ -534,6 +540,13 @@
       "id": "source-material",
       "role": "other",
       "name": "Original game, characters and locations belong to their rights holder; unofficial fan project, not affiliated or endorsed. See CREDITS.md"
+    },
+    {
+      "id": "plum-figure",
+      "role": "art",
+      "name": "Plum figure, drawn for PixelRPG",
+      "license": "CC0",
+      "url": "https://github.com/PixelRPG/map-editor"
     },
     {
       "id": "kenney-impact-sounds",

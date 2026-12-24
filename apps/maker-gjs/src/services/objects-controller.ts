@@ -8,8 +8,8 @@ import {
   type EntityDeleteHost,
   restoreEntityDeletion,
 } from './entity-deletion.ts'
-import { asBehaviour } from './behaviour-choice.ts'
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
+import type { FightingHost } from './hero-kit.ts'
 import { createThing, type NewThingChoices, thingPicture } from './new-thing.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
@@ -41,7 +41,7 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & NewThingHost,
+    private readonly host: EntityDeleteHost & NewThingHost & FightingHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect(
@@ -49,7 +49,7 @@ export class ObjectsController {
       (_v: ObjectsView, templateId: string, name: string, behaviour: string, keyItemId: string) =>
         this.createFromTemplate(templateId, {
           name: name || undefined,
-          behaviour: behaviour ? asBehaviour(behaviour) : undefined,
+          behaviour: behaviour || undefined,
           keyItemId: keyItemId || undefined,
         }),
     )
@@ -133,7 +133,8 @@ export class ObjectsController {
       this.refresh()
     }
     if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, undo)
-    if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), undo)
+    if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), undo, created.id)
+    else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), undo)
   }
 
   private _packs(): StarterPack[] {

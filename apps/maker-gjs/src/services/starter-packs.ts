@@ -27,6 +27,8 @@ export interface StarterPack {
   credit: CreditEntry
   /** Which of its sprites fit a new thing, by template id; `key` is a gate's key. */
   pictures: Readonly<Record<string, ThingPictureIds>>
+  /** Somebody to meet, not ground to paint with: kept off the shelves of the map. */
+  figure?: true
 }
 
 /** The thing's sprite, then the sprite of its `open` state where it has one. */
@@ -105,7 +107,9 @@ export function parseStarterPacks(json: unknown): StarterPack[] {
     const credit = parseCredit(r.credit)
     if (!PACK_ID.test(id) || seen.has(id) || !name || !license || !credit || !isContainedPath(spriteSet)) continue
     seen.add(id)
-    packs.push({ id, name, spriteSet, license, credit, pictures: parsePictures(r.pictures) })
+    const pack: StarterPack = { id, name, spriteSet, license, credit, pictures: parsePictures(r.pictures) }
+    if (r.figure === true) pack.figure = true
+    packs.push(pack)
   }
   return packs
 }

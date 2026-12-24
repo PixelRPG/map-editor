@@ -58,7 +58,14 @@ export const combatActionGameSystem: GameSystemSpec = {
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'movement', tilesPerSec: 2 },
         { type: 'stats', maxHp: 3, hp: 3, attack: 0, defense: 0 },
-        { type: 'hostile', behaviour: 'chase', aggroTiles: 4, contactDamage: 1 },
+        // Made for somebody's first fight: beaten is beaten.
+        {
+          type: 'hostile',
+          behaviour: 'chase',
+          aggroTiles: 4,
+          contactDamage: 1,
+          respawn: false,
+        },
         { type: 'hurtbox' },
         { type: 'collision' },
       ],

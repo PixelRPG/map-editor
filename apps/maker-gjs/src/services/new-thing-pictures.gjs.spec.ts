@@ -39,8 +39,9 @@ export default async () => {
         const bare = templatesForView(offeredTemplates(project), false)
           .filter((t) => t.components.some((c) => c.type === 'visual') && !pictured.has(t.id))
           .map((t) => t.id)
-        // The sheet has no figures: a person is chosen by the author.
+        // Which figure a person looks like is the author's choice.
         expect(bare).toStrictEqual(['npc'])
+        expect(pictured.has('enemy')).toBe(true)
       })
 
       await it('name cells of the sheet that are not empty', async () => {

@@ -1,0 +1,134 @@
+import {
+  BUILT_IN_COMPONENT_SPECS,
+  BUILT_IN_GAME_SYSTEMS,
+  type ComponentData,
+  effectiveGameSystems,
+  type EntityDefinition,
+  type GameProjectData,
+} from '@pixelrpg/engine'
+import { defaultComponentData } from '@pixelrpg/gjs/component-data'
+
+import type { ProjectStore } from './project-store.ts'
+
+/**
+ * What turning fighting on does to the hero.
+ *
+ * A bare hero can neither hit nor be hit, so fighting alone would do nothing.
+ * The hero gets the components a fight needs, with the defaults of their
+ * specs, and keeps every one that is there already. It only ever happens
+ * inside a person's own tap, and each step comes with its exact way back.
+ */
+
+/** The game system of a fight. */
+export const FIGHTING = 'combat-action'
+
+/** The part of the {@link ProjectStore} the kit is written through. */
+export type HeroKitStore = Pick<ProjectStore, 'data' | 'upsertEntity' | 'setGameSystemEnabled' | 'setGameSystems'>
+
+/** What a tap changed, as far as a sentence about it needs to know. */
+export interface FightingChange {
+  readonly turnedOn: boolean
+  /** `equipped`: the hero got something. `ready`: it had everything. `none`: no hero is chosen. */
+  readonly hero: 'equipped' | 'ready' | 'none'
+}
+
+export interface FightingReport extends FightingChange {
+  undo(): void
+}
+
+/**
+ * The window's side of it: a toast that says what is ready now. Its Undo runs
+ * `undo` and then names `step`. `enemyId` is the enemy made in the same step.
+ */
+export interface FightingHost {
+  reportFighting(change: FightingChange, step: string, undo: () => void, enemyId?: string): void
+}
+
+type Project = Pick<GameProjectData, 'entityLibrary' | 'playerActorId' | 'gameSystems'>
+
+function heroOf(project: Project | null): EntityDefinition | null {
+  return project?.entityLibrary?.find((entity) => entity.id === project.playerActorId) ?? null
+}
+
+/** The weapon is the licence to swing. A hero without a hurtbox is one nobody can hurt, which can be meant. */
+function isArmed(hero: EntityDefinition): boolean {
+  return hero.components.some((component) => component.type === 'weapon')
+}
+
+/** Whether fighting is on for a hero who cannot hit; `false` without a hero. */
+export function heroCannotFight(project: Project | null): boolean {
+  const hero = heroOf(project)
+  return hero !== null && !isArmed(hero) && effectiveGameSystems(project).some((system) => system.id === FIGHTING)
+}
+
+/** The parts of a fight `hero` lacks, in the order the inspector lists them. */
+function missingKit(hero: EntityDefinition): ComponentData[] {
+  const own = BUILT_IN_GAME_SYSTEMS[FIGHTING].components.filter((spec) => spec.type !== 'hostile')
+  const present = new Set(hero.components.map((component) => component.type))
+  return [BUILT_IN_COMPONENT_SPECS.stats, ...own].filter((spec) => !present.has(spec.type)).map(defaultComponentData)
+}
+
+/** Give the hero what it lacks. `null` when there is no hero or nothing to give. */
+export function giveHeroKit(store: HeroKitStore): FightingReport | null {
+  const data = store.data
+  const before = heroOf(data)
+  const added = before ? missingKit(before) : []
+  if (!data || !before || added.length === 0) return null
+  store.upsertEntity({ ...before, components: [...before.components, ...added] }, 'game')
+  const isAdded = new Set(added.map((component) => JSON.stringify(component)))
+  return {
+    turnedOn: false,
+    hero: 'equipped',
+    undo() {
+      if (store.data !== data) return
+      const now = data.entityLibrary?.find((entity) => entity.id === before.id)
+      if (!now) return
+      // Only what still is as it was given: a part somebody changed meanwhile is theirs now.
+      const components = now.components.filter((component) => !isAdded.has(JSON.stringify(component)))
+      if (components.length < now.components.length) store.upsertEntity({ ...now, components }, 'game')
+    },
+  }
+}
+
+/**
+ * Switch a game system on. The way back leaves the record as it was, with no
+ * `enabled: false` for a system it did not name, and spares other switches.
+ */
+export function turnSystemOn(store: HeroKitStore, id: string): () => void {
+  const data = store.data
+  const before = data?.gameSystems ?? {}
+  store.setGameSystemEnabled(id, true)
+  const after = data?.gameSystems ?? {}
+  const changed = Object.keys(after).filter((key) => after[key] !== before[key])
+  return () => {
+    if (!data || store.data !== data) return
+    const next = { ...data.gameSystems }
+    for (const key of changed) {
+      if (before[key]) next[key] = before[key]
+      else delete next[key]
+    }
+    store.setGameSystems(next)
+  }
+}
+
+/** Switch fighting on and make the hero ready for it: one step, one way back. */
+export function turnFightingOn(store: HeroKitStore): FightingReport | null {
+  if (!store.data) return null
+  // The system first: a peer must know it when the hero's parts arrive.
+  const turnOff = turnSystemOn(store, FIGHTING)
+  const kit = giveHeroKit(store)
+  return {
+    turnedOn: true,
+    hero: kit ? 'equipped' : heroOf(store.data) ? 'ready' : 'none',
+    undo() {
+      kit?.undo()
+      turnOff()
+    },
+  }
+}
+
+/** Get everything ready for a new enemy; `null` when it all is. */
+export function readyForEnemy(store: HeroKitStore): FightingReport | null {
+  if (!effectiveGameSystems(store.data).some((system) => system.id === FIGHTING)) return turnFightingOn(store)
+  return heroCannotFight(store.data) ? giveHeroKit(store) : null
+}

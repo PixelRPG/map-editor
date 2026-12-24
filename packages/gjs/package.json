@@ -22,6 +22,7 @@
   },
   "exports": {
     "./index.css": "./src/index.css",
+    "./component-data": "./src/widgets/editor/component-inspector.model.ts",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",
     "./sound-picker": "./src/widgets/editor/sound-picker.model.ts",
     ".": "./src/index.ts"

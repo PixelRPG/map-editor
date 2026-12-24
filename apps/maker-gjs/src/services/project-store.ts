@@ -682,10 +682,16 @@ export class ProjectStore {
   setGameSystemEnabled(id: string, enabled: boolean): void {
     const data = this.data
     if (!data) return
-    const next = withGameSystemEnabled(data.gameSystems, id, enabled)
-    applyGameSystemsSet(data, next)
+    this.setGameSystems(withGameSystemEnabled(data.gameSystems, id, enabled))
+  }
+
+  /** Replace the whole record of game systems — what {@link setGameSystemEnabled} writes, and how its undo puts it back. */
+  setGameSystems(gameSystems: NonNullable<GameProjectData['gameSystems']>): void {
+    const data = this.data
+    if (!data) return
+    applyGameSystemsSet(data, gameSystems)
     this._persistProject()
-    broadcastGameSystems(this._session, next)
+    broadcastGameSystems(this._session, gameSystems)
     this._events.emit('game-systems-changed', undefined)
   }
 

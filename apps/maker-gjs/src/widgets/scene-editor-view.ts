@@ -78,7 +78,7 @@ import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
 import { layerToOpen } from '../services/map-places-store.ts'
-import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
+import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
 import { ResponsiveEditorView, type ResponsiveEditorViewSignals } from './responsive-editor-view.ts'
@@ -1376,7 +1376,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * project and this map already hold it.
    */
   private _refreshStarterShelf(project: LoadedProject, mapData: MapData): void {
-    const entries = loadStarterPacks()
+    const entries = loadTilesetPacks()
     const cards = shelfModel(
       entries.map((e) => e.pack),
       new Set((project.resource.data?.spriteSets ?? []).map((r) => r.id)),

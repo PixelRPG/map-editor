@@ -62,6 +62,7 @@ import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import type { AnimationClearHost, EntityDeleteHost } from '../services/entity-deletion.ts'
+import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import type { NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
@@ -83,7 +84,7 @@ import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.ts'
 import { floorCandidates, type MapGround, type MapSize } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
-import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
+import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { mapReferenceForSpriteSet } from '../services/starter-packs.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
@@ -251,7 +252,7 @@ export type { SessionSnapshot }
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, AnimationClearHost, NewThingHost
+  implements EntityDeleteHost, AnimationClearHost, NewThingHost, FightingHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -778,6 +779,8 @@ export class ApplicationWindow
         this._refreshFirstSteps()
         this._scene_editor_view.refreshThingOptions()
         this._remindOfKey()
+        // Its Undo would now leave an enemy on the map that the library does not know.
+        if (this._fight?.enemyId && this._isPlaced(this._fight.enemyId)) this._forgetFight()
       },
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
@@ -914,6 +917,7 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', refreshHiddenContent)
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._forgetGateKey())
+    this._projectStore.on('project-changed', () => this._forgetFight())
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
     // Tile-property edits (Solid / Surface), local or inbound from a peer,
     // may change live collision; with a scene open, refresh the engine so
@@ -1750,7 +1754,7 @@ export class ApplicationWindow
         fullView: this._fullView,
         tilesets,
         selectedTilesetId,
-        starterOffers: loadStarterPacks().map((e) => ({ id: e.pack.id, name: e.pack.name, preview: e.preview })),
+        starterOffers: loadTilesetPacks().map((e) => ({ id: e.pack.id, name: e.pack.name, preview: e.preview })),
         addStarterPack: async (packId) => {
           const entry = loadStarterPacks().find((e) => e.pack.id === packId)
           if (!entry) return null
@@ -2088,13 +2092,14 @@ export class ApplicationWindow
     const sceneId = this._scenes.currentSceneId
     const entry = loadStarterPacks().find((e) => e.pack.id === packId)
     if (!project || !entry) return
-    // No open map (the Graphics empty state): the pack joins the project
-    // only, and the Graphics view lights it up.
-    if (!sceneId) {
+    // No open map (the Graphics empty state), or nothing to paint with: the
+    // pack joins the project only, and the Graphics view lights it up.
+    if (!sceneId || entry.pack.figure) {
       this._library_view.tilesView.setStarterPackBusy(packId)
       try {
         const added = await this._projectStore.addStarterPack(entry.pack, entry.descriptorPath, null)
-        if (added) this._library_view.tilesView.focusTileset(added.spriteSetId)
+        if (added && entry.pack.figure) this._library_view.tilesView.focusAppearance(added.spriteSetId)
+        else if (added) this._library_view.tilesView.focusTileset(added.spriteSetId)
       } finally {
         this._library_view.tilesView.setStarterPackBusy(null)
       }
@@ -2304,6 +2309,38 @@ export class ApplicationWindow
     )
   }
 
+  /** {@link FightingHost} — everything a fight needs is there, by one tap; Undo takes that tap back. */
+  reportFighting({ turnedOn, hero }: FightingChange, step: string, undo: () => void, enemyId?: string): void {
+    const text = !turnedOn
+      ? _('Your hero can hit now.')
+      : hero === 'none'
+        ? _('Fighting is on. Now choose a hero.')
+        : _('Fighting is on. Your hero can hit now.')
+    this._forgetFight()
+    const toast = this._showUndoToast(text, () => {
+      this._forgetFight()
+      undo()
+      this._showToast(_('Undid: %s').replace('%s', step))
+    })
+    // Wraps on a phone, like the toast above; a wide window has room for one line.
+    const maxWidthChars = this.get_width() < 600 ? 14 : 48
+    toast.set_custom_title(new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars }))
+    toast.set_timeout(10)
+    this._fight = { toast, enemyId }
+  }
+
+  private _fight: { toast: Adw.Toast; enemyId?: string } | null = null
+
+  /** Take the toast away: its Undo may not reach into another project. */
+  private _forgetFight(): void {
+    this._fight?.toast.dismiss()
+    this._fight = null
+  }
+
+  private _isPlaced(id: string): boolean {
+    return this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
+  }
+
   /** A gate whose key is not on a map yet, and the toast that speaks of it. */
   private _gateKey: { gateId: string; keyThingId: string; toast: Adw.Toast; reminded: boolean } | null = null
 
@@ -2327,13 +2364,11 @@ export class ApplicationWindow
   private _remindOfKey(): void {
     const waiting = this._gateKey
     if (!waiting) return
-    const placed = (id: string) =>
-      this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
-    if (placed(waiting.keyThingId)) {
+    if (this._isPlaced(waiting.keyThingId)) {
       this._forgetGateKey()
       return
     }
-    if (waiting.reminded || !placed(waiting.gateId)) return
+    if (waiting.reminded || !this._isPlaced(waiting.gateId)) return
     // Its Undo would now leave a gate on the map that the library does not know.
     waiting.toast.dismiss()
     const toast = new Adw.Toast({ title: _('Now hide the key'), buttonLabel: _('Place the key'), timeout: 10 })

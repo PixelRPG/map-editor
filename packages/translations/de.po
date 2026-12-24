@@ -797,6 +797,9 @@ msgstr "Glücksbringer"
 msgid "Chases the player"
 msgstr "Jagt die Spielfigur"
 
+msgid "Chases your hero"
+msgstr "Jagt deine Spielfigur"
+
 msgid "Checks for it"
 msgstr "Prüft, ob man ihn hat"
 
@@ -1286,6 +1289,15 @@ msgstr "Kämpfen"
 msgid "Fighting enemies while you walk around"
 msgstr "Gegner bekämpfen, während du herumläufst"
 
+msgid "Fighting is on, but your hero has nothing to hit with."
+msgstr "Kämpfen ist an, aber deine Spielfigur hat nichts zum Zuschlagen."
+
+msgid "Fighting is on. Now choose a hero."
+msgstr "Kämpfen ist an. Wähle jetzt eine Spielfigur."
+
+msgid "Fighting is on. Your hero can hit now."
+msgstr "Kämpfen ist an. Deine Spielfigur kann jetzt zuschlagen."
+
 msgid "Fill"
 msgstr "Füllen"
 
@@ -1312,6 +1324,9 @@ msgstr "Einpassen"
 
 msgid "Fit all maps in view"
 msgstr "Alle Karten einpassen"
+
+msgid "Fix"
+msgstr "Beheben"
 
 msgid "Fix single pieces"
 msgstr "Einzelne Teile korrigieren"
@@ -2075,6 +2090,9 @@ msgstr "Neuer Pinsel …"
 msgid "New character"
 msgstr "Neue Figur"
 
+msgid "New enemy"
+msgstr "Neuer Gegner"
+
 msgid "New figure"
 msgstr "Neue Figur"
 
@@ -2799,6 +2817,9 @@ msgstr "Beenden"
 msgid "Reach (tiles)"
 msgstr "Reichweite (Kacheln)"
 
+msgid "Ready the hero"
+msgstr "Spielfigur ausrüsten"
+
 msgid "Ready to play"
 msgstr "Spielbereit"
 
@@ -2972,6 +2993,9 @@ msgstr "Routine ausführen: keine gewählt"
 #, javascript-format
 msgid "Run “%1$s”"
 msgstr "„%1$s“ ausführen"
+
+msgid "Runs after your hero when they come near."
+msgstr "Läuft deiner Spielfigur nach, wenn sie in die Nähe kommt."
 
 msgid "Same as the map"
 msgstr "Wie die Karte"
@@ -3778,6 +3802,9 @@ msgstr "%s ausschalten?"
 msgid "Turn on"
 msgstr "Einschalten"
 
+msgid "Turn on fighting"
+msgstr "Kämpfen einschalten"
+
 msgid "Turn on what your game has."
 msgstr "Schalte ein, was dein Spiel hat."
 
@@ -4202,6 +4229,12 @@ msgstr "Dein Spiel hat ein eigenes Bild für die Kästen. Such dir ein anderes a
 
 msgid "Your hero can buy and sell things here."
 msgstr "Hier kann deine Spielfigur Dinge kaufen und verkaufen."
+
+msgid "Your hero can hit now."
+msgstr "Deine Spielfigur kann jetzt zuschlagen."
+
+msgid "Your hero cannot fight yet"
+msgstr "Deine Spielfigur kann noch nicht kämpfen"
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."

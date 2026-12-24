@@ -36,13 +36,13 @@ export function facingVector(facing: Facing): { x: number; y: number } {
 }
 
 /**
- * The box a swing sweeps: a `reachTiles`-long rectangle starting at the
- * attacker's edge and extending along `facing`, one tile wide across.
+ * The box a swing sweeps: from the attacker's feet along `facing`, ending
+ * `reachTiles` past their edge, one tile wide across.
  *
- * Starting at the edge rather than at the centre is what stops a swing
- * from hitting something standing *behind* the attacker, and the
- * across-axis width is a full tile so a slime half a tile off the axis
- * still gets clipped — a sword that only connects on perfect alignment
+ * It starts at the feet and not at the edge: an enemy that has run into the
+ * attacker would stand inside every swing. What is *behind* them stays
+ * untouched either way. The across-axis width is a full tile so a slime half
+ * a tile off the axis still gets clipped — a sword that only connects on perfect alignment
  * reads as broken long before it reads as precise.
  */
 export function swingBox(
@@ -59,10 +59,10 @@ export function swingBox(
   const halfDepth = (alongX ? tileWidth : tileHeight) / 2
   const halfWidth = (alongX ? tileHeight : tileWidth) / 2
 
-  const nearX = attackerX + dir.x * halfDepth
-  const nearY = attackerY + dir.y * halfDepth
-  const farX = nearX + dir.x * reachPx
-  const farY = nearY + dir.y * reachPx
+  const nearX = attackerX
+  const nearY = attackerY
+  const farX = nearX + dir.x * (halfDepth + reachPx)
+  const farY = nearY + dir.y * (halfDepth + reachPx)
 
   return {
     left: Math.min(nearX, farX) - (alongX ? 0 : halfWidth),

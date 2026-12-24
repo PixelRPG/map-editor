@@ -20,6 +20,11 @@ type HostileQuery = Query<typeof HostileComponent>
 const FALLBACK_TILES_PER_SEC = 2
 /** How close, in tiles, counts as touching for contact damage. */
 const CONTACT_TILES = 0.75
+/**
+ * How close a chaser comes, in tiles: near enough to touch, and still in
+ * front of the hero, where even one at a corner is within a swing.
+ */
+const CHASE_STOP_TILES = 0.65
 /** How close, in tiles, counts as having arrived at a waypoint. */
 const WAYPOINT_ARRIVE_TILES = 0.25
 
@@ -35,7 +40,7 @@ const WAYPOINT_ARRIVE_TILES = 0.25
  * - `stationary` — never moves; still hurts on contact.
  * - `patrol` — walks its `npc-route` waypoints in a loop, ignoring the
  *   player. Falls back to standing still when the route is empty.
- * - `chase` — walks at the player once inside `aggroTiles`, and stands
+ * - `chase` — walks up to the player once inside `aggroTiles`, and stands
  *   still outside it.
  *
  * Every distance is from feet to feet (`services/actor-tile.ts`).
@@ -123,7 +128,7 @@ export class HostileAiSystem extends System {
     const dx = target.x - this.feet.x
     const dy = target.y - this.feet.y
     const len = Math.hypot(dx, dy)
-    if (len < 0.001) {
+    if (len < (target === this.playerFeet ? CHASE_STOP_TILES * tileWidth : 0.001)) {
       actor.vel.x = 0
       actor.vel.y = 0
       return
