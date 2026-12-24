@@ -183,6 +183,12 @@ msgstr[0] "%d weitere Tür führt ins Leere"
 msgstr[1] "%d weitere Türen führen ins Leere"
 
 #, javascript-format
+msgid "%d more door is like that."
+msgid_plural "%d more doors are like that."
+msgstr[0] "%d weitere Tür macht das auch."
+msgstr[1] "%d weitere Türen machen das auch."
+
+#, javascript-format
 msgid "%d more has no round to walk yet"
 msgid_plural "%d more have no round to walk yet"
 msgstr[0] "%d weitere Figur hat noch keine Runde"
@@ -2782,6 +2788,10 @@ msgid "On %s. It starts by itself and goes to the same map, where it starts agai
 msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neuem startet."
 
 #, javascript-format
+msgid "On %s. The hero cannot get out there. Choose again where it leads."
+msgstr "Auf %s. Von dort kommt der Held nicht mehr weg. Wähle neu, wohin sie führt."
+
+#, javascript-format
 msgid "On a touchscreen also: %s"
 msgstr "Auf einem Touchscreen außerdem: %s"
 
@@ -4139,6 +4149,9 @@ msgstr "Auf den Karten gibt es noch keine Dinge."
 msgid "There is no flag “%s” any more."
 msgstr "Die Flagge „%s“ gibt es nicht mehr."
 
+msgid "There is no free tile next to this door for the hero to come out on."
+msgstr "Neben dieser Tür ist kein freies Feld, auf dem der Held herauskommen kann."
+
 #, javascript-format
 msgid "There is no item “%s” any more."
 msgstr "Den Gegenstand „%s“ gibt es nicht mehr."
@@ -5071,6 +5084,10 @@ msgstr "„%s“ ist ausgeschaltet"
 #, javascript-format
 msgid "“%s” may send the hero round and round"
 msgstr "„%s“ schickt die Heldenfigur vielleicht immer im Kreis"
+
+#, javascript-format
+msgid "“%s” puts the hero into a wall"
+msgstr "„%s“ setzt den Helden in eine Wand"
 
 #, javascript-format
 msgid "“%s” sends the hero round and round"

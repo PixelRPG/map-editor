@@ -19,6 +19,7 @@
  * `__project/*` op of its own).
  */
 
+import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
@@ -51,6 +52,8 @@ export type CheckupFact =
     }
   /** More dangling doors than the group lists one by one. */
   | { readonly kind: 'more-doors'; readonly count: number }
+  /** A door that puts the hero into a wall. `others` doors do that, too. */
+  | { readonly kind: 'arrives-in-wall'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A map no door leads into — reachable only by being the start map. */
   | { readonly kind: 'map-unreachable'; readonly mapId: string; readonly mapName: string }
   /** A sprite set whose picture did not load; `file` is `''` when it is not a file. */
@@ -135,6 +138,8 @@ export interface GameCheckupInput {
   readonly maps?: Iterable<CheckupMap>
   /** Every door in those maps. */
   readonly doors?: Iterable<CheckupDoor>
+  /** Doors that put the hero into a wall (`arrivalsInWalls`). */
+  readonly arrivalsInWalls?: readonly ArrivalInWall[]
   /**
    * The ids of the project's characters. Given, a `playerActorId` that
    * resolves to none of them reads as "no hero" — which is what it is.
@@ -232,6 +237,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       fact: { kind: 'more-doors', count: dangling.length - CHECKUP_MAX_ROWS_PER_KIND },
       severity: 'problem',
       link: { action: 'win.back-to-atlas', target: null },
+    })
+  }
+
+  const [inWall, ...othersInWall] = input.arrivalsInWalls ?? []
+  if (inWall) {
+    const { mapId, placementId, name } = inWall
+    problems.push({
+      id: 'arrives-in-wall',
+      fact: { kind: 'arrives-in-wall', name, mapName: names.get(mapId) ?? mapId, others: othersInWall.length },
+      severity: 'problem',
+      link: { action: 'win.focus-placement', target: [mapId, placementId] },
     })
   }
 

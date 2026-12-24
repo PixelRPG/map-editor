@@ -133,6 +133,8 @@ import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import selfTeleportsSuite from './services/self-teleports.spec.js'
+import doorSidesSuite from './services/door-sides.spec.js'
+import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -271,5 +273,7 @@ run({
   systemsOffButUsedSuite,
   walkersWithoutStopsSuite,
   selfTeleportsSuite,
+  doorSidesSuite,
+  arrivalsInWallsSuite,
   undoToastsSuite,
 })

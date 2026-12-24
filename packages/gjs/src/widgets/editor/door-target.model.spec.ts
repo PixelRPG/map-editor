@@ -2,12 +2,14 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import {
   doorTargetState,
+  type DoorSide,
   type MapBounds,
   oppositeFacing,
   planDoorBack,
   readDoorTeleport,
   withDoorTarget,
   withDoorTargetComponents,
+  wayOutOfDoor,
   withoutDoorTarget,
 } from './door-target.model.ts'
 
@@ -151,6 +153,12 @@ export default async function doorTargetModelSuite(): Promise<void> {
       expect(oppositeFacing('right')).toBe('left')
     })
 
+    const side = (x: number, y: number, blocked: string[] = [], bounds = BIG): DoorSide => ({
+      tile: { x, y },
+      bounds,
+      fits: (tile) => !blocked.includes(`${tile.x},${tile.y}`),
+    })
+
     /**
      * The sample project's own Kokiri Forest ↔ tree house pair, which is
      * the geometry this function has to reproduce: door at (76, 67)
@@ -158,74 +166,44 @@ export default async function doorTargetModelSuite(): Promise<void> {
      * back at (76, 68).
      */
     await it('reproduces the sample project authoring', async () => {
-      const plan = planDoorBack({
-        sourceTile: { x: 76, y: 67 },
-        sourceBounds: BIG,
-        arrivalTile: { x: 10, y: 12 },
-        arrivalBounds: BIG,
-        facing: 'up',
-      })
-      expect(plan.placeAt).toStrictEqual({ x: 10, y: 13 })
-      expect(plan.targetTile).toStrictEqual({ x: 76, y: 68 })
-      expect(plan.facing).toBe('down')
+      const plan = planDoorBack({ source: side(76, 67), arrival: side(10, 12), facing: 'up' })
+      expect(plan).toStrictEqual({ placeAt: { x: 10, y: 13 }, targetTile: { x: 76, y: 68 }, facing: 'down' })
+    })
+
+    await it('lets the hero out below a door that names no side, looking away from it', async () => {
+      const plan = planDoorBack({ source: side(14, 11), arrival: side(9, 9) })
+      expect(plan).toStrictEqual({ placeAt: { x: 9, y: 10 }, targetTile: { x: 14, y: 12 }, facing: 'down' })
     })
 
     /**
-     * The whole reason this is not § 6.2's literal "on the target tile":
-     * a return door on the arrival tile is a walk-onto trigger the hero
+     * A return door on the arrival tile is a trigger the hero
      * materialises standing on, and the pair would bounce them forever.
      */
     await it('never puts the return door on the arrival tile', async () => {
       for (const facing of ['up', 'down', 'left', 'right'] as const) {
-        const plan = planDoorBack({
-          sourceTile: { x: 5, y: 5 },
-          sourceBounds: BIG,
-          arrivalTile: { x: 9, y: 9 },
-          arrivalBounds: BIG,
-          facing,
-        })
-        expect(plan.placeAt).not.toStrictEqual({ x: 9, y: 9 })
-        expect(plan.targetTile).not.toStrictEqual({ x: 5, y: 5 })
+        const plan = planDoorBack({ source: side(5, 5), arrival: side(9, 9), facing })
+        expect(plan?.placeAt).not.toStrictEqual({ x: 9, y: 9 })
+        expect(plan?.targetTile).not.toStrictEqual({ x: 5, y: 5 })
       }
     })
 
-    await it('mirrors the step rather than leaving the map', async () => {
-      // Arrival on the bottom row: stepping `down` would fall off, so
-      // the return door goes above it instead.
-      const plan = planDoorBack({
-        sourceTile: { x: 0, y: 0 },
-        sourceBounds: { columns: 4, rows: 4 },
-        arrivalTile: { x: 2, y: 3 },
-        arrivalBounds: { columns: 4, rows: 4 },
-        facing: 'up',
-      })
-      expect(plan.placeAt).toStrictEqual({ x: 2, y: 2 })
-      // The source door is on the top row, where `down` is fine.
-      expect(plan.targetTile).toStrictEqual({ x: 0, y: 1 })
+    await it('comes out beside the door before behind it, and looks away from it there too', async () => {
+      expect(wayOutOfDoor(side(5, 5, ['5,6']))).toStrictEqual({ tile: { x: 4, y: 5 }, facing: 'left' })
+      expect(wayOutOfDoor(side(5, 5, ['5,6', '4,5', '6,5']))).toStrictEqual({ tile: { x: 5, y: 4 }, facing: 'up' })
+      expect(wayOutOfDoor(side(5, 5, ['6,5']), 'left')).toStrictEqual({ tile: { x: 5, y: 6 }, facing: 'down' })
     })
 
-    await it('falls back to the tile itself on a one-row map', async () => {
-      const plan = planDoorBack({
-        sourceTile: { x: 1, y: 0 },
-        sourceBounds: { columns: 4, rows: 1 },
-        arrivalTile: { x: 2, y: 0 },
-        arrivalBounds: { columns: 4, rows: 1 },
-        facing: 'up',
-      })
-      expect(plan.placeAt).toStrictEqual({ x: 2, y: 0 })
-      expect(plan.targetTile).toStrictEqual({ x: 1, y: 0 })
+    await it('takes the other side at the edge of the map', async () => {
+      const small = { columns: 4, rows: 4 }
+      const plan = planDoorBack({ source: side(0, 3, [], small), arrival: side(2, 3, [], small) })
+      expect(plan).toStrictEqual({ placeAt: { x: 2, y: 2 }, targetTile: { x: 0, y: 2 }, facing: 'up' })
     })
 
-    await it('defaults a door with no facing to a return door above the arrival', async () => {
-      const plan = planDoorBack({
-        sourceTile: { x: 5, y: 5 },
-        sourceBounds: BIG,
-        arrivalTile: { x: 9, y: 9 },
-        arrivalBounds: BIG,
-      })
-      expect(plan.facing).toBe('up')
-      expect(plan.placeAt).toStrictEqual({ x: 9, y: 8 })
-      expect(plan.targetTile).toStrictEqual({ x: 5, y: 4 })
+    await it('is nothing where nobody can stand', async () => {
+      const shut = ['5,4', '5,6', '4,5', '6,5']
+      expect(planDoorBack({ source: side(5, 5, shut), arrival: side(9, 9) })).toBe(null)
+      expect(planDoorBack({ source: side(9, 9), arrival: side(5, 5, shut) })).toBe(null)
+      expect(planDoorBack({ source: side(0, 0, [], { columns: 1, rows: 1 }), arrival: side(9, 9) })).toBe(null)
     })
   })
 }
