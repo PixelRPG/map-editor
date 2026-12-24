@@ -160,6 +160,12 @@ msgstr[0] "%d weitere Tür führt ins Leere"
 msgstr[1] "%d weitere Türen führen ins Leere"
 
 #, javascript-format
+msgid "%d more has no round to walk yet"
+msgid_plural "%d more have no round to walk yet"
+msgstr[0] "%d weitere Figur hat noch keine Runde"
+msgstr[1] "%d weitere Figuren haben noch keine Runde"
+
+#, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] "%d weitere Karte hat keinen Zugang"
@@ -202,6 +208,11 @@ msgid_plural "%d of them are placed"
 msgstr[0] "%d davon ist platziert"
 msgstr[1] "%d davon sind platziert"
 
+#. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
+#, javascript-format
+msgid "%d out of reach"
+msgstr "%d unerreichbar"
+
 #, javascript-format
 msgid "%d people in this session"
 msgstr "%d Personen in dieser Sitzung"
@@ -221,6 +232,12 @@ msgstr[1] "%d platziert"
 #, javascript-format
 msgid "%d right"
 msgstr "%d nach rechts"
+
+#, javascript-format
+msgid "%d stop"
+msgid_plural "%d stops"
+msgstr[0] "%d Station"
+msgstr[1] "%d Stationen"
 
 #, javascript-format
 msgid "%d text missing"
@@ -831,6 +848,9 @@ msgstr "Ändere hier den Text"
 msgid "Change these words to your own."
 msgstr "Schreib hier deine eigenen Worte hin."
 
+msgid "Change thing"
+msgstr "Ding ändern"
+
 msgid "Change zone"
 msgstr "Zone ändern"
 
@@ -1228,6 +1248,9 @@ msgstr "Ziehen zum Ändern der Größe, Tippen zum Durchschalten"
 msgid "Draw a shape…"
 msgstr "Form zeichnen …"
 
+msgid "Draw its round"
+msgstr "Runde zeichnen"
+
 msgid "Draw maps, add heroes and doors, press Play."
 msgstr "Karten zeichnen, Helden und Türen hinzufügen, auf Spielen drücken."
 
@@ -1462,9 +1485,6 @@ msgstr "Folgt"
 msgid "Following %s"
 msgstr "Folgt %s"
 
-msgid "Follows a route"
-msgstr "Folgt einer Route"
-
 msgid "Follows the player"
 msgstr "Folgt der Spielfigur"
 
@@ -1576,6 +1596,9 @@ msgstr "Zur Tür bei %1$s, %2$s gehen"
 #, javascript-format
 msgid "Go to the door in “%s”"
 msgstr "Zur Tür in „%s“ gehen"
+
+msgid "Goes from stop to stop. You draw them on the map."
+msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
 
 msgid "Goes nowhere"
 msgstr "Führt ins Leere"
@@ -1863,6 +1886,9 @@ msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
 #, javascript-format
 msgid "Its file is “%s”. What you build with it is kept."
 msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
+
+msgid "Its layer is locked."
+msgstr "Die Ebene ist gesperrt."
 
 msgid "Its own speed"
 msgstr "Eigenes Tempo"
@@ -2194,6 +2220,9 @@ msgstr "Nach unten"
 msgid "Move layer"
 msgstr "Ebene verschieben"
 
+msgid "Move thing"
+msgstr "Ding verschieben"
+
 msgid "Move to plane"
 msgstr "In Ebene verschieben"
 
@@ -2409,6 +2438,9 @@ msgstr "Noch keine Schritte"
 msgid "No steps yet. Tap the buttons below to say where the walk goes."
 msgstr "Noch keine Schritte. Tippe unten auf die Knöpfe und sag, wohin es geht."
 
+msgid "No stops yet"
+msgstr "Noch keine Stationen"
+
 msgid "No tasks yet"
 msgstr "Noch keine Aufgaben"
 
@@ -2615,6 +2647,10 @@ msgstr "Versatz Y"
 #, javascript-format
 msgid "On %s"
 msgstr "Auf %s"
+
+#, javascript-format
+msgid "On %s. Draw its round on the map."
+msgstr "Auf %s. Zeichne die Runde auf die Karte."
 
 #, javascript-format
 msgid "On %s. Give it a map to lead to."
@@ -3482,6 +3518,9 @@ msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
 
+msgid "Something is in the way of a stop with a cross."
+msgstr "Einer Station mit Kreuz ist etwas im Weg."
+
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
@@ -3686,6 +3725,9 @@ msgstr "Tippe auf eine Kachel, um das gewählte Teil dorthin zu verschieben."
 
 msgid "Tap the map to paint"
 msgstr "Tippe auf die Karte, um zu malen"
+
+msgid "Tap the map to set a stop. Tap a stop to take it away."
+msgstr "Tippe auf die Karte, um eine Station zu setzen. Tippe auf eine Station, um sie wegzunehmen."
 
 msgid "Tap the map where the chest should stand"
 msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
@@ -3926,6 +3968,9 @@ msgstr "Diese beiden Türen führen nirgendwohin mehr"
 
 msgid "They made"
 msgstr "Hat gemacht"
+
+msgid "They stand still until you draw it."
+msgstr "Sie stehen still, bis du sie zeichnest."
 
 msgid "Thing"
 msgstr "Ding"
@@ -4340,8 +4385,8 @@ msgstr "Nach oben gehen"
 msgid "Walks around"
 msgstr "Läuft herum"
 
-msgid "Walks its route"
-msgstr "Läuft den eigenen Weg"
+msgid "Walks its round"
+msgstr "Läuft eine Runde"
 
 msgid "Walks the same way again and again."
 msgstr "Läuft immer wieder denselben Weg."
@@ -4355,6 +4400,7 @@ msgstr "Läuft herum"
 msgid "Water"
 msgstr "Wasser"
 
+#. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
 msgstr "Wegpunkte"
 
@@ -4734,6 +4780,10 @@ msgstr "„%s“ konnte nicht gespeichert werden. Alles andere ist sicher."
 #, javascript-format
 msgid "“%s” goes nowhere"
 msgstr "„%s“ führt ins Leere"
+
+#, javascript-format
+msgid "“%s” has no round to walk yet"
+msgstr "„%s“ hat noch keine Runde"
 
 #, javascript-format
 msgid "“%s” is already in this project"

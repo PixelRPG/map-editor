@@ -125,6 +125,19 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'no-stops':
+      return {
+        title: _('“%s” has no round to walk yet').replace('%s', () => fact.name),
+        subtitle: _('On %s. Draw its round on the map.').replace('%s', () => fact.mapName),
+      }
+    case 'more-no-stops':
+      return {
+        title: ngettext('%d more has no round to walk yet', '%d more have no round to walk yet', fact.count).replace(
+          '%d',
+          String(fact.count),
+        ),
+        subtitle: _('They stand still until you draw it.'),
+      }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),

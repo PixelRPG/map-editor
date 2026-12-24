@@ -7,7 +7,7 @@ import { isCharacterEntity } from '@pixelrpg/engine'
 import type { ComponentRefOptions, PeerDots, PeerMarker } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
-import { behaviourOf, offersBehaviour, withBehaviour } from '../services/behaviour-choice.ts'
+import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { loadEnemyFigures } from '../services/starter-pack-catalog.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
@@ -64,6 +64,8 @@ export class ObjectsView extends Adw.Bin {
   /** The content half, joined by {@link attachDetail}. */
   private _detail: ObjectDetailPane | null = null
   private _objects: EntityDefinition[] = []
+  /** Whether the project's enemies are awake; see `_choicesOf`. */
+  private _fights = true
   private _activeId: string | null = null
   private _refOptions: ComponentRefOptions = {}
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
@@ -168,7 +170,7 @@ export class ObjectsView extends Adw.Bin {
       setBehaviour: (behaviour) => {
         const open = this._objects.find((o) => o.id === this._activeId)
         if (!open) return
-        const next = withBehaviour(open, behaviour)
+        const next = withChoice(open, behaviour)
         // Our own edits do not come back through the library event, and the
         // components editor below still holds the old value — it would write
         // it back with its next edit — so show the new data right away.
@@ -222,6 +224,7 @@ export class ObjectsView extends Adw.Bin {
    * the Add menu. Data already on an entity is left untouched either way.
    */
   setComponentRegistry(registry: ComponentSpecRegistry): void {
+    this._fights = 'hostile' in registry
     this._detail?.setRegistry(registry)
   }
 
@@ -376,6 +379,12 @@ export class ObjectsView extends Adw.Bin {
     this._detail?.showNoThings(templatesForView(this._templates, this._fullView))
   }
 
+  /** An enemy of a project that does not fight is asleep: its behaviour is kept and not asked for. */
+  private _choicesOf({ components, editorData }: EntityDefinition): OfferedChoices | null {
+    if (!this._fights && components.some(({ type }) => type === 'hostile')) return null
+    return choicesFor({ id: editorData?.template ?? '', components })
+  }
+
   private _populateDetail(id: string): void {
     const obj = this._objects.find((o) => o.id === id)
     if (!obj) return
@@ -384,7 +393,7 @@ export class ObjectsView extends Adw.Bin {
       object: obj,
       canBeCast: canBeCastMember(obj),
       isCast: isCharacterEntity(obj),
-      behaviour: offersBehaviour(obj) ? behaviourOf(obj) : null,
+      behaviour: this._choicesOf(obj),
       refOptions: this._refOptions,
     })
   }

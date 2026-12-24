@@ -25,7 +25,7 @@ export const npcRouteSpec: ComponentSpec = {
       options: [
         { value: 'still', label: N_('Stands still') },
         { value: 'wander', label: N_('Wanders around') },
-        { value: 'route', label: N_('Walks its route') },
+        { value: 'route', label: N_('Walks its round') },
         { value: 'follow', label: N_('Follows the player') },
       ],
     },

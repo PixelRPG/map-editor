@@ -255,6 +255,22 @@ export default async () => {
       expect(rows.map((row) => row.id)).toStrictEqual(['door-goes-nowhere:house:b', 'door-goes-nowhere:forest:a'])
     })
 
+    await it('names who should walk a round and has no stops, goes there, and counts the rest', async () => {
+      const lost = (n: number) =>
+        Array.from({ length: n }, (_v, i) => ({ mapId: 'house', placementId: `p${i}`, name: `Beetle ${i}` }))
+      expect(buildGameCheckup({ ...healthy, withoutStops: lost(1) })).toStrictEqual([
+        {
+          id: 'no-stops:house:p0',
+          fact: { kind: 'no-stops', name: 'Beetle 0', mapName: "Link's Tree House" },
+          severity: 'hint',
+          link: { action: 'win.focus-placement', target: ['house', 'p0'] },
+        },
+      ])
+      const many = buildGameCheckup({ ...healthy, withoutStops: lost(CHECKUP_MAX_ROWS_PER_KIND + 2) })
+      expect(many.length).toBe(CHECKUP_MAX_ROWS_PER_KIND + 1)
+      expect(factOf(many, 'more-no-stops').count).toBe(2)
+    })
+
     await it('names the first unfinished thing and opens it', async () => {
       const link = { action: 'win.open-object', target: 'shop' }
       const rows = buildGameCheckup({

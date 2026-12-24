@@ -42,10 +42,17 @@ export default async () => {
       expect(choicesFor(chest)).toBe(null)
     })
 
-    await it('offers only what the engine knows an enemy to do', async () => {
+    await it('offers an enemy everything the engine knows it to do, its round last', async () => {
       const field = BUILT_IN_COMPONENT_SPECS.hostile.fields.find((f) => f.key === 'behaviour')
       const known = field && 'options' in field ? (field.options ?? []).map((option) => option.value) : []
-      for (const choice of ENEMY_CHOICES) expect(known).toContain(choice.value)
+      expect(ENEMY_CHOICES.map((c) => c.value).sort()).toStrictEqual([...known].sort())
+      expect(ENEMY_CHOICES.at(-1)?.title).toBe('Walks its round')
+      expect(withChoice(plum(), 'patrol').components[1].behaviour).toBe('patrol')
+    })
+
+    await it('reads an enemy without a known behaviour as the engine does: it chases', async () => {
+      const odd = { ...plum(), components: [{ type: 'hostile' }] }
+      expect(choicesFor(odd)?.picked).toBe('chase')
     })
 
     await it('writes the pick into the enemy and leaves the rest alone', async () => {
@@ -66,7 +73,7 @@ export default async () => {
       expect(BEHAVIOUR_CHOICES.map((c) => c.title)).toStrictEqual([
         'Stands still',
         'Walks around',
-        'Follows a route',
+        'Walks its round',
         'Follows the player',
       ])
     })

@@ -20,6 +20,7 @@
  */
 
 import type { LostTaskRef } from './lost-task-refs.ts'
+import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
 export type CheckupSeverity = 'problem' | 'hint' | 'ready'
@@ -60,6 +61,10 @@ export type CheckupFact =
   | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
+  /** Somebody on a map should walk a round, and has no stops to walk to. */
+  | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }
+  /** More of them than the group lists one by one. */
+  | { readonly kind: 'more-no-stops'; readonly count: number }
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -128,6 +133,8 @@ export interface GameCheckupInput {
   readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** How many enemies have no picture (`unseenEnemies`). */
   readonly unseenEnemies?: number
+  /** Who should walk a round and has no stops (`walkersWithoutStops`). */
+  readonly withoutStops?: readonly WalkerWithoutStops[]
   /** The things with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly { readonly name: string; readonly link: CheckupLink }[]
 }
@@ -239,6 +246,21 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
     hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+  }
+
+  // A hint: they stand there, and nothing is broken.
+  const withoutStops = input.withoutStops ?? []
+  for (const { mapId, placementId, name } of withoutStops.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+    hints.push({
+      id: `no-stops:${mapId}:${placementId}`,
+      fact: { kind: 'no-stops', name, mapName: names.get(mapId) ?? mapId },
+      severity: 'hint',
+      link: { action: 'win.focus-placement', target: [mapId, placementId] },
+    })
+  }
+  if (withoutStops.length > CHECKUP_MAX_ROWS_PER_KIND) {
+    const count = withoutStops.length - CHECKUP_MAX_ROWS_PER_KIND
+    hints.push({ id: 'more-no-stops', fact: { kind: 'more-no-stops', count }, severity: 'hint', link: null })
   }
 
   const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null)

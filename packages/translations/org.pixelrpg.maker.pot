@@ -161,6 +161,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more has no round to walk yet"
+msgid_plural "%d more have no round to walk yet"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] ""
@@ -203,6 +209,11 @@ msgid_plural "%d of them are placed"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
+#, javascript-format
+msgid "%d out of reach"
+msgstr ""
+
 #, javascript-format
 msgid "%d people in this session"
 msgstr ""
@@ -222,6 +233,12 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d right"
 msgstr ""
+
+#, javascript-format
+msgid "%d stop"
+msgid_plural "%d stops"
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "%d text missing"
@@ -832,6 +849,9 @@ msgstr ""
 msgid "Change these words to your own."
 msgstr ""
 
+msgid "Change thing"
+msgstr ""
+
 msgid "Change zone"
 msgstr ""
 
@@ -1229,6 +1249,9 @@ msgstr ""
 msgid "Draw a shape…"
 msgstr ""
 
+msgid "Draw its round"
+msgstr ""
+
 msgid "Draw maps, add heroes and doors, press Play."
 msgstr ""
 
@@ -1463,9 +1486,6 @@ msgstr ""
 msgid "Following %s"
 msgstr ""
 
-msgid "Follows a route"
-msgstr ""
-
 msgid "Follows the player"
 msgstr ""
 
@@ -1576,6 +1596,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Go to the door in “%s”"
+msgstr ""
+
+msgid "Goes from stop to stop. You draw them on the map."
 msgstr ""
 
 msgid "Goes nowhere"
@@ -1863,6 +1886,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Its file is “%s”. What you build with it is kept."
+msgstr ""
+
+msgid "Its layer is locked."
 msgstr ""
 
 msgid "Its own speed"
@@ -2195,6 +2221,9 @@ msgstr ""
 msgid "Move layer"
 msgstr ""
 
+msgid "Move thing"
+msgstr ""
+
 msgid "Move to plane"
 msgstr ""
 
@@ -2410,6 +2439,9 @@ msgstr ""
 msgid "No steps yet. Tap the buttons below to say where the walk goes."
 msgstr ""
 
+msgid "No stops yet"
+msgstr ""
+
 msgid "No tasks yet"
 msgstr ""
 
@@ -2614,6 +2646,10 @@ msgstr ""
 
 #, javascript-format
 msgid "On %s"
+msgstr ""
+
+#, javascript-format
+msgid "On %s. Draw its round on the map."
 msgstr ""
 
 #, javascript-format
@@ -3482,6 +3518,9 @@ msgstr ""
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr ""
 
+msgid "Something is in the way of a stop with a cross."
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
@@ -3685,6 +3724,9 @@ msgid "Tap a tile to move the chosen piece there."
 msgstr ""
 
 msgid "Tap the map to paint"
+msgstr ""
+
+msgid "Tap the map to set a stop. Tap a stop to take it away."
 msgstr ""
 
 msgid "Tap the map where the chest should stand"
@@ -3925,6 +3967,9 @@ msgid "These two doors no longer lead anywhere"
 msgstr ""
 
 msgid "They made"
+msgstr ""
+
+msgid "They stand still until you draw it."
 msgstr ""
 
 msgid "Thing"
@@ -4340,7 +4385,7 @@ msgstr ""
 msgid "Walks around"
 msgstr ""
 
-msgid "Walks its route"
+msgid "Walks its round"
 msgstr ""
 
 msgid "Walks the same way again and again."
@@ -4355,6 +4400,7 @@ msgstr ""
 msgid "Water"
 msgstr ""
 
+#. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
 msgstr ""
 
@@ -4733,6 +4779,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” goes nowhere"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” has no round to walk yet"
 msgstr ""
 
 #, javascript-format

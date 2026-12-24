@@ -19,6 +19,8 @@ export interface BehaviourChoiceSignals extends Adw.PreferencesGroup.SignalSigna
  */
 export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
   private readonly _checks = new Map<string, Gtk.CheckButton>()
+  private _rows: Adw.ActionRow[] = []
+  private _choices: readonly BehaviourChoice[] = []
   private _silent = false
 
   static {
@@ -40,6 +42,16 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
     choices: readonly BehaviourChoice[] = BEHAVIOUR_CHOICES,
   ) {
     super({ title: _('What it does'), ...params })
+    this.setChoices(choices)
+  }
+
+  /** Offer other choices, for a page that shows an enemy after a person. Nothing is picked then. */
+  setChoices(choices: readonly BehaviourChoice[]): void {
+    if (choices === this._choices) return
+    this._choices = choices
+    for (const row of this._rows) this.remove(row)
+    this._rows = []
+    this._checks.clear()
     let first: Gtk.CheckButton | null = null
     for (const choice of choices) {
       const check = new Gtk.CheckButton({ valign: Gtk.Align.CENTER, group: first })
@@ -53,6 +65,7 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
       row.add_prefix(new Gtk.Image({ iconName: choice.icon, valign: Gtk.Align.CENTER }))
       row.add_suffix(check)
       this.add(row)
+      this._rows.push(row)
       this._checks.set(choice.value, check)
       check.connect('toggled', () => {
         if (!this._silent && check.get_active()) this.emit('behaviour-changed', choice.value)

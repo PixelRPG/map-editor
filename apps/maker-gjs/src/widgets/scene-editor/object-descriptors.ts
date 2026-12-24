@@ -108,7 +108,7 @@ export function roundSummaryFor(def: EntityDefinition | null, missed: () => numb
   const all = ngettext('%d stop', '%d stops', stops).replace('%d', String(stops))
   const lost = missed()
   if (lost === 0) return all
-  // The number that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
+  // Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
   return `${all} · ${_('%d out of reach').replace('%d', String(lost))}`
 }
 
