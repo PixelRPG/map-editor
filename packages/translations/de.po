@@ -4975,6 +4975,3 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
-
-#~ msgid "The hero can hit it."
-#~ msgstr "Die Heldenfigur kann es treffen."
