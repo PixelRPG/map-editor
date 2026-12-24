@@ -844,6 +844,8 @@ export class SceneEditor extends Adw.Bin {
     this._editing_handle.set_visible(f.editingPill)
     this._back_circle.set_visible(f.backCircle)
     this._mapSwitcher.set_visible(f.backCircle || f.backLabel)
+    // An empty slot would still cost the pill its spacing.
+    this._name_slot_top.set_visible(f.backLabel)
     this._undo_button.set_visible(f.undoButton)
     this._redo_button.set_visible(f.redoButton)
     this._badge_label.set_visible(f.badgeLabel)

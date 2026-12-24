@@ -41,6 +41,7 @@ export class MapSwitcher extends Adw.Bin {
       child: this._list,
     })
     this._button.set_child(this._title)
+    this._plain.marginStart = this._plain.marginEnd = 1
     this._button.add_css_class('flat')
     this._button.set_popover(new Gtk.Popover({ child: scroller, halign: Gtk.Align.START }))
     // Rows are built on opening: their pictures cost more than a map change should.
