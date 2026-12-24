@@ -4,6 +4,7 @@ import type { GameProjectResource } from '@pixelrpg/engine'
 import {
   AtlasCanvas,
   AtlasOverview,
+  finishTyping,
   FloatingFab,
   FloatingZoom,
   MapSelectionBar,
@@ -457,6 +458,8 @@ export class AtlasView extends ResponsiveEditorView {
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    finishTyping(this)
     // Leaving the World view (to the map editor, to Cast, or closing the
     // window) is the moment the camera is final. Saving on every pan
     // would write the store dozens of times a second.

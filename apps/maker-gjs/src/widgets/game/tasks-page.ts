@@ -51,6 +51,8 @@ export class TasksPage extends Adw.Bin {
   private _callbacks: TasksPageCallbacks | null = null
   private _dialog: TaskDialog | null = null
   private _dialogProject = ''
+  /** The task being deleted here, so its page closes without a word. */
+  private _removing: string | null = null
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgTasksPage' }, TasksPage)
@@ -127,7 +129,11 @@ export class TasksPage extends Adw.Bin {
       {
         save: (task) => this._callbacks?.save(task),
         move: (by) => this._callbacks?.move(taskId, by),
-        remove: () => this._callbacks?.remove(taskId),
+        remove: () => {
+          this._removing = taskId
+          this._callbacks?.remove(taskId)
+          this._removing = null
+        },
         openThings: () => {
           this.activate_action('win.mode', GLib.Variant.new_string('library'))
           this.activate_action('win.library-chip', GLib.Variant.new_string('things'))
@@ -168,8 +174,10 @@ export class TasksPage extends Adw.Bin {
   private _followDialog(): void {
     const open = this._dialog
     if (!open) return
-    const data = this._model?.project === this._dialogProject ? this._pageData(open.taskId) : null
+    const isSameProject = this._model?.project === this._dialogProject
+    const data = isSameProject ? this._pageData(open.taskId) : null
     if (data) open.update(data)
+    else if (isSameProject && this._removing !== open.taskId) open.gone()
     else open.discard()
   }
 

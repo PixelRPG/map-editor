@@ -3,7 +3,9 @@ import type Gtk from '@girs/gtk-4.0'
 import type { MapMood } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { ProjectField } from '../common/project-field.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
+import { sayGone } from './keep-focus.ts'
 import { type MoodPickerOptions, moodPickerRow } from './mood-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 
@@ -34,6 +36,8 @@ export interface ZoneDialogOptions extends ZoneSettings {
 
 export interface ZoneDialog {
   readonly dialog: Adw.Dialog
+  /** Somebody else deleted the zone: say so, and close. */
+  gone(): void
   /** Follow a change that did not come from this dialog (undo, a peer), also of the map or the game systems. */
   update(zone: ZoneSettings): void
 }
@@ -41,24 +45,15 @@ export interface ZoneDialog {
 /**
  * One zone's name, music and mood, and the way to delete it. A sheet on a phone.
  *
- * The music and the mood count when they are picked. The name counts on Enter, on the row's
- * apply button or when the dialog closes, and only if it was typed here: a
- * name a peer gave the zone meanwhile is not written over with the old one.
+ * The music and the mood count when they are picked, the name when it is
+ * finished, see {@link ProjectField}.
  */
 export function presentZoneDialog(parent: Gtk.Widget, options: ZoneDialogOptions): ZoneDialog {
   let shownName = options.name
-  let deleted = false
+  let isDeleting = false
   const dialog = new Adw.Dialog({ title: _('Zone'), contentWidth: 360 })
-  const nameRow = new Adw.EntryRow({ title: _('Name'), showApplyButton: true, useMarkup: false })
-  nameRow.set_text(shownName)
-  const commitName = () => {
-    const name = nameRow.get_text().trim()
-    if (deleted || !name || name === shownName) return
-    shownName = name
-    options.onRename(name)
-  }
-  nameRow.connect('apply', commitName)
-  nameRow.connect('entry-activated', commitName)
+  const nameRow = new Adw.EntryRow({ title: _('Name'), useMarkup: false, text: options.name })
+  const name = new ProjectField(nameRow, { isName: true, write: (words) => options.onRename(words) })
 
   const music = soundPickerRow(
     options.refOptions,
@@ -85,7 +80,8 @@ export function presentZoneDialog(parent: Gtk.Widget, options: ZoneDialogOptions
   // Added, not set: the row's own classes make it look like a button.
   remove.add_css_class('destructive-action')
   remove.connect('activated', () => {
-    deleted = true
+    name.release()
+    isDeleting = true
     // Before the close: the dialog gives the focus back to the row's "⋯", and
     // a row that goes after that sends the focus off and the page scrolls away.
     options.onDelete()
@@ -102,17 +98,20 @@ export function presentZoneDialog(parent: Gtk.Widget, options: ZoneDialogOptions
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(view)
-  dialog.connect('closed', commitName)
+  dialog.connect('closed', () => name.commit())
   dialog.present(parent)
 
   return {
     dialog,
+    gone() {
+      // Deleted from here: the button closes it.
+      if (isDeleting) return
+      sayGone(dialog, shownName)
+      dialog.force_close()
+    },
     update(zone) {
-      if (zone.name !== shownName) {
-        // Words being typed stay; they are written when the dialog closes.
-        if (nameRow.get_text().trim() === shownName) nameRow.set_text(zone.name)
-        shownName = zone.name
-      }
+      shownName = zone.name
+      name.show(zone.name)
       music.select(zone.soundId)
       mood.select(zone.mood)
     },

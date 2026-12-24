@@ -4,7 +4,14 @@ import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { isCharacterEntity } from '@pixelrpg/engine'
-import type { ActionPlace, ComponentRefOptions, PeerDots, PeerMarker } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  type ComponentRefOptions,
+  type PeerDots,
+  type PeerMarker,
+  finishTyping,
+  sayIfGone,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskActionArrival } from '../services/action-asker.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
@@ -254,8 +261,10 @@ export class ObjectsView extends Adw.Bin {
     this._keys = keys
   }
 
-  /** Replace the object list + rebuild the gallery, one group per category. */
-  setObjects(objects: EntityDefinition[]): void {
+  /** Replace the object list + rebuild the gallery, one group per category. `byPeer`: somebody else changed it. */
+  setObjects(objects: EntityDefinition[], byPeer = false): void {
+    const open = this._objects.find((o) => o.id === this._activeId)
+    if (this._detail && open && !objects.some((o) => o.id === open.id)) sayIfGone(this._detail, open.name, byPeer)
     this._objects = objects
     let child = this._objects_groups.get_first_child()
     while (child) {
@@ -352,6 +361,8 @@ export class ObjectsView extends Adw.Bin {
   }
 
   private _setActive(id: string | null): void {
+    // Words typed for the thing shown until now are stored for that one.
+    if (id !== this._activeId && this._detail) finishTyping(this._detail)
     const had = this._activeId !== null
     const was = this._activeId
     this._activeId = id

@@ -14,6 +14,7 @@ function wire() {
   let placements = 0
   const edited: string[] = []
   const done: string[] = []
+  const touched: string[] = []
   const noop = () => {}
   wireEngineEvents(engine, {
     showToast: noop,
@@ -33,6 +34,7 @@ function wire() {
     activeZoneChanged: () => {},
     commandDone: (mapId, command, origin) => done.push(`${mapId}:${command.kind}:${origin ?? 'me'}`),
     thingSetOff: (id) => done.push(id),
+    thingTouched: (id, byPeer) => touched.push(`${id}:${byPeer}`),
     placementsChanged: () => placements++,
     mapLoaded: noop,
     pointerInput: noop,
@@ -56,6 +58,7 @@ function wire() {
     flagSets: () => flagSets,
     held: () => held,
     placements: () => placements,
+    touched,
     edited,
     done,
   }
@@ -105,8 +108,10 @@ export default () => {
     })
     it('tells the window when the things on the map change, once the frame is drawn', () => {
       const b = wire()
-      b.fire('placements-changed', undefined)
+      b.fire('placements-changed', { placementId: 'sign', byPeer: true })
       expect(b.placements()).toBe(0)
+      // Which thing, and whether a friend did it: at once, before the redraw.
+      expect(b.touched).toStrictEqual(['sign:true'])
       b.endFrame()
       expect(b.placements()).toBe(1)
     })

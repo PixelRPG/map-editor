@@ -674,7 +674,7 @@ export interface EngineEventMap {
    * that lists things by name has to read them again. Same every-path
    * contract as `LAYER_LIST_CHANGED`.
    */
-  [EngineEvent.PLACEMENTS_CHANGED]: { placementId: string }
+  [EngineEvent.PLACEMENTS_CHANGED]: { placementId: string; byPeer: boolean }
   /** The look of the in-game windows is a different one now, by an edit here or a peer's; also during a run. */
   [EngineEvent.UI_SKIN_CHANGED]: { skin: ResolvedUiSkin }
 }

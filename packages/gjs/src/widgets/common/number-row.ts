@@ -1,6 +1,9 @@
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+/** The number to show once the row is left. */
+const LATER = new WeakMap<Adw.SpinRow, () => void>()
+
 /**
  * Make a number row safe to scroll past. Every `Adw.SpinRow` goes through
  * here (`check:number-rows`): GTK's spin button claims a finger swipe on its
@@ -21,6 +24,15 @@ export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
   }
 
   wheelOnlyWithFocus(spin)
+
+  // Here and not in `followNumber`: a controller added while the cursor is
+  // already in the row never hears that it leaves.
+  const focus = new Gtk.EventControllerFocus()
+  focus.connect('leave', () => {
+    LATER.get(row)?.()
+    LATER.delete(row)
+  })
+  row.add_controller(focus)
   return row
 }
 
@@ -45,6 +57,26 @@ function wheelOnlyWithFocus(widget: Gtk.Widget): void {
   focus.connect('notify::contains-focus', followFocus)
   widget.add_controller(focus)
   followFocus()
+}
+
+/**
+ * Show a number the project has. While the cursor is in the row, that waits
+ * until it is left, and is dropped when another number was put in by then.
+ * `show` puts it in, without telling anybody. The row must be calm
+ * (`calmNumberRow`).
+ */
+export function followNumber(row: Adw.SpinRow, show: () => void): void {
+  const focus = row.get_root()?.get_focus()
+  if (!focus?.is_ancestor(row)) {
+    LATER.delete(row)
+    show()
+    return
+  }
+  const before = row.get_value()
+  LATER.set(row, () => {
+    row.update()
+    if (row.get_value() === before) show()
+  })
 }
 
 function findSpinButton(root: Gtk.Widget): Gtk.SpinButton | null {

@@ -114,7 +114,7 @@ export class CommandHistory {
     if (!scene) return
     underStroke(scene, () => command.apply(scene))
     this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'apply', origin })
-    mirrorChange(this.events, command, 'apply')
+    mirrorChange(this.events, command, 'apply', true)
   }
 
   /** Revert a command received from a peer that undid it on its side. */
@@ -123,7 +123,7 @@ export class CommandHistory {
     if (!scene) return
     underStroke(scene, () => command.revert(scene))
     this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction: 'revert', origin })
-    mirrorChange(this.events, command, 'revert')
+    mirrorChange(this.events, command, 'revert', true)
   }
 
   /** Revert the most recent applied command. No-op at the stack floor. */

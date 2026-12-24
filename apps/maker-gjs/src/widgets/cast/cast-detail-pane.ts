@@ -12,6 +12,7 @@ import {
   type GdkSpriteSetResource,
   SignalScope,
   type SpriteSetChoice,
+  finishTyping,
 } from '@pixelrpg/gjs'
 
 import Template from './cast-detail-pane.blp'
@@ -156,6 +157,8 @@ export class CastDetailPane extends Adw.Bin {
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    finishTyping(this)
     this.signals.disconnectAll()
     super.vfunc_unmap()
   }

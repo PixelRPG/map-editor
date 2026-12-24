@@ -1,0 +1,38 @@
+/** When a text field stores, and what it shows then. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('project field', async () => {
+    const probe = isGjs ? await import('./project-field.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: when a field stores')
+      return
+    }
+
+    for (const how of ['leave', 'enter', 'finish', 'hide'] as const) {
+      await it(`stores whole words, once (${how})`, async () => {
+        const result = probe.typeAndLeave('Signpost', { isName: false, how })
+        expect(result).toStrictEqual({ whileTyping: 0, stored: ['Signpost'], shown: 'Signpost' })
+      })
+    }
+
+    await it('gives an emptied name its old words back, and trims one', async () => {
+      const asName = (typed: string) => probe.typeAndLeave(typed, { isName: true, how: 'leave' })
+      expect(asName('  ')).toStrictEqual({ whileTyping: 0, stored: [], shown: 'Sign' })
+      expect(asName(' Post ')).toStrictEqual({ whileTyping: 0, stored: ['Post'], shown: 'Post' })
+      expect(probe.typeAndLeave('', { isName: false, how: 'leave' }).stored).toStrictEqual([''])
+    })
+
+    await it('may redraw the row the cursor goes to', async () => {
+      expect(probe.leaveForARowThatGoes()).toBe(1)
+    })
+
+    await it('leaves a number alone while the cursor is in its row', async () => {
+      expect(probe.numberFromOutside()).toStrictEqual([3, 7])
+    })
+  })
+}

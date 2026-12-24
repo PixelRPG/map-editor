@@ -344,6 +344,16 @@ msgstr ""
 msgid "%s px, %s px apart"
 msgstr ""
 
+#. Translators: %s is who removed it.
+#, javascript-format
+msgid "%s removed what you had open."
+msgstr ""
+
+#. Translators: who removed it, and the name of a thing, person, task or layer that was open here.
+#, javascript-format
+msgid "%s removed “%s”."
+msgstr ""
+
 #, javascript-format
 msgid "%s stopped sharing. You keep your own copy of the game."
 msgstr ""
@@ -1107,6 +1117,10 @@ msgid "Copy layer"
 msgstr ""
 
 msgid "Copy map"
+msgstr ""
+
+#. Translators: the button of a message; it copies words that could not be stored.
+msgid "Copy my text"
 msgstr ""
 
 #, javascript-format
@@ -4640,6 +4654,9 @@ msgstr ""
 msgid "What you build with it is kept."
 msgstr ""
 
+msgid "What you were writing in is gone."
+msgstr ""
+
 msgid "When"
 msgstr ""
 
@@ -4981,6 +4998,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is already in this project"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is gone."
 msgstr ""
 
 #, javascript-format

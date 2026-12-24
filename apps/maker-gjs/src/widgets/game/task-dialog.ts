@@ -1,8 +1,8 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
-import Gtk from '@girs/gtk-4.0'
-import { type Condition, type LocalizedText, resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine'
-import { type ComponentRefOptions, ConditionEditor, localizedEntryRow, TextLanguageState } from '@pixelrpg/gjs'
+import type Gtk from '@girs/gtk-4.0'
+import { type Condition, resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine'
+import { type ComponentRefOptions, ConditionEditor, localizedEntryRow, sayGone, TextLanguageState } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 const DIALOG_WIDTH = 520
@@ -33,6 +33,8 @@ export interface TaskDialog {
   close(): void
   /** The task or its project is gone: close and store nothing more. */
   discard(): void
+  /** Somebody else deleted the task: say so, and close. */
+  gone(): void
   onClosed(handler: () => void): void
   update(data: TaskPageData): void
 }
@@ -47,30 +49,15 @@ function flagToSet(condition: Condition): string | null {
 
 /** A title and a note, written in whichever of the game's languages the row's switch says. */
 function textRows(current: () => TaskData, save: (change: Partial<TaskData>) => void, state: TextLanguageState) {
-  // What the title was when the person started on it: an emptied one goes back to that.
-  let before: LocalizedText = current().title
-  let emptied = false
   const title = localizedEntryRow({
     title: _('Title'),
     state,
     get: () => current().title,
     set: (next) => {
-      emptied = !resolveText(next, state.fallback, state.fallback).trim()
-      if (!emptied) save({ title: next })
+      // A task keeps its title when that is emptied.
+      if (resolveText(next, state.fallback, state.fallback).trim()) save({ title: next })
     },
-  }).row
-  const restore = () => {
-    if (!emptied) return
-    emptied = false
-    save({ title: before })
-    state.refreshAll()
-  }
-  const focus = new Gtk.EventControllerFocus()
-  focus.connect('enter', () => {
-    before = current().title
   })
-  focus.connect('leave', restore)
-  title.add_controller(focus)
 
   const note = localizedEntryRow({
     title: _('Note for the player'),
@@ -80,12 +67,18 @@ function textRows(current: () => TaskData, save: (change: Partial<TaskData>) => 
       const words = typeof next === 'string' ? [next] : Object.values(next)
       save({ note: words.some((word) => word.trim()) ? next : undefined })
     },
-  }).row
+  })
 
   const group = new Adw.PreferencesGroup()
-  group.add(title)
-  group.add(note)
-  return { group, restore }
+  group.add(title.row)
+  group.add(note.row)
+  return {
+    group,
+    commit: () => {
+      title.commit()
+      note.commit()
+    },
+  }
 }
 
 /**
@@ -214,7 +207,7 @@ export function presentTaskDialog(
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(view)
   dialog.connect('closed', () => {
-    texts.restore()
+    texts.commit()
     language.reset()
   })
   // Start on the page, not in the title: a focused entry raises a phone's keyboard. Named
@@ -228,6 +221,11 @@ export function presentTaskDialog(
     close: () => void dialog.close(),
     discard() {
       discarded = true
+      dialog.force_close()
+    },
+    gone() {
+      discarded = true
+      sayGone(dialog, name())
       dialog.force_close()
     },
     onClosed: (handler) => void dialog.connect('closed', handler),

@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
 import { calmNumberRow } from './number-row.ts'
+import { ProjectField } from './project-field.ts'
 
 /**
  * Factories for the three editable `Adw.PreferencesRow` shapes the
@@ -19,11 +20,11 @@ export interface RowOption {
   label: string
 }
 
-/** Free-text row; `onChange` fires on every keystroke. */
+/** Free-text row; `onChange` fires when the words are finished, see {@link ProjectField}. */
 export function entryRow(title: string, value: string, onChange: (value: string) => void): Adw.EntryRow {
   const row = new Adw.EntryRow({ title })
   row.set_text(value)
-  row.connect('changed', () => onChange(row.get_text()))
+  new ProjectField(row, { write: onChange })
   return row
 }
 

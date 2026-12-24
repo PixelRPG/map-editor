@@ -113,9 +113,50 @@ export function childPath(path: ActionPath, action: string, body: string): Actio
   return [...path, { action, body }]
 }
 
+/**
+ * `next` in the arrays of `held`: a list that is in both stays the same array,
+ * and an action nobody changed the same object. So a card whose action is as it
+ * was can stay on screen, with whoever is typing in it.
+ */
+export function adoptList(held: ActionData[], next: readonly ActionData[]): ActionData[] {
+  const merged = next.map((action) => {
+    const before = held.find(({ id }) => id === action.id)
+    if (!before) return action
+    return JSON.stringify(before) === JSON.stringify(action) ? before : adoptBodies(before, action)
+  })
+  held.splice(0, held.length, ...merged)
+  return held
+}
+
+function adoptBodies(held: ActionData, next: ActionData): ActionData {
+  const adopt = (body: string, list: ActionData[]) => {
+    const before = bodyList(held, body)
+    return before ? adoptList(before, list) : list
+  }
+  switch (next.type) {
+    case 'if':
+      return {
+        ...next,
+        // biome-ignore lint/suspicious/noThenProperty: `then` is the name of the branch in the file format.
+        then: adopt('then', next.then),
+        ...(next.otherwise ? { otherwise: adopt('otherwise', next.otherwise) } : {}),
+      }
+    case 'repeat':
+      return { ...next, actions: adopt('actions', next.actions) }
+    case 'ask':
+      return {
+        ...next,
+        options: next.options.map((option) => ({ ...option, actions: adopt(option.id, option.actions) })),
+      }
+    default:
+      return next
+  }
+}
+
 /** Something that shows part of a session and redraws when another member changed it. */
 export interface ActionListMember {
-  refresh(): void
+  /** `isWhole`: more than actions of the list changed, so every card is drawn again. */
+  refresh(isWhole: boolean): void
 }
 
 /**
@@ -129,7 +170,7 @@ export interface ActionListMember {
 export class ActionListSession {
   /** The name of the thing that "This thing" means here; empty where that is not known. */
   thingName = ''
-  private _root: ActionData[] = []
+  private readonly _root: ActionData[] = []
   private readonly _members = new Set<ActionListMember>()
 
   /**
@@ -173,14 +214,14 @@ export class ActionListSession {
    */
   replace(actions: ActionData[]): boolean {
     if (JSON.stringify(actions) === JSON.stringify(this._root)) return false
-    this._root = JSON.parse(JSON.stringify(actions)) as ActionData[]
-    for (const member of this._members) member.refresh()
+    adoptList(this._root, JSON.parse(JSON.stringify(actions)) as ActionData[])
+    for (const member of [...this._members]) member.refresh(false)
     return true
   }
 
   /** Every member draws again — the project's options changed under all of them. */
   refreshAll(): void {
-    for (const member of this._members) member.refresh()
+    for (const member of [...this._members]) member.refresh(true)
   }
 
   join(member: ActionListMember): void {
@@ -197,7 +238,7 @@ export class ActionListSession {
    * other members redraw too, because their counts and titles changed.
    */
   changed(origin: ActionListMember, structural: boolean): void {
-    if (structural) for (const member of this._members) if (member !== origin) member.refresh()
+    if (structural) for (const member of this._members) if (member !== origin) member.refresh(true)
     this._onChange(this.value())
   }
 }
