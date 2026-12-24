@@ -3,13 +3,15 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, GameProjectData } from '../types/data/index.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import {
+  createCreditsSetOp,
   createEntityRemoveOp,
   createEntityUpsertOp,
   createPlayerSetOp,
+  createSoundsSetOp,
   createSpriteSetRemoveOp,
   createTaskUpsertOp,
 } from './project-operations.ts'
-import { applyRecordOp, isRecordOp, type RecordOp, RecordOrder } from './project-record.ts'
+import { applyRecordOp, isRecordOp, projectDigest, type RecordOp, RecordOrder } from './project-record.ts'
 
 const npc: EntityDefinition = { id: 'npc-1', name: 'NPC', components: [] }
 const task = (id: string, note?: string): TaskData => ({
@@ -95,6 +97,26 @@ export default async () => {
       expect(order.receive(data, added(1, 'b', 0))).toBe(false)
       expect(order.counts.peer).toBe(2)
       expect(ids(data)).toStrictEqual(['a'])
+    })
+  })
+
+  await describe('projectDigest', async () => {
+    await it('tells a changed word and another order of the tasks', async () => {
+      const data = project({ tasks: [task('a'), task('b')] })
+      const same = projectDigest(project({ tasks: [task('a'), task('b')], items: [], playerActorId: undefined }))
+      expect(projectDigest(data)).toBe(same)
+      expect(projectDigest({ ...data, tasks: [task('b'), task('a')] })).not.toBe(same)
+      expect(projectDigest({ ...data, tasks: [task('a', 'psst'), task('b')] })).not.toBe(same)
+    })
+
+    await it('does not look at the sounds, but at the credits', async () => {
+      const [data, before] = [project(), projectDigest(project())]
+      applyRecordOp(data, createSoundsSetOp({ peerId: 'p', seq: 0, sounds: [] }))
+      expect(projectDigest(data)).toBe(before)
+      data.credits = [{ id: 'c' }] as never
+      expect(projectDigest(data)).not.toBe(before)
+      applyRecordOp(data, createCreditsSetOp({ peerId: 'p', seq: 0, credits: [] }))
+      expect(projectDigest(data)).toBe(before)
     })
   })
 }

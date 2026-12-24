@@ -22,6 +22,7 @@ import {
   chunkSpriteSetUpdate,
   EngineEvent,
   isCoveredByWatermark,
+  isRecordOp,
   MAP_CHECK_KIND,
   MAP_DIFFERS_KIND,
   MapCreateReassembler,
@@ -29,6 +30,7 @@ import {
   mapDigest,
   OpChunkReassembler,
   type PeerRole,
+  PROJECT_CHECK_KIND,
   PeerSession,
   type ProjectFiles,
   RemoteCursorRenderer,
@@ -255,6 +257,8 @@ export class CollabSession {
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps()
   private readonly check: MapCheck
+  /** The same for the project record, which has edits and counts of its own. */
+  private readonly projectCheck: MapCheck
   private readonly project: (() => GameProjectResource | null) | null
   /** Sequence number of our next map edit. Counts on from one engine to the next. */
   private nextSeq = 0
@@ -295,6 +299,13 @@ export class CollabSession {
       digest: (mapId) => this.digestOf(mapId),
       counts: () => ({ own: this.ownSeq, peer: this.peerSeq }),
       ask: (check) => this.sendControl(MAP_CHECK_KIND, check),
+      differs: () => this.drifted(true),
+    })
+    this.projectCheck = new MapCheck({
+      isIdle: () => this.projectRecord !== null,
+      digest: () => this.projectRecord?.digest() ?? null,
+      counts: () => this.projectRecord?.counts ?? { own: 0, peer: 0 },
+      ask: ({ mapId: _, ...check }) => this.sendControl(PROJECT_CHECK_KIND, check),
       differs: () => this.drifted(true),
     })
     this.peer = new PeerSession({
@@ -422,6 +433,7 @@ export class CollabSession {
       }
       case 'project':
         this.projectOps.deliver(route.op)
+        this.projectEdited(route.op)
         return
       case 'command':
         this.router.push(op as Operation)
@@ -439,6 +451,10 @@ export class CollabSession {
       case MAP_CHECK_KIND:
         this.unconfirmed.confirm(op.payload.seen)
         this.check.receive(op.payload)
+        return
+      case PROJECT_CHECK_KIND:
+        this.projectRecord?.confirm(op.payload.seen)
+        this.projectCheck.receive({ mapId: '', ...op.payload })
         return
       case MAP_DIFFERS_KIND:
         this.drifted(false)
@@ -466,6 +482,10 @@ export class CollabSession {
   /** The host is the one that asks, so a difference is found once and not twice. */
   private edited(mapId: string): void {
     if (!this.isGuest) this.check.touch(mapId)
+  }
+
+  private projectEdited(op: ProjectOp): void {
+    if (!this.isGuest && isRecordOp(op)) this.projectCheck.touch('')
   }
 
   private isIdle(): boolean {
@@ -633,7 +653,9 @@ export class CollabSession {
    */
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
     if (this.over) return
-    this.peer.sendOp(build(this.stamper.next()))
+    const op = build(this.stamper.next())
+    this.peer.sendOp(op)
+    this.projectEdited(op)
   }
 
   /**
@@ -747,6 +769,7 @@ export class CollabSession {
     this.over = true
     this.router.close()
     this.check.close()
+    this.projectCheck.close()
     this.snapshotExchange.dispose()
     this.projectOps.clear()
     this.spriteSetAdds.clear()

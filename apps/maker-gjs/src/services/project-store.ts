@@ -111,6 +111,7 @@ import {
   ENTITY_REMOVE_KIND,
   PLAYER_SET_KIND,
   isRecordOp,
+  projectDigest,
   RecordOrder,
   type RecordOp,
 } from '@pixelrpg/engine'
@@ -404,19 +405,21 @@ export class ProjectStore {
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
-            projectRecord: this._sharedRecord(),
+            projectRecord: this._sharedRecord(this._project.resource.data),
           }
         : null,
     )
     if (this._session.isGuest) this._files?.want(this._namedFiles().keys())
   }
 
-  private _sharedRecord(): SharedRecord {
+  private _sharedRecord(data: GameProjectData): SharedRecord {
     const order = this._order
     return {
+      digest: () => projectDigest(data),
       get counts() {
         return order.counts
       },
+      confirm: (seen) => order.confirm(seen),
     }
   }
 

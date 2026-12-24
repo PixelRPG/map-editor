@@ -1,5 +1,6 @@
 import type { GameProjectData } from '../types/data/index.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
+import { fingerprint, stableText } from './map-digest.ts'
 import {
   applyCreditsSet,
   applyEntityRemove,
@@ -144,6 +145,20 @@ export function applyRecordOp(data: GameProjectData, op: RecordOp): boolean {
 /** A copy of the project record that shares nothing with `data`. */
 export function copyRecord(data: ProjectRecord): ProjectRecord {
   return copy(Object.fromEntries(FIELDS.map((field) => [field, data[field]])))
+}
+
+/**
+ * A short fingerprint of the project record. An empty list and none at all
+ * count as the same. The sounds are left out: a side may refuse the name of a
+ * file it did not get from the other, and knows that already.
+ */
+export function projectDigest(data: ProjectRecord): string {
+  const said = FIELDS.filter((field) => field !== 'sounds').flatMap((field) => {
+    const value = data[field]
+    const isEmpty = value === undefined || value === null || (typeof value === 'object' && !Object.keys(value).length)
+    return isEmpty ? [] : [`${field}:${stableText(value)}`]
+  })
+  return fingerprint(said.join('\n'))
 }
 
 /** So many edits of ours without a word from the host: an older one, that never says what it has seen. */

@@ -66,6 +66,7 @@ import projectStoreSuite from './services/project-store.spec.js'
 import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
+import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
@@ -236,6 +237,7 @@ run({
   sessionDiscoveryIndexSuite,
   sessionEndingSuite,
   sessionMapsSuite,
+  sessionProjectCheckSuite,
   sessionTextsSuite,
   sessionOpenFlowSuite,
   sessionServiceE2eSuite,

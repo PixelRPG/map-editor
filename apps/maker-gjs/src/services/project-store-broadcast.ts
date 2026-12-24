@@ -90,16 +90,19 @@ export interface ProjectSyncSession {
   closedMaps?: ClosedMaps | null
   /** Everything of the host below this number is in the copy of the game a guest opened. */
   readonly recordStart?: number
-  /** The project record, to say what of it a copy of the game holds. */
+  /** The project record, to compare it with the other side's. */
   projectRecord?: SharedRecord | null
 }
 
 /** The part of a session that carries small edits. */
 export type ProjectOpSender = Pick<ProjectSyncSession, 'sendProjectOp'>
 
-/** What a session has to know of the project record. */
+/** What a session has to know of the project record to notice that the two are not the same. */
 export interface SharedRecord {
+  digest(): string
   readonly counts: Readonly<RecordCounts>
+  /** The host has all our edits below `seen`. */
+  confirm(seen: number): void
 }
 
 /** The inbound handlers the single applier registers on a session. */
