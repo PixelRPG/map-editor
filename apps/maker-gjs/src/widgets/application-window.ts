@@ -373,6 +373,7 @@ export class ApplicationWindow
     },
     () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
+    () => this._loadedProject?.editHistories,
   )
   /** The language runs speak; `undefined` = the project's default. */
   private _playLocale(): string | undefined {
@@ -1184,6 +1185,7 @@ export class ApplicationWindow
         this._showToast(_('Failed to load map'))
       }
     }
+    if (change.removed) project.editHistories.forget(change.removed)
     if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
     this._rebuildAtlasWorld()
     // A picker says which map each thing is on.
@@ -1792,12 +1794,12 @@ export class ApplicationWindow
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       undo: () => {
-        const command = this._engineCtl.engine?.undo()
-        if (command) this._scene_editor_view.showHistoryStep('undo', command)
+        const step = this._engineCtl.engine?.undo()
+        if (step) this._scene_editor_view.showHistoryStep('undo', step)
       },
       redo: () => {
-        const command = this._engineCtl.engine?.redo()
-        if (command) this._scene_editor_view.showHistoryStep('redo', command)
+        const step = this._engineCtl.engine?.redo()
+        if (step) this._scene_editor_view.showHistoryStep('redo', step)
       },
       createLayer: (plane) => this._createLayer(plane),
     })

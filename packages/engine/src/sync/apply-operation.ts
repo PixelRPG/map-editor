@@ -1,6 +1,13 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
-import type { Command, CommandRegistry, Operation } from '../commands/types.ts'
-import { EventEmitter } from 'excalibur'
+import { liftNow } from '../commands/lift.ts'
+import {
+  type Command,
+  type CommandDirection,
+  type CommandRegistry,
+  type Operation,
+  runCommand,
+} from '../commands/types.ts'
+import { EventEmitter, type Scene } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { EngineEventMap } from '../types/index.ts'
@@ -8,7 +15,7 @@ import type { EngineEventMap } from '../types/index.ts'
 /** What an `Operation` asks for, with its command built. */
 export interface DecodedOperation {
   readonly command: Command
-  readonly direction: 'apply' | 'revert'
+  readonly direction: CommandDirection
   /** Who began the edit when it was not the sender, e.g. its AI. Attribution only. */
   readonly origin?: string
 }
@@ -25,8 +32,28 @@ export function decodeOperation(
   }
   return {
     command: factory(op.payload),
-    direction: op.direction === 'revert' ? 'revert' : 'apply',
+    direction: op.direction === 'revert' || op.direction === 'redo' ? op.direction : 'apply',
     ...(typeof op.origin === 'string' ? { origin: op.origin } : {}),
+  }
+}
+
+/** An edit of our own that lies on top of what a peer sends. */
+export interface OwnEdit extends DecodedOperation {
+  /** Puts back what it changed, see `commands/lift.ts`. */
+  lift: Command | null
+}
+
+/**
+ * Do `edit` as if it had come before `own` (oldest first): the paint of our
+ * own edits is lifted off, and they are done anew on top. An undo asks what a
+ * cell holds, so doing it a second time on its own result would not do.
+ */
+export function applyUnder(scene: Scene, edit: DecodedOperation, own: readonly OwnEdit[]): void {
+  for (const { lift } of own.toReversed()) lift?.apply(scene)
+  runCommand(edit.command, edit.direction, scene)
+  for (const mine of own) {
+    mine.lift = liftNow(scene, mine.command)
+    runCommand(mine.command, mine.direction, scene)
   }
 }
 
@@ -41,12 +68,11 @@ class ClosedMapScene extends MapScene {
  * the map had been open. Runs the very same command: a second way to apply
  * one would sooner or later answer differently.
  */
-export function applyToClosedMap(map: MapResource, { command, direction }: DecodedOperation): void {
+export function applyToClosedMap(map: MapResource, edit: DecodedOperation, own: readonly OwnEdit[] = []): void {
   map.openForData()
   const scene = new ClosedMapScene(map, new EventEmitter<EngineEventMap>())
   try {
-    if (direction === 'revert') command.revert(scene)
-    else command.apply(scene)
+    applyUnder(scene, edit, own)
   } finally {
     map.releaseTileMaps()
   }

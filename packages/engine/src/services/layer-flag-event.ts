@@ -11,6 +11,7 @@ import {
   SetLayerPlaneCommand,
   SetLayerVisibilityCommand,
 } from '../commands/index.ts'
+import type { CommandDirection } from '../commands/types.ts'
 import type { EventEmitter } from 'excalibur'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
@@ -32,17 +33,17 @@ export type LayerListChange = EngineEventMap[EngineEvent.LAYER_LIST_CHANGED]
  * — remote ops in particular deliberately don't emit `COMMAND_EXECUTED`.
  *
  * The reported `value` is the flag's effective value AFTER the change:
- *  - `'apply'`  → the command's target value (`visible` / `locked`).
+ *  - `'apply'`, `'redo'` → the command's target value (`visible` / `locked`).
  *  - `'revert'` → the captured previous value the undo restores.
  */
-export function layerFlagChange(command: Command, direction: 'apply' | 'revert'): LayerFlagChange | null {
+export function layerFlagChange(command: Command, direction: CommandDirection): LayerFlagChange | null {
   if (command instanceof SetLayerVisibilityCommand) {
     const { layerId, visible, previousVisible } = command.payload
-    return { layerId, flag: 'visible', value: direction === 'apply' ? visible : previousVisible }
+    return { layerId, flag: 'visible', value: direction === 'revert' ? previousVisible : visible }
   }
   if (command instanceof SetLayerLockedCommand) {
     const { layerId, locked, previousLocked } = command.payload
-    return { layerId, flag: 'locked', value: direction === 'apply' ? locked : previousLocked }
+    return { layerId, flag: 'locked', value: direction === 'revert' ? previousLocked : locked }
   }
   return null
 }
@@ -94,7 +95,7 @@ export function placementsChange(command: Command): EngineEventMap[EngineEvent.P
 export function mirrorChange(
   events: EventEmitter<EngineEventMap>,
   command: Command,
-  direction: 'apply' | 'revert',
+  direction: CommandDirection,
 ): void {
   const flag = layerFlagChange(command, direction)
   if (flag) events.emit(EngineEvent.LAYER_FLAG_CHANGED, flag)

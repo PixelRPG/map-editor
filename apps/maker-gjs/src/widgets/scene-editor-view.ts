@@ -28,6 +28,7 @@ import {
   terrainPreviewSpriteIds,
   effectiveGameSystems,
   type Command,
+  type HistoryStep,
   type GameProjectResource,
   textLanguages,
   walksRound,
@@ -529,9 +530,9 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** After an undo or redo by hand: fix up the inspector and say what happened. */
-  showHistoryStep(direction: 'undo' | 'redo', command: Command): void {
+  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep): void {
     this.refreshSelectedPlacement()
-    this._editor.showHistoryStep(direction, command)
+    this._editor.showHistoryStep(direction, step)
   }
 
   /** The maps the name beside "‹" lists, in the order to show them. */

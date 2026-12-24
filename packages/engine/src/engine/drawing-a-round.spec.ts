@@ -213,7 +213,7 @@ export default async () => {
       // As it goes over the wire: kind and payload, nothing else.
       here.engine.events.on(EngineEvent.COMMAND_EXECUTED, ({ command }) => {
         const { kind, payload } = JSON.parse(JSON.stringify(command))
-        there.engine.applyRemoteCommand(BUILT_IN_COMMANDS[kind](payload))
+        there.engine.applyRemote({ command: BUILT_IN_COMMANDS[kind](payload), direction: 'apply' })
       })
       here.tap([5, 2])
       expect(there.stops()).toStrictEqual(['5,2'])
