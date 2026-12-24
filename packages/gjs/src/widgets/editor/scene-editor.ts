@@ -380,6 +380,9 @@ export class SceneEditor extends Adw.Bin {
     // The roster chip's WIDTH is what decides whether the tool group
     // still fits beside it, and that width changes whenever someone
     // joins or leaves — one avatar is narrower than three plus a "+N".
+    this._inspector_toggle.connect('notify::active', () => {
+      if (this._picking) this._applyVisibility()
+    })
     this._pick_cancel.connect('clicked', () => this.emit('pick-cancelled'))
     this._follow_stop.connect('clicked', () => this.emit('follow-stopped'))
     this._rosterChip.connect('notify::roster-size', () => this._applyVisibility())
@@ -766,7 +769,7 @@ export class SceneEditor extends Adw.Bin {
       const round = picking === 'round'
       this._pick_icon.set_from_icon_name(round ? 'route-symbolic' : 'map-symbolic')
       this._pick_label.set_label(
-        round ? _('Tap the map to set a stop. Tap a stop to take it away.') : _('Tap where the hero arrives'),
+        round ? _('Tap to set a stop. Tap it again to take it away.') : _('Tap where the hero arrives'),
       )
       this._pick_cancel.set_label(round ? _('Done') : _('Cancel'))
       this._pick_undo.set_visible(round)
@@ -957,6 +960,10 @@ export class SceneEditor extends Adw.Bin {
     this._roster_slot.set_visible(f.overflowButton)
 
     this._pick_banner.set_visible(f.pickBanner)
+    // All a pick leaves in the pill is the close button, and that only where the
+    // window ends at it. On a phone the banner needs the width.
+    const isPillEmpty = this._layout === 'phone' || this._inspector_toggle.get_active()
+    this._context_handle.set_visible(!f.pickBanner || !isPillEmpty)
 
     // Hidden, not only slid away: the canvas ends where the bar starts, so a
     // sliding bar would resize the canvas on every frame, and a run that

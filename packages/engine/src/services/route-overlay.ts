@@ -80,15 +80,19 @@ function overlayColor(): Color {
   return Color.fromHex(EDITOR_CONSTANTS.ROUTE_OVERLAY_COLOR)
 }
 
-/** The line from `a` to `b`. */
-function leg(name: string, a: Vector, b: Vector): Actor {
-  const delta = b.sub(a)
-  const bar = new Rectangle({
-    width: delta.magnitude,
+/** A straight piece of line. In whole pixels: a picture of a part of one cannot be made, and a slanted line has any length. */
+function line(length: number): Rectangle {
+  return new Rectangle({
+    width: Math.max(1, Math.round(length)),
     height: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
     color: overlayColor(),
   })
-  return piece(name, a.add(b).scale(0.5), bar, Math.atan2(delta.y, delta.x))
+}
+
+/** The line from `a` to `b`. */
+function leg(name: string, a: Vector, b: Vector): Actor {
+  const delta = b.sub(a)
+  return piece(name, a.add(b).scale(0.5), line(delta.magnitude), Math.atan2(delta.y, delta.x))
 }
 
 const RING_RADIUS = EDITOR_CONSTANTS.ROUTE_OVERLAY_DOT_RADIUS * 2.5
@@ -106,14 +110,7 @@ function ring(name: string, pos: Vector): Actor {
 
 /** A cross: a stop nobody gets to. Another shape than the dot, not another colour. */
 function cross(name: string, pos: Vector, size: number): Actor[] {
-  return [Math.PI / 4, -Math.PI / 4].map((rotation, i) => {
-    const bar = new Rectangle({
-      width: size,
-      height: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
-      color: overlayColor(),
-    })
-    return piece(`${name}:${i}`, pos, bar, rotation, 0.3)
-  })
+  return [Math.PI / 4, -Math.PI / 4].map((rotation, i) => piece(`${name}:${i}`, pos, line(size), rotation, 0.3))
 }
 
 /**

@@ -3726,9 +3726,6 @@ msgstr ""
 msgid "Tap the map to paint"
 msgstr ""
 
-msgid "Tap the map to set a stop. Tap a stop to take it away."
-msgstr ""
-
 msgid "Tap the map where the chest should stand"
 msgstr ""
 
@@ -3739,6 +3736,9 @@ msgid "Tap the tiles that already count as this ground — plain water next to a
 msgstr ""
 
 msgid "Tap to preview · ⋯ to edit pictures or clear."
+msgstr ""
+
+msgid "Tap to set a stop. Tap it again to take it away."
 msgstr ""
 
 msgid "Tap where the hero arrives"

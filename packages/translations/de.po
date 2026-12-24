@@ -3726,9 +3726,6 @@ msgstr "Tippe auf eine Kachel, um das gewählte Teil dorthin zu verschieben."
 msgid "Tap the map to paint"
 msgstr "Tippe auf die Karte, um zu malen"
 
-msgid "Tap the map to set a stop. Tap a stop to take it away."
-msgstr "Tippe auf die Karte, um eine Station zu setzen. Tippe auf eine Station, um sie wegzunehmen."
-
 msgid "Tap the map where the chest should stand"
 msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
 
@@ -3740,6 +3737,9 @@ msgstr "Tippe auf die Kacheln, die bereits als dieser Boden zählen — etwa ein
 
 msgid "Tap to preview · ⋯ to edit pictures or clear."
 msgstr "Tippen für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
+
+msgid "Tap to set a stop. Tap it again to take it away."
+msgstr "Tippen setzt eine Station. Noch mal tippen nimmt sie weg."
 
 msgid "Tap where the hero arrives"
 msgstr "Tippe dorthin, wo die Heldenfigur ankommt"
