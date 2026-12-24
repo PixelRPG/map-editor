@@ -6,8 +6,8 @@ import type { MapData } from '../types/data/MapData.ts'
 /**
  * A short fingerprint of everything a command can change on a map: layers,
  * tiles, things and zones. Two people whose fingerprints differ see different
- * maps. What travels as a `__project/*` op (name, music, sprite sets, atlas
- * place) is left out, because it has its own order on the wire.
+ * maps. What travels as a `__project/*` op (name, music, mood, sprite
+ * sets, atlas place) is left out, because it has its own order on the wire.
  *
  * An absent field and its default count as the same: which of the two a map
  * holds depends on who opened it, not on what is on it.

@@ -7,6 +7,7 @@ import '@gjsify/dom-elements/register'
 import '@gjsify/webrtc/register'
 
 import Adw from '@girs/adw-1'
+import type Gtk from '@girs/gtk-4.0'
 import type { ActiveZone } from '@pixelrpg/engine'
 import type { BrushMode, Engine } from '@pixelrpg/gjs'
 // The barrel: it registers every type the view's template names.
@@ -20,6 +21,9 @@ interface Internals {
   _inspector: { visiblePage: string }
   _editor: { brushLabel: string }
   _mapData: unknown
+  _refProject: unknown
+  _openZoneSettings(zoneId: string): void
+  _zoneDialog: { dialog: Adw.Dialog } | null
 }
 
 /** A view over an engine that only keeps the armed zone, and records each ask. */
@@ -65,4 +69,44 @@ export function playAndStop(): string[] {
   view.setPlaying(true)
   view.setPlaying(false)
   return asked
+}
+
+function row(root: Gtk.Widget, title: string): Adw.ActionRow | null {
+  if (root instanceof Adw.ActionRow && root.title === title) return root
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = row(child, title)
+    if (found) return found
+  }
+  return null
+}
+
+/** Tap `entry` in the mood list of a zone; report what the engine and the window hear, and when a toast may come. */
+export function chooseMood(entry: string): { edits: unknown[]; heard: string[]; early: number; late: number } {
+  const { view, internals } = openView()
+  const map = { mapData: { id: 'm', columns: 1, rows: 1, layers: [], mood: 'night' } }
+  const resource = { path: '/p', data: {}, maps: new Map([['m', map]]), missingPictures: () => [] }
+  internals._refProject = { resource }
+  internals._mapData = { ...map.mapData, zones: [{ id: 'pond', name: 'Pond', cells: [] }] }
+  const edits: unknown[] = []
+  const engine = (view as unknown as { _engine: { editZone?(id: string, change: unknown): void } })._engine
+  engine.editZone = (id, change) => void edits.push([id, change])
+  const heard: string[] = []
+  view.connect('zone-mood-chosen', (_v: unknown, mood: string) => void heard.push(mood))
+  const window = new Adw.Window({ content: view })
+  window.present()
+  internals._openZoneSettings('pond')
+  const settings = internals._zoneDialog?.dialog
+  if (!settings) throw new Error('the zone dialog did not open')
+  row(settings, 'Mood')?.emit('activated')
+  const list = window.get_visible_dialog()
+  if (!list || list === settings) throw new Error('the list did not open')
+  row(list, entry)?.emit('activated')
+  list.force_close()
+  let toasts = 0
+  view.afterZoneDialog(() => void toasts++)
+  const early = toasts
+  settings.force_close()
+  const late = toasts
+  window.destroy()
+  return { edits, heard, early, late }
 }

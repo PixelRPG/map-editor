@@ -21,6 +21,7 @@ import {
   isPlainFilename,
   applyMapCreate,
   applyMapEditorData,
+  applyMapMoodSet,
   applyMapMusicSet,
   applyMapSpriteSetsSet,
   applyMapRemove,
@@ -76,8 +77,11 @@ import {
   type GameProjectData,
   type GameSystemsSetOp,
   MAP_EDITOR_DATA_KIND,
+  MAP_MOOD_SET_KIND,
   MAP_MUSIC_SET_KIND,
   MAP_SPRITESETS_SET_KIND,
+  type MapMood,
+  type MapMoodSetOp,
   type MapMusic,
   type MapMusicSetOp,
   type MapSpriteSetsSetOp,
@@ -139,6 +143,7 @@ import {
   broadcastMapCreate,
   broadcastMapRemove,
   broadcastMapRename,
+  broadcastMapMood,
   broadcastMapMusic,
   broadcastMapSpriteSets,
   broadcastPlayerSet,
@@ -1085,6 +1090,8 @@ export class ProjectStore {
       this._applyRemoteMapEditorData(op.payload)
     } else if (op.kind === MAP_MUSIC_SET_KIND) {
       this._applyRemoteMapMusic(op.payload)
+    } else if (op.kind === MAP_MOOD_SET_KIND) {
+      this._applyRemoteMapMood(op.payload)
     } else if (op.kind === MAP_SPRITESETS_SET_KIND) {
       this._applyRemoteMapSpriteSets(op.payload)
     } else if (op.kind === GAME_SYSTEMS_SET_KIND) {
@@ -1281,6 +1288,34 @@ export class ProjectStore {
   /** The music a map plays now, or `null`. */
   mapMusic(mapId: string): MapMusic | null {
     return this.mapDatas().find((m) => m.id === mapId)?.music ?? null
+  }
+
+  /** Apply an inbound map-mood change, the way {@link _applyRemoteMapMusic} does. */
+  private _applyRemoteMapMood(payload: MapMoodSetOp['payload']): void {
+    const patched = applyMapMoodSet(this.mapDatas(), payload)
+    if (!patched) return
+    this._persistMap(patched)
+    this._events.emit('map-mood-changed', { mapId: payload.mapId })
+  }
+
+  /**
+   * Set the mood of a map, or put it back into full light with `null`: patch
+   * the live map data, persist the map file, broadcast and notify. Returns
+   * false for an unknown map or no change.
+   */
+  setMapMood(mapId: string, mood: MapMood | null): boolean {
+    if (this.mapMood(mapId) === mood) return false
+    const patched = applyMapMoodSet(this.mapDatas(), { mapId, mood })
+    if (!patched) return false
+    this._persistMap(patched)
+    broadcastMapMood(this._session, mapId, mood)
+    this._events.emit('map-mood-changed', { mapId })
+    return true
+  }
+
+  /** The mood a map has, or `null`. It may be one this build does not know. */
+  mapMood(mapId: string): MapMood | null {
+    return this.mapDatas().find((m) => m.id === mapId)?.mood ?? null
   }
 
   /**

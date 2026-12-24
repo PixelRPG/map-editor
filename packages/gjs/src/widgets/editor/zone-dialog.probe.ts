@@ -42,10 +42,13 @@ export function renamed(options: { typed?: string; later?: ZoneSettings; soundOn
   const handle = presentZoneDialog(window, {
     name: 'Pond',
     soundId: '',
+    mood: '',
+    moodMap: () => null,
     refOptions: {},
     soundOn: options.soundOn ?? true,
     onRename: (name) => names.push(name),
     onMusic: () => {},
+    onMood: () => {},
     onDelete: () => {},
   })
   settle()

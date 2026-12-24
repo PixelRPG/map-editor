@@ -95,7 +95,10 @@ export function giveHeroKit(store: HeroKitStore): FightingReport | null {
  * Switch a game system on. The way back leaves the record as it was, with no
  * `enabled: false` for a system it did not name, and spares other switches.
  */
-export function turnSystemOn(store: HeroKitStore, id: string): () => void {
+export function turnSystemOn(
+  store: Pick<HeroKitStore, 'data' | 'setGameSystemEnabled' | 'setGameSystems'>,
+  id: string,
+): () => void {
   const data = store.data
   const before = data?.gameSystems ?? {}
   store.setGameSystemEnabled(id, true)

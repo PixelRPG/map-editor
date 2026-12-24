@@ -15,6 +15,7 @@ import {
   type EditorTool,
   isCharacterEntity,
   isLayerPlane,
+  isMapMood,
   resolvePlayerCharacter,
   type RuntimeSnapshot,
   type SaveSlotId,
@@ -96,6 +97,7 @@ import { mapReferenceForSpriteSet } from '../services/starter-packs.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
+import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
@@ -933,6 +935,13 @@ export class ApplicationWindow
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => this._atlas_view.refreshMusic(mapId))
+    // Both change what a mood row says: an area shows the mood of its map, and that moods are off.
+    for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
+      this._projectStore.on(event, () => {
+        this._atlas_view.refreshMood()
+        this._scene_editor_view.syncZoneDialog()
+      })
+    }
     this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
@@ -978,6 +987,7 @@ export class ApplicationWindow
       'tasks-changed',
       'ui-changed',
       'map-music-changed',
+      'map-mood-changed',
       'maps-changed',
     ] as const) {
       this._projectStore.on(event, () => this._undoToasts.refresh())
@@ -1238,6 +1248,11 @@ export class ApplicationWindow
         })
       }
     })
+    this.signals.connect(this._atlas_view, 'map-mood-changed', (_v: AtlasView, id: string, mood: string) => {
+      const made = chooseMapMood(this._projectStore, id, isMapMood(mood) ? mood : null)
+      if (made?.turnedOn) this.reportSystemTurnedOn(_('Mood'), made.offer)
+      else if (made) this._showUndoToast(_('Mood changed'), made.offer)
+    })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
       this._projectStore.renameMap(id, name)
     })
@@ -1287,6 +1302,15 @@ export class ApplicationWindow
     this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
       // A function, so that a `$` in the name stays a `$`.
       this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
+    })
+
+    // The zone itself is a step of the map's undo stack, so the toast takes back only the switch.
+    this.signals.connect(this._scene_editor_view, 'zone-mood-chosen', (_v: unknown, mood: string) => {
+      const offer = isMapMood(mood) ? turnMoodsOn(this._projectStore, mood) : null
+      if (!offer) return
+      this._scene_editor_view.afterZoneDialog(() => {
+        if (offer.left()) this.reportSystemTurnedOn(_('Mood'), offer)
+      })
     })
 
     // The § 6.2 flow's two window-bound ends: the question (from the

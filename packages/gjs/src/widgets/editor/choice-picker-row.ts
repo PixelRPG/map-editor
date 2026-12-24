@@ -5,7 +5,7 @@ import { gettext as _ } from 'gettext'
 /**
  * The shell of "pick one of the project's named things": a row showing the
  * chosen name with a "⋯" menu that clears it, and a dialog listing the
- * choices. The sound and the routine picker are built on it.
+ * choices. The sound, the routine and the mood picker are built on it.
  */
 
 const DIALOG_WIDTH = 420
@@ -38,6 +38,10 @@ export interface PickerRowOptions {
   readonly add?: { readonly title: string; run(anchor: Gtk.Widget, picked: (value: string) => void): void }
   /** Buttons of the row, left of the "⋯". */
   readonly suffixes?: readonly Gtk.Widget[]
+  /** `false` = no "⋯" menu, for a list that holds "none" as an entry of its own. */
+  readonly clearable?: boolean
+  /** A picture in front of one entry of the list. */
+  choicePicture?(value: string): Gtk.Widget
   /** A button for one entry of the list. */
   choiceSuffix?(value: string): Gtk.Widget
   /** The value changed or was drawn again. */
@@ -94,7 +98,7 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
   row.connect('activated', () => presentChoices(row, options, value, pick))
 
   for (const suffix of options.suffixes ?? []) row.add_suffix(suffix)
-  row.add_suffix(menu)
+  row.add_suffix(options.clearable === false ? new Gtk.Image({ iconName: 'go-next-symbolic' }) : menu)
   refresh()
 
   return {
@@ -132,6 +136,7 @@ function presentChoices(
       titleLines: 0,
       subtitleLines: 0,
     })
+    if (options.choicePicture) row.add_prefix(options.choicePicture(choice.value))
     if (options.choiceSuffix) row.add_suffix(options.choiceSuffix(choice.value))
     if (choice.value === selected) {
       row.add_suffix(new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER }))

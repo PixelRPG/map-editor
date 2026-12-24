@@ -12,6 +12,7 @@ import {
   createGameSystemsSetOp,
   createLanguagesSetOp,
   createMapRemoveOp,
+  createMapMoodSetOp,
   createMapMusicSetOp,
   createMapSpriteSetsSetOp,
   createMapRenameOp,
@@ -33,6 +34,7 @@ import {
   type MapCreatePayload,
   type ProjectLanguages,
   type MapData,
+  type MapMood,
   type MapMusic,
   type MapReference,
   type SpriteSetReference,
@@ -197,6 +199,11 @@ export function broadcastMapRemove(session: ProjectSyncSession | null, mapId: st
 /** Broadcast a map's music (`null` = none); peers replace it wholesale. */
 export function broadcastMapMusic(session: ProjectSyncSession | null, mapId: string, music: MapMusic | null): void {
   session?.sendProjectOp(({ peerId, seq }) => createMapMusicSetOp({ peerId, seq, mapId, music }))
+}
+
+/** Broadcast a map's mood (`null` = full light). */
+export function broadcastMapMood(session: ProjectSyncSession | null, mapId: string, mood: MapMood | null): void {
+  session?.sendProjectOp(({ peerId, seq }) => createMapMoodSetOp({ peerId, seq, mapId, mood }))
 }
 
 /** Broadcast one map's whole sprite-set list; peers replace it wholesale. */

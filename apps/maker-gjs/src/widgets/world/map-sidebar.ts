@@ -9,6 +9,8 @@ import {
   mapCaption,
   MapPreview,
   MiniMap,
+  type MoodPickerRow,
+  moodPickerRow,
   PeerDots,
   type PeerMarker,
   previewTilePx,
@@ -42,6 +44,8 @@ export interface MapSidebarSignals extends Adw.Bin.SignalSignatures {
   'map-renamed': (id: string, name: string) => void
   /** The music row changed: a bank sound id, or `''` for no music. */
   'map-music-changed': (id: string, soundId: string) => void
+  /** The mood row changed: a mood, or `''` for full light. */
+  'map-mood-changed': (id: string, mood: string) => void
   /** A row's "⋯" opened: select that map without treating it as a pick. */
   'map-menu-requested': (id: string) => void
 }
@@ -88,6 +92,7 @@ export class MapSidebar extends Adw.Bin {
   declare _things_row: Adw.ActionRow
   declare _details_group: Adw.PreferencesGroup
   private _music: SoundPickerRow | null = null
+  private _mood: MoodPickerRow | null = null
   private _soundOptions: MapSoundOptions | null = null
   declare _doors_group: Adw.PreferencesGroup
   declare _open_row: Adw.ButtonRow
@@ -127,6 +132,7 @@ export class MapSidebar extends Adw.Bin {
           'map-opened': { param_types: [GObject.TYPE_STRING] },
           'map-renamed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           'map-music-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          'map-mood-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           'map-menu-requested': { param_types: [GObject.TYPE_STRING] },
         },
       },
@@ -247,6 +253,7 @@ export class MapSidebar extends Adw.Bin {
     this._tile_size_row.set_subtitle(details.tileSize ? _('%s px').replace('%s', px) : px)
     this._things_row.set_subtitle(String(things))
     this._refreshMusicRow(details.id)
+    this._refreshMoodRow(details.id)
     for (const door of details.doors) {
       const row = this._buildDoorRow(door)
       this._doors_group.add(row)
@@ -258,6 +265,11 @@ export class MapSidebar extends Adw.Bin {
   /** Re-read the music row after a change that did not come from it (Undo, a peer). */
   refreshMusic(mapId: string): void {
     if (this._selectedId === mapId) this._refreshMusicRow(mapId)
+  }
+
+  /** Re-read the mood row of the selected map after a change that did not come from it: its mood, or the game systems. */
+  refreshMood(): void {
+    if (this._selectedId) this._refreshMoodRow(this._selectedId)
   }
 
   /** Where the music row reads the sound bank and plays previews; read on every use. */
@@ -287,12 +299,33 @@ export class MapSidebar extends Adw.Bin {
       if (this._selectedId) this.emit('map-music-changed', this._selectedId, soundId)
     })
     picker.row.set_tooltip_text(_('Plays while this map is on screen'))
-    // The group only appends, so the row goes in before "Things" by re-adding that one.
-    this._details_group.remove(this._things_row)
-    this._details_group.add(picker.row)
-    this._details_group.add(this._things_row)
+    this._addBeforeThings(picker.row)
     this._music = picker
     return picker
+  }
+
+  private _refreshMoodRow(mapId: string): void {
+    this._mood ??= this._buildMoodRow()
+    this._mood.select(this._project?.maps.get(mapId)?.mapData?.mood)
+  }
+
+  private _buildMoodRow(): MoodPickerRow {
+    const picker = moodPickerRow({
+      map: () => (this._project && this._selectedId ? { resource: this._project, mapId: this._selectedId } : null),
+      ofZone: false,
+      onPick: (mood) => {
+        if (this._selectedId) this.emit('map-mood-changed', this._selectedId, mood ?? '')
+      },
+    })
+    this._addBeforeThings(picker.row)
+    return picker
+  }
+
+  /** The group only appends, so a row goes in before "Things" by re-adding that one. */
+  private _addBeforeThings(row: Gtk.Widget): void {
+    this._details_group.remove(this._things_row)
+    this._details_group.add(row)
+    this._details_group.add(this._things_row)
   }
 
   private _buildDoorRow(door: MapDoorModel): Adw.ActionRow {

@@ -61,6 +61,7 @@ import { editSkin } from './look-edit.ts'
 import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
 import type { LoadedProject } from './project-loader.ts'
+import { chooseMapMood, turnMoodsOn } from './mood-edit.ts'
 import type { ProjectStoreNotice } from './project-store-events.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
 import {
@@ -2083,6 +2084,92 @@ export default async () => {
       store.applyRemoteProjectOp(createItemRemoveOp({ peerId: 'peer-b', seq: 2, itemId: potion.id }))
       expect(data.items).toStrictEqual([])
       expect(session.sent).toHaveLength(0)
+    })
+  })
+
+  await describe('the mood of a map', async () => {
+    if (!hasGLibPaths) {
+      await it.skip('needs GLib paths (GJS): stores, switches on, undoes and sends a mood')
+      return
+    }
+    const moods = (map: Partial<MapData> = {}, project: Partial<GameProjectData> = {}) => {
+      const mapData = makeMapData('map-1', 'Forest', map)
+      const made = makeStore(makeProjectData(project), 'ok', [mapData])
+      const session = makeSession()
+      made.store.setCollabSession(session)
+      const on = () => made.data.gameSystems?.atmosphere?.enabled === true
+      const changed: string[] = []
+      made.store.on('map-mood-changed', ({ mapId }) => changed.push(mapId))
+      return { ...made, session, mapData, on, changed }
+    }
+    const systemsOn = { gameSystems: { atmosphere: { enabled: true } } }
+
+    await it('is stored, and the first one switches moods on; one Undo takes back both', async () => {
+      const { store, io, data, mapData, on, changed } = moods()
+      const made = chooseMapMood(store, 'map-1', 'night')
+      expect(made?.turnedOn).toBe(true)
+      expect(on()).toBe(true)
+      const file = io.writes.find(({ path }) => path.endsWith('map-1.json'))
+      expect(MapFormat.deserialize(file?.contents ?? '').mood).toBe('night')
+      expect(changed).toStrictEqual(['map-1'])
+      made?.offer.undo()
+      expect('mood' in mapData).toBe(false)
+      expect('atmosphere' in (data.gameSystems ?? {})).toBe(false)
+    })
+
+    await it('goes back to the mood before, and leaves the switch it did not touch', async () => {
+      const { store, mapData, on } = moods({ mood: 'fog' }, systemsOn)
+      const made = chooseMapMood(store, 'map-1', 'cave')
+      expect(made?.turnedOn).toBe(false)
+      made?.offer.undo()
+      expect(mapData.mood).toBe('fog')
+      expect(on()).toBe(true)
+      expect(chooseMapMood(store, 'map-1', 'fog')).toBe(null)
+    })
+
+    await it('withdraws the Undo once somebody else chose another mood', async () => {
+      const { store } = moods({}, systemsOn)
+      const offer = chooseMapMood(store, 'map-1', 'cave')?.offer
+      const was = offer?.left()
+      store.setMapMood('map-1', 'fog')
+      expect(offer?.left() === was).toBe(false)
+    })
+
+    await it('stays in the map when moods are switched off, and can switch them on again', async () => {
+      const { store, mapData, on } = moods({ mood: 'night' }, systemsOn)
+      store.setGameSystemEnabled('atmosphere', false)
+      expect(mapData.mood).toBe('night')
+      expect(chooseMapMood(store, 'map-1', 'night')?.turnedOn).toBe(true)
+      expect(on()).toBe(true)
+    })
+
+    await it('needs no switch for full light', async () => {
+      const { store, mapData, on } = moods({ mood: 'night' })
+      expect(chooseMapMood(store, 'map-1', null)?.turnedOn).toBe(false)
+      expect('mood' in mapData).toBe(false)
+      expect(turnMoodsOn(store, 'clear')).toBe(null)
+      expect(on()).toBe(false)
+    })
+
+    await it('switches moods on for a zone, with a way back for the switch', async () => {
+      const { store, on } = moods()
+      const offer = turnMoodsOn(store, 'cave')
+      expect(on()).toBe(true)
+      expect(turnMoodsOn(store, 'fog')).toBe(null)
+      offer?.undo()
+      expect(on()).toBe(false)
+    })
+
+    await it('reaches a peer, who stores it and sends nothing back', async () => {
+      const here = moods()
+      const there = moods()
+      chooseMapMood(here.store, 'map-1', 'night')
+      for (const op of here.session.sent) there.store.applyRemoteProjectOp(op)
+      expect(there.mapData.mood).toBe('night')
+      expect(there.on()).toBe(true)
+      expect(there.changed).toStrictEqual(['map-1'])
+      expect(there.io.writes.some(({ path }) => path.endsWith('map-1.json'))).toBe(true)
+      expect(there.session.sent).toHaveLength(0)
     })
   })
 }

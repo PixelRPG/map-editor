@@ -4,7 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import { GameProjectResource, type MapData } from '@pixelrpg/engine'
+import { GameProjectResource, type MapData, type MoodColour } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
 import { type BakePlacement, collectSheets, renderOps } from './map-preview.bake.ts'
 import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
@@ -73,6 +73,7 @@ export class MapPreview extends Gtk.Widget {
   private _accentColor: Gdk.RGBA
   /** Map-declared fill behind the tiles (`MapData.backgroundColor`). */
   private _mapBackground: Gdk.RGBA | null = null
+  private _tint: MoodColour | null = null
   private _loaded = false
   /**
    * Texture matching the CURRENT content, or `null` while a (re-)bake
@@ -135,6 +136,15 @@ export class MapPreview extends Gtk.Widget {
 
   set accentColor(value: string) {
     if (this._accentColor.parse(value)) this.queue_draw()
+  }
+
+  /**
+   * A see-through colour over the map, as a mood lays it there in a run. Not
+   * part of the bake, so previews of one map in several moods share one.
+   */
+  set tint(colour: MoodColour | null) {
+    this._tint = colour
+    this.queue_draw()
   }
 
   /**
@@ -221,6 +231,7 @@ export class MapPreview extends Gtk.Widget {
 
     if (this._baked) {
       snapshot.append_scaled_texture(this._baked, Gsk.ScalingFilter.NEAREST, dest)
+      this._drawTint(snapshot, dest)
       return
     }
 
@@ -230,6 +241,12 @@ export class MapPreview extends Gtk.Widget {
     // repaints us when its texture lands.
     if (this._mapBackground) snapshot.append_color(this._mapBackground, dest)
     if (this._source) MapPreview._enqueue(this)
+  }
+
+  private _drawTint(snapshot: Gtk.Snapshot, dest: Graphene.Rect): void {
+    if (!this._tint) return
+    const { r, g, b, a } = this._tint
+    if (a > 0) snapshot.append_color(new Gdk.RGBA({ red: r / 255, green: g / 255, blue: b / 255, alpha: a }), dest)
   }
 
   /** Full LRU key for the current content. */
@@ -269,6 +286,14 @@ export class MapPreview extends Gtk.Widget {
   /** Queue callback: rasterise once, publish to the cache, drop the ops. */
   private _runBake(): void {
     if (this._baked || !this._source) return
+    const cacheKey = this._cacheKey()
+    // Another preview of the same map was ahead in the queue. Not for a whole
+    // project: its key says nothing about the content, which was just read anew.
+    const same = cacheKey?.startsWith('map:') ? MapPreview._cache.get(cacheKey) : undefined
+    if (same) {
+      this._showBaked(same)
+      return
+    }
     let texture: Gdk.Texture | null = null
     try {
       texture = this._bakeTexture()
@@ -280,7 +305,6 @@ export class MapPreview extends Gtk.Widget {
     }
     if (!texture) return
     this._baked = texture
-    const cacheKey = this._cacheKey()
     if (cacheKey) {
       MapPreview._cache.set(cacheKey, { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight })
     }

@@ -26,13 +26,13 @@ export default async () => {
     })
 
     await it('shows a name from outside and does not write the old one over it', async () => {
-      const result = probe.renamed({ later: { name: 'Lake', soundId: '' } })
+      const result = probe.renamed({ later: { name: 'Lake', soundId: '', mood: '' } })
       expect(result.shown).toBe('Lake')
       expect(result.names).toStrictEqual([])
     })
 
     await it('keeps words being typed when a name comes from outside', async () => {
-      const result = probe.renamed({ typed: 'Sea', later: { name: 'Lake', soundId: '' } })
+      const result = probe.renamed({ typed: 'Sea', later: { name: 'Lake', soundId: '', mood: '' } })
       expect(result.shown).toBe('Sea')
       expect(result.names).toStrictEqual(['Sea'])
     })
