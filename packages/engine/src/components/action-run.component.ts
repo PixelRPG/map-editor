@@ -4,7 +4,7 @@ import type { RoutineDefinition } from '../types/data/routines.ts'
 import type { CameraFocusComponent } from './camera-focus.component.ts'
 
 /** Why a run was started — the `by` of the `TRIGGER_FIRED` that began it, or `bag` for a row of the bag page. */
-export type ActionRunCause = 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'bag'
+export type ActionRunCause = 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated' | 'bag'
 
 /**
  * Why a frame is on the stack. Runtime only, like the frame itself: it

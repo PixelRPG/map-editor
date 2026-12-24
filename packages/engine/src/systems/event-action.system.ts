@@ -23,6 +23,7 @@ import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { listOwnerId } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { startMoveRoute } from '../services/move-route.ts'
@@ -370,7 +371,7 @@ export class EventActionSystem extends System {
     countDown(run, elapsed)
     if (run.pending && !this.passTime(run)) return
 
-    const thing = entity.get(PlacementIdComponent)?.id
+    const thing = listOwnerId(entity)
     for (let steps = 0; steps < MAX_STEPS_PER_TICK; steps++) {
       const frame = run.frames[run.frames.length - 1]
       if (!frame) {
@@ -494,7 +495,7 @@ export class EventActionSystem extends System {
    * produces yet.
    *
    * `thing` is the stable placement id of the entity this run is
-   * attached to, when it is a placement — the owner a `scope: 'thing'`
+   * attached to, when it is a placement or what is left of one — the owner a `scope: 'thing'`
    * flag write is filed under (`docs/concepts/save-record.md`). The
    * sequencer reads it off the entity rather than off the run so a run
    * cannot outlive the truth: the entity is what `advance` already has.

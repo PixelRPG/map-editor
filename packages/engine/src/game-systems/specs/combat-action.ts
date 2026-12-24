@@ -5,6 +5,7 @@ import { weaponSpec } from '../../entity/specs/weapon.ts'
 import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.system.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
+import { HitEffectSystem } from '../../systems/hit-effect.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
@@ -69,6 +70,9 @@ export const combatActionGameSystem: GameSystemSpec = {
         },
         { type: 'hurtbox' },
         { type: 'collision' },
+        // Waiting to be filled: "When… › It is defeated".
+        { type: 'trigger', on: 'defeated' },
+        { type: 'actions', actions: [] },
       ],
     },
     {
@@ -99,6 +103,7 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.localPlayerId,
       ctx.config.heroGetsUp === true,
     ),
+    new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale),
   ],
 }

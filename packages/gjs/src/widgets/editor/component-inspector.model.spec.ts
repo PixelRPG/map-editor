@@ -9,6 +9,8 @@ import {
 } from '@pixelrpg/engine'
 import {
   defaultComponentData,
+  fieldLabel,
+  offeredOptions,
   overlayEditedField,
   readJson,
   rowKindFor,
@@ -54,6 +56,37 @@ export default async () => {
 
     await it('is just the type for a component with no editable fields', async () => {
       expect(defaultComponentData({ type: 'solid', fields: [] })).toStrictEqual({ type: 'solid' })
+    })
+  })
+
+  await describe('offeredOptions', async () => {
+    const when = BUILT_IN_COMPONENT_SPECS.trigger.fields.find(({ key }) => key === 'on') ?? field('select')
+    const values = (value: unknown, present: string[]) => offeredOptions(when, value, present).map((o) => o.value)
+
+    await it('offers "It is defeated" for an enemy only', async () => {
+      expect(values('auto', ['trigger', 'hostile']).includes('defeated')).toBe(true)
+      expect(values('auto', ['trigger']).includes('defeated')).toBe(false)
+    })
+
+    await it('keeps it where it is chosen and fighting is off', async () => {
+      expect(values('defeated', ['trigger']).includes('defeated')).toBe(true)
+    })
+
+    await it('shows a choice of a newer version instead of another one', async () => {
+      expect(offeredOptions(when, 'at-midnight', []).at(-1)).toStrictEqual({
+        value: 'at-midnight',
+        label: 'From a newer version',
+      })
+      expect(values(undefined, []).includes('')).toBe(false)
+    })
+  })
+
+  await describe('fieldLabel', async () => {
+    await it('says what "once" means for a defeat', async () => {
+      const once = BUILT_IN_COMPONENT_SPECS.trigger.fields.find(({ key }) => key === 'once') ?? field('bool')
+      expect(fieldLabel(once, { type: 'trigger', on: 'defeated' })).toBe('Only the first time')
+      expect(fieldLabel(once, { type: 'trigger', on: 'auto' })).toBe('Fire once per visit')
+      expect(fieldLabel(once, null)).toBe('Fire once per visit')
     })
   })
 

@@ -109,7 +109,7 @@ Absent — or an absent entry — means off, so a project written before a syste
 
 Project-level data, so it rides the `__project/*` channel, not a `Command`: **`__project/systems.set`**, carrying the whole record, wholesale and idempotent, the same discipline as `__project/meta.update`. `ProjectStore.setGameSystemEnabled` is the single owner — persist, broadcast, remote-apply — per the transport-ready-primitives rule in `AGENTS.md`.
 
-The per-system `config` bag is plumbed end to end (file → op → `runtime(ctx).config`) but no shipped system declares settings yet; a value a newer build wrote round-trips untouched.
+The per-system `config` bag is plumbed end to end (file → op → `runtime(ctx).config`) but no system declares a list of its settings yet (the one row for `heroGetsUp` is made by hand); a value a newer build wrote round-trips untouched.
 
 ## The activation UI
 
@@ -334,9 +334,20 @@ the screen. A device with a touchscreen counts as touch in use from the start: t
 seat (`hasTouchscreen`), the browser page asks `navigator.maxTouchPoints`. A controller is not
 named: it has no attack button yet.
 
-**Five ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+**When it is defeated.** A trigger with `on: 'defeated'` starts the thing's list when its hit points are
+gone ("When… › It is defeated" in the editor, offered only on a thing with `hostile`). The enemy template
+brings the trigger and an empty list. The body goes at once; the list goes on without it, see
+[lists on a defeat](action-sequencer.md#lists-on-a-defeat).
+
+**Seeing the fight.** `HitEffectSystem` draws a short white arc with a dark edge in front of the hero while a
+swing reaches out, and lets what was hit blink twice. The arc is as wide as the swing reaches and stands at the
+hero's foot, so it fits a sheet of any height. It shows in the hero's own plane: over the walking pictures, but
+behind the hero who strikes upwards. With reduced motion each of the two is one still picture. Both
+are drawn and forgotten: nothing of them is saved or sent. The last hit shows no blink, because the body goes.
+
+**Six ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity
-writers, so its pushback survives the frame), `DefeatSystem`, `AttackHintSystem`.
+writers, so its pushback survives the frame), `DefeatSystem`, `HitEffectSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives
@@ -351,7 +362,8 @@ lets `combat-turn` later reuse the same hit points without inheriting the realti
 **A hero who gets up again.** `gameSystems["combat-action"].config.heroGetsUp: true` keeps a game
 without an end: the hero stands up on the spot with full hit points and cannot be hurt for two
 seconds. For small children, or a game that is not about losing. The default is the end of the game.
-Set by hand; there is no control for it yet.
+Game › Rules has a row for it under the switch for fighting: "When the hearts are empty". The
+default is not written down, and a choice stays while fighting is off.
 
 **Nothing in the fight is a `Command` or a project op.** A drop, a respawn and the HUD are
 *playtest* state: scene-lifetime, rebuilt from the map on the next load, and deliberately absent
@@ -416,6 +428,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `economy` — `shop` (stock, price falls back to the item's own, no price = skipped with a load warning) and `inn` components, `EconomySystem` (event-driven: the action button at a thing carrying either generates the list through `services/shop-menu.ts` on `paged-ask.ts`, the paging the bag shares), templates `shop` and `inn`; buying and resting are `give-item` / `change-gold` / `heal` actions, so `InventorySystem` stays the only writer of bag and purse; selling takes non-key items at half price, rounded down (`canSell`, keys never). The purse is the HUD slot `gold` | **landed** (inspector: `shop-stock-editor.ts` — one item-picker row and one price spin per line, a ⋯ menu to move or remove, "Add something to sell"; an inn is a price spin and a localized greeting row) |
 | `time` — crop, tool, stamina, the clock, `schedule`, `GameClockComponent` | planned |
 | Zones as a map primitive (`MapData.zones`): `audio` reads a zone's `music`, `atmosphere` its `mood`. A zone gets another field once a system reads it | **landed** in the data and in a run, painted on the canvas; listed, named, given music and deleted on the Zones page |
+| "It is defeated", the arc of a swing, the blink of a hit, the row for `heroGetsUp` | **landed** |
 | `GameSystemSpec.config` field lists, per-map `mapFields`, `starter` packs | planned, each once a renderer exists for it |
 | State overlays: `actions`, `visual`, `collision` (live sprite + collider swap) | **landed** — [`state-overlays.md`](state-overlays.md) |
 | User-defined component schemas and the TypeScript script tier | planned |

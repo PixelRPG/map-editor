@@ -9,7 +9,7 @@ import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { boxContains, combatSession, findPlayerActor, isInvulnerable, swingBox } from '../utils/combat.ts'
+import { boxContains, combatSession, findPlayerActor, isInvulnerable, swingBox, swingReach } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -82,7 +82,7 @@ export class MeleeAttackSystem extends System {
 
     // What is held decides reach and time; the weapon stays the licence to swing and the damage.
     const held = player.get(EquippedHandComponent)
-    const reachTiles = held?.reachTiles ?? weapon.reachTiles
+    const reachTiles = swingReach(player, weapon)
     session.nextSwingAtMs = session.nowMs + (held?.swingMs ?? weapon.swingMs)
     this.strike(player, weapon, reachTiles, session.nowMs)
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, GameSystemSpec, MapData } from '@pixelrpg/engine'
-import { buildGameRulesModel } from './game-rules-model.ts'
+import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
 
 function system(id: string, label: string, opts: Partial<GameSystemSpec> = {}): GameSystemSpec {
   return {
@@ -39,6 +39,15 @@ export default async () => {
       expect(model.switchable.map((r) => r.id)).toStrictEqual(['combat'])
       expect(model.switchable[0].enabled).toBe(false)
       expect(model.alwaysOn[0].enabled).toBe(true)
+    })
+
+    await it('asks what empty hearts mean only while there is fighting', async () => {
+      const heartsOf = (enabled: boolean, config?: Record<string, unknown>) =>
+        buildGameRulesModel({ project: { gameSystems: { 'combat-action': { enabled, config } } } }).heartsEmpty
+      expect(buildGameRulesModel().heartsEmpty).toBe(null)
+      expect(heartsOf(true)).toBe(HeartsEmpty.GameOver)
+      expect(heartsOf(true, { heroGetsUp: true })).toBe(HeartsEmpty.GetsUp)
+      expect(heartsOf(false, { heroGetsUp: true })).toBe(null)
     })
 
     await it('renders the shipped build: three always-on rows and two switches', async () => {

@@ -181,6 +181,24 @@ export function withGameSystemEnabled(
 }
 
 /**
+ * One setting of a system, as the WHOLE record to store and broadcast like
+ * {@link withGameSystemEnabled}. `undefined` takes the setting out, so a
+ * project that is back at the default looks as if nobody had touched it. The
+ * switch and settings of a newer version stay.
+ */
+export function withGameSystemConfig(
+  current: GameSystemSettings | undefined,
+  id: string,
+  key: string,
+  value: unknown,
+): GameSystemSettings {
+  const { config, ...system } = current?.[id] ?? { enabled: false }
+  const { [key]: _before, ...rest } = config ?? {}
+  const next = value === undefined ? rest : { ...rest, [key]: value }
+  return { ...current, [id]: Object.keys(next).length > 0 ? { ...system, config: next } : system }
+}
+
+/**
  * Enabled systems that require `id` — the reason its switch is
  * insensitive. Empty when nothing depends on it.
  */

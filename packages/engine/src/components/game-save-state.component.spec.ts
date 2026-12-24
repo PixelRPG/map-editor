@@ -117,6 +117,15 @@ export default async () => {
       record.world.removedThings.push('pot-3')
       expect(migrateSaveRecord(JSON.parse(JSON.stringify(record))).world.removedThings).toStrictEqual(['pot-3'])
     })
+
+    await it('remembers whose list on a defeat is done, and says nothing where there is none', async () => {
+      const record = initialSaveRecord(FLAGS)
+      expect('defeatedOnce' in migrateSaveRecord(JSON.parse(JSON.stringify(record))).world).toBe(false)
+      record.world.defeatedOnce = ['slime-1']
+      expect(migrateSaveRecord(JSON.parse(JSON.stringify(record))).world.defeatedOnce).toStrictEqual(['slime-1'])
+      const odd = { ...record, world: { ...record.world, defeatedOnce: ['slime-1', 4, null] } }
+      expect(migrateSaveRecord(odd).world.defeatedOnce).toStrictEqual(['slime-1'])
+    })
   })
 
   await describe('migration', async () => {

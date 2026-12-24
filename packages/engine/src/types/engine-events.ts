@@ -266,11 +266,12 @@ export interface EngineEventMap {
   /**
    * Emitted by `TriggerSystem` when a trigger condition is met.
    * Listeners narrow by component (TeleportComponent / ItemComponent
-   * / …) on the firing entity to decide whether to act.
+   * / …) on the firing entity to decide whether to act. For `defeated` that
+   * is not the body but what is left of it (`services/defeat-list.ts`).
    */
   [EngineEvent.TRIGGER_FIRED]: {
     entityId: number
-    by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto'
+    by: 'walk-onto' | 'walk-off' | 'action-button' | 'auto' | 'defeated'
     /** The player whose trigger it was; absent = the local player. */
     playerId?: string
   }
@@ -323,7 +324,7 @@ export interface EngineEventMap {
   [EngineEvent.ITEM_TAKEN]: { itemId: string; qty: number; playerId?: string }
   /**
    * A placement was consumed (a pickup taken, an enemy beaten for good) and must stay gone.
-   * `ItemPickupSystem` and `DefeatSystem` emit it; `InventorySystem` is the one writer of
+   * `ItemPickupSystem`, `DefeatSystem` and, for a list that had to wait, `TriggerSystem` emit it; `InventorySystem` is the one writer of
    * `world.removedThings`, and `ObjectSpawnSystem` skips the id when a map loads.
    */
   [EngineEvent.THING_REMOVED]: { placementId: string }

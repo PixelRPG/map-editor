@@ -45,7 +45,7 @@ function validateField(field: FieldDescriptor, value: unknown, requireComplete: 
       // renders a closed ComboRow but validation would accept any string.
       // Reject it as a spec error rather than let it behave as free text.
       if (!field.options || field.options.length === 0) return `"${field.key}" select field has no options`
-      if (!field.options.some((o) => o.value === value)) return `"${field.key}" has an invalid option`
+      if (!field.keepsUnknown && !isChoice(field, value)) return `"${field.key}" has an invalid option`
       break
     case 'facing':
       if (typeof value !== 'string' || !FACINGS.has(value)) return `"${field.key}" must be a facing direction`
@@ -100,6 +100,20 @@ export function validateComponentData(spec: ComponentSpec, data: ComponentData, 
   // spec's discriminated-union list behind a single `json` field).
   if (spec.validate) errors.push(...spec.validate(data).map((e) => `${spec.type}: ${e}`))
   return errors
+}
+
+/** The choices of a newer version in `data`, on the fields that keep them (`keepsUnknown`). */
+function unknownChoices(spec: ComponentSpec, data: ComponentData): string[] {
+  return spec.fields
+    .filter((field) => {
+      const value = data[field.key]
+      return field.keepsUnknown && typeof value === 'string' && value !== '' && !isChoice(field, value)
+    })
+    .map((field) => `${spec.type}: "${field.key}" is "${data[field.key]}", which this version does not know`)
+}
+
+function isChoice(field: FieldDescriptor, value: unknown): boolean {
+  return (field.options ?? []).some((option) => option.value === value)
 }
 
 /**
@@ -189,6 +203,7 @@ export function validateEntityDefinitionDetailed(
       }
       seenTypes.add(comp.type)
       result.errors.push(...validateComponentData(spec, comp, requireComplete))
+      result.warnings.push(...unknownChoices(spec, comp).map((what) => `Entity "${def.id}" ${where}: ${what}`))
     }
   }
 

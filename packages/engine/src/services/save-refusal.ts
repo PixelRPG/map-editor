@@ -4,6 +4,7 @@ import { GameOverStateComponent } from '../components/game-over-state.component.
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { hasBlockingRun } from './blocking-run.ts'
+import { hasDefeatListWaiting } from './defeat-list.ts'
 import { isHeroOf } from './save-snapshot.ts'
 import type { SaveWrite } from './save-store.ts'
 
@@ -41,7 +42,8 @@ export function heroRefusal(scene: Scene, localPlayerId: string): HeroRefusal | 
   const hero = scene.world.entities.find((entity) => isHeroOf(entity, localPlayerId))
   const hp = hero?.get(StatsRuntimeComponent)?.hp
   if (hp !== undefined && hp <= 0) return SaveRefusal.Defeated
-  return hasBlockingRun(scene.world.entities) ? SaveRefusal.Busy : null
+  const { entities } = scene.world
+  return hasBlockingRun(entities) || hasDefeatListWaiting(entities) ? SaveRefusal.Busy : null
 }
 
 /**

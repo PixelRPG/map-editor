@@ -390,6 +390,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const inspector = new ComponentInspector()
     inspector.fullView = this._fullView
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
+    inspector.setPresentTypes(this._components.map(({ type }) => type).filter((type) => this._registry[type]))
     inspector.setSpec(spec)
     return inspector
   }

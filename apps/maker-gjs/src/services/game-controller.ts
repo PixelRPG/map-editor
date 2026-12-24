@@ -42,7 +42,7 @@ import { buildItemRows } from './game-items.model.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
 import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
 import { type ItemDraft, type ItemRemoveHost, removeItemWithUndo, saveItemDraft } from './items-edit.ts'
-import { buildGameRulesModel } from './game-rules-model.ts'
+import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { type ProjectStore, uiLocale } from './project-store.ts'
@@ -138,6 +138,9 @@ export class GameController {
     view.bindCallbacks({
       setProjectField: (field, value) => this.setProjectField(field, value),
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
+      // The default is not written down, so choosing it again leaves the project as it was.
+      setHeartsEmpty: (choice) =>
+        this.store.setGameSystemConfig(FIGHTING, 'heroGetsUp', choice === HeartsEmpty.GetsUp || undefined),
       giveHeroKit: () => {
         const kit = giveHeroKit(this.store)
         if (kit) host.reportFighting(kit, _('Ready the hero'), kit)

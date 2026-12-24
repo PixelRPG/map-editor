@@ -8,6 +8,8 @@ import {
   type MapData,
 } from '@pixelrpg/engine'
 
+import { FIGHTING } from './hero-kit.ts'
+
 /**
  * The Game-rules page's model — what the Data view renders as one
  * `Adw.ExpanderRow` per switchable system plus an "Always on" group.
@@ -69,8 +71,16 @@ export interface GameRuleUsage {
  */
 export const RULE_ADDS_MAX = 4
 
+/** What happens to a hero without hearts. */
+export enum HeartsEmpty {
+  GameOver = 'game-over',
+  GetsUp = 'gets-up',
+}
+
 /** The whole page: switchable rows plus the always-on floor. */
 export interface GameRulesModel {
+  /** `null` while fighting is off: nothing takes hearts then. A choice made before is kept. */
+  heartsEmpty: HeartsEmpty | null
   switchable: GameRuleRow[]
   alwaysOn: GameRuleRow[]
 }
@@ -92,7 +102,12 @@ export function buildGameRulesModel(input: GameRulesInput = {}): GameRulesModel 
   const project = input.project ?? null
   const maps = [...(input.maps ?? [])]
   const effective = new Set(effectiveGameSystems(project, systems).map((s) => s.id))
-  const model: GameRulesModel = { switchable: [], alwaysOn: [] }
+  const getsUp = project?.gameSystems?.[FIGHTING]?.config?.heroGetsUp === true
+  const model: GameRulesModel = {
+    heartsEmpty: effective.has(FIGHTING) ? (getsUp ? HeartsEmpty.GetsUp : HeartsEmpty.GameOver) : null,
+    switchable: [],
+    alwaysOn: [],
+  }
 
   for (const spec of Object.values(systems)) {
     const row: GameRuleRow = {

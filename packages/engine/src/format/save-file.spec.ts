@@ -138,7 +138,13 @@ export default async () => {
           expect(reason(withRecord((record) => Object.assign(record, { [part]: value })))).toBe(SaveDamage.Incomplete)
         }
       }
-      for (const world of [{ flags: 'x' }, { things: [] }, { components: null }, { removedThings: {} }]) {
+      for (const world of [
+        { flags: 'x' },
+        { things: [] },
+        { components: null },
+        { removedThings: {} },
+        { defeatedOnce: {} },
+      ]) {
         expect(reason(withRecord((record) => Object.assign(record, { world })))).toBe(SaveDamage.Incomplete)
       }
       for (const ana of [null, 4, { bag: [] }, { equipped: 'sword' }, { components: 1 }]) {

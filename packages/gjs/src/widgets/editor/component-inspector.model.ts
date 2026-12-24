@@ -1,4 +1,11 @@
-import { type ComponentData, type ComponentSpec, type FieldDescriptor, simpleViewFields } from '@pixelrpg/engine'
+import {
+  type ComponentData,
+  type ComponentSpec,
+  type FieldDescriptor,
+  type FieldOption,
+  N_,
+  simpleViewFields,
+} from '@pixelrpg/engine'
 
 /**
  * Which Adwaita row renders a field — the REDESIGN § 4.4 mapping, named
@@ -169,6 +176,29 @@ export function renderedFieldsOf(
 ): readonly FieldDescriptor[] {
   const tier = fullView ? spec.fields : simpleViewFields(spec).filter((field) => field.input !== 'json')
   return hiddenKeys.length === 0 ? tier : tier.filter((field) => !hiddenKeys.includes(field.key))
+}
+
+/**
+ * The choices a `select` field shows for a thing that has the components
+ * `present`. A choice that needs one it lacks is left out, unless it is the
+ * one that is set: that one stays, and so does one this version does not know.
+ */
+export function offeredOptions(
+  field: Pick<FieldDescriptor, 'options'>,
+  value: unknown,
+  present: readonly string[],
+): FieldOption[] {
+  const offered = (field.options ?? []).filter(
+    (option) => option.value === value || !option.needs || present.includes(option.needs),
+  )
+  const isNewer = typeof value === 'string' && value !== '' && !offered.some((option) => option.value === value)
+  return isNewer ? [...offered, { value, label: N_('From a newer version') }] : offered
+}
+
+/** The label of `field` while its component holds `data` (a msgid). */
+export function fieldLabel(field: Pick<FieldDescriptor, 'label' | 'labelIf'>, data: ComponentData | null): string {
+  const { labelIf } = field
+  return labelIf && data?.[labelIf.key] === labelIf.is ? labelIf.label : field.label
 }
 
 /**
