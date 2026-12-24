@@ -153,7 +153,7 @@ This decision is part of the broader editor architecture in [`editor-architectur
 **A new system stands still by default.** What runs in a pause is one table, `scenes/paused-step.ts`. A system belongs there only if it
 
 - reads the input that ends the pause: `InputSystem`, `RunPauseSystem`, `MenuSystem`, or
-- keeps a picture in its place when the surface, the language or the skin changes: `HudSystem`, `TouchControlSystem`, `PictureBorderSystem`, `TitleSystem` for its backdrop, `CameraControlSystem` for the picture's zoom, and `DialogueSystem`, `AskSystem` and `SkipControlSystem` with their `refit()` alone, which draws but does not type, choose or count.
+- keeps a picture in its place when the surface, the language or the skin changes: `HudSystem`, `TouchControlSystem`, `PictureBorderSystem`, `TitleSystem` and `EndingSystem` for their backdrop, `CameraControlSystem` for the picture's zoom, and `DialogueSystem`, `AskSystem` and `SkipControlSystem` with their `refit()` alone, which draws but does not type, choose or count.
 
 No step gets any time. `paused-run.spec.ts` names the table's systems and fails when another one steps. A map that is entered during a pause is stepped once with 0 ms, so the hero is on it; behind the title page not even that.
 
@@ -227,7 +227,7 @@ Specs: `scenes/paused-run.spec.ts`, `engine/graphics-recovery.plugin.spec.ts`, `
 
 The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands: the pause, the title, the end of a game, and the notice after a load that could not put the hero where they were.
 
-**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `value` is what a row is set to: a level in steps, or a word; the arrow on a side is drawn only where that side leads somewhere. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
+**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `onward` names the row that leads on from a page to be read, see below. `value` is what a row is set to: a level in steps, or a word; the arrow on a side is drawn only where that side leads somewhere. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
 **The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`); `rebuildMenuPages` builds pages anew wherever they lie in the stack. Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one. Both keep the cursor on the row it was on, by the row's id. A menu ends with the run at the latest.
 
@@ -242,6 +242,8 @@ The game's own screens are pages of rows. One system, `MenuSystem` of the base g
 | left, right (key, stick or d-pad), or a press on the left or right half of the row | steps a row with a `value`. A level stops at both ends; a word goes to the other one. Confirm turns a word over and does nothing to a level |
 | cancel, or a host's back gesture (`Engine.leaveMenu`) | picks the row the page names in `cancel`; a page that names none leads back to the one below, and the lowest stays |
 | finger or wheel on a page longer than the screen | moves whole rows. A finger that has moved them picks nothing, and the cursor stays in sight |
+
+**A page to be read** names a row in `onward`. There, confirm on a text row or a press and release anywhere beside a button shows the next rows, and once the last one is in sight it picks that row. So a story's end is turned by one key or one finger, also where the text is longer than the screen.
 
 What is down as a menu opens has to come up first. How a press is told from a held key is shared with the answers of a question (`services/menu-press.ts`), and nothing else is: a question is an author's, inside a scene and above its text box, and `AskSystem` keeps it.
 
@@ -301,6 +303,7 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 | Look for saves again | the store failed, or gave no answer for 5 seconds | reads the slots once more |
 | New game | always | `NEW_GAME_REQUESTED`, then `Engine.newGame`. Deletes no save |
 | Options | as in the [pause](#pause) | opens [`optionsPage`](#options) above the title |
+| Credits | the project names somebody in `credits` | the [credits](#the-end-of-a-story) above the title; "Back" leads here again |
 | Quit | the host said it can end a run | `QUIT_REQUESTED`, without a question: nothing is lost |
 
 - **Nothing moves under a finger.** Until the store has answered there is no row to pick, only "One moment…", and that not before 250 ms. An answer that comes after the 5 seconds is dropped.
@@ -341,6 +344,29 @@ When the hero this device plays has no hit points left, the run is over. `GAME_O
 - **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Try again" alone: their own run begins anew on this map, with an empty bag, and the host's is untouched.
 
 Specs: `systems/game-over.system.spec.ts`.
+
+## The end of a story
+
+The action `end-game` ends the run the way a defeat does: `ENDING_REACHED { text }` makes `EndingSystem` put the same `GameOverStateComponent` on the session singleton, with an `ending`. Everything that ends with a run ends by the same code (`whenRunIsOver`), whether a text was open, a question had no answer, the player skipped, or paused in that moment. `GameOverSystem` leaves such a run alone. Not switchable: a list that ends the game does so in every project.
+
+The picture goes black at once. After 0.7 seconds (`RUN_OVER_QUIET_MS`, shared with a defeat) come the pages (`services/credits-pages.ts`), so the press that closed the last text turns nothing:
+
+1. **The end:** the author's text, or "The End" without one, under the name of the game.
+2. **The credits**, a page or more for each role in the order of `CREDIT_ROLES`: name, licence, address. The last page names the font. A project without credits has none of these pages.
+
+"Next" leads on, as does a press anywhere (`onward`). The other row leads out, on every page, and so do cancel and a back gesture:
+
+| Row | There when | Does |
+|---|---|---|
+| To the title screen | the game was opened on its title page | `leaveRun`: `TITLE_REQUESTED` |
+| Done | the host can end a run, as the maker does | `leaveRun`: `QUIT_REQUESTED` |
+| New game | neither, with `startup.title.skip` in a browser | `NEW_GAME_REQUESTED` |
+
+- **No save is touched.** The refusal is `no-run`, and a save that was due (`save-game` in the same list) is dropped: it would lead "Continue" straight into the end. "Continue" on the title is the last save before it.
+- **What the author wrote may be anything.** Characters nobody can see become a space, a name longer than 140 characters gets more rows, licence and address are cut at 90. An address is text without its protocol, never a link: the picture is not a web page.
+- **With others** only the device whose run got there shows the end.
+
+Specs: `systems/ending.system.spec.ts`, `services/credits-pages.spec.ts`, and "a page that is there to be read" in `systems/menu.system.spec.ts`.
 
 ## The music of a run
 

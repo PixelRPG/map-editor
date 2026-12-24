@@ -1,10 +1,9 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
-import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { GAME_OVER_PAGE, gameOverPage, TO_TITLE_ROW, TRY_AGAIN_ROW } from '../services/game-over-menu.ts'
-import { closeMenu } from '../services/menu-state.ts'
 import { runHome } from '../services/run-home.ts'
+import { holdEndedRun, RUN_OVER_QUIET_MS } from '../services/run-over.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { SaveOfferPage } from '../services/save-offer.ts'
 import type { SaveHost } from '../services/save-store.ts'
@@ -13,13 +12,11 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-/** So long the player sees what happened, and a press that was meant for the fight goes nowhere. */
-const SHOCK_MS = 700
-
 /**
- * The end of a run: on `GAME_OVER` the world stands still where it is, what is
+ * A run that is lost: on `GAME_OVER` the world stands still where it is, what is
  * open closes ({@link whenRunIsOver}), and after a moment a page offers the
  * ways on. Who decides that a game is over is another matter: a fight, today.
+ * A story that ends well is `EndingSystem`'s.
  */
 export class GameOverSystem extends System {
   public readonly systemType = SystemType.Update
@@ -54,7 +51,7 @@ export class GameOverSystem extends System {
         if (!SessionState.get(scene, GameOverStateComponent)) SessionState.set(scene, new GameOverStateComponent())
       }),
       SessionState.subscribe(scene, GameOverStateComponent, (over) => {
-        if (over) this.begin(scene, over)
+        if (over && !over.ending) this.begin(scene, over)
         else this.page?.close()
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
@@ -73,11 +70,9 @@ export class GameOverSystem extends System {
   public onUpdate(): void {}
 
   private begin(scene: Scene, over: GameOverStateComponent): void {
-    // Whoever paused in the same frame must not be able to go on without a hero.
-    closeMenu(scene)
-    SessionState.set(scene, new PausedComponent(false))
+    holdEndedRun(scene)
     setTimeout(() => {
       if (this.scene === scene && SessionState.get(scene, GameOverStateComponent) === over) this.page?.open(over.offer)
-    }, SHOCK_MS)
+    }, RUN_OVER_QUIET_MS)
   }
 }

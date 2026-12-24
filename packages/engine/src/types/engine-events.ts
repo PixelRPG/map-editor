@@ -74,6 +74,7 @@ export enum EngineEvent {
   GRAPHICS_LOST = 'graphics-lost',
   GRAPHICS_RESTORED = 'graphics-restored',
   GAME_OVER = 'game-over',
+  ENDING_REACHED = 'ending-reached',
   TITLE_REQUESTED = 'title-requested',
   NEW_GAME_REQUESTED = 'new-game-requested',
   LOAD_REQUESTED = 'load-requested',
@@ -483,6 +484,12 @@ export interface EngineEventMap {
    * decides that, heard by `GameOverSystem`. Local: nobody else's run ends.
    */
   [EngineEvent.GAME_OVER]: Record<string, never>
+  /**
+   * An `end-game` action ran: the story is over. `text` is in the language of
+   * the run, empty for the game's own words. Heard by `EndingSystem`. Local
+   * like `GAME_OVER`.
+   */
+  [EngineEvent.ENDING_REACHED]: { text: string }
   /** The player wants back to the title page: the engine calls `openGame`. */
   [EngineEvent.TITLE_REQUESTED]: Record<string, never>
   /** The player wants to begin anew: the engine calls `newGame`, with `here` on the map that is open. */

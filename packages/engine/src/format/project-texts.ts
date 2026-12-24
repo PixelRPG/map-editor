@@ -17,7 +17,7 @@ export function definitionTexts(def: TextSource): LocalizedText[] {
       else if (action?.type === 'ask') {
         texts.push(action.prompt)
         for (const option of action.options ?? []) texts.push(option.label)
-      }
+      } else if (action?.type === 'end-game' && action.text !== undefined) texts.push(action.text)
       // A block's bodies hold ordinary actions, so the texts inside an
       // `if` branch or a `repeat` are the same texts as anywhere else.
       for (const body of rawBlockBodies(action)) visit(Array.isArray(body) ? (body as ActionData[]) : [])

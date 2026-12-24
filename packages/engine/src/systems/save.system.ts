@@ -6,6 +6,7 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
+import { hasStoryEnded } from '../services/run-over.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type SaveFailure, SaveImpossible, saveRefusal } from '../services/save-refusal.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
@@ -107,6 +108,8 @@ export class SaveSystem extends System {
     const scene = this.scene
     const session = scene && SessionState.get(scene, SaveSessionComponent)
     if (!scene || !session) return
+    // The end of the story writes nothing: "Continue" leads back to before it, and not into it again.
+    if (hasStoryEnded(scene)) session.autosaveDue = false
     if (session.autosaveDue && !session.leaving && !hasBlockingRun(scene.world.entities)) {
       session.autosaveDue = false
       // Without permission to write over a save of another run: nobody is there to be asked.
@@ -124,8 +127,9 @@ export class SaveSystem extends System {
     replace: SaveReplace | undefined,
   ): Promise<void> {
     const fail = (reason: SaveFailure) => void this.events.emit(EngineEvent.SAVE_FAILED, { slotId, reason })
-    // Behind the title page nobody plays, and that run would take the place of a real one.
-    const isPlayed = isRuntimeModeActive(scene) && !SessionState.get(scene, TitleStateComponent)
+    // Behind the title page and after the end nobody plays, and that run would take the place of a real one.
+    const isPlayed =
+      isRuntimeModeActive(scene) && !SessionState.get(scene, TitleStateComponent) && !hasStoryEnded(scene)
     if (!isPlayed) return fail(SaveImpossible.NoRun)
     const host = this.host
     const refusal = saveRefusal(scene, { isGuest: host?.isGuest() ?? false, localPlayerId: this.localPlayerId })

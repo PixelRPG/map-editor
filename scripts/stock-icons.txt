@@ -70,6 +70,7 @@ starred-symbolic
 system-search-symbolic
 system-users-symbolic
 user-trash-symbolic
+video-x-generic-symbolic
 view-conceal-symbolic
 view-grid-symbolic
 view-list-ordered-symbolic

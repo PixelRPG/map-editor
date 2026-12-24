@@ -88,8 +88,10 @@ export default async () => {
     await it('has no row that does nothing', async () => {
       expect(said(titlePage({ name: 'P', slots: slots() }))).toStrictEqual(['new-game: New game'])
       expect(said(titlePage({ name: 'P', slots: [] }))).toStrictEqual(['new-game: New game'])
-      const all = titlePage({ name: 'P', slots: [], options: true, quit: true })
-      expect(said(all)).toStrictEqual(['new-game: New game', 'options: Options', 'quit: Quit'])
+      const all = titlePage({ name: 'P', slots: [], options: true, credits: true, quit: true })
+      const [game, options, quit] = ['new-game: New game', 'options: Options', 'quit: Quit']
+      expect(said(all)).toStrictEqual([game, options, 'credits: Credits', quit])
+      expect(said(all, 'de')[2]).toBe('credits: Mitwirkende')
     })
 
     await it('tells of every save that does not load, below what can be picked', async () => {

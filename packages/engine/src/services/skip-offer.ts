@@ -54,6 +54,7 @@ export function hasTimeAhead(run: ActionRunComponent): boolean {
     switch (action.type) {
       case 'teleport':
       case 'stop':
+      case 'end-game':
         return 'end'
       case 'if': {
         const then = inList(action.then)

@@ -613,12 +613,21 @@ export class EventActionSystem extends System {
         // scene the player is watching, not about the block or the
         // routine it sits in.
         return END
+      case 'end-game': {
+        const fallback = effectiveLanguages(this.languages).default
+        const text = resolveText(action.text, this.locale ?? fallback, fallback)
+        this.events.emit(EngineEvent.ENDING_REACHED, { text })
+        return END
+      }
       case 'call-routine':
         return this.callRoutine(run, action.routineId)
       case 'camera-look-at':
         return this.lookAt(run, action)
       case 'move-route':
         return this.walk(run, action)
+      default:
+        // A type of a newer build, from somebody else in the session: a file with one does not open.
+        return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
   }
 

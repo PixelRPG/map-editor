@@ -60,6 +60,14 @@ function onSameRow(page: MenuPage, last: MenuPage): MenuPage {
   return page
 }
 
+/** Put `page` in the place of the top one, as the next of a row of pages. `false` where no menu is open. */
+export function turnMenuPage(scene: Scene, page: MenuPage): boolean {
+  const menu = SessionState.get(scene, MenuStateComponent)
+  if (!menu) return false
+  restack(scene, menu, [...menu.stack.slice(0, -1), page])
+  return true
+}
+
 /** Back to the page below, on the row it was left on. `false` on the lowest page. */
 export function popMenuPage(scene: Scene): boolean {
   const menu = SessionState.get(scene, MenuStateComponent)

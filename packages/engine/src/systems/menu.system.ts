@@ -160,7 +160,8 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * does what the page says, left and right change the value of a row that has
  * one, and a row is picked by a press and release on it.
  * A page that has just appeared hears no finger or mouse button for
- * {@link PAGE_SETTLE_MS}; keys and controller go on. On a page longer than the
+ * {@link PAGE_SETTLE_MS}; keys and controller go on. A page to be read
+ * ({@link MenuPage.onward}) is turned by a confirm or a tap anywhere. On a page longer than the
  * screen a finger, the wheel or the cursor moves the
  * rows. It hears the pointers itself: a tap of `PointerGestureSystem` would
  * reach the game, and there is none during a pause.
@@ -249,7 +250,7 @@ export class MenuSystem extends System {
     const by = side === menu.input.sideWas ? 0 : side
     menu.input.sideWas = side
     if (by !== 0 && move === 0) this.step(scene, page.cursor, by < 0 ? -1 : 1)
-    else if (confirm) this.pick(scene, page.cursor)
+    else if (confirm) this.confirm(scene, menu, page.cursor)
     else if (cancel) this.cancel(scene, page)
   }
 
@@ -308,11 +309,35 @@ export class MenuSystem extends System {
     const held = menu?.input.press
     if (!menu?.drawn || held?.pointerId !== event.pointerId) return
     menu.input.press = null
-    if (held.row === null || held.scrolled || menuRowAt(menu.drawn, event) !== held.row) return
+    if (held.scrolled) return
+    const page = topMenuPage(menu.state)
+    if (page.onward !== undefined && (held.row === null || !canPickRow(page.rows[held.row]))) {
+      this.turn(scene, menu, page.onward)
+      return
+    }
+    if (held.row === null || menuRowAt(menu.drawn, event) !== held.row) return
     moveCursor(scene, menu, held.row)
-    const { value } = topMenuPage(menu.state).rows[held.row]
+    const { value } = page.rows[held.row]
     if (value) this.step(scene, held.row, menuStepAt(menu.drawn, value, menuPoint(menu.drawn, event).x))
     else this.pick(scene, held.row)
+  }
+
+  private confirm(scene: Scene, menu: OpenMenu, index: number): void {
+    const { rows, onward } = topMenuPage(menu.state)
+    if (onward !== undefined && !canPickRow(rows[index])) this.turn(scene, menu, onward)
+    else this.pick(scene, index)
+  }
+
+  /** On through a page that is there to be read: to its next rows, and after the last one to where it leads. */
+  private turn(scene: Scene, menu: OpenMenu, onward: string): void {
+    const { drawn, state } = menu
+    const index = topMenuPage(state).rows.findIndex(({ id }) => id === onward)
+    if (!drawn || drawn.first >= drawn.layout.lastFirst) {
+      this.pick(scene, index)
+      return
+    }
+    scroll(scene, menu, drawn.first + menuRowsShown(drawn.layout, drawn.first))
+    if (drawn.first >= drawn.layout.lastFirst) moveCursor(scene, menu, index)
   }
 
   /** Change the value of a row by one, to the left or right. */
@@ -368,6 +393,7 @@ export class MenuSystem extends System {
     if (last) eraseMenu(last)
     menu.drawn = drawMenu(scene, wanted)
     const first = last?.drawnFor.page.id === wanted.page.id ? last.first : 0
+    settleOnward(menu.drawn, first)
     menu.drawn.first = menuFirstFor(menu.drawn.layout, first, wanted.page.cursor)
     showRows(menu)
   }
@@ -423,7 +449,8 @@ function press(scene: Scene, event: PointerEvent, now: number): void {
   const row = menuRowAt(menu.drawn, event)
   const { x, y } = menuPoint(menu.drawn, event)
   // Beside a row only what can be moved is worth a finger.
-  if (row === null && (layout.lastFirst === 0 || !onRect(layout.window, x, y))) return
+  const isIdle = layout.lastFirst === 0 || !onRect(layout.window, x, y)
+  if (row === null && isIdle && topMenuPage(menu.state).onward === undefined) return
   menu.input.press = {
     pointerId: event.pointerId,
     row,
@@ -459,6 +486,13 @@ function moveCursor(scene: Scene, { state, drawn }: OpenMenu, index: number): vo
   if (page.cursor === index) return
   page.cursor = index
   SessionState.notifyMutation(scene, state)
+}
+
+/** A page to be read begins at its first row, and with the cursor on the way on only where all of it is in sight. */
+function settleOnward({ drawnFor: { page }, layout }: DrawnMenu, first: number): void {
+  if (page.onward === undefined) return
+  const at = Math.min(first, layout.lastFirst)
+  page.cursor = at < layout.lastFirst ? at : page.rows.findIndex(({ id }) => id === page.onward)
 }
 
 function showRows({ input: { press }, drawn }: OpenMenu): void {

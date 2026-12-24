@@ -387,10 +387,9 @@ export class ProjectLoader {
     // Somebody may have asked while the scenes changed places.
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
     this.announce(mapId, mapResource)
-    // A last hit was dealt on the way out.
-    if (carryRuntime && SessionState.get(current, GameOverStateComponent)) {
-      SessionState.set(scene, new GameOverStateComponent())
-    }
+    // A last hit was dealt on the way out, or the story ended there.
+    const over = carryRuntime ? SessionState.get(current, GameOverStateComponent) : null
+    if (over) SessionState.set(scene, new GameOverStateComponent(over.ending))
   }
 
   /** A scene that is ready to be shown. A run on the current one hands its zoom on. */
@@ -485,6 +484,7 @@ export class ProjectLoader {
       gameSystemConfig: gameSystemConfigOf(projectData),
       componentRegistry: effectiveComponentRegistry(projectData),
       sounds: projectData?.sounds,
+      credits: projectData?.credits,
       audio: this.audioForwarder,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
       hud: () => this.resource?.data.ui?.hud,

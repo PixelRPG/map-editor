@@ -9,7 +9,15 @@ import { type Engine, EventEmitter, Keys, PointerType, Scene, type ScreenElement
 import { MenuInputComponent, MenuStateComponent } from '../components/index.ts'
 import { setCoveredAreas } from '../services/covered-areas.ts'
 import { setPictureSize } from '../services/game-picture.ts'
-import { closeMenu, openMenu, popMenuPage, pushMenuPage, replaceMenuPage, topMenuPage } from '../services/menu-state.ts'
+import {
+  closeMenu,
+  openMenu,
+  popMenuPage,
+  pushMenuPage,
+  replaceMenuPage,
+  topMenuPage,
+  turnMenuPage,
+} from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
@@ -318,6 +326,80 @@ export default async () => {
       g.menu.dispose()
       expect(g.elements().length).toBe(0)
       expect(g.heard.slice(4)).toStrictEqual(['opened d', 'closed d'])
+    })
+  })
+
+  await describe('a page that is there to be read', async () => {
+    /** Texts, and the row that leads on below them. */
+    const reading = (id: string, count: number): MenuPage => {
+      const { rows, ...rest } = page(id, count)
+      const onward = `r${count - 1}`
+      return { ...rest, rows: rows.map((row) => (row.id === onward ? row : { ...row, kind: 'text' })), onward }
+    }
+    const picked = (g: Awaited<ReturnType<typeof game>>) => g.heard.filter((line) => line.startsWith('picked'))
+    const tapAt = (g: Awaited<ReturnType<typeof game>>, at: { x: number; y: number }) => {
+      g.send('down', at)
+      g.send('up', at)
+      g.frame()
+    }
+
+    await it('has the cursor on the way on, and leads on from a tap beside the window or on a text', async () => {
+      const g = await game()
+      openMenu(g.scene, reading('a', 2))
+      g.frame()
+      expect(g.cursor()).toBe(1)
+      tapAt(g, { x: 5, y: 5 })
+      tapAt(g, g.middleOf('a-r0'))
+      tapAt(g, g.middleOf('a-r1'))
+      g.tap(Keys.Up)
+      g.tap(Keys.Enter)
+      expect(picked(g)).toStrictEqual(Array(4).fill('picked a/r1'))
+    })
+
+    await it('shows every row before it leads on, by key and by finger', async () => {
+      for (const go of ['key', 'finger'] as const) {
+        const g = await game()
+        openMenu(g.scene, reading('long', 30))
+        g.frame()
+        const seen = new Set(g.visible())
+        expect([g.cursor(), g.visible()[0]]).toStrictEqual([0, 'r0'])
+        let turns = 0
+        while (picked(g).length === 0 && turns++ < 30) {
+          if (go === 'key') g.tap(Keys.Enter)
+          else tapAt(g, { x: 5, y: 5 })
+          for (const row of g.visible()) seen.add(row)
+        }
+        expect([seen.size, picked(g), turns < 10]).toStrictEqual([30, ['picked long/r29'], true])
+      }
+    })
+
+    await it('is not turned by a finger that moved its rows, nor twice by two quick taps', async () => {
+      const g = await game()
+      openMenu(g.scene, reading('long', 30))
+      g.frame()
+      const at = g.middleOf('long-r3')
+      g.send('down', at)
+      g.send('move', { x: at.x, y: at.y - 200 })
+      g.send('up', { x: at.x, y: at.y - 200 })
+      g.frame()
+      const { cursor } = g
+      const before = [g.visible(), cursor()]
+      expect(before[0]).not.toContain('r0')
+      g.clock.step = 0
+      turnMenuPage(g.scene, reading('next', 2))
+      g.frame()
+      tapAt(g, { x: 5, y: 5 })
+      expect(picked(g)).toStrictEqual([])
+    })
+
+    await it('begins at its top again on a screen that no longer shows all of it', async () => {
+      const g = await game()
+      openMenu(g.scene, reading('a', 7))
+      g.frame()
+      expect(g.cursor()).toBe(6)
+      g.screen.resolution = { width: 640, height: 240 }
+      g.frame()
+      expect([g.visible()[0], g.cursor()]).toStrictEqual(['r0', 0])
     })
   })
 

@@ -1,3 +1,4 @@
+import type { CreditRole } from '../types/data/CreditEntry.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { SavePlace } from './save-load.ts'
 import type { SaveCardFailure } from './save-menu.ts'
@@ -46,6 +47,10 @@ export const MENU_WORDS = {
   tryAgain: { en: 'Try again', de: 'Noch einmal versuchen' },
   toTitle: { en: 'To the title screen', de: 'Zum Startbildschirm' },
   saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
+  theEnd: { en: 'The End', de: 'Ende' },
+  next: { en: 'Next', de: 'Weiter' },
+  done: { en: 'Done', de: 'Fertig' },
+  credits: { en: 'Credits', de: 'Mitwirkende' },
   /** Before the name of the game's font, where a host credits it. */
   font: { en: 'Font', de: 'Schrift' },
   /** Where nothing can be drawn any more, so a host says it outside the picture. */
@@ -55,6 +60,16 @@ export const MENU_WORDS = {
   },
   reload: { en: 'Reload', de: 'Neu laden' },
 } as const satisfies Record<string, LocalizedText>
+
+/** The heading over the people of a role. */
+export const CREDIT_HEADINGS: Readonly<Record<CreditRole, LocalizedText>> = {
+  art: { en: 'Pictures', de: 'Bilder' },
+  sound: { en: 'Sound effects', de: 'Geräusche' },
+  music: { en: 'Music', de: 'Musik' },
+  story: { en: 'Story', de: 'Geschichte' },
+  code: { en: 'Code', de: 'Programmierung' },
+  other: { en: 'And also', de: 'Außerdem' },
+}
 
 /** Why the game cannot be saved now, under the row that would. */
 export const SAVE_REFUSED: Readonly<Record<SaveRefusal, LocalizedText>> = {

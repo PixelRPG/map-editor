@@ -58,6 +58,35 @@ export default async () => {
     })
   })
 
+  await describe('EventActionListEditor — the end of the game', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./event-action-focus.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: the card of the end')
+      return
+    }
+    const LATE = 'Nothing after this happens. Move this step to the bottom.'
+
+    await it('leads to the credits', async () => {
+      const { rows, went } = probe.endingCard({ stepBehind: false })
+      expect(rows.includes('Text at the end (optional)')).toBe(true)
+      expect(rows.includes(LATE)).toBe(false)
+      expect(went).toStrictEqual(['mode game', 'game-section about'])
+    })
+
+    await it('says that a step behind it never runs, and marks that step', async () => {
+      const { rows, skippedSteps } = probe.endingCard({ stepBehind: true })
+      expect(rows.includes(LATE)).toBe(true)
+      expect(skippedSteps).toBe(1)
+    })
+
+    await it('offers no way out of a dialog with an unsaved draft', async () => {
+      const { rows, went } = probe.endingCard({ stepBehind: false, mayLeave: false })
+      expect(rows.includes('Edit credits')).toBe(false)
+      expect(went).toStrictEqual([])
+    })
+  })
+
   await describe('ComponentInspector — what one edit writes', async () => {
     const rig = isGjs ? await import('./pixel-probe.ts') : null
     const probe = isGjs ? await import('./event-action-focus.probe.ts') : null

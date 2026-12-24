@@ -380,6 +380,7 @@ const STEPPED = [
   'AskSystem',
   'CameraControlSystem',
   'DialogueSystem',
+  'EndingSystem',
   'HudSystem',
   'InputSystem',
   'MenuSystem',

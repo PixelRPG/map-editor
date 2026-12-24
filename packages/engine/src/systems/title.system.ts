@@ -8,6 +8,7 @@ import type { SaveHost } from '../services/save-store.ts'
 import { type GameWithOptions, sceneOptions } from '../services/scene-options.ts'
 import { drawTitleBackdrop, eraseTitleBackdrop, type TitleBackdrop } from '../services/title-backdrop.ts'
 import { NEW_GAME_ROW, TITLE_PAGE, titlePage } from '../services/title-menu.ts'
+import type { CreditEntry } from '../types/data/CreditEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { toFetchUrl } from '../utils/file.ts'
 import { formatErrorMessage } from '../utils/format-error.ts'
@@ -30,7 +31,7 @@ export class TitleSystem extends System {
     private readonly events: EventEmitter<EngineEventMap>,
     /** Absent = this game cannot be saved. */
     private readonly host?: SaveHost,
-    private readonly game: GameWithOptions = {},
+    private readonly game: GameWithOptions & { readonly credits?: readonly CreditEntry[] } = {},
   ) {
     super()
   }
@@ -45,6 +46,7 @@ export class TitleSystem extends System {
           ...offer,
           name: this.host?.projectName ?? '',
           options: optionRows(sceneOptions(scene, this.game)).length > 0,
+          credits: (this.game.credits ?? []).length > 0,
           quit: canQuit(scene.engine),
         }),
       begin: { [NEW_GAME_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, {}) },

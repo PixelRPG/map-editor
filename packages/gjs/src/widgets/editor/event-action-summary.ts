@@ -53,6 +53,8 @@ export function summaryText(): SummaryText {
     thisThing: () => _('This thing'),
     thePlayer: () => _('The player'),
     walksMissingThing: () => _('A thing that was removed walks'),
+    // Translators: the title of the action that ends the game; %1$s is the text the player reads then.
+    endGame: (words) => (words ? fill(_('The game ends: %1$s'), words) : _('The game ends')),
   }
 }
 
@@ -126,5 +128,7 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Look at something')
     case 'move-route':
       return _('Make someone walk')
+    case 'end-game':
+      return _('The game ends')
   }
 }
