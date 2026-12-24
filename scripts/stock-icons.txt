@@ -79,6 +79,7 @@ view-list-symbolic
 view-more-symbolic
 view-refresh-symbolic
 view-reveal-symbolic
+weather-clear-night-symbolic
 window-close-symbolic
 zoom-fit-best-symbolic
 zoom-in-symbolic

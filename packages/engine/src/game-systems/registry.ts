@@ -1,6 +1,7 @@
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { GameSystemSpec } from './game-system-spec.ts'
+import { atmosphereGameSystem } from './specs/atmosphere.ts'
 import { audioGameSystem } from './specs/audio.ts'
 import { combatActionGameSystem } from './specs/combat-action.ts'
 import { coreGameSystem } from './specs/core.ts'
@@ -36,6 +37,7 @@ export const BUILT_IN_GAME_SYSTEMS: Record<string, GameSystemSpec> = {
   [economyGameSystem.id]: economyGameSystem,
   [swimmingGameSystem.id]: swimmingGameSystem,
   [tasksGameSystem.id]: tasksGameSystem,
+  [atmosphereGameSystem.id]: atmosphereGameSystem,
   [audioGameSystem.id]: audioGameSystem,
 }
 

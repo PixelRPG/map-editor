@@ -164,6 +164,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
     playLocale: () => engine.playLocale,
     localPlayerId: () => 'local',
     saveStore: () => engine.saveStore,
+    reducedMotion: () => (engine as unknown as { _reducedMotion?: boolean })._reducedMotion ?? false,
     isGuest: () => (engine as unknown as { _isGuest?: boolean })._isGuest ?? false,
   })
   Object.assign(engine, {

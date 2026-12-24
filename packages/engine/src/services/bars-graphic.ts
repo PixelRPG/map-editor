@@ -36,7 +36,7 @@ export class BarsGraphic extends Graphic {
 }
 
 /** A canvas of one pixel in `colour`; `null` where there is no canvas. */
-function onePixel(colour: Color): HTMLCanvasElement | null {
+export function onePixel(colour: Color): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null
   const canvas = document.createElement('canvas') as HTMLCanvasElement
   canvas.width = 1

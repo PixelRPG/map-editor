@@ -1,4 +1,5 @@
 import { type MapMusic, mapMusicError } from './MapData'
+import type { MapMood } from './MapMood'
 import { isStableId } from './stable-id'
 
 /** Cells side by side in one row: `[row, first column, last column]`, both ends included. */
@@ -9,6 +10,8 @@ export interface ZoneInfo {
   name: string
   /** Plays instead of the map's own music while the hero is in the zone. */
   music?: MapMusic
+  /** Instead of the map's own mood while the hero is in the zone; `clear` = full light. */
+  mood?: MapMood
 }
 
 /** A named area of one map. A cell belongs to one zone at most. */
@@ -27,7 +30,10 @@ export interface ZoneFieldError {
   message: string
 }
 
-/** Why `value` is not a {@link ZoneInfo}, or `null` when it is. */
+/**
+ * Why `value` is not a {@link ZoneInfo}, or `null` when it is. A mood this
+ * build does not know is no reason, see `mapMoodWarning`.
+ */
 export function zoneInfoError(value: unknown): ZoneFieldError | null {
   const info = (value ?? {}) as Record<string, unknown>
   if (typeof info.name !== 'string' || info.name.trim() === '') {

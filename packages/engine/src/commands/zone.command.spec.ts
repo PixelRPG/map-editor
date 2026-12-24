@@ -290,6 +290,26 @@ export default async () => {
       expect(at.text()).toBe(before)
     })
 
+    await it('writes a mood, undoes it, and leaves one alone that a peer chose since', async () => {
+      const at = open()
+      const before = at.text()
+      const { name, music } = POND
+      const edit = at.edit({ zoneId: 'pond', before: { name, music }, after: { name, music, mood: 'night' } })
+      expect(JSON.stringify(at.map.zones?.[0])).toBe(
+        '{"id":"pond","name":"Pond","music":{"soundId":"water","volume":0.5},"mood":"night","cells":[[1,0,3]]}',
+      )
+      edit.revert(at.scene)
+      expect(at.text()).toBe(before)
+
+      edit.apply(at.scene)
+      const rename = at.edit({ zoneId: 'pond', before: { name, music }, after: { name: 'Lake', music } })
+      expect(at.map.zones?.[0].mood).toBe('night')
+      rename.revert(at.scene)
+      at.edit({ zoneId: 'pond', before: { name, music, mood: 'night' }, after: { name, music, mood: 'fog' } })
+      edit.revert(at.scene)
+      expect(at.map.zones?.[0].mood).toBe('fog')
+    })
+
     await it("keeps a peer's cells, music and later name", async () => {
       const at = open()
       const { name, music } = POND

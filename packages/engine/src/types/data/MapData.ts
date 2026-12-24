@@ -1,4 +1,5 @@
 import type { SpriteSetReference } from '../reference/index'
+import type { MapMood } from './MapMood'
 import type { LayerData, ObjectPlacement, Properties, ZoneData } from './index'
 
 /**
@@ -105,6 +106,12 @@ export interface MapData {
    * Map data, not editor data: the game reads it.
    */
   music?: MapMusic
+
+  /**
+   * The light of this map in a run. Absent = full light. Read while the
+   * `atmosphere` game system is on.
+   */
+  mood?: MapMood
 
   /** Named areas of the map. No two share a cell. Absent = none. */
   zones?: ZoneData[]

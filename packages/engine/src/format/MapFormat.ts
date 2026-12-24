@@ -3,6 +3,7 @@ import { migrateMapDialogue } from './migrate-dialogue'
 import { addCells, sharedCells } from '../services/zone-cells'
 import type { MapData } from '../types'
 import { mapMusicError } from '../types/data/MapData'
+import { mapMoodWarning } from '../types/data/MapMood'
 import { isLayerPlane, LAYER_PLANES } from '../types/data/LayerData'
 import { isObjectPlacement } from '../types/data/ObjectPlacement'
 import { zoneError, type ZoneRun } from '../types/data/ZoneData'
@@ -33,6 +34,12 @@ export class MapValidationError extends Error {
   }
 }
 
+/** Say it when a place has a mood this build does not know. The map opens, and the value stays in it. */
+function warnMood(place: string, mood: unknown): void {
+  const warning = mapMoodWarning(mood)
+  if (warning) console.warn(`[MapFormat] ${place}: ${warning}`)
+}
+
 /** Every zone is well formed, no id appears twice and no cell has two zones. */
 function validateZones(data: MapData): void {
   const { zones } = data
@@ -48,6 +55,7 @@ function validateZones(data: MapData): void {
     if (ids.has(zone.id)) refuse('id', `the id "${zone.id}" is taken`)
     const [shared] = sharedCells(taken, zone.cells)
     if (shared) refuse('cells', `the cell at column ${shared[1]}, row ${shared[0]} belongs to another zone too`)
+    warnMood(`Zone "${zone.id}"`, zone.mood)
     ids.add(zone.id)
     taken = addCells(taken, zone.cells)
   })
@@ -206,6 +214,7 @@ export class MapFormat {
       if (musicError) throw new MapValidationError(musicError, 'music', data.music)
     }
 
+    warnMood('Map', data.mood)
     if (data.zones !== undefined) validateZones(data)
 
     // Validate object placements. Optional — missing / empty array
