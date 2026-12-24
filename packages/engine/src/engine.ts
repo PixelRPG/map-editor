@@ -79,6 +79,7 @@ import {
   normalizeViewportInset,
   type ViewportInset,
 } from './services/viewport-inset.ts'
+import { revealEdit } from './services/history-reveal.ts'
 import { followUiSkin } from './services/scene-skin.ts'
 import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
@@ -691,6 +692,20 @@ export class Engine {
   /** Re-apply the next command in the stack; peers follow. */
   redo(origin?: string): boolean {
     return this.history.redo(origin)
+  }
+
+  /**
+   * {@link undo} / {@link redo} by the person at this screen: also points at
+   * what changed. Peers and the assistant use the plain methods, which never
+   * move the camera. Returns the command, or `null` if there was none.
+   */
+  stepByHand(direction: 'undo' | 'redo'): Command | null {
+    const command = this.history.next(direction)
+    const scene = this.activeMapScene()
+    if (!command || !scene || !this.history[direction]()) return null
+    const { resolution } = this.excalibur.screen
+    revealEdit(scene, command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
+    return command
   }
 
   canUndo(): boolean {

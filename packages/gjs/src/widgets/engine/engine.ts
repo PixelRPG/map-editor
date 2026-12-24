@@ -19,6 +19,7 @@ import {
   type MissingPicture,
   type PlayerOptions,
   normalizeViewportInset,
+  type Command,
   type OpenSaveStore,
   type ProjectLoadOptions,
   type SaveFile,
@@ -327,14 +328,14 @@ export class Engine extends Adw.Bin {
     this._excalibur?.setUiInset({ bottom: this._viewportInset.bottom })
   }
 
-  /** Undo the most recent editor command. Returns `false` if nothing to undo. */
-  public undo(): boolean {
-    return this._excalibur?.undo() ?? false
+  /** Undo the most recent editor command and show where. `null` if there was none. */
+  public undo(): Command | null {
+    return this._excalibur?.stepByHand('undo') ?? null
   }
 
-  /** Redo the next command in the stack. Returns `false` if nothing to redo. */
-  public redo(): boolean {
-    return this._excalibur?.redo() ?? false
+  /** Redo the next command in the stack and show where. `null` if there was none. */
+  public redo(): Command | null {
+    return this._excalibur?.stepByHand('redo') ?? null
   }
 
   public canUndo(): boolean {

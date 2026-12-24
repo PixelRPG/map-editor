@@ -48,7 +48,7 @@ import { presentShortcutsDialog } from './shortcuts-dialog.ts'
 import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
-import { type BackStep, pushedPageFor } from '../services/back-order.ts'
+import { pushedPageFor } from '../services/back-order.ts'
 import { chooseSkinFile, explainSkinFile, saveSkinTemplate } from '../services/project-dialogs.ts'
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
@@ -1372,10 +1372,12 @@ export class ApplicationWindow
       // selected.
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       undo: () => {
-        if (this._engineCtl.engine?.undo()) this._scene_editor_view.refreshSelectedPlacement()
+        const command = this._engineCtl.engine?.undo()
+        if (command) this._scene_editor_view.showHistoryStep('undo', command)
       },
       redo: () => {
-        if (this._engineCtl.engine?.redo()) this._scene_editor_view.refreshSelectedPlacement()
+        const command = this._engineCtl.engine?.redo()
+        if (command) this._scene_editor_view.showHistoryStep('redo', command)
       },
       createLayer: (plane) => this._createLayer(plane),
     })

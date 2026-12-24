@@ -192,6 +192,7 @@
 /* Transient zoom readout + full-view cursor caption: smaller than a
  * button-bearing pill, because neither holds a control. */
 .toolbar.osd.zoom-osd,
+.toolbar.osd.undo-osd,
 .toolbar.osd.cursor-caption {
   padding: 4px 8px;
 }

@@ -1,5 +1,5 @@
 import Adw from '@girs/adw-1'
-import Gtk from '@girs/gtk-4.0'
+import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import type { ComponentRefOptions } from './component-inspector.ts'

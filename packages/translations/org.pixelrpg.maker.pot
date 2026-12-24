@@ -748,6 +748,9 @@ msgstr ""
 msgid "Change the game"
 msgstr ""
 
+msgid "Change zone"
+msgstr ""
+
 #, javascript-format
 msgid "Change “%1$s” by %2$s"
 msgstr ""
@@ -920,6 +923,9 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+msgid "Copy layer"
+msgstr ""
+
 #, javascript-format
 msgid "Copy of %s"
 msgstr ""
@@ -1035,6 +1041,9 @@ msgid "Delete appearance"
 msgstr ""
 
 msgid "Delete appearance?"
+msgstr ""
+
+msgid "Delete layer"
 msgstr ""
 
 msgid "Delete map?"
@@ -1211,6 +1220,9 @@ msgid "Equips it, on %s"
 msgstr ""
 
 msgid "Erase"
+msgstr ""
+
+msgid "Erase zone"
 msgstr ""
 
 msgid "Event"
@@ -1817,6 +1829,9 @@ msgstr ""
 msgid "Lock layer"
 msgstr ""
 
+msgid "Lock or unlock layer"
+msgstr ""
+
 msgid "Longer"
 msgstr ""
 
@@ -1965,6 +1980,9 @@ msgstr ""
 msgid "Move down"
 msgstr ""
 
+msgid "Move layer"
+msgstr ""
+
 msgid "Move to plane"
 msgstr ""
 
@@ -2036,6 +2054,9 @@ msgid "New game"
 msgstr ""
 
 msgid "New item"
+msgstr ""
+
+msgid "New layer"
 msgstr ""
 
 msgid "New map"
@@ -2471,6 +2492,9 @@ msgstr ""
 msgid "Paint with “%s”"
 msgstr ""
 
+msgid "Paint zone"
+msgstr ""
+
 msgid "Paper"
 msgstr ""
 
@@ -2616,6 +2640,9 @@ msgstr ""
 msgid "Place the key"
 msgstr ""
 
+msgid "Place thing"
+msgstr ""
+
 msgid "Plain"
 msgstr ""
 
@@ -2748,6 +2775,10 @@ msgstr ""
 msgid "Red flower bed"
 msgstr ""
 
+#, javascript-format
+msgid "Redid: %s"
+msgstr ""
+
 msgid "Redo"
 msgstr ""
 
@@ -2794,6 +2825,9 @@ msgstr ""
 msgid "Remove step"
 msgstr ""
 
+msgid "Remove thing"
+msgstr ""
+
 msgid "Remove this shape"
 msgstr ""
 
@@ -2814,6 +2848,9 @@ msgid "Removed “%s”"
 msgstr ""
 
 msgid "Rename"
+msgstr ""
+
+msgid "Rename layer"
 msgstr ""
 
 msgid "Rename map"
@@ -3024,6 +3061,9 @@ msgstr ""
 msgid "Show grid by default"
 msgstr ""
 
+msgid "Show or hide layer"
+msgstr ""
+
 msgid "Show or hide the maps"
 msgstr ""
 
@@ -3149,6 +3189,9 @@ msgid "Sprite index"
 msgstr ""
 
 msgid "Square patch"
+msgstr ""
+
+msgid "Stamp"
 msgstr ""
 
 msgid "Stands still"
@@ -3701,6 +3744,10 @@ msgstr ""
 
 #, javascript-format
 msgid "Under Pause → Options: %s"
+msgstr ""
+
+#, javascript-format
+msgid "Undid: %s"
 msgstr ""
 
 msgid "Undo"

@@ -83,6 +83,7 @@ import layerFlagEventSuite from './services/layer-flag-event.spec.js'
 import layerOrderSuite from './services/layer-order.spec.js'
 import tileChunksSuite from './services/tile-chunks.spec.js'
 import layerVisibilitySuite from './services/layer-visibility.spec.js'
+import historyRevealSuite from './services/history-reveal.spec.js'
 import peerEditFlashSuite from './services/peer-edit-flash.spec.js'
 import placementGeometrySuite from './services/placement-geometry.spec.js'
 import placementPickingSuite from './services/placement-picking.spec.js'
@@ -328,6 +329,7 @@ run({
   editorViewFlagsSuite,
   dragRouterSuite,
   editFlashSuite,
+  historyRevealSuite,
   peerEditFlashSuite,
   agentMapDataSuite,
   assistantPresenceSuite,
