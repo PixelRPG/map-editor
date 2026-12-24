@@ -19,6 +19,8 @@ import editorSessionSuite from './engine/editor-session.spec.js'
 import pointerSynthesisSuite from './engine/pointer-synthesis.spec.js'
 import screenCoordinatesSuite from './engine/screen-coordinates.spec.js'
 import sceneSwapSuite from './engine/scene-swap.spec.js'
+import projectScreenLoaderSuite from './engine/project-screen-loader.spec.js'
+import loadSpriteSetsSuite from './resource/load-sprite-sets.spec.js'
 import stopInARunSuite from './engine/stop-in-a-run.spec.js'
 import layerContentCommandSuite from './commands/layer-content.command.spec.js'
 import layerFlagCommandSuite from './commands/layer-flag.command.spec.js'
@@ -293,6 +295,8 @@ import zoomSuite from './utils/zoom.spec.js'
 const PARTS = {
   first: {
     editOperationsSuite,
+    projectScreenLoaderSuite,
+    loadSpriteSetsSuite,
     paintTileCommandSuite,
     objectPlacementCommandSuite,
     entityRegistrySuite,

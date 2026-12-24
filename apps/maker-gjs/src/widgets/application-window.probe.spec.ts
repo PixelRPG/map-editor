@@ -40,6 +40,10 @@ export default async () => {
       expect(probe.deletedMap('elsewhere', true)).toStrictEqual({ page: 'map', text: null })
     })
 
+    await it('fills the welcome page when one goes back to it, not while a game opens', async () => {
+      expect(await probe.recentGames()).toStrictEqual({ whileOpen: 0, afterwards: 1, listed: true })
+    })
+
     await it('fills the Game page anew on the way back from a map', async () => {
       expect(probe.gamePageAfterMap()).toStrictEqual([1, 2])
     })

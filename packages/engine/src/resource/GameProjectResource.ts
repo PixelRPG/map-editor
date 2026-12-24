@@ -122,25 +122,26 @@ export class GameProjectResource {
       return
     }
 
-    // Process each sprite set
-    for (const spriteSet of this.data.spriteSets) {
-      try {
-        // Handle external sprite set reference
-        const fullPath = joinPaths(this.baseDir, spriteSet.path)
-        const resource = new SpriteSetResource(fullPath, {
-          headless: this.headless,
-        })
-
-        await resource.load()
-        this.spriteSetResources.set(spriteSet.id, resource)
-        this.logger.debug(`Loaded sprite set: ${spriteSet.id} from ${fullPath}`)
-      } catch (error) {
-        this.logger.error(`Failed to load sprite set ${spriteSet.id}: ${error}`)
-        throw error
+    // Side by side: one after the other, every file waits for a turn of the
+    // main loop, and while a loading screen is drawn those are slow.
+    const loads = await Promise.allSettled(this.data.spriteSets.map((ref) => this.loadSpriteSet(ref)))
+    // In the project's order, whichever was there first: the list and the error.
+    loads.forEach((load, i) => {
+      const { id } = this.data.spriteSets[i]
+      if (load.status === 'rejected') {
+        this.logger.error(`Failed to load sprite set ${id}: ${load.reason}`)
+        throw load.reason
       }
-    }
+      this.spriteSetResources.set(id, load.value)
+    })
 
     this.logger.info(`Loaded ${this.spriteSetResources.size} sprite sets`)
+  }
+
+  private async loadSpriteSet({ path }: SpriteSetReference): Promise<SpriteSetResource> {
+    const set = new SpriteSetResource(joinPaths(this.baseDir, path), { headless: this.headless })
+    await set.load()
+    return set
   }
 
   /**
@@ -306,10 +307,11 @@ export class GameProjectResource {
   }
 
   /** One that does not load costs its own pictures only, not the open map. */
-  private async loadLateSpriteSet({ id, path }: SpriteSetReference): Promise<boolean> {
-    const set = new SpriteSetResource(joinPaths(this.baseDir, path), { headless: this.headless })
+  private async loadLateSpriteSet(ref: SpriteSetReference): Promise<boolean> {
+    const { id } = ref
+    let set: SpriteSetResource
     try {
-      await set.load()
+      set = await this.loadSpriteSet(ref)
     } catch (error) {
       this.logger.warn(`Failed to load sprite set ${id}: ${error}`)
       return false

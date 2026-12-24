@@ -419,6 +419,32 @@ export async function musicOnSecondOpening(): Promise<string> {
   return rows.join()
 }
 
+/**
+ * Open a game from the welcome page and close it again; how often the page's
+ * list was filled, before and after the way back, and whether the game is in it.
+ */
+export async function recentGames(): Promise<{ whileOpen: number; afterwards: number; listed: boolean }> {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const parts = internals as unknown as {
+    _projects: { load(path: string): Promise<unknown>; close(): Promise<void> }
+    _welcome_view: { setRecentProjects(recents: { path: string }[]): void }
+  }
+  let filled = 0
+  let paths: string[] = []
+  parts._welcome_view.setRecentProjects = (recents) => {
+    filled++
+    paths = recents.map(({ path }) => path)
+  }
+  const game = `${TEMPLATES_ROOT}/blank-starter/game-project.json`
+  await parts._projects.load(game)
+  const whileOpen = filled
+  await parts._projects.close()
+  window.destroy()
+  return { whileOpen, afterwards: filled, listed: paths.includes(game) }
+}
+
 /** Go from the Game page to a map and back; how often the page was filled anew, before and after the way back. */
 export function gamePageAfterMap(): number[] {
   const { window, internals } = openWindow()

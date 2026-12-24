@@ -35,7 +35,6 @@ function openGame(losses: (string | null)[], answer: boolean) {
     setProject: noted('setProject'),
     adoptProject: noted('adoptProject'),
     resetViews: noted('resetViews'),
-    refreshRecentProjects: () => {},
     setShareEnabled: noted('setShareEnabled'),
     showAtlas: noted('showAtlas'),
     openMap: noted('openMap'),
