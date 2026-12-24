@@ -5,7 +5,8 @@ import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 
 import { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource'
-import { type BakeOffset, type DrawOp, type SheetRange, tileTransform } from './map-preview.ops.ts'
+import { SpriteCutter } from './map-preview.cut.ts'
+import { type BakeOffset, type DrawOp, type SheetRange, tileTarget } from './map-preview.ops.ts'
 
 /** Where and how a bake paints: scale, map-pixel offset and the target region. */
 export interface BakePlacement extends BakeOffset {
@@ -66,13 +67,17 @@ export function renderOps(
     )
     snapshot.append_color(background, fill)
   }
-  // The three Graphene temps are reused across the whole loop — allocating
-  // them per tile triples the GI overhead of the hottest loop in here.
+  const cutter = new SpriteCutter()
+  // Reused across the whole loop: one per tile triples the GI overhead of
+  // the hottest loop in here.
   const target = new Graphene.Rect()
-  const translatePoint = new Graphene.Point()
-  const fullRect = new Graphene.Rect()
   for (const op of ops) {
-    paintTile(snapshot, op, placement, target, translatePoint, fullRect)
+    const sprite = cutter.cut(op)
+    if (!sprite) continue
+    const { x, y, w, h } = tileTarget(op, placement)
+    // A sprite its picture cuts short covers only that part of the tile.
+    target.init(x, y, (w * sprite.get_width()) / op.sw, (h * sprite.get_height()) / op.sh)
+    snapshot.append_scaled_texture(sprite, Gsk.ScalingFilter.NEAREST, target)
   }
   const node = snapshot.to_node()
   if (!node) return null
@@ -82,35 +87,4 @@ export function renderOps(
     console.warn('[MapPreview] Failed to bake preview texture:', error)
     return null
   }
-}
-
-/**
- * Append one tile to the bake snapshot, reusing the caller-owned temps.
- * The arithmetic lives in {@link tileTransform} (GTK-free, unit-tested);
- * this only feeds it into the snapshot.
- */
-function paintTile(
-  snapshot: Gtk.Snapshot,
-  op: DrawOp,
-  placement: BakePlacement,
-  target: Graphene.Rect,
-  translatePoint: Graphene.Point,
-  fullRect: Graphene.Rect,
-): void {
-  const t = tileTransform(op, placement)
-  target.init(t.targetX, t.targetY, t.targetW, t.targetH)
-  snapshot.push_clip(target)
-  snapshot.save()
-
-  // The texture is the full atlas. Translate so the wanted sub-region
-  // lines up with `target`, then paint the whole atlas at the same
-  // scale. Push_clip keeps the rest invisible.
-  translatePoint.init(t.translateX, t.translateY)
-  snapshot.translate(translatePoint)
-
-  fullRect.init(0, 0, op.texture.get_width() * t.atlasScale, op.texture.get_height() * t.atlasScale)
-  snapshot.append_scaled_texture(op.texture, Gsk.ScalingFilter.NEAREST, fullRect)
-
-  snapshot.restore()
-  snapshot.pop()
 }

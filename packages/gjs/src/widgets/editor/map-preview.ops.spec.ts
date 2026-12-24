@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { MapData } from '@pixelrpg/engine'
 
-import { buildDrawOps, type DrawOp, type SheetRange, tileTransform } from './map-preview.ops.ts'
+import { buildDrawOps, type DrawOp, type SheetRange, tileTarget } from './map-preview.ops.ts'
 
 /** Stand-in for a `Gdk.Texture` — `buildDrawOps` only ever passes it through. */
 const TEXTURE = { id: 'atlas' } as unknown as DrawOp['texture']
@@ -152,73 +152,21 @@ export default async () => {
       })
     })
 
-    await describe('tileTransform', async () => {
-      const op = (overrides: Partial<DrawOp> = {}): DrawOp => ({
-        texture: TEXTURE,
-        sx: 32,
-        sy: 48,
-        sw: 16,
-        sh: 16,
-        tx: 64,
-        ty: 80,
-        tw: 16,
-        th: 16,
-        ...overrides,
-      })
+    await describe('tileTarget', async () => {
+      const op: DrawOp = { texture: TEXTURE, sx: 32, sy: 48, sw: 16, sh: 16, tx: 64, ty: 80, tw: 16, th: 32 }
 
-      await it('is the identity at scale 1 with no offset', async () => {
-        const t = tileTransform(op(), { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0 })
-        expect({ x: t.targetX, y: t.targetY, w: t.targetW, h: t.targetH }).toStrictEqual({
+      await it('is the tile itself at scale 1 with no offset', async () => {
+        expect(tileTarget(op, { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0 })).toStrictEqual({
           x: 64,
           y: 80,
           w: 16,
-          h: 16,
+          h: 32,
         })
-        expect(t.atlasScale).toBe(1)
-      })
-
-      await it('translates the atlas so the sprite lands on the tile', async () => {
-        // At scale 1 the sprite's own atlas offset is cancelled exactly.
-        const t = tileTransform(op(), { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0 })
-        expect({ x: t.translateX, y: t.translateY }).toStrictEqual({ x: 64 - 32, y: 80 - 48 })
       })
 
       await it('applies the map-pixel offset BEFORE the scale', async () => {
-        const t = tileTransform(op(), { scale: 2, offsetXMapPx: 10, offsetYMapPx: 5 })
-        expect({ x: t.targetX, y: t.targetY }).toStrictEqual({ x: (64 + 10) * 2, y: (80 + 5) * 2 })
-      })
-
-      await it('scales the atlas by target/source, not by the bake scale', async () => {
-        // A 32px sprite drawn into a 16px tile at bake scale 2: the tile is
-        // 32 bake px wide, so the atlas is drawn 1:1, NOT at 2x.
-        const t = tileTransform(op({ sw: 32, sh: 32 }), { scale: 2, offsetXMapPx: 0, offsetYMapPx: 0 })
-        expect(t.atlasScale).toBe(1)
-        expect(t.translateX).toBe(128 - 32)
-      })
-
-      await it('accounts for a non-square tile', async () => {
-        const t = tileTransform(op({ tw: 16, th: 32 }), { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0 })
-        expect({ w: t.targetW, h: t.targetH }).toStrictEqual({ w: 16, h: 32 })
-      })
-
-      await it('handles a fractional bake scale without NaN', async () => {
-        const t = tileTransform(op(), { scale: 0.375, offsetXMapPx: 0, offsetYMapPx: 0 })
-        expect(t.targetW).toBe(6)
-        expect(Number.isFinite(t.translateX)).toBe(true)
-        expect(Number.isFinite(t.translateY)).toBe(true)
-      })
-
-      await it('degrades instead of dividing by a zero source width', async () => {
-        const t = tileTransform(op({ sw: 0 }), { scale: 2, offsetXMapPx: 0, offsetYMapPx: 0 })
-        expect(Number.isFinite(t.atlasScale)).toBe(true)
-        expect(Number.isFinite(t.translateX)).toBe(true)
-        expect(Number.isFinite(t.translateY)).toBe(true)
-      })
-
-      await it('collapses to a zero-area target at scale 0 (never NaN)', async () => {
-        const t = tileTransform(op(), { scale: 0, offsetXMapPx: 0, offsetYMapPx: 0 })
-        expect({ w: t.targetW, h: t.targetH }).toStrictEqual({ w: 0, h: 0 })
-        expect(Number.isFinite(t.translateX)).toBe(true)
+        const { x, y } = tileTarget(op, { scale: 2, offsetXMapPx: 10, offsetYMapPx: 5 })
+        expect({ x, y }).toStrictEqual({ x: (64 + 10) * 2, y: (80 + 5) * 2 })
       })
     })
   })

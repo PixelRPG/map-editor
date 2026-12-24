@@ -1,0 +1,30 @@
+/** What a map preview draws, read back from the texture. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('map preview', async () => {
+    const probe = isGjs ? await import('./map-preview.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: draws the tiles of a map')
+      return
+    }
+
+    await it('draws each tile from its own place in the sheet, and nothing for one outside it', async () => {
+      expect(probe.drawnTiles([4, 0, 5, 4, 9])).toStrictEqual([
+        [50, 255],
+        [10, 255],
+        [60, 255],
+        [50, 255],
+        [0, 0],
+      ])
+    })
+
+    await it('hands over single tiles, not the whole sheet for each', async () => {
+      // Without a graphics card the whole sheet is read back per tile: seconds for a large map.
+      expect(probe.drawnFrom([4, 0, 4])).toStrictEqual([2, 2, 2])
+    })
+  })
+}

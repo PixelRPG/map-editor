@@ -1,0 +1,73 @@
+/** The widget half of `map-preview.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
+import Graphene from '@girs/graphene-1.0'
+import Gsk from '@girs/gsk-4.0'
+
+import { renderOps } from './map-preview.bake.ts'
+import type { DrawOp } from './map-preview.ops.ts'
+
+export { hasDisplay } from './pixel-probe.ts'
+
+const TILE = 2
+
+/** A sheet of `columns` × `rows` tiles, tile n painted all over in the grey `(n + 1) * 10`. */
+function sheet(columns: number, rows: number): Gdk.Texture {
+  const width = columns * TILE
+  const pixels = new Uint8Array(width * rows * TILE * 4)
+  for (let i = 0; i < pixels.length / 4; i++) {
+    const tile = Math.floor(Math.floor(i / width) / TILE) * columns + Math.floor((i % width) / TILE)
+    pixels.set([(tile + 1) * 10, (tile + 1) * 10, (tile + 1) * 10, 255], i * 4)
+  }
+  const bytes = new GLib.Bytes(pixels)
+  return Gdk.MemoryTexture.new(width, rows * TILE, Gdk.MemoryFormat.R8G8B8A8, bytes, width * 4)
+}
+
+/** Draw the `tiles` of a sheet with 3 columns and 2 rows side by side with `renderer`. */
+function draw(tiles: number[], renderer: Gsk.Renderer): Gdk.Texture | null {
+  const texture = sheet(3, 2)
+  const ops: DrawOp[] = tiles.map((tile, i) => ({
+    texture,
+    sx: (tile % 3) * TILE,
+    sy: Math.floor(tile / 3) * TILE,
+    ...{ sw: TILE, sh: TILE, tx: i * TILE, ty: 0, tw: TILE, th: TILE },
+  }))
+  const region = new Graphene.Rect().init(0, 0, tiles.length * TILE, TILE)
+  return renderOps(renderer, ops, { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0, region }, 0, 0, null)
+}
+
+/** The grey and the alpha in the middle of each drawn tile, drawn as on a computer without a graphics card. */
+export function drawnTiles(tiles: number[]): [number, number][] {
+  const renderer = new Gsk.CairoRenderer()
+  renderer.realize_for_display(Gdk.Display.get_default() as Gdk.Display)
+  const texture = draw(tiles, renderer)
+  renderer.unrealize()
+  if (!texture) return []
+  const downloader = Gdk.TextureDownloader.new(texture)
+  downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
+  const [bytes, stride] = downloader.download_bytes()
+  const pixels = bytes.toArray()
+  return tiles.map((_tile, i) => {
+    const at = stride + (i * TILE + 1) * 4
+    return [pixels[at], pixels[at + 3]]
+  })
+}
+
+/** The width of every picture handed to the renderer, one per tile. */
+export function drawnFrom(tiles: number[]): number[] {
+  const widths: number[] = []
+  const walk = (node: Gsk.RenderNode): void => {
+    if (node instanceof Gsk.TextureScaleNode) widths.push(node.get_texture().get_width())
+    else if (node instanceof Gsk.ContainerNode) for (let i = 0; i < node.get_n_children(); i++) walk(node.get_child(i))
+    else if (node instanceof Gsk.ClipNode || node instanceof Gsk.TransformNode) walk(node.get_child())
+  }
+  const renderer = {
+    render_texture: (node: Gsk.RenderNode) => {
+      walk(node)
+      return null
+    },
+  }
+  draw(tiles, renderer as unknown as Gsk.Renderer)
+  return widths
+}

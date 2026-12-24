@@ -247,7 +247,6 @@ export async function musicOnSecondOpening(): Promise<string> {
     const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
     ctx.adoptProject(project)
     ctx.setProject(project)
-    settle()
     return project
   }
   const project = await open()
