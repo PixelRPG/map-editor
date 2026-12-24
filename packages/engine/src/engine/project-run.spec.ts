@@ -208,7 +208,10 @@ export default async () => {
       game.engine.setRuntimeMode(false)
       expect(JSON.stringify(game.data)).toBe(text)
       const snapshot = await captureProjectSnapshot(game.engine.gameProjectResource!)
-      expect(snapshot?.project).toBe(game.data)
+      expect(JSON.stringify(snapshot.project)).toBe(text)
+      // What is edited while the files are read travels as an edit of its own.
+      applyEntityUpsert(game.data, hero('h1', 9))
+      expect(JSON.stringify(snapshot.project)).toBe(text)
     })
 
     await it('shows the hearts of the hero in play, over a door, a restart and a swap', async () => {
