@@ -3306,6 +3306,9 @@ msgstr "„%s“ entfernt"
 msgid "Rename"
 msgstr "Umbenennen"
 
+msgid "Rename flag"
+msgstr "Flagge umbenennen"
+
 msgid "Rename layer"
 msgstr "Ebene umbenennen"
 
@@ -4086,6 +4089,10 @@ msgstr "Es gibt noch keine Klänge."
 
 msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
+
+#, javascript-format
+msgid "There is already a flag called “%s”."
+msgstr "Es gibt schon eine Flagge namens „%s“."
 
 #, javascript-format
 msgid "There is no flag “%s” any more."

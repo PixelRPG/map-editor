@@ -2968,6 +2968,10 @@ export class ApplicationWindow
   }
 
   /** {@link CreditRemoveHost} — a used flag stays; the Flags list says where. */
+  reportFlagNameTaken(name: string): void {
+    this._showToast(_('There is already a flag called “%s”.').replace('%s', () => name))
+  }
+
   reportFlagInUse(name: string, count: number): void {
     this._showToast(
       ngettext(

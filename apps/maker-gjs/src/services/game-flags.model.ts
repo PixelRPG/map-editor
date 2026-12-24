@@ -21,6 +21,8 @@ export interface FlagRow {
   readonly id: string
   readonly name: string
   readonly kind: FlagKind
+  /** The project knows it; `false` for an id that is used and has no flag, so no name to change. */
+  readonly isListed: boolean
   readonly usages: readonly FlagUsageRow[]
 }
 
@@ -37,12 +39,13 @@ export function buildFlagRows(input: FlagsModelInput): FlagRow[] {
   const usages = findFlagUsages(project, maps)
   const ownerOf = usageOwnerLookup(input)
 
-  const rowFor = (flag: Pick<FlagData, 'id' | 'name' | 'kind'>): FlagRow => {
+  const rowFor = (flag: Pick<FlagData, 'id' | 'name' | 'kind'>, isListed: boolean): FlagRow => {
     const list = usages.get(flag.id) ?? []
     return {
       id: flag.id,
       name: flag.name,
       kind: flag.kind,
+      isListed,
       usages: list.map((u, i) => ({
         key: `${u.mapId ?? ''}/${u.placementId ?? `${u.owner.kind}:${u.owner.id}`}/${u.stateIndex ?? ''}/${u.actionIndex ?? ''}/${u.access}/${i}`,
         access: u.access,
@@ -51,8 +54,8 @@ export function buildFlagRows(input: FlagsModelInput): FlagRow[] {
     }
   }
 
-  const rows = (project.flags ?? []).map(rowFor)
+  const rows = (project.flags ?? []).map((flag) => rowFor(flag, true))
   const known = new Set(rows.map((r) => r.id))
-  for (const id of usages.keys()) if (!known.has(id)) rows.push(rowFor({ id, name: id, kind: 'yes-no' }))
+  for (const id of usages.keys()) if (!known.has(id)) rows.push(rowFor({ id, name: id, kind: 'yes-no' }, false))
   return rows
 }

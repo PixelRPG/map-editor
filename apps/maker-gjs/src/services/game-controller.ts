@@ -1,3 +1,4 @@
+import { renameFlag } from './flags-edit.ts'
 import {
   EDITOR_CONSTANTS,
   effectiveLanguages,
@@ -113,6 +114,8 @@ export interface CreditRemoveHost {
   saveSkinTemplate(png: Uint8Array): void
   /** The picked file does not fit: say why and offer the template again. */
   reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void
+  /** Another flag has that name already. */
+  reportFlagNameTaken(name: string): void
   /** A flag was kept because `count` places still name it. */
   reportFlagInUse(name: string, count: number): void
   /** The enemies without a picture have one now; `undo` takes it back. */
@@ -180,6 +183,9 @@ export class GameController {
       testLocale: () => host.testLocale(),
       setTestLocale: (locale) => host.setTestLocale(locale),
       removeFlag: (flagId) => this._removeFlag(flagId, host),
+      renameFlag: (flagId, name) => {
+        if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
+      },
       saveItem: (form) => this._saveItem(form),
       refOptions: () => this.store.refOptions(),
       removeItem: (itemId) => this._removeItem(itemId, host),

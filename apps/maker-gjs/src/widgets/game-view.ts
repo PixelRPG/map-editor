@@ -23,6 +23,7 @@ import {
   SignalScope,
   whenShown,
   calmNumberRow,
+  promptRename,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
@@ -200,6 +201,8 @@ export interface GameViewCallbacks {
   setTestLocale: (locale: string | undefined) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
+  /** Give a flag another name; whatever uses it goes by its id. */
+  renameFlag: (flagId: string, name: string) => void
   /** Create or change an item from its form; `false` when nothing was stored: the item is gone. */
   saveItem: (form: ItemForm) => boolean
   /** The pickers' options for the item dialog's action list. */
@@ -893,6 +896,12 @@ export class GameView extends ResponsiveEditorView {
   // Flags
   // ────────────────────────────────────────────────────────────
 
+  private _renameFlag(row: FlagRow): void {
+    void promptRename(this, { heading: _('Rename flag'), current: row.name }).then((name) => {
+      if (name) this._callbacks?.renameFlag(row.id, name)
+    })
+  }
+
   /** Rebuild the Flags list: one expandable row per flag, its usages inside. */
   private _setFlags(rows: readonly FlagRow[]): void {
     let child = this._flags_list.get_first_child()
@@ -907,6 +916,7 @@ export class GameView extends ResponsiveEditorView {
           row,
           (link) => this._activateLink(link),
           () => this._callbacks?.removeFlag(row.id),
+          () => this._renameFlag(row),
         ),
       )
     }
