@@ -4,8 +4,9 @@ import { gettext as _ } from 'gettext'
 import { chooseProjectFile } from './project-dialogs.ts'
 import { type LoadedProject, loadProjectAsAtlas } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
-import { findOwnCopy, makeOwnCopy } from './own-copy.ts'
+import { findOwnCopy, makeOwnCopy, speakFirst } from './own-copy.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
+import { uiLocale } from './project-store.ts'
 import { loadRecentProjects, recordRecentProject } from './recent-projects.ts'
 import { findBlankTemplate, findTemplateById, type ProjectTemplate } from './templates.ts'
 
@@ -58,6 +59,7 @@ export class ProjectLifecycle {
     private readonly ctx: ProjectLifecycleContext,
     private readonly documentsDir: () => string = () =>
       GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
+    private readonly locale: () => string = uiLocale,
   ) {}
 
   /** "Open Project" → real file picker. */
@@ -129,6 +131,7 @@ export class ProjectLifecycle {
       this.ctx.showToast(_('Could not make your copy.'))
       return
     }
+    speakFirst(dir, this.locale())
     await this.load(GLib.build_filenamev([dir, 'game-project.json']))
   }
 
