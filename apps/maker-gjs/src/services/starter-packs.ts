@@ -17,7 +17,7 @@ import { CREDIT_ROLES, type CreditEntry, isHttpUrl, type SpriteSetReference } fr
 export interface StarterPack {
   /** Stable id; also the id of the sprite set the pack adds to a project. */
   id: string
-  /** Shown on the card. A proper noun, so it is not translated. */
+  /** Shown on the card; only the figures of `enemy-figures.ts` have a translation. */
   name: string
   /** Sprite-set descriptor, relative to the `games/` directory. */
   spriteSet: string

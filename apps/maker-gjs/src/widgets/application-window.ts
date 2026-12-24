@@ -2581,7 +2581,7 @@ export class ApplicationWindow
   /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
   reportPictureBrought(name: string, offer: UndoOffer): void {
     // Translators: %s is the name of a set of pictures, such as "Roguelike".
-    const text = _('Its picture came along: %s').replace('%s', () => name)
+    const text = _('Its picture came along: %s').replace('%s', () => _(name))
     this._showWrappingUndoToast(text, offer)
   }
 
@@ -2592,7 +2592,7 @@ export class ApplicationWindow
 
   /** {@link NewThingHost} — an Undo left the sheet where it is. */
   reportPictureStays(name: string): void {
-    this._showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => name))
+    this._showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => _(name)))
   }
 
   /** {@link GameHost} — the Checkup gave the enemies a picture. */

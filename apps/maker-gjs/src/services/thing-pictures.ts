@@ -27,12 +27,19 @@ export interface BroughtPack {
   undo(): boolean
 }
 
-/** The pack to bring for a new `templateId`; `null` when the project has a picture for it, or no pack does. */
+/**
+ * The pack to bring for a new `templateId`; `null` when the project has a
+ * picture for it, or no pack does. A chosen `figure` is brought even when
+ * another picture would do.
+ */
 export function packToBring<T extends PackFiles>(
   entries: readonly T[],
   project: Pick<GameProjectData, 'spriteSets'>,
   templateId: string,
+  figure?: string,
 ): T | null {
+  const chosen = entries.find(({ pack }) => pack.id === figure && pack.pictures[templateId])
+  if (chosen) return project.spriteSets.some(({ id }) => id === figure) ? null : chosen
   const packs = entries.map(({ pack }) => pack)
   if (thingPicture(packs, project, templateId)) return null
   return entries.find(({ pack }) => pack.pictures[templateId]) ?? null

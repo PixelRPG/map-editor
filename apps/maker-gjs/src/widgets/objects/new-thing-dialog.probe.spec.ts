@@ -14,5 +14,9 @@ export default async () => {
     await it('opens the card the keyboard is on', async () => {
       expect(probe.enterOnFirstCard()).toBe('NPC')
     })
+
+    await it('suggests a figure until one is chosen', async () => {
+      expect(probe.figureThroughSuggestions()).toStrictEqual(['plum', 'corn', 'beetle', 'beetle'])
+    })
   })
 }

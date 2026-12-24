@@ -39,6 +39,40 @@
         "license": "CC0",
         "url": "https://github.com/PixelRPG/map-editor"
       }
+    },
+    {
+      "id": "corn",
+      "name": "Corn",
+      "spriteSet": "blank-starter/spritesets/corn.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "corn-figure",
+        "role": "art",
+        "name": "Corn figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
+    },
+    {
+      "id": "beetle",
+      "name": "Beetle",
+      "spriteSet": "blank-starter/spritesets/beetle.json",
+      "license": "CC0",
+      "figure": true,
+      "pictures": {
+        "enemy": [3]
+      },
+      "credit": {
+        "id": "beetle-figure",
+        "role": "art",
+        "name": "Beetle figure, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
     }
   ]
 }

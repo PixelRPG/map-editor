@@ -26,8 +26,9 @@ distributed as a game.
   follows the FSA project's own `links_house` reference screenshot
   (`graphics/screens/kokiri_inside_sample_01.png`), rebuilt with the
   finalized graphics via `tools/build-tree-house.py`.
-- **Plum figure** (`spritesets/plum.png`) — our own drawing, CC0, made by
-  `scripts/draw-plum.py` in the map-editor repository.
+- **Plum, Corn and Beetle figures** (`spritesets/plum.png`, `corn.png`,
+  `beetle.png`) — our own drawings, CC0, made by `scripts/draw-figures.py`
+  in the map-editor repository.
 - The original pixel art in these projects derives from Nintendo's
   *The Legend of Zelda* games; see the Nintendo notice above.
 

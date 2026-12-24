@@ -4,9 +4,11 @@
  */
 
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { ENTITY_TEMPLATES } from '../../services/entity-templates.ts'
+import { FigureChoiceGroup } from './figure-choice.ts'
 import { presentNewThingDialog } from './new-thing-dialog.ts'
 
 export { hasDisplay } from '../display.probe.ts'
@@ -33,4 +35,24 @@ export function enterOnFirstCard(): string | null {
   const title = pages?.get_visible_page()?.get_title() ?? null
   window.destroy()
   return title
+}
+
+/** The pick after a suggestion, after another, after a click on a third, and after one more suggestion. */
+export function figureThroughSuggestions(): (string | undefined)[] {
+  const cards = ['plum', 'corn', 'beetle'].map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) }))
+  const group = new FigureChoiceGroup({}, cards)
+  const picks: (string | undefined)[] = []
+  const suggest = (id: string) => {
+    group.suggest(id)
+    picks.push(group.getFigure())
+  }
+  suggest('plum')
+  suggest('corn')
+  const last = find(group, (widget): widget is Gtk.ToggleButton => {
+    return widget instanceof Gtk.ToggleButton && widget.get_next_sibling() === null
+  })
+  last?.emit('clicked')
+  picks.push(group.getFigure())
+  suggest('plum')
+  return picks
 }
