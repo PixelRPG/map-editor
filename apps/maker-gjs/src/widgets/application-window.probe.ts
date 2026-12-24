@@ -15,6 +15,7 @@ import { MapPreview } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
+import type { BrushMemory } from '../services/recent-brushes-store.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -260,6 +261,58 @@ export function tipsUnderSheet(): boolean[] {
   view._editor.emit('detent-changed', 'peek')
   window.destroy()
   return told
+}
+
+/** Open a map, take a brush, open the map again; report the brush in hand and the strip each time. */
+export async function brushAfterReopening(): Promise<{ hand: string | null; strip: string[] }[]> {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _engine: object | null
+    _activeBrushKey: string | null
+    _recentBrushKeys: string[]
+    brushMemory: BrushMemory
+    populateFromProject(project: object, sceneId: string): Promise<void>
+    _setActiveTerrain(id: string): boolean
+    _setActiveTile(id: number): void
+  }
+  let hand: { tile: number | null; terrain: object | null } = { tile: null, terrain: null }
+  const excalibur = {
+    getActiveTile: () => hand.tile,
+    getActiveTerrain: () => hand.terrain,
+    getActiveLayer: () => null,
+    getSelectedPlacements: () => [],
+  }
+  Object.defineProperty(view, '_engine', {
+    configurable: true,
+    value: {
+      excalibur,
+      getActiveZone: () => null,
+      setActiveTile: (tile: number) => (hand = { tile, terrain: null }),
+      setActiveTerrain: (terrain: object | null) => (hand = { tile: null, terrain }),
+      setActiveLayer: () => {},
+    },
+  })
+  const kept = new Map<string, readonly string[]>()
+  view.brushMemory = {
+    load: (path, set) => [...(kept.get(`${path} ${set}`) ?? [])],
+    save: (path, set, keys) => void kept.set(`${path} ${set}`, keys),
+  }
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const reopen = async () => {
+    // Another map has its own session: nothing is in hand there.
+    hand = { tile: null, terrain: null }
+    await view.populateFromProject(project, 'blank-scene')
+    return { hand: view._activeBrushKey, strip: view._recentBrushKeys.slice(0, 3) }
+  }
+  const first = await reopen()
+  view._setActiveTile(541)
+  view._setActiveTerrain('path')
+  const second = await reopen()
+  view._setActiveTile(526)
+  const third = await reopen()
+  Object.defineProperty(view, '_engine', { value: null })
+  window.destroy()
+  return [first, second, third]
 }
 
 /** Scroll the pages, show the same map and then another; report where the lists stand each time. */

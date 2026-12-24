@@ -160,6 +160,15 @@ export default async () => {
       expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
     })
 
+    await it('has the last brush in hand when the map is opened again', async () => {
+      const water = { hand: 'tile:0', strip: ['tile:0', 'tile:1', 'tile:2'] }
+      expect(await probe.brushAfterReopening()).toStrictEqual([
+        water,
+        { hand: 'terrain:path', strip: ['terrain:path', 'tile:541', 'tile:0'] },
+        { hand: 'tile:526', strip: ['tile:526', 'terrain:path', 'tile:541'] },
+      ])
+    })
+
     await it('opens another map with its lists at the top, and leaves the same map’s where they are', async () => {
       expect(probe.pageScrollAcrossMaps()).toStrictEqual([
         [80, 80, 80],
