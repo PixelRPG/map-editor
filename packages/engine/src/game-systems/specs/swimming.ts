@@ -9,7 +9,8 @@ import { N_ } from '../../utils/i18n.ts'
  * **Owns no component.** What is water is what the tile says
  * (`TileProperties.surface`), which every sprite set can already carry.
  * Water the hero can walk into is water it swims in; water that is a wall
- * stays a wall. A move route keeps its own pace, and a hit still throws the
+ * stays a wall, unless its tile says `swimmable`: that one is a wall only
+ * while nobody can swim. A move route keeps its own pace, and a hit still throws the
  * hero as far as on land.
  *
  * Switchable and dormant when off: the hero walks over water as over any

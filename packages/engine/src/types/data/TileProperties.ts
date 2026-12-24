@@ -30,6 +30,12 @@ export interface TileProperties {
   surface?: 'grass' | 'water' | 'stone' | 'sand' | 'wood' | 'snow' | 'dirt' | (string & {})
 
   /**
+   * A wall only for someone who cannot swim: with the `swimming` game system
+   * running, a run walks into this tile although the sprite is `solid`.
+   */
+  swimmable?: boolean
+
+  /**
    * Explicit override for the footstep sound this tile triggers.
    * Skips the surface-derived default. Sound id is resolved by the
    * project's audio bank.
@@ -57,6 +63,7 @@ export function isTileProperties(value: unknown): value is TileProperties {
   if (value == null || typeof value !== 'object') return false
   const v = value as Record<string, unknown>
   if (v.walkable !== undefined && typeof v.walkable !== 'boolean') return false
+  if (v.swimmable !== undefined && typeof v.swimmable !== 'boolean') return false
   if (v.surface !== undefined && typeof v.surface !== 'string') return false
   if (v.footstepSound !== undefined && typeof v.footstepSound !== 'string') return false
   if (v.encounterTable !== undefined && typeof v.encounterTable !== 'string') return false

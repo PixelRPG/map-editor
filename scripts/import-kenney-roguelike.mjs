@@ -168,7 +168,9 @@ const TERRAINS = [
       [1, 0],
     ],
     surface: 'water',
+    // A wall only while nobody can swim.
     solid: true,
+    swimmable: true,
   },
   { id: 'grass', name: 'Grass', preset: TerrainPreset.Patch13, origin: [2, 15], surface: 'grass' },
   { id: 'autumn-leaves', name: 'Autumn leaves', preset: TerrainPreset.Patch13, origin: [2, 18], surface: 'grass' },
@@ -415,6 +417,7 @@ function buildSprites(image, terrains) {
       describe(id, { name: spec.name, tags: ['terrain', spec.id] })
       if (spec.surface) surfaceOf(id, spec.surface)
       if (spec.solid) describe(id, { solid: true })
+      if (spec.swimmable) sprites[id].tileProperties = { ...sprites[id].tileProperties, swimmable: true }
     }
   }
 

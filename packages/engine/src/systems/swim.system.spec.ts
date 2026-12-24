@@ -294,5 +294,29 @@ export default async () => {
       // Standing as it began, walking right, standing to the right.
       expect([inWater.size, onLand.size]).toStrictEqual([3, 3])
     })
+
+    await it('opens a swimmable wall only for a run of a game that can swim', async () => {
+      const solidInRun = (swims: boolean) => {
+        const mapResource = makeMap()
+        const data = mapResource as unknown as { spriteSetResources: Map<string, SpriteSetResource> }
+        const wall = data.spriteSetResources.get('tiles')?.data.sprites.find((s) => s.id === WATER_WALL)
+        if (wall?.tileProperties) wall.tileProperties.swimmable = true
+        const scene = new Scene()
+        const system = new SwimSystem(mapResource, new EventEmitter<EngineEventMap>())
+        mapResource.addToScene(scene)
+        if (swims) scene.world.add(system)
+        if (swims) system.onInitialize(scene.world, scene)
+        const tile = () => mapResource.getTileMapForPlane('ground')?.getTile(WALL_AT, ROW)?.isSolid
+        const edited = tile()
+        applyRuntimeMode(scene, true)
+        const running = tile()
+        applyRuntimeMode(scene, false)
+        return [edited, running, tile()]
+      }
+      expect(solidInRun(true)).toStrictEqual([true, false, true])
+      // Swimming switched off: no system, and the water stays a wall.
+      expect(solidInRun(false)).toStrictEqual([true, true, true])
+    })
+
   })
 }
