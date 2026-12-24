@@ -151,7 +151,8 @@ function spriteKey({ spriteSetId, spriteId }: TileSpriteSlot): string {
  * a terrain intent, pass two leaves the placed cells alone, and in the ring
  * it only touches what a terrain brush drew: a neighbour that already shows
  * another piece than the brush would have put there was laid by hand. A
- * terrain intent takes over everything it borders on.
+ * terrain intent also takes over hand-laid tiles, but only of its OWN
+ * terrain: a path beside a flower is no reason to make a flower bed of it.
  */
 export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
   const { editor, layerId, catalog, bounds, floor, intents, hasHoles = () => false } = request
@@ -227,10 +228,11 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
     }
   }
 
-  const brushed = intents.some((intent) => intent.kind === 'terrain')
+  const painted = new Set<TerrainData | undefined>()
+  for (const intent of intents) if (intent.kind === 'terrain') painted.add(catalog.terrainAt(intent.terrain))
   const placed = new Set<string>()
   const byHand = new Set<string>()
-  for (const intent of brushed ? [] : intents) {
+  for (const intent of painted.size > 0 ? [] : intents) {
     if (intent.kind !== 'tile') continue
     placed.add(spriteKey(intent.sprite))
     byHand.add(cellKey(intent.x, intent.y))
@@ -253,7 +255,7 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
       if (!sprite) continue
       const terrain = terrainOf(sprite)
       if (!terrain) continue
-      if (!brushed && !isBrushed(cell.x, cell.y, sprite, terrain)) continue
+      if (!painted.has(terrain) && !isBrushed(cell.x, cell.y, sprite, terrain)) continue
       const mask = terrainMaskAt(
         cell.x,
         cell.y,

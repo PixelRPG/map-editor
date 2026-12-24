@@ -459,8 +459,9 @@ Nothing "locks" a cell and no flag is stored: the picture is the state. Under a 
 brush would have drawn there before the edit, and is not one more of the tile being laid.
 Such a neighbour was drawn with the brush, so a flower in a path still closes the path, and
 plain water beside a pond still opens its shore. Any other neighbour was laid by hand.
-A stroke with the ground brush itself takes over all it borders on, hand-laid tiles too:
-that is how old water gets its shore.
+A stroke with the ground brush itself takes over all of its own kind it borders on,
+hand-laid tiles too: that is how old water gets its shore. Tiles of another ground laid by
+hand stay: a path beside a flower does not make a stone bed of it.
 
 ## 7. Engine and commands
 
