@@ -9,7 +9,16 @@ import {
   type SpriteSetData,
   SpriteSetFormat,
 } from '@pixelrpg/engine'
-import { copyFile, deleteFile, fileExists, readBinaryFile, writeBinaryFile, writeTextFile } from './file-io.ts'
+import {
+  addFileInFolder,
+  copyFile,
+  deleteFile,
+  fileExists,
+  readBinaryFile,
+  readFileInFolder,
+  writeBinaryFile,
+  writeTextFile,
+} from './file-io.ts'
 
 /**
  * The disk half of `ProjectStore`: path construction plus the three
@@ -28,6 +37,9 @@ export interface ProjectStoreIo {
   readBinary: typeof readBinaryFile
   remove: typeof deleteFile
   exists: typeof fileExists
+  /** The two below take a path in the project folder and never follow a link out of it. */
+  readInFolder: typeof readFileInFolder
+  addInFolder: typeof addFileInFolder
 }
 
 /** The real Gio-backed IO the store uses outside tests. */
@@ -38,6 +50,8 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   readBinary: readBinaryFile,
   remove: deleteFile,
   exists: fileExists,
+  readInFolder: readFileInFolder,
+  addInFolder: addFileInFolder,
 }
 
 /** The three filenames a project sprite set owns. */
@@ -77,7 +91,7 @@ export function newSkinPicturePath(bytes: Uint8Array): string {
  */
 export function writeSkinPicture(io: ProjectStoreIo, projectPath: string, path: string, bytes: Uint8Array): boolean {
   const file = projectFile(projectPath, path)
-  if (!io.exists(file)) return io.writeBinary(file, bytes)
+  if (!io.exists(file)) return io.addInFolder(GLib.path_get_dirname(projectPath), path, bytes)
   const there = io.readBinary(file)
   return there?.length === bytes.length && there.every((byte, i) => byte === bytes[i])
 }

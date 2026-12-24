@@ -58,6 +58,7 @@ import playerOptionsSummarySuite from './services/player-options-summary.model.s
 import projectLoaderSuite from './services/project-loader.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
+import fileIoSuite from './services/file-io.gjs.spec.js'
 import projectStoreSuite from './services/project-store.spec.js'
 import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
@@ -218,6 +219,7 @@ run({
   projectStoreMapsSuite,
   projectStorePersistenceSuite,
   projectStoreSpriteSetsSuite,
+  fileIoSuite,
   projectStoreSuite,
   recentProjectsSuite,
   recentTimeSuite,

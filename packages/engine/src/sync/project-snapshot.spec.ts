@@ -437,6 +437,90 @@ export default async () => {
     })
   })
 
+  await describe('the pictures of a shared game', async () => {
+    type Files = Parameters<typeof captureProjectSnapshot>[1]
+    const png = fakePng(16, 16)
+    const reader = (over: Partial<NonNullable<Files>> = {}): NonNullable<Files> => ({
+      holds: () => true,
+      read: async () => png,
+      ...over,
+    })
+    const capture = (image: string, files: Files, path = 'spritesets/tiles.json') =>
+      captureProjectSnapshot(
+        {
+          data: { ...FAKE_PROJECT, spriteSets: [{ id: 'tiles', type: 'spriteset', path, firstGid: 1 }] },
+          loadMap: async () => ({ mapData: FAKE_MAP_DATA }),
+          spriteSets: new Map([
+            ['tiles', { data: { ...FAKE_SPRITESET_DATA, image: { id: 'main', type: 'image', path: image } } }],
+          ]),
+        } as unknown as GameProjectResource,
+        files,
+      )
+    /** What a guest has on disk afterwards. */
+    const received = async (snapshot: ProjectSnapshot) => {
+      const files = new Map<string, unknown>()
+      const write = async (path: string, contents: unknown) => void files.set(path.slice('/copy/'.length), contents)
+      await applyProjectSnapshot(
+        parseProjectSnapshot(serializeProjectSnapshot(snapshot)),
+        '/copy',
+        write,
+        (...parts) => parts.join('/'),
+        write,
+      )
+      const sheet = JSON.parse(files.get('spritesets/tiles.json') as string)
+      return { path: sheet.image.path, picture: files.get('spritesets/tiles.png'), files: files.size }
+    }
+
+    await it('are read by their place in the project', async () => {
+      const asked: string[] = []
+      const read = async (path: string) => {
+        asked.push(path)
+        return png
+      }
+      expect(await received(await capture('tiles.png', reader({ read })))).toStrictEqual({
+        path: 'tiles.png',
+        picture: png,
+        files: 4,
+      })
+      expect(asked).toStrictEqual(['spritesets/tiles.png'])
+    })
+
+    await it('stay behind when they lie outside the project, and the game opens all the same', async () => {
+      const read = async (path: string): Promise<Uint8Array> => {
+        throw new Error(`read ${path}`)
+      }
+      for (const image of ['../../private/tiles.png', '/home/me/tiles.png', 'file:///home/me/tiles.png']) {
+        const snapshot = await capture(image, reader({ read }))
+        expect(JSON.stringify(snapshot).includes('/me/')).toBe(false)
+        expect(await received(snapshot)).toStrictEqual({ path: 'tiles.png', picture: undefined, files: 3 })
+      }
+    })
+
+    await it('stay behind when they cannot be read, and the game opens all the same', async () => {
+      const read = async (): Promise<Uint8Array> => {
+        throw new Error('gone')
+      }
+      expect(await received(await capture('tiles.png', reader({ read })))).toStrictEqual({
+        path: 'tiles.png',
+        picture: undefined,
+        files: 3,
+      })
+    })
+
+    await it('of a sheet that is elsewhere, or behind a link, are not shared, nor is the game', async () => {
+      for (const [files, path] of [
+        [reader(), '../../other/tiles.json'],
+        [reader({ holds: () => false }), 'spritesets/tiles.json'],
+      ] as const) {
+        const refused = await capture('tiles.png', files, path).then(
+          () => false,
+          () => true,
+        )
+        expect(refused).toBe(true)
+      }
+    })
+  })
+
   await describe('applyProjectSnapshot — binary sprite-set images', async () => {
     await it('writes each image alongside its sprite-set JSON, bytes-faithful', async () => {
       const textWrites = new Map<string, string>()

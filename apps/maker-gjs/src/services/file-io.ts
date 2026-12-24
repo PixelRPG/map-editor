@@ -1,5 +1,6 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import { isProjectRelativePath } from '@pixelrpg/engine'
 
 /**
  * Write `contents` to an absolute filesystem path via
@@ -125,4 +126,43 @@ export function deleteFile(path: string): boolean {
     console.warn(`[file-io] delete failed for ${path}:`, error)
     return false
   }
+}
+
+/**
+ * The absolute path of `path` in the project folder, or `null` when a link
+ * leads there: what it points to is somewhere else on this disk. The folder
+ * itself may be reached through one.
+ */
+export function pathInFolder(folder: string, path: string): string | null {
+  if (!isProjectRelativePath(path)) return null
+  let at = folder
+  for (const segment of path.split('/')) {
+    if (segment === '' || segment === '.') continue
+    at = GLib.build_filenamev([at, segment])
+    if (GLib.file_test(at, GLib.FileTest.IS_SYMLINK)) return null
+  }
+  return at
+}
+
+/** The bytes of an ordinary file in the project folder, no larger than `maxBytes`, or `null`. Asks for the size before it reads. */
+export function readFileInFolder(folder: string, path: string, maxBytes: number): Uint8Array | null {
+  const file = pathInFolder(folder, path)
+  if (!file) return null
+  try {
+    const info = Gio.File.new_for_path(file).query_info(
+      'standard::type,standard::size',
+      Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
+      null,
+    )
+    if (info.get_file_type() !== Gio.FileType.REGULAR || info.get_size() > maxBytes) return null
+  } catch {
+    return null
+  }
+  return readBinaryFile(file)
+}
+
+/** Store a file in the project folder that is not there yet. Never through a link, never over another file. */
+export function addFileInFolder(folder: string, path: string, bytes: Uint8Array): boolean {
+  const file = pathInFolder(folder, path)
+  return !!file && !fileExists(file) && writeBinaryFile(file, bytes)
 }

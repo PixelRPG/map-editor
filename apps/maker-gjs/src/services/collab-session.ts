@@ -24,10 +24,12 @@ import {
   MAP_CHECK_KIND,
   MAP_DIFFERS_KIND,
   MapCreateReassembler,
+  MAX_FILE_BYTES,
   mapDigest,
   OpChunkReassembler,
   type PeerRole,
   PeerSession,
+  type ProjectFiles,
   RemoteCursorRenderer,
   SESSION_END_KIND,
   SessionController,
@@ -45,6 +47,8 @@ import { UnconfirmedOps } from './collab-own-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
+import { pathInFolder, readFileInFolder } from './file-io.ts'
+import { asPng } from './png-file.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 const log = scopedLogger('collab-session')
@@ -106,6 +110,19 @@ export interface CollabSessionOptions {
   rtcFactory?: ConstructorParameters<typeof PeerSession>[0]['rtcFactory']
   /** How many edits, and how many changes of the project, may wait. Tests pass a small number. */
   maxWaitingEdits?: number
+}
+
+/** The pictures of the open project, none of them from outside its folder. */
+function filesOf(resource: GameProjectResource): ProjectFiles {
+  const folder = resource.path.slice(0, Math.max(0, resource.path.lastIndexOf('/'))) || '.'
+  return {
+    holds: (path) => pathInFolder(folder, path) !== null,
+    async read(path) {
+      const bytes = readFileInFolder(folder, path, MAX_FILE_BYTES.picture)
+      if (!bytes) throw new Error('no file in the project folder, or too large')
+      return asPng(bytes)
+    },
+  }
 }
 
 /**
@@ -358,7 +375,7 @@ export class CollabSession {
     if (!resource) return null
     for (const { id } of resource.data.maps) this.engine?.releaseMap(id)
     const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq }
-    return { ...(await captureProjectSnapshot(resource)), opWatermark }
+    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark }
   }
 
   /** Half a stroke must not travel: it could still be taken back. */

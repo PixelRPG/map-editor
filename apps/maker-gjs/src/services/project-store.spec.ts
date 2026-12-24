@@ -154,6 +154,11 @@ function makeIo(behaviour: 'ok' | 'fail' | 'throw' = 'ok'): ProjectStoreIo & {
     },
     copy: () => behaviour === 'ok',
     readBinary: (path: string) => files.get(path) ?? null,
+    readInFolder: (folder: string, path: string) => files.get(`${folder}/${path}`) ?? null,
+    addInFolder: (folder: string, path: string, bytes: Uint8Array) => {
+      if (behaviour === 'ok') files.set(`${folder}/${path}`, bytes)
+      return behaviour === 'ok'
+    },
     remove: (path: string) => {
       removes.push(path)
       return behaviour === 'ok'

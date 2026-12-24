@@ -75,6 +75,7 @@ const FAKE_SNAPSHOT: ProjectSnapshot = {
 const openProject = () =>
   ({
     data: FAKE_SNAPSHOT.project,
+    path: '/tmp/session-service-e2e/game-project.json',
     loadMap: async (id: string) => ({
       mapData: FAKE_SNAPSHOT.maps.find((m) => m.path.endsWith(`${id}.json`))?.data,
     }),

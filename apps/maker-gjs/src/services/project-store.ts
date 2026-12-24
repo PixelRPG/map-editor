@@ -68,6 +68,7 @@ import {
   type ImageReference,
   isSkinFile,
   isSkinFilePath,
+  MAX_SKIN_FILE_BYTES,
   receivedSkinFile,
   resolveUiSkin,
   type SkinPicturePayload,
@@ -113,6 +114,7 @@ import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
+import { asPng } from './png-file.ts'
 import { SoundPreview } from './sound-preview.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -450,7 +452,7 @@ export class ProjectStore {
   private _sendSkinPicture(path: string): void {
     const resource = this.resource
     if (!this._session || !resource || !isSkinFilePath(path)) return
-    const bytes = this.io.readBinary(projectFile(resource.path, path))
+    const bytes = this.io.readInFolder(GLib.path_get_dirname(resource.path), path, MAX_SKIN_FILE_BYTES)
     if (bytes && isSkinFile(bytes)) broadcastSkinPicture(this._session, path, GLib.base64_encode(bytes))
   }
 
@@ -1478,7 +1480,7 @@ export class ProjectStore {
     // a read failure just means peers won't get this set live.
     if (this._session) {
       const bytes = this.io.readBinary(paths.image)
-      if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(bytes))
+      if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(asPng(bytes)))
     }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
     notify({ kind: 'sprite-set-imported', name: finalData.name })
