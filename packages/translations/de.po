@@ -4870,6 +4870,3 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
-
-#~ msgid "“Friends” is switched off in Game › Rules, so nobody comes along."
-#~ msgstr "„Freunde“ ist unter Spiel › Regeln ausgeschaltet, deshalb kommt niemand mit."
