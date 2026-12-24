@@ -30,5 +30,10 @@ export default async () => {
       expect(probe.pullOverTiles('held finger')).toStrictEqual({ claimed: true, picked: '3 × 2' })
       expect(probe.pullOverTiles('finger')).toStrictEqual({ claimed: false, picked: null })
     })
+
+    await it('the sheet follows a pull at its handle all the way', async () => {
+      expect(probe.pullHandle('full', 250)).toBe('half')
+      expect(probe.pullHandle('half', -250)).toBe('full')
+    })
   })
 }

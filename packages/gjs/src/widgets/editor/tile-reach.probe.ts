@@ -3,12 +3,15 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Graphene from '@girs/graphene-1.0'
+import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { EditorPages } from './editor-pages.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
 import { pumpUntil, solidPaintableRect } from './pixel-probe.ts'
 import { SceneEditor } from './scene-editor.ts'
+import { SheetDetentController } from './sheet-detent-controller.ts'
+import type { SheetDetent } from './sheet-detents.ts'
 import { type SheetStampPick, sheetGridOf, sheetSize } from './tile-sheet.geometry.ts'
 import { TileSheet } from './tile-sheet.ts'
 
@@ -123,4 +126,42 @@ export function pullOverTiles(by: 'mouse' | 'finger' | 'held finger'): DragRepor
   parts._onDragUpdate(2 * step, step)
   parts._onDragEnd(2 * step, step)
   return { claimed, picked }
+}
+
+/** Pull the sheet's handle with a finger that ends `travel` px lower, and report where the sheet comes to rest. */
+export function pullHandle(from: SheetDetent, travel: number): SheetDetent {
+  Adw.init()
+  const HEIGHT = 640
+  const canvas = new Gtk.Fixed()
+  const grabber = new Gtk.Box()
+  canvas.put(grabber, 0, 0)
+  canvas.get_height = () => HEIGHT
+  // The handle sits on the sheet's upper edge and moves with it, as in the window.
+  const place = (height: number) => {
+    grabber.measure(Gtk.Orientation.VERTICAL, -1)
+    const down = new Gsk.Transform().translate(new Graphene.Point({ x: 0, y: HEIGHT - height }))
+    grabber.allocate(360, 24, -1, down)
+  }
+  const controller = new SheetDetentController(
+    {
+      sheet: { connect: () => 0, set_open() {}, set_modal() {}, get_bottom_bar_height: () => 108 },
+      view: { set_size_request: (_width: number, height: number) => place(height) },
+      grabber,
+      scroller: new Gtk.ScrolledWindow(),
+      canvas,
+    } as unknown as ConstructorParameters<typeof SheetDetentController>[0],
+    () => {},
+  )
+  controller.setDetent(from)
+  const controllers = grabber.observe_controllers()
+  const drag = Array.from({ length: controllers.get_n_items() }, (_, i) => controllers.get_item(i)).find(
+    (controller) => controller instanceof Gtk.GestureDrag,
+  ) as Gtk.GestureDrag
+  const onGrabber = (y: number) => canvas.compute_point(grabber, new Graphene.Point({ x: 0, y }))[1].y
+  const down = grabber.compute_point(canvas, new Graphene.Point({ x: 0, y: 12 }))[1].y
+  drag.emit('drag-begin', 180, 12)
+  const STEPS = 30
+  for (let i = 1; i <= STEPS; i++) drag.emit('drag-update', 0, onGrabber(down + (travel * i) / STEPS) - 12)
+  drag.emit('drag-end', 0, onGrabber(down + travel) - 12)
+  return controller.detent
 }

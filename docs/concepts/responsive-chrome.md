@@ -390,6 +390,8 @@ the widget's documentation:
    `Gtk.GestureDrag` that claims only once the finger has moved 4 px
    (well inside GTK's own 16 px threshold, so the ancestor tracker
    never gets the sequence) plus a `Gtk.GestureClick` that cycles. The
+   travel is measured on the canvas, not on the grabber: the grabber
+   moves with the sheet, so its own offset lags half behind the finger. The
    strip spans the full width because it is the target; the pill's
    metrics are copied from `_bottom-sheet.scss` so it still reads as
    native.
