@@ -395,6 +395,25 @@ What plays belongs to the tile the hero stands on: the music of the zone there (
 
 A step looks up one zone and nothing runs per frame except that wait. Specs: `engine/music-in-a-run.spec.ts`, `services/music-plan.spec.ts`.
 
+## The mood of a run
+
+A map or a zone can have a mood: `evening`, `night`, `cave`, `fog`, or `clear` for a zone in full light on a map that is not. It is one see-through colour over the map while the `atmosphere` game system is on. `moodAt` (`services/mood-plan.ts`) says which, by the rule of the [music](#the-music-of-a-run): the zone under the hero, else the map (`ofPlace` in `services/zone-cells.ts`, one function for both). `MoodSystem` draws it.
+
+| The hero | The mood |
+|---|---|
+| arrives: a run begins, a door, a save, "Try again" | is there in the first frame |
+| steps on a tile with another mood | changes over 600 ms from the colour that is on the screen. It does not wait as the music does: a colour can turn around half way, a third track cannot start inside a crossfade |
+
+- **Everything one reads or taps stays in full colour.** The mood is at `MOOD_Z`, over the world (up to 200) and under the name tags of others (950), the border of a fixed picture (990), the touch buttons (995), and the HUD, captions, text box and menus (999 and up). Something new to read belongs on the screen, not in the world, or the night dims it.
+- **It costs nothing where there is none.** The element exists only while there is a colour, and it is a tinted pixel in the batch of the world's pictures.
+- **A pause holds a change**, reduced motion makes it at once, and the end of a run takes the colour away. It lies in the world, exactly as large as the map, so the zoom and another window size need no thought, in a pause neither, and what is around a map smaller than the window stays as it is without a mood, black or the map's `backgroundColor`.
+- **What one can use stays readable.** One flat colour shrinks every difference between two colours by its strength, so the strength is the limit: door, chest and sign keep at least 70 % of their contrast to the meadow of the starter game (CIELAB distance, pinned in `mood-plan.spec.ts`).
+- **An edit during a run** counts from the hero's next step on.
+- **A mood this build does not know** counts as absent, so a zone falls back to its map. `MapFormat.validate` reports it and it stays in the file.
+- The editor and the title page are in full light.
+
+Specs: `engine/mood-in-a-run.spec.ts`, `services/mood-plan.spec.ts`, `format/map-mood-validation.spec.ts`.
+
 ## Who writes the camera
 
 In the editor the camera belongs to the person: pan, zoom and framing write it. For the length of a run it belongs to `PlayerSystem`, which hands it to **one** strategy, `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`), and takes that strategy away again when the run is left. Strategies run after every system of the frame and overwrite `camera.pos`, so each frame has one answer to "where does the camera stand":

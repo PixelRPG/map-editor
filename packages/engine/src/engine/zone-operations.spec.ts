@@ -64,6 +64,20 @@ export default async () => {
       expect(map.zones?.[0].cells.length).toBe(3)
     })
 
+    await it('gives a zone a mood and takes it away, and a rename leaves it', async () => {
+      const { map, operations, sent, undo } = painted()
+      expect(operations.edit('pond', { mood: 'fog' })).toBe(true)
+      expect(operations.edit('pond', { mood: 'fog' })).toBe(false)
+      operations.edit('pond', { name: 'Lake' })
+      expect(map.zones?.[0].mood).toBe('fog')
+      expect(operations.remove('pond')).toBe(true)
+      undo()
+      expect(map.zones?.[0].mood).toBe('fog')
+      operations.edit('pond', { mood: null })
+      expect('mood' in (map.zones?.[0] ?? {})).toBe(false)
+      expect(sent.length).toBe(4)
+    })
+
     await it('brings tiles and music back when a delete is undone', async () => {
       const { map, operations, undo } = painted()
       const before = JSON.stringify(map.zones)

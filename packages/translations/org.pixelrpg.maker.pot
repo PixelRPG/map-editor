@@ -2141,6 +2141,9 @@ msgstr ""
 msgid "Missing — file not found"
 msgstr ""
 
+msgid "Mood"
+msgstr ""
+
 msgid "More"
 msgstr ""
 
@@ -2900,6 +2903,9 @@ msgid "Place the key"
 msgstr ""
 
 msgid "Place thing"
+msgstr ""
+
+msgid "Places can be dark or foggy"
 msgstr ""
 
 msgid "Plain"

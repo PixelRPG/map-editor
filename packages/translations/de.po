@@ -2140,6 +2140,9 @@ msgstr "Klang fehlt"
 msgid "Missing — file not found"
 msgstr "Fehlt — Datei nicht gefunden"
 
+msgid "Mood"
+msgstr "Stimmung"
+
 msgid "More"
 msgstr "Mehr"
 
@@ -2901,6 +2904,9 @@ msgstr "Platzieren"
 
 msgid "Place thing"
 msgstr "Ding hinsetzen"
+
+msgid "Places can be dark or foggy"
+msgstr "Orte können dunkel oder neblig sein"
 
 msgid "Plain"
 msgstr "Schlicht"

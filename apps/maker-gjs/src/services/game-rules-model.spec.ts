@@ -52,6 +52,7 @@ export default async () => {
         'economy',
         'swimming',
         'tasks',
+        'atmosphere',
         'audio',
       ])
       expect(model.alwaysOn.every((r) => r.enabled)).toBe(true)

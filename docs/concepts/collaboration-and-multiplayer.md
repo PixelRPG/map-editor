@@ -217,12 +217,12 @@ type EditorOp =
   | { kind: 'layer.reorder';        payload: { layerId, index, previousIndex } }
   | { kind: 'layer.set-plane';      payload: { layerId, plane, previousPlane, index, previousIndex } }
   | { kind: 'zone.paint';           payload: { zoneId /* null = erase */, cells /* runs */, previous: { zoneId, cells }[] } }
-  | { kind: 'zone.edit';            payload: { zoneId, before, after /* { name, music? }; null = is not there */, removed?: { index, cells } } }
+  | { kind: 'zone.edit';            payload: { zoneId, before, after /* { name, music?, mood? }; null = is not there */, removed?: { index, cells } } }
 ```
 
-**Zones.** `MapData.zones` holds the named areas of a map: an id, a name, optional music, and the cells as runs `[row, first column, last column]`. Runs are sorted and as long as they can be, so equal zones are equal JSON on every peer (`services/zone-cells.ts`). A cell belongs to one zone, so `zone.paint` takes it from the zone that had it. Three rules go beyond the tile commands:
+**Zones.** `MapData.zones` holds the named areas of a map: an id, a name, optional music and mood, and the cells as runs `[row, first column, last column]`. Runs are sorted and as long as they can be, so equal zones are equal JSON on every peer (`services/zone-cells.ts`). A cell belongs to one zone, so `zone.paint` takes it from the zone that had it. Three rules go beyond the tile commands:
 
-- **An undo takes back only what is still there.** A cell that a peer painted since stays the peer's, and so does a name or music a peer changed since. The rule reads the map and not the order of arrival, so an undo that crosses a peer's stroke ends the same on both sides. (Two *strokes* over the same cell that cross still differ, as they do for tiles, and so do a stroke and the deletion of its zone.)
+- **An undo takes back only what is still there.** A cell that a peer painted since stays the peer's, and so does a name, music or mood a peer changed since. The rule reads the map and not the order of arrival, so an undo that crosses a peer's stroke ends the same on both sides. (Two *strokes* over the same cell that cross still differ, as they do for tiles, and so do a stroke and the deletion of its zone.)
 - **`zone.edit` writes only the fields that differ** and never carries cells for a change. A rename cannot undo what a peer painted.
 - **Both commands check their payload before they write**, on `apply` and on `revert`. `MapFormat` refuses a zone with cells off the map or shared with another zone, so one bad op would otherwise keep the whole map from being saved. A payload that does not fit is reported on the console and skipped.
 

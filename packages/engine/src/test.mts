@@ -59,6 +59,7 @@ import taskOperationsSuite from './sync/task-operations.spec.js'
 import tasksInARunSuite from './engine/tasks-in-a-run.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
+import mapMoodValidationSuite from './format/map-mood-validation.spec.js'
 import mapZonesValidationSuite from './format/map-zones-validation.spec.js'
 import gameSystemsCatalogueSuite from './game-systems/catalogue.spec.js'
 import firstStepsMarkSuite from './format/first-steps-mark.spec.js'
@@ -111,6 +112,7 @@ import audioMixSuite from './services/audio-mix.spec.js'
 import playerOptionsSuite from './services/player-options.spec.js'
 import soundCueSuite from './services/sound-cue.spec.js'
 import footstepSoundSuite from './services/footstep-sound.spec.js'
+import moodPlanSuite from './services/mood-plan.spec.js'
 import musicPlanSuite from './services/music-plan.spec.js'
 import nameTagSuite from './services/name-tag.spec.js'
 import builtinSoundsSuite from './services/builtin-sounds.spec.js'
@@ -121,6 +123,7 @@ import touchLayoutSuite from './services/touch-layout.spec.js'
 import menuBuildSuite from './services/menu-build.spec.js'
 import optionsMenuSuite from './services/options-menu.spec.js'
 import playedOptionsSuite from './engine/options-in-a-run.spec.js'
+import playedMoodSuite from './engine/mood-in-a-run.spec.js'
 import playedMusicSuite from './engine/music-in-a-run.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
 import saveMenuSuite from './services/save-menu.spec.js'
@@ -318,6 +321,7 @@ run({
   tasksInARunSuite,
   objectSystemValidationSuite,
   mapMusicValidationSuite,
+  mapMoodValidationSuite,
   mapZonesValidationSuite,
   firstStepsMarkSuite,
   sampleLayersSuite,
@@ -374,6 +378,7 @@ run({
   playerOptionsSuite,
   soundCueSuite,
   footstepSoundSuite,
+  moodPlanSuite,
   musicPlanSuite,
   nameTagSuite,
   builtinSoundsSuite,
@@ -386,6 +391,7 @@ run({
   saveMenuSuite,
   optionsMenuSuite,
   playedOptionsSuite,
+  playedMoodSuite,
   playedMusicSuite,
   titleConfigSuite,
   titleMenuSuite,

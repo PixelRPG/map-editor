@@ -5,7 +5,7 @@
  * usage: node scripts/bench/make-large-map.mjs [--seed N] [--out DIR]
  *          [--size 256] [--props 2000] [--people 50] [--hostiles 20]
  *          [--fill-ground 1] [--fill-hero 0.35] [--fill-overlay 0.15]
- *          [--zones 0] [--water 0] [--chasing]
+ *          [--zones 0] [--water 0] [--chasing] [--mood night]
  *          [--no-validate]
  *
  * Prints the path of the written `game-project.json` on stdout (everything
@@ -61,6 +61,7 @@ function parseArgs(argv) {
     zones: 0,
     water: 0,
     chasing: false,
+    mood: null,
     validate: true,
   }
   const numeric = {
@@ -78,6 +79,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--out') opts.out = argv[++i]
+    else if (arg === '--mood') opts.mood = argv[++i]
     else if (arg === '--no-validate') opts.validate = false
     else if (arg === '--chasing') opts.chasing = true
     else if (arg in numeric) {
@@ -329,6 +331,7 @@ function buildMap(opts, rng) {
       },
     ],
     objectPlacements: placements,
+    ...(opts.mood ? { mood: opts.mood } : {}),
     ...(opts.zones > 0 ? { zones: buildZones(opts) } : {}),
     editorData: { atlasX: 0, atlasY: 0 },
   }
@@ -359,6 +362,7 @@ function buildProject(opts) {
     playerActorId: 'link',
     gameSystems: { 'combat-action': { enabled: true } },
   }
+  if (opts.mood) project.gameSystems.atmosphere = { enabled: true }
   if (opts.water > 0) {
     project.spriteSets.push(reference('water', 'environments'))
     project.gameSystems.swimming = { enabled: true }

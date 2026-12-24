@@ -1,5 +1,5 @@
 import { type Command, EditZoneCommand } from '../commands/index.ts'
-import type { MapData, MapMusic, ZoneData } from '../types/data/index.ts'
+import type { MapData, MapMood, MapMusic, ZoneData, ZoneInfo } from '../types/data/index.ts'
 import { finishStroke } from '../services/open-stroke.ts'
 import { unusedId } from '../types/data/stable-id.ts'
 import type { ActiveSceneAccessor } from './scene-binding.ts'
@@ -24,21 +24,24 @@ export class ZoneOperations {
   }
 
   /**
-   * Rename a zone or give it other music, as one undo step. A key that is not
-   * in `change` stays; `music: null` takes the music away. `false` when there
-   * is nothing to change.
+   * Rename a zone or give it other music or another mood, as one undo step. A
+   * key that is not in `change` stays; `null` takes the music or mood away.
+   * `false` when there is nothing to change.
    */
-  edit(zoneId: string, change: { name?: string; music?: MapMusic | null }): boolean {
+  edit(zoneId: string, change: { name?: string; music?: MapMusic | null; mood?: MapMood | null }): boolean {
     const zone = this.zone(zoneId)
     if (!zone) return false
     const name = change.name?.trim() || zone.name
     const music = change.music === undefined ? zone.music : (change.music ?? undefined)
-    if (name === zone.name && JSON.stringify(music) === JSON.stringify(zone.music)) return false
-    this.execute(new EditZoneCommand({ zoneId, before: info(zone), after: info({ name, music }) }))
+    const mood = change.mood === undefined ? zone.mood : (change.mood ?? undefined)
+    const before = info(zone)
+    const after = info({ name, music, mood })
+    if (JSON.stringify(before) === JSON.stringify(after)) return false
+    this.execute(new EditZoneCommand({ zoneId, before, after }))
     return true
   }
 
-  /** Take a zone off the map, as one undo step that brings back its tiles and music. */
+  /** Take a zone off the map, as one undo step that brings back its tiles, music and mood. */
   remove(zoneId: string): boolean {
     // Its cells are copied below, and a stroke may be adding to them.
     const scene = this.activeScene()
@@ -60,7 +63,7 @@ export class ZoneOperations {
   }
 }
 
-/** A zone's name and music, without a `music` key where it has none. */
-function info({ name, music }: { name: string; music?: MapMusic }): { name: string; music?: MapMusic } {
-  return music ? { name, music: { ...music } } : { name }
+/** What a zone says about itself, without a key for what it does not say. */
+function info({ name, music, mood }: ZoneInfo): ZoneInfo {
+  return { name, ...(music && { music: { ...music } }), ...(mood && { mood }) }
 }

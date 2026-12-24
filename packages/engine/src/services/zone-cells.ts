@@ -1,4 +1,5 @@
 import type { MapData, ZoneData, ZoneRun } from '../types/data/index.ts'
+import type { TileCoord } from './actor-tile.ts'
 
 /**
  * `runs` together with `added`, as sorted runs that are as long as they can
@@ -59,6 +60,20 @@ export function zoneAt(map: Pick<MapData, 'zones'>, x: number, y: number): ZoneD
   return (
     map.zones?.find((zone) => zone.cells.some(([row, first, last]) => row === y && first <= x && x <= last)) ?? null
   )
+}
+
+/**
+ * What a place says about itself while the hero stands on `tile`: what `read`
+ * finds in the zone there, else in the map. The one rule for everything a zone
+ * can say instead of its map.
+ */
+export function ofPlace<M extends Pick<MapData, 'zones'>, T>(
+  map: M,
+  tile: TileCoord | null,
+  read: (place: M | ZoneData) => T | null | undefined,
+): T | null {
+  const zone = tile && zoneAt(map, tile.tileX, tile.tileY)
+  return (zone && read(zone)) ?? read(map) ?? null
 }
 
 /** Does `run` end before the cell at `row`, `column`? */

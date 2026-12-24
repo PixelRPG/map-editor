@@ -1,6 +1,6 @@
 import type { MapData, MapMusic } from '../types/data/MapData.ts'
 import type { TileCoord } from './actor-tile.ts'
-import { zoneAt } from './zone-cells.ts'
+import { ofPlace } from './zone-cells.ts'
 
 /** What to do with the music when the map on screen changes. */
 export type MusicStep = 'keep' | 'start' | 'stop' | 'crossfade'
@@ -33,6 +33,5 @@ export function musicAt(
   tile: TileCoord | null,
   hasSound: (soundId: string) => boolean,
 ): MapMusic | null {
-  const ofZone = tile && zoneAt(map, tile.tileX, tile.tileY)?.music
-  return [ofZone, map.music].find((music) => music && hasSound(music.soundId)) ?? null
+  return ofPlace(map, tile, ({ music }) => (music && hasSound(music.soundId) ? music : null))
 }

@@ -104,7 +104,7 @@ import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
-import type { EntityDefinition, LayerData, LayerPlane, MapMusic, ObjectPlacement } from './types/data/index.ts'
+import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
 import {
   type ArrivalPickRequest,
   EngineEvent,
@@ -500,8 +500,8 @@ export class Engine {
     return this.zones.add(name)
   }
 
-  /** Rename a zone or change its music — see {@link ZoneOperations.edit}. */
-  editZone(zoneId: string, change: { name?: string; music?: MapMusic | null }): boolean {
+  /** Rename a zone or change its music or mood — see {@link ZoneOperations.edit}. */
+  editZone(zoneId: string, change: Parameters<ZoneOperations['edit']>[1]): boolean {
     return this.zones.edit(zoneId, change)
   }
 

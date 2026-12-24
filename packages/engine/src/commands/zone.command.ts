@@ -2,7 +2,7 @@ import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import { addCells, removeCells, sharedCells, unzonedCells } from '../services/zone-cells.ts'
 import type { MapData, ZoneData, ZoneInfo, ZoneRun } from '../types/data/index.ts'
-import { sameMusic } from '../types/data/MapData.ts'
+import { type MapMusic, sameMusic } from '../types/data/MapData.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { zoneCellsError, zoneInfoError } from '../types/data/ZoneData.ts'
 import type { Command } from './types.ts'
@@ -88,12 +88,12 @@ export interface EditZonePayload {
 }
 
 /**
- * Create a zone, change its name or music, or delete it.
+ * Create a zone, change its name, music or mood, or delete it.
  *
  * A change writes only the fields that differ between `before` and `after`,
  * and it never carries cells, so renaming a zone cannot undo what a peer
- * painted or which music a peer chose. `revert` leaves a field alone that a
- * peer has changed since, like {@link PaintZoneCommand} does with cells.
+ * painted or which music or mood a peer chose. `revert` leaves a field alone
+ * that a peer has changed since, like {@link PaintZoneCommand} does with cells.
  */
 export class EditZoneCommand implements Command<EditZonePayload> {
   static readonly KIND = 'zone.edit'
@@ -135,7 +135,12 @@ export class EditZoneCommand implements Command<EditZonePayload> {
     const zone = zones[index]
     const writesName = from.name !== to.name && !(onlyIfUntouched && zone.name !== from.name)
     const writesMusic = !sameMusic(from.music, to.music) && !(onlyIfUntouched && !sameMusic(zone.music, from.music))
-    const info = { name: writesName ? to.name : zone.name, music: writesMusic ? to.music : zone.music }
+    const writesMood = from.mood !== to.mood && !(onlyIfUntouched && zone.mood !== from.mood)
+    const info = {
+      name: writesName ? to.name : zone.name,
+      music: writesMusic ? to.music : zone.music,
+      mood: writesMood ? to.mood : zone.mood,
+    }
     zones[index] = buildZone(zone.id, info, zone.cells)
   }
 
@@ -178,11 +183,16 @@ function editError(payload: EditZonePayload, map: MapData): string | null {
   return Number.isInteger(removed?.index) ? zoneCellsError(removed?.cells, map) : 'a delete must say what it removed'
 }
 
+function copyMusic({ soundId, volume }: MapMusic): MapMusic {
+  return volume === undefined ? { soundId } : { soundId, volume }
+}
+
 /** One order of keys and nothing else in it, so that equal zones are equal JSON. */
-function buildZone(id: string, { name, music }: ZoneInfo, cells: ZoneRun[]): ZoneData {
-  if (!music) return { id, name, cells }
-  const { soundId, volume } = music
-  return { id, name, music: volume === undefined ? { soundId } : { soundId, volume }, cells }
+function buildZone(id: string, { name, music, mood }: ZoneInfo, cells: ZoneRun[]): ZoneData {
+  const info: ZoneInfo = { name }
+  if (music) info.music = copyMusic(music)
+  if (mood) info.mood = mood
+  return { id, ...info, cells }
 }
 
 /**
