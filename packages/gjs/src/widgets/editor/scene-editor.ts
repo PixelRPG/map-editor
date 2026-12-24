@@ -44,6 +44,12 @@ GObject.type_ensure(RecentTiles.$gtype)
 /** The two chrome layouts. `phone` is what `inspector-collapsed` (<768sp) selects. */
 export type SceneEditorLayout = 'wide' | 'phone'
 
+/**
+ * How far above the bar the words after an undo stand: on a phone above the
+ * toast, which itself stands above undo and Play (`scene-editor.css`).
+ */
+const UNDO_OSD_MARGIN_PX = { phone: 144, wide: 72 } as const
+
 /** `win.sheet-page`'s target for every affordance that means "the brush". */
 const BRUSH_PAGE_TARGET = GLib.Variant.new_string('brush')
 const MEMORY_PAGE_TARGET = GLib.Variant.new_string('memory')
@@ -923,6 +929,7 @@ export class SceneEditor extends Adw.Bin {
     // engine's allocation by 4 px at Play, handing the GL area a resize
     // (and the canvas a different whole-pixel zoom) for a decoration.
     this._run_frame.set_visible(f.runBorder)
+    this._undo_osd.set_margin_bottom(UNDO_OSD_MARGIN_PX[this._layout])
     this._applyFirstSteps()
     this._applyToastClearance()
   }
@@ -938,9 +945,10 @@ export class SceneEditor extends Adw.Bin {
     const root = this.get_root()
     if (!root) return
     // Follows the bar, not the layout: `bottomBar` is false for a run
-    // and for a pick alike, and a toast lifted 120 px clear of a bar
+    // and for a pick alike, and a toast lifted clear of a bar
     // that is not there floats for no reason.
-    const wanted = this._layout === 'phone' && !this._playing && !this._picking
+    // Nor while the sheet is up: it hides that row, and a lifted toast would lie on its controls.
+    const wanted = this._layout === 'phone' && !this._playing && !this._picking && !this.sheetOpen
     if (wanted) root.add_css_class('sheet-peeking')
     else root.remove_css_class('sheet-peeking')
   }
@@ -966,7 +974,7 @@ export class SceneEditor extends Adw.Bin {
 
   vfunc_unmap(): void {
     // Leaving the scene editor must not leave every other view's toasts
-    // floating 120 px up.
+    // floating high up.
     this.get_root()?.remove_css_class('sheet-peeking')
     // A `set_parent`ed popover is a real child of the overlay and has to
     // be taken off again by hand, or the overlay is finalized with

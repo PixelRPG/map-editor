@@ -494,7 +494,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
         }
 
         // What undo or redo just did. High enough to stay clear of a toast
-        // with its own Undo button, and of the Play button.
+        // with its own Undo button, and of the Play button; the class raises
+        // it further on a phone.
         [overlay]
         $PixelRpgUndoOsd undo_osd {
           margin-bottom: 72;

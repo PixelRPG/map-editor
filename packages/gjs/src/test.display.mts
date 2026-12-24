@@ -24,6 +24,7 @@ import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
 import sceneEditorEngineProbeSuite from './widgets/editor/scene-editor-engine.probe.spec.js'
 import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog.probe.spec.js'
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
+import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
@@ -43,6 +44,7 @@ run({
   sceneEditorEngineProbeSuite,
   terrainDefineDialogProbeSuite,
   tileInspectorProbeSuite,
+  toastClearanceProbeSuite,
   zoneDialogProbeSuite,
   signalScopeSuite,
 })

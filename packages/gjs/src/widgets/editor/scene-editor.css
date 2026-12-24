@@ -195,7 +195,7 @@
  * 44 px touch targets, OUTER. GTK's `min-width` / `min-height` are the
  * content box and Adwaita pads a button `5px 10px`, so the `44px` floors
  * this replaces made 64×54 px buttons: a 127 px bar where the design and
- * the 120 px toast clearance below say 108, and 20 px of the recent
+ * the toast clearance below say 108, and 20 px of the recent
  * strip gone to the "⌃"'s padding — five tiles where six fit. The
  * phone-chrome probe measures these buttons back at exactly 44.
  */
@@ -271,7 +271,8 @@
  * `Adw.ToastOverlay` is the window's content, so every toast lands at
  * the window's bottom centre — which on phone is exactly where the
  * docked bar is. A toast raised over the tool chooser is how the
- * measurement round found this. 120px clears the 108px bar.
+ * measurement round found this. The row with undo and Play floats 12px
+ * above the 108px bar and is 68px tall, so 196px puts a toast over both.
  *
  * The class goes on the WINDOW, not on the scene editor: the toast
  * overlay is the editor's ancestor, so a selector rooted at the editor
@@ -279,5 +280,5 @@
  * phone bar is revealed and drops it on unmap.
  */
 window.sheet-peeking toastoverlay > toast {
-  margin-bottom: 120px;
+  margin-bottom: 196px;
 }
