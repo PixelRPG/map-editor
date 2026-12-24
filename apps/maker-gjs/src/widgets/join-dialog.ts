@@ -103,7 +103,10 @@ export class JoinDialog extends Adw.Dialog {
     this._problem_label.set_label(sentence ?? '')
     this._problem_label.set_visible(sentence !== null)
     // Not after a tap on a game in the list: a phone would open its keyboard.
-    if (sentence !== null && this.code !== '') this._code_row.grab_focus()
+    if (sentence === null || this.code === '') return
+    this._code_row.grab_focus()
+    // Focus selects it all, and the next key would replace what is to be mended.
+    this._code_row.set_position(-1)
   }
 
   /** Avahi reports a game once per network interface: one name is one row. */
