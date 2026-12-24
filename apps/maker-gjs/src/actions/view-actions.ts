@@ -20,6 +20,8 @@ export interface ViewActionsContext {
   openScene(sceneId: string): void
   /** Select one atlas card and centre on it, as a click would. */
   selectScene(sceneId: string): void
+  /** The World with this map selected and in view. */
+  showInWorld(sceneId: string): void
   /** Close every toast on screen (screenshots, scripted drivers). */
   dismissToasts(): void
   /** Load the pictures again that did not load. */
@@ -155,6 +157,13 @@ export function installViewActions(
     if (id) ctx.selectScene(id)
   })
   addAction(group, selectScene)
+
+  const showInWorld = Gio.SimpleAction.new('show-in-world', GLib.VariantType.new('s'))
+  showInWorld.connect('activate', (_a, parameter) => {
+    const id = parameter?.get_string()[0]
+    if (id) ctx.showInWorld(id)
+  })
+  addAction(group, showInWorld)
 
   const editCredit = Gio.SimpleAction.new('edit-credit', GLib.VariantType.new('s'))
   editCredit.connect('activate', (_a, parameter) => ctx.editCredit(parameter?.get_string()[0] ?? ''))

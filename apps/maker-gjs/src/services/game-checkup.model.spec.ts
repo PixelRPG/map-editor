@@ -208,7 +208,8 @@ export default async () => {
       const row = rows[0]
       expect(row.severity).toBe('hint')
       expect(factOf(rows, 'map-unreachable').mapName).toBe("Link's Tree House")
-      expect(row.link).toStrictEqual({ action: 'win.back-to-atlas', target: null })
+      // The World with that map selected, not with the one looked at last.
+      expect(row.link).toStrictEqual({ action: 'win.show-in-world', target: 'house' })
     })
 
     await it('never hints at the start map, which needs no door', async () => {

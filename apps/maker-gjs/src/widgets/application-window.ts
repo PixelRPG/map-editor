@@ -1722,10 +1722,10 @@ export class ApplicationWindow
       setGameSection: (section) => this._game_view.openSection(section),
       selectedSceneId: () => this._scenes.selectedAtlasSceneId,
       openScene: (sceneId) => this._scenes.open(sceneId),
-      selectScene: (sceneId) => {
-        this._atlas_view.focusScene(sceneId)
-        this._scenes.selectedAtlasSceneId = sceneId
-        this._refreshMapActions()
+      selectScene: (sceneId) => this._selectScene(sceneId),
+      showInWorld: (sceneId) => {
+        this._router.setView('world')
+        this._selectScene(sceneId)
       },
       dismissToasts: () => this._dismissToasts(),
       retryPictures: () => void this._missingPictures.retry(),
@@ -2352,6 +2352,12 @@ export class ApplicationWindow
     const sceneId = this._scenes.currentSceneId
     this._router.setView('world')
     if (sceneId) this._atlas_view.focusScene(sceneId)
+  }
+
+  private _selectScene(sceneId: string): void {
+    this._atlas_view.focusScene(sceneId)
+    this._scenes.selectedAtlasSceneId = sceneId
+    this._refreshMapActions()
   }
 
   /**

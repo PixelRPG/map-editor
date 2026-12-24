@@ -317,7 +317,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'hint',
       // Not the map itself: "nothing leads here" is a fact about the
       // other maps, and the World view is where that graph is visible.
-      link: { action: 'win.back-to-atlas', target: null },
+      link: { action: 'win.show-in-world', target: map.id },
     })
   }
   if (unreachable.length > CHECKUP_MAX_ROWS_PER_KIND) {
