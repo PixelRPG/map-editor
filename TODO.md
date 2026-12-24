@@ -9,6 +9,9 @@ Conventions:
 
 ## Editor / tooling
 
+- **An item's name cannot be translated** — Game › Languages counts it as missing, but the item editor writes the first language only. *owner: maker*
+- **Names of figures, maps and the game cannot be translated** — plain strings, though a player sees some (Team page, save cards), so no count includes them. *owner: engine*
+- **"Make default" changes the language of words already written** — a plain string means "in the first language" and only the list of languages is rewritten, so after the swap old words count as the new language and as missing in the old one. *owner: engine*
 - **The game canvas keeps Tab** — while a map is open no key leads from the canvas to the header or the side pages. `Z` opens the Zones page with the focus in it; the Layers and Selected pages have no such way in, and nothing paints on the canvas by keyboard. *owner: gjsify (`WebGLBridge` captures keys) + maker*
 - **A killed host stays on the network's list** — `avahi-publish-service` is a child process and outlives a maker that was killed, so the welcome screens nearby go on listing a game nobody can join. Closing the app withdraws it. *owner: maker*
 - **What can still pull two shared games apart** — crossing changes of the layer order, and a tile painted from a sheet that has not finished loading on the other side. Both are noticed (`MapCheck`) and said, not repaired; a repair would send the host's map again. The fingerprint covers maps only, not characters, things or other project data. *owner: engine + maker*

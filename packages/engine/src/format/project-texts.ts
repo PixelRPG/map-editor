@@ -1,5 +1,34 @@
+import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
+import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { ActionData, GameProjectData, LocalizedText, MapData } from '../types'
-import { effectiveLanguages, listedLocales, localesOfText, rawBlockBodies, resolveText } from '../types/data/index'
+import {
+  effectiveLanguages,
+  isLocalizedText,
+  listedLocales,
+  localesOfText,
+  rawNamedBodies,
+  resolveText,
+} from '../types/data/index'
+import { placementOwner, type UsageOwner } from './usage-owner'
+
+/** Keys and indices that lead from the object holding a text to the text. */
+export type TextPath = readonly (string | number)[]
+
+/**
+ * One authored text and where it stands. `owner` says whose it is,
+ * `path` starts at the object that holds it: the library entry, item,
+ * routine or task named by `owner`, or the placement named by `placement`.
+ */
+export interface TextPlace {
+  readonly owner: UsageOwner
+  /** Set when the text is in a placement's own data, on a map. */
+  readonly placement?: { readonly mapId: string; readonly placementId: string }
+  readonly path: TextPath
+  readonly text: LocalizedText
+}
+
+/** A text of one holder, before it is said whose it is. */
+type Found = Pick<TextPlace, 'path' | 'text'>
 
 /** What carries authored components: a library entry, a placement's inline definition, a placement's overrides. */
 interface TextSource {
@@ -7,58 +36,118 @@ interface TextSource {
   states?: readonly { components?: readonly unknown[] }[]
 }
 
-/** Every authored text of a definition: its components and those of its states (`show-text`, `ask`, `dialogue`). */
-export function definitionTexts(def: TextSource): LocalizedText[] {
-  const texts: LocalizedText[] = []
-  const visit = (list: readonly ActionData[]): void => {
-    for (const action of list) {
-      if (action?.type === 'show-text')
-        texts.push(action.text, ...(action.speaker === undefined ? [] : [action.speaker]))
-      else if (action?.type === 'ask') {
-        texts.push(action.prompt)
-        for (const option of action.options ?? []) texts.push(option.label)
-      } else if (action?.type === 'end-game' && action.text !== undefined) texts.push(action.text)
+function add(found: Found[], path: TextPath, text: unknown): void {
+  if (isLocalizedText(text)) found.push({ path, text })
+}
+
+function visitActions(found: Found[], path: TextPath, list: unknown): void {
+  if (!Array.isArray(list)) return
+  ;(list as readonly ActionData[]).forEach((action, i) => {
+    const at = [...path, i]
+    if (action?.type === 'show-text') {
+      add(found, [...at, 'text'], action.text)
+      add(found, [...at, 'speaker'], action.speaker)
+    } else if (action?.type === 'ask') {
+      add(found, [...at, 'prompt'], action.prompt)
+      action.options?.forEach((option, o) => {
+        add(found, [...at, 'options', o, 'label'], option.label)
+        visitActions(found, [...at, 'options', o, 'actions'], option.actions)
+      })
+    } else {
+      if (action?.type === 'end-game') add(found, [...at, 'text'], action.text)
       // A block's bodies hold ordinary actions, so the texts inside an
       // `if` branch or a `repeat` are the same texts as anywhere else.
-      for (const body of rawBlockBodies(action)) visit(Array.isArray(body) ? (body as ActionData[]) : [])
+      for (const { body, list } of rawNamedBodies(action)) visitActions(found, [...at, body], list)
     }
-  }
-  const scan = (components: readonly unknown[] | undefined): void => {
-    for (const c of components ?? []) {
-      const component = c as { type?: string; actions?: unknown; lines?: unknown; speaker?: LocalizedText }
-      if (component.type === 'actions' && Array.isArray(component.actions)) visit(component.actions as ActionData[])
-      else if (component.type === 'dialogue') {
-        if (Array.isArray(component.lines)) texts.push(...(component.lines as LocalizedText[]))
-        if (component.speaker !== undefined) texts.push(component.speaker)
+  })
+}
+
+/** The text fields are the ones the component's spec declares as such; an unknown component has none. */
+function visitComponents(found: Found[], path: TextPath, list: unknown, registry: ComponentSpecRegistry): void {
+  if (!Array.isArray(list)) return
+  list.forEach((component: Record<string, unknown> | null, i) => {
+    const type = component?.type
+    if (!component || typeof type !== 'string') return
+    const at = [...path, i]
+    if (type === 'actions') visitActions(found, [...at, 'actions'], component.actions)
+    if (!Object.hasOwn(registry, type)) return
+    for (const { key, input } of registry[type].fields) {
+      const value = component[key]
+      if (input === 'localized-text') add(found, [...at, key], value)
+      else if (input === 'localized-text-list' && Array.isArray(value)) {
+        value.forEach((line, l) => {
+          add(found, [...at, key, l], line)
+        })
       }
     }
-  }
-  scan(def.components)
-  for (const state of def.states ?? []) scan(state.components)
-  return texts
+  })
+}
+
+function visitDefinition(found: Found[], path: TextPath, def: TextSource, registry: ComponentSpecRegistry): void {
+  visitComponents(found, [...path, 'components'], def.components, registry)
+  def.states?.forEach((state, s) => {
+    visitComponents(found, [...path, 'states', s, 'components'], state.components, registry)
+  })
 }
 
 /**
- * Every authored text of the project: the entity library, the routines, the tasks, and every
- * placement on `maps` (an inline definition, or the components of an
- * override). THE one collector — the missing-text count and the
- * unlisted-locale warning both read it, so they cannot disagree about
- * what counts as a text.
+ * Every authored text of the project with its place: the entity library,
+ * items, routines, tasks, and every placement on `maps` (an inline
+ * definition, or the components of an override). THE one walker: whatever
+ * counts, finds or rewrites texts reads it, so they cannot disagree about
+ * what a text is. Sound names are not texts of the game: only the editor shows them.
  */
-export function projectTexts(data: GameProjectData, maps: readonly MapData[] = []): LocalizedText[] {
-  const texts: LocalizedText[] = []
-  for (const def of data.entityLibrary ?? []) texts.push(...definitionTexts(def))
-  for (const routine of data.routines ?? []) {
-    texts.push(...definitionTexts({ components: [{ type: 'actions', actions: routine.actions }] }))
+export function textPlaces(
+  data: GameProjectData,
+  maps: readonly MapData[] = [],
+  registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
+): TextPlace[] {
+  const places: TextPlace[] = []
+  const hold = (holder: Omit<TextPlace, 'path' | 'text'>, visit: (found: Found[]) => void): void => {
+    const found: Found[] = []
+    visit(found)
+    for (const text of found) places.push({ ...holder, ...text })
   }
-  for (const { title, note } of data.tasks ?? []) texts.push(title, ...(note === undefined ? [] : [note]))
+  for (const def of data.entityLibrary ?? []) {
+    hold({ owner: { kind: 'thing', id: def.id } }, (found) => visitDefinition(found, [], def, registry))
+  }
+  for (const item of data.items ?? []) {
+    hold({ owner: { kind: 'item', id: item.id } }, (found) => {
+      add(found, ['name'], item.name)
+      visitActions(found, ['use', 'actions'], item.use?.actions)
+    })
+  }
+  for (const routine of data.routines ?? []) {
+    hold({ owner: { kind: 'routine', id: routine.id } }, (found) => visitActions(found, ['actions'], routine.actions))
+  }
+  for (const task of data.tasks ?? []) {
+    hold({ owner: { kind: 'task', id: task.id } }, (found) => {
+      add(found, ['title'], task.title)
+      add(found, ['note'], task.note)
+    })
+  }
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
-      if (placement.inline) texts.push(...definitionTexts(placement.inline))
-      if (placement.overrides) texts.push(...definitionTexts(placement.overrides))
+      const holder = { owner: placementOwner(placement), placement: { mapId: map.id, placementId: placement.id } }
+      hold(holder, (found) => {
+        if (placement.inline) visitDefinition(found, ['inline'], placement.inline, registry)
+        if (placement.overrides) visitDefinition(found, ['overrides'], placement.overrides, registry)
+      })
     }
   }
-  return texts
+  return places
+}
+
+/** Every authored text of one definition: its components and those of its states. */
+export function definitionTexts(def: TextSource): LocalizedText[] {
+  const found: Found[] = []
+  visitDefinition(found, [], def, BUILT_IN_COMPONENT_SPECS)
+  return found.map(({ text }) => text)
+}
+
+/** {@link textPlaces} without the places. */
+export function projectTexts(data: GameProjectData, maps: readonly MapData[] = []): LocalizedText[] {
+  return textPlaces(data, maps).map(({ text }) => text)
 }
 
 /** Locales some text spells out that the project does not list. Sorted, unique. */
