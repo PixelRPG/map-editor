@@ -56,7 +56,7 @@ template $PixelRpgRightInspector : Adw.Bin {
     // search entry, scrollbars) consume their clicks normally and
     // bypass the WindowHandle.
     content: Gtk.WindowHandle {
-      child: Gtk.ScrolledWindow {
+      child: Gtk.ScrolledWindow scroller {
         hexpand: true;
         vexpand: true;
         hscrollbar-policy: never;
