@@ -1409,6 +1409,9 @@ msgstr ""
 msgid "Gives it, on %s"
 msgstr ""
 
+msgid "Go to another map"
+msgstr ""
+
 msgid "Go to the door"
 msgstr ""
 

@@ -32,15 +32,16 @@ export declare const InternalChildren: [
   "editing_handle",
   "editing_pill",
   "back_button",
-  "back_label",
+  "name_slot_top",
   "undo_button",
   "redo_button",
   "tools_slot_top",
   "badge_button",
   "badge_slot_top",
   "badge_label",
+  "phone_header",
   "back_circle",
-  "back_circle_label",
+  "name_slot_phone",
   "context_handle",
   "context_pill",
   "roster_slot",
@@ -59,7 +60,6 @@ export declare const InternalChildren: [
   "phone_undo",
   "phone_redo",
   "zoom_osd",
-  "undo_osd",
   "undo_osd",
   "cursor_caption",
   "cursor_label",
@@ -93,15 +93,16 @@ export interface Children {
   _editing_handle: Gtk.WindowHandle;
   _editing_pill: Gtk.Box;
   _back_button: Gtk.Button;
-  _back_label: Gtk.Label;
+  _name_slot_top: Adw.Bin;
   _undo_button: Gtk.Button;
   _redo_button: Gtk.Button;
   _tools_slot_top: Adw.Bin;
   _badge_button: Gtk.Button;
   _badge_slot_top: Adw.Bin;
   _badge_label: Gtk.Label;
+  _phone_header: Gtk.Box;
   _back_circle: Gtk.Button;
-  _back_circle_label: Gtk.Label;
+  _name_slot_phone: Adw.Bin;
   _context_handle: Gtk.WindowHandle;
   _context_pill: Gtk.Box;
   _roster_slot: Adw.Bin;
@@ -120,7 +121,6 @@ export interface Children {
   _phone_undo: Gtk.Button;
   _phone_redo: Gtk.Button;
   _zoom_osd: GObject.Object;
-  _undo_osd: GObject.Object;
   _undo_osd: GObject.Object;
   _cursor_caption: Gtk.Box;
   _cursor_label: Gtk.Inscription;

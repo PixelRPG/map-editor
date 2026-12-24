@@ -131,6 +131,22 @@
   padding: 5px;
 }
 
+/* Phone: the map's name beside it, as high as the circle. Narrow sides,
+ * because every pixel here is a letter of the name. */
+.toolbar.osd.map-switcher {
+  min-height: 44px;
+  padding: 0;
+}
+
+.map-switcher label {
+  margin: 0 10px;
+}
+
+.map-switcher button {
+  min-height: 44px;
+  padding: 0;
+}
+
 /*
  * The docked bottom bar. It is the sheet's `bottom-bar`, so it sits on
  * the window background rather than over the canvas: the canvas ends

@@ -28,6 +28,7 @@ import {
   terrainPreviewSpriteIds,
   effectiveGameSystems,
   type Command,
+  type GameProjectResource,
 } from '@pixelrpg/engine'
 import {
   type CoachStore,
@@ -74,6 +75,7 @@ import type { DoorInfo } from '../services/door-target-flow.ts'
 import type { LiveStateService } from '../services/live-state.service.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
+import { layerToOpen } from '../services/map-places-store.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
@@ -457,6 +459,11 @@ export class SceneEditorView extends ResponsiveEditorView {
   showHistoryStep(direction: 'undo' | 'redo', command: Command): void {
     this.refreshSelectedPlacement()
     this._editor.showHistoryStep(direction, command)
+  }
+
+  /** The maps the name beside "‹" lists, in the order to show them. */
+  setMaps(maps: readonly { id: string; name: string }[], currentId: string, resource: GameProjectResource): void {
+    this._editor.setMaps(maps, currentId, resource)
   }
 
   /** Show the current zoom in the transient bottom-centre readout. */
@@ -1203,7 +1210,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * `LoadedProject.resource` and feeds them into the brush / layers /
    * selected pages.
    */
-  async populateFromProject(project: LoadedProject, sceneId: string): Promise<void> {
+  async populateFromProject(project: LoadedProject, sceneId: string, layerId?: string | null): Promise<void> {
     const map = await project.resource.getMap(sceneId).catch(() => null)
     const mapData = map ?? project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
@@ -1211,9 +1218,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     const layers = toLayerDescriptors(mapData)
     this._layers = layers
     this._pages.layers.setLayers(layers)
-    if (layers.length) {
-      this._pages.layers.selectLayer(layers[0].id)
-      this._setActiveLayer(layers[0].id)
+    const open = layerToOpen(layers, layerId)
+    if (open) {
+      this._pages.layers.selectLayer(open)
+      this._setActiveLayer(open)
     }
 
     await this._populateObjects(project, mapData)

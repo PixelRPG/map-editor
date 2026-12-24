@@ -743,6 +743,21 @@ export class Engine extends Adw.Bin {
     return (this._excalibur?.excalibur?.graphicsContext as unknown as { __gl?: WebGL2RenderingContext })?.__gl ?? null
   }
 
+  /** Where the camera stands, or `null` without a map. */
+  public getCameraView(): { x: number; y: number; zoom: number } | null {
+    const camera = this._excalibur?.excalibur?.currentScene?.camera
+    return camera ? { x: camera.pos.x, y: camera.pos.y, zoom: camera.zoom } : null
+  }
+
+  /** Put the camera back where {@link getCameraView} found it. */
+  public setCameraView(view: { x: number; y: number; zoom: number }): void {
+    const camera = this._excalibur?.excalibur?.currentScene?.camera
+    if (!camera) return
+    camera.x = view.x
+    camera.y = view.y
+    camera.zoom = view.zoom
+  }
+
   /** Current camera zoom, or `null` if the engine isn't running yet. */
   public getCameraZoom(): number | null {
     const camera = this._excalibur?.excalibur?.currentScene?.camera

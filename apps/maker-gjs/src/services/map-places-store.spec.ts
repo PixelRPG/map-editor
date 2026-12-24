@@ -1,0 +1,73 @@
+import { describe, expect, it } from '@gjsify/unit'
+
+import { layerToOpen, type MapPlace, mapsByLastUse, parseMapPlaces, withMapPlace } from './map-places-store.ts'
+import { PlaceTracker } from './place-tracker.ts'
+
+const place = (mapId: string, x = 1): MapPlace => ({ mapId, x, y: 2, zoom: 2, layerId: 'ground' })
+const view = (x: number) => ({ x, y: 0, zoom: 1 })
+
+export default async () => {
+  await describe('map places', async () => {
+    await it('reads a damaged file as never opened', async () => {
+      expect(parseMapPlaces('{')).toStrictEqual({})
+      expect(parseMapPlaces('[]')).toStrictEqual({})
+      expect(parseMapPlaces('{"/a":{"mapId":"m"}}')).toStrictEqual({})
+      expect(parseMapPlaces('{"/a":[{"mapId":"m","x":null,"y":0,"zoom":1,"layerId":null}]}')['/a']).toStrictEqual([])
+    })
+
+    await it('keeps the last used map first, per project path', async () => {
+      let store = withMapPlace({}, '/a', place('town'))
+      store = withMapPlace(store, '/a', place('cave'))
+      store = withMapPlace(store, '/a', place('town', 9))
+      expect(store['/a']).toStrictEqual([place('town', 9), place('cave')])
+      expect(store['/a copy']).toBeUndefined()
+      expect(parseMapPlaces(JSON.stringify(store))).toStrictEqual(store)
+    })
+
+    await it('lists maps by last use and drops a deleted one', async () => {
+      const maps = [{ id: 'town' }, { id: 'new' }, { id: 'cave' }]
+      const ids = mapsByLastUse(maps, [place('cave'), place('gone'), place('town')]).map((m) => m.id)
+      expect(ids).toStrictEqual(['cave', 'town', 'new'])
+    })
+
+    await it('falls back to the first layer when the remembered one is gone', async () => {
+      const layers = [{ id: 'ground' }, { id: 'roof' }]
+      expect(layerToOpen(layers, 'roof')).toBe('roof')
+      expect(layerToOpen(layers, 'removed')).toBe('ground')
+      expect(layerToOpen([], 'roof')).toBe(null)
+    })
+  })
+
+  await describe('PlaceTracker', async () => {
+    await it('takes no camera before the map is restored', async () => {
+      const tracker = new PlaceTracker()
+      expect(tracker.sample('town', view(0), null, false)).toBe(null)
+      tracker.arrive('town')
+      expect(tracker.sample('town', view(3), 'roof', false)).toStrictEqual({
+        mapId: 'town',
+        ...view(3),
+        layerId: 'roof',
+      })
+    })
+
+    await it('does not count a run that ends on another map', async () => {
+      const tracker = new PlaceTracker()
+      tracker.arrive('town')
+      expect(tracker.sample('town', view(1), null, true)).toBe(null)
+      tracker.arrive('cave')
+      expect(tracker.sample('cave', view(5), null, true)).toBe(null)
+      expect(tracker.sample('cave', view(5), null, false)).toBe(null)
+      expect(tracker.sample('cave', view(5), null, false)).toBe(null)
+      expect(tracker.sample('cave', view(6), null, false)?.x).toBe(6)
+    })
+
+    await it('takes the camera a run left once the person touches the map', async () => {
+      const tracker = new PlaceTracker()
+      tracker.arrive('town')
+      tracker.sample('town', view(1), null, true)
+      tracker.sample('town', view(5), null, false)
+      tracker.touch()
+      expect(tracker.sample('town', view(5), null, false)?.x).toBe(5)
+    })
+  })
+}

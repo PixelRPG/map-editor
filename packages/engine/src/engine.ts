@@ -579,6 +579,10 @@ export class Engine {
     const centre = placementTileCentre(scene.mapResource?.mapData, placementId)
     if (!centre) return false
     const target = insetCameraTarget(centre, this._viewportInset, scene.camera.zoom)
+    if (durationMs <= 0) {
+      scene.camera.pos = new Vector(target.x, target.y)
+      return true
+    }
     try {
       await scene.camera.move(new Vector(target.x, target.y), durationMs)
       return true

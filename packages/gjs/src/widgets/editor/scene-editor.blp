@@ -177,26 +177,23 @@ template $PixelRpgSceneEditor : Adw.Bin {
             spacing: 2;
             styles ["toolbar", "osd", "editing-pill"]
 
+            // A box around the image: `icon-name` would size it as an icon
+            // button, and `chrome-stages.ts` counts on this width.
             Gtk.Button back_button {
               action-name: "win.back-to-atlas";
               tooltip-text: _("Back to World");
               styles ["flat"]
 
               child: Gtk.Box {
-                spacing: 4;
-
                 Gtk.Image {
                   icon-name: "go-previous-symbolic";
                 }
-
-                Gtk.Label back_label {
-                  visible: false;
-                  label: bind template.map-name;
-                  ellipsize: end;
-                  max-width-chars: 14;
-                }
               };
             }
+
+            // The map's name, on wide. The same widget moves to
+            // `name_slot_phone` on phone (`setLayout`).
+            Adw.Bin name_slot_top {}
 
             Gtk.Separator {
               orientation: vertical;
@@ -257,29 +254,23 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // but measurement showed the shell SHARES that gesture rather
         // than the app owning it, so it is a bonus, not a contract.
         [overlay]
-        Gtk.Button back_circle {
-          visible: false;
+        Gtk.Box phone_header {
           halign: start;
           valign: start;
           margin-top: 12;
           margin-start: 12;
-          action-name: "win.back-to-atlas";
-          tooltip-text: _("Back to World");
-          styles ["osd", "back-circle"]
+          spacing: 6;
 
-          child: Gtk.Box {
-            spacing: 6;
+          Gtk.Button back_circle {
+            visible: false;
+            valign: center;
+            icon-name: "go-previous-symbolic";
+            action-name: "win.back-to-atlas";
+            tooltip-text: _("Back to World");
+            styles ["osd", "back-circle"]
+          }
 
-            Gtk.Image {
-              icon-name: "go-previous-symbolic";
-            }
-
-            Gtk.Label back_circle_label {
-              label: bind template.map-name;
-              ellipsize: end;
-              max-width-chars: 16;
-            }
-          };
+          Adw.Bin name_slot_phone {}
         }
 
         // ============================================================
