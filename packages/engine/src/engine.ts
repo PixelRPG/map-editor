@@ -96,7 +96,7 @@ import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
-import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
+import type { EntityDefinition, LayerData, LayerPlane, MapMusic, ObjectPlacement } from './types/data/index.ts'
 import {
   type ArrivalPickRequest,
   EngineEvent,
@@ -474,6 +474,16 @@ export class Engine {
   /** Make an empty zone on the open map — see {@link ZoneOperations.add}. */
   addZone(name: string): string | null {
     return this.zones.add(name)
+  }
+
+  /** Rename a zone or change its music — see {@link ZoneOperations.edit}. */
+  editZone(zoneId: string, change: { name?: string; music?: MapMusic | null }): boolean {
+    return this.zones.edit(zoneId, change)
+  }
+
+  /** Delete a zone — see {@link ZoneOperations.remove}. */
+  removeZone(zoneId: string): boolean {
+    return this.zones.remove(zoneId)
   }
 
   /** Set the active layer for tile painting. Matches a `LayerData.id`. */

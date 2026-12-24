@@ -1049,6 +1049,9 @@ msgstr ""
 msgid "Delete tileset?"
 msgstr ""
 
+msgid "Delete zone"
+msgstr ""
+
 #, javascript-format
 msgid "Deleted “%s”"
 msgstr ""
@@ -2168,7 +2171,7 @@ msgstr ""
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr ""
 
-msgid "No zones yet. Mark an area of the map and give it a name."
+msgid "No zones yet. Mark an area of the map, for example to give it its own music."
 msgstr ""
 
 msgid "Nobody else is here yet."
@@ -2883,6 +2886,9 @@ msgstr ""
 msgid "Run “%1$s”"
 msgstr ""
 
+msgid "Same as the map"
+msgstr ""
+
 msgid "Same time for all pictures"
 msgstr ""
 
@@ -3110,6 +3116,9 @@ msgid "Sound effects"
 msgstr ""
 
 msgid "Sound files"
+msgstr ""
+
+msgid "Sound is off in this game"
 msgstr ""
 
 msgid "Spacing"
@@ -4092,6 +4101,12 @@ msgid "Your name"
 msgstr ""
 
 msgid "Your own picture keeps its colours."
+msgstr ""
+
+msgid "Zone"
+msgstr ""
+
+msgid "Zone settings"
 msgstr ""
 
 #, javascript-format

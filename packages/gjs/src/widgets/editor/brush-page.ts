@@ -103,6 +103,7 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'mode-selected': (mode: BrushMode) => void
   'zone-selected': (zoneId: string) => void
   'new-zone-requested': () => void
+  'zone-settings-requested': (zoneId: string) => void
   'starter-pack-selected': (packId: string) => void
 }
 
@@ -215,6 +216,7 @@ export class BrushPage extends Adw.Bin {
           'mode-selected': { param_types: [GObject.TYPE_STRING] },
           'zone-selected': { param_types: [GObject.TYPE_STRING] },
           'new-zone-requested': { param_types: [] },
+          'zone-settings-requested': { param_types: [GObject.TYPE_STRING] },
           // A starter-pack card was tapped — the host adds the pack.
           'starter-pack-selected': { param_types: [GObject.TYPE_STRING] },
         },
@@ -270,6 +272,9 @@ export class BrushPage extends Adw.Bin {
       this.emit('zone-selected', id),
     )
     this._signals.connect(this._zone_list, 'new-zone-requested', () => this.emit('new-zone-requested'))
+    this._signals.connect(this._zone_list, 'zone-settings-requested', (_l: ZoneList, id: string) =>
+      this.emit('zone-settings-requested', id),
+    )
     for (const shelf of [this._starter_shelf, this._empty_shelf]) {
       this._signals.connect(shelf, 'pack-selected', (_s: StarterPackShelf, id: string) =>
         this.emit('starter-pack-selected', id),

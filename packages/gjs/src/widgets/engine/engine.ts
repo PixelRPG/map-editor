@@ -15,6 +15,7 @@ import {
   formatError,
   type LayerData,
   type LayerPlane,
+  type MapMusic,
   type MissingPicture,
   type PlayerOptions,
   normalizeViewportInset,
@@ -270,6 +271,16 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.addZone` — one undoable `EditZoneCommand`. */
   public addZone(name: string): string | null {
     return this._excalibur?.addZone(name) ?? null
+  }
+
+  /** Forward to `Engine.editZone` — one undoable `EditZoneCommand`. */
+  public editZone(zoneId: string, change: { name?: string; music?: MapMusic | null }): boolean {
+    return this._excalibur?.editZone(zoneId, change) ?? false
+  }
+
+  /** Forward to `Engine.removeZone` — one undoable `EditZoneCommand`. */
+  public removeZone(zoneId: string): boolean {
+    return this._excalibur?.removeZone(zoneId) ?? false
   }
 
   /** Forward to `Engine.setActiveLayer` — sets the layer used for tile painting. */

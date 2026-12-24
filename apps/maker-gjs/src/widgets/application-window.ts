@@ -1059,6 +1059,14 @@ export class ApplicationWindow
       this._showUndoToast(_('Deleted “%s”').replace('%s', name), () => this.activateAction('win', 'undo'))
     })
 
+    this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
+      // A function, so that a `$` in the name stays a `$`.
+      this._showUndoToast(
+        _('Deleted “%s”').replace('%s', () => name),
+        () => this.activateAction('win', 'undo'),
+      )
+    })
+
     // The § 6.2 flow's two window-bound ends: the question (from the
     // action, the canvas menu or the Selected page's row) and the pick
     // banner's Cancel.
@@ -2139,7 +2147,8 @@ export class ApplicationWindow
   }
 
   private _showToast(message: string): Adw.Toast {
-    const toast = new Adw.Toast({ title: message, timeout: 3 })
+    // Plain text: messages carry names a person or a peer typed.
+    const toast = new Adw.Toast({ title: message, timeout: 3, useMarkup: false })
     this._addToast(toast)
     return toast
   }
@@ -2167,7 +2176,7 @@ export class ApplicationWindow
    * toast IS the confirmation — and the window owns the toast surface.
    */
   private _showUndoToast(message: string, undo: () => void): Adw.Toast {
-    const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo') })
+    const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
     toast.connect('button-clicked', undo)
     this._addToast(toast)
     return toast
