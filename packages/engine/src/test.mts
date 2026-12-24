@@ -105,6 +105,7 @@ import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
 import savingARunSuite from './engine/saving-a-run.spec.js'
 import loadingARunSuite from './engine/loading-a-run.spec.js'
+import restartInARunSuite from './engine/restart-in-a-run.spec.js'
 import saveFileSuite from './format/save-file.spec.js'
 import indexedDbSaveStoreSuite from './services/indexed-db-save-store.spec.js'
 import saveRefusalSuite from './services/save-refusal.spec.js'
@@ -172,6 +173,8 @@ import snapshotPathsSuite from './sync/snapshot-paths.spec.js'
 import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
+import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
+import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
@@ -239,6 +242,7 @@ import swimSuite from './systems/swim.system.spec.js'
 import sunkAnimationSuite from './services/sunk-animation.spec.js'
 import graphicsRecoverySuite from './engine/graphics-recovery.plugin.spec.js'
 import spriteEdgeSuite from './engine/sprite-edge.plugin.spec.js'
+import standingInARunSuite from './engine/standing-in-a-run.spec.js'
 import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import drawingARoundSuite from './engine/drawing-a-round.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
@@ -380,6 +384,7 @@ run({
   assistantPresenceSuite,
   savingARunSuite,
   loadingARunSuite,
+  restartInARunSuite,
   saveFileSuite,
   indexedDbSaveStoreSuite,
   saveRefusalSuite,
@@ -496,6 +501,8 @@ run({
   combatActionSuite,
   walkersSuite,
   enemiesInARunSuite,
+  edgeInARunSuite,
+  fightInARunSuite,
   defeatedInARunSuite,
   friendInARunSuite,
   hitEffectSuite,
@@ -505,6 +512,7 @@ run({
   sunkAnimationSuite,
   graphicsRecoverySuite,
   spriteEdgeSuite,
+  standingInARunSuite,
   swimmingInARunSuite,
   drawingARoundSuite,
   figuresInARunSuite,

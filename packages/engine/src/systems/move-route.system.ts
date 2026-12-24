@@ -208,7 +208,7 @@ export class MoveRouteSystem extends System {
    * decides the same.
    */
   private canEnter(actor: Actor, route: MoveRouteComponent, x: number, y: number): boolean {
-    if (!isRouteTileOpen(this.mapResource, x, y, route.throughWalls, canSwim(actor))) return false
+    if (!isRouteTileOpen(this.mapResource, x, y, route.throughWalls, canSwim(actor), route)) return false
     if (route.throughWalls) return true
     const players = this.players?.entities ?? []
     const tw = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE

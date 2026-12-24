@@ -6,8 +6,8 @@ import type { Facing } from '../types/data/index.ts'
  *
  * When present on the session-singleton entity, {@link PlayerSystem}
  * uses `tileX/tileY` instead of looking for a `kind: 'spawn-point'`
- * placement on the map: the arrival tile of a door, or where a loaded
- * save left the hero. It is used once, so the next run on this map begins
+ * placement on the map: the arrival tile of a door, where a loaded save
+ * left the hero, or where a run on a map without a spawn point began. It is used once, so the next run on this map begins
  * on the spawn point.
  *
  * **In-memory only** — never modifies the project's map data. The

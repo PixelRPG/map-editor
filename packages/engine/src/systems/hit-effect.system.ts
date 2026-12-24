@@ -111,7 +111,7 @@ export class HitEffectSystem extends System {
     if (!weapon) return
     this.dropArcs()
     const tile = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    // The far edge of what the swing reaches, `swingBox`.
+    // The far edge of what the swing reaches, `isInSwing`.
     const radius = Math.round((swingReach(hero, weapon) + 0.5) * tile) - 4
     const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
     const { nowMs } = combatSession(scene)

@@ -211,7 +211,7 @@ export function missedStopsOf(scene: Scene, mapResource: MapResource, target: Ac
   const start = mapResource.mapData?.objectPlacements?.find((p) => p.id === id) ?? stops[0]
   if (!start) return new Set()
   const blocked = standingThingTiles(scene, mapResource, id)
-  return missedStops(start, stops, (x, y) => isTileOpen(mapResource, x, y) && !blocked.has(`${x},${y}`))
+  return missedStops(start, stops, (x, y) => isTileOpen(mapResource, x, y, false, start) && !blocked.has(`${x},${y}`))
 }
 
 /**
@@ -244,7 +244,7 @@ export function previewedWalk(
     path = traceWalk(
       path.tiles[path.tiles.length - 1],
       walk.steps,
-      (x, y) => isRouteTileOpen(mapResource, x, y, through) && (through || !blocked.has(`${x},${y}`)),
+      (x, y) => isRouteTileOpen(mapResource, x, y, through, false, placement) && (through || !blocked.has(`${x},${y}`)),
       1000 / speed,
     )
   }

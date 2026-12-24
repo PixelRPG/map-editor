@@ -11,7 +11,8 @@
  * Combat measures between the same points.
  *
  * Only a hero, and a friend who walks behind them, has a foot offset. A placed thing stands on the middle of its
- * tile whatever the height of its picture, so there its position IS its foot.
+ * tile whatever the height of its picture, so there its position IS its foot. The picture of a person or an enemy
+ * who is taller than a tile hangs by its feet then ({@link figureAnchorY}), so they stand on the same line as a hero.
  */
 
 import type { Actor, Entity } from 'excalibur'
@@ -24,6 +25,14 @@ export const FOOT_COLLIDER_HEIGHT = 8
 /** How far below the actor's centre the foot collider's centre sits, for a sprite `actorHeight` tall. */
 export function footOffsetY(actorHeight: number): number {
   return actorHeight / 2 - FOOT_COLLIDER_HEIGHT / 2
+}
+
+/**
+ * Where on its picture a placed figure `height` px tall is held, 0 at the top and 1 at the bottom. One no taller than
+ * a tile fills its tile and is held by the middle, as every other thing is.
+ */
+export function figureAnchorY(height: number, tileHeight: number): number {
+  return height > tileHeight ? 0.5 + footOffsetY(height) / height : 0.5
 }
 
 /** How far below its centre `entity` stands: the foot offset of the hero or of a friend who comes along, 0 for a placed thing. */

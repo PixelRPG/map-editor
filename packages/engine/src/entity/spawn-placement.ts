@@ -17,7 +17,7 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { ComponentSpecRegistry } from './component-spec.ts'
 import { applyPlacementGraphic, type PlacementGraphicOptions } from './placement-graphic.ts'
 import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
-import { effectiveComponents, matchState } from './state-overlay.ts'
+import { effectiveComponents, footOffsetOf, matchState } from './state-overlay.ts'
 import { validateEntityDefinitionDetailed } from './validate.ts'
 
 /** What {@link buildPlacementEntity} needs beyond the graphic options. */
@@ -100,7 +100,9 @@ export function buildPlacementEntity(
   applyPlacementGraphic(actor, shown, mapResource, registry, options)
 
   const layer = layersById.get(placement.layerId)
-  applyActorDepth(actor, layer?.plane ?? DEFAULT_LAYER_PLANE, mapHeightPx(mapData), layer?.elevation ?? 0)
+  // Held by its feet, its picture ends above the lower edge of the tile, like the hero's.
+  const foot = actor.graphics.anchor.y === 0.5 ? undefined : footOffsetOf(actor)
+  applyActorDepth(actor, layer?.plane ?? DEFAULT_LAYER_PLANE, mapHeightPx(mapData), layer?.elevation ?? 0, foot)
   if (!isLayerVisible(mapResource, placement.layerId)) actor.graphics.isVisible = false
 
   return actor

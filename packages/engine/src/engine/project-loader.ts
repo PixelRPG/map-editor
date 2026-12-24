@@ -18,6 +18,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { pauseRun } from '../services/run-pause.ts'
@@ -62,6 +63,12 @@ interface SceneStart {
   /** The run is on when the scene appears, and the hero is as the record says. */
   running: boolean
   spawnOverride?: SpawnOverrideComponent
+}
+
+/** Where a run began. The tile is known once the hero stood on it. */
+export interface RunBeginning {
+  readonly mapId: string
+  readonly tile?: TileCoord
 }
 
 /** What the loader needs back from the engine that owns it. */
@@ -170,6 +177,8 @@ export class ProjectLoader {
   /** Project loads and map changes that are not over yet — see {@link whenSettled}. */
   private changesUnderWay = 0
   private readonly waitingForSettled: Array<() => void> = []
+  /** Where the run that is on began, through every door and save since; `null` outside a run. */
+  private beginning: RunBeginning | null = null
   /** How many runs began from a save or anew; a door of an earlier one leads nowhere any more. */
   private begun = 0
   /** How often the host stopped the run; a run asked for before that does not begin. */
@@ -308,6 +317,19 @@ export class ProjectLoader {
   /** The host stopped: a run it asked for before does not begin after all. */
   stopped(): void {
     this.stops++
+    this.beginning = null
+  }
+
+  /** The host began a run on the open map. */
+  started(): void {
+    this.beginning = this.activeMapId === null ? null : { mapId: this.activeMapId }
+  }
+
+  /** The hero stands on `tile` of the open map. Only the first arrival of a run is where it began. */
+  arrived({ tileX, tileY }: TileCoord): void {
+    const beginning = this.beginning
+    if (!beginning || beginning.tile || beginning.mapId !== this.activeMapId) return
+    this.beginning = { mapId: beginning.mapId, tile: { tileX, tileY } }
   }
 
   private untilStopped(): () => boolean {
@@ -321,14 +343,33 @@ export class ProjectLoader {
    * to or the host stopped meanwhile.
    */
   newGame(mapId: string | undefined, start: () => void): Promise<boolean> {
+    return this.begin(() => {
+      const target = mapId ?? this.resource?.data.startup.initialMapId
+      return target ? { mapId: target } : null
+    }, start)
+  }
+
+  /** {@link newGame} where the run that is on began; without one, or without that map, on the open map. */
+  restart(start: (tile?: TileCoord) => void): Promise<boolean> {
+    return this.begin(() => {
+      const beginning = this.beginning
+      const activeMapId = this.activeMapId
+      const isThere = this.resource?.data.maps.some(({ id }) => id === beginning?.mapId)
+      return beginning && isThere ? beginning : activeMapId === null ? null : { mapId: activeMapId }
+    }, start)
+  }
+
+  /** `where` is asked when it is this run's turn: a map change asked for before may still be under way. */
+  private begin(where: () => RunBeginning | null, start: (tile?: TileCoord) => void): Promise<boolean> {
     const isWanted = this.untilStopped()
     return this.inTurn(async () => {
-      const target = mapId ?? this.resource?.data.startup.initialMapId
-      if (!target || !isWanted()) return false
-      if (target !== this.activeMapId) await this.changeMap(target)
+      const beginning = where()
+      if (!beginning || !isWanted()) return false
+      if (beginning.mapId !== this.activeMapId) await this.changeMap(beginning.mapId)
       if (!isWanted()) return false
       this.begun++
-      start()
+      this.beginning = beginning
+      start(beginning.tile)
       return true
     })
   }
@@ -379,6 +420,8 @@ export class ProjectLoader {
     this.disposeAudio()
     await this.show(mapId, mapResource, scene, true)
     this.begun++
+    // Out of the editor straight into a save: that is where this run began.
+    this.beginning ??= { mapId }
     void this.loadAudio()
     this.announce(mapId, mapResource)
 
@@ -414,7 +457,10 @@ export class ProjectLoader {
     const carried = carryRuntime
       ? captureSnapshot(current, registry, playerId)
       : current && SessionState.get(current, GameSaveStateComponent)?.record
-    if (!carryRuntime) this.taken = structuredClone(resource.data)
+    if (!carryRuntime) {
+      this.taken = structuredClone(resource.data)
+      this.beginning = null
+    }
     const spawn = options?.spawnOverride
     const scene = this.buildScene(mapResource, {
       record: carried ?? undefined,

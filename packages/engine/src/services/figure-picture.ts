@@ -82,8 +82,8 @@ function show(actor: Actor, figure: FigureComponent, asAuthored: boolean): void 
   const sunkPx = actor.get(GroundEffectComponent)?.sunkPx ?? 0
   const { picture, cutPx } = sunkPx > 0 ? sunkPicture(figure, whole, sunkPx) : { picture: whole, cutPx: 0 }
   if (actor.graphics.current === picture) return
-  // A picture hangs by its middle: half the cut higher, its upper edge stays where it was.
-  actor.graphics.use(picture, { offset: vec(0, -cutPx / 2) })
+  // Higher by the part of the cut that is above where the picture is held: its upper edge stays where it was.
+  actor.graphics.use(picture, { offset: vec(0, -cutPx * actor.graphics.anchor.y) })
 }
 
 /** `whole` cut at the waterline. A still picture is made one of a single frame, so there is one way to cut. */

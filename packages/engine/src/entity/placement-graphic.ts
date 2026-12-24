@@ -9,6 +9,7 @@ import {
   vec,
 } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
+import { figureAnchorY } from '../services/actor-tile.ts'
 import { renewFigure, standingPicture } from '../services/figure-picture.ts'
 import type { ComponentData, EntityDefinition, Facing } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -94,6 +95,14 @@ function pictureOf(components: readonly ComponentData[], mapResource: MapResourc
   return standing ?? buildVisualGraphic(visual, mapResource)
 }
 
+/** Somebody rather than something: they can walk, or wear a sheet with the pictures for it. A tall door or tree is neither. */
+function isFigure(components: readonly ComponentData[], mapResource: MapResource): boolean {
+  if (components.some(({ type }) => type === 'movement')) return true
+  const spriteSetId = components.find(({ type }) => type === 'visual')?.spriteSetId
+  if (typeof spriteSetId !== 'string') return false
+  return (mapResource.getSpriteSetResource(spriteSetId)?.data?.characterAnimations?.length ?? 0) > 0
+}
+
 /** Options for {@link buildPlacementGraphic}. */
 export interface PlacementGraphicOptions {
   /**
@@ -146,8 +155,7 @@ export function buildPlacementGraphic(
     // In play the sprite keeps its sheet pixels (scale 1), exactly like the
     // player actor: a contain-fit into the tile would draw a 16×32 cell at
     // 14/32 and make its pixels finer than the map's. The group is the
-    // sprite's own size, so the actor's (0.5, 0.5) anchor centres it on the
-    // tile centre the same way the hero is.
+    // sprite's own size; `applyPlacementGraphic` says where it is held.
     members.push({ offset: vec(0, 0), graphic: sprite })
   } else if (sprite) {
     const inset = frameInset(tileWidth, tileHeight)
@@ -189,7 +197,9 @@ export function applyPlacementGraphic(
   const mapData = mapResource.mapData
   const tileWidth = mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
   const tileHeight = mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-  actor.graphics.use(buildPlacementGraphic(def, mapResource, tileWidth, tileHeight, registry, options))
-  actor.graphics.anchor = vec(0.5, 0.5)
+  const picture = buildPlacementGraphic(def, mapResource, tileWidth, tileHeight, registry, options)
+  const stands = options.runtime && isFigure(def.components, mapResource)
+  actor.graphics.use(picture)
+  actor.graphics.anchor = vec(0.5, stands ? figureAnchorY(picture.height, tileHeight) : 0.5)
   renewFigure(actor, mapResource)
 }

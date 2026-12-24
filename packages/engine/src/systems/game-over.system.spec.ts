@@ -250,7 +250,7 @@ export default async () => {
       })
     })
 
-    await it('begins anew on this map in a test run, with the saves still there', async () => {
+    await it('begins anew where the test run began, with the saves still there', async () => {
       const game = await played()
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
       game.frame(3)
@@ -260,7 +260,7 @@ export default async () => {
         await game.pick('try-again')
         game.frame(8)
         expect([game.mapId(), game.hp(), game.counted(), game.over(), game.menu()]).toStrictEqual([
-          'cave',
+          'room',
           3,
           1,
           false,

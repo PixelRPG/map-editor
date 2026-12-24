@@ -37,7 +37,7 @@ export class PlacedStepper {
   private readonly canEnter: CanEnter = (x, y) => {
     // The tile it blocks is its own.
     if (x === this.at?.tileX && y === this.at.tileY) return true
-    if (!isTileOpen(this.mapResource, x, y)) return false
+    if (!isTileOpen(this.mapResource, x, y, false, this.at)) return false
     return !this.ashore || !isWaterToSwim(this.mapResource, x, y)
   }
 

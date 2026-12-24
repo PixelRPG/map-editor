@@ -10,16 +10,15 @@ import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { boxContains, combatSession, findPlayerActor, isInvulnerable, swingBox, swingReach } from '../utils/combat.ts'
+import { combatSession, findPlayerActor, isInSwing, isInvulnerable, type Swing, swingReach } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 type HurtboxQuery = Query<typeof HurtboxComponent>
 
 /**
- * The hero's swing: reads the attack button, sweeps a box in front of the
- * player, and emits `DAMAGE_DEALT` for every hurtbox it clips. The box
- * starts at the hero's feet and looks for the targets' feet.
+ * The hero's swing: reads the attack button and emits `DAMAGE_DEALT` for
+ * every hurtbox in front of the player that `isInSwing` says it clips.
  *
  * **Input comes from {@link InputSourceComponent}, never the keyboard**
  * (transport rule 3) — the button's rising edge is detected against
@@ -42,6 +41,7 @@ export class MeleeAttackSystem extends System {
   private scene: Scene | null = null
   private hurtboxQuery: HurtboxQuery | null = null
   /** Scratch, so measuring allocates nothing. */
+  private readonly heroFeet: FootPoint = { x: 0, y: 0 }
   private readonly feet: FootPoint = { x: 0, y: 0 }
 
   constructor(
@@ -88,13 +88,12 @@ export class MeleeAttackSystem extends System {
     this.strike(player, weapon, reachTiles, session.nowMs)
   }
 
-  /** Emit a hit for every hurtbox inside the swing box. */
+  /** Emit a hit for every hurtbox inside the swing. */
   private strike(player: Actor, weapon: WeaponComponent, reachTiles: number, nowMs: number): void {
     const facing = player.get(PlayerActorComponent)?.facing ?? 'down'
     const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const from = actorFoot(player, this.feet)
-    const box = swingBox(from.x, from.y, facing, reachTiles, tileWidth, tileHeight)
+    const swing: Swing = { from: actorFoot(player, this.heroFeet), facing, reachTiles }
 
     this.events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: player.id, sound: weapon.sound })
 
@@ -105,8 +104,7 @@ export class MeleeAttackSystem extends System {
       if (target.id === player.id || target.has(CompanionComponent)) continue
       const actor = target as Actor
       if (!actor.pos) continue
-      const at = actorFoot(actor, this.feet)
-      if (!boxContains(box, at.x, at.y)) continue
+      if (!isInSwing(swing, actorFoot(actor, this.feet), tileWidth, tileHeight)) continue
       if (isInvulnerable(target, nowMs)) continue
       this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount, sourceId: player.id })
     }

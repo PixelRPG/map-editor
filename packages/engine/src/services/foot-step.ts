@@ -14,7 +14,7 @@
 import type { FootPoint } from './actor-tile.ts'
 
 /** Half the side of the box, as a share of a tile. */
-const HALF_BOX = 3 / 8
+export const HALF_BOX = 3 / 8
 /** Below this, in px, two edges are the same one. */
 const EDGE_PX = 0.001
 /** How far ahead {@link isBlockedAhead} feels, in px. */

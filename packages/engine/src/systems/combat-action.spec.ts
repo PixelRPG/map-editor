@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, EventEmitter, Scene, vec } from 'excalibur'
+import { Actor, EventEmitter, Scene } from 'excalibur'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
@@ -41,7 +41,7 @@ import type { EntityDefinition, Facing, ObjectPlacement } from '../types/data/in
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SWING_PRESETS, type SwingId } from '../types/data/items.ts'
 import { weaponSpec } from '../entity/specs/weapon.ts'
-import { swingBox } from '../utils/combat.ts'
+import { isInSwing } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DefeatSystem } from './defeat.system.ts'
 import { HostileAiSystem } from './hostile-ai.system.ts'
@@ -679,17 +679,26 @@ export default async () => {
   })
 
   await describe('combat-action — geometry', async () => {
-    await it('places a swing box in front of the attacker, never behind', async () => {
-      const centre = vec(2 * TILE + TILE / 2, 2 * TILE + TILE / 2)
-      const right = swingBoxOf(centre.x, centre.y, 'right')
-      expect(right.left >= centre.x).toBe(true)
-      const up = swingBoxOf(centre.x, centre.y, 'up')
-      expect(up.bottom <= centre.y).toBe(true)
+    await it('sweeps in front of the attacker, never behind or beside', async () => {
+      const from = { x: 40, y: 40 }
+      const hits = (facing: Facing, along: number, aside: number) => {
+        const at = {
+          right: { x: 40 + along, y: 40 + aside },
+          left: { x: 40 - along, y: 40 + aside },
+          down: { x: 40 + aside, y: 40 + along },
+          up: { x: 40 + aside, y: 40 - along },
+        }[facing]
+        return isInSwing({ from, facing, reachTiles: 1 }, at, TILE, TILE)
+      }
+      for (const facing of ['right', 'left', 'down', 'up'] as const) {
+        // On top of each other, on the next tile, and as far as the body is touched.
+        for (const along of [0, TILE, 30]) expect(hits(facing, along, 0)).toBe(true)
+        for (const along of [-1, 31, 2 * TILE]) expect(hits(facing, along, 0)).toBe(false)
+        // Off its line the body counts in front of the attacker, not at their side.
+        for (const aside of [-13, 13])
+          expect([hits(facing, 14, aside), hits(facing, 0, aside)]).toStrictEqual([true, false])
+        for (const aside of [-TILE, TILE]) expect(hits(facing, 14, aside)).toBe(false)
+      }
     })
   })
-}
-
-/** One-tile reach box, for the geometry assertions. */
-function swingBoxOf(x: number, y: number, facing: Facing) {
-  return swingBox(x, y, facing, 1, TILE, TILE)
 }

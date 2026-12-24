@@ -105,6 +105,8 @@ export class NpcMovementSystem extends System {
   private readonly seen = { left: 0, top: 0, right: -1, bottom: -1 }
   /** Scratch: whether the person that decides right now has to stay out of water. */
   private ashore = false
+  /** Scratch: the tile that person stands on. */
+  private from: TileCoord | undefined
 
   constructor(
     private readonly mapResource: MapResource,
@@ -201,6 +203,7 @@ export class NpcMovementSystem extends System {
       return
     }
 
+    this.from = at
     this.ashore = route.behavior !== 'route' && keepsAshore(this.mapResource, actor)
     let dir: number
     switch (route.behavior) {
@@ -302,7 +305,7 @@ export class NpcMovementSystem extends System {
 
   /** Inside the map, no wall on any plane, and no player on or against the tile. */
   private canEnter(x: number, y: number): boolean {
-    if (!isTileOpen(this.mapResource, x, y)) return false
+    if (!isTileOpen(this.mapResource, x, y, false, this.from)) return false
     if (this.ashore && isWaterToSwim(this.mapResource, x, y)) return false
     const players = this.players
     if (!players) return true

@@ -8,17 +8,18 @@ import type { Facing } from '../types/data/Facing.ts'
 import { MOVE_ROUTE_MAX_MS, type MoveStep } from '../types/data/move-route.ts'
 import { DIR_DX, DIR_DY, DIR_OF, stepToward } from '../utils/npc-walk.ts'
 import type { TileCoord } from './actor-tile.ts'
-import { isOnMap, isTileOpen } from './tile-entry.ts'
+import { isInsideEdge, isTileOpen } from './tile-entry.ts'
 
-/** Whether the map lets a route enter `(x, y)`. Through walls, only its edge stops one; a hero `swims`. */
+/** Whether the map lets a route enter `(x, y)`. Through walls, only its edge stops one; a hero `swims`. `from` is where the walker stands. */
 export function isRouteTileOpen(
   mapResource: MapResource,
   x: number,
   y: number,
   throughWalls: boolean,
   swims = false,
+  from?: Readonly<TileCoord>,
 ): boolean {
-  return throughWalls ? isOnMap(mapResource, x, y) : isTileOpen(mapResource, x, y, swims)
+  return throughWalls ? isInsideEdge(mapResource, x, y, from) : isTileOpen(mapResource, x, y, swims, from)
 }
 
 /** A walk that stops short: the last tile reached and the way it could not go on. */

@@ -228,6 +228,30 @@ export default async () => {
       expect(enemy.pos.x).toBe(6)
     })
 
+    await it('comes in when it was placed beside the map, and goes no further away', async () => {
+      for (const [x, y] of [
+        [-3, 1],
+        [8, 1],
+        [2, -3],
+        [2, 5],
+        [-2, -2],
+      ]) {
+        const r = rig(['......', '......', '......'])
+        const hero = r.hero(3, 1)
+        const enemy = r.enemy(x, y)
+        const start = { x: enemy.pos.x, y: enemy.pos.y }
+        r.hit(enemy, hero, 2)
+        r.frames(12)
+        expect(gap(enemy, { pos: start } as Actor) < 0.5).toBe(true)
+        r.frames(330)
+        expect([x, y, gap(enemy, hero) < 0.75]).toStrictEqual([x, y, true])
+        r.hit(enemy, hero, 9)
+        r.frames(12)
+        const [column, row] = tileOf(enemy)
+        expect(column >= 0 && row >= 0 && column < 6 && row < 3).toBe(true)
+      }
+    })
+
     await it('comes out of a wall it was placed in', async () => {
       const r = rig(['......', '.#....', '......'])
       const hero = r.hero(4, 1)
@@ -534,6 +558,27 @@ export default async () => {
       const enemy = r.enemy(2, 0)
       r.frames(100)
       expect(gap(enemy, hero) < 0.75).toBe(true)
+    })
+  })
+  await describe('people and the edge of the map', async () => {
+    await it('come in from beside it, on a round and in a scene, and stay in', async () => {
+      const r = rig(['.....', '.....'])
+      r.hero(4, 0)
+      const walks = r.person(-3, 0, 'route', [{ tileX: 1, tileY: 0 }])
+      const led = r.person(-3, 1, 'still')
+      r.frames(1)
+      startMoveRoute(r.scene, led, [
+        { kind: 'walk', dir: 'left', tiles: 2 },
+        { kind: 'walk', dir: 'right', tiles: 4 },
+      ])
+      r.frames(120)
+      expect([tileOf(walks), tileOf(led)]).toStrictEqual([
+        [1, 0],
+        [1, 1],
+      ])
+      startMoveRoute(r.scene, led, [{ kind: 'walk', dir: 'left', tiles: 5 }], { throughWalls: true })
+      r.frames(120)
+      expect(tileOf(led)).toStrictEqual([0, 1])
     })
   })
   await describe('people and water', async () => {

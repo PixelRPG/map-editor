@@ -180,7 +180,7 @@ and every caller that would have to remember the flag is a caller whose game for
 player did. An opt-out of memory is not a feature anyone asked for.
 
 **The record is reset where a playthrough begins, not where a map changes.** That is one internal
-path, `Engine.newGame()`, which `win.restart` and `win.play-from-start` call; `Engine.loadSave()` seeds
+path, `Engine.newGame()` / `Engine.restart()`, which `win.restart` and `win.play-from-start` call; `Engine.loadSave()` seeds
 the same slot with a loaded record instead of an empty one. Nothing else replaces it.
 
 Neither adds a field to `GameSaveRecord`: a run's record is still runtime state that no file holds
