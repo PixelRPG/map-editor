@@ -9,7 +9,7 @@ import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import { makeOwnCopy } from './own-copy.ts'
 import { ProjectLifecycle, type ProjectLifecycleContext } from './project-lifecycle.ts'
-import { findTemplateById, TEMPLATES_ROOT } from './templates.ts'
+import { findTemplateById, STARTER_TEMPLATES, TEMPLATES_ROOT } from './templates.ts'
 
 const EXAMPLE = 'kokiri-forest'
 
@@ -71,6 +71,18 @@ export default async () => {
         expect(offers.length).toBe(0)
         const copy = `${documents}/PixelRPG/Kokiri Forest`
         expect(exists(`${copy}/CREDITS.md`) && exists(`${copy}/LICENSE.md`)).toBe(true)
+      })
+
+      await it('comes first for the game with the first steps, and copies who made its pictures', async () => {
+        expect(STARTER_TEMPLATES.map(({ id }) => id)).toStrictEqual(['first-forest', 'blank-starter', EXAMPLE])
+        const documents = tempDir()
+        const { lifecycle, opened } = lifecycleOn(documents)
+        await lifecycle.openTemplate('first-forest')
+        expect(opened).toStrictEqual([projectIn(documents, 'First forest')])
+        const copy = `${documents}/PixelRPG/First forest`
+        expect(list(copy)).toStrictEqual(list(`${TEMPLATES_ROOT}/first-forest`))
+        expect(exists(`${copy}/CREDITS.md`) && exists(`${copy}/LICENSE.md`)).toBe(true)
+        expect(exists(`${copy}/spritesets/roguelike.LICENSE.txt`)).toBe(true)
       })
 
       await it('speaks the language of the app first, where the game has it', async () => {

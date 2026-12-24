@@ -135,7 +135,9 @@ Conventions:
 
 ## Welcome / project lifecycle
 
-- **No shipped game has the first steps yet** — the card, the store and the five tasks work for any project with `editorData.firstSteps` (`docs/concepts/editor-architecture.md`), but none in `games/` carries that mark: which game gets the sign, a chest in its Things and the mark is still to be decided. There is also no place in the editor to set the mark.
+- **The first-steps mark cannot be set in the editor** — `games/first-forest` carries `editorData.firstSteps` (`docs/concepts/editor-architecture.md`); an author who wants the five tasks in a game of their own has to write the mark into the file.
+- **The figure in `games/first-forest` has no recorded source** — `spritesets/scientist.png`, the same one as in `games/blank-starter`, is worn by the hero and all three people. Find out where it comes from or replace it before a release; Toni's line about the one haircut goes with it.
+- **Water and treetops are walls in the starter's sheet** — `games/first-forest` has its own `roguelike.json`, where the hero swims in water and walks behind treetops. `games/blank-starter` (and with it the starter pack) still blocks both, although it has swimming switched on.
 - **Template thumbnail caching** — partially shipped: `MapPreview` keeps baked textures in a fingerprint-keyed LRU, so welcome re-shows paint instantly (a per-path entry serves first, then refreshes in the background). Still open: the background refresh re-parses each template project on every welcome show — skip the reload when the project file's mtime is unchanged. *owner: maker / gjs*
 
 ## Cleanup / debt

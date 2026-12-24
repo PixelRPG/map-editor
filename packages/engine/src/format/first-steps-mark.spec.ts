@@ -24,8 +24,10 @@ export default async () => {
           save(JSON.stringify({ ...project, editorData: { ...project.editorData, firstSteps } })),
         )
         expect(saved.editorData.firstSteps).toStrictEqual(firstSteps)
-        delete saved.editorData.firstSteps
-        expect(JSON.stringify(saved, null, 2)).toBe(save(text))
+        // A game may be shipped with a mark of its own.
+        const plain = JSON.parse(save(text))
+        for (const data of [saved, plain]) delete data.editorData?.firstSteps
+        expect(JSON.stringify(saved)).toBe(JSON.stringify(plain))
       }
     })
 

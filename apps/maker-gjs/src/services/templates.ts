@@ -45,6 +45,7 @@ export const TEMPLATES_ROOT = `${PREFIX}/../../games`
  * the use site).
  */
 export const TEMPLATE_CAPTION_MSGIDS: readonly string[] = [
+  N_('Start here: five first steps in a small game'),
   N_('Good first game'),
   N_('An example game — look around and change it'),
 ]
@@ -74,8 +75,15 @@ function readTemplateMeta(
   return { kind: fallbackKind, caption: '' }
 }
 
-/** New game comes first: it is already paintable (it ships the Roguelike tiles and a floor). */
+/** The example with the first steps comes first: it is where a beginner is led by the hand. */
 export const STARTER_TEMPLATES: ProjectTemplate[] = [
+  {
+    id: 'first-forest',
+    name: N_('First forest'),
+    ...readTemplateMeta('first-forest', 'example'),
+    projectPath: `${TEMPLATES_ROOT}/first-forest/game-project.json`,
+    accentColor: '#5a9a3a',
+  },
   {
     id: 'blank-starter',
     name: N_('New game'),

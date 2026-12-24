@@ -44,6 +44,7 @@ The previous architecture (PR #5 and earlier) used a WebKit WebView with RPC bet
 | [`apps/game-browser`](apps/game-browser) | Browser-runtime template — seed for multi-platform game export |
 | [`apps/mcp-bridge`](apps/mcp-bridge) | Dev-only MCP↔D-Bus bridge for agent-driving the editor (`org.pixelrpg.maker.Control`) |
 | [`apps/signalling-server`](apps/signalling-server) | Stateless WebSocket relay for cross-network WebRTC signalling |
+| [`games/first-forest`](games/first-forest) | First example on the welcome page, with the five first steps |
 | [`games/zelda-like`](games/zelda-like) | Sample game project used by the editor and storybook |
 | [`games/blank-starter`](games/blank-starter) | Empty starter template ("New Project" opens it) |
 
