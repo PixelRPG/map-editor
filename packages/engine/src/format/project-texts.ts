@@ -16,7 +16,7 @@ export type TextPath = readonly (string | number)[]
 
 /**
  * One authored text and where it stands. `owner` says whose it is,
- * `path` starts at the object that holds it: the library entry,
+ * `path` starts at the object that holds it: the library entry, item,
  * routine or task named by `owner`, or the placement named by `placement`.
  */
 export interface TextPlace {
@@ -92,7 +92,7 @@ function visitDefinition(found: Found[], path: TextPath, def: TextSource, regist
 
 /**
  * Every authored text of the project with its place: the entity library,
- * routines, tasks, and every placement on `maps` (an inline
+ * items, routines, tasks, and every placement on `maps` (an inline
  * definition, or the components of an override). THE one walker: whatever
  * counts, finds or rewrites texts reads it, so they cannot disagree about
  * what a text is. Sound names are not texts of the game: only the editor shows them.
@@ -110,6 +110,12 @@ export function textPlaces(
   }
   for (const def of data.entityLibrary ?? []) {
     hold({ owner: { kind: 'thing', id: def.id } }, (found) => visitDefinition(found, [], def, registry))
+  }
+  for (const item of data.items ?? []) {
+    hold({ owner: { kind: 'item', id: item.id } }, (found) => {
+      add(found, ['name'], item.name)
+      visitActions(found, ['use', 'actions'], item.use?.actions)
+    })
   }
   for (const routine of data.routines ?? []) {
     hold({ owner: { kind: 'routine', id: routine.id } }, (found) => visitActions(found, ['actions'], routine.actions))

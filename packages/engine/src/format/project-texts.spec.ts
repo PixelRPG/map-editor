@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { ComponentSpecRegistry } from '../entity/component-spec'
@@ -5,6 +6,11 @@ import type { GameProjectData, MapData } from '../types'
 import { GameProjectFormat } from './GameProjectFormat'
 import { localeLabel, localesToAdd } from '../types/data/index'
 import { hasTextIn, missingTextCount, projectTexts, textPlaces } from './project-texts'
+
+/** The suites run in the folder of their package. */
+const SAMPLE = '../../games/zelda-like'
+
+const readJson = <T>(file: string): T => JSON.parse(readFileSync(`${SAMPLE}/${file}`, 'utf8')) as T
 
 /** What a path of a place leads to. */
 const follow = (holder: unknown, path: readonly (string | number)[]): unknown =>
@@ -95,9 +101,23 @@ export default async () => {
   })
 
   await describe('project texts — every place', async () => {
-    await it('finds the greeting of an inn', async () => {
+    await it('finds all 28 texts of the sample', async () => {
+      const data = readJson<GameProjectData>('game-project.json')
+      const maps = data.maps.map(({ path }) => readJson<MapData>(path))
+      expect(projectTexts(data, maps).length).toBe(28)
+    })
+
+    await it('finds item names, what using an item says and the greeting of an inn', async () => {
       const data = project([{ id: 'inn', name: 'I', components: [{ type: 'inn', price: 5, line: 'Rest?' }] }])
-      expect(projectTexts(data)).toStrictEqual(['Rest?'])
+      data.items = [
+        {
+          id: 'map',
+          name: 'Map',
+          kind: 'thing',
+          use: { actions: [{ id: 'a', type: 'show-text', text: 'An old map' }] },
+        },
+      ]
+      expect(projectTexts(data)).toStrictEqual(['Rest?', 'Map', 'An old map'])
     })
 
     await it('asks the component specs, and passes over a component it does not know', async () => {
@@ -132,17 +152,17 @@ export default async () => {
         otherwise: [{ id: 's', type: 'show-text', text: 'Else' }],
       }
       const data = project([{ id: 'lib', name: 'L', components: [{ type: 'actions', actions: [branch] }] }])
-      data.routines = [{ id: 'bye', name: 'Bye', actions: [{ id: 'b', type: 'show-text', text: 'Bye' }] }]
+      data.items = [{ id: 'key', name: 'Key', kind: 'thing' }]
       const talk = { type: 'dialogue', speaker: 'Keeper', lines: ['One', 'Two'] }
       const placement = place({ defId: 'lib', overrides: { states: [{ id: 'st', components: [talk] }] } })
       const places = textPlaces(data, [map([placement])])
-      const holders: Record<string, unknown> = { lib: data.entityLibrary?.[0], bye: data.routines[0] }
+      const holders: Record<string, unknown> = { lib: data.entityLibrary?.[0], key: data.items[0] }
       for (const found of places) {
         expect(follow(found.placement ? placement : holders[found.owner.id], found.path)).toBe(found.text)
       }
       expect(places.map((p) => [p.owner.kind, p.owner.id, p.placement?.placementId, p.text])).toStrictEqual([
         ['thing', 'lib', undefined, 'Else'],
-        ['routine', 'bye', undefined, 'Bye'],
+        ['item', 'key', undefined, 'Key'],
         ['thing', 'lib', 'p1', 'Keeper'],
         ['thing', 'lib', 'p1', 'One'],
         ['thing', 'lib', 'p1', 'Two'],
