@@ -11,6 +11,7 @@ import {
   parseShadowCoordKey,
   setInitialSprites,
 } from '../services/map-editor-shadow.service.ts'
+import { fillMissingFirstGids, getSpriteGidSpan } from '../services/sprite-info.resolver.ts'
 import type { LayerPlane, MapData, MapResourceOptions } from '../types'
 import type { SpriteDataSet } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
@@ -126,6 +127,10 @@ export class MapResource implements Loadable<TileMap> {
       MapFormat.validate(this._mapData)
 
       await this.loadSpriteSets()
+      fillMissingFirstGids(this._mapData.spriteSets ?? [], (id) => {
+        const set = this.spriteSetResources.get(id)
+        return set ? getSpriteGidSpan(set) : 0
+      })
 
       return this.data
     } catch (error) {

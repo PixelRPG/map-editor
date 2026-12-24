@@ -30,6 +30,9 @@
  * Then it narrows the window to phone width with the inspector out, opens the
  * sheet and widens again: the sheet has to be gone and the inspector back.
  *
+ * Last it makes a map in a copy of the starter game and fills its ground: the
+ * colour most of the canvas has must change.
+ *
  * Usage:
  *   node scripts/smoke-open-map.mjs [--runs N] [--project ID] [--map ID]
  *                                   [--second-map ID] [--timeout MS]
@@ -40,7 +43,7 @@
  */
 
 import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -154,7 +157,7 @@ async function waitFor(label, predicate, timeoutMs) {
   return last
 }
 
-/** Number of different colours in an 8-bit RGB(A) PNG without interlacing. */
+/** Each colour of an 8-bit RGB(A) PNG without interlacing, with how many pixels have it. */
 function countColours(png) {
   const width = png.readUInt32BE(16)
   const height = png.readUInt32BE(20)
@@ -167,7 +170,7 @@ function countColours(png) {
   }
   const raw = inflateSync(Buffer.concat(idat))
   const stride = width * bpp
-  const colours = new Set()
+  const colours = new Map()
   let above = Buffer.alloc(stride)
   for (let y = 0; y < height; y++) {
     const start = y * (stride + 1)
@@ -185,10 +188,20 @@ function countColours(png) {
         row[i] += pa <= pb && pa <= pc ? a : pb <= pc ? b : c
       }
     }
-    for (let i = 0; i < stride; i += bpp) colours.add(row.readUIntBE(i, 3))
+    for (let i = 0; i < stride; i += bpp) {
+      const colour = row.readUIntBE(i, 3)
+      colours.set(colour, (colours.get(colour) ?? 0) + 1)
+    }
     above = row
   }
-  return colours.size
+  return colours
+}
+
+/** The colours on the canvas right now; empty when it could not be read. */
+async function canvasColours(label) {
+  const { stdout } = await control(label, 'Screenshot', 'canvas')
+  const png = Buffer.from((stdout.match(/0x[0-9a-f]{2}/g) ?? []).map(Number))
+  return png.length > 0 ? countColours(png) : new Map()
 }
 
 /** Why the canvas shows no map, or `null` when it does. Polls: the first frame follows the status. */
@@ -196,9 +209,7 @@ async function canvasVerdict(label) {
   const deadline = Date.now() + 10_000
   let colours = 0
   while (Date.now() < deadline) {
-    const { stdout } = await control(label, 'Screenshot', 'canvas')
-    const png = Buffer.from((stdout.match(/0x[0-9a-f]{2}/g) ?? []).map(Number))
-    colours = png.length > 0 ? countColours(png) : 0
+    colours = (await canvasColours(label)).size
     if (colours >= MIN_CANVAS_COLOURS) return null
     await sleep(250)
   }
@@ -229,6 +240,51 @@ async function narrowAndWidenVerdict(label) {
       'after widening, the sheet is still up or the inspector did not come back',
     ))
   )
+}
+
+/** The colour most of the canvas has. */
+async function mainColour(label) {
+  const [most] = [...(await canvasColours(label))].sort(([, a], [, b]) => b - a)
+  return most?.[0]
+}
+
+/**
+ * Why a map made in a new game cannot be painted, or `null`. On a copy of the
+ * starter, because the new map is written to disk. Asks the PICTURE: the fill
+ * once answered "applied" and lit Undo while the canvas stayed as it was.
+ */
+async function newMapVerdict(label, dir) {
+  await cp(join(ROOT, 'games/blank-starter'), dir, { recursive: true })
+  await control(label, 'OpenProject', join(dir, 'game-project.json'))
+  const opened = await waitFor(label, (s) => (s.sceneIds ?? []).includes('blank-scene'), TIMEOUT_MS)
+  if (!opened?.sceneIds?.includes('blank-scene')) return 'the starter game never opened'
+  // Grass, sprite 5 of the sheet; the fill below is its first tile, water.
+  await control(
+    label,
+    'ActivateAction',
+    'win',
+    'new-map-with',
+    JSON.stringify(JSON.stringify(['Smoke', 'roguelike', 5])),
+  )
+  const made = await waitFor(label, (s) => verdict(s, 'smoke') === null, TIMEOUT_MS)
+  const why = verdict(made, 'smoke')
+  if (why) return `after New map: ${why}`
+
+  const deadline = Date.now() + 10_000
+  let before
+  // The map is up before its first frame: wait until two looks agree.
+  for (let last; Date.now() < deadline; last = before) {
+    before = await mainColour(label)
+    if (before !== undefined && before === last) break
+    await sleep(500)
+  }
+  await control(label, 'FillTile', made.activeLayer, '0', '0', '1')
+  const painted = Date.now() + 10_000
+  while (Date.now() < painted) {
+    if ((await mainColour(label)) !== before) return null
+    await sleep(250)
+  }
+  return 'filling the ground of a new map changes nothing on the canvas'
 }
 
 function verdict(st, wantMap) {
@@ -289,6 +345,7 @@ async function once(index, logDir) {
       why = again && `after opening the same map again, ${again}`
     }
     why ??= await narrowAndWidenVerdict(label)
+    why ??= await newMapVerdict(label, join(logDir, `game-${index}`))
     return { ok: why === null, why, logPath }
   } finally {
     try {

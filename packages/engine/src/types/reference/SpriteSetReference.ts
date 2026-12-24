@@ -11,7 +11,8 @@ export interface SpriteSetReference extends FileReference {
   type: 'spriteset'
 
   /**
-   * The first GID of the sprite set
+   * The first global tile id of the set, counted within the map that holds this
+   * reference. Loading a map fills in a missing one (`fillMissingFirstGids`).
    */
   firstGid: number
 }

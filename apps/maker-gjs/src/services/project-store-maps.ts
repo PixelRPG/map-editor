@@ -6,10 +6,11 @@ import {
   type MapReference,
   resolvePlacementDefinition,
   type SpriteSetData,
-  type SpriteSetReference,
-  terrainIconSpriteId,
+  TERRAIN_MASK_FULL,
+  resolveTerrainTile,
 } from '@pixelrpg/engine'
 import { uniqueIdFrom } from './project-store-sprite-sets.ts'
+import { mapReferenceForSpriteSet } from './starter-packs.ts'
 
 /**
  * Pure map-CRUD data transforms behind `ProjectStore`'s map create /
@@ -113,7 +114,7 @@ export function uniqueMapId(name: string, takenIds: ReadonlySet<string>): string
 
 /** The tileset a new map starts with, and the tile that floors it (none = empty ground). */
 export interface MapGround {
-  spriteSet: SpriteSetReference
+  spriteSetId: string
   floorSpriteId?: number
 }
 
@@ -122,8 +123,8 @@ const FLOOR_CHOICES = 8
 
 /**
  * The tiles the Floor row offers for a tileset: the set's declared
- * ground first, then the picture each terrain brush stands for (grass,
- * sand, water …) — the tiles a child would call "a floor". A sheet that
+ * ground first, then the inner tile of each terrain (path, sand, water …),
+ * the one that lies seamless beside itself. A sheet that
  * declares neither falls back to its first tiles, so the row is never
  * empty for a set that has any.
  */
@@ -134,7 +135,7 @@ export function floorCandidates(data: Pick<SpriteSetData, 'floorSpriteId' | 'spr
     ids.push(id)
   }
   add(floorSpriteIdOf(data))
-  for (const terrain of data.terrains ?? []) add(terrainIconSpriteId(terrain))
+  for (const terrain of data.terrains ?? []) add(resolveTerrainTile(terrain, TERRAIN_MASK_FULL))
   if (ids.length === 0) for (const sprite of data.sprites) add(sprite.id)
   return ids.slice(0, FLOOR_CHOICES)
 }
@@ -181,13 +182,13 @@ export function draftMapData(
     tileHeight: DEFAULT_TILE_SIZE,
     columns,
     rows,
-    spriteSets: ground ? [{ ...ground.spriteSet }] : [],
+    spriteSets: ground ? [mapReferenceForSpriteSet(ground.spriteSetId, 1)] : [],
     layers: [
       {
         id: 'layer_0',
         name: layerName,
         visible: true,
-        sprites: ground && floor !== undefined ? floorSprites(columns, rows, ground.spriteSet.id, floor) : [],
+        sprites: ground && floor !== undefined ? floorSprites(columns, rows, ground.spriteSetId, floor) : [],
       },
     ],
     editorData: { atlasX: slot.x, atlasY: slot.y },

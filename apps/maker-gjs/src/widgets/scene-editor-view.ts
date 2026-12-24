@@ -1404,17 +1404,16 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Re-read the map's tileset chips and the starter-pack shelf after a
    * pack was put on it, then paint with `spriteSetId`.
    */
-  async showAddedTileset(
-    project: LoadedProject,
-    sceneId: string,
-    spriteSetId: string,
-    firstGid: number,
-  ): Promise<void> {
+  async showAddedTileset(project: LoadedProject, sceneId: string, spriteSetId: string): Promise<void> {
     const mapData = project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
     await this._populateTilesets(project, mapData)
     this._refreshStarterShelf(project, mapData)
-    await this.loadTileset(project, spriteSetId, firstGid)
+    await this.loadTileset(
+      project,
+      spriteSetId,
+      mapData.spriteSets?.find(({ id }) => id === spriteSetId)?.firstGid ?? 1,
+    )
   }
 
   /** The Selected page's ref options from the project as it is now — also after the flag list changed. */
