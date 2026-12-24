@@ -18,6 +18,8 @@ export interface BackActionsContext {
   leaveQuestion(): void
   /** Step 1 — leave the Live Run (`win.play` off). */
   stopRun(): void
+  /** Press the button of the bar that asks for a tap: Done, or Cancel. */
+  endPick(): void
   /** Step 2 — collapse the editor's phone sheet to its peek bar. */
   collapseSheet(): void
   /** Step 3 — drop the map selection. */
@@ -65,6 +67,9 @@ export function installBackActions(
         break
       case 'close-sidebar':
         ctx.closeSidebar()
+        break
+      case 'end-pick':
+        ctx.endPick()
         break
       case 'collapse-sheet':
         ctx.collapseSheet()

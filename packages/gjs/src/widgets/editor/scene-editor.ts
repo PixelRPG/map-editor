@@ -44,6 +44,9 @@ GObject.type_ensure(RecentTiles.$gtype)
 /** The two chrome layouts. `phone` is what `inspector-collapsed` (<768sp) selects. */
 export type SceneEditorLayout = 'wide' | 'phone'
 
+/** What a tap on the map may be asked for: where the hero arrives, or the stops of a round. */
+export type PickKind = 'arrival' | 'round'
+
 /**
  * How far above the bar the words after an undo stand: on a phone above the
  * toast, which itself stands above undo and Play (`scene-editor.css`).
@@ -122,6 +125,10 @@ export class SceneEditor extends Adw.Bin {
 
   declare _pick_banner: Gtk.Box
   declare _pick_cancel: Gtk.Button
+  declare _pick_icon: Gtk.Image
+  declare _pick_label: Gtk.Label
+  declare _pick_note: Gtk.Label
+  declare _pick_undo: Gtk.Button
 
   declare _follow_banner: Gtk.Box
   declare _follow_label: Gtk.Label
@@ -159,7 +166,7 @@ export class SceneEditor extends Adw.Bin {
   private _stage: ChromeStage = 'tight'
   private _fullView = false
   private _playing = false
-  private _picking = false
+  private _picking: PickKind | null = null
   /** Whose camera this view is following, by display name — see {@link setFollowing}. */
   private _following: string | null = null
   /** Last context-pill width measured while its roster slot was visible — see {@link _applyVisibility}. */
@@ -213,7 +220,7 @@ export class SceneEditor extends Adw.Bin {
            */
           'detent-changed': { param_types: [GObject.TYPE_STRING] },
           /**
-           * Cancel was pressed while a pick was armed (§6.2 step 2).
+           * Cancel, or Done, was pressed while a pick was armed.
            * The host owns what that means — disarm the engine and take
            * the person back to the door they started from — because the
            * banner knows neither map.
@@ -259,6 +266,10 @@ export class SceneEditor extends Adw.Bin {
           'inspector_toggle',
           'pick_banner',
           'pick_cancel',
+          'pick_icon',
+          'pick_label',
+          'pick_note',
+          'pick_undo',
           'follow_banner',
           'follow_label',
           'follow_stop',
@@ -734,26 +745,47 @@ export class SceneEditor extends Adw.Bin {
   }
 
   /**
-   * Arm or clear §6.2's pick mode: the map is open and the next tap on
-   * it says where the hero arrives, so every other affordance goes and
-   * the banner is what is left (`chromeFlags`' `picking`).
+   * Say what the next tap on the map means, or `null` when it means what
+   * the tool says again: where the hero arrives (§6.2), or a stop of the
+   * round that is being drawn. Every other affordance goes and the banner
+   * is what is left (`chromeFlags`' `picking`).
    *
-   * Only the chrome — the tap itself is the engine's
-   * (`PendingArrivalPickComponent` on this scene, consumed ahead of the
-   * tool lookup), which is why this is a plain setter and not a mode the
-   * widget could get out of step with: the host arms both together and
-   * the engine disarms itself on the tap.
+   * Only the chrome — the tap itself is the engine's (the pending
+   * components on this scene, consumed ahead of the tool lookup), which
+   * is why this is a plain setter and not a mode the widget could get out
+   * of step with: the host arms and clears both together.
    *
    * The sheet collapses for the same reason a run collapses it — it
    * rests over the lower half of the canvas, which is half the tiles the
    * person is being asked to point at.
    */
-  setPicking(picking: boolean): void {
+  setPicking(picking: PickKind | null): void {
     if (this._picking === picking) return
     this._picking = picking
-    if (picking) this.collapseSheet()
+    if (picking) {
+      const round = picking === 'round'
+      this._pick_icon.set_from_icon_name(round ? 'route-symbolic' : 'map-symbolic')
+      this._pick_label.set_label(
+        round ? _('Tap the map to set a stop. Tap a stop to take it away.') : _('Tap where the hero arrives'),
+      )
+      this._pick_cancel.set_label(round ? _('Done') : _('Cancel'))
+      this._pick_undo.set_visible(round)
+      this.setMissedStops(0)
+      this.collapseSheet()
+    }
     this._applyFollowBanner()
     this._applyVisibility()
+  }
+
+  /** Whether the next tap on the map answers a question. */
+  get picking(): boolean {
+    return this._picking !== null
+  }
+
+  /** Explain the crosses on the map while a round is drawn: `count` of its stops are out of reach. */
+  setMissedStops(count: number): void {
+    this._pick_note.set_visible(count > 0)
+    this._pick_note.set_label(_('Something is in the way of a stop with a cross.'))
   }
 
   /**
@@ -868,7 +900,7 @@ export class SceneEditor extends Adw.Bin {
       this._layout === 'phone'
         ? this._stage
         : effectiveStage(this._stage, canvas, contextPill, editing ? livePillPx : undefined)
-    this._applyFlags(chromeFlags(stage, this._layout, this._playing, this._picking))
+    this._applyFlags(chromeFlags(stage, this._layout, this._playing, this._picking !== null))
     // Phone: the map's name ends before the context pill and ellipsizes.
     const reserved = this._context_pill.get_preferred_size()[1]?.width ?? 0
     this._phone_header.set_margin_end(this._layout === 'phone' ? reserved + 18 : 0)

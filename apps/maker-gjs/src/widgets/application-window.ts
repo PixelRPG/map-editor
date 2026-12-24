@@ -805,6 +805,10 @@ export class ApplicationWindow
         // tap, not an error, so a toast is the whole response.
         else this._showToast(_('That one cannot move there.'))
       },
+      roundStopTapped: (placementId, done) => {
+        if (done) this._scene_editor_view.roundStopTapped(placementId)
+        else this._showToast(_('Its layer is locked.'))
+      },
       arrivalPicked: (request) => this._doorFlow.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
@@ -1656,6 +1660,7 @@ export class ApplicationWindow
       // all arrive by one road, and only the view knows what is
       // selected.
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
+      drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       undo: () => {
         const command = this._engineCtl.engine?.undo()
         if (command) this._scene_editor_view.showHistoryStep('undo', command)
@@ -1689,6 +1694,7 @@ export class ApplicationWindow
         questionLeavable: this._engineCtl.engine?.getRuntimeSnapshot()?.ask?.leavable ?? false,
         sidebarOpen: this._router.currentView === 'world' && this._atlas_view.sidebarOverlayOpen,
         inMap: this._router.currentView === 'map',
+        picking: this._scene_editor_view.isPicking,
         sheetOpen: this._scene_editor_view.sheetOpen,
         hasSelection: this._scene_editor_view.hasSelection(),
         pushedPage: pushedPageFor(this._router.currentView ?? '', {
@@ -1700,6 +1706,7 @@ export class ApplicationWindow
       skipScene: () => this._engineCtl.engine?.skipScene(),
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
       stopRun: () => this._stopRun(),
+      endPick: () => this._scene_editor_view.endPick(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
       popPage: () => {
@@ -2211,6 +2218,7 @@ export class ApplicationWindow
     // without this, the next map opened would come up wearing the pick
     // banner and nothing would be listening for the tap.
     this._doorFlow.abandon()
+    this._scene_editor_view.finishRound()
     const sceneId = this._scenes.currentSceneId
     this._router.setView('world')
     if (sceneId) this._atlas_view.focusScene(sceneId)

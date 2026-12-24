@@ -84,6 +84,11 @@ export interface EngineControllerEvents {
    */
   'placement-moved': { placementId: string; moved: boolean }
   /**
+   * A tap while a round is drawn, answered with `Engine.tapRoundStop` for
+   * the same reason. `done` says whether the stop was set or taken away.
+   */
+  'round-stop-tapped': { placementId: string; done: boolean }
+  /**
    * The engine's `ARRIVAL_PICK_REQUESTED` event — a tap landed on a map
    * that was in § 6.2's pick mode, naming the tile a door on ANOTHER
    * map arrives at. Unlike the move above, nothing is performed here:
@@ -194,6 +199,7 @@ export const ENGINE_HOOKS = [
   'placement-selected',
   'placement-context',
   'placement-move',
+  'round-stops',
   'arrival-pick',
   'layer-flag',
   'layer-list',
@@ -398,6 +404,7 @@ export class EngineController {
     this._attachPlacementSelectedHook()
     this._attachPlacementContextHook()
     this._attachPlacementMoveHook()
+    this._attachRoundStopHook()
     this._attachArrivalPickHook()
     this._attachLayerFlagHook()
     this._attachLayerListHook()
@@ -543,6 +550,18 @@ export class EngineController {
         engine.events.on(EngineEvent.PLACEMENT_MOVE_REQUESTED, ({ placementId, coords }) => {
           const moved = engine.excalibur?.movePlacement(placementId, coords.x, coords.y) ?? false
           this._events.emit('placement-moved', { placementId, moved })
+        }),
+      )
+      return true
+    })
+  }
+
+  private _attachRoundStopHook(): void {
+    this._attachOnce('round-stops', (engine) => {
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.ROUND_STOP_REQUESTED, ({ placementId, coords }) => {
+          const done = engine.excalibur?.tapRoundStop(placementId, coords.x, coords.y) ?? false
+          this._events.emit('round-stop-tapped', { placementId, done })
         }),
       )
       return true

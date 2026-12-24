@@ -78,6 +78,21 @@ template $PixelRpgSelectedPage : Adw.Bin {
             }
           }
 
+          // Only somebody who walks a round has this row. The host counts
+          // the stops and says it in a sentence, as with a door.
+          Adw.ActionRow round_row {
+            title: _("Draw its round");
+            subtitle-lines: 0;
+            activatable: true;
+            visible: false;
+
+            [suffix]
+            Gtk.Image {
+              icon-name: "document-edit-symbolic";
+              styles ["dim-label"]
+            }
+          }
+
           Adw.ActionRow library_row {
             title: _("Edit in Library");
             activatable: true;

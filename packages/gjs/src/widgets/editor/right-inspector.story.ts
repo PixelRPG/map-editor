@@ -73,6 +73,7 @@ export class RightInspectorStory extends StoryWidget {
       },
       baseComponentTypes: ['collision'],
       doorTarget: null,
+      round: null,
     })
     inspector.visiblePage = (this.args.activePage as string) ?? 'brush'
     this._inspector = inspector

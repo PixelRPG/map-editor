@@ -1,4 +1,11 @@
-import { type Command, type EditZonePayload, N_, type PaintCellsPayload, type PaintZonePayload } from '@pixelrpg/engine'
+import {
+  type Command,
+  type EditZonePayload,
+  N_,
+  type PaintCellsPayload,
+  type PaintZonePayload,
+  type PlaceObjectCommand,
+} from '@pixelrpg/engine'
 
 /** One entry per command kind; the spec fails for a kind that is missing here. */
 const WORDS: Record<string, (payload: unknown) => string> = {
@@ -10,7 +17,13 @@ const WORDS: Record<string, (payload: unknown) => string> = {
     ({ paint: N_('Paint'), erase: N_('Erase'), fill: N_('Fill'), stamp: N_('Paint') })[
       (payload as PaintCellsPayload).label?.verb ?? 'paint'
     ],
-  'object.place': () => N_('Place thing'),
+  // Moving and editing put the thing down again, with what was there before.
+  'object.place': (payload) => {
+    const { placement, replaced } = payload as PlaceObjectCommand['payload']
+    if (!replaced) return N_('Place thing')
+    const moved = replaced.tileX !== placement.tileX || replaced.tileY !== placement.tileY
+    return moved ? N_('Move thing') : N_('Change thing')
+  },
   'object.remove': () => N_('Remove thing'),
   'layer.add': () => N_('New layer'),
   'layer.remove': () => N_('Delete layer'),

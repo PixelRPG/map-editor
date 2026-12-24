@@ -1,7 +1,7 @@
 import type Gdk from '@girs/gdk-4.0'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 import type { EntityDefinition } from '@pixelrpg/engine'
-import { markerColorFor } from '@pixelrpg/engine'
+import { markerColorFor, roundStops, walksRound } from '@pixelrpg/engine'
 import {
   doorTargetState,
   type DoorTargetSummary,
@@ -95,6 +95,21 @@ export function doorSummaryFor(
     return { summary: _('Missing map “%s”').replace('%s', state.targetMapId), broken: true }
   }
   return { summary: `${state.mapName} · (${state.tile.x}, ${state.tile.y})`, broken: false }
+}
+
+/**
+ * How many stops the round of a person or an enemy has, or `null` for a thing
+ * that walks none. `missed` is asked only when there is a stop to miss.
+ */
+export function roundSummaryFor(def: EntityDefinition | null, missed: () => number): string | null {
+  if (!def || !walksRound(def.components)) return null
+  const stops = roundStops(def.components).length
+  if (stops === 0) return _('No stops yet')
+  const all = ngettext('%d stop', '%d stops', stops).replace('%d', String(stops))
+  const lost = missed()
+  if (lost === 0) return all
+  // The number that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
+  return `${all} · ${_('%d out of reach').replace('%d', String(lost))}`
 }
 
 /** No resolvable sprite → the definition's marker colour, mirroring the map. */

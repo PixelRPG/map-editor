@@ -17,6 +17,14 @@ export default async () => {
       expect(commandWords({ kind: 'tile.cells', payload: { label: { verb: 'erase' } } })).toBe('Erase')
     })
 
+    await it('tells a new thing from one that moved and one that changed', async () => {
+      const placement = { id: 'a', tileX: 1, tileY: 1 }
+      const say = (replaced?: object) => commandWords({ kind: 'object.place', payload: { placement, replaced } })
+      expect(say()).toBe('Place thing')
+      expect(say({ ...placement, tileX: 2 })).toBe('Move thing')
+      expect(say({ ...placement, overrides: {} })).toBe('Change thing')
+    })
+
     await it('says nothing for a kind it does not know', async () => {
       expect(commandWords({ kind: 'no.such', payload: {} })).toBeNull()
     })

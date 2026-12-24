@@ -153,7 +153,7 @@ export interface ChromeFlags {
   playFab: boolean
   /** The docked bottom bar. */
   bottomBar: boolean
-  /** "Tap where the hero arrives · Cancel" — the only chrome a pick leaves (§6.2). */
+  /** "Tap where the hero arrives · Cancel" and its like — the only chrome a pick leaves (§6.2). */
   pickBanner: boolean
 }
 

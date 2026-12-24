@@ -47,7 +47,12 @@ export default async () => {
     })
 
     await it('leaves everything but the stops as it is, and skips what is no stop', async () => {
-      const route = { type: 'npc-route', behavior: 'route', facing: 'left', waypoints: [at(1), 'x', { tileX: 2 }, at(2.5)] }
+      const route = {
+        type: 'npc-route',
+        behavior: 'route',
+        facing: 'left',
+        waypoints: [at(1), 'x', { tileX: 2 }, at(2.5)],
+      }
       expect(row(roundStops([route]))).toStrictEqual([1])
       expect(withRoundStops([{ type: 'visual' }, route], [at(4)])).toStrictEqual([
         { type: 'visual' },

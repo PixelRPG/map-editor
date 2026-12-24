@@ -68,6 +68,8 @@ export interface SelectedPlacementDescriptor {
    * whatever was selected before.
    */
   doorTarget: DoorTargetSummary | null
+  /** The stops of its round as a sentence — "4 stops", "No stops yet" — or `null` when it walks none. */
+  round: string | null
 }
 
 /**
@@ -85,13 +87,14 @@ export interface SelectedPageSignals extends Adw.Bin.SignalSignatures {
   'object-duplicate-requested': (placementId: string) => void
   'overrides-changed': (placementId: string, entityJson: string) => void
   'door-target-requested': (placementId: string) => void
+  'round-draw-requested': (placementId: string) => void
   'walk-preview-changed': (placementId: string, walksJson: string) => void
 }
 
 /**
  * The editor's "Selected" page — the properties of the one placement
  * tapped on the canvas: sprite, name, kind, position, "Goes to" when the
- * thing is a door, "Edit in Library", then the generated component groups for *this placement's overrides*,
+ * thing is a door, "Draw its round" when it walks one, "Edit in Library", then the generated component groups for *this placement's overrides*,
  * then Duplicate and Delete.
  *
  * With nothing selected it shows its empty state (and the host makes the
@@ -113,6 +116,7 @@ export class SelectedPage extends Adw.Bin {
   declare _position_row: Adw.ActionRow
   declare _door_row: Adw.ActionRow
   declare _door_warning: Gtk.Image
+  declare _round_row: Adw.ActionRow
   declare _library_row: Adw.ActionRow
   declare _components_slot: Adw.Bin
   declare _duplicate_row: Adw.ButtonRow
@@ -145,6 +149,7 @@ export class SelectedPage extends Adw.Bin {
           'position_row',
           'door_row',
           'door_warning',
+          'round_row',
           'library_row',
           'components_slot',
           'duplicate_row',
@@ -169,6 +174,8 @@ export class SelectedPage extends Adw.Bin {
           // "Goes to" on a door (placementId) — the host owns the
           // picker, the pick mode and the door back.
           'door-target-requested': { param_types: [GObject.TYPE_STRING] },
+          // "Draw its round" (placementId) — the taps are the engine's.
+          'round-draw-requested': { param_types: [GObject.TYPE_STRING] },
           // Placement id + the whole edited definition as JSON. The id
           // guards a late emit from a placement that is no longer shown.
           'overrides-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
@@ -260,9 +267,13 @@ export class SelectedPage extends Adw.Bin {
     this._door_row.set_visible(!!desc.doorTarget)
     this._door_row.set_subtitle(desc.doorTarget?.summary ?? '')
     this._door_warning.set_visible(desc.doorTarget?.broken === true)
+    this.setRound(desc.round)
     // Nothing to open for an inline definition: it has no library entry.
     this._library_row.set_visible(!!desc.defId)
     this._editor.setNonRemovableTypes(desc.baseComponentTypes)
+    // An enemy does what its own behaviour says; the one of its route says nothing.
+    const isEnemy = desc.definition.components.some((c) => c.type === 'hostile')
+    this._editor.setHiddenFields(isEnemy ? ['npc-route.behavior'] : [])
     this._editor.setEntity(desc.definition)
     this._applyRuntimeState()
     // Two placements of one thing list the same walks: the owner still changed.
@@ -273,6 +284,12 @@ export class SelectedPage extends Adw.Bin {
   setPaintable(paintable: SelectedPlacementDescriptor['paintable']): void {
     this._sprite_image.set_from_paintable(paintable)
     this._sprite_image.set_visible(!!paintable)
+  }
+
+  /** The row about the round; an edit on this page may start or end one. */
+  setRound(round: SelectedPlacementDescriptor['round']): void {
+    this._round_row.set_visible(round !== null)
+    this._round_row.set_subtitle(round ?? '')
   }
 
   vfunc_map(): void {
@@ -288,6 +305,9 @@ export class SelectedPage extends Adw.Bin {
     })
     this._signals.connect(this._door_row, 'activated', () => {
       if (this._placement) this.emit('door-target-requested', this._placement.placementId)
+    })
+    this._signals.connect(this._round_row, 'activated', () => {
+      if (this._placement) this.emit('round-draw-requested', this._placement.placementId)
     })
     this._signals.connect(this._library_row, 'activated', () => {
       if (this._placement?.defId) this.emit('object-open-requested', this._placement.defId)

@@ -16,6 +16,7 @@ export const BACK_STEPS = [
   'leave-question',
   'stop-run',
   'close-sidebar',
+  'end-pick',
   'collapse-sheet',
   'clear-selection',
   'pop-page',
@@ -50,6 +51,12 @@ export interface BackState {
   /** The map editor is the visible destination. */
   inMap: boolean
   /**
+   * The map waits for a tap that answers a question: the stops of a round,
+   * or where a door leads. Back presses the button of the bar that says so,
+   * because on a phone that bar is all there is to leave. Read only while `inMap`.
+   */
+  picking: boolean
+  /**
    * The map editor's bottom sheet is expanded. Read only while `inMap`:
    * the `Adw.ViewStack` keeps the editor page alive across switches, so
    * an open sheet on a hidden editor must not swallow World's back.
@@ -74,6 +81,7 @@ export function resolveBackStep(state: BackState): BackStep {
   }
   if (state.sidebarOpen) return 'close-sidebar'
   if (state.inMap) {
+    if (state.picking) return 'end-pick'
     if (state.sheetOpen) return 'collapse-sheet'
     if (state.hasSelection) return 'clear-selection'
   }

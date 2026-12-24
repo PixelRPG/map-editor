@@ -230,6 +230,7 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** Fields a host edits elsewhere, as `type.key`; see `_hiddenFields`. */
   setHiddenFields(fields: readonly string[]): void {
+    if (JSON.stringify(fields) === JSON.stringify(this._hiddenFields)) return
     this._hiddenFields = [...fields]
     this._rebuild()
   }

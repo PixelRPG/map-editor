@@ -24,6 +24,7 @@ function wire() {
     selectPlacement: noop,
     requestPlacementContext: noop,
     placementMoved: (id) => toasts.push(`moved:${id}`),
+    roundStopTapped: (id, done) => toasts.push(`stop:${id}:${done}`),
     arrivalPicked: ({ doorPlacementId }) => toasts.push(`arrival:${doorPlacementId}`),
     setLayerFlag: noop,
     refreshLayers: noop,
@@ -83,13 +84,14 @@ export default () => {
       b.fire('flag-set', { flag: 'coins', value: 3 })
       expect(b.held()).toBe(3)
     })
-    it('hands on a tap that moves a thing or points a door, once the frame is drawn', () => {
+    it('hands on a tap that moves a thing, sets a stop or points a door, once the frame is drawn', () => {
       const b = wire()
       b.fire('placement-moved', { placementId: 'sign', moved: true })
+      b.fire('round-stop-tapped', { placementId: 'guard', done: true })
       b.fire('arrival-picked', { doorPlacementId: 'door' })
       expect(b.toasts).toStrictEqual([])
       b.endFrame()
-      expect(b.toasts).toStrictEqual(['moved:sign', 'arrival:door'])
+      expect(b.toasts).toStrictEqual(['moved:sign', 'stop:guard:true', 'arrival:door'])
     })
     it('tells the window when the things on the map change, once the frame is drawn', () => {
       const b = wire()
