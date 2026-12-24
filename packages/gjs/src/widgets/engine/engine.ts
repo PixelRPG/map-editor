@@ -5,6 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import { WebGLBridge } from '@gjsify/webgl'
 import {
   type ActiveZone,
+  type EditHistories,
   type EditorTool,
   type EditorViewFlags,
   EMPTY_VIEWPORT_INSET,
@@ -542,6 +543,15 @@ export class Engine extends Adw.Bin {
   }
 
   /** Kept here for the same reason as {@link _playerOptions}: the engine is created lazily. */
+  private _editHistories: EditHistories | undefined
+
+  /** Forward to `Engine.setEditHistories`: where the undo steps of the open project are kept. */
+  public setEditHistories(histories: EditHistories): void {
+    this._editHistories = histories
+    this._excalibur?.setEditHistories(histories)
+  }
+
+  /** Kept here for the same reason as {@link _playerOptions}: the engine is created lazily. */
   private _localPlayerId: string | undefined
 
   /** Forward to `Engine.setLocalPlayerId` — who the person here is in the save record. */
@@ -1001,6 +1011,7 @@ export class Engine extends Adw.Bin {
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
         engine.setPlayerOptions(this._playerOptions)
+        if (this._editHistories) engine.setEditHistories(this._editHistories)
         engine.setSaveStore(this._openSaveStore)
         this._followAnimationSetting()
         this._pushInsets()

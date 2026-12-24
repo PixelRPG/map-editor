@@ -91,6 +91,20 @@ export default async () => {
       await rig.close()
     })
 
+    await it('knows after a visit elsewhere what it may still take back', async () => {
+      const rig = await together()
+      draw(rig.guest, [0, 1], 1)
+      await settle()
+      rig.guest.closeMap()
+      draw(rig.host, [1], 2)
+      await settle()
+      await rig.guest.openMap('room')
+      expect(rig.guest.engine?.undo()).toBe(true)
+      await settle()
+      expect(both(rig)).toStrictEqual(Array(2).fill({ 1: 2 }))
+      await rig.close()
+    })
+
     await it('ends equal in any order of strokes, undos and redos', async () => {
       const rig = await together()
       let seed = 7

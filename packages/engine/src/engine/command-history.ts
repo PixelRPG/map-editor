@@ -11,6 +11,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { applyToClosedMap, applyUnder, type DecodedOperation, type OwnEdit } from '../sync/apply-operation.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { EditHistories } from '../utils/edit-histories.ts'
 import { canRedo, canUndo } from '../utils/undo-stack.utils.ts'
 import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
 
@@ -19,12 +20,6 @@ export interface HistoryMaps {
   currentMapId(): string | null
   /** The map with its data up to date, or `null` when the project has none of this id any more. */
   closedMap(mapId: string): MapResource | null
-}
-
-/** A command that belongs to a step but is not on the stack itself. */
-interface JoinedCommand {
-  readonly mapId: string
-  readonly command: Command
 }
 
 /**
@@ -53,36 +48,45 @@ interface JoinedCommand {
  * `COMMAND_EXECUTED`.
  */
 export class CommandHistory {
-  /** What undo and redo of a step take along, by the command that is on the stack. */
-  private readonly joined = new WeakMap<Command, JoinedCommand[]>()
+  private histories = new EditHistories()
 
   constructor(
     private readonly activeScene: ActiveSceneAccessor,
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly maps: HistoryMaps = { currentMapId: () => null, closedMap: () => null },
-  ) {}
+  ) {
+    // The first to hear it, so everybody else finds the map with its steps.
+    events.on(EngineEvent.MAP_LOADED, ({ mapId }) => this.showStepsOf(mapId))
+    events.on(EngineEvent.COMMAND_EXECUTED, ({ redo }) => {
+      if (!redo) this.histories.trim()
+    })
+  }
+
+  /** Where the steps are kept, for a host whose project outlives this engine. Set it before a map is opened. */
+  keepIn(histories: EditHistories): void {
+    this.histories = histories
+  }
+
+  private showStepsOf(mapId: string): void {
+    const scene = this.activeScene()
+    if (scene) SessionState.set(scene, this.histories.open(mapId))
+  }
 
   /**
    * Make `command`, which was done on `mapId` already, part of the newest step
    * here: one undo takes both back, one redo does both again. For a choice
-   * that changes two maps, whose stacks know nothing of each other.
+   * that changes two maps. It is no step of `mapId` any more.
    */
   joinNewest(mapId: string, command: Command): void {
     const ctx = this.context()
     const newest = this.next('undo')
     if (!ctx || !newest || newest === command) return
-    // On the same map it was a step of its own.
-    const at = ctx.stack.commands.indexOf(command)
-    if (at >= 0) {
-      ctx.stack.commands.splice(at, 1)
-      ctx.stack.cursor -= 1
-      SessionState.notifyMutation(ctx.scene, ctx.stack)
-    }
-    this.joined.set(newest, [...(this.joined.get(newest) ?? []), { mapId, command }])
+    this.histories.join(newest, { mapId, command })
+    SessionState.notifyMutation(ctx.scene, ctx.stack)
   }
 
   private stepJoined(step: Command, direction: 'redo' | 'revert', origin?: string): void {
-    for (const { mapId, command } of this.joined.get(step) ?? []) {
+    for (const { mapId, command } of this.histories.joinedTo(step)) {
       const scene = this.activeScene()
       if (scene && mapId === this.maps.currentMapId()) {
         underStroke(scene, () => runCommand(command, direction, scene))

@@ -373,6 +373,7 @@ export class ApplicationWindow
     },
     () => this._loadedProject?.resource.data,
     (mapId) => this._loadedProject?.resource.maps.get(mapId)?.mapData,
+    () => this._loadedProject?.editHistories,
   )
   /** The language runs speak; `undefined` = the project's default. */
   private _playLocale(): string | undefined {
@@ -1184,6 +1185,7 @@ export class ApplicationWindow
         this._showToast(_('Failed to load map'))
       }
     }
+    if (change.removed) project.editHistories.forget(change.removed)
     if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
     this._rebuildAtlasWorld()
     // A picker says which map each thing is on.

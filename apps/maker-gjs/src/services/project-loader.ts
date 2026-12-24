@@ -1,4 +1,5 @@
 import {
+  EditHistories,
   type EntityDefinition,
   GameProjectResource,
   getComponentData,
@@ -21,6 +22,8 @@ export interface LoadedProject {
   teleports: SampleTeleport[]
   /** Underlying engine resource — reuse for sprite-set / map lookups. */
   resource: GameProjectResource
+  /** What can be undone on each of its maps, for as long as it is open. */
+  editHistories: EditHistories
 }
 
 /**
@@ -67,6 +70,7 @@ export async function loadProjectAsAtlas(projectPath: string): Promise<LoadedPro
     projectName: resource.data?.name ?? 'Untitled Project',
     ...buildAtlasWorld(resource),
     resource,
+    editHistories: new EditHistories(),
   }
 }
 

@@ -105,6 +105,7 @@ import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
 import { SpawnOverrideComponent } from './components/spawn-override.component.ts'
+import type { EditHistories } from './utils/edit-histories.ts'
 import { SessionState } from './utils/session-state.ts'
 import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
@@ -794,6 +795,11 @@ export class Engine {
   /** The command an undo or redo would act on now. */
   nextStep(direction: 'undo' | 'redo'): Command | null {
     return this.history.next(direction)
+  }
+
+  /** See {@link CommandHistory.keepIn}. */
+  setEditHistories(histories: EditHistories): void {
+    this.history.keepIn(histories)
   }
 
   /** See {@link CommandHistory.joinNewest}. */
