@@ -6,6 +6,7 @@ import type { GameProjectData, GameProjectResourceOptions, MapData, SpriteSetRef
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { MapResource } from './MapResource'
+import { readingProjectFile } from './project-file.error.ts'
 import { SpriteSetResource } from './SpriteSetResource'
 
 /** A sprite set whose picture did not load. */
@@ -103,8 +104,7 @@ export class GameProjectResource {
   protected async loadGameProjectData(path: string): Promise<GameProjectData> {
     try {
       this.logger.debug(`Loading game project data from: ${path}`)
-      const json = await loadTextFile(path)
-      const data = GameProjectFormat.deserialize(json)
+      const data = await readingProjectFile(path, async () => GameProjectFormat.deserialize(await loadTextFile(path)))
       this.logger.debug(`Loaded game project: ${data.name} (ID: ${data.id})`)
       return data
     } catch (error) {

@@ -11,6 +11,7 @@ import { SpriteSetFormat } from '../format/SpriteSetFormat'
 import type { SpriteSetData, SpriteSetResourceOptions } from '../types'
 import { loadTextFile, toFetchUrl } from '../utils'
 import { extractDirectoryPath, getFilename, isAbsoluteOrUrl, joinPaths } from '../utils/url'
+import { readingProjectFile } from './project-file.error.ts'
 import { createAnimations, createSprites, createSpriteSheet } from './spriteset-graphics.ts'
 
 /**
@@ -153,8 +154,9 @@ export class SpriteSetResource {
       } else {
         // Load the sprite set data
         const spriteSetPath = joinPaths(this.basePath, this.filename)
-        const spriteSetText = await loadTextFile(spriteSetPath)
-        this.spriteSetData = SpriteSetFormat.deserialize(spriteSetText)
+        this.spriteSetData = await readingProjectFile(spriteSetPath, async () =>
+          SpriteSetFormat.deserialize(await loadTextFile(spriteSetPath)),
+        )
         this.data = this.spriteSetData
       }
 

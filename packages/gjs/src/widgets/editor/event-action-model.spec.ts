@@ -190,10 +190,20 @@ export default async () => {
       expect(a.options[1]).toStrictEqual({ id: 'ask-1-opt-2', label: 'Yes', actions: [inner] })
     })
 
+    await it('keeps a new id off those inside an action of a newer version', async () => {
+      const newer = {
+        id: 'choose-1',
+        type: 'choose',
+        ways: [{ steps: [{ id: 'wait-1', type: 'wait', ms: 1 }] }],
+        after: { id: 'wait-2' },
+      } as unknown as ActionData
+      expect(makeActionId('wait', collectActionIds([newer]))).toBe('wait-3')
+    })
+
     await it('collects ids through nested answer lists and keeps asks out of the nested picker', async () => {
       const a = setAnswerActions(ask(), 0, [{ id: 'wait-9', type: 'wait', ms: 1 }])
       const ids = collectActionIds([{ id: 'show-text-1', type: 'show-text', text: 'x' }, a])
-      expect([...ids].sort()).toStrictEqual(['ask-1', 'show-text-1', 'wait-9'])
+      expect([...ids].sort()).toStrictEqual(['ask-1', 'ask-1-opt-1', 'ask-1-opt-2', 'show-text-1', 'wait-9'])
       expect(makeActionId('wait', ids)).toBe('wait-1')
       expect(pickableActionTypes(TOP).includes('ask')).toBe(true)
       expect(pickableActionTypes(ANSWER).includes('ask')).toBe(false)

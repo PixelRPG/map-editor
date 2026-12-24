@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, CollisionType, EventEmitter, MotionSystem, Scene } from 'excalibur'
+import { Actor, CollisionType, type Engine, EventEmitter, MotionSystem, Scene, vec } from 'excalibur'
 
 import {
   MovementComponent,
@@ -21,7 +21,7 @@ import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { EngineEventMap } from '../types/index.ts'
-import { NPC_ACTIVE_TILES, NpcMovementSystem } from './npc-movement.system.ts'
+import { NPC_ACTIVE_TILES, NPC_VIEW_MARGIN_TILES, NpcMovementSystem } from './npc-movement.system.ts'
 
 const TILE = 16
 const SET = 'tiles'
@@ -248,6 +248,21 @@ export default async () => {
       const p = person(rig, 'far', [far, far], 'wander')
       tick(rig, 600)
       expect(tileOf(p)).toBe(`${far},${far}`)
+    })
+
+    await it('moves people the view shows, however far, and nobody beyond it', async () => {
+      const rig = makeRig()
+      hero(rig, [2, 2])
+      // A view of 30 tiles to each side of tile 30, as a camera held at the map's edge sees it.
+      rig.scene.engine = { drawWidth: 60 * TILE, drawHeight: 60 * TILE } as unknown as Engine
+      rig.scene.camera.pos = vec(2 * TILE, 2 * TILE)
+      const seen = 2 + NPC_ACTIVE_TILES + 5
+      const unseen = 2 + 30 + NPC_VIEW_MARGIN_TILES + 3
+      const near = person(rig, 'near', [seen, seen], 'wander')
+      const far = person(rig, 'far', [unseen, unseen], 'wander')
+      tick(rig, 600)
+      expect(tileOf(near) === `${seen},${seen}`).toBe(false)
+      expect(tileOf(far)).toBe(`${unseen},${unseen}`)
     })
 
     await it('does not move anyone in the editor', async () => {

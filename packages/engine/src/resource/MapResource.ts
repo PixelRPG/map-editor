@@ -17,6 +17,7 @@ import type { SpriteDataSet } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
+import { readingProjectFile } from './project-file.error.ts'
 import { foldShadowToLayerSprites } from './shadow-fold.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
 import { type TileCollisionData, type TileCollisionRef, spriteCollisionRef, tileCollisionOf } from './tile-collision.ts'
@@ -123,8 +124,11 @@ export class MapResource implements Loadable<TileMap> {
    */
   async load(): Promise<TileMap> {
     try {
-      this._mapData = this._hostMapData ?? MapFormat.deserialize(await loadTextFile(this.sourcePath))
-      MapFormat.validate(this._mapData)
+      this._mapData = await readingProjectFile(this.sourcePath, async () => {
+        const data = this._hostMapData ?? MapFormat.deserialize(await loadTextFile(this.sourcePath))
+        MapFormat.validate(data)
+        return data
+      })
 
       await this.loadSpriteSets()
       fillMissingFirstGids(this._mapData.spriteSets ?? [], (id) => {

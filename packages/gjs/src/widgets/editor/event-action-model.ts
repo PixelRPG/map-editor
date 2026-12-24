@@ -5,7 +5,6 @@ import {
   type ActionData,
   type AskOption,
   BLOCK_MAX_DEPTH,
-  blockBodies,
   type Condition,
   DEFAULT_LANGUAGES,
   defaultFlagInitial,
@@ -511,12 +510,16 @@ export function blockBodyRows(action: IfAction | RepeatAction): BlockBodyRow[] {
   return rows
 }
 
-/** Every action id in a list, every nested block body included — ids are unique per `actions` component. */
-export function collectActionIds(list: readonly ActionData[], into: Set<string> = new Set()): Set<string> {
-  for (const action of list) {
-    into.add(action.id)
-    for (const body of blockBodies(action)) collectActionIds(body, into)
-  }
+/**
+ * Every `id` anywhere in a list's data: ids are unique per `actions`
+ * component, nested bodies included. Read as raw data, because an action of
+ * a newer version is kept and may hold lists under names this one does not
+ * know.
+ */
+export function collectActionIds(data: unknown, into: Set<string> = new Set()): Set<string> {
+  if (typeof data !== 'object' || data === null) return into
+  if (typeof (data as { id?: unknown }).id === 'string') into.add((data as { id: string }).id)
+  for (const value of Object.values(data)) collectActionIds(value, into)
   return into
 }
 

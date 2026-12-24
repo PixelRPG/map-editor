@@ -141,6 +141,17 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'round-and-round':
+      return {
+        title: (fact.certain
+          ? _('“%s” sends the hero round and round')
+          : _('“%s” may send the hero round and round')
+        ).replace('%s', () => fact.name),
+        subtitle: (fact.certain
+          ? _('On %s. It starts by itself and goes to the same map, where it starts again.')
+          : _('On %s. It starts by itself and can go to the same map, where it starts again.')
+        ).replace('%s', () => fact.mapName),
+      }
     case 'never-happens': {
       const what = _('Something stands behind the step that takes the hero away or ends the game.')
       const more = ngettext('%d more list is like that.', '%d more lists are like that.', fact.others)

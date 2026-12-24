@@ -21,6 +21,8 @@ import { TouchControlsComponent } from '../components/touch-controls.component.t
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
+import { InputSourceComponent } from '../components/input-source.component.ts'
+import { optionsOpen } from '../services/ask-state.ts'
 import { setCoveredAreas } from '../services/covered-areas.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
@@ -44,6 +46,7 @@ import { PICTURE_BORDER_Z, PictureBorderSystem } from './picture-border.system.t
 
 const TILE = 16
 const HEARTS: HudSlotSpec = { id: 'hearts', kind: 'pips', icon: 'heart', anchor: 'top-left', order: 0 }
+const PURSE: HudSlotSpec = { id: 'gold', kind: 'counter', icon: 'coin', anchor: 'top-right', order: 0 }
 const DOM_AVAILABLE = typeof document !== 'undefined'
 
 interface RigOptions {
@@ -105,7 +108,7 @@ function makeRig({
     new PictureBorderSystem(),
     new DialogueSystem(events, () => true),
     new AskSystem(events),
-    new HudSystem([HEARTS]),
+    new HudSystem([HEARTS, PURSE]),
   ]
   for (const system of systems) system.onInitialize(scene.world, scene)
   applyRuntimeMode(scene, true)
@@ -401,6 +404,48 @@ export default async () => {
       const forMouse = answers()
       noteTouch(rig.engine)
       expect(answers() < forMouse).toBe(true)
+    })
+
+    await it('keeps four long answers off the coin counter and the hearts of a low picture', async () => {
+      const rig = makeRig({ width: 320, height: 180 })
+      setHudSlot(rig.scene, 'hearts', { filled: 6, total: 6 })
+      setHudSlot(rig.scene, 'gold', 120)
+      const label = 'I would like to hear the whole story about the old mill again, please'
+      rig.events.emit(EngineEvent.ASK_REQUESTED, {
+        prompt: 'What now?',
+        options: ['a', 'b', 'c', 'd'].map((id) => ({ id, label })),
+      } as never)
+      for (let i = 0; i < 3; i++) rig.frame()
+      const drawn = uiRects(rig)
+      const rows = drawn.find(({ name }) => name === 'ask-rows')
+      const slots = drawn.filter(({ name }) => name === 'hud-gold' || name === 'hud-hearts')
+      if (!rows || slots.length !== 2) throw new Error('no answers or no slots')
+      expect(slots.filter((slot) => overlaps(rows, slot))).toStrictEqual([])
+    })
+
+    await it('gives the answer the highlight moves to its lines, in the same frame', async () => {
+      const rig = makeRig({ width: 320, height: 180 })
+      const options = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: `${id}: ${'and on '.repeat(14)}end` }))
+      rig.events.emit(EngineEvent.ASK_REQUESTED, { prompt: '?', options } as never)
+      const input = new InputSourceComponent()
+      SessionState.set(rig.scene, input)
+      for (let i = 0; i < 3; i++) rig.frame()
+      const heights = () => {
+        const graphic = rig.element('ask-rows')?.graphics.current as unknown as {
+          state: { rows: { idle: { height: number } }[] }
+        }
+        return graphic.state.rows.map((row) => row.idle.height)
+      }
+      const [first, second] = heights()
+      expect(first > second).toBe(true)
+      // The prompt is read to its end before the rows take input.
+      const box = SessionState.get(rig.scene, DialogueStateComponent) as DialogueStateComponent
+      for (let i = 0; i < 200 && !optionsOpen(box); i++) rig.frame()
+      rig.frame()
+      input.menuY = 1
+      rig.frame()
+      const after = heights()
+      expect(after[1] > after[0]).toBe(true)
     })
 
     await it('wraps an open text to the new box and stays at the word the reader is at', async () => {

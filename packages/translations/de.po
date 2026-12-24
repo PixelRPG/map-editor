@@ -2700,6 +2700,14 @@ msgid "On %s. Give it a map to lead to."
 msgstr "Auf %s. Gib ihr eine Karte als Ziel."
 
 #, javascript-format
+msgid "On %s. It starts by itself and can go to the same map, where it starts again."
+msgstr "Auf %s. Es startet von selbst und kann zur selben Karte führen, wo es von Neuem startet."
+
+#, javascript-format
+msgid "On %s. It starts by itself and goes to the same map, where it starts again."
+msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neuem startet."
+
+#, javascript-format
 msgid "On a touchscreen also: %s"
 msgstr "Auf einem Touchscreen außerdem: %s"
 
@@ -3887,6 +3895,10 @@ msgstr "Der Freund geht nach Hause"
 msgid "The game could not be saved. Is its folder still there?"
 msgstr "Das Spiel konnte nicht gespeichert werden. Gibt es seinen Ordner noch?"
 
+#, javascript-format
+msgid "The game did not open: “%s” is broken or missing"
+msgstr "Das Spiel ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
+
 msgid "The game ends"
 msgstr "Das Spiel endet"
 
@@ -4712,6 +4724,10 @@ msgid "Your copy did not open"
 msgstr "Deine Kopie geht nicht auf"
 
 #, javascript-format
+msgid "Your copy did not open: “%s” is broken or missing"
+msgstr "Deine Kopie ließ sich nicht öffnen: „%s“ ist kaputt oder fehlt"
+
+#, javascript-format
 msgid "Your game has a look that this app does not know. It shows “%s” until you pick one."
 msgstr "Dein Spiel hat ein Aussehen, das diese App nicht kennt. Sie zeigt „%s“, bis du eins aussuchst."
 
@@ -4904,6 +4920,14 @@ msgstr[1] "„%s“ wird noch an %d Stellen benutzt. Siehe Spiel › Gegenständ
 #, javascript-format
 msgid "“%s” is switched off"
 msgstr "„%s“ ist ausgeschaltet"
+
+#, javascript-format
+msgid "“%s” may send the hero round and round"
+msgstr "„%s“ schickt die Heldenfigur vielleicht immer im Kreis"
+
+#, javascript-format
+msgid "“%s” sends the hero round and round"
+msgstr "„%s“ schickt die Heldenfigur immer im Kreis"
 
 #, javascript-format
 msgid "“%s” uses it."

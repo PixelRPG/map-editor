@@ -1,6 +1,7 @@
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
+import { ProjectFileError } from '@pixelrpg/engine'
 import { chooseProjectFile, type WayOut } from './project-dialogs.ts'
 import { type LoadedProject, loadProjectAsAtlas } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
@@ -24,6 +25,8 @@ export interface ProjectLifecycleContext {
   getWindow(): Gtk.Window
   /** Returns how to take the toast down again. */
   showToast(message: string): () => void
+  /** A sentence that names something: in full, on a phone too. */
+  showNotice(message: string): void
   /** A toast with a "Start fresh" button; returns how to take it down again. */
   offerStartFresh(message: string, startFresh: () => void): () => void
   /** Hand the project (or `null`) to the store — the single owner of it. */
@@ -59,6 +62,8 @@ export interface ProjectLifecycleContext {
 interface LoadOptions {
   openStartMap?: boolean
   quietFailure?: boolean
+  /** The failure was one file of the game. */
+  onBrokenFile?: (file: string) => void
   shared?: boolean
 }
 
@@ -166,10 +171,19 @@ export class ProjectLifecycle {
       await this.openFreshCopy(template)
       return
     }
-    const outcome = await this.load(GLib.build_filenamev([copy, 'game-project.json']), { quietFailure: true })
+    let broken: string | null = null
+    const outcome = await this.load(GLib.build_filenamev([copy, 'game-project.json']), {
+      quietFailure: true,
+      onBrokenFile: (file) => {
+        broken = file
+      },
+    })
     if (outcome === 'stayed') return
+    const failure = broken
+      ? _('Your copy did not open: “%s” is broken or missing').replace('%s', () => broken ?? '')
+      : _('Your copy did not open')
     this.withdrawOffer = this.ctx.offerStartFresh(
-      outcome === 'opened' ? _('This is your copy') : _('Your copy did not open'),
+      outcome === 'opened' ? _('This is your copy') : failure,
       () => void this.leave('other-game', () => this.openFreshCopy(template)),
     )
   }
@@ -226,11 +240,20 @@ export class ProjectLifecycle {
       return 'opened'
     } catch (error) {
       console.error('[ProjectLifecycle] Failed to load project:', error)
-      if (!options.quietFailure) this.ctx.showToast(_('Failed to load project'))
+      if (error instanceof ProjectFileError) options.onBrokenFile?.(error.file)
+      if (!options.quietFailure) this.sayFailure(error)
       return 'failed'
     } finally {
       loaded()
     }
+  }
+
+  private sayFailure(error: unknown): void {
+    if (!(error instanceof ProjectFileError)) {
+      this.ctx.showToast(_('Failed to load project'))
+      return
+    }
+    this.ctx.showNotice(_('The game did not open: “%s” is broken or missing').replace('%s', () => error.file))
   }
 
   /** Open the copy of a host's game that was just written. Answers whether it did. */

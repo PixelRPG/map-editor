@@ -25,6 +25,7 @@ import { lettersOn, SkinCheck } from './skin-check.ts'
 import { importSkinFile, type SkinFileProblem, skinTemplate } from './skin-import.ts'
 import { loadStarterPacks } from './starter-pack-catalog.ts'
 import { giveEnemiesPictures, unseenEnemies } from './thing-pictures.ts'
+import { selfTeleports } from './self-teleports.ts'
 import { neverHappens } from './never-happens.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { unfinishedThings } from './unfinished-things.ts'
@@ -425,6 +426,7 @@ export class GameController {
         unseenEnemies: unseenEnemies(data).length,
         lostTaskRefs: lostTaskRefs(data),
         withoutStops: walkersWithoutStops(data, maps),
+        selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
         unfinished: unfinishedThings(data).map((thing) => ({
           name: thing.name,
