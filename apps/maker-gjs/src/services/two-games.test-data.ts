@@ -52,19 +52,26 @@ export class Side {
   engine: Engine | null = null
   resource: GameProjectResource | null = null
   readonly service: SessionService
+  /** The connection of the last session. */
+  pc = new FakeRTCPeerConnection()
 
   constructor(
     readonly name: string,
     backend: SessionBackend,
-    readonly pc: FakeRTCPeerConnection,
   ) {
+    const side = this
+    // A new one for every session, as in the app. A function: it is called with `new`.
+    const connect = function () {
+      side.pc = new FakeRTCPeerConnection()
+      return side.pc
+    } as unknown as ReturnType<typeof rtcFactoryFor>
     this.service = new SessionService(
       () => this.resource,
       backend,
       `peer-${name}`,
       1_000,
       1_000,
-      rtcFactoryFor(pc),
+      connect,
       () => ({ displayName: name, color: '#3584e4' }),
       WAITING_EDITS,
     )
@@ -182,10 +189,7 @@ export interface Rig {
 
 /** @param hangingRoom the room never finishes closing, like a server that still has somebody on the line. */
 export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
-  const hostLine = new InMemoryTransport()
-  const guestLine = new InMemoryTransport()
-  hostLine.other = guestLine
-  guestLine.other = hostLine
+  let hostLine = new InMemoryTransport()
   const callbacks: Array<(transport: SignallingTransport) => void> = []
   let closed = 0
   const nobody = async (): Promise<never> => {
@@ -210,13 +214,17 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
     stopBrowsing() {},
     startHosting: nobody,
     connectLan: async () => {
+      hostLine = new InMemoryTransport()
+      const guestLine = new InMemoryTransport()
+      hostLine.other = guestLine
+      guestLine.other = hostLine
       for (const callback of callbacks) callback(hostLine)
       return guestLine
     },
     connectRelay: nobody,
   }
-  const host = new Side('Mia', hostBackend, new FakeRTCPeerConnection())
-  const guest = new Side('Tom', guestBackend, new FakeRTCPeerConnection())
+  const host = new Side('Mia', hostBackend)
+  const guest = new Side('Tom', guestBackend)
   const start = await playedProject()
   host.resource = new GameProjectResource('game-project.json', {
     projectData: start.data,

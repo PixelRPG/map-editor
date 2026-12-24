@@ -407,7 +407,7 @@ The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people mak
 
 ### Ending a session
 
-`__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair: when the guest leaves, the host's room is closed too.
+`__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair, but the room outlives it: when the guest leaves or the connection breaks, the host is back to `hosting` with the same code, and the guest can come back. Only the host's own button, opening another game or closing the app ends the sharing.
 
 **Closing the app** is the same goodbye: the app stays until the other side has read it, at most a second.
 

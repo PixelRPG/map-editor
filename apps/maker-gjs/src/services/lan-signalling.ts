@@ -275,7 +275,15 @@ export async function startLanHostServer(opts: LanHostServerOptions): Promise<La
     ws.on('close', () => {
       if (activePeer === ws) activePeer = null
     })
-    opts.onPeerConnected(wrapWebSocket(ws))
+    const line = wrapWebSocket(ws)
+    opts.onPeerConnected({
+      ...line,
+      close() {
+        // Free at once: a guest who vanished never answers the closing, and the next one would be refused.
+        if (activePeer === ws) activePeer = null
+        line.close()
+      },
+    })
   })
 
   return {

@@ -9,7 +9,8 @@ import { JoinError, type JoinProblem } from './join-error.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { connectionIndicator, type ConnectionIndicator } from './connection-indicator.ts'
 import { LanSessionBackend } from './lan-session-backend.ts'
-import { generatePeerId, type SessionEnd, SessionService, type SessionState } from './session-service.ts'
+import { generatePeerId, SessionService, type SessionState } from './session-service.ts'
+import { endSentence } from './session-sentences.ts'
 import { blocksJoin } from './session-state.ts'
 import { TogetherController } from './together-controller.ts'
 
@@ -357,21 +358,4 @@ export class SessionCoordinator {
     }
     show()
   }
-}
-
-/** What a person reads when a shared session is over, whoever ended it. */
-function endSentence({ role, by, peerName }: SessionEnd): string {
-  const sentences =
-    role === 'host'
-      ? {
-          me: _('You are not sharing any more.'),
-          peer: _('%s left. You are not sharing any more.'),
-          lost: _('%s is gone, the connection broke. You are not sharing any more.'),
-        }
-      : {
-          me: _('You left. You keep your own copy of the game.'),
-          peer: _('%s stopped sharing. You keep your own copy of the game.'),
-          lost: _('%s is gone, the connection broke. You keep your own copy of the game.'),
-        }
-  return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
 }

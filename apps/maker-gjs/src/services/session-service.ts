@@ -67,6 +67,8 @@ export interface SessionEnd {
   by: 'me' | 'peer' | 'lost'
   /** The other person, when anybody had joined. */
   peerName: string | null
+  /** Host only: the room is still open, the next guest comes in with the same code. */
+  goesOn?: true
 }
 
 /** Raised inside a join that was called off; nobody has to hear about it. */
@@ -81,7 +83,7 @@ export interface SessionEvents {
    * {@link SessionService.copyOpened} once it is, or leave when it does not open.
    */
   'sandbox-project-ready': { roomId: string; sandboxProjectPath: string }
-  /** A session that had begun is over; the state is already back. */
+  /** A session that had begun is over; the state is already back, for a host whose guest left to `hosting`. */
   'session-ended': SessionEnd
   /** The two games are no longer the same, and nothing here can repair it. */
   'games-differ': undefined
@@ -415,15 +417,19 @@ export class SessionService {
     })
   }
 
-  /** Follow a session until the other side ends it. The host stops sharing then, too. */
+  /** Follow a session until the other side ends it. The host's room stays open: ending it is the host's own button. */
   private watch(collab: CollabSession): void {
     collab.on('drifted', () => this.emit('games-differ', undefined))
     collab.on('ended', ({ by }) => {
       const { state, hostingHandle } = this
       if (!hasLiveCollab(state) || state.collab !== collab) return
-      this.hostingHandle = null
-      this.finish({ role: state.role, by, peerName: collab.peerName })
-      void hostingHandle?.close().catch((err: unknown) => log.warn('the room did not close', err))
+      const end: SessionEnd = { role: state.role, by, peerName: collab.peerName }
+      if (!hostingHandle) {
+        this.finish(end)
+        return
+      }
+      this.setState({ kind: 'hosting', roomId: state.roomId, port: hostingHandle.port })
+      this.emit('session-ended', { ...end, goesOn: true })
     })
   }
 

@@ -316,10 +316,6 @@ msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
 #, javascript-format
-msgid "%s is gone, the connection broke. You are not sharing any more."
-msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du teilst jetzt nicht mehr."
-
-#, javascript-format
 msgid "%s is gone, the connection broke. You keep your own copy of the game."
 msgstr "%s ist weg: Die Verbindung ist abgebrochen. Du behältst deine eigene Kopie des Spiels."
 
@@ -332,8 +328,8 @@ msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
 
 #, javascript-format
-msgid "%s left. You are not sharing any more."
-msgstr "%s ist gegangen. Du teilst jetzt nicht mehr."
+msgid "%s left. You are still sharing, with the same code."
+msgstr "%s ist gegangen. Du teilst weiter, mit demselben Code."
 
 #, javascript-format
 msgid "%s px"
@@ -3953,6 +3949,10 @@ msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
 
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
+
+#, javascript-format
+msgid "The connection to %s broke. You are still sharing, with the same code."
+msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Code."
 
 msgid "The friend goes home"
 msgstr "Der Freund geht nach Hause"
