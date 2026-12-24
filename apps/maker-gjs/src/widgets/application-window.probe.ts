@@ -10,7 +10,7 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
@@ -21,6 +21,7 @@ import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
+import { presentNewMapDialog } from './world/map-dialogs.ts'
 
 export { hasDisplay } from './display.probe.ts'
 export { mapDeleteBody } from './world/map-dialogs.ts'
@@ -162,6 +163,154 @@ export function undoFromToast({ later }: { later: boolean }): string[] {
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   window.destroy()
   return ran
+}
+
+/** Delete the selected thing and press Undo in the toast that answers; report its words and what ran. */
+export function deletedThing(): { title: string | null; ran: string[] } {
+  const { window, internals, ran, record } = openWindow()
+  window.present()
+  settle()
+  record('undo').set_enabled(true)
+  const newest = { step: {} }
+  standInMap(internals, newest)
+  const view = internals._scene_editor_view as unknown as { deleteSelectedPlacement(): void }
+  const excalibur = { getSelectedPlacements: () => ['p1'], removeObject: () => true }
+  Object.defineProperty(view, '_engine', { configurable: true, value: { excalibur } })
+  Object.defineProperty(view, '_definitionOf', { value: () => ({ name: 'Chest' }) })
+  view.deleteSelectedPlacement()
+  const [toast] = internals._liveToasts
+  const title = toast?.get_title() ?? null
+  toast?.emit('button-clicked')
+  Object.defineProperty(view, '_engine', { value: null })
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
+  window.destroy()
+  return { title, ran }
+}
+
+/** Pick a tile on the Brush page and a swatch in the phone strip with `tool` armed; report the tool afterwards. */
+export function toolAfterTilePick(tool: string, from: 'sheet' | 'strip'): string {
+  const { window, internals } = openWindow()
+  // Not `record`: a listener on 'activate' keeps a stateful action from changing.
+  const action = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
+  action.set_enabled(true)
+  action.change_state(GLib.Variant.new_string(tool))
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _pages: { brush: { emit(signal: 'tile-selected', id: number): void } }
+    _editor: { recentTiles: { emit(signal: 'brush-selected', key: string): void } }
+  }
+  if (from === 'sheet') view._pages.brush.emit('tile-selected', 3)
+  else view._editor.recentTiles.emit('brush-selected', 'tile:3')
+  const after = action.get_state()?.get_string()[0] ?? ''
+  window.destroy()
+  return after
+}
+
+/** A toast on a phone's World page: the height it takes, and the tabs it has to stay above. */
+export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolean } {
+  const { window, internals } = openWindow()
+  const parts = window as unknown as {
+    _view_switcher_bar: Adw.ViewSwitcherBar
+    _root_stack: Gtk.Stack
+    _toast_overlay: Adw.ToastOverlay
+    _showToast(message: string): Adw.Toast
+  }
+  window.set_default_size(360, 640)
+  window.present()
+  settle()
+  parts._root_stack.set_visible_child_name('shell')
+  parts._view_switcher_bar.reveal = true
+  parts._showToast('Saved')
+  settle()
+  const find = (widget: Gtk.Widget): Gtk.Widget | null => {
+    if (widget.get_css_name() === 'toast') return widget
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+      const hit = find(child)
+      if (hit) return hit
+    }
+    return null
+  }
+  const height = (widget: Gtk.Widget | null) => widget?.measure(Gtk.Orientation.VERTICAL, -1)[1] ?? 0
+  const toast = height(find(parts._toast_overlay))
+  const tabs = height(parts._view_switcher_bar)
+  parts._root_stack.set_visible_child_name('map')
+  const onTheMap = parts._toast_overlay.has_css_class('above-tabs')
+  for (const live of [...internals._liveToasts]) live.dismiss()
+  window.destroy()
+  return { toast, tabs, onTheMap }
+}
+
+/** Open the sheet over the map while the tips run; report what they are told. */
+export function tipsUnderSheet(): boolean[] {
+  const { window } = openWindow()
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _coachMarks: { hold(held: boolean): void; visibleId: null }
+    _editor: Gtk.Widget
+  }
+  const told: boolean[] = []
+  view._coachMarks = { hold: (held) => told.push(held), visibleId: null }
+  let open = true
+  Object.defineProperty(view._editor, 'sheetOpen', { configurable: true, get: () => open })
+  view._editor.emit('detent-changed', 'half')
+  open = false
+  view._editor.emit('detent-changed', 'peek')
+  window.destroy()
+  return told
+}
+
+/** Scroll the pages, show the same map and then another; report where the lists stand each time. */
+export function pageScrollAcrossMaps(): number[][] {
+  const { window } = openWindow()
+  type Scrolled = { _sheet_scroller: Gtk.ScrolledWindow }
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _startPagesAtTop(sceneId: string): void
+    _editor: Scrolled
+    _pages: { brush: Scrolled & { _things_scroller: Gtk.ScrolledWindow } }
+    _inspector: { _scroller: Gtk.ScrolledWindow }
+  }
+  const scrollers = [
+    view._editor._sheet_scroller,
+    view._pages.brush._sheet_scroller,
+    view._pages.brush._things_scroller,
+    view._inspector._scroller,
+  ]
+  const offsets = () => scrollers.map((scroller) => scroller.get_vadjustment().get_value())
+  view._startPagesAtTop('first')
+  for (const scroller of scrollers) scroller.get_vadjustment().configure(80, 0, 1000, 1, 1, 100)
+  view._startPagesAtTop('first')
+  const same = offsets()
+  view._startPagesAtTop('second')
+  const other = offsets()
+  window.destroy()
+  return [same, other]
+}
+
+/** Open the New map dialog; report whether the keys go to its name, and what is selected there. */
+export function newMapDialogFocus(): { inName: boolean; selected: number } {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  presentNewMapDialog(
+    window,
+    {
+      suggestedName: 'Map 2',
+      fullView: false,
+      tilesets: [],
+      selectedTilesetId: null,
+      starterOffers: [],
+      addStarterPack: async () => null,
+    },
+    () => {},
+  )
+  settle()
+  // The dialog's own word for it: the window's focus follows only with a drawn frame.
+  let widget = window.visibleDialog?.get_focus() ?? null
+  const text = widget instanceof Gtk.Text ? widget : null
+  while (widget && !(widget instanceof Adw.EntryRow)) widget = widget.get_parent()
+  const [ok, start, end] = text ? text.get_selection_bounds() : [false, 0, 0]
+  const shown = { inName: widget !== null, selected: ok ? end - start : 0 }
+  window.visibleDialog?.force_close()
+  window.destroy()
+  return shown
 }
 
 /** Delete a zone under a name that looks like markup; report what the toast reads and how. */

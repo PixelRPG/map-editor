@@ -537,3 +537,55 @@ export function probeEmptySelectedInSheet(): { page: number; room: number } {
   window.destroy()
   return { page, room }
 }
+
+/** Where the phone bar's second row has its "⌃" and its bin, at the floor, with the German words. */
+export function probeSelectionRow(): {
+  floorPx: number
+  sheetAllocPx: number
+  recentArrowX: number
+  arrowX: number
+  binX: number
+  /** Which worded buttons read short, their verb ellipsised. */
+  cut: boolean[]
+} {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const floorPx = editor._ladder.width_request
+  const window = new Gtk.Window({ default_width: floorPx, default_height: 640, decorated: false })
+  window.set_child(editor)
+  editor.setLayout('phone')
+  populate(editor)
+  window.present()
+  pumpUntil(() => editor._phone_bar.get_width() > 0, 'selection row window')
+  const x = (widget: Gtk.Widget) => boundsIn(widget, editor._phone_bar)?.get_x() ?? -1
+  const recentArrow = (editor.recentTiles as unknown as { _expand: Gtk.Button })._expand
+  const recentArrowX = x(recentArrow)
+
+  editor.setPlacementSelected('A name far too long for the bar')
+  const row = editor._selection_expand.get_parent() as Gtk.Widget
+  const words: Record<string, string> = { Edit: 'Bearbeiten', Move: 'Verschieben' }
+  const worded: Gtk.Button[] = []
+  let bin: Gtk.Widget | null = null
+  for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
+    if (!(child instanceof Gtk.Button)) continue
+    if (child.get_icon_name() === 'user-trash-symbolic') bin = child
+    const german = words[child.get_label() ?? '']
+    if (german) {
+      child.set_label(german)
+      worded.push(child)
+    }
+  }
+  if (!bin) throw new Error('no bin in the selection row')
+  const trash = bin
+  pumpUntil(() => worded.every((b) => (b.get_child()?.get_width() ?? 0) > 0), 'selection row')
+  const result = {
+    floorPx,
+    sheetAllocPx: editor._bottom_sheet.get_width(),
+    recentArrowX,
+    arrowX: x(editor._selection_expand),
+    binX: x(trash),
+    cut: worded.map((b) => (b.get_child() as Gtk.Label).get_layout().is_ellipsized()),
+  }
+  window.destroy()
+  return result
+}

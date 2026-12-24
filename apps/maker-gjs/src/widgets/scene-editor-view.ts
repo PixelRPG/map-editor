@@ -134,6 +134,7 @@ GObject.type_ensure(RightInspector.$gtype)
 export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
   'layer-deleted': (layerName: string) => void
   'zone-deleted': (zoneName: string) => void
+  'thing-deleted': (name: string) => void
   /** A zone was given a mood of its own. */
   'zone-mood-chosen': (mood: string) => void
   'pick-cancelled': () => void
@@ -314,6 +315,7 @@ export class SceneEditorView extends ResponsiveEditorView {
           'layer-deleted': { param_types: [GObject.TYPE_STRING] },
           // As for a layer: the toast's Undo stands in for a confirmation.
           'zone-deleted': { param_types: [GObject.TYPE_STRING] },
+          'thing-deleted': { param_types: [GObject.TYPE_STRING] },
           'zone-mood-chosen': { param_types: [GObject.TYPE_STRING] },
           // The pick banner's Cancel, forwarded from the chrome. The
           // host owns the flow that armed the pick — and owes the
@@ -350,6 +352,15 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._wireEditorSignals()
   }
 
+  /**
+   * A tile was picked: the next tap has to paint it. Pencil and fill both do,
+   * so only another tool gives way, as `win.set-terrain-brush` does it.
+   */
+  private _armPaintingTool(): void {
+    if (this._activeTool === 'pencil' || this._activeTool === 'fill') return
+    this.activate_action('win.set-tool', GLib.Variant.new_string('pencil'))
+  }
+
   /** The chrome's own picks, which exist in both layouts. */
   private _wireEditorSignals(): void {
     this._editor.recentTiles.connect('brush-selected', (_r: unknown, key: string) => {
@@ -360,9 +371,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         this.activate_action('win.set-terrain-brush', GLib.Variant.new_string(terrainId))
         return
       }
-      if (this._activeTool === 'object' || this._activeTool === 'select') {
-        this.activate_action('win.set-tool', GLib.Variant.new_string('pencil'))
-      }
+      this._armPaintingTool()
       const tileId = tileIdOfBrushKey(key)
       if (tileId != null) this._setActiveTile(tileId)
     })
@@ -372,6 +381,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     // camera, whose sheet is at its own detent.
     this._editor.connect('detent-changed', () => {
       this._pushViewportInset()
+      // The tips point at things the sheet lies over.
+      this._coachMarks?.hold(this._editor.sheetOpen)
     })
     // A round is this view's own. Any other pick was armed by the host's
     // flow controller, which is the only thing that knows where the
@@ -928,7 +939,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   private _removePlacement(placementId: string): void {
-    this._engine?.excalibur?.removeObject(placementId)
+    const name = this._definitionOf(placementId)?.name ?? ''
+    if (this._engine?.excalibur?.removeObject(placementId)) this.emit('thing-deleted', name)
   }
 
   /** Push the selected placement into the Selected page (`null` shows its empty state). */
@@ -1270,6 +1282,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ],
       store,
     )
+    this._coachMarks.hold(this._editor.sheetOpen)
     return this._coachMarks
   }
 
@@ -1396,6 +1409,21 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.setCursorTile(tileX, tileY)
   }
 
+  /** The map whose lists the pages show. */
+  private _shownSceneId: string | null = null
+
+  /**
+   * The pages keep their scroll offset, which is right for the same map and
+   * wrong for another: it would open somewhere in the middle of its lists.
+   */
+  private _startPagesAtTop(sceneId: string): void {
+    if (sceneId === this._shownSceneId) return
+    this._shownSceneId = sceneId
+    this._pages.brush.scrollToTop()
+    this._editor.scrollSheetToTop()
+    this._inspector.scrollToTop()
+  }
+
   /**
    * Populate the three editor pages from a real loaded project. Reads
    * the active map's layers + first sprite-set from
@@ -1423,6 +1451,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // project-level list if the map doesn't pin a set.
     const loaded = await this._populateTilesets(project, mapData)
     this._refreshStarterShelf(project, mapData)
+    this._startPagesAtTop(sceneId)
     const mapSpriteSetRef = mapData.spriteSets?.find(({ id }) => loaded.has(id))
     const firstSet = mapSpriteSetRef ?? project.resource.data?.spriteSets?.find(({ id }) => loaded.has(id))
     if (firstSet) {
@@ -2069,8 +2098,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       chooseZone: (zoneId) => this._chooseZone(zoneId),
       createZone: () => void this._createZone(),
       openZoneSettings: (zoneId) => this._openZoneSettings(zoneId),
-      isObjectToolActive: () => this._activeTool === 'object',
-      armPencilTool: () => this.activate_action('win.set-tool', GLib.Variant.new_string('pencil')),
+      armPaintingTool: () => this._armPaintingTool(),
       setActiveTile: (tileId) => this._setActiveTile(tileId),
       setActiveStamp: (pick) => this._setActiveStamp(pick),
       armObjectBrush: (defId) => this.activate_action('win.set-object-brush', GLib.Variant.new_string(defId)),

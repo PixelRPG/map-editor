@@ -26,9 +26,8 @@ export type RowKind =
   | 'json'
 
 /**
- * Above this many choices an enum gets an `Adw.ComboRow` instead of an
- * inline `Adw.ToggleGroup`: four segments are the most that still fit the
- * row's suffix at the narrowest (phone) width.
+ * Above this many choices even pictures get an `Adw.ComboRow` instead of an
+ * inline `Adw.ToggleGroup`.
  */
 export const TOGGLE_GROUP_MAX_OPTIONS = 4
 
@@ -39,6 +38,10 @@ export const SPIN_UPPER_DEFAULT = 100000
  * The row kind for one field, given how many choices its options list
  * actually resolved to (the engine can't know a project's maps, so the
  * host counts them).
+ *
+ * Only choices with a picture are segments: words cut to "Sta…" and "D…" in
+ * the sidebar and on a phone, so those are a combo row, which shows the chosen
+ * one in full.
  *
  * `optionCount` only decides between toggle group and combo; a reference
  * field is a reference row however many targets exist, because its job is
@@ -67,7 +70,9 @@ export function rowKindFor(field: FieldDescriptor, optionCount: number): RowKind
       return 'text-list'
     case 'select':
     case 'facing':
-      return optionCount > 0 && optionCount <= TOGGLE_GROUP_MAX_OPTIONS ? 'toggle-group' : 'combo'
+      return optionCount > 0 && optionCount <= TOGGLE_GROUP_MAX_OPTIONS && field.options?.every((o) => o.icon)
+        ? 'toggle-group'
+        : 'combo'
     default:
       return 'entry'
   }

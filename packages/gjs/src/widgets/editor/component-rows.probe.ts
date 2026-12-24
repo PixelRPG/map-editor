@@ -1,0 +1,71 @@
+/** The widget half of `component-rows.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
+
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { BUILT_IN_COMPONENT_SPECS, type ComponentData, type ComponentSpec } from '@pixelrpg/engine'
+
+import { ComponentInspector } from './component-inspector.ts'
+import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { pumpUntil } from './pixel-probe.ts'
+
+/** The longest German words these rows hold. */
+const GERMAN: Record<string, string> = {
+  'Stays put': 'Bleibt stehen',
+  'Walks its round': 'Läuft seine Runde',
+  'Chases the player': 'Jagt deine Spielfigur',
+  'Follows the player': 'Folgt deiner Spielfigur',
+  Behaviour: 'Verhalten',
+  'Initial facing': 'Blickrichtung am Anfang',
+}
+
+function german(spec: ComponentSpec): ComponentSpec {
+  return {
+    ...spec,
+    fields: spec.fields.map((field) => ({
+      ...field,
+      label: GERMAN[field.label] ?? field.label,
+      options: field.options?.map((option) => ({ ...option, label: GERMAN[option.label] ?? option.label })),
+    })),
+  }
+}
+
+function labels(widget: Gtk.Widget, out: Gtk.Label[]): Gtk.Label[] {
+  if (widget instanceof Gtk.Label && widget.get_mapped()) out.push(widget)
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) labels(child, out)
+  return out
+}
+
+/** One component's rows at `width`: the words that are cut, and everything that is read. */
+export function readRows(type: string, width: number): { cut: string[]; words: string[] } {
+  Adw.init()
+  const inspector = new ComponentInspector()
+  inspector.setSpec(german(BUILT_IN_COMPONENT_SPECS[type]))
+  inspector.setData({ type, behaviour: 'chase', behavior: 'follow' })
+  const window = new Gtk.Window({ default_width: width, default_height: 900, decorated: false })
+  window.set_child(inspector)
+  window.present()
+  pumpUntil(() => inspector.get_width() > 0, 'component rows')
+  const read = labels(inspector, [])
+  const result = {
+    cut: read.filter((label) => label.get_layout().is_ellipsized()).map((label) => label.get_label()),
+    words: read.map((label) => label.get_label()),
+  }
+  window.destroy()
+  return result
+}
+
+/** The titles of the action rows of a person called `name` who comes along. */
+export function friendTitles(name: string): string[] {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  const actions = [{ id: 'join', type: 'friend-join', target: 'this' }]
+  editor.setEntity({ id: 'p', name, components: [{ type: 'actions', actions } as ComponentData] })
+  const titles: string[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof Adw.ExpanderRow) titles.push(widget.title)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(editor)
+  return titles
+}

@@ -34,6 +34,9 @@ export class CoachMarks {
   private _queue: CoachStep[] = []
   private _popover: Gtk.Popover | null = null
   private _currentId: string | null = null
+  /** The step of the tour on screen; `null` for none, and for one somebody asked for. */
+  private _touring: CoachStep | null = null
+  private _held = false
 
   constructor(
     private readonly _root: Gtk.Widget,
@@ -51,6 +54,22 @@ export class CoachMarks {
   /** Id of the mark on screen right now, `null` while none is visible. */
   get visibleId(): string | null {
     return this._popover?.get_mapped() ? this._currentId : null
+  }
+
+  /**
+   * Keep the tour back while something lies over the things it points at; the
+   * tip that is up comes back after. One somebody asked for stays.
+   */
+  hold(held: boolean): void {
+    if (held === this._held) return
+    this._held = held
+    if (!held) {
+      if (!this._popover) this._showNext()
+      return
+    }
+    if (!this._touring) return
+    this._queue.unshift(this._touring)
+    this._close()
   }
 
   /**
@@ -89,18 +108,21 @@ export class CoachMarks {
     const popover = this._popover
     this._popover = null
     this._currentId = null
+    this._touring = null
     if (!popover) return
     popover.connect('closed', () => popover.unparent())
     popover.popdown()
   }
 
   private _showNext(): void {
+    if (this._held) return
     while (this._queue.length > 0) {
       const step = this._queue.shift() as CoachStep
       const target = step.target()
       if (!target?.get_mapped()) continue
       this._store.markSeen(step.id)
       this._show(step, target)
+      this._touring = step
       return
     }
   }

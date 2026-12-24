@@ -870,6 +870,9 @@ msgstr "Gold um +%1$s ändern"
 msgid "Change item"
 msgstr "Gegenstand ändern"
 
+msgid "Change round"
+msgstr "Runde ändern"
+
 msgid "Change the game"
 msgstr "Spiel verändern"
 
@@ -1766,6 +1769,9 @@ msgstr "Verlauf"
 
 msgid "Hits only what is right next to you, and swings again fast"
 msgstr "Trifft nur, was direkt neben dir ist, und schlägt schnell wieder zu"
+
+msgid "Hits take hearts away."
+msgstr "Treffer kosten Herzen."
 
 msgid "Holds"
 msgstr "Enthält"
@@ -3241,6 +3247,9 @@ msgstr "Routine entfernen"
 msgid "Remove step"
 msgstr "Schritt entfernen"
 
+msgid "Remove stop"
+msgstr "Station entfernen"
+
 msgid "Remove thing"
 msgstr "Ding entfernen"
 
@@ -3432,6 +3441,9 @@ msgstr "Selbst einstellen"
 
 msgid "Set of pictures"
 msgstr "Bilder-Set"
+
+msgid "Set stop"
+msgstr "Station setzen"
 
 msgid "Set to yes"
 msgstr "Auf „Ja“ setzen"
