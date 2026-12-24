@@ -4165,6 +4165,9 @@ msgstr "Das ist jetzt anders. Nichts wurde rückgängig gemacht."
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
 
+msgid "This item is gone. Somebody removed it."
+msgstr "Diesen Gegenstand gibt es nicht mehr. Jemand hat ihn entfernt."
+
 msgid "This never happens: the list ends before it."
 msgstr "Das passiert nie: Die Liste ist vorher zu Ende."
 

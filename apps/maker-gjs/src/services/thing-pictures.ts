@@ -135,7 +135,7 @@ export async function givePictures(
       if (store.data !== data) return
       for (const { before, after } of changes) {
         // One that somebody changed meanwhile is theirs now.
-        if (JSON.stringify(now(before.id)) === JSON.stringify(after)) store.upsertEntity(before, 'game')
+        if (JSON.stringify(now(before.id)) === JSON.stringify(after)) store.upsertEntity(before, 'game', after)
       }
       for (const pack of brought) pack.undo()
     },

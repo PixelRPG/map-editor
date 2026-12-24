@@ -1,4 +1,5 @@
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
+import { copyRecord } from './project-record.ts'
 import { isSkinFile, isSkinFilePath } from '../services/skin-file.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import { projectPathFrom } from '../services/received-file.ts'
@@ -42,6 +43,8 @@ export async function captureProjectSnapshot(
   files: ProjectFiles = fetched(resource),
 ): Promise<ProjectSnapshot> {
   const project = resource.data
+  // As it is now: what is edited while the files are read is sent as an edit of its own.
+  const record = copyRecord(project)
   // Loaded already, but what lies elsewhere on this disk is not the project's to give away.
   for (const { path } of [...project.maps, ...project.spriteSets]) {
     const inside = projectPathFrom('', path)
@@ -62,7 +65,7 @@ export async function captureProjectSnapshot(
   return {
     version: PROJECT_SNAPSHOT_VERSION,
     projectFilename: 'game-project.json',
-    project,
+    project: { ...project, ...record },
     maps,
     spriteSets,
     ...(skinPicture ? { skinPicture } : {}),

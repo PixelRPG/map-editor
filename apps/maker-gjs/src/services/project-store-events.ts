@@ -1,4 +1,26 @@
-import type { UiSetPayload } from '@pixelrpg/engine'
+import {
+  CREDITS_SET_KIND,
+  type ENTITY_REMOVE_KIND,
+  type ENTITY_UPSERT_KIND,
+  FLAG_REMOVE_KIND,
+  FLAG_UPSERT_KIND,
+  GAME_SYSTEMS_SET_KIND,
+  ITEM_REMOVE_KIND,
+  ITEM_UPSERT_KIND,
+  LANGUAGES_SET_KIND,
+  type PLAYER_SET_KIND,
+  PROJECT_META_UPDATE_KIND,
+  type RecordOp,
+  ROUTINE_REMOVE_KIND,
+  ROUTINE_UPSERT_KIND,
+  SOUNDS_SET_KIND,
+  TASK_ORDER_KIND,
+  TASK_REMOVE_KIND,
+  TASK_UPSERT_KIND,
+  type UI_SET_KIND,
+  type UiSetPayload,
+} from '@pixelrpg/engine'
+
 import type { LoadedProject } from './project-loader.ts'
 
 /**
@@ -119,4 +141,32 @@ export interface ProjectStoreEvents {
    * `byPeer` when the other person in a session deleted it.
    */
   'maps-changed': { added?: string; removed?: string; byPeer?: boolean; renamed?: string; startupChanged?: boolean }
+}
+
+/** The events of project edits that say no more than that something changed. */
+type PlainEvent = {
+  [K in keyof ProjectStoreEvents]: undefined extends ProjectStoreEvents[K] ? K : never
+}[keyof ProjectStoreEvents]
+
+type PlainRecordOp = Exclude<
+  RecordOp['kind'],
+  typeof UI_SET_KIND | typeof ENTITY_UPSERT_KIND | typeof ENTITY_REMOVE_KIND | typeof PLAYER_SET_KIND
+>
+
+/** What the store says after an edit of a peer. Things and the window look say more, see `ProjectStore`. */
+export const RECORD_EVENTS: Readonly<Record<PlainRecordOp, PlainEvent>> = {
+  [PROJECT_META_UPDATE_KIND]: 'project-meta-changed',
+  [GAME_SYSTEMS_SET_KIND]: 'game-systems-changed',
+  [CREDITS_SET_KIND]: 'credits-changed',
+  [SOUNDS_SET_KIND]: 'sounds-changed',
+  [LANGUAGES_SET_KIND]: 'languages-changed',
+  [FLAG_UPSERT_KIND]: 'flags-changed',
+  [FLAG_REMOVE_KIND]: 'flags-changed',
+  [ITEM_UPSERT_KIND]: 'items-changed',
+  [ITEM_REMOVE_KIND]: 'items-changed',
+  [ROUTINE_UPSERT_KIND]: 'routines-changed',
+  [ROUTINE_REMOVE_KIND]: 'routines-changed',
+  [TASK_UPSERT_KIND]: 'tasks-changed',
+  [TASK_REMOVE_KIND]: 'tasks-changed',
+  [TASK_ORDER_KIND]: 'tasks-changed',
 }

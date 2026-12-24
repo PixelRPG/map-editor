@@ -93,7 +93,7 @@ export default async () => {
 
     await it('comes back in the form of the item, with all that was typed', async () => {
       const draft = { name: 'Feather', useActions: UNSET } as unknown as ItemDraft
-      const { form, log, answer, undo } = rig({ kind: 'item', id: null, draft })
+      const { form, log, answer, undo } = rig({ kind: 'item', id: null, draft, opened: draft })
       answer()
       expect(log).toStrictEqual(['show item'])
       expect(form()).toStrictEqual(SET)
@@ -103,7 +103,7 @@ export default async () => {
 
     await it('keeps the form of the item when the person goes elsewhere', async () => {
       const draft = { name: 'Feather', useActions: UNSET } as unknown as ItemDraft
-      const { asker, log } = rig({ kind: 'item', id: null, draft })
+      const { asker, log } = rig({ kind: 'item', id: null, draft, opened: draft })
       asker.abandoned?.()
       expect(log).toStrictEqual(['keep Feather'])
     })

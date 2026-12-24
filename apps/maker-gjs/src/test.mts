@@ -56,6 +56,7 @@ import peerPlacesSuite from './services/peer-places.spec.js'
 import pixelrpgUrlSuite from './services/pixelrpg-url.spec.js'
 import togetherModelSuite from './services/together-model.spec.js'
 import playerOptionsSummarySuite from './services/player-options-summary.model.spec.js'
+import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
@@ -65,6 +66,7 @@ import projectStoreSuite from './services/project-store.spec.js'
 import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
+import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
 import sessionUndoSuite from './services/session-undo.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
@@ -219,6 +221,7 @@ run({
   peerPlacesSuite,
   pixelrpgUrlSuite,
   playerOptionsSummarySuite,
+  projectCrossingSuite,
   projectLoaderSuite,
   projectStoreBroadcastSuite,
   projectStoreEntitiesSuite,
@@ -236,6 +239,7 @@ run({
   sessionEndingSuite,
   sessionMapsSuite,
   sessionUndoSuite,
+  sessionProjectCheckSuite,
   sessionTextsSuite,
   sessionOpenFlowSuite,
   sessionServiceE2eSuite,

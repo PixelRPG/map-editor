@@ -2,7 +2,7 @@ import type { ActionData, EntityDefinition, RoutineDefinition } from '@pixelrpg/
 import { type ActionArrivalAsk, type ActionPlace, type Tile, withActionTarget } from '@pixelrpg/gjs'
 
 import type { ArrivalAsker } from './arrival-flow.ts'
-import type { ItemDraft } from './items-edit.ts'
+import type { ItemForm } from './items-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /** Whose list a teleport action is in. */
@@ -11,8 +11,8 @@ export type ActionHome =
   /** A thing or a character of the Library. */
   | { readonly kind: 'entity'; readonly id: string }
   | { readonly kind: 'routine'; readonly id: string }
-  /** An item's form, which is saved by its button only: `draft` is what it holds, `id` is `null` for a new item. */
-  | { readonly kind: 'item'; readonly id: string | null; readonly draft: ItemDraft }
+  /** An item's form, which is saved by its button only. */
+  | ({ readonly kind: 'item' } & ItemForm)
 
 /** What a view with action lists calls when one of their teleports wants to know where it goes. */
 export type AskActionArrival = (home: ActionHome, ask: ActionArrivalAsk) => void
@@ -20,9 +20,10 @@ export type AskActionArrival = (home: ActionHome, ask: ActionArrivalAsk) => void
 /** The window's side of a teleport action: the stores it is written to, and the way back to it. */
 export interface ActionAskerContext {
   entity(id: string): EntityDefinition | null
-  storeEntity(entity: EntityDefinition): void
+  /** With `from`, change only what differs between the two; see `ProjectStore.upsertEntity`. */
+  storeEntity(entity: EntityDefinition, from?: EntityDefinition): void
   routine(id: string): RoutineDefinition | null
-  storeRoutine(routine: RoutineDefinition): void
+  storeRoutine(routine: RoutineDefinition, from?: RoutineDefinition): void
   /** Point the teleport of a thing on the open map; one undo step of that map. */
   pointPlacement(placementId: string, place: ActionPlace, mapId: string, tile: Tile): boolean
   /** The list in the open item form, or `null` when none is open. */
@@ -67,15 +68,16 @@ export function actionAsker(home: ActionHome, ask: ActionArrivalAsk, ctx: Action
         const after = before && withEntityActionTarget(before, place, mapId, tile)
         if (!after) return false
         ctx.storeEntity(after)
-        offer = { undo: () => ctx.storeEntity(before), left: () => JSON.stringify(ctx.entity(home.id)) }
+        offer = { undo: () => ctx.storeEntity(before, after), left: () => JSON.stringify(ctx.entity(home.id)) }
         return true
       }
       case 'routine': {
         const before = ctx.routine(home.id)
         const actions = before && withActionTarget(before.actions, place, mapId, tile)
         if (!actions) return false
-        ctx.storeRoutine({ ...before, actions })
-        offer = { undo: () => ctx.storeRoutine(before), left: () => JSON.stringify(ctx.routine(home.id)) }
+        const after = { ...before, actions }
+        ctx.storeRoutine(after)
+        offer = { undo: () => ctx.storeRoutine(before, after), left: () => JSON.stringify(ctx.routine(home.id)) }
         return true
       }
       case 'item': {
