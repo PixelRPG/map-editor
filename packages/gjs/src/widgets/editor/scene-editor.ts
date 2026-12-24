@@ -499,6 +499,20 @@ export class SceneEditor extends Adw.Bin {
     return this._detents.bottomInset
   }
 
+  /**
+   * Px of the map's top edge behind the bar of a round being drawn, 0 otherwise.
+   * Measured, not read from the allocation: the bar has had no frame yet when
+   * the camera asks. A door's question has no thing on the map to keep in view.
+   */
+  get pickBannerInset(): number {
+    if (this._picking !== 'round') return 0
+    // Both measures include the margins.
+    const [, natural] = this._pick_banner.measure(Gtk.Orientation.HORIZONTAL, -1)
+    const room = this.get_width()
+    const width = room > 0 ? Math.min(natural, room) : natural
+    return this._pick_banner.measure(Gtk.Orientation.VERTICAL, width)[1]
+  }
+
   get rosterChip(): RosterChip {
     return this._rosterChip
   }
@@ -768,9 +782,7 @@ export class SceneEditor extends Adw.Bin {
     if (picking) {
       const round = picking === 'round'
       this._pick_icon.set_from_icon_name(round ? 'route-symbolic' : 'map-symbolic')
-      this._pick_label.set_label(
-        round ? _('Tap to set a stop. Tap it again to take it away.') : _('Tap where the hero arrives'),
-      )
+      this._pick_label.set_label(round ? _('Tap to set or remove a stop.') : _('Tap where the hero arrives'))
       this._pick_cancel.set_label(round ? _('Done') : _('Cancel'))
       this._pick_undo.set_visible(round)
       this.setMissedStops(0)
@@ -788,7 +800,7 @@ export class SceneEditor extends Adw.Bin {
   /** Explain the crosses on the map while a round is drawn: `count` of its stops are out of reach. */
   setMissedStops(count: number): void {
     this._pick_note.set_visible(count > 0)
-    this._pick_note.set_label(_('Something is in the way of a stop with a cross.'))
+    this._pick_note.set_label(_('Stops with a cross are blocked.'))
   }
 
   /**

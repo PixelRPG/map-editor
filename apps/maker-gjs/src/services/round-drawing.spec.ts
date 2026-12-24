@@ -11,6 +11,10 @@ function editor() {
     canDraw: (id) => walkers.has(id),
     arm: (id) => told.push(`arm:${id}`),
     setDrawing: (drawing) => told.push(drawing ? 'bar' : 'no bar'),
+    uncover: (id) => {
+      told.push(`uncover:${id}`)
+      return () => told.push('back')
+    },
     missedStops: () => missed,
     showMissed: (count) => told.push(`missed:${count}`),
     refresh: (id) => told.push(`refresh:${id}`),
@@ -31,12 +35,12 @@ export default async () => {
     await it('gives the taps to one round, says so, and gives them back once', async () => {
       const { rounds, told } = editor()
       rounds.start('ann')
-      expect([told(), rounds.isDrawing]).toStrictEqual(['arm:ann bar missed:0', true])
+      expect([told(), rounds.isDrawing]).toStrictEqual(['arm:ann bar missed:0 uncover:ann', true])
       rounds.start('ann')
       expect(told()).toBe('')
       rounds.finish()
       rounds.finish()
-      expect([told(), rounds.isDrawing]).toStrictEqual(['arm:null no bar', false])
+      expect([told(), rounds.isDrawing]).toStrictEqual(['arm:null no bar back', false])
     })
 
     await it('does not start for somebody who walks no round', async () => {
@@ -72,7 +76,7 @@ export default async () => {
         rounds.start('ann')
         told()
         rounds.selectionShown(shown)
-        expect([told(), rounds.isDrawing]).toStrictEqual(['arm:null no bar', false])
+        expect([told(), rounds.isDrawing]).toStrictEqual(['arm:null no bar back', false])
       }
     })
 
@@ -86,7 +90,7 @@ export default async () => {
       told()
       walkers.delete('ann')
       rounds.thingsChanged()
-      expect([told(), rounds.isDrawing]).toStrictEqual(['arm:null no bar', false])
+      expect([told(), rounds.isDrawing]).toStrictEqual(['arm:null no bar back', false])
     })
   })
 }

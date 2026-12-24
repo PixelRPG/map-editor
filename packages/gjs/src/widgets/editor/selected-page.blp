@@ -6,10 +6,16 @@ template $PixelRpgSelectedPage : Adw.Bin {
   // A stack rather than `visible` flags so the empty state can fill the
   // page (the sheet at Full is tall and an empty list reads as a bug).
   Gtk.Stack stack {
+    // The empty state is as tall as itself. As tall as a placement's rows, its
+    // words sit far below what the phone sheet or a small window shows.
+    vhomogeneous: false;
+
     Gtk.StackPage {
       name: "empty";
 
       child: Adw.StatusPage {
+        // Has to fit the sheet at half height.
+        styles ["compact"]
         icon-name: "edit-select-all-symbolic";
         title: _("Nothing selected");
         description: _("Tap a thing on the map to edit it here.");

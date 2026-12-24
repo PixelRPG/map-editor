@@ -14,6 +14,7 @@ import { pumpUntil, solidPaintable, solidPaintableRect } from './pixel-probe.ts'
 import { RecentTiles } from './recent-tiles.ts'
 import { RECENT_TILES_MAX } from './recent-tiles.geometry.ts'
 import { SceneEditor } from './scene-editor.ts'
+import { SelectedPage } from './selected-page.ts'
 import { StateCard } from './state-card.ts'
 import type { TileDescriptor } from './tile-palette.ts'
 import { sheetGridOf } from './tile-sheet.geometry.ts'
@@ -470,4 +471,69 @@ export function probeGameMemory(): ConditionWidthReport {
   }
   window.destroy()
   return result
+}
+
+/** The Selected page's natural height with a thing on it, and after that thing is gone. */
+export function probeSelectedEmpty(): { filled: number; empty: number } {
+  loadPackageStyles()
+  const page = new SelectedPage()
+  page.setComponentRegistry(effectiveComponentRegistry(undefined))
+  const height = () => page.measure(Gtk.Orientation.VERTICAL, 360)[1]
+  page.setPlacement({
+    placementId: 'p-sign',
+    defId: null,
+    kind: 'Sign',
+    tileX: 1,
+    tileY: 2,
+    layerName: 'Objects',
+    paintable: null,
+    baseComponentTypes: [],
+    doorTarget: null,
+    round: null,
+    definition: { id: 'sign', name: 'Sign', components: [{ type: 'trigger', on: 'walk-onto' }] },
+  } as never)
+  const filled = height()
+  page.setPlacement(null)
+  return { filled, empty: height() }
+}
+
+/** What the camera is told the pick bar hides, at the phone floor. */
+export function probePickBanner(): { round: number; withNote: number; door: number; over: number } {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
+  window.set_child(editor)
+  editor.setLayout('phone')
+  window.present()
+  pumpUntil(() => editor.get_width() > 0, 'pick banner window')
+  editor.setPicking('round')
+  const round = editor.pickBannerInset
+  editor.setMissedStops(1)
+  const withNote = editor.pickBannerInset
+  editor.setPicking('arrival')
+  const door = editor.pickBannerInset
+  editor.setPicking(null)
+  const over = editor.pickBannerInset
+  window.destroy()
+  return { round, withNote, door, over }
+}
+
+/** The phone sheet's page height on the empty Selected page, beside the room the sheet at half height has. */
+export function probeEmptySelectedInSheet(): { page: number; room: number } {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
+  window.set_child(editor)
+  editor.setLayout('phone')
+  const pages = populate(editor)
+  pages.selected.setPlacement(null)
+  editor.sheetPage = 'selected'
+  window.present()
+  pumpUntil(() => editor.get_width() > 0, 'empty sheet window')
+  editor.openSheet()
+  pumpUntil(() => editor._sheet_scroller.get_height() > 0, 'empty sheet')
+  const page = editor._sheet_stack.measure(Gtk.Orientation.VERTICAL, 360)[1]
+  const room = editor._sheet_scroller.get_height()
+  window.destroy()
+  return { page, room }
 }

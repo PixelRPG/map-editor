@@ -1,5 +1,7 @@
+import { PendingPlacementMoveComponent, SelectedPlacementsComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 
 /**
  * The one writer for `MapData.objectPlacements` + the live placement
@@ -27,11 +29,28 @@ export function attachPlacement(scene: MapScene, placement: ObjectPlacement): vo
   scene.spawnPlacement(placement)
 }
 
-/** Remove the placement (by id) from data + scene. */
+/**
+ * Remove the placement (by id) from data + scene, and let go of it: every way
+ * of deleting ends here (own, undo, a peer's, with its layer).
+ * `attachPlacement` replaces through `despawnPlacement`, so an edit keeps it.
+ */
 export function detachPlacement(scene: MapScene, placementId: string): void {
   const mapData = scene.mapResource.mapData
   if (mapData?.objectPlacements) {
     mapData.objectPlacements = mapData.objectPlacements.filter((p) => p.id !== placementId)
   }
   scene.despawnPlacement(placementId)
+  forgetPlacement(scene, placementId)
+}
+
+/** Selection and an armed move are this screen's, not the command's, so an undo does not bring them back. */
+function forgetPlacement(scene: MapScene, placementId: string): void {
+  if (SessionState.get(scene, PendingPlacementMoveComponent)?.placementId === placementId) {
+    SessionState.unset(scene, PendingPlacementMoveComponent)
+  }
+  const selected = SessionState.get(scene, SelectedPlacementsComponent)?.placementIds
+  if (!selected?.includes(placementId)) return
+  const rest = selected.filter((id) => id !== placementId)
+  if (rest.length === 0) SessionState.unset(scene, SelectedPlacementsComponent)
+  else SessionState.set(scene, new SelectedPlacementsComponent(rest))
 }

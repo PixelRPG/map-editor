@@ -3550,9 +3550,6 @@ msgstr ""
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr ""
 
-msgid "Something is in the way of a stop with a cross."
-msgstr ""
-
 msgid "Something small that brings luck"
 msgstr ""
 
@@ -3678,6 +3675,9 @@ msgstr ""
 msgid "Stop the playtest"
 msgstr ""
 
+msgid "Stops with a cross are blocked."
+msgstr ""
+
 msgid "Story"
 msgstr ""
 
@@ -3770,7 +3770,7 @@ msgstr ""
 msgid "Tap to preview · ⋯ to edit pictures or clear."
 msgstr ""
 
-msgid "Tap to set a stop. Tap it again to take it away."
+msgid "Tap to set or remove a stop."
 msgstr ""
 
 msgid "Tap where the hero arrives"

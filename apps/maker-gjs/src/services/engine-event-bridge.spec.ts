@@ -22,6 +22,7 @@ function wire() {
     setHistoryEnabled: noop,
     adoptPickedTile: noop,
     selectPlacement: noop,
+    selectionEmptied: () => toasts.push('emptied'),
     requestPlacementContext: noop,
     placementMoved: (id) => toasts.push(`moved:${id}`),
     roundStopTapped: (id, done) => toasts.push(`stop:${id}:${done}`),
@@ -67,6 +68,15 @@ export default () => {
       b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: 'sword', auto: true })
       b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: null })
       expect(b.toasts).toStrictEqual(['held:sword:true', 'held:null:false'])
+    })
+
+    it('says after the frame that nothing is selected any more, and not while something is', () => {
+      const b = wire()
+      b.fire('selection-changed', ['sign'])
+      b.fire('selection-changed', [])
+      expect(b.toasts).toStrictEqual([])
+      b.endFrame()
+      expect(b.toasts).toStrictEqual(['emptied'])
     })
 
     it('refreshes live state on a flag change without a toast', () => {

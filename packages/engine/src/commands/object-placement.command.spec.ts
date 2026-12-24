@@ -8,11 +8,19 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Scene } from 'excalibur'
+import { Actor, type Scene } from 'excalibur'
+
+import {
+  PendingPlacementMoveComponent,
+  PlacementIdComponent,
+  SelectedPlacementsComponent,
+} from '../components/index.ts'
 
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { refreshSelectionHighlights } from '../services/selection-highlight.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { PlaceObjectCommand, RemoveObjectCommand } from './object-placement.command.ts'
 
 interface PlacementFixture {
@@ -45,7 +53,79 @@ function makePlacement(id: string, tileX = 1, tileY = 2): ObjectPlacement {
   return { id, layerId: 'l1', tileX, tileY, defId: 'crate' }
 }
 
+/** The same, with `ids` selected, as after a tap on them. */
+function selecting(ids: string[], initial: ObjectPlacement[]) {
+  const fixture = makePlacementScene(initial)
+  const entities: unknown[] = []
+  Object.assign(fixture.scene, {
+    world: { entities, entityManager: { entities } },
+    add: (entity: unknown) => entities.push(entity),
+  })
+  SessionState.set(fixture.scene, new SelectedPlacementsComponent(ids))
+  const selected = () => SessionState.get(fixture.scene, SelectedPlacementsComponent)?.placementIds ?? []
+  return { ...fixture, selected }
+}
+
 export default async () => {
+  await describe('a removed placement is let go of', async () => {
+    await it('is no longer selected after a delete, and an undo of the delete leaves it so', async () => {
+      const { scene, selected } = selecting(['p1'], [makePlacement('p1')])
+      const command = new RemoveObjectCommand({ placement: makePlacement('p1') })
+      command.apply(scene)
+      expect(selected()).toStrictEqual([])
+      command.revert(scene)
+      expect(selected()).toStrictEqual([])
+    })
+
+    await it('is no longer selected after the placing of it is undone', async () => {
+      const { scene, selected } = selecting(['p1'], [])
+      const command = new PlaceObjectCommand({ placement: makePlacement('p1') })
+      command.apply(scene)
+      command.revert(scene)
+      expect(selected()).toStrictEqual([])
+    })
+
+    await it('leaves the others selected, and an edit of the selected one too', async () => {
+      const { scene, selected } = selecting(['p1', 'p2'], [makePlacement('p1'), makePlacement('p2')])
+      new PlaceObjectCommand({ placement: makePlacement('p1', 3, 3) }).apply(scene)
+      expect(selected()).toStrictEqual(['p1', 'p2'])
+      new RemoveObjectCommand({ placement: makePlacement('p1') }).apply(scene)
+      expect(selected()).toStrictEqual(['p2'])
+    })
+
+    await it('no longer waits for a tap that would move it', async () => {
+      const { scene } = selecting(['p1'], [makePlacement('p1')])
+      SessionState.set(scene, new PendingPlacementMoveComponent('p1'))
+      new RemoveObjectCommand({ placement: makePlacement('p1') }).apply(scene)
+      expect(SessionState.get(scene, PendingPlacementMoveComponent)).toBe(null)
+    })
+
+    await it('moves the frame to the new figure of a placement that was moved', async () => {
+      // The ring is drawn on a canvas, which the Node leg does not have.
+      if (typeof document === 'undefined') return
+      const figure = (x: number) => {
+        const actor = new Actor({ x, y: 8, width: 16, height: 16 })
+        actor.addComponent(new PlacementIdComponent('p1'))
+        actor.isActive = true
+        return actor
+      }
+      const before = figure(8)
+      const after = figure(40)
+      const entities = [before]
+      const scene = { world: { entityManager: { entities } }, add: () => {} } as unknown as Scene
+      const pool = new Map<string, { ring: Actor; target: Actor }>()
+      refreshSelectionHighlights(scene, pool, ['p1'])
+      expect(pool.get('p1')?.target).toBe(before)
+
+      // A replaced actor stays in the world, inactive, until the frame ends.
+      before.isActive = false
+      entities.push(after)
+      refreshSelectionHighlights(scene, pool, ['p1'])
+      expect(pool.get('p1')?.target).toBe(after)
+      expect(pool.get('p1')?.ring.pos.x).toBe(40)
+    })
+  })
+
   await describe('PlaceObjectCommand — apply/revert', async () => {
     await it('apply appends the placement to mapData.objectPlacements', async () => {
       const fixture = makePlacementScene()

@@ -709,6 +709,9 @@ template $PixelRpgSceneEditor : Adw.Bin {
 
           child: Adw.ViewStack sheet_stack {
             vexpand: true;
+            // Each page scrolls as far as it is long: a short one, such as
+            // "Nothing selected", must not sit in the middle of the tallest.
+            vhomogeneous: false;
 
             Adw.ViewStackPage {
               name: "brush";

@@ -3550,9 +3550,6 @@ msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
 
-msgid "Something is in the way of a stop with a cross."
-msgstr "Einer Station mit Kreuz ist etwas im Weg."
-
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
@@ -3678,6 +3675,9 @@ msgstr "Beende das Teilen und teile dein Spiel dann neu. Danach habt ihr beide w
 msgid "Stop the playtest"
 msgstr "Testlauf beenden"
 
+msgid "Stops with a cross are blocked."
+msgstr "Stationen mit Kreuz sind versperrt."
+
 msgid "Story"
 msgstr "Geschichte"
 
@@ -3770,8 +3770,8 @@ msgstr "Tippe auf die Kacheln, die bereits als dieser Boden zählen — etwa ein
 msgid "Tap to preview · ⋯ to edit pictures or clear."
 msgstr "Tippen für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
 
-msgid "Tap to set a stop. Tap it again to take it away."
-msgstr "Tippen setzt eine Station. Noch mal tippen nimmt sie weg."
+msgid "Tap to set or remove a stop."
+msgstr "Tippen setzt oder entfernt eine Station."
 
 msgid "Tap where the hero arrives"
 msgstr "Tippe dorthin, wo die Heldenfigur ankommt"

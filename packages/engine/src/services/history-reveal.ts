@@ -28,8 +28,8 @@ export function revealTarget(grid: FlashGrid, cells: readonly FlashCell[], view:
   if (cells.length === 0) return null
   const centres = cells.map((c) => tileToWorldCenter(grid.pos, grid.tileWidth, grid.tileHeight, c.tileX, c.tileY))
   const halfW = view.resolution.width / view.zoom / 2
-  const halfH = (view.resolution.height - view.inset.bottom) / view.zoom / 2
-  const midY = view.pos.y - view.inset.bottom / (2 * view.zoom)
+  const halfH = (view.resolution.height - view.inset.bottom - view.inset.top) / view.zoom / 2
+  const midY = view.pos.y - (view.inset.bottom - view.inset.top) / (2 * view.zoom)
   if (centres.some((c) => Math.abs(c.x - view.pos.x) <= halfW && Math.abs(c.y - midY) <= halfH)) return null
   const x = centres.reduce((sum, c) => sum + c.x, 0) / centres.length
   const y = centres.reduce((sum, c) => sum + c.y, 0) / centres.length

@@ -28,6 +28,8 @@ export interface EngineEventBridgeContext {
    * alone, since there is nothing to show.
    */
   selectPlacement(placementId: string | null): void
+  /** Nothing is selected any more: a removed thing was, maybe by a friend or an undo. */
+  selectionEmptied(): void
   /**
    * Open the placement context menu at a canvas position (widget-local
    * pixels), after a long press. The selection the menu acts on is
@@ -123,6 +125,10 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('undo-changed', ({ canUndo, canRedo }) => ctx.setHistoryEnabled(canUndo, canRedo))
   engine.on('tile-picked', ({ globalTileId, terrainId }) => ctx.adoptPickedTile(globalTileId, terrainId))
   engine.on('placement-selected', ({ placementId }) => ctx.selectPlacement(placementId))
+  // A removal by tap, key, undo or a friend all end here; no event names it.
+  engine.on('selection-changed', (ids) => {
+    if (ids.length === 0) ctx.afterFrame(() => ctx.selectionEmptied())
+  })
   engine.on('placement-context', ({ screenPos }) => ctx.requestPlacementContext(screenPos.x, screenPos.y))
   // These come from a tap the engine reads while it draws a frame, and
   // the window answers by showing or hiding widgets, which GTK cannot take then.
