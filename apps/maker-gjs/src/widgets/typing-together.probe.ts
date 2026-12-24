@@ -196,6 +196,19 @@ function readClipboard(window: Gtk.Window): Promise<string | null> {
 }
 
 /** Two people in one game, one of them at the window. */
+/** Whether a dialog gets as far as its content: a display without a client (CI) draws only the first frame of a window, and it never does. */
+export async function dialogsOpen(): Promise<boolean> {
+  const window = new Adw.ApplicationWindow({ defaultWidth: 1280, defaultHeight: 720, content: new Adw.Bin() })
+  const inside = new Gtk.Label()
+  window.present()
+  for (let i = 0; i < 10; i++) await arrive()
+  new Adw.Dialog({ child: inside }).present(window)
+  for (let i = 0; i < 40 && !inside.get_mapped(); i++) await arrive()
+  const isOpen = inside.get_mapped()
+  window.destroy()
+  return isOpen
+}
+
 export async function together() {
   const rig = await twoGames()
   const { host, guest } = rig
@@ -284,10 +297,6 @@ export async function together() {
       await guest.openMap('room')
       const { engine: core } = await playedProject()
       internals._engineCtl.createEngine = () => withoutPicture(core)
-      const nav = internals._scenes as unknown as { _hydrate(id: string, r: () => void): Promise<void> }
-      const hy = nav._hydrate.bind(nav)
-      nav._hydrate = (i, r) =>
-        hy(i, r).catch((e) => console.error('HYD', e, (e as Error).stack?.replace(/\n/g, ' <- ')))
       await new Promise<void>((ready) => internals._scenes.open('room', ready))
       host.engine = core
       settle()

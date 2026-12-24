@@ -29,6 +29,8 @@ interface Page {
   remove?(t: Together): void
   /** Go away from the page. */
   leave(t: Together): void
+  /** It is in a dialog, whose content some displays never show. */
+  isDialog?: true
 }
 
 const data = (t: Together, who: 'me' | 'friend') => (who === 'me' ? t.data() : t.friendsData())
@@ -90,6 +92,7 @@ const inRoutine = (step: RegExp, row: string, words: string, at: (r: Routine, se
   same: (t, next) => changeRoutine(t, 'greet', (greet) => void at(greet, next)),
   remove: (t) => void t.friend.removeRoutine('greet'),
   leave: (t) => t.closeDialog(),
+  isDialog: true,
 })
 
 const PAGES: Record<string, Page> = {
@@ -146,6 +149,7 @@ const PAGES: Record<string, Page> = {
     },
     remove: (t) => void t.friend.removeTask('lamp'),
     leave: (t) => t.closeDialog(),
+    isDialog: true,
   },
   'the name of a routine': {
     open: openRoutine,
@@ -156,6 +160,7 @@ const PAGES: Record<string, Page> = {
     same: (t, name) => changeRoutine(t, 'greet', rename(name)),
     remove: (t) => void t.friend.removeRoutine('greet'),
     leave: (t) => t.closeDialog(),
+    isDialog: true,
   },
   'what is said': inRoutine(/Hello|Theirs/, 'Text', 'Hello', ({ actions: [say] }, set) => (say.text = set ?? say.text)),
   'who says it': inRoutine(
@@ -206,6 +211,7 @@ const PAGES: Record<string, Page> = {
     same: (t, name) => void t.friendsEngine().editZone('pond', { name }),
     remove: (t) => void t.friendsEngine().removeZone('pond'),
     leave: (t) => t.closeDialog(),
+    isDialog: true,
   },
   'the name of a thing on the map': {
     open: async (t) => {
@@ -226,10 +232,15 @@ const PAGES: Record<string, Page> = {
 
 export default async () => {
   const probe = isGjs ? await import('./typing-together.probe.ts') : null
+  const hasDialogs = probe?.hasDisplay() && (await probe.dialogsOpen())
   for (const [name, page] of Object.entries(PAGES)) {
     await describe(`typing while a friend works: ${name}`, async () => {
       if (!probe?.hasDisplay()) {
         await it.skip('needs GJS + a display: words typed while a friend works')
+        return
+      }
+      if (page.isDialog && !hasDialogs) {
+        await it.skip('needs a display that draws: words typed in a dialog')
         return
       }
       const t = await probe.together()
@@ -340,28 +351,29 @@ export default async () => {
       })
     })
 
-    await it('says what is gone, and hands out what was typed', async () => {
-      await shared(async (t) => {
-        const task = PAGES['the title of a task']
-        await task.open(t)
-        t.friend.removeTask('lamp')
-        await t.arrive()
-        expect(t.window.get_visible_dialog() === null).toBe(true)
-        expect(t.notices()).toStrictEqual([['Tom removed “lamp”.', null]])
+    if (hasDialogs)
+      await it('says what is gone, and hands out what was typed', async () => {
+        await shared(async (t) => {
+          const task = PAGES['the title of a task']
+          await task.open(t)
+          t.friend.removeTask('lamp')
+          await t.arrive()
+          expect(t.window.get_visible_dialog() === null).toBe(true)
+          expect(t.notices()).toStrictEqual([['Tom removed “lamp”.', null]])
+        })
+        await shared(async (t) => {
+          const routine = PAGES['what is said']
+          await routine.open(t)
+          const text = await t.field(routine.row)
+          text.grab_focus()
+          text.set_text('A long story')
+          t.friend.removeRoutine('greet')
+          await t.arrive()
+          expect(t.notices()).toStrictEqual([['Tom removed “greet”.', 'Copy my text']])
+          t.pressNotice()
+          expect(await t.clipboard()).toBe('A long story')
+        })
       })
-      await shared(async (t) => {
-        const routine = PAGES['what is said']
-        await routine.open(t)
-        const text = await t.field(routine.row)
-        text.grab_focus()
-        text.set_text('A long story')
-        t.friend.removeRoutine('greet')
-        await t.arrive()
-        expect(t.notices()).toStrictEqual([['Tom removed “greet”.', 'Copy my text']])
-        t.pressNotice()
-        expect(await t.clipboard()).toBe('A long story')
-      })
-    })
 
     await it('Play has the words that are being typed', async () => {
       await shared(async (t) => {
@@ -407,29 +419,30 @@ export default async () => {
       })
     })
 
-    await it('names the flag of a task after its finished title', async () => {
-      await shared(async (t) => {
-        section(t, 'tasks')
-        createTask(t.internals._projectStore, 'Lantern', (title) => `${title}: done`)
-        await t.arrive()
-        const made = () => t.friendsData().flags?.map(({ name }) => name)
-        expect(made()).toStrictEqual(['Lit', 'Lantern: done'])
-        const task = t.data().tasks?.at(-1)?.id ?? ''
-        show(t, 'edit-task', task)
-        const title = await t.field('Title')
-        title.grab_focus()
-        title.set_position(-1)
-        for (const letter of ' of the mill') {
-          probe.type(title, letter)
-          t.friend.renameProject(`Game${letter}`)
+    if (hasDialogs)
+      await it('names the flag of a task after its finished title', async () => {
+        await shared(async (t) => {
+          section(t, 'tasks')
+          createTask(t.internals._projectStore, 'Lantern', (title) => `${title}: done`)
           await t.arrive()
+          const made = () => t.friendsData().flags?.map(({ name }) => name)
           expect(made()).toStrictEqual(['Lit', 'Lantern: done'])
-        }
-        t.closeDialog()
-        await t.arrive()
-        expect(made()).toStrictEqual(['Lit', 'Lantern of the mill: done'])
+          const task = t.data().tasks?.at(-1)?.id ?? ''
+          show(t, 'edit-task', task)
+          const title = await t.field('Title')
+          title.grab_focus()
+          title.set_position(-1)
+          for (const letter of ' of the mill') {
+            probe.type(title, letter)
+            t.friend.renameProject(`Game${letter}`)
+            await t.arrive()
+            expect(made()).toStrictEqual(['Lit', 'Lantern: done'])
+          }
+          t.closeDialog()
+          await t.arrive()
+          expect(made()).toStrictEqual(['Lit', 'Lantern of the mill: done'])
+        })
       })
-    })
 
     await it('quits on Ctrl+Q while a dialog is open', async () => {
       await shared(async (t) => {
