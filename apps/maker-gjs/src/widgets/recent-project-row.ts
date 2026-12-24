@@ -45,6 +45,8 @@ export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path:
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
   if (recent.openedAt) parts.push(formatRelativeTime(recent.openedAt, Date.now(), TIME_WORDS))
   const row = new Adw.ActionRow({
+    // Names as they are: `&` and `<` are allowed, and a shared game's name is somebody else's.
+    use_markup: false,
     title: recentTitle(recent),
     subtitle: parts.join(' · ') || recent.path,
     subtitle_lines: 2,

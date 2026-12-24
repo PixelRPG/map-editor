@@ -151,6 +151,7 @@ export class TogetherDialog extends Adw.Dialog {
 
   private _buildPersonRow(person: TogetherPerson): Adw.ActionRow {
     const row = new Adw.ActionRow({
+      use_markup: false,
       title: person.isSelf ? _('%s (you)').replace('%s', person.name) : person.name,
       subtitle: person.location ?? '',
     })
@@ -187,6 +188,7 @@ export class TogetherDialog extends Adw.Dialog {
    */
   private _buildAssistantRow(person: TogetherPerson, paused: boolean): Adw.SwitchRow {
     const row = new Adw.SwitchRow({
+      use_markup: false,
       title: person.name,
       subtitle: paused ? _('Paused') : (person.location ?? _('Editing with you')),
       active: !paused,

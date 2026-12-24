@@ -1,11 +1,13 @@
 /** Coming back to somebody's game, on real folders in a new place per case. GJS only: the node target stubs `gi`. */
 
+import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import { PROJECT_SNAPSHOT_VERSION, type ProjectSnapshot } from '@pixelrpg/engine'
 
 import { fileExists, writeTextFile } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
+import { deleteRecursive } from './sandbox-path.ts'
 import { SharedCopies } from './shared-copies.ts'
 
 const snapshot = (gameId?: string, name = 'Meadow') =>
@@ -31,7 +33,10 @@ const MINE = 'a'.repeat(64)
 
 function guest() {
   const root = tempDir()
-  const copies = new SharedCopies(() => root)
+  const copies = new SharedCopies(
+    () => root,
+    (folder) => deleteRecursive(Gio.File.new_for_path(folder)),
+  )
   const join = async (roomId: string, gameId?: string) => {
     const path = await copies.place(snapshot(gameId), roomId)
     return { path, earlier: copies.settle(path) }

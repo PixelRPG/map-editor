@@ -35,11 +35,14 @@ export interface EarlierCopies {
  *
  * Every join writes a folder of its own, so nothing a person made is ever
  * written over. Once the new copy is open, an earlier one of the same game is
- * dropped if nobody touched it since the two last had the same game; else it
+ * put in the trash if nobody touched it since the two last had the same game; else it
  * stays and counts as the person's own version. Two versions are never merged.
  */
 export class SharedCopies {
-  constructor(private readonly root: () => string = sandboxRoot) {}
+  constructor(
+    private readonly root: () => string = sandboxRoot,
+    private readonly discard: (folder: string) => void = trashOrDelete,
+  ) {}
 
   /** Write the host's game to disk. Returns the project file to open. */
   async place(snapshot: ProjectSnapshot, roomId: string): Promise<string> {
@@ -101,7 +104,7 @@ export class SharedCopies {
     const dir = this.at(entry.dir)
     if (digestOf(dir) !== entry.digest) return false
     try {
-      deleteRecursive(Gio.File.new_for_path(dir))
+      this.discard(dir)
       return true
     } catch (error) {
       console.warn(`[shared-copies] ${entry.dir} stays:`, error)
@@ -144,6 +147,16 @@ export class SharedCopies {
 
   private write(entries: readonly CopyEntry[]): void {
     writeJsonFile(this.listPath, entries)
+  }
+}
+
+/** The trash first: what both built may be gone at the host by now. Some disks have none. */
+function trashOrDelete(folder: string): void {
+  const file = Gio.File.new_for_path(folder)
+  try {
+    file.trash(null)
+  } catch {
+    deleteRecursive(file)
   }
 }
 

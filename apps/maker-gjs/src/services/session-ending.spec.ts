@@ -143,16 +143,19 @@ export default async () => {
     })
 
     await it('tells the guest when the host may lack an edit of theirs', async () => {
-      for (const paints of [false, true]) {
+      for (const change of ['nothing', 'a tile', 'the project']) {
         const rig = await twoGames()
         await rig.host.openMap('room')
         await rig.join()
         await rig.guest.openMap('room')
         for (const line of [...rig.host.pc.channels]) line.send = () => {}
-        if (paints) rig.guest.paint(4, 2)
+        if (change === 'a tile') rig.guest.paint(4, 2)
+        if (change === 'the project') rig.guest.session?.sendSkinPicture({ path: 'ui/skin-1.png', base64: 'AA==' })
         for (const line of [...rig.host.pc.channels]) line.close()
         await wait(30)
-        expect(rig.guest.ends.map(({ undelivered }) => undelivered)).toStrictEqual([paints ? true : undefined])
+        expect(rig.guest.ends.map(({ undelivered }) => undelivered)).toStrictEqual([
+          change === 'nothing' ? undefined : true,
+        ])
         await rig.close()
       }
     })

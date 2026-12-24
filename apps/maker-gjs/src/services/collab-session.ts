@@ -242,8 +242,8 @@ export class CollabSession {
   private over = false
   private goodbye: ReturnType<typeof setTimeout> | null = null
   private hasDrifted = false
-  /** Nobody confirms these, as is done for the edits of a map. */
-  private sentProjectOps = false
+  /** Changes of the project, new maps and sheets: nobody confirms them, as is done for the edits of a map. */
+  private sentUnconfirmed = false
   private lastPeerName: string | null = null
   private closed = false
   private engine: Engine | null = null
@@ -379,7 +379,7 @@ export class CollabSession {
     if (this.hasDrifted) return true
     // They read our edits before our goodbye.
     if (by === 'me' && !this.peer.isReconnecting()) return false
-    return this.unconfirmed.any || this.sentProjectOps
+    return this.unconfirmed.any || this.sentUnconfirmed
   }
 
   /**
@@ -644,8 +644,12 @@ export class CollabSession {
    */
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void {
     if (this.over) return
-    this.sentProjectOps = true
-    this.peer.sendOp(build(this.stamper.next()))
+    this.sendUnconfirmed(build(this.stamper.next()))
+  }
+
+  private sendUnconfirmed(op: Parameters<PeerSession['sendOp']>[0]): void {
+    this.sentUnconfirmed = true
+    this.peer.sendOp(op)
   }
 
   /**
@@ -674,7 +678,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('s')
     for (const chunk of chunkSpriteSetAdd({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 
@@ -688,7 +692,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('u')
     for (const chunk of chunkSpriteSetUpdate({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 
@@ -702,7 +706,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('m')
     for (const chunk of chunkMapCreate({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 
@@ -711,7 +715,7 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('w')
     for (const chunk of chunkSkinPicture({ transferId, payload })) {
-      this.peer.sendOp(this.stamper.stamp(chunk))
+      this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
 

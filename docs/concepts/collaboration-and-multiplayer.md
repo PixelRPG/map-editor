@@ -384,7 +384,7 @@ The host needs an open project, not an open map: the copy is made from `GameProj
 
 | The earlier copy | What happens |
 |---|---|
-| is as it was when the session ended | it is deleted, the person goes on in the one copy |
+| is as it was when the session ended | it goes to the trash (deleted where the disk has none), the person goes on in the one copy |
 | was changed since | it stays as "Meadow (your version)", "(your version 2)" … in the list of recent games, and the guest is told so |
 
 Two versions are never merged. When in doubt a copy counts as changed: the line broke or the host left while an edit of the guest was not confirmed (`CollabSession.mayLackEdits`), the two games had come apart, something could not be saved, or the app was killed. Which game it is says `ProjectSnapshot.gameId`: an HMAC of the host's project folder and its birthday, keyed with the machine id (`services/game-id.ts`), the same under every new code. A host whose disk keeps no birthdays sends none; then only the same code finds the copy. Saved games lie outside the folder, by project id, and survive.
