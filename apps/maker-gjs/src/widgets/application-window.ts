@@ -883,6 +883,11 @@ export class ApplicationWindow
     })
     wireEngineEvents(this._engineCtl, {
       showToast: (message) => this._showToast(message),
+      tileTapped: () => {
+        if (!this._scene_editor_view.lacksThing) return
+        this._scene_editor_view.offerThings()
+        this._showToast(_('First choose a thing, then tap the map'))
+      },
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
       setHistoryEnabled: (canUndo, canRedo) => {

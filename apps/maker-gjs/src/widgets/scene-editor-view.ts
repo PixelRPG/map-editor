@@ -814,6 +814,21 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (this._activeTool === tool) return
     this._activeTool = tool
     this._syncContextChip()
+    // The panel shows what the tool takes from it. Zones have a page of their own, for any tool but this one.
+    const brush = this._pages.brush
+    if (tool === 'object') brush.mode = 'things'
+    else if (brush.mode === 'things' && (tool === 'pencil' || tool === 'fill')) brush.mode = 'tiles'
+  }
+
+  /** The Thing tool is taken and no thing is chosen: a tap can place nothing. */
+  get lacksThing(): boolean {
+    return !this._playing && this._activeTool === 'object' && this._armedObjectId === null
+  }
+
+  /** Bring up the things to choose from. */
+  offerThings(): void {
+    this._pages.brush.mode = 'things'
+    this.showSheetPage('brush')
   }
 
   /**

@@ -17,6 +17,7 @@ function wire() {
   const noop = () => {}
   wireEngineEvents(engine, {
     showToast: noop,
+    tileTapped: () => toasts.push('tapped'),
     setZoom: noop,
     setCursorTile: noop,
     setHistoryEnabled: noop,

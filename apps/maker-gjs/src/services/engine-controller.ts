@@ -98,6 +98,8 @@ export interface EngineControllerEvents {
    * them, and only the window can do that (`ArrivalFlow`).
    */
   'arrival-picked': ArrivalPickPayload
+  /** A tap on a tile with any tool, after the tool has done what it does. */
+  'tile-clicked': EngineEventMap[EngineEvent.TILE_CLICKED]
   /**
    * The engine's `LAYER_FLAG_CHANGED` event — fired on every
    * application path of the layer-flag commands (local toggle,
@@ -204,6 +206,7 @@ export const ENGINE_HOOKS = [
   'placement-move',
   'round-stops',
   'arrival-pick',
+  'tile-clicked',
   'layer-flag',
   'layer-list',
   'active-zone',
@@ -410,6 +413,7 @@ export class EngineController {
     this._attachPlacementMoveHook()
     this._attachRoundStopHook()
     this._attachArrivalPickHook()
+    this._attachTileClickedHook()
     this._attachLayerFlagHook()
     this._attachLayerListHook()
     this._attachActiveZoneHook()
@@ -587,6 +591,17 @@ export class EngineController {
       this._hookSubs.push(
         engine.events.on(EngineEvent.ARRIVAL_PICK_REQUESTED, (payload) => {
           this._events.emit('arrival-picked', payload)
+        }),
+      )
+      return true
+    })
+  }
+
+  private _attachTileClickedHook(): void {
+    this._attachOnce('tile-clicked', (engine) => {
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.TILE_CLICKED, (payload) => {
+          this._events.emit('tile-clicked', payload)
         }),
       )
       return true
