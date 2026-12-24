@@ -743,14 +743,7 @@ export class ApplicationWindow
         this._actions?.redo.set_enabled(canRedo)
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
-        // The Layers page counts what is on each layer; not from inside a frame.
-        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-          const mapId = this._scenes.currentSceneId
-          const engine = this._engineCtl.engine?.excalibur
-          if (mapId) engine?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
-          this._refreshLayers()
-          return GLib.SOURCE_REMOVE
-        })
+        this._scheduleLayerRecount()
       },
       adoptPickedTile: (globalTileId, terrainId) => {
         // A cell a brush drew hands back the brush, not the edge piece
@@ -866,6 +859,23 @@ export class ApplicationWindow
     this._liveSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
       this._liveSettleId = 0
       this._liveState.refresh()
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /**
+   * The Layers page counts what is on each layer. Not from inside a
+   * frame, and once for a burst of history steps: it folds the whole map.
+   */
+  private _layerRecountId = 0
+  private _scheduleLayerRecount(): void {
+    if (this._layerRecountId) return
+    this._layerRecountId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      this._layerRecountId = 0
+      const mapId = this._scenes.currentSceneId
+      const engine = this._engineCtl.engine?.excalibur
+      if (mapId) engine?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
+      this._refreshLayers()
       return GLib.SOURCE_REMOVE
     })
   }
@@ -1247,6 +1257,8 @@ export class ApplicationWindow
   }
 
   vfunc_unmap(): void {
+    if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
+    this._layerRecountId = 0
     this.saveEdits()
     this._places.stop()
     this.signals.disconnectAll()
@@ -1871,7 +1883,6 @@ export class ApplicationWindow
     })
   }
 
-  /** `win.start-map` — point `startup.initialMapId` at the selection. */
   private _refreshLayers(): void {
     const sceneId = this._scenes.currentSceneId
     const mapData = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
@@ -1887,6 +1898,7 @@ export class ApplicationWindow
     else game.grab_focus()
   }
 
+  /** `win.start-map` — point `startup.initialMapId` at the selection. */
   private _startMapHere(): void {
     const selected = this._selectedScene()
     if (!selected) return
