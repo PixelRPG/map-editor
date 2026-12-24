@@ -4,6 +4,7 @@ import { gettext as _ } from 'gettext'
 import { chooseProjectFile } from './project-dialogs.ts'
 import { type LoadedProject, loadProjectAsAtlas } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
+import { nameNewGame } from './new-game-names.ts'
 import { findOwnCopy, makeOwnCopy, speakFirst } from './own-copy.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { uiLocale } from './project-store.ts'
@@ -97,6 +98,8 @@ export class ProjectLifecycle {
       this.ctx.showToast(_('Could not create the project.'))
       return
     }
+    speakFirst(dir, this.locale())
+    nameNewGame(dir)
     void this.load(GLib.build_filenamev([dir, 'game-project.json']), { openStartMap: true })
   }
 

@@ -181,6 +181,8 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 `swimming` is switchable and owns no component: what is water is what the tile says (`TileProperties.surface`), read through `tilePropertiesAt` (`services/tile-surface.ts`), the lookup footsteps use too. `SwimSystem` puts `GroundEffectComponent { speedFactor, sunkPx }` on the hero while it stands on water. `PlayerSystem` multiplies its walking velocity by the factor and leaves the lowest `sunkPx` of its picture out ([Standing in the ground](entity-and-appearance-model.md#standing-in-the-ground)), without knowing why. The component has no `ComponentSpec`, so it is never saved or sent; each peer's own game decides it for its own hero.
 
+Water is often a wall (`solid: true`). A tile that also says `TileProperties.swimmable` is a wall only for someone who cannot swim: `SwimSystem` opens those tiles for the length of a run (`MapResource.setSwimming`), so the editor and a game with swimming switched off keep the wall. The blank starter's water is marked so. Choosing "wall" or "free" for a tile by hand drops the mark.
+
 It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step, so `PlayerSystem` emits `PLAYER_ARRIVED` when a run begins on a tile (start, restart, door, loaded save, "Play here"), before it reads the first input. Ending the run takes the component off.
 
 - **Water that is a wall stays a wall**; the hero never stands on it.

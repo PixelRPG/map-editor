@@ -320,6 +320,15 @@ export class MapResource implements Loadable<TileMap> {
     this.refreshTileSolidsWhere((r) => r.spriteSetId === spriteSetId)
   }
 
+  private swimming = false
+
+  /** Open the `swimmable` walls of this map for a run whose hero can swim, or close them again. */
+  setSwimming(swimming: boolean): void {
+    if (this.swimming === swimming) return
+    this.swimming = swimming
+    this.refreshTileSolidsWhere((r) => this.definitionOf(r.spriteSetId, r.spriteId)?.tileProperties?.swimmable === true)
+  }
+
   /**
    * Bumped whenever a sprite-set definition change has been folded back
    * into the live tiles — the stamp a derived view of this map's
@@ -408,8 +417,14 @@ export class MapResource implements Loadable<TileMap> {
    * the lookup.
    */
   private collisionRef(spriteSetId: string, spriteId: number, placementSolid?: boolean): TileCollisionRef {
-    const definition = this.spriteSetResources.get(spriteSetId)?.data?.sprites.find((s) => s.id === spriteId)
-    return spriteCollisionRef(definition, placementSolid)
+    const definition = this.definitionOf(spriteSetId, spriteId)
+    const ref = spriteCollisionRef(definition, placementSolid)
+    const open = this.swimming && definition?.tileProperties?.swimmable && placementSolid === undefined
+    return open ? { ...ref, solid: false } : ref
+  }
+
+  private definitionOf(spriteSetId: string, spriteId: number) {
+    return this.spriteSetResources.get(spriteSetId)?.data?.sprites.find((s) => s.id === spriteId)
   }
 
   getAllSpriteSetResources(): Map<string, SpriteSetResource> {

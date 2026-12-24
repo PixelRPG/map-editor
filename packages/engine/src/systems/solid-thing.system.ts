@@ -127,6 +127,8 @@ export class SolidThingSystem extends System {
     if (--entry.holders > 0) return
     this.tiles.delete(tile)
     if (tile.isSolid !== entry.wasSolid) tile.isSolid = entry.wasSolid
+    // What is under the thing may have changed since it took the tile (water opening or closing).
+    this.mapResource.refreshTileSolidFromEditor(tile.map, tile)
   }
 
   private releaseAll(): void {

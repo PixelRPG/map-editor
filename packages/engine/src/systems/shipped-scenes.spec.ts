@@ -35,7 +35,7 @@ import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
-import type { GameProjectData, MapData, MapMusic } from '../types/data/index.ts'
+import type { GameProjectData, MapData, MapMusic, SpriteSetData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { ObjectSpawnSystem } from './object-spawn.system.ts'
@@ -452,6 +452,19 @@ export default async () => {
       noFlag.settle()
       expect(noFlag.said.length).toBe(2)
       noFlag.dispose()
+    })
+
+    await it('ships water in the blank starter that is a wall only until one can swim', async () => {
+      const { sprites, terrains } = read<SpriteSetData>('blank-starter/spritesets/roguelike.json')
+      const water = terrains?.find((t) => t.id === 'water')
+      const ids = [...Object.values(water?.tiles ?? {}), ...(water?.members ?? [])]
+      const rules = new Set(
+        ids.map((id) => {
+          const sprite = sprites.find((s) => s.id === id)
+          return `${sprite?.solid} ${sprite?.tileProperties?.swimmable}`
+        }),
+      )
+      expect([...rules]).toStrictEqual(['true true'])
     })
   })
 }

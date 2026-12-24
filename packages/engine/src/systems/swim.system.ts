@@ -62,6 +62,7 @@ export class SwimSystem extends System {
         this.stand(this.effectAt(scene, tileX, tileY, surface))
       }),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
+        this.mapResource.setSwimming(Boolean(running))
         if (!running) this.stand(null)
       }),
     )
@@ -69,6 +70,7 @@ export class SwimSystem extends System {
 
   public dispose(): void {
     this.subscriptions.closeAll()
+    this.mapResource.setSwimming(false)
     this.heroes = null
   }
 

@@ -159,6 +159,8 @@ export function writeTileCollision(
   const collision = tileCollisionForPreset(preset, tileWidth, tileHeight)
   if (!collision) return
   def.solid = collision.solid
+  // A wall chosen by hand is a wall for a swimmer too.
+  delete def.tileProperties?.swimmable
   if (collision.colliders) def.colliders = collision.colliders
   else delete def.colliders
 }
@@ -179,6 +181,7 @@ export function writeTileShapes(def: SpriteSetData['sprites'][number], shapes: r
     return
   }
   def.solid = true
+  delete def.tileProperties?.swimmable
   def.colliders = shapes.map((shape) => ({ ...shape }))
 }
 
