@@ -72,7 +72,8 @@ function typedDigits(focus: Gtk.Widget): string | null {
  * `host` is still on screen.
  */
 export function sayGone(host: Gtk.Widget, name: string, words = takeTyping(host), byPeer = true): void {
-  host.activate_action('win.say-gone', new GLib.Variant('(ssb)', [name, words, byPeer]))
+  // The widget's own method: on a window GJS would take the one of the action group, which knows no `win.`.
+  Gtk.Widget.prototype.activate_action.call(host, 'win.say-gone', new GLib.Variant('(ssb)', [name, words, byPeer]))
 }
 
 /** The same where it may have gone by our own hand: that needs no word, unless words would be lost with it. */
