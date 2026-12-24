@@ -1619,7 +1619,7 @@ msgstr ""
 msgid "Give the boxes a colour."
 msgstr ""
 
-msgid "Give this code to a friend, or send them the link."
+msgid "Give this code to a friend in the same Wi-Fi, or send them the link."
 msgstr ""
 
 msgid "Give this thing “Movement” or choose another walker: it cannot walk."
@@ -2084,9 +2084,6 @@ msgid "Left the door as it was"
 msgstr ""
 
 msgid "Less than a minute"
-msgstr ""
-
-msgid "Let people on the same network find your shared project without a code"
 msgstr ""
 
 msgid "Let the assistant build alongside you"
@@ -2942,7 +2939,10 @@ msgstr ""
 msgid "People"
 msgstr ""
 
-msgid "People on the same Wi-Fi find the session without typing the code"
+msgid "People in the same Wi-Fi see your game in their list. Without this they need the code."
+msgstr ""
+
+msgid "People in the same Wi-Fi see your shared game in their list. Without this they need the code."
 msgstr ""
 
 msgid "Phone"

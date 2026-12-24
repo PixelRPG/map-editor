@@ -244,7 +244,7 @@ export class TogetherDialog extends Adw.Dialog {
     const somebodyIsHere = view.people.some((person) => !person.isSelf && !person.isAI)
     return somebodyIsHere
       ? _('Only one friend at a time can join.')
-      : _('Give this code to a friend, or send them the link.')
+      : _('Give this code to a friend in the same Wi-Fi, or send them the link.')
   }
 
   /**

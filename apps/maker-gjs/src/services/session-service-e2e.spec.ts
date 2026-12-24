@@ -134,6 +134,7 @@ class LanLoopbackBackend implements SessionBackend {
       onPeerConnected: (cb) => {
         peerCallbacks.push(cb)
       },
+      setVisible() {},
       close: async () => {
         const handle = this.hostHandle
         this.hostHandle = null

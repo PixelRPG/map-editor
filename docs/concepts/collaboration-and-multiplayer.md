@@ -139,6 +139,8 @@ The TXT-record schema is the contract:
 | `peers` | `<n>/<max>` | Current vs allowed peer count. |
 | `started` | `<unix-ts>` | When the session opened. |
 
+**A hidden game** ("Visible to devices nearby" off) is announced all the same, so that its code works, but with `version`, `kind` and `find` only, under a service name made from `find`. `find` is a hash of the room id: a browser that knows the code recognises it, everybody else learns neither code, game nor person, and it is in no list. It is no lock: whoever scans the network can still reach the port, as with every shared game. The switch works while a game is shared (`HostingHandle.setVisible`). Somebody who types a code asks the network for up to 4 s (`SessionService.findNearby`), so it also works where no list is on screen. Code: `session-advertisement.ts`.
+
 A future `gameMode=coop|versus|...` field can extend the `kind=play` variant without touching the editor flow.
 
 **Layer B — Cross-network signalling.** When the joiner clicks a `pixelrpg://join/<room>` URL from outside the LAN, both peers connect to a small WebSocket relay (`apps/signalling-server/`, GJS-runnable via gjsify) keyed by `<room>`. The relay only forwards opaque SDP / ICE-candidate messages between the two peers — once they have each other's offer + answer, they direct-connect via WebRTC and the relay drops to idle. The relay never sees session content (end-to-end via the WebRTC DTLS layer).
@@ -358,7 +360,7 @@ v1 ships the simplest collaboration shape: **ad-hoc pair-editing**, optimised fo
    - **People** always exists — solo it is one row, you. Each row carries the participant's colour dot, and a peer whose location is known can be followed.
    - **Invite** is the only group that changes shape: solo it offers "Start sharing"; while sharing it shows the room code and a copyable `pixelrpg://join/<code>` link; joined it names the host.
    - The host's display name and colour are preferences (`collab-name` / `collab-colour`), edited in Preferences → Together rather than in the dialog; both have derived defaults (system real name / login, and a peer-id hash into the eight-colour palette).
-3. The maker starts the local WebRTC offer endpoint and, unless Preferences → Together → **"Visible to devices nearby"** is off, publishes the Avahi mDNS service (the toggle takes effect on the *next* share). Relay signalling is keyed by the room id once a relay endpoint is deployed.
+3. The maker starts the local WebRTC offer endpoint and publishes the Avahi mDNS service: with names when **"Visible to devices nearby"** is on (Together or Preferences), else findable by its code only. The switch takes effect at once. Relay signalling is keyed by the room id once a relay endpoint is deployed.
 
 ### Joiner joins
 

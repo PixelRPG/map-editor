@@ -1,10 +1,11 @@
 import type { SignallingTransport } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
-import { LanBrowser, LanPublisher, type SessionTxt } from './lan-discovery.ts'
+import { LanBrowser, LanPublisher } from './lan-discovery.ts'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { connectRelaySignalling, defaultRelayUrl } from './relay-signalling.ts'
+import { advertisementOf } from './session-advertisement.ts'
 import type { HostingHandle, HostingOptions, SessionBackend } from './session-service.ts'
 
 const log = scopedLogger('lan-session-backend')
@@ -37,7 +38,7 @@ const log = scopedLogger('lan-session-backend')
 export class LanSessionBackend implements SessionBackend {
   private browser: LanBrowser | null = null
   private publisher: LanPublisher | null = null
-  /** A hosting handle is open — true whether or not the session is advertised. */
+  /** A hosting handle is open. */
   private hosting = false
 
   startBrowsing(onEvent: (event: LanDiscoveryEvent) => void): void {
@@ -62,9 +63,6 @@ export class LanSessionBackend implements SessionBackend {
   }
 
   async startHosting(opts: HostingOptions): Promise<HostingHandle> {
-    // The flag, not `this.publisher`: a session hosted with "Visible to
-    // devices nearby" off never builds a publisher, and reading the
-    // publisher as the guard would let a second host bind on top of it.
     if (this.hosting) {
       throw new Error('LanSessionBackend: already hosting — call close() on the previous handle first')
     }
@@ -103,34 +101,19 @@ export class LanSessionBackend implements SessionBackend {
         `(Avahi-advertised port: ${server.address.port})`,
     )
 
-    // "Visible to devices nearby" off → bind the server, skip the
-    // announcement. The code still joins; the session is simply not
-    // listed on anyone's welcome screen.
-    if (opts.publishLocally ?? true) {
+    const advertise = (visible: boolean) => {
+      this.publisher?.close()
+      this.publisher = null
       const publisher = new LanPublisher()
-      const txt: SessionTxt = {
-        version: '1',
-        kind: 'edit',
-        room: opts.roomId,
-        host: opts.hostDisplayName,
-        project: opts.projectName,
-        peers: '1/2',
-        started: String(Math.floor(Date.now() / 1000)),
-      }
-      try {
-        publisher.publish({
-          name: opts.sessionName,
-          port: server.address.port,
-          txt,
-        })
-      } catch (err) {
-        this.hosting = false
-        await server.close().catch(() => {})
-        throw err
-      }
+      publisher.publish(advertisementOf(opts, server.address.port, visible))
       this.publisher = publisher
-    } else {
-      log.info(`not advertising "${opts.sessionName}" — "Visible to devices nearby" is off`)
+    }
+    try {
+      advertise(opts.publishLocally ?? true)
+    } catch (err) {
+      this.hosting = false
+      await server.close().catch(() => {})
+      throw err
     }
 
     return {
@@ -138,6 +121,7 @@ export class LanSessionBackend implements SessionBackend {
       onPeerConnected: (cb) => {
         peerCallbacks.push(cb)
       },
+      setVisible: advertise,
       close: async () => {
         this.publisher?.close()
         this.publisher = null

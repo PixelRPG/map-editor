@@ -5,7 +5,7 @@ import { CollabSession } from './collab-session.ts'
 import { JoinError, joinProblemOf } from './join-error.ts'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { generateRoomId } from './relay-signalling.ts'
-import { applyDiscoveryEvent, type DiscoveredByRoom } from './session-discovery-index.ts'
+import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
 import { pullSnapshotToSandbox, startOrTearDown } from './session-open-flow.ts'
 import { blocksHosting, blocksJoin, hasLiveCollab, preSessionState, type SessionState } from './session-state.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -24,6 +24,8 @@ export type { SessionState } from './session-state.ts'
  * without spinning up Avahi, WebSockets, or WebRTC.
  */
 export interface SessionBackend {
+  /** How long a game nearby may take to answer before its code counts as not found. */
+  readonly answerMs?: number
   /** Begin browsing LAN sessions; deliver each event to `onEvent`. */
   startBrowsing(onEvent: (event: LanDiscoveryEvent) => void): void
   /** Stop browsing. */
@@ -42,11 +44,9 @@ export interface HostingOptions {
   projectName: string
   hostDisplayName: string
   /**
-   * Announce the session over mDNS so devices on the same network list
-   * it without typing a code (Preferences › Together, "Visible to
-   * devices nearby"). Defaults to `true`. Turning it off does not make
-   * the session private — the signalling server is still bound and the
-   * code still joins — it only stops the advertisement.
+   * Devices on the same network list the session without a code
+   * (Preferences › Together, "Visible to devices nearby"). Defaults to
+   * `true`. Off, it is announced without a name and only the code finds it.
    */
   publishLocally?: boolean
 }
@@ -56,8 +56,13 @@ export interface HostingHandle {
   port: number
   /** Fires once when the joiner connects; the resulting transport is wired into PeerSession. */
   onPeerConnected: (cb: (transport: SignallingTransport) => void) => void
+  /** Show the running session in the lists nearby, or hide it from them. */
+  setVisible(visible: boolean): void
   close(): Promise<void>
 }
+
+/** A few seconds are normal: the first answer on a network that was not asked before. */
+const ANSWER_MS = 4_000
 
 /** How a session ended, for the sentence that says so. */
 export interface SessionEnd {
@@ -111,7 +116,11 @@ export class SessionService {
   private readonly opening = new Set<CollabSession>()
   /** Counts the joins, so one that was called off notices after every wait. */
   private joinAttempt = 0
-  private wasBrowsing = false
+  /** The list of games nearby is on screen. */
+  private wantsBrowsing = false
+  private browserOpen = false
+  /** Joins that wait for a game nearby to answer to its code. */
+  private readonly lookingFor = new Set<() => void>()
   /** Updated as `service-discovered` / `service-gone` events flow. */
   private readonly discoveredByRoom: DiscoveredByRoom = new Map()
 
@@ -162,35 +171,74 @@ export class SessionService {
   // Discovery
   // ────────────────────────────────────────────────────────────
 
+  /** Also while a game is shared: its host may want to join another one. */
   startBrowsing(): void {
-    if (this.state.kind !== 'idle' && this.state.kind !== 'browsing') return
-    if (this.state.kind === 'browsing') return
-    try {
-      this.backend.startBrowsing((event) => {
-        const outcome = applyDiscoveryEvent(this.discoveredByRoom, event)
-        if (outcome.kind === 'discovered') this.emit('service-discovered', outcome.service)
-        else this.emit('service-gone', outcome.serviceName)
-      })
-    } catch (err) {
-      // Discovery needs `avahi-browse` on PATH; plenty of systems (a
-      // stock postmarketOS phone image, a minimal container) do not ship
-      // it. Browsing is an optional convenience — the Welcome view shows
-      // an empty "Sessions on this network" pane and hosting / joining by
-      // room id still work — so a missing daemon must not reach the GJS
-      // toplevel as an unhandled exception, which is what it did before.
-      // State stays `idle`, so a later retry is not blocked by a
-      // `browsing` state that nothing is backing.
-      log.warn('LAN discovery unavailable — continuing without it', err)
-      return
-    }
-    this.wasBrowsing = true
-    this.setState({ kind: 'browsing' })
+    if (this.wantsBrowsing || !this.openBrowser()) return
+    this.wantsBrowsing = true
+    if (this.state.kind === 'idle') this.setState({ kind: 'browsing' })
   }
 
   stopBrowsing(): void {
-    this.backend.stopBrowsing()
-    this.wasBrowsing = false
+    this.wantsBrowsing = false
+    if (this.lookingFor.size === 0) this.closeBrowser()
     if (this.state.kind === 'browsing') this.setState({ kind: 'idle' })
+  }
+
+  private openBrowser(): boolean {
+    if (this.browserOpen) return true
+    try {
+      this.backend.startBrowsing((event) => this.discovered(event))
+    } catch (err) {
+      // `avahi-browse` is missing on plenty of systems (a stock postmarketOS
+      // image, a minimal container). The list stays empty; sharing and the
+      // rest of the app go on, and a later try is not blocked.
+      log.warn('LAN discovery unavailable — continuing without it', err)
+      return false
+    }
+    this.browserOpen = true
+    return true
+  }
+
+  private closeBrowser(): void {
+    this.backend.stopBrowsing()
+    this.browserOpen = false
+    this.discoveredByRoom.clear()
+  }
+
+  private discovered(event: LanDiscoveryEvent): void {
+    const outcome = applyDiscoveryEvent(this.discoveredByRoom, event)
+    if (outcome.kind === 'gone') this.emit('service-gone', outcome.serviceName)
+    else {
+      if (outcome.kind === 'discovered' && !this.isOwn(outcome.service)) {
+        this.emit('service-discovered', outcome.service)
+      }
+      for (const look of [...this.lookingFor]) look()
+    }
+  }
+
+  private isOwn({ txt }: DiscoveredService): boolean {
+    return 'roomId' in this.state && this.state.roomId === txt.room
+  }
+
+  /** The game behind a code. It may not have answered yet, or nobody has asked so far. */
+  private async findNearby(roomId: string): Promise<DiscoveredService | null> {
+    const found = findRoom(this.discoveredByRoom, roomId)
+    if (found || !this.openBrowser()) return found
+    const answer = await new Promise<DiscoveredService | null>((resolve) => {
+      const done = (service: DiscoveredService | null) => {
+        clearTimeout(timeout)
+        this.lookingFor.delete(look)
+        resolve(service)
+      }
+      const look = () => {
+        const service = findRoom(this.discoveredByRoom, roomId)
+        if (service) done(service)
+      }
+      const timeout = setTimeout(() => done(null), this.backend.answerMs ?? ANSWER_MS)
+      this.lookingFor.add(look)
+    })
+    if (!this.wantsBrowsing && this.lookingFor.size === 0) this.closeBrowser()
+    return answer
   }
 
   // ────────────────────────────────────────────────────────────
@@ -242,6 +290,15 @@ export class SessionService {
     return roomId
   }
 
+  /** Show the game that is shared right now in the lists nearby, or only to those with the code. */
+  setVisibleNearby(visible: boolean): void {
+    try {
+      this.hostingHandle?.setVisible(visible)
+    } catch (err) {
+      log.warn('the announcement did not change', err)
+    }
+  }
+
   // ────────────────────────────────────────────────────────────
   // Join
   // ────────────────────────────────────────────────────────────
@@ -254,19 +311,13 @@ export class SessionService {
   async joinByRoomId(code: string): Promise<void> {
     // Rooms are named in small letters only; a phone starts a field with a capital by itself.
     const roomId = code.toLowerCase()
-    // Prefer the LAN path when the room is reachable on this
-    // network — the relay default URL is a placeholder today
-    // (`signalling.pixelrpg.example`) and fails with
-    // `Gio.ResolverError` for users who haven't deployed their
-    // own. Same-machine + same-LAN pair-editing therefore goes
-    // through Avahi → direct WebSocket without ever touching
-    // the relay.
-    const lanMatch = this.discoveredByRoom.get(roomId)
-    if (lanMatch) {
-      await this.joinLan(lanMatch)
-      return
-    }
-    await this.join(roomId, () => this.backend.connectRelay(roomId, 'joiner'))
+    await this.join(roomId, async () => {
+      const service = await this.findNearby(roomId)
+      // The relay is for friends in other networks; no public one is running yet.
+      return service
+        ? this.backend.connectLan(service.address, service.port)
+        : this.backend.connectRelay(roomId, 'joiner')
+    })
   }
 
   private async join(roomId: string, connect: () => Promise<SignallingTransport>): Promise<void> {
@@ -439,7 +490,7 @@ export class SessionService {
    * `idle`. Recurs across every host/join teardown + error path.
    */
   private resetToPreSession(): void {
-    this.setState(preSessionState(this.wasBrowsing))
+    this.setState(preSessionState(this.wantsBrowsing))
   }
 
   private setState(state: SessionState): void {

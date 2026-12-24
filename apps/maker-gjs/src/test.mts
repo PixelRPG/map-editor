@@ -117,6 +117,7 @@ import projectStoreEntitiesSuite from './services/project-store-entities.spec.js
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
+import sessionAdvertisementSuite from './services/session-advertisement.spec.js'
 import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.js'
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
 import sessionStateSuite from './services/session-state.spec.js'
@@ -231,6 +232,7 @@ run({
   recentTimeSuite,
   relaySignallingSuite,
   sandboxPathSuite,
+  sessionAdvertisementSuite,
   sessionDiscoveryIndexSuite,
   sessionEndingSuite,
   sessionMapsSuite,

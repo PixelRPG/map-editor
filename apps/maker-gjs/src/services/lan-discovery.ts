@@ -32,7 +32,7 @@ export interface SessionAdvertisement {
   /** TCP port the WebRTC offer endpoint (or signalling proxy) listens on. */
   port: number
   /** TXT records — drives the joiner's filter / status display. */
-  txt: SessionTxt
+  txt: SessionTxt | HiddenSessionTxt
 }
 
 export interface SessionTxt {
@@ -43,6 +43,13 @@ export interface SessionTxt {
   project: string
   peers: string
   started: string
+}
+
+/** A game that is not listed: only its code leads to `find`. */
+export interface HiddenSessionTxt {
+  version: string
+  kind: 'edit' | 'play'
+  find: string
 }
 
 /**
@@ -185,7 +192,7 @@ export class LanBrowser {
   }
 }
 
-function txtToArgs(txt: SessionTxt): string[] {
+function txtToArgs(txt: SessionTxt | HiddenSessionTxt): string[] {
   return Object.entries(txt).map(([key, value]) => `${key}=${value}`)
 }
 

@@ -129,6 +129,12 @@ export class SessionCoordinator {
           return { displayName: identity.displayName, color: identity.colour }
         },
       )
+      // From Together and from Preferences alike. Once: the service lives as long as this does.
+      const identity = this.ctx.getIdentity()
+      identity.connect('notify::visible-nearby', () => {
+        this._svc?.setVisibleNearby(identity.visibleNearby)
+        this._together.refresh()
+      })
     }
     const svc = this._svc
     // SessionService is not a GObject, so its unsubscribe closures go in

@@ -1618,8 +1618,8 @@ msgstr "Gegenstand geben"
 msgid "Give the boxes a colour."
 msgstr "Gib den Kästen eine Farbe."
 
-msgid "Give this code to a friend, or send them the link."
-msgstr "Gib diesen Code an eine Freundin oder einen Freund weiter oder schick den Link."
+msgid "Give this code to a friend in the same Wi-Fi, or send them the link."
+msgstr "Gib diesen Code an eine Freundin oder einen Freund im selben WLAN weiter oder schick den Link."
 
 msgid "Give this thing “Movement” or choose another walker: it cannot walk."
 msgstr "Gib diesem Ding „Bewegung“ oder lass jemand anderen gehen: Es kann nicht gehen."
@@ -2084,9 +2084,6 @@ msgstr "Tür unverändert gelassen"
 
 msgid "Less than a minute"
 msgstr "Unter einer Minute"
-
-msgid "Let people on the same network find your shared project without a code"
-msgstr "Leute im selben Netzwerk finden dein geteiltes Projekt ohne Code"
 
 msgid "Let the assistant build alongside you"
 msgstr "Den Assistenten mit dir zusammen bauen lassen"
@@ -2942,8 +2939,11 @@ msgstr "Das Spiel anhalten und weiterspielen"
 msgid "People"
 msgstr "Personen"
 
-msgid "People on the same Wi-Fi find the session without typing the code"
-msgstr "Leute im selben WLAN finden die Sitzung ohne Code-Eingabe"
+msgid "People in the same Wi-Fi see your game in their list. Without this they need the code."
+msgstr "Leute im selben WLAN sehen dein Spiel in ihrer Liste. Sonst brauchen sie den Code."
+
+msgid "People in the same Wi-Fi see your shared game in their list. Without this they need the code."
+msgstr "Leute im selben WLAN sehen dein geteiltes Spiel in ihrer Liste. Sonst brauchen sie den Code."
 
 msgid "Phone"
 msgstr "Handy"
@@ -5033,3 +5033,6 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Let people on the same network find your shared project without a code"
+#~ msgstr "Leute im selben Netzwerk finden dein geteiltes Projekt ohne Code"

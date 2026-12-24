@@ -1,8 +1,9 @@
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
+import { roomKey } from './session-advertisement.ts'
 
 /**
- * Discovered LAN services keyed by their `txt.room` field — the room id
- * the host advertises. Lets `joinByRoomId` shortcut to the LAN path when
+ * Discovered LAN services keyed by the room id the host advertises, a hidden
+ * game by the key of it (`txt.find`). Lets `joinByRoomId` shortcut to the LAN path when
  * the same room is reachable on this network, skipping the relay (which
  * currently points at a placeholder `signalling.pixelrpg.example` and
  * would fail with `Gio.ResolverError`).
@@ -13,6 +14,8 @@ export type DiscoveredByRoom = Map<string, DiscoveredService>
 export type DiscoveryOutcome =
   | { kind: 'discovered'; service: DiscoveredService }
   | { kind: 'gone'; serviceName: string }
+  /** There for whoever has the code; nothing to show to anybody. */
+  | { kind: 'hidden' }
 
 /**
  * Fold one Avahi event into the room index and report what to emit.
@@ -25,7 +28,11 @@ export type DiscoveryOutcome =
  */
 export function applyDiscoveryEvent(index: DiscoveredByRoom, event: LanDiscoveryEvent): DiscoveryOutcome {
   if (event.kind === 'resolved') {
-    const room = event.service.txt.room
+    const { room, find } = event.service.txt
+    if (find) {
+      index.set(hiddenAs(find), event.service)
+      return { kind: 'hidden' }
+    }
     if (room) index.set(room, event.service)
     return { kind: 'discovered', service: event.service }
   }
@@ -33,4 +40,14 @@ export function applyDiscoveryEvent(index: DiscoveredByRoom, event: LanDiscovery
     if (service.name === event.serviceName) index.delete(room)
   }
   return { kind: 'gone', serviceName: event.serviceName }
+}
+
+/** The game a code belongs to, listed or hidden, or `null` when none answered so far. */
+export function findRoom(index: DiscoveredByRoom, roomId: string): DiscoveredService | null {
+  return index.get(roomId) ?? index.get(hiddenAs(roomKey(roomId))) ?? null
+}
+
+/** No code has a colon, so nobody can offer a hidden game under somebody's code. */
+function hiddenAs(key: string): string {
+  return `hidden:${key}`
 }

@@ -201,6 +201,7 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
     startHosting: async () => ({
       port: 1,
       onPeerConnected: (callback) => callbacks.push(callback),
+      setVisible() {},
       close: () => {
         closed++
         return hangingRoom ? new Promise<void>(() => {}) : Promise.resolve()
@@ -210,6 +211,7 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
     connectRelay: nobody,
   }
   const guestBackend: SessionBackend = {
+    answerMs: 0,
     startBrowsing() {},
     stopBrowsing() {},
     startHosting: nobody,

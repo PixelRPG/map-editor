@@ -221,10 +221,6 @@ export class TogetherController {
     })
     dialog.nearbyRow.connect('notify::active', () => {
       if (this._syncing) return
-      // Takes effect on the NEXT share: `avahi-publish` is bound to the
-      // running session, and withdrawing the advertisement mid-session
-      // would leave joiners that already resolved it connecting to a
-      // session the welcome list no longer shows.
       this.host.getIdentity().visibleNearby = dialog.nearbyRow.get_active()
     })
 
