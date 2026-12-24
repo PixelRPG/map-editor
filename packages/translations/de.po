@@ -4568,6 +4568,11 @@ msgid "What is this area called?"
 msgstr "Wie heißt dieser Bereich?"
 
 msgid "What it does"
+msgstr "Was es macht"
+
+#. Translators: the heading over what an item changes in the one who carries it.
+msgctxt "item"
+msgid "What it does"
 msgstr "Was es bewirkt"
 
 msgid "What it looks like"

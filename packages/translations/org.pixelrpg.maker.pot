@@ -4570,6 +4570,11 @@ msgstr ""
 msgid "What it does"
 msgstr ""
 
+#. Translators: the heading over what an item changes in the one who carries it.
+msgctxt "item"
+msgid "What it does"
+msgstr ""
+
 msgid "What it looks like"
 msgstr ""
 
