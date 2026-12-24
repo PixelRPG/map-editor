@@ -22,7 +22,6 @@ import {
   type MissingPicture,
   type PlayerOptions,
   normalizeViewportInset,
-  type Command,
   type OpenSaveStore,
   type ProjectLoadOptions,
   type SaveFile,
