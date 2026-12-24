@@ -250,6 +250,7 @@ export class GameView extends ResponsiveEditorView {
   declare _game_rules: Adw.PreferencesGroup
   declare _always_on: Adw.PreferencesGroup
   declare _built_in_row: Adw.ExpanderRow
+  declare _about_name_row: Adw.ActionRow
   declare _author_row: Adw.EntryRow
   declare _description_row: Adw.EntryRow
   declare _version_row: Adw.EntryRow
@@ -302,6 +303,7 @@ export class GameView extends ResponsiveEditorView {
           'game_rules',
           'always_on',
           'built_in_row',
+          'about_name_row',
           'author_row',
           'description_row',
           'version_row',
@@ -348,6 +350,7 @@ export class GameView extends ResponsiveEditorView {
     this._section_list.connect('row-selected', (_l: Gtk.ListBox, row: Gtk.ListBoxRow | null) => {
       if (row) this.section = GAME_SECTIONS[row.get_index()]
     })
+    this._about_name_row.connect('activated', () => this.openSection('start'))
     this._syncSection()
     // `inspector-collapsed` is false on both sides at startup, so the
     // setter never notifies; same reason as the Library.
@@ -377,6 +380,13 @@ export class GameView extends ResponsiveEditorView {
   openSection(section: GameSection): void {
     this.section = section
     this._split.set_show_content(true)
+    // A page that opens hands the keyboard to its first field. Nobody asked
+    // to write: it raises a phone's keyboard and marks the game's name.
+    const root = this.get_root()
+    const field = root?.get_focus()
+    if (!(field instanceof Gtk.Text)) return
+    field.select_region(0, 0)
+    root?.set_focus(null)
   }
 
   /** Slide back from a section to the list; false when there was nowhere to go. */
@@ -489,6 +499,7 @@ export class GameView extends ResponsiveEditorView {
     this._model = model
     this._loading = true
     this._name_row.set_text(model?.name ?? '')
+    this._about_name_row.set_subtitle(model?.name ?? '')
     this._author_row.set_text(model?.author ?? '')
     this._version_row.set_text(model?.version ?? '')
     this._description_row.set_text(model?.description ?? '')

@@ -14,6 +14,7 @@ import ownCopySuite from './services/own-copy.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
+import gameViewProbeSuite from './widgets/game-view.probe.spec.js'
 import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec.js'
 import lookScreenProbeSuite from './widgets/game/look-screen.probe.spec.js'
 import lookSectionProbeSuite from './widgets/game/look-section.probe.spec.js'
@@ -41,6 +42,7 @@ run({
   ownCopySuite,
   projectLifecycleSuite,
   applicationWindowProbeSuite,
+  gameViewProbeSuite,
   heartsEmptyRowProbeSuite,
   lookScreenProbeSuite,
   lookSectionProbeSuite,
