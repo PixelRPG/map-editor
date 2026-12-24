@@ -67,6 +67,8 @@ export interface SessionCoordinatorContext {
   isAssistantPaused(): boolean
   /** Pause or resume the AI collaborator. */
   setAssistantPaused(paused: boolean): void
+  /** Ask what to call this person, the first time only. `false`: they went back. */
+  askName(): Promise<boolean>
   /** The user's chosen name / colour and the two Together switches. */
   getIdentity(): CollabIdentityService
 }
@@ -116,6 +118,7 @@ export class SessionCoordinator {
       getParentWindow: () => this.ctx.getParentWindow(),
       getDisplay: () => this.ctx.getDisplay(),
       getHostDisplayName: () => this.ctx.getIdentity().displayName,
+      askName: () => this.ctx.askName(),
       getSelfPeerId: () => this._peerId,
       getParticipants: () => this.ctx.getParticipants(),
       getPeerLocations: () => this.ctx.getPeerLocations(),
@@ -326,6 +329,7 @@ export class SessionCoordinator {
     const state = this._svc?.getState()
     // Refused anyway, with a sentence that says why.
     if (state && blocksJoin(state.kind)) return connect()
+    if (!(await this.ctx.askName())) return false
     return (await this.ctx.leaveGame(connect)) === true
   }
 

@@ -111,6 +111,7 @@ import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
 import { PREFIX } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
+import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -678,6 +679,7 @@ export class ApplicationWindow
     // chips, so a direct write would pause the AI on Together's row and
     // nowhere else.
     setAssistantPaused: (paused) => this._actions?.assistantPaused.change_state(GLib.Variant.new_boolean(paused)),
+    askName: () => this._nameAsker.ask(this, this._collabIdentity),
     getIdentity: () => this._collabIdentity,
   })
   private readonly _missingPictures = new MissingPictures({
@@ -2628,6 +2630,7 @@ export class ApplicationWindow
 
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
+  private readonly _nameAsker = new NameAsker()
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
   /** One toast per pickup; gear that equipped itself says so in the same sentence. */

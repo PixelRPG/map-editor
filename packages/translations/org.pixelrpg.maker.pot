@@ -769,6 +769,9 @@ msgstr ""
 msgid "Back to the player"
 msgstr ""
 
+msgid "Badger"
+msgstr ""
+
 msgid "Bag"
 msgstr ""
 
@@ -1573,6 +1576,9 @@ msgstr ""
 msgid "Found brushes"
 msgstr ""
 
+msgid "Fox"
+msgstr ""
+
 msgid "Frame duration"
 msgstr ""
 
@@ -1583,6 +1589,9 @@ msgid "Free — the hero walks straight through"
 msgstr ""
 
 msgid "Friends"
+msgstr ""
+
+msgid "Frog"
 msgstr ""
 
 msgid "From a newer version"
@@ -1771,6 +1780,9 @@ msgid "Hearts"
 msgstr ""
 
 msgid "Hearts, strength and growing stronger"
+msgstr ""
+
+msgid "Hedgehog"
 msgstr ""
 
 msgid "Height"
@@ -2880,14 +2892,23 @@ msgstr ""
 msgid "Orange rug"
 msgstr ""
 
+msgid "Others in the game see this name, and people in the same Wi-Fi do while you share. A nickname is enough."
+msgstr ""
+
 msgid "Otherwise"
 msgstr ""
 
 msgid "Otherwise…"
 msgstr ""
 
+msgid "Otter"
+msgstr ""
+
 #, javascript-format
 msgid "Over slot %s, the oldest"
+msgstr ""
+
+msgid "Owl"
 msgstr ""
 
 msgid "Own colour"
@@ -3205,6 +3226,9 @@ msgid "Quick and close"
 msgstr ""
 
 msgid "Quit"
+msgstr ""
+
+msgid "Rabbit"
 msgstr ""
 
 msgid "Reach (tiles)"
@@ -3703,6 +3727,9 @@ msgid "Sprite index"
 msgstr ""
 
 msgid "Square patch"
+msgstr ""
+
+msgid "Squirrel"
 msgstr ""
 
 msgid "Stands still"
@@ -4639,6 +4666,9 @@ msgstr ""
 msgid "What players can change"
 msgstr ""
 
+msgid "What should we call you?"
+msgstr ""
+
 msgid "What the player sees at the edge of the screen."
 msgstr ""
 
@@ -4787,9 +4817,6 @@ msgid "Yes or no"
 msgstr ""
 
 msgid "Yes, come on!"
-msgstr ""
-
-msgid "You"
 msgstr ""
 
 msgid "You are already building together. Leave that game first."

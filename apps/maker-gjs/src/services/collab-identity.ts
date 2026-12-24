@@ -1,3 +1,5 @@
+import { N_ } from '@pixelrpg/engine'
+
 import { PEER_COLOURS } from './collab-peer-colour.ts'
 
 /**
@@ -5,9 +7,8 @@ import { PEER_COLOURS } from './collab-peer-colour.ts'
  * their roster row and the colour of their cursor (REDESIGN.md § 4.8,
  * group *Together*).
  *
- * Until step 8.1 both were derived: the name was the Unix login and the
- * colour was `colourForPeer(peerId)`, a hash every participant computed
- * for itself. A *chosen* colour cannot be derived, so it travels on the
+ * Without a choice the colour is `colourForPeer(peerId)`, a hash every
+ * participant can compute for itself. A *chosen* colour cannot be derived, so it travels on the
  * wire in `AwarenessPeerInfo.color` — which the presence protocol has
  * always carried; nothing used to write anything but the hash into it.
  *
@@ -49,18 +50,25 @@ export function coerceCollabColour(raw: string | null | undefined, fallback: str
   return (COLLAB_COLOURS as readonly string[]).includes(lower) ? lower : fallback
 }
 
+/** Names to start from: friendly, and they say nothing about anybody. */
+const NEUTRAL_NAMES = [
+  N_('Fox'),
+  N_('Owl'),
+  N_('Otter'),
+  N_('Hedgehog'),
+  N_('Squirrel'),
+  N_('Rabbit'),
+  N_('Badger'),
+  N_('Frog'),
+] as const
+
 /**
- * The name to start from when the user has never chosen one: their real
- * name if the system knows it, else their login, else "You".
- *
- * `GLib.get_real_name()` returns the literal string `"Unknown"` when
- * GECOS is empty — a documented sentinel, not a name, so it is filtered
- * here rather than ending up as somebody's roster row.
+ * The name of somebody who has not chosen one, untranslated. Never the name
+ * of the computer's account: it is often the full name of a person, and
+ * everybody in the same network could read it.
  */
-export function defaultDisplayName(realName: string | null, userName: string | null, fallback: string): string {
-  const real = realName?.trim()
-  if (real && real !== 'Unknown') return coerceDisplayName(real, fallback)
-  const user = userName?.trim()
-  if (user) return coerceDisplayName(user, fallback)
-  return fallback
+export function neutralName(seed: string): string {
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  return NEUTRAL_NAMES[hash % NEUTRAL_NAMES.length]
 }

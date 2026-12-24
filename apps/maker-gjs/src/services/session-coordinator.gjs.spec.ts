@@ -9,7 +9,7 @@ import type { SessionBackend } from './session-service.ts'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person() {
+function person({ named = true } = {}) {
   const seen: string[] = []
   const list = new Set<string>()
   let hears: (event: LanDiscoveryEvent) => void = () => {}
@@ -29,6 +29,7 @@ function person() {
   const ctx = {
     getEngine: () => null,
     isEngineComing: () => false,
+    askName: async () => named,
     getIdentity: () => ({ setPeerId() {}, connect() {}, displayName: 'Tom', colour: '#3584e4' }),
     showToast: (message: string) => {
       seen.push(`+ ${message}`)
@@ -58,6 +59,12 @@ export default async () => {
           '- Joining…',
           '! No game found with this code. Are you on the same network?',
         ])
+      })
+
+      await it('knocks nowhere before the person said what to call them', async () => {
+        const { sessions, seen } = person({ named: false })
+        expect(await sessions.joinByRoomId('ukiu8fi3')).toBe(false)
+        expect(seen).toStrictEqual([])
       })
 
       await it('says so and takes it out of the list', async () => {

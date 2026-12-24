@@ -40,6 +40,8 @@ export interface TogetherHost {
   getDisplay(): Gdk.Display | null
   /** Static host display name for the mDNS TXT record. */
   getHostDisplayName(): string
+  /** Ask what to call this person, the first time only. `false`: they went back. */
+  askName(): Promise<boolean>
   /** The local peer id — the roster carries everyone BUT us. */
   getSelfPeerId(): string
   /** The live roster, AI first, exactly as the roster chip shows it. */
@@ -212,6 +214,7 @@ export class TogetherController {
   }
 
   private async _startShare(): Promise<void> {
+    if (!(await this.host.askName())) return
     const svc = this.host.getSessionService()
     const projectName = this.host.getProjectName()
     if (!svc || projectName == null) {
