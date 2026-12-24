@@ -124,15 +124,24 @@ export default async () => {
       expect(receivedSheet({ id: 'none' } as SpriteSetData).image).toBe(undefined)
     })
 
+    await it('gets no new address out of its own id', async () => {
+      const sheet = { ...withPicture('https://a.example/rocks.png'), id: 'http:a.example?rocks' }
+      expect(receivedSheet(sheet).image?.path).toBe('missing.png')
+    })
+
     await it('loses every other address, so its picture is missing', async () => {
       for (const path of [
         'https://a.example/rocks.png',
         'HTTP://a.example/rocks.png',
+        ' https://a.example/rocks.png',
+        'ht\ttps://a.example/rocks.png',
+        '//a.example/rocks.png',
+        '\\\\a.example\\rocks.png',
         'file:///etc/rocks.png',
         'data:image/svg+xml;base64,AAAA',
         'data:image/png;base64,AAAA',
       ]) {
-        expect(pathOf(path)).toBe('rocks.missing.png')
+        expect(pathOf(path)).toBe('missing.png')
       }
     })
   })

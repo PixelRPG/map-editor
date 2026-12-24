@@ -831,17 +831,35 @@ export default async () => {
       return
     }
 
+    const sheet = (id: string) =>
+      ({
+        id,
+        name: 'Plum',
+        version: '1.0.0',
+        image: { id: 'main', type: 'image', path: 'https://a.example/plum.png' },
+        rows: 1,
+        columns: 1,
+        spriteWidth: 16,
+        spriteHeight: 16,
+        sprites: [{ id: 0, col: 0, row: 0 }],
+      }) as unknown as SpriteSetAddPayload['data']
+    const noPicture = GLib.base64_encode(new TextEncoder().encode('#!/bin/sh'))
+
     await it('is there without its picture when that is none, and the person is told', async () => {
       const { store, io, data, toasts } = makeStore()
-      const sheet = { id: 'plum', name: 'Plum', image: { path: 'https://a.example/plum.png' } }
-      store.applyRemoteSpriteSetAdd({
-        data: sheet as unknown as SpriteSetAddPayload['data'],
-        imageBase64: GLib.base64_encode(new TextEncoder().encode('#!/bin/sh')),
-      })
+      store.applyRemoteSpriteSetAdd({ data: sheet('plum'), imageBase64: noPicture })
       expect(io.files.size).toBe(0)
       expect(toasts).toStrictEqual(['files-left-out'])
       expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
-      expect(io.writes.some(({ contents }) => contents.includes('a.example'))).toBe(false)
+      const descriptor = io.writes.find(({ path }) => path.endsWith('plum.json'))
+      expect(JSON.parse(descriptor?.contents ?? '{}').image.path).toBe('plum.png')
+    })
+
+    await it('is refused when its id reads as an address on the web', async () => {
+      const { store, io, data } = makeStore()
+      store.applyRemoteSpriteSetAdd({ data: sheet('http:a.example?plum'), imageBase64: noPicture })
+      expect(data.spriteSets).toHaveLength(0)
+      expect(io.writes).toHaveLength(0)
     })
   })
 
@@ -996,6 +1014,33 @@ export default async () => {
       tom.io.files.clear()
       join()
       expect([...tom.io.files.keys()]).toStrictEqual([`${DIR}sounds/dog.wav`])
+    })
+
+    await it('a sound that both have is taken over, though the host no longer named it', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      tom.io.files.set('/home/tom/dog.wav', wav('dog'))
+      tom.store.importSound('sfx', '/home/tom/dog.wav')
+      const path = tom.store.sounds()[0].path
+      // Left in Mia's folder from before.
+      mia.io.files.set(DIR + path, wav('dog'))
+      carry()
+      expect(mia.data.sounds).toStrictEqual(tom.data.sounds)
+
+      tom.store.setCollabSession(null)
+      tom.io.files.clear()
+      join()
+      expect(tom.io.files.get(DIR + path)).toStrictEqual(wav('dog'))
+    })
+
+    await it('a mark that does not fit the file that lies here gives no right to it', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      const path = 'sounds/dog-0123456789abcdef.wav'
+      mia.io.files.set(DIR + path, wav('diary'))
+      tom.store.setSounds([{ ...bank('dog')[0], path }])
+      carry()
+      expect(mia.data.sounds ?? []).toHaveLength(0)
     })
 
     await it('nor when a sheet of the other side names it as its licence', async () => {
