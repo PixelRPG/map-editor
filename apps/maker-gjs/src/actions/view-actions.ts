@@ -52,6 +52,8 @@ export interface ViewActionsContext {
   editCredit(target: string): void
   /** Open a routine's page on Game › Routines: `''` asks for a new one's name. */
   editRoutine(routineId: string): void
+  /** Open a routine's page over whatever is on screen; closing it leads back there. */
+  visitRoutine(routineId: string): void
   /** Open an item's form on Game › Items. */
   editItem(itemId: string): void
   editTask(taskId: string): void
@@ -172,6 +174,10 @@ export function installViewActions(
   const editRoutine = Gio.SimpleAction.new('edit-routine', GLib.VariantType.new('s'))
   editRoutine.connect('activate', (_a, parameter) => ctx.editRoutine(parameter?.get_string()[0] ?? ''))
   addAction(group, editRoutine)
+
+  const visitRoutine = Gio.SimpleAction.new('visit-routine', GLib.VariantType.new('s'))
+  visitRoutine.connect('activate', (_a, parameter) => ctx.visitRoutine(parameter?.get_string()[0] ?? ''))
+  addAction(group, visitRoutine)
 
   const editItem = Gio.SimpleAction.new('edit-item', GLib.VariantType.new('s'))
   editItem.connect('activate', (_a, parameter) => ctx.editItem(parameter?.get_string()[0] ?? ''))

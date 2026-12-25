@@ -976,6 +976,9 @@ msgstr ""
 msgid "Change thing"
 msgstr ""
 
+msgid "Change what it does"
+msgstr ""
+
 msgid "Change zone"
 msgstr ""
 
@@ -2849,6 +2852,9 @@ msgid "Nothing found"
 msgstr ""
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
+msgstr ""
+
+msgid "Nothing happens in it yet"
 msgstr ""
 
 msgid "Nothing happens yet. Add what should happen after this answer."

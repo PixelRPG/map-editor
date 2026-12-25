@@ -975,6 +975,9 @@ msgstr "Schreib hier deine eigenen Worte hin."
 msgid "Change thing"
 msgstr "Ding ändern"
 
+msgid "Change what it does"
+msgstr "Ändern, was sie macht"
+
 msgid "Change zone"
 msgstr "Zone ändern"
 
@@ -2850,6 +2853,9 @@ msgstr "Nichts gefunden"
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
+
+msgid "Nothing happens in it yet"
+msgstr "Hier passiert noch nichts"
 
 msgid "Nothing happens yet. Add what should happen after this answer."
 msgstr "Noch passiert nichts. Füge hinzu, was nach dieser Antwort passieren soll."

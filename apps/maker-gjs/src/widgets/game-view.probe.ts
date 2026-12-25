@@ -80,3 +80,40 @@ export function heartsRowShows(): boolean[] {
     return rulesUnder(view._game_rules).some((row) => row instanceof Adw.ComboRow && row.get_visible())
   })
 }
+
+/**
+ * Visit routine `a` from an action, `b` from there, then `a` again; close that one too.
+ * What is open after each step, and how often the way back was taken from which.
+ */
+export function visitRoutines() {
+  Adw.init()
+  const view = new GameView()
+  const window = new Adw.Window({ content: view, defaultWidth: 1280, defaultHeight: 720 })
+  window.present()
+  const routine = (id: string) => ({ id, name: id, note: '', actions: [], usages: [] })
+  const inner = view as unknown as {
+    _model: object
+    _callbacks: object
+    _routinePages: { routineId: string; close(): void }[]
+  }
+  const settle = () => {
+    for (let i = 0; i < 200 && GLib.MainContext.default().iteration(false); i++);
+  }
+  inner._model = { routines: ['a', 'b'].map(routine) }
+  inner._callbacks = { refOptions: () => ({ routines: [] }) }
+  const section = view.section
+  const back: string[] = []
+  const open: string[] = []
+  const visit = (id: string) => {
+    view.visitRoutine(id, window, { mayLeave: true, back: () => back.push(id) })
+    settle()
+    open.push(inner._routinePages.map((page) => page.routineId).join(''))
+  }
+  for (const id of ['a', 'b', 'a']) visit(id)
+  inner._routinePages[0].close()
+  settle()
+  open.push(inner._routinePages.map((page) => page.routineId).join(''))
+  const stays = view.section === section
+  window.destroy()
+  return { open, back, stays }
+}

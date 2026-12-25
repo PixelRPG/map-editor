@@ -218,6 +218,14 @@ export interface GameViewCallbacks {
   removeRoutine: (routineId: string) => void
 }
 
+/** From where a routine's page was opened. */
+export interface RoutineVisit {
+  /** Whether a row of the page may lead to another page of the window. */
+  readonly mayLeave: boolean
+  /** Called once the page is closed. */
+  back(): void
+}
+
 /**
  * Game page — a HOME for the game, the third shell destination
  * (REDESIGN.md § 4.5): the title card with the cover and "Play from the
@@ -410,7 +418,7 @@ export class GameView extends ResponsiveEditorView {
   /** Reset to the section list (project swap). */
   resetToOverview(): void {
     this._tasks_page.discard()
-    this._routineDialog?.discard()
+    this._closeRoutinePages((page) => page.discard())
     this._textsPage?.discard()
     this._itemDialog?.dialog.force_close()
     this._split.set_show_content(false)
@@ -787,8 +795,9 @@ export class GameView extends ResponsiveEditorView {
   // Routines
   // ────────────────────────────────────────────────────────────
 
-  private _routineDialog: RoutineDialog | null = null
-  /** The project the open routine page belongs to; a copy of a project shares routine ids. */
+  /** The open routine pages, the one on top last: the list of one can run another, and lead to it. */
+  private readonly _routinePages: RoutineDialog[] = []
+  /** The project the open routine pages belong to; a copy of a project shares routine ids. */
   private _routineProject: string | null = null
   /** The routine being removed here, so its page closes without a word. */
   private _removingRoutine: string | null = null
@@ -815,12 +824,11 @@ export class GameView extends ResponsiveEditorView {
   /** Bring an open routine page or item form up to the project; a routine removed elsewhere closes its page. */
   private _updateDialogs(model: GameViewModel | null): void {
     const callbacks = this._callbacks
-    const open = this._routineDialog
     if (!callbacks) return
-    if (open) {
+    for (const open of this._routinePages.toReversed()) {
       const row = openRoutineRow(open.routineId, this._routineProject, model)
       const isSameProject = model !== null && this._routineProject === (model.projectResource?.path ?? null)
-      if (row) open.update(row, this._routineRefOptions(open.routineId))
+      if (row) open.update(row, this._routineRefOptions(open.routineId, open.mayLeave))
       else if (isSameProject && this._removingRoutine !== open.routineId) open.gone()
       else open.discard()
     }
@@ -849,13 +857,20 @@ export class GameView extends ResponsiveEditorView {
     })
   }
 
-  private _routineRefOptions(id: string): ComponentRefOptions {
+  /** From the top down, so no page is left without the one below it. */
+  private _closeRoutinePages(close: (page: RoutineDialog) => void = (page) => page.close()): void {
+    for (const page of this._routinePages.toReversed()) close(page)
+  }
+
+  private _routineRefOptions(id: string, mayLeave: boolean): ComponentRefOptions {
+    // Above another dialog the map cannot be tapped, so a teleport is set in numbers there.
+    if (!mayLeave) return this._callbacks?.refOptions() ?? {}
     return {
       ...this._callbacks?.refOptions(),
       pickArrival: (ask) => {
         const leave = () => {
           ask.leave()
-          this._routineDialog?.close()
+          this._closeRoutinePages()
         }
         this.askActionArrival?.({ kind: 'routine', id }, { ...ask, leave })
       },
@@ -865,7 +880,7 @@ export class GameView extends ResponsiveEditorView {
   /** Open a routine's page with the action at `place` open. */
   showRoutineAction(id: string, place: ActionPlace, then: () => void): void {
     this.editRoutine(id)
-    this._routineDialog?.revealAction(place, then)
+    this._routinePages.at(-1)?.revealAction(place, then)
   }
 
   /** `win.edit-routine`: `''` makes a new routine, an id opens that one's page. */
@@ -875,12 +890,38 @@ export class GameView extends ResponsiveEditorView {
       this._newRoutine()
       return
     }
+    if (this._showOpenRoutine(id)) return
+    this._closeRoutinePages()
+    this._presentRoutine(id, this, {
+      mayLeave: true,
+      back: () => void this._routineRows.get(id)?.grab_focus(),
+    })
+  }
+
+  /**
+   * `win.visit-routine`: a routine's page over whatever `parent` shows, so
+   * closing it leads back to the action that runs it. `mayLeave: false` over
+   * another dialog, which a way to a map would have to close with all it holds.
+   */
+  visitRoutine(id: string, parent: Gtk.Widget, visit: RoutineVisit): void {
+    if (!this._showOpenRoutine(id)) this._presentRoutine(id, parent, visit)
+  }
+
+  /** Whether routine `id` has a page already; what lies above it closes. */
+  private _showOpenRoutine(id: string): boolean {
+    const at = this._routinePages.findIndex((page) => page.routineId === id)
+    if (at < 0) return false
+    for (const above of this._routinePages.slice(at + 1).toReversed()) above.close()
+    return true
+  }
+
+  private _presentRoutine(id: string, parent: Gtk.Widget, { mayLeave, back }: RoutineVisit): void {
     const callbacks = this._callbacks
     const row = this._model?.routines.find((r) => r.id === id)
-    if (!callbacks || !row || this._routineDialog?.routineId === id) return
-    this._routineDialog?.close()
+    if (!callbacks || !row) return
     this._routineProject = this._model?.projectResource?.path ?? null
-    const open = presentRoutineDialog(this, row, this._routineRefOptions(id), this.fullView, {
+    const look = { refOptions: this._routineRefOptions(id, mayLeave), fullView: this.fullView, mayLeave }
+    const open = presentRoutineDialog(parent, row, look, {
       save: (routine) => callbacks.saveRoutine(routine),
       remove: () => {
         this._removingRoutine = id
@@ -889,12 +930,12 @@ export class GameView extends ResponsiveEditorView {
       },
       open: (link) => this._activateLink(link),
     })
-    this._routineDialog = open
+    this._routinePages.push(open)
     open.onClosed(() => {
-      if (this._routineDialog !== open) return
-      this._routineDialog = null
-      // The list was rebuilt behind the page, so the row that opened it is a new one.
-      this._routineRows.get(id)?.grab_focus()
+      const at = this._routinePages.indexOf(open)
+      if (at < 0) return
+      this._routinePages.splice(at, 1)
+      back()
     })
   }
 

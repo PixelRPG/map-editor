@@ -38,6 +38,7 @@ import {
   mapSelectionFacts,
   presentMusicPicker,
   promptRename,
+  returnTo,
   SignalScope,
   soundDisplayName,
   type Tile,
@@ -1856,6 +1857,13 @@ export class ApplicationWindow
       showShortcuts: () => presentShortcutsDialog(this),
       editCredit: (target) => this._game_view.editCredit(target),
       editRoutine: (routineId) => this._game_view.editRoutine(routineId),
+      visitRoutine: (routineId) => {
+        const from = this.get_focus()
+        const back = from ? returnTo(from) : () => {}
+        // An edit on the map tells the Game page nothing, and the action that leads here may be new.
+        this._gameCtl?.refresh()
+        this._game_view.visitRoutine(routineId, this, { mayLeave: !this.get_visible_dialog(), back })
+      },
       editItem: (itemId) => this._game_view.editItem(itemId),
       editTask: (taskId) => this._game_view.editTask(taskId),
     })

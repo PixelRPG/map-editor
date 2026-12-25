@@ -75,6 +75,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'first-steps',
     'edit-credit',
     'edit-routine',
+    'visit-routine',
     'edit-item',
     'edit-task',
     'show-full-view',

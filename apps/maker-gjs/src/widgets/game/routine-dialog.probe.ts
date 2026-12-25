@@ -35,8 +35,7 @@ function open() {
   const page = presentRoutineDialog(
     host,
     { id: 'r', name: 'Before', note: '', actions: [], usages: [] },
-    { routines: [] },
-    false,
+    { refOptions: { routines: [] }, fullView: false, mayLeave: true },
     { save: (routine) => saved.push(routine.name), remove: () => {}, open: () => {} },
   )
   settle()
@@ -59,8 +58,36 @@ export function pendingName(end: 'close' | 'discard'): { saved: string[] } {
   return { saved }
 }
 
-export function initialFocus(): { focusInside: boolean; focusInEntry: boolean } {
+/** Whether a tap on the thing that runs the routine leads there. */
+export function usageLeads(mayLeave: boolean): boolean {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const link = { action: 'win.open-object', target: 'sign' }
+  const usage = { key: 'u', ownerKind: 'thing', ownerName: 'Old sign', mapName: null, link } as const
+  const page = presentRoutineDialog(
+    window,
+    { id: 'r', name: 'Greeting', note: '', actions: [], usages: [usage] },
+    { refOptions: { routines: [] }, fullView: false, mayLeave },
+    { save: () => {}, remove: () => {}, open: () => {} },
+  )
+  settle()
+  const dialog = window.get_visible_dialog()?.get_child()
+  const row = dialog && find(dialog, (w): w is Adw.ActionRow => w instanceof Adw.ActionRow && w.title === 'Old sign')
+  const leads = row?.activatable
+  page.discard()
+  window.destroy()
+  if (leads === undefined) throw new Error('no row for the thing that runs the routine')
+  return leads
+}
+
+export async function initialFocus(): Promise<{ focusInside: boolean; focusInEntry: boolean }> {
   const { window, page } = open()
+  // The dialog chooses once more when it is on screen.
+  await new Promise<void>((resolve) => {
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 300, () => {
+      resolve()
+      return GLib.SOURCE_REMOVE
+    })
+  })
   const focus = window.get_focus()
   const name = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
   const dialog = window.get_visible_dialog()

@@ -124,6 +124,8 @@ An `if` row is titled with its condition ("If Gate open is Yes") and holds the s
 
 **The card** of a `call-routine` ("Decide" in the chooser) is a picker row (`routine-picker-row.ts`): the routine's name, "⋯" to clear it, and on a tap the project's routines plus "New routine…". Nothing is typed as an id. The two refusals of a run are shown before they happen (`routineProblem`, `routine-picker.model.ts`): where no question may be asked a routine that `routineMayAsk` is dimmed, and so is one whose calls come back to the routine being edited (`routinesRunBy`), each with the reason. A call that already breaks a rule (an edit elsewhere can cause that) says so on its card. Editing is never blocked.
 
+**From the card to the routine and back.** "Change what it does" under the picker opens the routine's page over whatever is shown (`win.visit-routine` → `GameView.visitRoutine`), and closing it leads back to that row. A routine made with "New routine…" opens at once, for it is still empty; one nothing happens in says so on the row. Pages stack, each routine once: visiting one that is open already closes what lies above it. Over another dialog (an item's form) the page has no ways out, neither its "Used in" rows nor pointing at the map, because they would have to close that dialog with all it holds. A list has no such row for the routine it belongs to.
+
 ## Camera look
 
 `camera-look-at` points the play camera at something and then waits:

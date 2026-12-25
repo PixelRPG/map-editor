@@ -34,5 +34,12 @@ export default async () => {
     await it('asks about empty hearts only while there is fighting', async () => {
       expect(probe.heartsRowShows()).toStrictEqual([false, true, false])
     })
+
+    await it('lays a visited routine over the page, each once, and leads back', async () => {
+      const { open, back, stays } = probe.visitRoutines()
+      expect(open).toStrictEqual(['a', 'ab', 'a', ''])
+      expect(back).toStrictEqual(['b', 'a'])
+      expect(stays).toBe(true)
+    })
   })
 }

@@ -34,6 +34,7 @@ import sceneEditorEngineProbeSuite from './widgets/editor/scene-editor-engine.pr
 import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog.probe.spec.js'
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
 import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
+import routineVisitProbeSuite from './widgets/editor/routine-visit.probe.spec.js'
 import newActionFocusProbeSuite from './widgets/editor/new-action-focus.probe.spec.js'
 import picturePickerProbeSuite from './widgets/editor/picture-picker.probe.spec.js'
 import itemRowNewProbeSuite from './widgets/editor/item-row-new.probe.spec.js'
@@ -78,6 +79,7 @@ run({
   tileInspectorProbeSuite,
   toastClearanceProbeSuite,
   newActionFocusProbeSuite,
+  routineVisitProbeSuite,
   picturePickerProbeSuite,
   itemRowNewProbeSuite,
   teleportRowProbeSuite,

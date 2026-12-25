@@ -26,6 +26,8 @@ export interface RoutineDialogCallbacks {
 /** A routine's page while it is open. */
 export interface RoutineDialog {
   readonly routineId: string
+  /** Whether its rows may lead to another page of the window. */
+  readonly mayLeave: boolean
   /** Close it as the person would: a name or note still being typed is stored. */
   close(): void
   /**
@@ -42,15 +44,15 @@ export interface RoutineDialog {
   revealAction(place: ActionPlace, then: () => void): void
 }
 
-function usageRow(usage: RoutineUsageRow, open: (link: CheckupLink) => void): Adw.ActionRow {
+function usageRow(usage: RoutineUsageRow, mayLeave: boolean, open: (link: CheckupLink) => void): Adw.ActionRow {
+  const link = mayLeave ? usage.link : null
   const row = new Adw.ActionRow({
     title: usageTitle(usage),
     subtitle: usage.mapName ? _('On %s').replace('%s', () => usage.mapName ?? '') : '',
     useMarkup: false,
     titleLines: 2,
-    activatable: usage.link !== null,
+    activatable: link !== null,
   })
-  const link = usage.link
   if (link) {
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
     row.connect('activated', () => open(link))
@@ -83,8 +85,7 @@ function presentStillUsed(parent: Gtk.Widget, row: RoutineRow): void {
 export function presentRoutineDialog(
   parent: Gtk.Widget,
   initial: RoutineRow,
-  refOptions: ComponentRefOptions,
-  fullView: boolean,
+  { refOptions, fullView, mayLeave }: { refOptions: ComponentRefOptions; fullView: boolean; mayLeave: boolean },
   callbacks: RoutineDialogCallbacks,
 ): RoutineDialog {
   let current = initial
@@ -121,6 +122,7 @@ export function presentRoutineDialog(
     routineId: initial.id,
     refOptions,
     fullView,
+    mayLeave,
     actions: initial.actions,
     onChange: (actions) => save({ actions }),
   })
@@ -134,7 +136,7 @@ export function presentRoutineDialog(
     shownUsages = next
     for (const row of usageRows) usedIn.remove(row as Adw.ActionRow)
     usageRows = current.usages.map((usage) =>
-      usageRow(usage, (link) => {
+      usageRow(usage, mayLeave, (link) => {
         dialog.close()
         callbacks.open(link)
       }),
@@ -166,13 +168,20 @@ export function presentRoutineDialog(
   })
   dialog.present(parent)
   // Start on the page, not in the name: a focused entry raises a phone's keyboard,
-  // and one key would replace the selected name. Tab leads on from here. Only a
-  // grab after `present` holds; the dialog's own first choice is the name.
+  // and one key would replace the selected name. Tab leads on from here. The
+  // dialog's own first choice is the name, and it makes it once it is on screen.
   view.set_focusable(true)
   view.grab_focus()
+  whenShown(view, () => {
+    const at = dialog.get_root()?.get_focus()
+    if (!(at instanceof Gtk.Text) || !at.is_ancestor(nameRow)) return
+    at.select_region(0, 0)
+    view.grab_focus()
+  })
 
   return {
     routineId: initial.id,
+    mayLeave,
     close() {
       dialog.close()
     },

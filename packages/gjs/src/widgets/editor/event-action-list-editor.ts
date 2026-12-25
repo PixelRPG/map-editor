@@ -226,6 +226,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private readonly _bodyRows = new Map<string, Gtk.Widget>()
   /** The "Goes to" row of each teleport, by action id. */
   private readonly _goesToRows = new Map<string, Gtk.Widget>()
+  /** The "Change what it does" row of each routine call, by action id. */
+  private readonly _visitRows = new Map<string, Gtk.Widget>()
   private _addButton: Gtk.Button
   /** The open "Add action" chooser of this editor's list. */
   private _chooser: Adw.Dialog | null = null
@@ -723,6 +725,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._cardTextRows.clear()
     this._bodyRows.clear()
     this._goesToRows.clear()
+    this._visitRows.clear()
 
     if (this._actions.length === 0) {
       // The sentence, then the same chooser as the header's "+", where the eye already is.
@@ -1096,9 +1099,42 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._ctx.hostRoutine(),
       (picked) => this._replaceLater(id, (action) => ({ ...action, routineId: picked }) as ActionData),
       `${id}/routine`,
+      (made) => this._visitRoutine(id, made),
     )
     const problem = this._routineProblem(routineId)
-    return problem ? [picker, this._warningRow(routineWarning(problem))] : [picker]
+    return [
+      picker,
+      ...(problem ? [this._warningRow(routineWarning(problem))] : []),
+      ...this._buildVisitRows(id, routineId),
+    ]
+  }
+
+  /** The way to what the routine does, and back; not to the one this list belongs to. */
+  private _buildVisitRows(actionId: string, routineId: string): Adw.PreferencesRow[] {
+    const routine = this._refOptions.routines?.find((r) => r.value === routineId)
+    if (!routine || routineId === this._ctx.hostRoutine()) return []
+    const visit = new Adw.ActionRow({
+      title: _('Change what it does'),
+      subtitle: routine.empty ? _('Nothing happens in it yet') : '',
+      activatable: true,
+      titleLines: 0,
+    })
+    visit.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
+    visit.connect('activated', () => this.activate_action('win.visit-routine', GLib.Variant.new_string(routineId)))
+    this._visitRows.set(actionId, visit)
+    return [visit]
+  }
+
+  /** A routine made here is empty: its page opens at once, over this list. */
+  private _visitRoutine(actionId: string, id: string): void {
+    // After the pick is stored and the card drawn again.
+    GLib.idle_add(GLib.PRIORITY_LOW, () => {
+      if (!this.get_mapped()) return GLib.SOURCE_REMOVE
+      // The page gives the focus back to where it is now.
+      this._visitRows.get(actionId)?.grab_focus()
+      this.activate_action('win.visit-routine', GLib.Variant.new_string(id))
+      return GLib.SOURCE_REMOVE
+    })
   }
 
   /**
