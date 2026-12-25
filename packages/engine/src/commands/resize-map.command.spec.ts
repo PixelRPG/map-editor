@@ -2,9 +2,12 @@ import { describe, expect, it } from '@gjsify/unit'
 import { EventEmitter } from 'excalibur'
 import { CommandHistory } from '../engine/command-history.ts'
 import { MapResource } from '../resource/MapResource.ts'
+import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { type MapBounds, MAX_MAP_SIDE } from '../services/map-bounds.ts'
-import { applyToClosedMap } from '../sync/apply-operation.ts'
+import { findSpriteInfoForTileId, firstGidOfAdded } from '../services/sprite-info.resolver.ts'
+import { editNameOf } from '../services/tile-history.ts'
+import { applyToClosedMap, decodeOperation } from '../sync/apply-operation.ts'
 import { mapDigest } from '../sync/map-digest.ts'
 import type { MapData, SpriteDataMap } from '../types/data/index.ts'
 import type { EngineEventMap } from '../types/index.ts'
@@ -13,6 +16,7 @@ import { DuplicateLayerCommand } from './layer-content.command.ts'
 import { PlaceObjectCommand } from './object-placement.command.ts'
 import { PaintCellsCommand } from './paint-tile.command.ts'
 import { ResizeMapCommand, type ResizeMapPayload } from './resize-map.command.ts'
+import type { Command, CommandDirection } from './types.ts'
 import { PaintZoneCommand } from './zone.command.ts'
 
 const GRASS = 1
@@ -203,6 +207,55 @@ export default async () => {
       expect(mapDigest(closed)).toBe(shown.digest())
       applyToClosedMap(map, { command, direction: 'revert' })
       expect(mapDigest(closed)).toBe(before)
+    })
+
+    await it('keeps the tiles of a sheet that a friend has not loaded yet, there and back', async () => {
+      // Tiles of 32 on a map of 16: what is cut is the cell a tile lies on, whatever its size.
+      const cliff = { id: 4, col: 0, row: 0, solid: true }
+      const big = {
+        data: { id: 'big', spriteWidth: 32, spriteHeight: 32, sprites: [cliff] },
+        sprites: {},
+        animations: {},
+      }
+      const firstGid = firstGidOfAdded('big', [], () => 0)
+      const side = async (sheets: Map<string, SpriteSetResource>) => {
+        const data = room()
+        const map = new MapResource('maps/room.json', { mapData: data, headless: true, preloadedSpriteSets: sheets })
+        await map.load()
+        data.spriteSets = [{ id: 'big', path: '../spritesets/big.json', type: 'spriteset', firstGid }]
+        map.takeSpriteSets()
+        return { data, map, digest: () => mapDigest(data) }
+      }
+      const arrived = new Map<string, SpriteSetResource>()
+      const mine = await side(new Map([['big', big as unknown as SpriteSetResource]]))
+      const theirs = await side(arrived)
+      const both = (command: Command, direction: CommandDirection) => {
+        applyToClosedMap(mine.map, { command, direction })
+        const sent = { kind: command.kind, payload: command.payload, direction, edit: editNameOf(command) }
+        const heard = decodeOperation(JSON.parse(JSON.stringify(sent)))
+        if (heard) applyToClosedMap(theirs.map, heard)
+        expect(theirs.digest()).toBe(mine.digest())
+      }
+      const sprite = findSpriteInfoForTileId(theirs.map, firstGid + 4)
+      expect(sprite).toStrictEqual({ spriteSetId: 'big', spriteId: 4 })
+      if (!sprite) return
+      const cells = [{ tileX: 3, tileY: 1, sprites: [sprite], previousSprites: [tile(3, 1, GRASS)] }]
+      both(new PaintCellsCommand({ layerId: 'ground', cells }), 'apply')
+      const painted = theirs.digest()
+
+      const cut = ResizeMapCommand.of(mine.map, { columns: 2, rows: 3 })
+      both(cut, 'apply')
+      expect([mine, theirs].map(({ map }) => map.hasTileOf('big'))).toStrictEqual([false, false])
+      both(cut, 'revert')
+      expect(theirs.digest()).toBe(painted)
+
+      // The sheet is here: the tile that came back is a wall as it is on the other side.
+      arrived.set('big', big as unknown as SpriteSetResource)
+      expect(theirs.map.takeSpriteSets()).toBe(true)
+      for (const { map } of [mine, theirs]) {
+        map.ensureTileMaps()
+        expect(map.getTileMapForPlane('ground')?.getTile(3, 1)?.isSolid).toBe(true)
+      }
     })
 
     await it('takes the commonest ground of a map that names none, and nothing where the ground has holes', async () => {
