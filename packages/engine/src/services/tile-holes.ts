@@ -1,6 +1,7 @@
 import type { CellSprites } from '../commands/paint-tile.command.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
+import { boundsIndex, isInBounds } from './map-bounds.ts'
 import { copyTileSprite, type TileSprite } from './map-editor-shadow.service.ts'
 
 /** Whether what lies under a sprite shows through its picture. */
@@ -99,8 +100,7 @@ export function countGroundHoles(mapResource: MapResource): number {
   const covered = new Set<number>()
   for (const { sprites } of map.layers) {
     for (const { x, y, spriteSetId, spriteId } of sprites ?? []) {
-      const onMap = x >= 0 && y >= 0 && x < map.columns && y < map.rows
-      if (onMap && covers(spriteSetId, spriteId)) covered.add(y * map.columns + x)
+      if (isInBounds(map, x, y) && covers(spriteSetId, spriteId)) covered.add(boundsIndex(map, x, y))
     }
   }
   return map.columns * map.rows - covered.size

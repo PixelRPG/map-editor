@@ -114,11 +114,5 @@ export function refreshAllTileGraphics(
   opacityFor?: TileGraphicOpacityProvider,
 ): void {
   tileMap.get(BakedChunksComponent)?.markAllDirty()
-  for (let x = 0; x < tileMap.columns; x++) {
-    for (let y = 0; y < tileMap.rows; y++) {
-      const tile = tileMap.getTile(x, y)
-      if (!tile) continue
-      rebuildAllTileGraphics(tileMap, mapResource, tile, opacityFor)
-    }
-  }
+  for (const tile of tileMap.tiles) rebuildAllTileGraphics(tileMap, mapResource, tile, opacityFor)
 }

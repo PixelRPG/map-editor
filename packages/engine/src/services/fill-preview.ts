@@ -20,6 +20,7 @@ import { terrainCatalogForMap } from './terrain-paint.service.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
 import { resolvePatternFillRegion, resolveTerrainFillRegion, resolveTileFillRegion } from './tile-fill.service.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
+import { boundsIndex, type MapBounds } from './map-bounds.ts'
 
 /**
  * Fill-tool hover preview — the contiguous region a bucket-fill click
@@ -78,7 +79,7 @@ interface FillTarget {
    * compare — its footprint decides which cells can be filled at all.
    */
   readonly brushKey: string
-  readonly bounds: { columns: number; rows: number }
+  readonly bounds: MapBounds
 }
 
 interface FillPreviewCache {
@@ -86,7 +87,7 @@ interface FillPreviewCache {
   readonly revision: number
   readonly layerId: string
   readonly brushKey: string
-  /** Region membership keyed `y * columns + x` — the O(1) "same region?" test. */
+  /** Region membership keyed by {@link boundsIndex} — the O(1) "same region?" test. */
   readonly members: Set<number>
   readonly graphic: RegionGraphic
 }
@@ -130,7 +131,7 @@ export function refreshFillPreview(actor: Actor, scene: Scene, hover: FillPrevie
 
   const { x, y } = hover.coords
   let cache = caches.get(actor)
-  if (!isCacheValid(cache, target) || !cache.members.has(y * target.bounds.columns + x)) {
+  if (!isCacheValid(cache, target) || !cache.members.has(boundsIndex(target.bounds, x, y))) {
     const region = regionAt(target, x, y)
     if (!region) {
       actor.graphics.isVisible = false
@@ -180,7 +181,7 @@ function isCacheValid(cache: FillPreviewCache | undefined, target: FillTarget): 
 
 function buildCache(target: FillTarget, region: GridCell[], scene: Scene): FillPreviewCache {
   const members = new Set<number>()
-  for (const cell of region) members.add(cell.y * target.bounds.columns + cell.x)
+  for (const cell of region) members.add(boundsIndex(target.bounds, cell.x, cell.y))
   const tint = Color.fromHex(EDITOR_CONSTANTS.FILL_PREVIEW_COLOR)
   tint.a = EDITOR_CONSTANTS.FILL_PREVIEW_TINT_ALPHA
   return {

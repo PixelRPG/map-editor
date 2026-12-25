@@ -4,6 +4,8 @@
 // can be unit-tested, which also means no gettext in here — the caller
 // owns every translated string.
 
+import { isInBounds, type MapBounds } from '@pixelrpg/engine'
+
 /** Which way the hero faces on arrival. Mirrors the engine's `Facing`. */
 export type DoorFacing = 'up' | 'down' | 'left' | 'right'
 
@@ -11,12 +13,6 @@ export type DoorFacing = 'up' | 'down' | 'left' | 'right'
 export interface Tile {
   x: number
   y: number
-}
-
-/** A map's tile dimensions, used only to keep a door back on the map. */
-export interface MapBounds {
-  columns: number
-  rows: number
 }
 
 /**
@@ -201,7 +197,7 @@ function freeTileNextTo(
   { tile: at, bounds, fits }: DoorSide,
   towards: DoorFacing,
 ): { tile: Tile; side: DoorFacing } | null {
-  const inside = ({ x, y }: Tile): boolean => x >= 0 && y >= 0 && x < bounds.columns && y < bounds.rows
+  const inside = ({ x, y }: Tile): boolean => isInBounds(bounds, x, y)
   const next = (side: DoorFacing): Tile => ({ x: at.x + FACING_STEPS[side].x, y: at.y + FACING_STEPS[side].y })
   const sides = inside(next(towards)) ? sidesFrom(towards) : [oppositeFacing(towards), ...sidesFrom(towards)]
   const side = sides.find((candidate) => inside(next(candidate)) && fits(next(candidate)))

@@ -216,5 +216,5 @@ export class HitEffectSystem extends System {
 function arcZ(hero: Actor, { facing }: SwingArcComponent): number {
   if (facing === 'up') return hero.z - 0.001
   const elevation = hero.get(DepthSortComponent)?.elevation ?? 0
-  return depthZ({ plane: 'hero', depth: 'in-front', footY: 0, mapHeightPx: 0, elevation })
+  return depthZ({ plane: 'hero', depth: 'in-front', footY: 0, map: { top: 0, height: 0 }, elevation })
 }

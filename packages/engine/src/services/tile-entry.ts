@@ -4,17 +4,18 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import type { MapResource } from '../resource/MapResource.ts'
 import { LAYER_PLANES } from '../types/data/LayerData.ts'
 import type { FootPoint, TileCoord } from './actor-tile.ts'
+import { isInBounds, mapLeft, mapPixelRect, mapTop } from './map-bounds.ts'
 import { tilePropertiesAt } from './tile-surface.ts'
 
 /** Whether tile `(x, y)` is on the map. */
 export function isOnMap(mapResource: MapResource, x: number, y: number): boolean {
   const mapData = mapResource.mapData
-  return !!mapData && x >= 0 && y >= 0 && x < mapData.columns && y < mapData.rows
+  return !!mapData && isInBounds(mapData, x, y)
 }
 
-/** How many tiles `at` is past the ends of an axis `size` tiles long; 0 on the map. */
-function tilesOff(at: number, size: number): number {
-  return Math.max(-at, at - size + 1, 0)
+/** How many tiles `at` is past the ends of an axis `size` tiles long that begins at `start`; 0 on the map. */
+function tilesOff(at: number, start: number, size: number): number {
+  return Math.max(start - at, at - start - size + 1, 0)
 }
 
 /**
@@ -27,8 +28,8 @@ export function isInsideEdge(mapResource: MapResource, x: number, y: number, fro
   const map = mapResource.mapData
   if (!map || !from) return false
   return (
-    tilesOff(x, map.columns) <= tilesOff(from.tileX, map.columns) &&
-    tilesOff(y, map.rows) <= tilesOff(from.tileY, map.rows)
+    tilesOff(x, mapLeft(map), map.columns) <= tilesOff(from.tileX, mapLeft(map), map.columns) &&
+    tilesOff(y, mapTop(map), map.rows) <= tilesOff(from.tileY, mapTop(map), map.rows)
   )
 }
 
@@ -44,13 +45,14 @@ export function holdInsideEdge(
 ): void {
   const map = mapResource.mapData
   if (!map) return
-  to.x = holdAxis(from.x, to.x, half.x, map.columns * map.tileWidth)
-  to.y = holdAxis(from.y, to.y, half.y, map.rows * map.tileHeight)
+  const { left, top, width, height } = mapPixelRect(map)
+  to.x = holdAxis(from.x, to.x, left + half.x, left + width - half.x)
+  to.y = holdAxis(from.y, to.y, top + half.y, top + height - half.y)
 }
 
-function holdAxis(from: number, to: number, half: number, size: number): number {
-  if (to < half) return Math.max(to, Math.min(from, half))
-  if (to > size - half) return Math.min(to, Math.max(from, size - half))
+function holdAxis(from: number, to: number, first: number, last: number): number {
+  if (to < first) return Math.max(to, Math.min(from, first))
+  if (to > last) return Math.min(to, Math.max(from, last))
   return to
 }
 

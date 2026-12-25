@@ -20,7 +20,7 @@ function rig(reducedMotion = false) {
   const reduced = { value: reducedMotion }
   const scene = new Scene()
   const hero = new Actor({ x: 320, y: 240, width: TILE, height: TILE })
-  const map = { id: 'here', size: SIZE, tile: { width: TILE, height: TILE } }
+  const map = { id: 'here', area: SIZE, tile: { width: TILE, height: TILE } }
   scene.camera.addStrategy(new PlayCameraStrategy(hero, scene, map, () => reduced.value))
   const frame = (elapsedMs = 0) => {
     scene.camera.runStrategies(view as unknown as Engine, elapsedMs)

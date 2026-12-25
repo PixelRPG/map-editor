@@ -49,6 +49,15 @@ export interface MapData {
   rows: number
 
   /**
+   * The cell at the top left, when that is not (0,0): a map that was given
+   * room above or on the left starts at a negative cell, one that was cut
+   * there at a positive one. Nothing on the map changes its coordinates when
+   * the map gets another size, so doors of other maps, rounds, saves and steps
+   * to undo stay right. Read it through `services/map-bounds.ts`.
+   */
+  origin?: { x: number; y: number }
+
+  /**
    * When true, tiles are rendered from the top of their graphic
    * When false (default), tiles are rendered from the bottom
    */
@@ -128,6 +137,13 @@ export interface MapData {
    * Optional editor-specific data
    */
   editorData?: MapEditorData
+}
+
+/** Why `value` is not a valid {@link MapData.origin}, or `null` when it is. */
+export function mapOriginError(value: unknown): string | null {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'origin must be an object'
+  const { x, y } = value as Record<string, unknown>
+  return Number.isInteger(x) && Number.isInteger(y) ? null : 'origin.x and origin.y must be whole numbers'
 }
 
 /** The tile that lies under everything on one layer of a map. */

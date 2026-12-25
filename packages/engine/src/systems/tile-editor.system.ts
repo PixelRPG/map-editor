@@ -61,6 +61,7 @@ import { type DragSource, EngineEvent, type EngineEventMap, type PlacementGrip }
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { nearestInBounds } from '../services/map-bounds.ts'
 
 /** Everything a mutating tool handler needs about one resolved tap. */
 interface ToolContext {
@@ -825,8 +826,7 @@ export class TileEditorSystem extends System {
       tileMap.tileWidth,
       tileMap.tileHeight,
     )
-    const { columns, rows } = resolveMapBounds((this.scene as MapScene).mapResource?.mapData, tileMap)
-    return { x: Math.max(0, Math.min(x, columns - 1)), y: Math.max(0, Math.min(y, rows - 1)) }
+    return nearestInBounds(resolveMapBounds((this.scene as MapScene).mapResource?.mapData, tileMap), x, y)
   }
 
   /** The frame is done: a single tile is an ordinary pick, more is a piece. The host puts it into the hand. */

@@ -1,4 +1,6 @@
-import { type Tile, TileMap, type TileMapOptions } from 'excalibur'
+import { type Tile, TileMap } from 'excalibur'
+import { isInBounds } from '../services/map-bounds.ts'
+import type { PlaneOptions } from './plane-tile-map.ts'
 
 type Position = { -readonly [K in 'x' | 'y']: Tile[K] }
 type Size = { -readonly [K in 'columns' | 'rows']: TileMap[K] }
@@ -10,13 +12,16 @@ type Size = { -readonly [K in 'columns' | 'rows']: TileMap[K] }
  * stop the app for a moment. Never add it to a scene that is drawn.
  */
 export class DataTileMap extends TileMap {
-  constructor(options: TileMapOptions) {
+  readonly origin: Readonly<{ x: number; y: number }>
+
+  constructor(options: PlaneOptions) {
     super({ ...options, columns: 1, rows: 1 })
     Object.assign(this as Size, { columns: options.columns, rows: options.rows })
+    this.origin = { x: options.origin?.x ?? 0, y: options.origin?.y ?? 0 }
   }
 
   override getTile(x: number, y: number): Tile | null {
-    if (x < 0 || y < 0 || x >= this.columns || y >= this.rows) return null
+    if (!isInBounds(this, x, y)) return null
     const tile = this.tiles[0]
     const position: Position = tile
     position.x = x

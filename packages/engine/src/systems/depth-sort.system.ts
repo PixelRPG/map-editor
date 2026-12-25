@@ -2,7 +2,7 @@ import { type Actor, type Query, type Scene, System, SystemPriority, SystemType,
 import { DepthSortComponent } from '../components/depth-sort.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { depthZ, mapHeightPx } from '../services/depth-sort.ts'
+import { depthSpan, depthZ } from '../services/depth-sort.ts'
 
 type MoverQuery = Query<typeof DepthSortComponent | typeof MovementComponent>
 
@@ -33,7 +33,7 @@ export class DepthSortSystem extends System {
 
   public onUpdate(_elapsedMs: number): void {
     if (!this.query) return
-    const height = mapHeightPx(this.mapResource.mapData)
+    const map = depthSpan(this.mapResource.mapData)
     for (const entity of this.query.entities) {
       const sort = entity.get(DepthSortComponent)
       const actor = entity as Actor
@@ -42,7 +42,7 @@ export class DepthSortSystem extends System {
       actor.z = depthZ({
         plane: 'hero',
         footY: actor.pos.y + sort.footOffset,
-        mapHeightPx: height,
+        map,
         elevation: sort.elevation,
       })
     }

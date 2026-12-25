@@ -110,7 +110,7 @@ import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
-import { buildAtlasWorld, type LoadedProject, gameName } from '../services/project-loader.ts'
+import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { floorCandidates } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
@@ -1497,7 +1497,9 @@ export class ApplicationWindow
       this._projectStore.renameMap(id, name)
     })
     this.signals.connect(this._atlas_view, 'scene-moved', (_v: AtlasView, id: string, x: number, y: number) => {
-      this._mapPersistCtl.persistAtlasPosition(id, x, y)
+      const map = this._loadedProject?.resource.maps.get(id)?.mapData
+      const saved = map ? savedAtlasPlace(map, { x, y }) : { x, y }
+      this._mapPersistCtl.persistAtlasPosition(id, saved.x, saved.y)
     })
     this.signals.connect(
       this._atlas_view,
