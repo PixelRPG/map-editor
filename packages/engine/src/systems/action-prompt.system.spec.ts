@@ -11,6 +11,7 @@ import {
   ControlLockComponent,
   DialogueComponent,
   EventActionsComponent,
+  HostileComponent,
   HudStateComponent,
   MoveRouteComponent,
   NpcRouteComponent,
@@ -122,6 +123,22 @@ export default async () => {
       expect(g.shown()).toBe(null)
       state.post = null
       expect(g.shown()).toBe('Talk')
+    })
+
+    await it('offers no talk with somebody who chases the hero, and still with one who walks a round', async () => {
+      for (const [behaviour, word] of [
+        ['chase', null],
+        ['patrol', 'Talk'],
+        ['stationary', 'Talk'],
+      ] as const) {
+        const nils = person(6, 5)
+        nils.addComponent(new HostileComponent(behaviour, 4, 1, 1000, 0, false, 0))
+        const g = game(nils)
+        let talks = 0
+        g.events.on(EngineEvent.TRIGGER_FIRED, () => talks++)
+        g.press()
+        expect([g.shown(), talks]).toStrictEqual([word, word ? 1 : 0])
+      }
     })
 
     await it('names and fires the nearest thing beside or below the hero when they face none', async () => {

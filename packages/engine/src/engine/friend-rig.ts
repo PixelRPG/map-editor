@@ -66,7 +66,8 @@ export async function play({
   on = true,
   water = false,
   fighting = false,
-  behaviour = 'chase',
+  // One who chases the hero would not be talked to.
+  behaviour = 'stationary',
   crowd = false,
   german = {},
 }: Cast = {}) {

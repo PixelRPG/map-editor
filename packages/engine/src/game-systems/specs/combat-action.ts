@@ -1,6 +1,8 @@
+import { withAbility } from '../../entity/abilities.ts'
 import { hostileSpec } from '../../entity/specs/hostile.ts'
 import { hurtboxSpec } from '../../entity/specs/hurtbox.ts'
 import { invulnerableSpec } from '../../entity/specs/invulnerable.ts'
+import { statsSpec } from '../../entity/specs/stats.ts'
 import { weaponSpec } from '../../entity/specs/weapon.ts'
 import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.system.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
@@ -64,16 +66,8 @@ export const combatActionGameSystem: GameSystemSpec = {
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'movement', tilesPerSec: 2 },
-        { type: 'stats', maxHp: 3, hp: 3, attack: 0, defense: 0 },
-        // Made for somebody's first fight: beaten is beaten.
-        {
-          type: 'hostile',
-          behaviour: 'chase',
-          aggroTiles: 4,
-          contactDamage: 1,
-          respawn: false,
-        },
-        { type: 'hurtbox' },
+        // What the ability "Enemy" makes of anybody.
+        ...withAbility([], hostileSpec, { hostile: hostileSpec, hurtbox: hurtboxSpec, stats: statsSpec }),
         { type: 'collision' },
         // Waiting to be filled: "When… › It is defeated".
         { type: 'trigger', on: 'defeated' },

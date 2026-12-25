@@ -6,8 +6,10 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import { PlacementIdComponent, StatsRuntimeComponent, TouchInputComponent } from '../components/index.ts'
+import { withAbility } from '../entity/abilities.ts'
+import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
-import type { EntityDefinition, Facing } from '../types/data/index.ts'
+import type { ComponentData, EntityDefinition, Facing } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
@@ -15,9 +17,15 @@ const MIDDLE = 5
 const HP = 4
 const WAY: Record<Facing, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
 const TILE = 16
+const GUARD: readonly ComponentData[] = [
+  { type: 'stats', maxHp: HP },
+  { type: 'hostile', behaviour: 'stationary', aggroTiles: 4, contactDamage: 0, respawn: false },
+  { type: 'hurtbox' },
+  { type: 'collision' },
+]
 
 /** A guard in the middle of an open map and a hero one tile before it, `aside` px off its line, looking `facing`. */
-async function play(facing: Facing, aside: number, edge = false) {
+async function play(facing: Facing, aside: number, edge = false, components: readonly ComponentData[] = GUARD) {
   Logger.getInstance().clearAppenders()
   const [dx, dy] = WAY[facing]
   const game = await open((maps) => {
@@ -37,12 +45,7 @@ async function play(facing: Facing, aside: number, edge = false) {
   add({
     id: 'guard',
     name: 'guard',
-    components: [
-      { type: 'stats', maxHp: HP },
-      { type: 'hostile', behaviour: 'stationary', aggroTiles: 4, contactDamage: 0, respawn: false },
-      { type: 'hurtbox' },
-      { type: 'collision' },
-    ],
+    components,
   })
   applyGameSystemsSet(game.data, { 'combat-action': { enabled: true } })
   // With its back to the edge of the map the guard cannot be pushed any further.
@@ -112,6 +115,19 @@ export default async () => {
         for (const aside of [-7, 7]) expect(await fight(facing, aside, true)).toBe('H'.repeat(HP))
       })
     }
+
+    await it('is won against a person who was given nothing but “Enemy”', async () => {
+      const person = [{ type: 'npc-route', behavior: 'route' }, { type: 'collision' }]
+      const { hostile } = BUILT_IN_COMPONENT_SPECS
+      const game = await play('right', 0, false, withAbility(person, hostile, BUILT_IN_COMPONENT_SPECS))
+      game.walk(20)
+      let swings = 0
+      for (; game.guard() && swings < 9; swings++) {
+        game.swing()
+        game.walk(8)
+      }
+      expect([game.guard(), swings < 9]).toStrictEqual([undefined, true])
+    })
 
     await it('throws the guard straight, so it stays on its line', async () => {
       const game = await play('right', 6)

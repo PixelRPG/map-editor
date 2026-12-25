@@ -398,6 +398,18 @@ The template enemy is made for a first fight: one heart of damage, two seconds b
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
 
+**"Enemy" is a whole enemy.** A spec names what it `needs` and what it `startsAs` (`entity/component-spec.ts`):
+`hostile` needs `hurtbox`, and `hurtbox` needs a `stats` block of three hearts. `withAbility` (`entity/abilities.ts`)
+gives an ability together with what it lacks, `withoutAbility` takes back what it brought, unless somebody changed it,
+another ability needs it, or it was there before. The page of a thing and the template of a new enemy both ask there, so a
+person who becomes an enemy can be beaten like a new one, in one step with one Undo.
+
+- **Who walks a round goes on walking it** (`patrol`) and hurts by touch. Everybody else begins to chase the hero.
+- **A chaser is not talked to.** `triggerAt` gives the action button nothing there, so there is no "Talk" on somebody who
+  comes to hurt the hero, and their words say so in the editor. One who stands or walks a round still talks.
+- **Older games** may have an enemy that lacks these parts. The Checkup names it and gives it what is missing
+  (`services/half-enemies.ts` in the maker). One that is an enemy on its map only is named with the way to it.
+
 **Enemies and the world.** `HostileAiSystem` walks in a straight line to its goal and finds no way
 around anything. It slides along what is in the way and lines itself up with a gap it stands half in
 front of; without that, one waits beside a doorway forever because the hero stands a few pixels off

@@ -217,6 +217,7 @@ import clearWaySuite from './services/clear-way.spec.js'
 import roundCornerSuite from './services/round-corner.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
+import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
@@ -369,8 +370,8 @@ const PARTS = {
     boundsDerivationSuite,
     mapBoundsSuite,
     terrainSampleSuite,
-    tileCollisionSuite,
     bridgeSuite,
+    tileCollisionSuite,
     placementPickingSuite,
     spriteValidatorSuite,
     strokeSamplesSuite,
@@ -648,6 +649,7 @@ const PARTS = {
     friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
+    abilitiesSuite,
     canTalkSuite,
     hitEffectSuite,
     lungeSuite,

@@ -3,12 +3,12 @@ import {
   ACTION_TYPES,
   BUILT_IN_COMPONENT_SPECS,
   type ComponentData,
+  defaultComponentData,
   type FieldDescriptor,
   type FieldInput,
   validateEntityDefinition,
 } from '@pixelrpg/engine'
 import {
-  defaultComponentData,
   fieldLabel,
   showsField,
   withChoiceSets,
@@ -34,33 +34,6 @@ const field = (input: FieldInput, extra: Partial<FieldDescriptor> = {}): FieldDe
 const options = (count: number) => Array.from({ length: count }, (_unused, i) => ({ value: `v${i}`, label: `L${i}` }))
 
 export default async () => {
-  await describe('defaultComponentData', async () => {
-    await it('keeps the type and every field that names a default', async () => {
-      const out = defaultComponentData({
-        type: 'movement',
-        fields: [
-          field('int', { key: 'tilesPerSec', default: 4 }),
-          field('bool', { key: 'canRun', default: false }),
-          field('text', { key: 'gait', default: '' }),
-        ],
-      })
-      expect(out).toStrictEqual({ type: 'movement', tilesPerSec: 4, canRun: false, gait: '' })
-    })
-
-    await it('omits a field with no default instead of nulling it', async () => {
-      const out = defaultComponentData({
-        type: 'teleport',
-        fields: [field('map-ref', { key: 'targetMapId' }), field('int', { key: 'targetTileX', default: 0 })],
-      })
-      expect(out).toStrictEqual({ type: 'teleport', targetTileX: 0 })
-      expect('targetMapId' in out).toBe(false)
-    })
-
-    await it('is just the type for a component with no editable fields', async () => {
-      expect(defaultComponentData({ type: 'solid', fields: [] })).toStrictEqual({ type: 'solid' })
-    })
-  })
-
   await describe('offeredOptions', async () => {
     const when = BUILT_IN_COMPONENT_SPECS.trigger.fields.find(({ key }) => key === 'on') ?? field('select')
     const values = (value: unknown, present: string[]) => offeredOptions(when, value, present).map((o) => o.value)

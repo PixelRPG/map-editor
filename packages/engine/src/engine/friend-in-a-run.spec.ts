@@ -616,7 +616,8 @@ export default async () => {
       const hurt: number[] = []
       game.engine.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId }) => void hurt.push(targetId))
       game.start()
-      // Close enough to hurt the hero before she comes along.
+      // Who walks into her is hurt before she comes along.
+      game.steer('right', 1)
       game.frame(60)
       expect(hurt.length > 0).toBe(true)
       game.talk()

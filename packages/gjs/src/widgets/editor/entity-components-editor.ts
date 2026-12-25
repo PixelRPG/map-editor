@@ -9,11 +9,15 @@ import {
   type ComponentSpec,
   type ComponentSpecRegistry,
   type Condition,
+  chasesHero,
+  defaultComponentData,
   type EntityDefinition,
   hiddenSettingsCount,
   isSimpleViewComponent,
   simpleViewRegistry,
   definitionCanWalk,
+  withAbility,
+  withoutAbility,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard } from '../../utils/discard.ts'
@@ -21,7 +25,7 @@ import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
-import { defaultComponentData, renderedFieldsOf } from './component-inspector.model.ts'
+import { renderedFieldsOf } from './component-inspector.model.ts'
 import { ComponentInspector, type ComponentRefOptions } from './component-inspector.ts'
 import {
   type AddableComponentGroup,
@@ -497,7 +501,10 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _refreshActionLists(): void {
     for (const editor of this._editors.values()) {
       if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
-      else if (editor instanceof ComponentInspector) editor.setOffersQuestion(this._canAsk())
+      else if (editor instanceof ComponentInspector) {
+        editor.setOffersQuestion(this._canAsk())
+        this._tellWhenSilent(editor)
+      }
     }
   }
 
@@ -560,6 +567,12 @@ export class EntityComponentsEditor extends Adw.Bin {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
     list.setOwnerSpeaker((this._components.find(({ type }) => type === 'dialogue') as Partial<Words>)?.speaker)
     list.set_description(this._whenItRuns())
+  }
+
+  /** Words nobody will ever hear say so. */
+  private _tellWhenSilent(inspector: ComponentInspector): void {
+    if (inspector.componentType !== 'dialogue') return
+    inspector.set_description(chasesHero(this._components) ? _('It chases your hero and does not talk.') : null)
   }
 
   private _whenItRuns(): string | null {
@@ -685,7 +698,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   private _removeComponent(index: number): void {
-    this._components.splice(index, 1)
+    this._components = withoutAbility(this._components, index, this._registry, this._nonRemovableTypes)
     this._rebuild()
     this._emitChange()
   }
@@ -712,8 +725,9 @@ export class EntityComponentsEditor extends Adw.Bin {
     })
   }
 
+  /** One step for the host, whatever the ability brings along. */
   private _addComponent(spec: ComponentSpec): void {
-    this._components.push(defaultComponentData(spec))
+    this._components = withAbility(this._components, spec, this._registry)
     this._rebuild()
     this._emitChange()
   }

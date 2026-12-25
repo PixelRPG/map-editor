@@ -1,6 +1,7 @@
 import { HostileComponent, type HostileBehaviour } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { walksRound } from '../round.ts'
 import { N_ } from '../../utils/i18n.ts'
 
 /** Hostile — an entity that fights the player. */
@@ -50,6 +51,14 @@ export const hostileSpec: ComponentSpec = {
   type: 'hostile',
   system: 'combat-action',
   editor: { label: N_('Enemy'), icon: 'face-angry-symbolic', markerColor: '#dd4444', basic: true },
+  // One that cannot be hit is never beaten.
+  needs: [{ type: 'hurtbox' }],
+  startsAs: (beside) => ({
+    // Made for somebody's first fight: beaten is beaten.
+    respawn: false,
+    // Who walks a round goes on walking it.
+    ...(walksRound(beside) && { behaviour: 'patrol' }),
+  }),
   fields: [
     {
       key: 'behaviour',
