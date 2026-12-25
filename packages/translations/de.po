@@ -5694,8 +5694,8 @@ msgid "“%s” and everything on it will be deleted."
 msgstr "„%s“ und alles darauf wird gelöscht."
 
 #, javascript-format
-msgid "“%s” and its image will be removed from the project. This cannot be undone."
-msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt. Das lässt sich nicht rückgängig machen."
+msgid "“%s” and its image will be removed from the project."
+msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt."
 
 #, javascript-format
 msgid "“%s” could not be copied"

@@ -5693,7 +5693,7 @@ msgid "“%s” and everything on it will be deleted."
 msgstr ""
 
 #, javascript-format
-msgid "“%s” and its image will be removed from the project. This cannot be undone."
+msgid "“%s” and its image will be removed from the project."
 msgstr ""
 
 #, javascript-format

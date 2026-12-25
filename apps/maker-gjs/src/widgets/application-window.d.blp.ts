@@ -23,6 +23,7 @@ export declare const GTypeName: "ApplicationWindow";
  * upstream half.
  */
 export declare const InternalChildren: [
+  "kept_overlay",
   "toast_overlay",
   "root_stack",
   "welcome_view",
@@ -39,6 +40,7 @@ export declare const InternalChildren: [
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _kept_overlay: Adw.ToastOverlay;
   _toast_overlay: Adw.ToastOverlay;
   _root_stack: Gtk.Stack;
   _welcome_view: GObject.Object;

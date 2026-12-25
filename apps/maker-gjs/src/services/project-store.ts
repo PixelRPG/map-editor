@@ -81,6 +81,7 @@ import {
   MAP_EDITOR_DATA_KIND,
   type MapMood,
   type MapMusic,
+  type MapReference,
   getSpriteGidSpan,
   nextFirstGid,
   firstGidOfAdded,
@@ -1337,13 +1338,42 @@ export class ProjectStore {
    * `startup.initialMapId` and would stop validating (the UI keeps
    * Delete insensitive for a lone map; this is the backstop). Doors
    * pointing at the map are left alone: the user was told where they
-   * are before confirming.
+   * are before confirming, and with the way back they lead there again.
+   * `null` when nothing was deleted.
    */
-  removeMap(mapId: string): boolean {
+  removeMap(mapId: string): UndoOffer | null {
     const data = this.data
-    if (!data || (data.maps ?? []).length <= 1) return false
-    if (!this._applyMapRemoval(mapId)) return false
+    const index = data?.maps?.findIndex(({ id }) => id === mapId) ?? -1
+    if (!data?.maps || data.maps.length <= 1) return null
+    const reference = data.maps[index]
+    const mapData = this.mapDatas().find(({ id }) => id === mapId)
+    const wasStart = this.startMapId() === mapId
+    if (!this._applyMapRemoval(mapId)) return null
     broadcastMapRemove(this._out, mapId)
+    const startSince = this.startMapId()
+    return {
+      left: () => this.data === data && !data.maps.some(({ id }) => id === mapId),
+      undo: () => {
+        if (!mapData || !this._bringMapBack(reference, mapData, index)) return
+        if (wasStart && this.startMapId() === startSince) this.setStartMap(mapId)
+      },
+    }
+  }
+
+  private _bringMapBack(reference: MapReference, mapData: MapData, index: number): boolean {
+    const data = this.data
+    const paths = this._mapPaths(reference.id)
+    if (!data || !paths) return false
+    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
+      this._events.emit('notice', { kind: 'map-save-failed' })
+      return false
+    }
+    applyMapCreate(data, reference)
+    // A friend gets it as the last one, and both lists have to be the same.
+    if (!this._session) data.maps.splice(index, 0, ...data.maps.splice(-1, 1))
+    this._persistProject()
+    broadcastMapCreate(this._session, reference, mapData)
+    this._events.emit('maps-changed', { added: reference.id })
     return true
   }
 
@@ -1943,16 +1973,51 @@ export class ProjectStore {
   /**
    * Delete a sprite set from the project, with its files, and tell peers.
    * One that something draws with is REFUSED, like an item in use: its cells
-   * would be empty for good. `false` when nothing was deleted. Built-in sets
+   * would be empty for good. `null` when nothing was deleted. Built-in sets
    * (`built-in:*`, which have no project files) are guarded by the caller —
    * the Sheets view never offers a delete affordance for them.
    */
-  deleteSpriteSet(id: string): boolean {
-    if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return false
+  deleteSpriteSet(id: string): UndoOffer | null {
+    if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return null
+    const resource = this.resource
+    const paths = this._spriteSetPaths(id)
+    const image = paths && this.io.readBinary(paths.image)
+    const data = resource?.spriteSets.get(id)?.data
+    const onMaps = this.mapDatas().flatMap((map) => (map.spriteSets?.some((ref) => ref.id === id) ? [map.id] : []))
     this._dropSpriteSet(id)
     this._deletedSheets.add(id)
     broadcastSpriteSetRemove(this._out, id)
-    return true
+    return {
+      // Without its picture there is no way back.
+      left: () => data !== undefined && !!image && this.resource === resource && !this._isListed(id),
+      undo: () => {
+        if (data && image) void this._bringSheetBack(data, image, onMaps)
+      },
+    }
+  }
+
+  private async _bringSheetBack(data: SpriteSetData, image: Uint8Array, onMaps: readonly string[]): Promise<void> {
+    const { id } = data
+    const resource = this.resource
+    const paths = this._spriteSetPaths(id)
+    if (!resource || !paths) return
+    if (!this.io.writeBinary(paths.image, image) || !writeSpriteSetDescriptor(this.io, paths.descriptor, data)) {
+      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
+      return
+    }
+    this._deletedSheets.delete(id)
+    resource.data.spriteSets.push({
+      id,
+      path: `./spritesets/${id}.json`,
+      type: 'spriteset',
+      firstGid: this._nextFirstGid(),
+    })
+    this._persistProject()
+    broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(image)))
+    await this._loadSpriteSetLive(paths.descriptor, id, 'Imported')
+    if (resource !== this.resource) return
+    for (const mapId of onMaps) if (resource.maps.has(mapId)) this._attachToMap(mapId, id)
+    this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
   /** The sheets deleted here. A friend who draws with one sends it back, and that has to be said. */

@@ -20,3 +20,16 @@ toastoverlay.messages.above-tabs > toast {
 toastoverlay.messages.above-map-bar > toast {
   margin-bottom: 214px;
 }
+
+/* While the Undo of a delete stays in that place, the others stand above it: one line here, up to three on a phone. */
+toastoverlay.messages.above-kept > toast {
+  margin-bottom: 140px;
+}
+
+toastoverlay.messages.above-kept.above-tabs > toast {
+  margin-bottom: 226px;
+}
+
+toastoverlay.messages.above-kept.above-map-bar > toast {
+  margin-bottom: 308px;
+}

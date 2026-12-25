@@ -38,7 +38,11 @@ template $ApplicationWindow : Adw.ApplicationWindow {
   // are open, so the breakpoints HAVE to be scoped to the canvas
   // allocation, not the window width.
 
-  content: Adw.ToastOverlay toast_overlay {
+  // The Undo of a delete stays, so it has a place of its own below the other messages.
+  content: Adw.ToastOverlay kept_overlay {
+   styles ["messages"]
+
+   child: Adw.ToastOverlay toast_overlay {
    styles ["messages"]
 
    child: Gtk.Overlay {
@@ -140,6 +144,7 @@ template $ApplicationWindow : Adw.ApplicationWindow {
         child: $SceneEditorView scene_editor_view {};
       }
     };
+   };
    };
   };
 }
