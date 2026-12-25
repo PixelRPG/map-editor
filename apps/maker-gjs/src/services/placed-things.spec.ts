@@ -48,7 +48,11 @@ async function roseOnMaps() {
   const { host } = rig
   host.resource?.data.entityLibrary?.push(structuredClone(ROSE))
   host.map('room').objectPlacements?.push(place('one', { defId: 'npc' }), place('two', { defId: 'npc', tileX: 3 }))
-  host.map('cave').objectPlacements?.push(place('three', { defId: 'npc', overrides: { dialogue: { lines: ['Hi'] } } }))
+  host
+    .map('cave')
+    .objectPlacements?.push(
+      place('three', { defId: 'npc', overrides: { components: [{ type: 'dialogue', lines: ['Hi'] }] } }),
+    )
   await rig.join()
   const stores = { host: storeOf(host), guest: storeOf(rig.guest) }
   const asked: (readonly string[])[] = []

@@ -13,12 +13,8 @@ export { hasDisplay } from '../display.probe.ts'
 export function tapChosenFigure(): string[] {
   Adw.init()
   const list = new Gtk.ListBox()
-  const row = new CastRosterRow({
-    id: 'hero',
-    name: 'Hero',
-    spriteSetId: '',
-    animations: [],
-  } as unknown as CharacterDefinition)
+  const hero = { id: 'hero', name: 'Hero', spriteSetId: '', animations: [] } as unknown as CharacterDefinition
+  const row = new CastRosterRow(hero, null)
   list.append(row)
   list.select_row(row)
   const told: string[] = []

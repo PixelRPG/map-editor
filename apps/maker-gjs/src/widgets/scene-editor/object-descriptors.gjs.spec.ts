@@ -6,7 +6,10 @@ import { buildBrushOptions } from './object-descriptors.ts'
 export default async () => {
   await on('Gjs', async () => {
     Gtk.init_check()
-    if (!Gdk.Display.get_default()) return
+    if (!Gdk.Display.get_default()) {
+      await it.skip('needs a display: the things to choose from')
+      return
+    }
 
     await describe('the things to choose from', async () => {
       await it('show the sign of the map for a thing without a picture, and no plain box', async () => {

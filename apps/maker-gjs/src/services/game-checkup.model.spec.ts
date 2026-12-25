@@ -132,7 +132,7 @@ export default async () => {
         },
       }
       const project = {
-        languages: { default: 'de', all: ['de', 'en'] },
+        languages: { default: 'de', others: ['en'] },
         flags: [{ id: 'met', name: 'Met', kind: 'yes-no' as const, initial: false, scope: 'game' as const }],
         tasks: [lantern],
         gameSystems: { tasks: { enabled: true } },

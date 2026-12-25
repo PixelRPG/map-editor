@@ -97,7 +97,7 @@ export const CONTEXT_PILL_PX = { solo: 186, withRoster: 192 } as const
  * The two labelled rungs vary with the text (a "Select" is 9 px wider
  * than a "Paint"; a long layer name adds more) and with the font, so
  * the probe pins the font to GNOME's default, "Adwaita Sans 11", and
- * reads the same number on a workstation, under Broadway and in CI —
+ * reads the same number on a workstation and in CI —
  * these are that reading, rounded up. Refresh them together whenever
  * the pill gains or loses a control; the fit rule below is what turns
  * them into behaviour, and `chrome-stages.spec.ts` checks the table

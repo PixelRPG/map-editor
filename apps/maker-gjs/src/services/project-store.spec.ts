@@ -247,6 +247,7 @@ function doorInto(targetMapId: string, tileX = 1): MapData['objectPlacements'] {
   return [
     {
       id: `door-${targetMapId}-${tileX}`,
+      layerId: 'layer_0',
       tileX,
       tileY: 1,
       inline: {
@@ -255,7 +256,7 @@ function doorInto(targetMapId: string, tileX = 1): MapData['objectPlacements'] {
         components: [{ type: 'teleport', targetMapId, targetTileX: 0, targetTileY: 0 }],
       },
     },
-  ] as MapData['objectPlacements']
+  ]
 }
 
 /** GLib path helpers are only real under the GJS target; node stubs `gi://`. */

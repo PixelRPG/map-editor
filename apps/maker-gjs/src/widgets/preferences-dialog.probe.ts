@@ -24,7 +24,7 @@ export async function dialogsAlive(): Promise<number> {
     dialog.setEditorDefaults(defaults)
     dialog.setAudioSettings(audio)
     dialog.setCollabIdentity(identity)
-    dialog.setCoachMarks(tips)
+    dialog.setCoachMarks(tips, audio)
     dialog.present(window)
     dialog.force_close()
     return dialog

@@ -31,6 +31,9 @@ function makeIo(ok = true) {
     writeBinary: () => ok,
     copy: () => ok,
     readBinary: () => null,
+    exists: () => false,
+    readInFolder: () => null,
+    addInFolder: () => ok,
     remove: (path) => {
       removed.push(path)
       return ok
@@ -182,7 +185,11 @@ export default async () => {
   await describe('deleteMapFile', async () => {
     await it('removes the map json', async () => {
       const io = makeIo()
-      deleteMapFile(io, { referencePath: './maps/cave.json', file: '/tmp/proj/maps/cave.json' })
+      deleteMapFile(io, {
+        referencePath: './maps/cave.json',
+        file: '/tmp/proj/maps/cave.json',
+        project: '/tmp/proj/game-project.json',
+      })
       expect(io.removed).toStrictEqual(['/tmp/proj/maps/cave.json'])
     })
   })

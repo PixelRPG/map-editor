@@ -96,7 +96,8 @@ jobs:
         # UI font, which the display-backed probes pin (`phone-chrome.probe.ts`)
         # so a pill measures here what it measures on a workstation — with no
         # font installed the labelled rungs came out 52 px narrower than the
-        # table, and the first Broadway run went red on that. `pkgconf-pkg-config` provides
+        # table. `labwc` is the display of those probes, `wlr-randr` gives it
+        # its size (`scripts/with-display.sh`). `pkgconf-pkg-config` provides
         # `pkg-config`, declared explicitly rather than inherited from a `-devel`
         # package: `gjsify system-check` treats it as a REQUIRED dependency and
         # reads library versions through it. `meson` is likewise required by
@@ -118,6 +119,8 @@ jobs:
             gstreamer1-plugins-bad-free-devel \
             libsoup3-devel \
             adwaita-sans-fonts \
+            labwc \
+            wlr-randr \
             blueprint-compiler \
             gettext \
             meson \
@@ -408,49 +411,28 @@ jobs:
         # pipe everything past 64 KiB is lost.
         run: gjsify workspace @pixelrpg/engine test
 
-      - name: Run gjs widget tests (helper logic + display-backed probes)
-        # The @pixelrpg/gjs suites: `test.mts` (GTK-free helpers, gjs +
-        # node) and then `test.display.mts` (gjs only). The three
-        # display-backed probe suites in the latter — brush badge, depth
-        # glyph, phone chrome — need a GdkDisplay, and without one they
-        # SKIP, which is how the phone bar overflowed a 360 px window while
-        # every run was green. `gtk4-broadwayd` ships in the `gtk4` package
-        # already installed above and is a real display with no X server,
-        # so the probes run here. They share one process on purpose: the
-        # display question is asked once and cached (`pixel-probe.ts`), so
-        # the #293 hazard of a second `Gtk.init_check()` answering
-        # differently does not apply, and all three ran green in this
-        # image. The package is run directly rather than through
-        # `foreach -p`: the first red run showed `gjs exited with code 1`
-        # and not one line from gjs, because the parallel runner captures
-        # the child's output and a process that dies takes its buffer
-        # with it. `fc-match` is in the log so a missing font is a visible
-        # cause, not a mystery number. The grep afterwards is the point:
-        # it fails the step if the phone-chrome probe did not print its
-        # measurements, so a display that silently went missing cannot
-        # turn skips back into a green run.
-        run: |
-          gtk4-broadwayd :5 &
-          sleep 1
-          export GDK_BACKEND=broadway BROADWAY_DISPLAY=:5
-          fc-match "Adwaita Sans"
-          gjsify workspace @pixelrpg/gjs test 2>&1 | tee gjs-test.log
-          test "${PIPESTATUS[0]}" -eq 0
-          grep -q '\[phone-chrome\] floor' gjs-test.log
-          # The maker's widget specs (`test.display.mts`) need the same display;
-          # its own test step below has none and skips them.
-          gjsify workspace @pixelrpg/maker-gjs run test:display
+      - name: Run gjs widget tests (GTK-free helpers)
+        # The package is run directly rather than through `foreach -p`: the
+        # parallel runner keeps the child's output back, and a process that
+        # dies takes it along.
+        run: gjsify workspace @pixelrpg/gjs run test:logic
 
       - name: Run maker tests (collab transport + session services)
-        # The @pixelrpg/maker-gjs suite (18 suites): SessionService
-        # host/join e2e over REAL LAN signalling (WebSocket on loopback,
-        # exercises @gjsify/ws over Soup), collab-session (+e2e),
-        # lan-discovery/-signalling, relay signalling, pause policy,
-        # engine-state sync, sandbox paths… Headless-safe: no display or
-        # WebGL needed; LAN specs bind 127.0.0.1 only, and the real-Avahi
-        # discovery integration spec skips itself when no avahi-daemon is
-        # available (this runner). Runs under both gjs + node.
-        run: gjsify workspace @pixelrpg/maker-gjs test
+        # Headless-safe: no display or WebGL. SessionService host/join runs over
+        # real LAN signalling, WebSockets on 127.0.0.1; the real-Avahi
+        # discovery spec skips itself where no avahi-daemon runs (here).
+        # Under both gjs + node.
+        run: gjsify workspace @pixelrpg/maker-gjs run test:logic
+
+      - name: Run display tests (real widgets of gjs + maker)
+        # `test.display.mts` of both packages, side by side, each on a headless
+        # labwc of its own (`scripts/with-display.sh` says why labwc). A test
+        # that leaves itself out turns this red: that is how 39 tests went
+        # unrun here while every run was green. `fc-match` is in the log so a
+        # missing font is a visible cause, not a mystery number.
+        run: |
+          fc-match "Adwaita Sans"
+          node scripts/run-display-tests.mjs
 
       - name: Run signalling-server tests (room manager + relay e2e)
         # The @pixelrpg/signalling-server suite: RoomManager unit tests

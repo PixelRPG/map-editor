@@ -254,7 +254,7 @@ export interface PillWidths {
 /**
  * Measure both pills in the wide layout. The window's size does not
  * matter — `measureEditingPillWidths` applies each rung's flags itself,
- * so a display too small for the `roomy` canvas (Broadway's is) still
+ * so a display too small for the `roomy` canvas still
  * yields every rung; the widget only has to be rooted for its CSS.
  */
 export function probePillWidths(): PillWidths {

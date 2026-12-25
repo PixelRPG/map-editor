@@ -215,7 +215,7 @@ export default async () => {
       const data = newGame()
       expect(freeKey(data, [])).toBe(undefined)
       data.items = [
-        { id: 'pie', name: 'Pie', kind: 'other' },
+        { id: 'pie', name: 'Pie', kind: 'thing' },
         { id: 'toms', name: "Tom's key", kind: 'key' },
       ]
       expect(freeKey(data, [])).toBe('toms')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import type { MapData } from '@pixelrpg/engine'
+import type { LayerData, MapData } from '@pixelrpg/engine'
 import { toLayerDescriptors } from './layer-descriptors.ts'
 
 const mapData = (partial: Partial<MapData>): MapData =>
@@ -11,7 +11,14 @@ export default async () => {
     await it('counts a layer’s own sprites and the placements that reference it', async () => {
       const [background] = toLayerDescriptors(
         mapData({
-          layers: [{ id: 'background', name: 'Background', sprites: [1, 2, 3] }],
+          layers: [
+            {
+              id: 'background',
+              name: 'Background',
+              visible: true,
+              sprites: [0, 1, 2].map((x) => ({ x, y: 0, spriteSetId: 'a', spriteId: 1 })),
+            },
+          ],
           objectPlacements: [
             { id: 'p1', layerId: 'background', tileX: 0, tileY: 0 },
             { id: 'p2', layerId: 'background', tileX: 1, tileY: 0 },
@@ -23,7 +30,7 @@ export default async () => {
     })
 
     await it('defaults the flags a map file may omit', async () => {
-      const [layer] = toLayerDescriptors(mapData({ layers: [{ id: 'l1', name: 'L1' }] }))
+      const [layer] = toLayerDescriptors(mapData({ layers: [{ id: 'l1', name: 'L1' } as LayerData] }))
       expect(layer.visible).toBe(true)
       expect(layer.locked).toBe(false)
       expect(layer.tileCount).toBe(0)

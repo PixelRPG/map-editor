@@ -11,7 +11,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { FloatingFab, MapPreview, type MapSelectionBar } from '@pixelrpg/gjs'
+import { FloatingFab, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
@@ -52,7 +52,7 @@ interface Internals {
   _mapPersistCtl: { markEdited(mapId: string): void }
   _undoToasts: { refresh(): void }
   _uiTier: UiTierService
-  _session: { ctx: { showNotice(message: string): void } }
+  _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
   _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
   _remindOfKey(): void
@@ -61,7 +61,6 @@ interface Internals {
   _closeQuestion: Adw.AlertDialog | null
   _sessionNotice: Adw.Toast | null
   _atlasRefresh: number
-  _session: { goodbye(): Promise<void> }
   _refreshShownAtlas(): void
 }
 
@@ -329,7 +328,7 @@ export function coveredInWorld(width: number, height: number): string[] {
   parts._atlas_view.compact = isPhone
   parts._atlas_view.mapBar.setMap('Willow village', { cols: 20, rows: 14, doors: 1, doorsNowhere: 0, things: 3 })
   window.present()
-  // Straight to the overlay: the window's own way waits for a second frame, which broadway never draws.
+  // Straight to the overlay: the window's own way waits for a second frame.
   parts._toast_overlay.add_toast(new Adw.Toast({ title: 'A message with a button', buttonLabel: 'Undo', timeout: 0 }))
   parts._view_switcher_bar.reveal = isPhone
   parts._atlas_view.compact = isPhone
@@ -375,7 +374,7 @@ export function tipsUnderSheet(): boolean[] {
   const { window } = openWindow()
   const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
     _coachMarks: { hold(held: boolean): void; visibleId: null }
-    _editor: Gtk.Widget
+    _editor: SceneEditor
   }
   const told: boolean[] = []
   view._coachMarks = { hold: (held) => told.push(held), visibleId: null }
@@ -576,7 +575,7 @@ export async function sheetTakenWhileTheMapOpens(): Promise<(string | null)[]> {
   const map = project.resource.maps.get('blank-scene')?.mapData
   if (!map) throw new Error('the blank starter has no map')
   const refs = map.spriteSets ?? []
-  map.spriteSets = [...refs, { id: 'plum', firstGid: 65536 }]
+  map.spriteSets = [...refs, { id: 'plum', path: '', type: 'spriteset', firstGid: 65536 }]
   const seen: (string | null)[] = []
   const opening = view.populateFromProject(project, 'blank-scene')
   await Promise.all([opening, view.showAddedTileset(project, 'blank-scene', 'plum')])
