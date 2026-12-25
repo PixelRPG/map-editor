@@ -16,7 +16,6 @@ import { AskSystem } from '../../systems/ask.system.ts'
 import { DialogueSystem } from '../../systems/dialogue.system.ts'
 import { EventActionSystem } from '../../systems/event-action.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
-import { HeroOpacitySystem } from '../../systems/hero-opacity.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
@@ -150,7 +149,6 @@ export const coreGameSystem: GameSystemSpec = {
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
     // Lower priority like the drawer after it, so it names what this frame left in reach.
     new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds),
-    new HeroOpacitySystem(),
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
     new HudSystem(ctx.hudSlots, ctx.hud),
