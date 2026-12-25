@@ -2604,6 +2604,8 @@ export class ApplicationWindow
       this._showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
     } else if (notice.kind === 'files-left-out') {
       this._showNotice(text)
+    } else if (notice.kind === 'overruled') {
+      this._showNotice(text, notice.words ? this._copyButton(notice.words) : undefined)
     } else this._showToast(text)
   }
 
@@ -2635,6 +2637,8 @@ export class ApplicationWindow
               '%d files did not come along. They are too large or broken.',
               notice.names.length,
             ).replace('%d', String(notice.names.length))
+      case 'overruled':
+        return this._overruledText(notice)
       case 'sound-copy-failed':
         return _('Could not copy the sound into the project')
       case 'sprite-set-save-failed':
@@ -2648,6 +2652,20 @@ export class ApplicationWindow
       case 'sprite-set-imported':
         return _('Imported sprite set “%s”').replace('%s', notice.name)
     }
+  }
+
+  private _overruledText({ words, theirs }: { words: string; theirs: string }): string {
+    const who = this._session.connectedCollab()?.peerName ?? _('Somebody')
+    const sentence = !words
+      ? // Translators: two people changed one thing at once; %s is the other person, whose choice stays.
+        _('%s changed the same thing at the same moment. That choice counts now.')
+      : theirs
+        ? // Translators: two people wrote in one field at once; first the other person, then what is in the field.
+          _('%s wrote here at the same moment. Now it says “%s”.')
+        : // Translators: two people wrote in one field at once; %s is the other person, who emptied it.
+          _('%s emptied this at the same moment.')
+    const parts = [who, theirs]
+    return sentence.replace(/%s/g, () => parts.shift() ?? '')
   }
 
   private _applyConnectionIndicator(indicator: ConnectionIndicator): void {
@@ -2778,10 +2796,13 @@ export class ApplicationWindow
       this._showNotice(message)
       return
     }
-    // Translators: the button of a message; it copies words that could not be stored.
-    const copy = { label: _('Copy text'), press: () => this.get_clipboard().set(words) }
     // Until it is answered: these words are nowhere else.
-    this._showNotice(message, copy, 12).set_timeout(0)
+    this._showNotice(message, this._copyButton(words), 12).set_timeout(0)
+  }
+
+  private _copyButton(words: string): { label: string; press(): void } {
+    // Translators: the button of a message; it copies words that could not be stored.
+    return { label: _('Copy text'), press: () => this.get_clipboard().set(words) }
   }
 
   /** The way back to an unbroken copy of a shipped game. */

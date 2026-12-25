@@ -15,7 +15,7 @@ import { addLanguage, makeDefaultLanguage, removeLanguage } from './languages-ed
 import { editSkin } from './look-edit.ts'
 import { draftOfItem, type ItemDraft, saveItemForm } from './items-edit.ts'
 import type { LoadedProject } from './project-loader.ts'
-import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
+import { ProjectStore, type ProjectStoreNotice, type ProjectSyncSession } from './project-store.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
 
 const IO = {
@@ -74,6 +74,8 @@ function asOld(op: ProjectOp): ProjectOp {
 class Person {
   readonly store = new ProjectStore(IO)
   readonly arriving: ProjectOp[] = []
+  /** What this person was told. */
+  readonly notices: ProjectStoreNotice[] = []
   other!: Person
   private seq = 0
   private readonly session: ProjectSyncSession
@@ -101,6 +103,9 @@ class Person {
     this.store.setProject({
       resource: { path: '/game/game-project.json', data: game(), spriteSets: new Map(), maps: new Map() },
     } as unknown as LoadedProject)
+    this.store.on('notice', (notice) => {
+      if (notice.kind === 'overruled') this.notices.push(notice)
+    })
     this.store.setCollabSession(this.session)
   }
 
@@ -384,6 +389,48 @@ export default async () => {
       expect(crossed(tint('#111111'), tint('#222222'), ({ ui }) => ui?.skin?.tint)).toStrictEqual(
         pick('#111111', '#222222'),
       )
+    })
+
+    await it('tells whose words were written over what is there now, and nobody else', async () => {
+      const both = (one: Edit, two: Edit) => {
+        const { host, guest } = pair()
+        one(host.store)
+        two(guest.store)
+        host.receive()
+        guest.receive()
+        expect(guest.notices).toStrictEqual([])
+        return host.notices
+      }
+      const told = (words = '', theirs = '') => [{ kind: 'overruled', words, theirs }]
+      const named =
+        (name: string): Edit =>
+        (store) =>
+          void store.renameProject(name)
+      const german =
+        (de: string): Edit =>
+        (store) =>
+          void store.upsertItem({ ...item(store), name: { en: 'Key', de } })
+      expect(both(named('Forest'), named('Meadow'))).toStrictEqual(told('Forest', 'Meadow'))
+      expect(both(german('Dietrich'), german('Haken'))).toStrictEqual(told('Dietrich', 'Haken'))
+      expect(both(tint('#111111'), tint('#222222'))).toStrictEqual(told())
+      expect(both(start('map-2'), start('map-3'))).toStrictEqual(told())
+      expect(
+        both(
+          (store) => store.setPlayerActor('sign', 'cast'),
+          (store) => store.setPlayerActor(null, 'cast'),
+        ),
+      ).toStrictEqual([])
+      expect(both(named('Forest'), named('Forest'))).toStrictEqual([])
+      for (const [one, two] of Object.values(SETTINGS)) expect(both(one, two)).toStrictEqual([])
+    })
+
+    await it('says nothing where one came after the other', async () => {
+      const { host, guest } = pair()
+      host.store.renameProject('Forest')
+      guest.receive()
+      guest.store.renameProject('Meadow')
+      host.receive()
+      expect([host.notices, guest.notices]).toStrictEqual([[], []])
     })
 
     await it('takes back only its own change', async () => {

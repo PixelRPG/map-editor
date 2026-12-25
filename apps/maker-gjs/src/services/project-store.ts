@@ -114,6 +114,7 @@ import {
   isRecordOp,
   projectDigest,
   projectMetaOf,
+  type Overruled,
   type Properties,
   type GameSystemSettings,
   type SoundsSetOp,
@@ -1298,9 +1299,11 @@ export class ProjectStore {
   private _applyRemoteRecord(data: GameProjectData, op: RecordOp): void {
     const filesBefore = op.kind === SOUNDS_SET_KIND ? this._namedFiles() : null
     const taken = op.kind === SOUNDS_SET_KIND ? this._theirSoundsSet(op) : op
-    if (!this._order.receive(data, taken)) return
+    const lost = this._lost()
+    if (!this._order.receive(data, taken, lost.tell)) return
     this._persistProject()
     this._emitRecordChange(data, op)
+    lost.say()
     if (filesBefore) this._files?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
   }
 
@@ -1308,6 +1311,19 @@ export class ProjectStore {
     const { sounds, before } = op.payload
     const payload = { sounds: this._theirSounds(sounds), ...(before ? { before: this._theirSounds(before) } : {}) }
     return { ...op, payload }
+  }
+
+  /** Collects what an edit of the peer wrote over, to say it in one message. */
+  private _lost() {
+    const all: Overruled[] = []
+    return {
+      tell: (one: Overruled) => void all.push(one),
+      say: () => {
+        if (this._session?.isGuest || all.length === 0) return
+        const { was = '', next = '' } = all.find(isAboutWords) ?? {}
+        this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next) })
+      },
+    }
   }
 
   private _emitRecordChange(data: GameProjectData, op: RecordOp): void {
@@ -1372,9 +1388,11 @@ export class ProjectStore {
 
   /** Point the start map at a peer's choice; ignored for a map we don't have. */
   private _applyRemoteStartupSet(data: GameProjectData, op: StartupSetOp): void {
-    const { initialMapId } = op.payload
-    if (!this._order.receiveStartMap(op) || !applyStartupSet(data, initialMapId)) return
+    const { initialMapId, before } = op.payload
+    const lost = this._lost()
+    if (!this._order.receiveStartMap(op) || !applyStartupSet(data, initialMapId, before, lost.tell)) return
     this._persistProject()
+    lost.say()
     this._events.emit('maps-changed', { startupChanged: true })
   }
 
@@ -2139,6 +2157,26 @@ export class ProjectStore {
   saveAgain(): void {
     if (this._unsaved) this._persistProject()
   }
+}
+
+/** The keys of what a person types; anything else is a choice, whose value says nothing to them. */
+const WORDS: ReadonlySet<string> = new Set([
+  'name',
+  'title',
+  'note',
+  'text',
+  'lines',
+  'author',
+  'version',
+  'description',
+  'license',
+  'url',
+])
+
+function isAboutWords({ path, was, next }: Overruled): boolean {
+  const isText = (value: unknown) => value === undefined || typeof value === 'string'
+  // A text in several languages has the language as its last key.
+  return typeof was === 'string' && was !== '' && isText(next) && path.slice(-2).some((key) => WORDS.has(key))
 }
 
 function entityOf(notice: ProjectSaveNotice | null): string | null {
