@@ -198,7 +198,7 @@ export function probePhoneChrome(): PhoneChromeReport {
     report('  recent tiles', editor.recentTiles),
     report('  row B', editor._bar_row_b),
     report('brush page', page),
-    report('  plane chips', page._plane_chips),
+    report('  plane chips', page.planeChips),
     report('  layer row', page._layers_button.get_parent() ?? page._layers_button),
     report('  mode toggle', page._mode_toggle),
     report('  tileset chips', page._tileset_row),

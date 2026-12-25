@@ -17,6 +17,7 @@ export default async () => {
       const reach = probe.fingerReach()
       expect(reach.upAndDown).toBe(1)
       expect(reach.firstRow).toBe(true)
+      expect(reach.heightsStay).toBe(true)
       expect(reach.lastRow).toBe(true)
       expect(reach.sideways).toBe(1)
       expect(reach.lastColumn).toBe(true)

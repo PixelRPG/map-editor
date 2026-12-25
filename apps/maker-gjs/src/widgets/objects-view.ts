@@ -14,7 +14,7 @@ import {
   sayIfGone,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import type { AskActionArrival } from '../services/action-asker.ts'
+import type { AskOnMap } from '../services/action-asker.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
 import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
@@ -80,7 +80,7 @@ export class ObjectsView extends Adw.Bin {
   private _wasTaken = false
   private _refOptions: ComponentRefOptions = {}
   /** Set by the window: where a teleport in a thing's list goes. */
-  askActionArrival: AskActionArrival | null = null
+  askOnMap: AskOnMap | null = null
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _keys: NewThingOptions['keys'] = []
   private _items: NewThingOptions['items'] = []
@@ -231,8 +231,8 @@ export class ObjectsView extends Adw.Bin {
   setRefOptions(options: ComponentRefOptions): void {
     this._refOptions = {
       ...options,
-      pickArrival: (ask) => {
-        if (this._activeId) this.askActionArrival?.({ kind: 'entity', id: this._activeId }, ask)
+      askOnMap: (ask) => {
+        if (this._activeId) this.askOnMap?.({ kind: 'entity', id: this._activeId }, ask)
       },
     }
     this._detail?.setRefOptions(this._refOptions)

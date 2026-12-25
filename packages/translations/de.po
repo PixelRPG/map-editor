@@ -779,6 +779,9 @@ msgstr[1] "Ändert auch Kacheln der Pinsel %s"
 msgid "Also counts as this"
 msgstr "Zählt auch als dieser"
 
+msgid "Also to turn and to wait"
+msgstr "Auch zum Drehen und Warten"
+
 msgid "Also turns on"
 msgstr "Schaltet außerdem ein"
 
@@ -1197,6 +1200,9 @@ msgstr "Klicke jede Ecke an und dann nochmals die erste, um den Umriss zu schlie
 msgid "Click or tap a thing on the map to edit it here."
 msgstr "Klick oder tippe auf ein Ding auf der Karte, um es hier zu bearbeiten."
 
+msgid "Click or tap one place after the other on the map."
+msgstr "Klick oder tippe auf der Karte eine Stelle nach der anderen an."
+
 msgid "Click or tap that place on the map."
 msgstr "Klick oder tippe auf die Stelle auf der Karte."
 
@@ -1219,8 +1225,21 @@ msgstr "Klick auf das Schild"
 msgid "Click to set or remove a stop."
 msgstr "Ein Klick setzt oder entfernt eine Station."
 
+#, javascript-format
+msgid "Click where %s walks next."
+msgstr "Klick dorthin, wo %s als Nächstes hingeht."
+
+msgid "Click where the camera looks"
+msgstr "Klick dorthin, wo die Kamera hinschaut"
+
 msgid "Click where the hero arrives"
 msgstr "Klick dorthin, wo die Spielfigur ankommt"
+
+msgid "Click where the walk goes next."
+msgstr "Klick dorthin, wo der Weg weitergeht."
+
+msgid "Click where the walk starts."
+msgstr "Klick dorthin, wo der Weg losgeht."
 
 msgid "Click your chest"
 msgstr "Klick auf deine Truhe"
@@ -1357,9 +1376,6 @@ msgstr "Der Sprite-Satz konnte nicht gespeichert werden"
 
 msgid "Could not save the template"
 msgstr "Die Vorlage ließ sich nicht speichern"
-
-msgid "Could not set where it leads"
-msgstr "Das Ziel konnte nicht gesetzt werden"
 
 msgid "Could not set where this door leads"
 msgstr "Das Ziel dieser Tür konnte nicht gesetzt werden"
@@ -3098,6 +3114,9 @@ msgstr "Beim Betreten der Karte"
 msgid "On the body"
 msgstr "Am Körper"
 
+msgid "On which map?"
+msgstr "Auf welcher Karte?"
+
 msgid "One is gone from the bag afterwards."
 msgstr "Danach ist eines aus deinem Beutel weg."
 
@@ -4132,6 +4151,9 @@ msgstr "Bleibt stehen"
 msgid "Steady"
 msgstr "Gleichmäßig"
 
+msgid "Step by step"
+msgstr "Schritt für Schritt"
+
 msgid "Step on it and your hero is somewhere else. Players do not see it."
 msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
 
@@ -4246,8 +4268,21 @@ msgstr "Tippe auf das Schild"
 msgid "Tap to set or remove a stop."
 msgstr "Tippen setzt oder entfernt eine Station."
 
+#, javascript-format
+msgid "Tap where %s walks next."
+msgstr "Tippe dorthin, wo %s als Nächstes hingeht."
+
+msgid "Tap where the camera looks"
+msgstr "Tippe dorthin, wo die Kamera hinschaut"
+
 msgid "Tap where the hero arrives"
 msgstr "Tippe dorthin, wo die Spielfigur ankommt"
+
+msgid "Tap where the walk goes next."
+msgstr "Tippe dorthin, wo der Weg weitergeht."
+
+msgid "Tap where the walk starts."
+msgstr "Tippe dorthin, wo der Weg losgeht."
 
 msgid "Tap your chest"
 msgstr "Tippe auf deine Truhe"
@@ -4306,8 +4341,14 @@ msgstr "Textkasten"
 msgid "That animation has no pictures yet"
 msgstr "Diese Animation hat noch keine Bilder"
 
+msgid "That did not work: the action is gone."
+msgstr "Das ging nicht: Die Aktion ist weg."
+
 msgid "That folder already contains a project."
 msgstr "Dieser Ordner enthält bereits ein Projekt."
+
+msgid "That is too far for one walk."
+msgstr "Das ist zu weit für einen Weg."
 
 #. The only refusals are a padlocked layer, a tile off the map
 #. and the tile it already sits on — all three are the user's
@@ -4330,6 +4371,9 @@ msgstr "Der Papierkorb geht hier nicht. „%s“ ist noch da."
 
 msgid "The camera comes back by itself when the scene ends."
 msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
+
+msgid "The camera looks there now"
+msgstr "Die Kamera schaut jetzt dorthin"
 
 msgid "The character the player moves around."
 msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
@@ -4423,6 +4467,9 @@ msgstr "Die Karte „%s“ konnte nicht gespeichert werden. Gibt es ihren Ordner
 msgid "The map “%s” did not open"
 msgstr "Die Karte „%s“ ließ sich nicht öffnen"
 
+msgid "The new way is set"
+msgstr "Der neue Weg ist fertig"
+
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"
 
@@ -4514,6 +4561,9 @@ msgstr "Neben dieser Tür ist kein freies Feld, auf dem die Spielfigur herauskom
 #, javascript-format
 msgid "There is no item “%s” any more."
 msgstr "Den Gegenstand „%s“ gibt es nicht mehr."
+
+msgid "There is no way to that place."
+msgstr "Dorthin führt kein Weg."
 
 msgid "There is nothing here to take."
 msgstr "Hier gibt es nichts zum Mitnehmen."
@@ -5015,6 +5065,9 @@ msgstr "Läuft immer wieder denselben Weg."
 msgid "Wall — the whole tile blocks"
 msgstr "Wand — die ganze Kachel blockiert"
 
+msgid "Walls"
+msgstr "Wände"
+
 msgid "Wanders around"
 msgstr "Läuft herum"
 
@@ -5161,8 +5214,14 @@ msgstr "Wo"
 msgid "Where does it go?"
 msgstr "Wohin gehört es?"
 
+msgid "Where does the camera look?"
+msgstr "Wo schaut die Kamera hin?"
+
 msgid "Where does the hero arrive?"
 msgstr "Wo kommt die Spielfigur an?"
+
+msgid "Where does the walk go?"
+msgstr "Wohin führt der Weg?"
 
 msgid "Where is it?"
 msgstr "Wo ist es?"
@@ -5172,6 +5231,9 @@ msgstr "Wo es gezeichnet wird"
 
 msgid "Where it leads"
 msgstr "Wohin es führt"
+
+msgid "Where on the map"
+msgstr "Wo auf der Karte"
 
 msgid "Where should it go?"
 msgstr "Wo soll es hin?"
@@ -5472,6 +5534,10 @@ msgstr "sagen reden sprechen Worte"
 
 msgid "take off"
 msgstr "ausziehen weglegen"
+
+#. Translators: goes into "Click where %s walks next."
+msgid "the player"
+msgstr "die Spielfigur"
 
 #, javascript-format
 msgid "today, %s"

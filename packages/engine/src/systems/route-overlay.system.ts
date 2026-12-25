@@ -1,6 +1,7 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import {
   EditorModeComponent,
+  PendingWayComponent,
   RouteOverlayPoolComponent,
   RuntimeModeComponent,
   SelectedPlacementsComponent,
@@ -10,9 +11,11 @@ import {
   clearRouteOverlays,
   refreshRouteOverlays,
   refreshWalkOverlay,
+  showWalk,
   routeOverlaysStale,
 } from '../services/route-overlay.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import { drawnWay } from '../services/way-drawing.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -22,7 +25,8 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 /**
  * Draws the patrol of the selected person, or the way of the walk whose card
  * is open, while the editor is in edit mode (see `services/route-overlay.ts`).
- * One overlay with two callers: the open walk takes it from the patrol. It
+ * One overlay with three callers: the open walk takes it from the patrol, and
+ * a way that is being drawn from both. It
  * follows the selection, the mode and the preview through `SessionState`
  * subscriptions, so a frame with nothing to change does one identity check per
  * patrol and nothing else.
@@ -51,6 +55,7 @@ export class RouteOverlaySystem extends System {
     SessionState.subscribe(scene, RuntimeModeComponent, () => this.refresh())
     SessionState.subscribe(scene, EditorModeComponent, () => this.refresh())
     SessionState.subscribe(scene, WalkPreviewComponent, () => this.refresh())
+    SessionState.subscribe(scene, PendingWayComponent, () => this.refresh())
     // A wall, a thing or the walker itself may have changed under the way, or
     // somebody without a stop, who has nothing in the pool, got their first.
     const onMapChanged = () => {
@@ -81,6 +86,12 @@ export class RouteOverlaySystem extends System {
     if (!this.scene) return
     const pool = SessionState.get(this.scene, RouteOverlayPoolComponent)?.pool
     if (!pool) return
+    const drawing = SessionState.get(this.scene, PendingWayComponent)?.draft
+    if (drawing) {
+      this.showingWalk = true
+      showWalk(this.scene, pool, this.mapResource, drawnWay(this.scene, this.mapResource, drawing), true)
+      return
+    }
     const selected = isRuntimeModeActive(this.scene)
       ? []
       : (SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds ?? [])

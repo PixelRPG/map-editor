@@ -15,15 +15,6 @@ template $PixelRpgBrushPage : Adw.Bin {
     margin-start: 12;
     margin-end: 12;
 
-    // The three planes as pictures, not a list: "below the hero", "at
-    // hero height", "above the hero". Tapping one activates that
-    // plane's last-used layer.
-    Adw.ToggleGroup plane_chips {
-      homogeneous: true;
-      can-shrink: false;
-      tooltip-text: _("Which plane the next stroke lands on");
-    }
-
     Gtk.Box layer_row {
       orientation: horizontal;
       spacing: 6;
@@ -107,12 +98,26 @@ template $PixelRpgBrushPage : Adw.Bin {
 
             // Beside the chips and not behind them: with many tilesets
             // it would be out of sight at the end of the row.
+            // With its word below: a finger gets no tooltip.
             Gtk.Button {
               action-name: "win.add-tiles";
-              icon-name: "list-add-symbolic";
               tooltip-text: _("More tiles for this map");
               valign: center;
               styles ["flat"]
+
+              child: Gtk.Box {
+                orientation: vertical;
+                spacing: 3;
+
+                Gtk.Image {
+                  icon-name: "list-add-symbolic";
+                }
+
+                Gtk.Label {
+                  label: _("More");
+                  styles ["caption"]
+                }
+              };
             }
 
             // The sheet's own copy of the View-menu item, where the
@@ -122,10 +127,23 @@ template $PixelRpgBrushPage : Adw.Bin {
             // one switch with two handles.
             Gtk.ToggleButton walls_toggle {
               action-name: "win.toggle-walls";
-              icon-name: "collision-wall-symbolic";
               tooltip-text: _("Hatch the tiles the hero cannot walk on");
               valign: center;
               styles ["flat"]
+
+              child: Gtk.Box {
+                orientation: vertical;
+                spacing: 3;
+
+                Gtk.Image {
+                  icon-name: "collision-wall-symbolic";
+                }
+
+                Gtk.Label {
+                  label: _("Walls");
+                  styles ["caption"]
+                }
+              };
             }
           }
 

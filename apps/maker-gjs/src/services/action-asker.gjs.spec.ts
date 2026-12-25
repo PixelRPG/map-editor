@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { ActionData, EntityDefinition, RoutineDefinition } from '@pixelrpg/engine'
+import type { MapAnswer } from '@pixelrpg/gjs'
 
 import { type ActionAskerContext, type ActionHome, actionAsker } from './action-asker.ts'
 import type { ItemDraft } from './items-edit.ts'
@@ -15,6 +16,7 @@ const steps = (step: ActionData) =>
     { id: 's', type: 'stop' },
     { id: 'r', type: 'repeat', times: 2, actions: [{ id: 'q', type: 'stop' }, step] },
   ] as ActionData[]
+const ANSWER: MapAnswer = { kind: 'arrival', mapId: 'cave', tile: { x: 4, y: 7 } }
 const PLACE = { path: [{ action: 'r', body: 'actions' }], action: 't' }
 
 function rig(home: ActionHome) {
@@ -33,8 +35,8 @@ function rig(home: ActionHome) {
     storeRoutine: (next) => {
       routine = next
     },
-    pointPlacement: (id, _place, mapId, tile) => {
-      log.push(`point ${id} at ${mapId} ${tile.x},${tile.y}`)
+    answerPlacement: (id, _place, answer) => {
+      log.push(`answer ${id}: ${JSON.stringify(answer)}`)
       return true
     },
     itemActions: () => form,
@@ -48,15 +50,19 @@ function rig(home: ActionHome) {
     },
     keepItemForm: (where) => void log.push(`keep ${where.draft.name}`),
     reportCancelled: () => void log.push('cancelled'),
-    reportTargetSet: (_mapId, made) => {
+    reportSet: (_answer, made) => {
       offer = made
     },
     reportFailed: () => void log.push('failed'),
   }
-  const asker = actionAsker(home, { place: PLACE, targetMapId: null, leave: () => void log.push('leave') }, ctx)
+  const asker = actionAsker(
+    home,
+    { place: PLACE, question: { kind: 'arrival', targetMapId: null }, leave: () => void log.push('leave') },
+    ctx,
+  )
   const answer = () => {
-    const isSet = asker.point('cave', { x: 4, y: 7 })
-    asker.comeBack(() => (isSet ? asker.reportTargetSet('cave') : asker.reportFailed()))
+    const isSet = asker.answer(ANSWER)
+    asker.comeBack(() => (isSet ? asker.reportSet(ANSWER) : asker.reportFailed()))
   }
   return {
     log,
@@ -112,7 +118,7 @@ export default async () => {
       const { asker, answer, offer, log } = rig({ kind: 'placement', mapId: 'village', placementId: 'p1' })
       expect(asker.mapId).toBe('village')
       answer()
-      expect(log).toStrictEqual(['point p1 at cave 4,7', 'show placement'])
+      expect(log).toStrictEqual([`answer p1: ${JSON.stringify(ANSWER)}`, 'show placement'])
       expect(offer()).toBeNull()
     })
 

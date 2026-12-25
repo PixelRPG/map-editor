@@ -41,7 +41,7 @@ import {
 } from './action-list-path.model.ts'
 import { ActionPagesDialog } from './action-pages-dialog.ts'
 import { arrivalSummary } from './arrival-summary.ts'
-import type { ComponentRefOptions } from './component-inspector.ts'
+import type { ActionMapQuestion, ComponentRefOptions } from './component-inspector.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
@@ -70,7 +70,7 @@ import {
 import { describeWay } from './move-route-words.ts'
 import { MoveStepList } from './move-step-list.ts'
 import { thingPickerRow } from './thing-picker-row.ts'
-import { OpenWalks } from './walk-preview.model.ts'
+import { OpenWalks, walkLineage } from './walk-preview.model.ts'
 import {
   actionIcon,
   isKnownAction,
@@ -242,7 +242,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Say again what is behind each of them. */
   private readonly _bodySays = new Map<string, () => void>()
   /** The "Goes to" row of each teleport, by action id. */
-  private readonly _goesToRows = new Map<string, Gtk.Widget>()
+  private readonly _mapRows = new Map<string, Gtk.Widget>()
   /** The "Change what it does" row of each routine call, by action id. */
   private readonly _visitRows = new Map<string, Gtk.Widget>()
   private _addButton: Gtk.Button
@@ -411,7 +411,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     editor?._expandCard(place.action)
     // After the dialog and its page chose a focus of their own.
     GLib.idle_add(GLib.PRIORITY_LOW, () => {
-      const row = editor?._goesToRows.get(place.action)
+      const row = editor?._mapRows.get(place.action)
       // The card is only opening: a row that is not on screen yet loses the focus again.
       if (row) whenShown(row, () => row.grab_focus())
       return GLib.SOURCE_REMOVE
@@ -769,7 +769,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._cardTextRows.clear()
     this._bodyRows.clear()
     this._bodySays.clear()
-    this._goesToRows.clear()
+    this._mapRows.clear()
     this._visitRows.clear()
 
     if (this._actions.length === 0) {
@@ -1090,28 +1090,38 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const facing = comboRow(_('Facing'), FACING_OPTIONS(), action.facing ?? '', (v) =>
       patch({ facing: v || undefined }),
     )
-    const { pickArrival } = this._refOptions
-    if (!pickArrival) {
+    if (!this._refOptions.askOnMap) {
       const map = comboRow(_('Target map'), this._mapOptions(), action.targetMapId, (v) => patch({ targetMapId: v }))
       return [map, ...tileRows(), facing]
     }
 
-    const goesTo = new Adw.ActionRow({ title: _('Goes to'), activatable: true, useMarkup: false, subtitleLines: 0 })
+    const goesTo = this._mapRow(_('Goes to'), action.id, () => ({
+      kind: 'arrival',
+      targetMapId: held().targetMapId || null,
+    }))
     if (this._teleportState(action).kind === 'broken') {
       goesTo.add_suffix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'] }))
     }
-    goesTo.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
-    goesTo.connect('activated', () =>
-      pickArrival({
-        place: { path: this._path, action: action.id },
-        targetMapId: held().targetMapId || null,
-        leave: () => this._ctx.closePages(),
-      }),
-    )
-    this._goesToRows.set(action.id, goesTo)
     showTarget = () => goesTo.set_subtitle(arrivalSummary(this._teleportState(held())).summary)
     showTarget()
     return [goesTo, ...(this._ctx.fullView() && action.targetMapId ? tileRows() : []), facing]
+  }
+
+  /** A row whose answer is tapped on a map: one way in and out, whatever is asked. */
+  private _mapRow(title: string, actionId: string, question: () => ActionMapQuestion | null): Adw.ActionRow {
+    const row = new Adw.ActionRow({ title, activatable: true, useMarkup: false, subtitleLines: 0 })
+    row.add_suffix(new Gtk.Image({ iconName: 'map-symbolic', cssClasses: ['dim-label'] }))
+    row.connect('activated', () => {
+      const asked = question()
+      if (!asked) return
+      this._refOptions.askOnMap?.({
+        place: { path: this._path, action: actionId },
+        question: asked,
+        leave: () => this._ctx.closePages(),
+      })
+    })
+    this._mapRows.set(actionId, row)
+    return row
   }
 
   private _teleportState(action: TeleportAction): DoorTargetState {
@@ -1262,7 +1272,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return [picker]
   }
 
-  /** The two spin rows of a place, bounded by the map where it is known. */
+  /**
+   * A place, tapped on the map; its two numbers, bounded by the map where it is
+   * known, in Full view and where there is no map to tap on.
+   */
   private _buildLookTileRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
     const action = list[index] as LookAction
     const map = this._refOptions.currentMap
@@ -1277,11 +1290,20 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         afterEdit()
       })
     }
-    const rows: Adw.PreferencesRow[] = [
-      spin(map?.origin ? _('Tile X') : _('Tiles from the left'), 'tileX', map && mapLeft(map), map && mapRight(map)),
-      spin(map?.origin ? _('Tile Y') : _('Tiles from the top'), 'tileY', map && mapTop(map), map && mapBottom(map)),
-    ]
     const { tileX = 0, tileY = 0 } = action
+    const rows: Adw.PreferencesRow[] = []
+    const canAsk = this._refOptions.askOnMap !== undefined
+    if (canAsk) {
+      const where = this._mapRow(_('Where on the map'), action.id, () => ({ kind: 'look' }))
+      where.set_subtitle(`(${tileX}, ${tileY})`)
+      rows.push(where)
+    }
+    if (!canAsk || this._ctx.fullView()) {
+      rows.push(
+        spin(map?.origin ? _('Tile X') : _('Tiles from the left'), 'tileX', map && mapLeft(map), map && mapRight(map)),
+        spin(map?.origin ? _('Tile Y') : _('Tiles from the top'), 'tileY', map && mapTop(map), map && mapBottom(map)),
+      )
+    }
     if (map && !isInBounds(map, tileX, tileY)) {
       rows.push(this._warningRow(_('This place is outside the map. The game skips this step here.')))
     }
@@ -1332,8 +1354,17 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       problems.filter(wanted).map((problem) => this._warningRow(warnings[problem]))
     rows.push(...warningRows((problem) => problem !== 'no-steps'))
 
+    const canDraw = this._refOptions.askOnMap !== undefined
+    if (canDraw) {
+      const way = this._mapRow(_('The way'), action.id, () => this._wayQuestion(action.id))
+      way.set_subtitle(describeWay(action.steps))
+      rows.push(way)
+    }
+    const steps = canDraw
+      ? { title: _('Step by step'), subtitle: _('Also to turn and to wait') }
+      : { title: _('The way'), subtitle: describeWay(action.steps) }
     rows.push(
-      this._openRow(bodyKey(action.id, STEPS_BODY), _('The way'), describeWay(action.steps), () =>
+      this._openRow(bodyKey(action.id, STEPS_BODY), steps.title, steps.subtitle, () =>
         this._openBody(list[index].id, STEPS_BODY),
       ),
       ...warningRows((problem) => problem === 'no-steps'),
@@ -1349,6 +1380,16 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       switchRow(_('Walk through walls'), action.throughWalls ?? false, (throughWalls) => store({ throughWalls })),
     )
     return rows
+  }
+
+  private _wayQuestion(actionId: string): ActionMapQuestion | null {
+    const walks = walkLineage(this._ctx.session.root, actionId)
+    const walk = walks?.at(-1)
+    if (!walks || !walk) return null
+    const named =
+      walk.target === 'this' ? this._ctx.session.thingName : this._placementLabel(walk.targetPlacementId ?? '')
+    // Translators: goes into "Click where %s walks next."
+    return { kind: 'way', walks, who: (walk.target === 'player' ? _('the player') : named) || null }
   }
 
   private _moveProblems(action: MoveAction): MoveProblem[] {

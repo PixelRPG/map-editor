@@ -20,6 +20,7 @@ const SELECTED_TAB = 2
 export class RightInspector extends Adw.Bin {
   declare _stack: Adw.ViewStack
   declare _brush_slot: Adw.Bin
+  declare _brush_head: Adw.Bin
   declare _layers_slot: Adw.Bin
   declare _scroller: Gtk.ScrolledWindow
   declare _selected_slot: Adw.Bin
@@ -38,6 +39,7 @@ export class RightInspector extends Adw.Bin {
         InternalChildren: [
           'stack',
           'brush_slot',
+          'brush_head',
           'layers_slot',
           'selected_slot',
           'memory_slot',
@@ -80,12 +82,14 @@ export class RightInspector extends Adw.Bin {
     this._stack.connect('notify::visible-child', () => this.notify('visible-page'))
     // The pages share this scroller; without this a short page opens scrolled out of view.
     this._stack.connect('notify::visible-child', () => this.scrollToTop())
+    this._stack.connect('notify::visible-child', () => this._brush_head.set_visible(this.visiblePage === 'brush'))
   }
 
   /** The three bins the shell hands to `EditorPages.host` on wide layouts. */
   get pageSlots(): PageSlots {
     return {
       brush: this._brush_slot,
+      brushHead: this._brush_head,
       layers: this._layers_slot,
       selected: this._selected_slot,
       memory: this._memory_slot,

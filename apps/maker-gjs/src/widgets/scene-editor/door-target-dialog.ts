@@ -60,13 +60,14 @@ export function presentDoorTargetDialog(
     readonly currentTargetMapId: string | null
     /** Only a door can have a door back, and only if the hero can come out beside it. */
     readonly doorBack: 'none' | 'offered' | 'no-room'
+    readonly title?: string
   },
   onChoose: (choice: DoorTargetChoice) => void,
-  /** Make a map first and go on with it; `choose` takes its id. */
-  onNewMap: (choose: (targetMapId: string) => void) => void,
+  /** Make a map first and go on with it; `choose` takes its id. `null` offers none. */
+  onNewMap: ((choose: (targetMapId: string) => void) => void) | null,
 ): void {
   const dialog = new Adw.Dialog({
-    title: _('Goes to'),
+    title: options.title ?? _('Goes to'),
     contentWidth: DIALOG_WIDTH,
     contentHeight: DIALOG_HEIGHT,
   })
@@ -110,13 +111,15 @@ export function presentDoorTargetDialog(
     })
     mapsGroup.add(row)
   }
-  // The first door of a game is made before the house it leads to.
-  const newMap = new Adw.ButtonRow({ title: _('New map'), startIconName: 'list-add-symbolic' })
-  newMap.connect('activated', () => {
-    dialog.close()
-    onNewMap((targetMapId) => onChoose({ targetMapId, addDoorBack: doorBack.get_active() }))
-  })
-  mapsGroup.add(newMap)
+  if (onNewMap) {
+    // The first door of a game is made before the house it leads to.
+    const newMap = new Adw.ButtonRow({ title: _('New map'), startIconName: 'list-add-symbolic' })
+    newMap.connect('activated', () => {
+      dialog.close()
+      onNewMap((targetMapId) => onChoose({ targetMapId, addDoorBack: doorBack.get_active() }))
+    })
+    mapsGroup.add(newMap)
+  }
 
   const page = new Adw.PreferencesPage()
   if (options.doorBack !== 'none') page.add(doorBackGroup)

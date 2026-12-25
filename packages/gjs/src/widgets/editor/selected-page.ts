@@ -10,13 +10,13 @@ import { finishTyping, ProjectField } from '../common/project-field.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import type { ArrivalSummary } from './arrival-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
-import { isUnseenWay } from './door-target.model.ts'
+import { fieldsOfGoesTo, isUnseenWay } from './door-target.model.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 
 import Template from './selected-page.blp'
 
 /** What the next click on the map is for: a place for the thing `name`, or for the hero to arrive. */
-export type MapAsk = { readonly kind: 'place'; readonly name: string } | { readonly kind: 'arrival' }
+export type MapAsk = { readonly kind: 'place'; readonly name: string } | { readonly kind: 'arrival' | 'look' | 'way' }
 
 /**
  * The placement this page edits, fed into {@link SelectedPage.setPlacement}.
@@ -218,6 +218,7 @@ export class SelectedPage extends Adw.Bin {
     this._fullView = value
     this.notify('full-view')
     this._editor.fullView = value
+    this._hideSaidFields()
   }
 
   /** Which component types this project may edit — the project's effective registry. */
@@ -290,13 +291,21 @@ export class SelectedPage extends Adw.Bin {
     // Nothing to open for an inline definition: it has no library entry.
     this._library_row.set_visible(!!desc.defId)
     this._editor.setNonRemovableTypes(desc.baseComponentTypes)
-    // An enemy does what its own behaviour says; the one of its route says nothing.
-    const isEnemy = desc.definition.components.some((c) => c.type === 'hostile')
-    this._editor.setHiddenFields(isEnemy ? ['npc-route.behavior'] : [])
+    this._hideSaidFields()
     this._editor.setEntity(desc.definition)
     this._applyRuntimeState()
     // Two placements of one thing list the same walks: the owner still changed.
     this._emitWalks()
+  }
+
+  /** Leave out what another row of the page says, or what does nothing. */
+  private _hideSaidFields(): void {
+    if (!this._placement) return
+    const { definition, baseComponentTypes } = this._placement
+    // An enemy does what its own behaviour says; the one of its route says nothing.
+    const isEnemy = definition.components.some((c) => c.type === 'hostile')
+    const ofRoute = isEnemy ? ['npc-route.behavior'] : []
+    this._editor.setHiddenFields([...ofRoute, ...fieldsOfGoesTo(baseComponentTypes, this._fullView)])
   }
 
   /** What the page shows. */
@@ -380,6 +389,10 @@ function wordsFor(ask: MapAsk | null): [title: string, description: string] {
       return [_('Where should it go?'), _('Click or tap the map to put “%s” there.').replace('%s', () => ask.name)]
     case 'arrival':
       return [_('Where does the hero arrive?'), _('Click or tap that place on the map.')]
+    case 'look':
+      return [_('Where does the camera look?'), _('Click or tap that place on the map.')]
+    case 'way':
+      return [_('Where does the walk go?'), _('Click or tap one place after the other on the map.')]
     default:
       return [_('Nothing selected'), _('Click or tap a thing on the map to edit it here.')]
   }

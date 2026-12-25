@@ -780,6 +780,9 @@ msgstr[1] ""
 msgid "Also counts as this"
 msgstr ""
 
+msgid "Also to turn and to wait"
+msgstr ""
+
 msgid "Also turns on"
 msgstr ""
 
@@ -1198,6 +1201,9 @@ msgstr ""
 msgid "Click or tap a thing on the map to edit it here."
 msgstr ""
 
+msgid "Click or tap one place after the other on the map."
+msgstr ""
+
 msgid "Click or tap that place on the map."
 msgstr ""
 
@@ -1220,7 +1226,20 @@ msgstr ""
 msgid "Click to set or remove a stop."
 msgstr ""
 
+#, javascript-format
+msgid "Click where %s walks next."
+msgstr ""
+
+msgid "Click where the camera looks"
+msgstr ""
+
 msgid "Click where the hero arrives"
+msgstr ""
+
+msgid "Click where the walk goes next."
+msgstr ""
+
+msgid "Click where the walk starts."
 msgstr ""
 
 msgid "Click your chest"
@@ -1357,9 +1376,6 @@ msgid "Could not save the sprite set"
 msgstr ""
 
 msgid "Could not save the template"
-msgstr ""
-
-msgid "Could not set where it leads"
 msgstr ""
 
 msgid "Could not set where this door leads"
@@ -3097,6 +3113,9 @@ msgstr ""
 msgid "On the body"
 msgstr ""
 
+msgid "On which map?"
+msgstr ""
+
 msgid "One is gone from the bag afterwards."
 msgstr ""
 
@@ -4131,6 +4150,9 @@ msgstr ""
 msgid "Steady"
 msgstr ""
 
+msgid "Step by step"
+msgstr ""
+
 msgid "Step on it and your hero is somewhere else. Players do not see it."
 msgstr ""
 
@@ -4245,7 +4267,20 @@ msgstr ""
 msgid "Tap to set or remove a stop."
 msgstr ""
 
+#, javascript-format
+msgid "Tap where %s walks next."
+msgstr ""
+
+msgid "Tap where the camera looks"
+msgstr ""
+
 msgid "Tap where the hero arrives"
+msgstr ""
+
+msgid "Tap where the walk goes next."
+msgstr ""
+
+msgid "Tap where the walk starts."
 msgstr ""
 
 msgid "Tap your chest"
@@ -4305,7 +4340,13 @@ msgstr ""
 msgid "That animation has no pictures yet"
 msgstr ""
 
+msgid "That did not work: the action is gone."
+msgstr ""
+
 msgid "That folder already contains a project."
+msgstr ""
+
+msgid "That is too far for one walk."
 msgstr ""
 
 #. The only refusals are a padlocked layer, a tile off the map
@@ -4328,6 +4369,9 @@ msgid "The bin does not work here. “%s” is still there."
 msgstr ""
 
 msgid "The camera comes back by itself when the scene ends."
+msgstr ""
+
+msgid "The camera looks there now"
 msgstr ""
 
 msgid "The character the player moves around."
@@ -4422,6 +4466,9 @@ msgstr ""
 msgid "The map “%s” did not open"
 msgstr ""
 
+msgid "The new way is set"
+msgstr ""
+
 msgid "The parts of the picture"
 msgstr ""
 
@@ -4512,6 +4559,9 @@ msgstr ""
 
 #, javascript-format
 msgid "There is no item “%s” any more."
+msgstr ""
+
+msgid "There is no way to that place."
 msgstr ""
 
 msgid "There is nothing here to take."
@@ -5014,6 +5064,9 @@ msgstr ""
 msgid "Wall — the whole tile blocks"
 msgstr ""
 
+msgid "Walls"
+msgstr ""
+
 msgid "Wanders around"
 msgstr ""
 
@@ -5160,7 +5213,13 @@ msgstr ""
 msgid "Where does it go?"
 msgstr ""
 
+msgid "Where does the camera look?"
+msgstr ""
+
 msgid "Where does the hero arrive?"
+msgstr ""
+
+msgid "Where does the walk go?"
 msgstr ""
 
 msgid "Where is it?"
@@ -5170,6 +5229,9 @@ msgid "Where it is drawn"
 msgstr ""
 
 msgid "Where it leads"
+msgstr ""
+
+msgid "Where on the map"
 msgstr ""
 
 msgid "Where should it go?"
@@ -5470,6 +5532,10 @@ msgid "say talk speak words"
 msgstr ""
 
 msgid "take off"
+msgstr ""
+
+#. Translators: goes into "Click where %s walks next."
+msgid "the player"
 msgstr ""
 
 #, javascript-format

@@ -7,6 +7,9 @@
     <file preprocess="xml-stripblanks">icons/scalable/actions/tileset-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/pencil-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/color-fill-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/tool-select-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/tool-erase-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/tool-thing-symbolic.svg</file>
     <!-- "Can the hero walk here?" pictograms, one per writable
          CollisionPreset, named `collision-<preset>-symbolic`. Each draws
          the 16x16 tile frame (interior 3..13) at 55% opacity plus the

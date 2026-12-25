@@ -23,11 +23,9 @@ document-edit-symbolic
 document-open-symbolic
 document-properties-symbolic
 document-save-symbolic
-edit-clear-all-symbolic
 edit-copy-symbolic
 edit-redo-symbolic
 edit-select-all-symbolic
-edit-select-symbolic
 edit-undo-symbolic
 emote-love-symbolic
 face-angry-symbolic

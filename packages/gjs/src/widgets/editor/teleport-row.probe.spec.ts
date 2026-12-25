@@ -20,14 +20,14 @@ export default async () => {
       expect(card.says()).toBe('Cave · (4, 7)')
       card.tap()
       expect(card.asks[0].place).toStrictEqual({ path: [], action: 'go' })
-      expect(card.asks[0].targetMapId).toBe('cave')
+      expect(card.asks[0].question).toStrictEqual({ kind: 'arrival', targetMapId: 'cave' })
     })
 
     await it('says when nobody picked a map yet, or the map is gone', async () => {
       const fresh = probe.teleportCard('')
       expect(fresh.says()).toBe('Nowhere yet')
       fresh.tap()
-      expect(fresh.asks[0].targetMapId).toBeNull()
+      expect(fresh.asks[0].question).toStrictEqual({ kind: 'arrival', targetMapId: null })
       expect(probe.teleportCard('burnt').says()).toBe('Missing map “burnt”')
     })
 
@@ -48,6 +48,24 @@ export default async () => {
         'Tile Y',
         'Facing',
       ])
+    })
+
+    await it('asks for a place to look at and for the way of a walk by the same road', async () => {
+      const look = probe.stepCard({ type: 'camera-look-at', target: 'tile', tileX: 3, tileY: 4 }, 'Where on the map')
+      expect(look.titles()).not.toContain('Tiles from the left')
+      expect(look.says()).toBe('(3, 4)')
+      look.tap()
+      expect(look.asks[0].question).toStrictEqual({ kind: 'look' })
+
+      const route = { type: 'move-route', target: 'this', steps: [{ kind: 'walk', dir: 'up', tiles: 2 }] }
+      const walk = probe.stepCard(route, 'The way')
+      expect(walk.titles()).toContain('Step by step')
+      expect(walk.says()).toBe('↑ 2 up')
+      walk.tap()
+      expect(JSON.stringify(walk.asks[0].question)).toBe(
+        JSON.stringify({ kind: 'way', walks: [{ id: 'go', ...route }], who: 'Tom' }),
+      )
+      expect(probe.stepCard(route, 'The way', { canPick: false }).titles()).not.toContain('Step by step')
     })
 
     await it('opens the card again for whoever comes back', async () => {

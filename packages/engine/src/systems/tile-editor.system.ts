@@ -26,6 +26,7 @@ import {
   PendingArrivalPickComponent,
   PendingPlacementMoveComponent,
   PendingStopsComponent,
+  PendingWayComponent,
   SelectedPlacementsComponent,
 } from '../components/index.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
@@ -135,6 +136,9 @@ interface StrokeDrag {
  * deal in objects (`'select'`, `'object'`).
  */
 const LONG_PRESS_PICK_TOOLS: readonly EditorTool[] = ['pencil', 'fill', 'eraser', 'eyedropper']
+
+/** The tools that take a tile from the panel, where a chosen thing would be in its place. */
+const LAYING_TOOLS: readonly EditorTool[] = ['pencil', 'fill']
 
 /**
  * Tile-level editor interactions: brush/eraser application on click and hover
@@ -275,6 +279,7 @@ export class TileEditorSystem extends System {
       // "Move" was meant for the next tap, not for one much later with another tool.
       SessionState.unset(scene, PendingPlacementMoveComponent)
       if (this.drag.drop()) this.setDragIntent('spent')
+      if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
       if (this.pointerAt) this.hoverAt(this.pointerAt)
     }
     this.subscriptions.add(
@@ -286,6 +291,7 @@ export class TileEditorSystem extends System {
       SessionState.subscribe(scene, ActiveZoneComponent, brushChanged),
       // The ghost of the armed tool goes at once, not with the next move of the mouse.
       SessionState.subscribe(scene, PendingStopsComponent, () => this.pointerAt && this.hoverAt(this.pointerAt)),
+      SessionState.subscribe(scene, PendingWayComponent, () => this.pointerAt && this.hoverAt(this.pointerAt)),
     )
 
     // The hold itself is recognised by the host (see
@@ -330,7 +336,12 @@ export class TileEditorSystem extends System {
     // The ghost of a dragged thing stays on the map where the pointer leaves it.
     if (this.drag.placementId) return
     const free = hit && !this.isTapSpokenFor() && !this.frame.isOpen ? hit : null
-    this.overlays.setHover(free && { tileMap: free.tileMap, coords: free.coords })
+    // A click there takes the thing, so no tile is shown; a stroke goes on below it.
+    const onThing =
+      free && this.activeTool() === 'pencil' && !this.stroke && !this.zones.active && !this.pieceInHand()
+        ? this.seenThingAt(free.coords)
+        : null
+    this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
     const movable = this.pointerAt && free && this.activeTool() === 'select' && this.movableThingAt(free.coords)
     this.setGrip(movable ? 'open' : 'none')
   }
@@ -474,6 +485,7 @@ export class TileEditorSystem extends System {
     // decide it before anything reads `ActiveToolComponent`.
     if (this.consumePendingArrivalPick(scene, hit.coords)) return
     if (this.requestRoundStop(scene, hit.coords)) return
+    if (this.requestWayTile(scene, hit.coords)) return
     // Whatever tool is taken: a right click offers "Move" with all of them.
     if (this.consumePendingMove(hit.coords)) {
       this.emitTileClicked(hit)
@@ -500,6 +512,14 @@ export class TileEditorSystem extends System {
       return
     }
 
+    // Who points at a thing with the pencil means the thing. A stroke across it paints below it.
+    const thing = tool === 'pencil' ? this.seenThingAt(hit.coords) : null
+    if (thing) {
+      this.selectPlacement(hit.coords, thing.id)
+      this.emitTileClicked(hit)
+      return
+    }
+
     const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     if (!layerId) return
     // Lock guard on mutating tools only — the eyedropper is a read-only
@@ -508,6 +528,7 @@ export class TileEditorSystem extends System {
     // elsewhere, you just can't paint into it).
     if (tool !== 'eyedropper' && this.isLayerLocked(layerId)) return
 
+    if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
     this.applyMutatingTool(tool, this.toolContext(scene, hit, layerId))
     this.emitTileClicked(hit)
   }
@@ -876,6 +897,7 @@ export class TileEditorSystem extends System {
   private openStroke(screenPos: { x: number; y: number }): void {
     const scene = this.scene as MapScene | undefined
     if (!scene) return
+    if (LAYING_TOOLS.includes(this.activeTool())) this.letGoOfThing()
     const onZones = this.zones.active
     const layerId = onZones ? null : this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     if (!layerId && !onZones) return
@@ -1229,11 +1251,23 @@ export class TileEditorSystem extends System {
     return true
   }
 
+  /** If the way of a walk is being drawn, ask the host to go on to `coords`. It stays armed. */
+  private requestWayTile(scene: MapScene, coords: { x: number; y: number }): boolean {
+    const drawing = SessionState.get(scene, PendingWayComponent)
+    if (!drawing) return false
+    this.events.emit(EngineEvent.WAY_TILE_REQUESTED, { askId: drawing.draft.askId, coords })
+    return true
+  }
+
   /** Whether the next tap belongs to a question and not to the armed tool, which then neither draws nor shows a ghost. */
   private isTapSpokenFor(): boolean {
     const { scene } = this
     if (!scene) return false
-    return !!SessionState.get(scene, PendingArrivalPickComponent) || !!SessionState.get(scene, PendingStopsComponent)
+    return (
+      !!SessionState.get(scene, PendingArrivalPickComponent) ||
+      !!SessionState.get(scene, PendingStopsComponent) ||
+      !!SessionState.get(scene, PendingWayComponent)
+    )
   }
 
   /**
@@ -1245,6 +1279,19 @@ export class TileEditorSystem extends System {
     if (!this.scene) return
     SessionState.set(this.scene, new SelectedPlacementsComponent(placementId ? [placementId] : []))
     this.events.emit(EngineEvent.PLACEMENT_SELECTED, { placementId, coords, quiet })
+  }
+
+  /** Laying tiles is about the ground: the host shows tiles again instead of the chosen thing. */
+  private letGoOfThing(): void {
+    // While a round is drawn the thing is whose round it is, whatever tool is taken.
+    if (
+      !this.scene ||
+      this.isTapSpokenFor() ||
+      !SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds.length
+    )
+      return
+    SessionState.set(this.scene, new SelectedPlacementsComponent([]))
+    this.events.emit(EngineEvent.PLACEMENT_SELECTED, { placementId: null, coords: { x: 0, y: 0 }, quiet: true })
   }
 
   /**

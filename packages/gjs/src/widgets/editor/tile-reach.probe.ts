@@ -35,6 +35,8 @@ export interface ReachReport {
   lastRow: boolean
   /** Whether the page's first row is in the same scroller. */
   firstRow: boolean
+  /** Whether the three heights are on show above it, however far it is scrolled, and gone with the page. */
+  heightsStay: boolean
   /** Scrollers around the tiles that go sideways, and whether they reach the last column. */
   sideways: number
   lastColumn: boolean
@@ -72,10 +74,15 @@ export function fingerReach(): ReachReport {
     const top = at.y + page.get_vadjustment().get_value()
     return ok && top >= 0 && top + tall <= page.get_vadjustment().get_upper()
   }
+  const chips = pages.brush.planeChips
+  editor.sheetPage = 'layers'
+  const onLayers = chips.get_mapped()
+  editor.sheetPage = 'brush'
   const result: ReachReport = {
     upAndDown: vertical.length,
     lastRow: holds(sheet, height),
-    firstRow: holds(pages.brush._plane_chips, 1),
+    firstRow: holds(pages.brush._layer_row, 1),
+    heightsStay: chips.get_mapped() && !chips.is_ancestor(page) && !onLayers,
     sideways: horizontal.length,
     lastColumn: (horizontal[0]?.get_hadjustment().get_upper() ?? 0) >= width,
   }

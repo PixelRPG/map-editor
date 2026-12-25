@@ -17,7 +17,7 @@ import {
   sayIfGone,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import type { AskActionArrival } from '../services/action-asker.ts'
+import type { AskOnMap } from '../services/action-asker.ts'
 
 import {
   countSheetUsers,
@@ -108,7 +108,7 @@ export class CastView extends Adw.Bin {
   private _onSetPlayerRequested: ((charId: string, isPlayer: boolean) => void) | null = null
   private _onGetCharacterEntity: ((charId: string) => EntityDefinition | null) | null = null
   /** Set by the window: where a teleport in a character's list goes. */
-  askActionArrival: AskActionArrival | null = null
+  askOnMap: AskOnMap | null = null
   private _onGetRefOptions: (() => ComponentRefOptions) | null = null
   private _onGetComponentRegistry: (() => ComponentSpecRegistry) | null = null
   private _onSetSpeedRequested: ((charId: string, tilesPerSec: number) => void) | null = null
@@ -522,7 +522,7 @@ export class CastView extends Adw.Bin {
   private _refOptionsFor(id: string): ComponentRefOptions {
     return {
       ...this._onGetRefOptions?.(),
-      pickArrival: (ask) => this.askActionArrival?.({ kind: 'entity', id: this._activeCharacterId ?? id }, ask),
+      askOnMap: (ask) => this.askOnMap?.({ kind: 'entity', id: this._activeCharacterId ?? id }, ask),
     }
   }
 

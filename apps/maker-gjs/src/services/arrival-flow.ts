@@ -1,5 +1,14 @@
-import type { ArrivalPickRequest, Command, EntityDefinition } from '@pixelrpg/engine'
-import { type DoorSide, type DoorTeleport, planDoorBack, type Tile, withDoorTargetComponents } from '@pixelrpg/gjs'
+import type { ArrivalPickRequest, Command, EntityDefinition, MoveStep, WayTap } from '@pixelrpg/engine'
+import {
+  type ActionMapQuestion,
+  type DoorSide,
+  type DoorTeleport,
+  type MapAnswer,
+  planDoorBack,
+  type Tile,
+  withDoorTargetComponents,
+} from '@pixelrpg/gjs'
+import type { ActionHome } from './action-asker.ts'
 import type { DoorTargetChoice } from '../widgets/scene-editor/door-target-dialog.ts'
 
 /**
@@ -18,30 +27,37 @@ export interface DoorInfo {
 }
 
 /**
- * Whoever a map and a tile are being picked for: a door, or a teleport
- * action in the list of a thing, a routine or an item. The flow knows how to
- * ask; the asker knows what the answer is for and how to be shown again.
+ * Whoever something is being shown on a map for: a door, or an action in the
+ * list of a thing, a routine or an item. The flow knows how to ask; the asker
+ * knows what the answer is for and how to be shown again.
  */
 export interface ArrivalAsker {
+  /** Whose list the action is in; unset for a door. */
+  readonly home?: ActionHome
   /** The map it is on; `null` for a list in the Library, a routine or an item. */
   readonly mapId: string | null
-  /** The map it goes to so far. */
-  readonly targetMapId: string | null
+  readonly question: ActionMapQuestion
   /** Set for a door only: what the offer of a door back needs. */
   readonly door?: DoorInfo
   /** A map was chosen and is about to show: close what would cover it. */
   leave(): void
   /** Store the answer; its own map, if it is on one, is open. `false` when it is gone. */
-  point(targetMapId: string, tile: Tile): boolean
+  answer(answer: MapAnswer): boolean
   /** Show it as it was when it asked; `then` runs once it is on screen. */
   comeBack(then: () => void): void
   /** The person tapped Cancel in the pick banner. */
   reportCancelled(): void
-  reportTargetSet(targetMapId: string): void
+  reportSet(answer: MapAnswer): void
   /** The answer could not be stored. */
   reportFailed(): void
   /** The person went somewhere else instead of answering. */
   abandoned?(): void
+}
+
+/** The map to answer on. */
+export interface MapChoice extends DoorTargetChoice {
+  /** For a walk: the thing on that map whose list it is in, or `''` when nobody can say which. */
+  readonly ownerId?: string
 }
 
 /**
@@ -56,14 +72,22 @@ export interface ArrivalFlowContext {
   standingRoom(mapId: string, tile: Tile): DoorSide | null
   /** Where the door `definition` can be put next to `tile` of a map. */
   doorRoom(mapId: string, tile: Tile, definition: EntityDefinition): DoorSide | null
-  /** Present the map picker; the callback fires only if a map was chosen. */
-  askForMap(asker: ArrivalAsker, onChoose: (choice: DoorTargetChoice) => void): void
+  /** Find the map to answer on, with the map picker if there is a choice; the callback fires only if there is one. */
+  askForMap(asker: ArrivalAsker, onChoose: (choice: MapChoice) => void): void
   /** Open a map in the scene editor, calling back once it is hydrated. */
   openMap(mapId: string, onReady: () => void): void
   /** Arm (or, with `null`, disarm) the active map's arrival pick. */
   armPick(request: ArrivalPickRequest | null): void
+  /** Give the taps on the active map to the way of a walk; `null` ends that. */
+  armWay(way: { askId: string; ownerId: string; question: WayQuestion } | null): void
+  /** The steps drawn so far. */
+  drawnSteps(): readonly MoveStep[]
+  /** Take the last piece of the way back. */
+  undoWay(): void
+  /** Say in the banner what the next tap on the way does, and what came of the last one. */
+  showWay(question: WayQuestion, did: WayTap | null): void
   /** Strip the editor chrome down to the pick banner, or put it back. */
-  setPicking(picking: boolean): void
+  setPicking(picking: ActionMapQuestion['kind'] | null): void
   /** Stamp a placement carrying its own definition on the active map; the command that did it, or `null`. */
   placeInline(definition: EntityDefinition, tile: Tile): Command | null
   /** Make `command`, done on `mapId`, part of the newest undo step of the active map. */
@@ -72,12 +96,15 @@ export interface ArrivalFlowContext {
   reportDoorBackFailed(): void
 }
 
+type WayQuestion = Extract<ActionMapQuestion, { kind: 'way' }>
+
 /** The question in flight, from the picker's answer to the tap. */
 interface PendingPick {
   readonly askId: string
   readonly asker: ArrivalAsker
   readonly targetMapId: string
   readonly addDoorBack: boolean
+  readonly ownerId: string
 }
 
 /**
@@ -85,6 +112,10 @@ interface PendingPick {
  * map with every other affordance taken away, take one tap as the
  * arrival tile, optionally leave a door back on it, then come home, store
  * the answer and show who asked as it was.
+ *
+ * Where the camera looks is asked the same way. The way of a walk takes many
+ * taps, so it is the one question that Done and Escape answer: what is drawn
+ * is stored, as one step.
  *
  * ### Two commands, one undo step
  *
@@ -107,13 +138,14 @@ export class ArrivalFlow {
 
   /** Ask where `asker` goes. Nothing about it changes before the tap. */
   start(asker: ArrivalAsker): void {
-    this.ctx.askForMap(asker, ({ targetMapId, addDoorBack }) => {
+    this.ctx.askForMap(asker, ({ targetMapId, addDoorBack, ownerId = '' }) => {
       asker.leave()
       this._beginPick({
         askId: `ask-${++this._asked}`,
         asker,
         targetMapId,
         addDoorBack: addDoorBack && asker.door !== undefined,
+        ownerId,
       })
     })
   }
@@ -132,11 +164,64 @@ export class ArrivalFlow {
       // Guard against a second flow having started in the meantime: the
       // navigation is async and `start` is one tap away at any time.
       if (this._pending !== pending) return
-      this.ctx.armPick({ askId: pending.askId })
-      this.ctx.setPicking(true)
+      const { question } = pending.asker
+      if (question.kind === 'way') this.ctx.armWay({ askId: pending.askId, ownerId: pending.ownerId, question })
+      else this.ctx.armPick({ askId: pending.askId })
+      this.ctx.setPicking(question.kind)
+      if (question.kind === 'way') this.ctx.showWay(question, null)
     }
     if (pending.targetMapId === pending.asker.mapId) arm()
     else this.ctx.openMap(pending.targetMapId, arm)
+  }
+
+  /** The way that is being drawn, or `null`. */
+  private get _way(): { pending: PendingPick; question: WayQuestion } | null {
+    const pending = this._pending
+    const question = pending?.asker.question
+    return pending && question?.kind === 'way' ? { pending, question } : null
+  }
+
+  /** A tap on the map went on with the way, or could not. */
+  wayTapped(askId: string, did: WayTap): void {
+    const way = this._way
+    if (way?.pending.askId === askId) this.ctx.showWay(way.question, did)
+  }
+
+  /** Undo while a way is drawn takes its last piece back; `false` when none is drawn. */
+  undoTap(): boolean {
+    const way = this._way
+    if (!way) return false
+    this.ctx.undoWay()
+    this.ctx.showWay(way.question, null)
+    return true
+  }
+
+  /** The drawn way as an answer, or `null` when nothing about it changed. */
+  private _drawnAnswer({ question }: { question: WayQuestion }): MapAnswer | null {
+    const steps = this.ctx.drawnSteps()
+    const before = question.walks.at(-1)?.steps
+    return JSON.stringify(steps) === JSON.stringify(before) ? null : { kind: 'way', steps }
+  }
+
+  /** The button of the banner, and Escape: a way is done, any other question is taken back. */
+  end(): void {
+    const way = this._way
+    if (!way) {
+      this.cancel()
+      return
+    }
+    const answer = this._drawnAnswer(way)
+    this._disarm()
+    this._goHome(way.pending, () => this._store(way.pending, answer))
+  }
+
+  /** Store `answer` (`null`: leave it as it was) and show who asked. */
+  private _store({ asker }: PendingPick, answer: MapAnswer | null): void {
+    const isSet = answer !== null && asker.answer(answer)
+    asker.comeBack(() => {
+      if (isSet) asker.reportSet(answer)
+      else if (answer) asker.reportFailed()
+    })
   }
 
   /**
@@ -161,14 +246,18 @@ export class ArrivalFlow {
   abandon(): void {
     const pending = this._pending
     if (!pending) return
+    // What is drawn is not lost: its map is still there for this one moment.
+    const drawn = this._way && this._drawnAnswer(this._way)
     this._disarm()
+    if (drawn) pending.asker.answer(drawn)
     pending.asker.abandoned?.()
   }
 
   private _disarm(): void {
     this._pending = null
     this.ctx.armPick(null)
-    this.ctx.setPicking(false)
+    this.ctx.armWay(null)
+    this.ctx.setPicking(null)
   }
 
   /** Whoever is on no map finds its own way back. */
@@ -194,13 +283,17 @@ export class ArrivalFlow {
     this._disarm()
 
     const doorBack = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival) : null
+    const answer: MapAnswer =
+      asker.question.kind === 'look'
+        ? { kind: 'look', tile: arrival }
+        : { kind: 'arrival', mapId: targetMapId, tile: arrival }
 
     this._goHome(pending, () => {
-      const isSet = asker.point(targetMapId, arrival)
+      const isSet = asker.answer(answer)
       if (isSet && doorBack) this.ctx.joinNewestStep(targetMapId, doorBack)
       asker.comeBack(() => {
         if (!isSet) return asker.reportFailed()
-        asker.reportTargetSet(targetMapId)
+        asker.reportSet(answer)
         if (pending.addDoorBack && !doorBack) this.ctx.reportDoorBackFailed()
       })
     })

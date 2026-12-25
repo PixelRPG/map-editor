@@ -151,11 +151,18 @@ export function createRouteOverlay(
 /**
  * The way of one walk: a ring at the start, a line, an arrow head where the
  * walker ends up and a cross bar wherever a step is cut short. The end and the
- * cuts differ by shape, not by colour.
+ * cuts differ by shape, not by colour. While it `isDrawing`, the start shows
+ * before there is a way.
  */
-export function createWalkOverlay(walkerId: string, path: WalkPath, tileWidth: number, tileHeight: number): Actor[] {
+export function createWalkOverlay(
+  walkerId: string,
+  path: WalkPath,
+  tileWidth: number,
+  tileHeight: number,
+  isDrawing = false,
+): Actor[] {
   const { tiles, cuts } = path
-  if (tiles.length === 1 && cuts.length === 0) return []
+  if (tiles.length === 1 && cuts.length === 0 && !isDrawing) return []
   const points = tiles.map((t) => centre(t, tileWidth, tileHeight))
   const actors: Actor[] = [ring(`route-dot:${walkerId}:start`, points[0])]
   let from = 0
@@ -191,7 +198,7 @@ export function createWalkOverlay(walkerId: string, path: WalkPath, tileWidth: n
 }
 
 /** Tiles held by things that block and do not set off by themselves. */
-function standingThingTiles(scene: Scene, mapResource: MapResource, walkerId: string): Set<string> {
+function standingThingTiles(scene: Scene, mapResource: MapResource, walkerId: string | null): Set<string> {
   const placements = new Map(mapResource.mapData?.objectPlacements?.map((p) => [p.id, p]))
   const tiles = new Set<string>()
   for (const entity of scene.world.entityManager.entities) {
@@ -214,6 +221,13 @@ export function missedStopsOf(scene: Scene, mapResource: MapResource, target: Ac
   return missedStops(start, stops, (x, y) => isTileOpen(mapResource, x, y, false, start) && !blocked.has(`${x},${y}`))
 }
 
+/** The placement that walks the last walk of `preview`; `null` for the player and where nobody is named. */
+export function walkerIdOf({ ownerId, walks }: WalkPreview): string | null {
+  const walk = walks[walks.length - 1]
+  if (!walk || walk.target === 'player') return null
+  return (walk.target === 'this' ? ownerId : walk.targetPlacementId) || null
+}
+
 /**
  * The way the open walk of `preview` takes from where its walker is placed, or
  * `null` when nobody can say or nobody would move: the player, a thing that is
@@ -224,31 +238,35 @@ export function previewedWalk(
   mapResource: MapResource,
   preview: WalkPreview,
 ): { walker: Actor; walkerId: string; path: WalkPath } | null {
-  const walkerOf = (walk: WalkPreview['walks'][number]) => {
-    if (walk.target === 'player') return null
-    return walk.target === 'this' ? preview.ownerId : (walk.targetPlacementId ?? null)
-  }
-  const shown = preview.walks[preview.walks.length - 1]
-  const walkerId = shown ? walkerOf(shown) : null
+  const walkerId = walkerIdOf(preview)
   if (!walkerId) return null
   const walker = findPlacementActor(scene, walkerId)
   const placement = mapResource.mapData?.objectPlacements?.find((p) => p.id === walkerId)
   const speed = walker?.get(MovementComponent)?.tilesPerSec ?? 0
   if (!walker || !placement || !(speed > 0)) return null
 
-  const blocked = standingThingTiles(scene, mapResource, walkerId)
+  const canEnter = tilesOpenTo(scene, mapResource, walkerId, placement)
   let path: WalkPath = { tiles: [{ tileX: placement.tileX, tileY: placement.tileY }], cuts: [] }
   for (const walk of preview.walks) {
-    if (walkerOf(walk) !== walkerId) continue
-    const through = walk.throughWalls ?? false
-    path = traceWalk(
-      path.tiles[path.tiles.length - 1],
-      walk.steps,
-      (x, y) => isRouteTileOpen(mapResource, x, y, through, false, placement) && (through || !blocked.has(`${x},${y}`)),
-      1000 / speed,
-    )
+    if (walkerIdOf({ ...preview, walks: [walk] }) !== walkerId) continue
+    path = traceWalk(path.tiles[path.tiles.length - 1], walk.steps, canEnter(walk.throughWalls), 1000 / speed)
   }
   return { walker, walkerId, path }
+}
+
+/** Which tiles a walk of `walkerId` (`null`: nobody who is known here) that sets off on `start` may enter. */
+export function tilesOpenTo(
+  scene: Scene,
+  mapResource: MapResource,
+  walkerId: string | null,
+  { tileX, tileY }: Readonly<TileCoord>,
+): (throughWalls?: boolean) => (x: number, y: number) => boolean {
+  const blocked = standingThingTiles(scene, mapResource, walkerId)
+  // Whoever stands there is the walker, or was asked to go.
+  blocked.delete(`${tileX},${tileY}`)
+  return (through = false) =>
+    (x, y) =>
+      isRouteTileOpen(mapResource, x, y, through, false, { tileX, tileY }) && (through || !blocked.has(`${x},${y}`))
 }
 
 /** Take one entry's pieces out of the scene. */
@@ -258,7 +276,7 @@ function dropEntry(entry: RouteOverlayEntry): void {
 
 /** Whether a patrol's pieces no longer match the person they were drawn for. */
 function patrolStale(entry: RouteOverlayEntry): boolean {
-  return entry.target.isKilled || routeToDraw(entry.target) !== entry.drawnFrom
+  return !entry.target || entry.target.isKilled || routeToDraw(entry.target) !== entry.drawnFrom
 }
 
 /**
@@ -308,9 +326,20 @@ export function refreshWalkOverlay(
   mapResource: MapResource,
   preview: WalkPreview,
 ): void {
-  const walk = previewedWalk(scene, mapResource, preview)
+  showWalk(scene, pool, mapResource, previewedWalk(scene, mapResource, preview))
+}
+
+/** Leave the pool holding `walk` and nothing else. */
+export function showWalk(
+  scene: Scene,
+  pool: Map<string, RouteOverlayEntry>,
+  mapResource: MapResource,
+  walk: { walker: Actor | null; walkerId: string; path: WalkPath } | null,
+  isDrawing = false,
+): void {
   const key = walk ? `walk:${walk.walkerId}` : null
-  const drawnFrom = walk ? JSON.stringify(walk.path) : ''
+  // A way without a step shows only while it is drawn.
+  const drawnFrom = walk ? JSON.stringify([walk.path, isDrawing]) : ''
   for (const [id, entry] of pool) {
     if (id !== key || entry.drawnFrom !== drawnFrom || entry.target !== walk?.walker) {
       dropEntry(entry)
@@ -320,7 +349,7 @@ export function refreshWalkOverlay(
   if (!walk || !key || pool.has(key)) return
   const data = mapResource.mapData
   if (!data) return
-  const actors = createWalkOverlay(walk.walkerId, walk.path, data.tileWidth, data.tileHeight)
+  const actors = createWalkOverlay(walk.walkerId, walk.path, data.tileWidth, data.tileHeight, isDrawing)
   for (const actor of actors) scene.add(actor)
   pool.set(key, { actors, target: walk.walker, drawnFrom })
 }

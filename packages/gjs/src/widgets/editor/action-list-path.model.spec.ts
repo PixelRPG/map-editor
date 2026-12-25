@@ -7,7 +7,8 @@ import {
   type ActionPath,
   adoptList,
   resolveList,
-  withActionTarget,
+  type MapAnswer,
+  withMapAnswer,
 } from './action-list-path.model.ts'
 import { MissingActionReason, missingActionReasons, pickableActionTypes } from './event-action-model.ts'
 
@@ -218,12 +219,25 @@ export default async () => {
       const root = [wait('w'), { id: 'r', type: 'repeat', times: 2, actions: [door, wait('w2')] }] as ActionData[]
       const path: ActionPath = [{ action: 'r', body: 'actions' }]
       const before = JSON.stringify(root)
-      const after = withActionTarget(root, { path, action: 'go' }, 'cave', { x: 4, y: 7 })
+      const answer: MapAnswer = { kind: 'arrival', mapId: 'cave', tile: { x: 4, y: 7 } }
+      const after = withMapAnswer(root, { path, action: 'go' }, answer)
       const pointed = { ...door, targetMapId: 'cave', targetTileX: 4, targetTileY: 7 }
       expect(after).toStrictEqual([wait('w'), { id: 'r', type: 'repeat', times: 2, actions: [pointed, wait('w2')] }])
       expect(JSON.stringify(root)).toBe(before)
-      expect(withActionTarget(root, { path, action: 'w2' }, 'cave', { x: 4, y: 7 })).toBeNull()
-      expect(withActionTarget(root, { path: [], action: 'go' }, 'cave', { x: 4, y: 7 })).toBeNull()
+      expect(withMapAnswer(root, { path, action: 'w2' }, answer)).toBeNull()
+      expect(withMapAnswer(root, { path: [], action: 'go' }, answer)).toBeNull()
+    })
+
+    await it('puts a drawn way and a place to look at into the action that asked, and into no other', async () => {
+      const go = { id: 'go', type: 'move-route', target: 'this', steps: [], wait: false }
+      const look = { id: 'look', type: 'camera-look-at', target: 'tile', tileX: 0, tileY: 0 }
+      const root = [go, look, { ...look, id: 'hero', target: 'player' }] as ActionData[]
+      const way: MapAnswer = { kind: 'way', steps: [{ kind: 'walk', dir: 'up', tiles: 2 }] }
+      const place: MapAnswer = { kind: 'look', tile: { x: 3, y: 4 } }
+      const at = (action: string) => ({ path: [], action })
+      expect(withMapAnswer(root, at('go'), way)?.[0]).toStrictEqual({ ...go, steps: way.steps } as ActionData)
+      expect(withMapAnswer(root, at('look'), place)?.[1]).toStrictEqual({ ...look, tileX: 3, tileY: 4 } as ActionData)
+      expect([withMapAnswer(root, at('go'), place), withMapAnswer(root, at('hero'), place)]).toStrictEqual([null, null])
     })
   })
 }

@@ -20,6 +20,7 @@ import {
   type SaveSlotId,
   type SlotId,
   type MapData,
+  type WayTap,
   placementOverridesFrom,
   resolvePlacementDefinition,
   type SpriteDataSet,
@@ -36,7 +37,9 @@ import {
   walksRound,
 } from '@pixelrpg/engine'
 import {
+  type ActionMapQuestion,
   type ActionPlace,
+  type MapAnswer,
   type CoachStore,
   CoachMarks,
   type ComponentRefOptions,
@@ -87,7 +90,7 @@ import {
   tileBrushKey,
   tileIdOfBrushKey,
 } from '../services/brush-keys.ts'
-import { type AskActionArrival, withEntityActionTarget } from '../services/action-asker.ts'
+import { type AskOnMap, withEntityMapAnswer } from '../services/action-asker.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
@@ -209,6 +212,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _armedObjectId: string | null = null
   /** The active editor tool — decides what the badge shows (tile vs object). */
   private _activeTool: EditorTool = 'select'
+  /** The page of the panel that a chosen thing took the place of. */
+  private _pageBeforeThing: string | null = null
   /** The active layer's name, for the sentence beside the badge. */
   private _activeLayerName = ''
   /**
@@ -245,7 +250,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The routine picker's "New routine…", wired by the window like `itemCreator`. */
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
-  askActionArrival: AskActionArrival | null = null
+  askOnMap: AskOnMap | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
   idMark: () => string | undefined = () => undefined
   /** The sound bank and the preview / import hooks the sound pickers use. */
@@ -266,8 +271,9 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _liveState: LiveStateService | null = null
   private _liveOff: (() => void) | null = null
   private _playing = false
-  /** The next tap on the map says where the hero arrives. */
-  private _isArrivalPick = false
+  /** What an action or a door asks to be shown on the map right now. */
+  private _question: ActionMapQuestion['kind'] | null = null
+  private _moveBackFromWay: (() => void) | null = null
   private readonly _rounds = new RoundDrawing({
     canDraw: (placementId) => walksRound(this._definitionOf(placementId)?.components ?? []),
     arm: (placementId) => this._engine?.excalibur?.armRoundStops(placementId),
@@ -818,11 +824,31 @@ export class SceneEditorView extends ResponsiveEditorView {
    * request.
    *
    * On wide layouts the drawer still auto-opens, per the project-wide
-   * policy in `docs/concepts/responsive-chrome.md`.
+   * policy in `docs/concepts/responsive-chrome.md`. At every width the
+   * page is the thing's, so no drawer shows the brush beside it.
    */
   revealForSelection(): void {
-    if (this.inspectorCollapsed) return
-    this.showInspector = true
+    if (this._shownPage !== 'selected') {
+      this._pageBeforeThing = this._shownPage
+      this._setPage('selected')
+    }
+    if (!this.inspectorCollapsed) this.showInspector = true
+  }
+
+  /** The person goes on to paint: back to the page the chosen thing took the place of. */
+  private _leaveThingPage(): void {
+    const before = this._pageBeforeThing
+    this._pageBeforeThing = null
+    if (before && this._shownPage === 'selected') this._setPage(before)
+  }
+
+  private get _shownPage(): string {
+    return this.inspectorCollapsed ? this._editor.sheetPage : this._inspector.visiblePage
+  }
+
+  private _setPage(name: string): void {
+    this._inspector.visiblePage = name
+    this._editor.sheetPage = name
   }
 
   /** Push the tier down so the caption, the Play menu and "⋯" follow it. */
@@ -852,6 +878,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.toolGroup.setActiveTool(tool)
     if (this._activeTool === tool) return
     this._activeTool = tool
+    if (tool !== 'select') this._leaveThingPage()
     this._syncContextChip()
     // The panel shows what the tool takes from it. Zones have a page of their own, for any tool but this one.
     const brush = this._pages.brush
@@ -919,6 +946,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * here.
    */
   highlightPlacement(placementId: string | null): void {
+    if (placementId === null && this._activeTool !== 'select') this._leaveThingPage()
     this._syncSelectedObjectProps(placementId)
   }
 
@@ -991,7 +1019,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     return this._editor.picking
   }
 
-  /** What the pick banner's button does: a round is done, a door's question is withdrawn. */
+  /** What the pick banner's button does: a drawing is done, a question is withdrawn. */
   endPick(): void {
     if (this._rounds.isDrawing) this._rounds.finish()
     else this.emit('pick-cancelled')
@@ -1164,19 +1192,24 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * Send the teleport action at `place` of a thing's list to `tile` of
-   * `targetMapId`: the same overrides diff as a hand edit of that list, and
-   * one undo step.
+   * Store what was shown on a map in the action at `place` of a thing's list:
+   * the same overrides diff as a hand edit of that list, and one undo step.
    */
-  pointActionAt(placementId: string, place: ActionPlace, targetMapId: string, tile: Tile): boolean {
+  answerAction(placementId: string, place: ActionPlace, answer: MapAnswer): boolean {
     const definition = this._definitionOf(placementId)
-    const edited = definition && withEntityActionTarget(definition, place, targetMapId, tile)
+    const edited = definition && withEntityMapAnswer(definition, place, answer)
     return !!edited && this._applyPlacementEdit(placementId, JSON.stringify(edited))
+  }
+
+  /** The sheet of the phone as it was before a question on the map covered it up. */
+  reopenSheet(): void {
+    this._editor.reopenSheet()
   }
 
   /** Bring the *Selected* page up with the action at `place` of the thing it shows open. */
   revealAction(place: ActionPlace, then: () => void): void {
     this.showSheetPage('selected')
+    this.reopenSheet()
     this._pages.selected.revealAction(place, then)
   }
 
@@ -1221,11 +1254,25 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Take the editing chrome away down to the pick banner, or put it
    * back — the map is being shown for one question only (§ 6.2).
    */
-  setPicking(picking: boolean): void {
+  setPicking(question: ActionMapQuestion['kind'] | null): void {
     this._rounds.finish()
-    this._editor.setPicking(picking ? 'arrival' : null)
-    this._isArrivalPick = picking
+    this._editor.setPicking(question)
+    this._question = question
     this._syncMapAsk()
+    this._pushViewportInset()
+    this._moveBackFromWay?.()
+    this._moveBackFromWay = null
+    const walker = question === 'way' ? this._engine?.excalibur?.getPendingWalker() : null
+    if (walker) this._moveBackFromWay = this._engine?.uncoverPlacement(walker) ?? null
+  }
+
+  /** Say in the banner what the next tap does to the way that is being drawn. */
+  showWay(who: string | null, did: WayTap | null): void {
+    this._editor.setWay({
+      who,
+      needsStart: !this._engine?.excalibur?.hasWayStart(),
+      problem: did === 'no-way' || did === 'too-far' ? did : null,
+    })
   }
 
   /**
@@ -1483,8 +1530,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * `_onShowInspectorChanged` turns it into the sheet.
    */
   showSheetPage(name: string): void {
-    this._inspector.visiblePage = name
-    this._editor.sheetPage = name
+    this._setPage(name)
     this.showInspector = true
   }
 
@@ -1659,10 +1705,10 @@ export class SceneEditorView extends ResponsiveEditorView {
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
-      pickArrival: (ask) => {
+      askOnMap: (ask) => {
         const placementId = this._selectedPlacementId()
         const mapId = this._mapData?.id
-        if (placementId && mapId) this.askActionArrival?.({ kind: 'placement', mapId, placementId }, ask)
+        if (placementId && mapId) this.askOnMap?.({ kind: 'placement', mapId, placementId }, ask)
       },
       ...(this.soundOptions?.() ?? {}),
     })
@@ -2310,7 +2356,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _syncMapAsk(): void {
     const armed = this._objectBrushes.find(({ id }) => id === this._armedObjectId)
     this._pages.selected.setMapAsk(
-      mapAskOf({ tool: this._activeTool, armedThing: armed?.name ?? null, isArrival: this._isArrivalPick }),
+      mapAskOf({ tool: this._activeTool, armedThing: armed?.name ?? null, question: this._question }),
     )
   }
 

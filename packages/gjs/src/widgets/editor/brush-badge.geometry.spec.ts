@@ -137,5 +137,9 @@ export default async () => {
       }
       expect(new Set(Object.values(TOOL_ICONS)).size).toBe(tools.length)
     })
+
+    await it('shows a pointer and an eraser, which the theme does not have', async () => {
+      expect([TOOL_ICONS.select, TOOL_ICONS.eraser]).toStrictEqual(['tool-select-symbolic', 'tool-erase-symbolic'])
+    })
   })
 }
