@@ -149,6 +149,29 @@ export function openTasks() {
       page.bindCallbacks(callbacks)
       return found
     },
+    /** What a new task's page offers: the kinds in their order, and the flag that comes with "A flag is". */
+    newTask() {
+      const task: TaskData = { ...LANTERN, id: 'crown', doneWhen: { type: 'has-item', itemId: '' } }
+      model = { ...model, tasks: [...model.tasks, task] }
+      const flag = (value: string) => ({ value, label: value, kind: 'yes-no' as const })
+      page.bindCallbacks({
+        ...callbacks,
+        refOptions: () => ({ flags: [flag('other'), flag('crown-done')], items: [] }),
+      })
+      page.setData(model)
+      page.editTask('crown')
+      settle()
+      const kind = all(Adw.ComboRow).find((row) => row.title === 'Kind')
+      const names = kind?.get_model() as Gtk.StringList
+      const kinds = Array.from({ length: names.get_n_items() }, (_v, i) => names.get_string(i))
+      const [selected] = [kind?.get_selected()]
+      kind?.set_selected(1)
+      settle()
+      dialog()?.force_close()
+      settle()
+      page.bindCallbacks(callbacks)
+      return { kinds: kinds.slice(0, 2), selected, flag: saved.at(-1)?.doneWhen }
+    },
     /** Clear the title as a person would, then close the page. */
     emptyTitleAndClose() {
       const before = saved.length

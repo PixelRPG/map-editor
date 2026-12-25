@@ -3,11 +3,13 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { Condition } from '@pixelrpg/engine'
 import {
   addLeaf,
+  CONDITION_KINDS,
   changeConditionKind,
   type ConditionFlag,
   conditionKindOf,
   conditionSummary,
   defaultLeaf,
+  itemFirst,
   leafForFlag,
   leafKindForFlag,
   leavesOf,
@@ -76,6 +78,10 @@ export default async () => {
         equals: true,
       })
       expect(changeConditionKind(leaf, 'has-item', FLAGS)).toStrictEqual({ type: 'has-item', itemId: '' })
+    })
+
+    await it('can have "has an item" first, and loses no kind over it', async () => {
+      expect(itemFirst(CONDITION_KINDS)).toStrictEqual(['has-item', 'flag-is', 'counter', 'all', 'any', 'not'])
     })
 
     await it('edits a group one level deep and never empties it', async () => {

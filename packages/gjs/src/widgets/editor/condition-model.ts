@@ -24,6 +24,11 @@ export const CONDITION_KINDS: readonly ConditionKind[] = ['flag-is', 'counter', 
 /** The kinds a group's rows can be; a group never holds a group. */
 export const LEAF_KINDS: readonly ConditionKind[] = ['flag-is', 'counter', 'has-item']
 
+/** `kinds` with "has an item" on top, for a place where people mostly ask for a thing to be brought. */
+export function itemFirst(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
+  return ['has-item', ...kinds.filter((kind) => kind !== 'has-item')]
+}
+
 type LeafKind = 'flag-is' | 'counter' | 'has-item'
 
 /** The sentences a condition summary is made of; the widget side translates each. */

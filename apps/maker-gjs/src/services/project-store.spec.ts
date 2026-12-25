@@ -2247,7 +2247,7 @@ export default async () => {
       return { ...made, session, offers, host, add, task, titles, flags }
     }
 
-    await it('makes a task with its own flag, and the first one switches tasks on', async () => {
+    await it('makes a task that waits for an item and has its own flag; the first one switches tasks on', async () => {
       const { store, io, data } = edits()
       expect(tasksOn(data)).toBe(false)
       const first = createTask(store, '  Find the lantern ', flagName)
@@ -2258,7 +2258,7 @@ export default async () => {
       expect(task).toStrictEqual({
         id: task.id,
         title: 'Find the lantern',
-        doneWhen: { type: 'flag-is', flag, equals: true },
+        doneWhen: { type: 'has-item', itemId: '' },
       })
       expect(store.flags()).toStrictEqual([
         { id: flag, name: 'Find the lantern: done', kind: 'yes-no', initial: false, scope: 'game' },
@@ -2285,7 +2285,6 @@ export default async () => {
       const { store, add, task, flags } = edits()
       const id = add('Find the lantren')
       saveTask(store, { ...task(id), title: 'Find the lantern' }, flagName)
-      expect(task(id).doneWhen).toStrictEqual({ type: 'flag-is', flag: `${id}-done`, equals: true })
       expect(flags()).toStrictEqual(['Find the lantern: done'])
       store.upsertFlag({ ...store.flags()[0], name: 'Lantern found' })
       saveTask(store, { ...task(id), title: 'Fetch the lantern' }, flagName)
@@ -2298,6 +2297,7 @@ export default async () => {
       const waitFor = (flag: string) =>
         saveTask(store, { ...task(id), doneWhen: { type: 'flag-is', flag, equals: true } }, flagName)
       const leave = () => dropLeftoverFlag(store, id, flagName)
+      // Nothing chosen yet: the flag may still be what it waits for.
       leave()
       expect(flags()).toStrictEqual(['Rest: done'])
       store.upsertFlag({ id: 'slept', name: 'Slept', kind: 'yes-no', initial: false, scope: 'game' })

@@ -18,6 +18,7 @@ import {
   changeConditionKind,
   conditionKindOf,
   defaultLeaf,
+  itemFirst,
   itemQty,
   LEAF_KINDS,
   leafForFlag,
@@ -52,6 +53,7 @@ export class ConditionRows {
   private _condition: Condition = defaultLeaf('flag-is')
   private _refOptions: ComponentRefOptions = {}
   private _rows: Gtk.Widget[] = []
+  private _ownFlag: string | null = null
 
   /**
    * `onChange(next, created)`: `created` means a flag or item was just made,
@@ -75,8 +77,19 @@ export class ConditionRows {
     this._rebuild()
   }
 
+  /** For a task: "has an item" is the first kind, and among the flags `ownFlag` is offered before all others. */
+  preferItem(ownFlag: string): void {
+    this._ownFlag = ownFlag
+  }
+
+  private _kinds(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
+    return this._ownFlag === null ? kinds : itemFirst(kinds)
+  }
+
+  /** The own flag in front: a kind that needs a flag starts with the first. */
   private get _flags(): ConditionFlag[] {
-    return (this._refOptions.flags ?? []).map((f) => ({ value: f.value, label: f.label, kind: f.kind }))
+    const flags = (this._refOptions.flags ?? []).map((f) => ({ value: f.value, label: f.label, kind: f.kind }))
+    return [...flags.filter((f) => f.value === this._ownFlag), ...flags.filter((f) => f.value !== this._ownFlag)]
   }
 
   private _flagKind(id: string): ConditionFlag['kind'] {
@@ -123,7 +136,7 @@ export class ConditionRows {
   }
 
   private _kindRow(kind: ConditionKind): Adw.ComboRow {
-    const options: RowOption[] = CONDITION_KINDS.map((k) => ({ value: k, label: conditionKindLabel(k) }))
+    const options: RowOption[] = this._kinds(CONDITION_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
     return comboRow(_('Kind'), options, kind, (value) => {
       if (value === kind) return
       this._set(changeConditionKind(this._condition, value as ConditionKind, this._flags), true)
@@ -137,7 +150,7 @@ export class ConditionRows {
     const put = (next: ConditionLeaf, rebuild: boolean, created = false) =>
       this._set(replaceLeaf(this._condition, index, next), rebuild, created)
     if (grouped) {
-      const options: RowOption[] = LEAF_KINDS.map((k) => ({ value: k, label: conditionKindLabel(k) }))
+      const options: RowOption[] = this._kinds(LEAF_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
       const row = comboRow(_('Condition'), options, kind, (value) => {
         if (value === kind) return
         const flag = 'flag' in leaf ? leaf.flag : ''

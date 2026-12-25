@@ -59,6 +59,12 @@ export class ConditionEditor extends Adw.PreferencesGroup {
     this._show(condition)
   }
 
+  /** See {@link ConditionRows.preferItem}. */
+  preferItem(ownFlag: string): void {
+    this._conditionRows.preferItem(ownFlag)
+    this._show(this._conditionRows.condition)
+  }
+
   setRefOptions(options: ComponentRefOptions): void {
     if (sameFieldOptions(options, this._refOptions)) return
     this._refOptions = options
