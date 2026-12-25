@@ -6,7 +6,13 @@ import type { ComponentData, ComponentSpec } from '@pixelrpg/engine'
 /** The fields of a sprite set this reads; structurally a part of `SpriteSetData`. */
 export interface PictureSetData {
   readonly columns: number
-  readonly sprites: ReadonlyArray<{ readonly id: number; readonly col: number; readonly row: number }>
+  readonly sprites: ReadonlyArray<{
+    readonly id: number
+    readonly col: number
+    readonly row: number
+    readonly name?: string
+    readonly tags?: readonly string[]
+  }>
   readonly animations?: ReadonlyArray<PictureAnimation>
   readonly characterAnimations?: ReadonlyArray<PictureAnimation>
 }
@@ -67,4 +73,19 @@ export function spriteIdAtCell(set: PictureSetData, cell: number): number | null
 export function cellOfSprite(set: PictureSetData, spriteId: number): number | null {
   const sprite = set.sprites.find((s) => s.id === spriteId)
   return sprite ? sprite.row * set.columns + sprite.col : null
+}
+
+/** The cells whose picture is called like `typed`, by its name, its tags or what `wordsOf` says for a tag. */
+export function cellsCalled(set: PictureSetData, typed: string, wordsOf: (tag: string) => string): Set<number> {
+  const wanted = typed.trim().toLocaleLowerCase()
+  if (!wanted) return new Set()
+  const known = new Map<string, boolean>()
+  const isIn = (text: string) => text.toLocaleLowerCase().includes(wanted)
+  const isTag = (tag: string) => {
+    const hit = known.get(tag) ?? (isIn(tag) || isIn(wordsOf(tag)))
+    known.set(tag, hit)
+    return hit
+  }
+  const hits = set.sprites.filter(({ name = '', tags = [] }) => isIn(name) || tags.some(isTag))
+  return new Set(hits.map(({ row, col }) => row * set.columns + col))
 }

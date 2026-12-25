@@ -24,6 +24,7 @@ import {
   createSpriteSetRemoveOp,
   createSpriteSetUpdateOp,
   createStartupSetOp,
+  createTitleSetOp,
   createUiSetOp,
   type EntityDefinition,
   type FlagData,
@@ -48,6 +49,7 @@ import {
   type SoundEntry,
   type SpriteSetAddPayload,
   type SpriteSetData,
+  type TitleConfig,
   type UiSetPayload,
 } from '@pixelrpg/engine'
 
@@ -274,6 +276,15 @@ export function broadcastMapSpriteSets(
 /** Broadcast the map the game starts on (`startup.initialMapId`). */
 export function broadcastStartupSet(session: ProjectOpSender | null, initialMapId: string, before?: string): void {
   session?.sendProjectOp(({ peerId, seq }) => createStartupSetOp({ peerId, seq, initialMapId, before }))
+}
+
+/** Broadcast the title page (`null` = the usual one) and what it was `before`. */
+export function broadcastTitle(
+  session: ProjectOpSender | null,
+  title: TitleConfig | null,
+  before: TitleConfig | null,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createTitleSetOp({ peerId, seq, title, before }))
 }
 
 /** Broadcast a sprite-set deletion; peers drop the reference and its files. */

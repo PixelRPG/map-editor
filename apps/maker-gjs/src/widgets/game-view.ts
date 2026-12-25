@@ -76,6 +76,7 @@ import {
   presentStartMapDialog,
   type StartMapOption,
 } from './game/game-dialogs.ts'
+import { type TitleModel, type TitlePictureChoice, TitlePictureRow } from './game/title-picture-row.ts'
 import { RulesList } from './game/rules-list.ts'
 import Template from './game-view.blp'
 import { ResponsiveEditorView } from './responsive-editor-view.ts'
@@ -122,6 +123,8 @@ export interface GameViewModel {
   startMap: StartMapOption | null
   /** The character the player is, or `null` when none is set. */
   hero: HeroOption | null
+  /** The title page, and the pictures of the project that can stand behind it. */
+  title: TitleModel
   /** Every loaded map, for the start-map picker and the title-card cover. */
   maps: readonly StartMapOption[]
   /** Every character, for the hero picker. */
@@ -170,6 +173,10 @@ export interface GameViewCallbacks {
   givePictures: (kind: UnseenKind) => void
   /** Point the game at a different start map. */
   setStartMap: (mapId: string) => void
+  /** Begin the game with its title page, or at once. */
+  setTitlePage: (isOn: boolean) => void
+  /** Put a picture behind the title page: one of the project's, a file, or none with `null`. */
+  setTitlePicture: (picture: TitlePictureChoice) => void
   /** Make one character the hero. */
   setHero: (characterId: string) => void
   /** Drop the project's own text colours; the window shows a toast with Undo. */
@@ -258,6 +265,8 @@ export class GameView extends ResponsiveEditorView {
   declare _add_routine_row: Adw.ButtonRow
   declare _start_map_row: Adw.ActionRow
   declare _hero_row: Adw.ActionRow
+  declare _start_group: Adw.PreferencesGroup
+  declare _title_row: Adw.SwitchRow
   declare _game_rules: Adw.PreferencesGroup
   declare _always_on: Adw.PreferencesGroup
   declare _built_in_row: Adw.ExpanderRow
@@ -314,6 +323,8 @@ export class GameView extends ResponsiveEditorView {
           'add_routine_row',
           'start_map_row',
           'hero_row',
+          'start_group',
+          'title_row',
           'game_rules',
           'always_on',
           'built_in_row',
@@ -351,6 +362,8 @@ export class GameView extends ResponsiveEditorView {
   private _section: GameSection = DEFAULT_GAME_SECTION
   private _headerEndCollapsed = true
 
+  private readonly _titlePicture: TitlePictureRow
+
   constructor() {
     super()
     this._texts = this._textFields()
@@ -370,6 +383,8 @@ export class GameView extends ResponsiveEditorView {
     // `inspector-collapsed` is false on both sides at startup, so the
     // setter never notifies; same reason as the Library.
     this._rehomeHeaderEnd(this.inspectorCollapsed)
+    this._titlePicture = new TitlePictureRow((picture) => this._callbacks?.setTitlePicture(picture))
+    this._start_group.add(this._titlePicture.row)
   }
 
   get section(): string {
@@ -460,6 +475,9 @@ export class GameView extends ResponsiveEditorView {
     })
     this.signals.connect(this._start_map_row, 'activated', () => this._pickStartMap())
     this.signals.connect(this._hero_row, 'activated', () => this._pickHero())
+    this.signals.connect(this._title_row, 'notify::active', () => {
+      if (!this._loading) this._callbacks?.setTitlePage(this._title_row.get_active())
+    })
     this.signals.connect(this._folder_row, 'activated', () => this._showFolder())
     this.signals.connect(this._add_credit_row, 'activated', () => this._editCredit(null))
     this.signals.connect(this._add_item_row, 'activated', () => this._editItem(null))
@@ -554,6 +572,7 @@ export class GameView extends ResponsiveEditorView {
       this._tilesize_row,
       this._start_map_row,
       this._hero_row,
+      this._title_row,
       this._folder_row,
       this._add_credit_row,
       this._add_item_row,
@@ -565,6 +584,8 @@ export class GameView extends ResponsiveEditorView {
 
     this._start_map_row.set_subtitle(model?.startMap?.name ?? _('Not chosen yet'))
     this._hero_row.set_subtitle(model?.hero?.name ?? _('Nobody yet'))
+    this._title_row.set_active(model?.title.isOn ?? true)
+    this._titlePicture.show(model?.title ?? null)
     this._setCover(model)
     this._setCheckup(model?.checkup ?? [])
     this._setCredits(model?.credits ?? [])

@@ -12,6 +12,7 @@ import {
   missingTextCount,
   unreadEntriesOf,
   unreadNameOf,
+  resolveTitle,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
@@ -20,6 +21,7 @@ import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
+import type { TitleModel, TitlePictureChoice } from '../widgets/game/title-picture-row.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { arrivalsInWalls } from './arrivals-in-walls.ts'
@@ -64,6 +66,9 @@ import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
 import { pictureOptions } from './picture-options.ts'
 import type { ProjectStore } from './project-store.ts'
+import { projectFile } from './project-store-persistence.ts'
+import { editTitle, type TitleDrawing, titleDrawings } from './title-edit.ts'
+import { titlePicture } from './title-picture.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -143,6 +148,9 @@ export type GameHost = CreditRemoveHost &
     gameRenamed(): void
     /** A part of the game was switched on along the way: say so, with Undo. */
     reportSystemTurnedOn(label: string, offer: UndoOffer): void
+    /** The title page is another one now: say so, with Undo. */
+    reportTitleChanged(offer: UndoOffer): void
+    reportPictureUnreadable(): void
   }
 
 /** What the flag a new task gets is named. */
@@ -177,6 +185,8 @@ export class GameController {
       setStartMap: (mapId) => {
         this.store.setStartMap(mapId)
       },
+      setTitlePage: (isOn) => editTitle(this.store, { skip: !isOn }, (offer) => host.reportTitleChanged(offer)),
+      setTitlePicture: (picture) => this._setTitlePicture(host, picture),
       setHero: (characterId) => this.store.setPlayerActor(characterId, 'cast'),
       useDefaultColours: () => editSkin(this.store, withDefaultColours, (offer) => host.reportDefaultColours(offer)),
       chooseSkin: (id) => this._changeLook(host, (skin) => withSkin(skin, id)),
@@ -357,6 +367,41 @@ export class GameController {
     if (image) this._changeLook(host, (skin) => withPicture(skin, image))
   }
 
+  private _setTitlePicture(host: GameHost, picture: TitlePictureChoice): void {
+    const report = (offer: UndoOffer) => host.reportTitleChanged(offer)
+    if (!picture) {
+      editTitle(this.store, { image: null }, report)
+      return
+    }
+    const drawing = 'drawing' in picture ? this._titleDrawings().find(({ value }) => value === picture.drawing) : null
+    const file = 'file' in picture ? picture.file : drawing?.path
+    const png = file ? titlePicture(file) : null
+    if (!file || !png) {
+      host.reportPictureUnreadable()
+      return
+    }
+    const name = drawing?.label ?? GLib.path_get_basename(file).replace(/\.\w+$/, '')
+    const image = this.store.addTitlePicture(name, png)
+    if (image) editTitle(this.store, { image }, report)
+  }
+
+  /** With the path of each file on this computer. */
+  private _titleDrawings(): TitleDrawing[] {
+    const resource = this.store.resource
+    if (!resource) return []
+    const drawings = titleDrawings([...resource.spriteSets.values()].map(({ data }) => data))
+    return drawings.map((drawing) => ({ ...drawing, path: projectFile(resource.path, drawing.path) }))
+  }
+
+  private _titleModel(projectPath: string): TitleModel {
+    const { skip, image } = resolveTitle(this.store.title() ?? undefined)
+    return {
+      isOn: !skip,
+      picture: image && { name: image.id, file: projectFile(projectPath, image.path) },
+      drawings: this._titleDrawings(),
+    }
+  }
+
   private _defaultLocale(): string {
     return effectiveLanguages(this.store.data?.languages).default
   }
@@ -488,6 +533,7 @@ export class GameController {
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,
+      title: this._titleModel(resource.path),
       maps: mapOptions,
       characters,
       projectResource: resource,
