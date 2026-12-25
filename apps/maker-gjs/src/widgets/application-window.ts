@@ -266,6 +266,9 @@ type ActionScope = 'app' | 'win'
 // (pure + unit-tested); re-exported so existing import sites keep working.
 export type { SessionSnapshot }
 
+/** How much of a friend's text a message repeats: the field itself shows the rest. */
+const SHOWN_WORDS = 40
+
 /**
  * Top-level window.
  *
@@ -2678,7 +2681,8 @@ export class ApplicationWindow
           _('%s wrote here at the same moment. Now it says “%s”.')
         : // Translators: two people wrote in one field at once; %s is the other person, who emptied it.
           _('%s emptied this at the same moment.')
-    const parts = [who, theirs]
+    const start = theirs.length > SHOWN_WORDS ? `${theirs.slice(0, SHOWN_WORDS).trimEnd()}…` : theirs
+    const parts = [who, start]
     return sentence.replace(/%s/g, () => parts.shift() ?? '')
   }
 
@@ -2832,7 +2836,7 @@ export class ApplicationWindow
 
   private _copyButton(words: string): { label: string; press(): void } {
     // Translators: the button of a message; it copies words that could not be stored.
-    return { label: _('Copy text'), press: () => this.get_clipboard().set(words) }
+    return { label: _('Copy'), press: () => this.get_clipboard().set(words) }
   }
 
   /** The way back to an unbroken copy of a shipped game. */

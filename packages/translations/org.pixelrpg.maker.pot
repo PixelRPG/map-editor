@@ -1183,6 +1183,7 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
+#. Translators: the button of a message; it copies words that could not be stored.
 msgid "Copy"
 msgstr ""
 
@@ -1194,10 +1195,6 @@ msgstr ""
 
 #, javascript-format
 msgid "Copy of %s"
-msgstr ""
-
-#. Translators: the button of a message; it copies words that could not be stored.
-msgid "Copy text"
 msgstr ""
 
 msgid "Copy the invite link"
