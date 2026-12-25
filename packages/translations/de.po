@@ -5074,6 +5074,12 @@ msgstr "Läuft herum"
 msgid "Water"
 msgstr "Wasser"
 
+msgid "Water stops your hero now."
+msgstr "Jetzt hält Wasser deine Spielfigur auf."
+
+msgid "Water stops your hero. You can change that in Game › Rules."
+msgstr "Wasser hält deine Spielfigur auf. Ändern kannst du das unter Spiel › Regeln."
+
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
 msgstr "Wegpunkte"
@@ -5381,6 +5387,9 @@ msgstr "Hier kann deine Spielfigur Dinge kaufen und verkaufen."
 
 msgid "Your hero can hit now."
 msgstr "Deine Spielfigur kann jetzt zuschlagen."
+
+msgid "Your hero can swim in water. You can change that in Game › Rules."
+msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter Spiel › Regeln."
 
 msgid "Your hero cannot fight yet"
 msgstr "Deine Spielfigur kann noch nicht kämpfen"

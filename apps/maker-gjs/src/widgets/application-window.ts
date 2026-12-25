@@ -28,6 +28,7 @@ import {
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
+  tilePropertiesAt,
 } from '@pixelrpg/engine'
 import {
   type ActionMapAsk,
@@ -139,6 +140,7 @@ import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
 import { ViewRouter } from '../services/view-router.ts'
+import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
 import { GameView } from './game-view.ts'
@@ -1042,6 +1044,15 @@ export class ApplicationWindow
       this._session.engineChanged()
       if (phase === 'up') this._collabPresenceCtl.engineUp()
     })
+    const waterHint = new WaterHint(this._coachMarks, {
+      tile: (mapId, tileX, tileY) => {
+        // The map on the screen: the window's own copy gets the paint later.
+        const map = this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)
+        return map ? tilePropertiesAt(map, tileX, tileY) : undefined
+      },
+      canSwim: () => this._isSystemOn(SWIMMING),
+      say: (canSwim) => this._sayWhatWaterDoes(canSwim),
+    })
     wireEngineEvents(this._engineCtl, {
       showToast: (message) => this._showToast(message),
       tileTapped: () => {
@@ -1118,7 +1129,10 @@ export class ApplicationWindow
         this._undoToasts.refresh()
         this._atlasStale = true
       },
-      commandDone: (mapId, command, origin) => this._firstSteps.commandDone(mapId, command, origin),
+      commandDone: (mapId, command, origin) => {
+        this._firstSteps.commandDone(mapId, command, origin)
+        waterHint.commandDone(mapId, command, origin)
+      },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
       placementsChanged: (placementId, byPeer) => {
@@ -3297,7 +3311,7 @@ export class ApplicationWindow
 
   private _useGameSystem(id: string): void {
     const system = BUILT_IN_GAME_SYSTEMS[id]
-    const isOn = () => effectiveGameSystems(this._projectStore.data ?? {}).some((on) => on.id === id)
+    const isOn = () => this._isSystemOn(id)
     if (!system || !this._projectStore.data || isOn()) return
     this._projectStore.setGameSystemEnabled(id, true)
     this._afterDialogs(() => {
@@ -3306,6 +3320,29 @@ export class ApplicationWindow
         undo: () => this._projectStore.setGameSystemEnabled(id, false),
         left: isOn,
       })
+    })
+  }
+
+  private _isSystemOn(id: string): boolean {
+    return effectiveGameSystems(this._projectStore.data ?? {}).some((on) => on.id === id)
+  }
+
+  /** The first water of this person: what the hero can do in it, and the other way with one tap. */
+  private _sayWhatWaterDoes(canSwim: boolean): void {
+    if (!canSwim) {
+      this._showNotice(_('Water stops your hero. You can change that in Game › Rules.'), {
+        label: _('Change'),
+        press: () => this._useGameSystem(SWIMMING),
+      })
+      return
+    }
+    this._showNotice(_('Your hero can swim in water. You can change that in Game › Rules.'), {
+      label: _('Change'),
+      press: () => {
+        if (!this._isSystemOn(SWIMMING)) return
+        this._projectStore.setGameSystemEnabled(SWIMMING, false)
+        this._showToast(_('Water stops your hero now.'))
+      },
     })
   }
 

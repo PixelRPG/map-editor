@@ -477,6 +477,9 @@ export default async () => {
         }),
       )
       expect([...rules]).toStrictEqual(['true true'])
+      // And nobody can swim before the child wants it: the first lake is a lake.
+      const { gameSystems } = read<GameProjectData>('blank-starter/game-project.json')
+      expect(gameSystems?.swimming?.enabled).toBe(false)
     })
   })
 }

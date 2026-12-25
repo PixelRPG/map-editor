@@ -13,6 +13,7 @@ import assistantPausePolicySuite from './services/assistant-pause-policy.spec.js
 import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
 import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
+import waterHintSuite from './services/water-hint.spec.js'
 import placeOnMapSuite from './services/place-on-map.spec.js'
 import mapPlacesStoreSuite from './services/map-places-store.spec.js'
 import assistantStateServiceSuite from './services/assistant-state.service.spec.js'
@@ -164,6 +165,7 @@ run({
   atlasCameraStoreSuite,
   recentBrushesStoreSuite,
   firstStepsSuite,
+  waterHintSuite,
   mapPlacesStoreSuite,
   placeOnMapSuite,
   backOrderSuite,
