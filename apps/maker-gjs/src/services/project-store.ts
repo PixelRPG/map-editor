@@ -1637,21 +1637,37 @@ export class ProjectStore {
     const credits = mergePackCredit(this.credits(), pack.credit)
     if (credits !== this.credits()) this.setCredits(credits)
 
-    const mapResource = mapId ? resource.maps.get(mapId) : undefined
-    const mapData = mapResource?.mapData
-    if (mapResource && mapData) {
-      const refs = mapData.spriteSets ?? []
-      const next = attachSpriteSetReference(refs, mapReferenceForSpriteSet(spriteSetId, this._gidBehind(refs)))
-      if (next !== refs) {
-        mapData.spriteSets = [...next]
-        const live = resource.spriteSets.get(spriteSetId)
-        if (live) mapResource.getAllSpriteSetResources().set(spriteSetId, live)
-        this._persistMap(mapData)
-        broadcastMapSpriteSets(this._out, mapData.id, mapData.spriteSets)
-        this._events.emit('sprite-sets-changed', { spriteSetId })
-      }
-    }
+    if (mapId) this._attachToMap(mapId, spriteSetId)
     return { spriteSetId }
+  }
+
+  /**
+   * Give the map `mapId` the sheets a copied piece draws from. At once, because
+   * the piece is laid right after. A sheet that is no longer in the project, or
+   * whose picture did not load, is left out: its tiles would show nothing.
+   */
+  attachSheets(mapId: string, spriteSetIds: readonly string[]): void {
+    const resource = this.resource
+    const listed = new Set(resource?.data?.spriteSets?.map(({ id }) => id))
+    for (const id of spriteSetIds) {
+      if (listed.has(id) && resource?.spriteSets.has(id)) this._attachToMap(mapId, id)
+    }
+  }
+
+  private _attachToMap(mapId: string, spriteSetId: string): void {
+    const resource = this.resource
+    const mapResource = resource?.maps.get(mapId)
+    const mapData = mapResource?.mapData
+    if (!mapData) return
+    const refs = mapData.spriteSets ?? []
+    const next = attachSpriteSetReference(refs, mapReferenceForSpriteSet(spriteSetId, this._gidBehind(refs)))
+    if (next === refs) return
+    mapData.spriteSets = [...next]
+    const live = resource?.spriteSets.get(spriteSetId)
+    if (live) mapResource.getAllSpriteSetResources().set(spriteSetId, live)
+    this._persistMap(mapData)
+    broadcastMapSpriteSets(this._out, mapData.id, mapData.spriteSets)
+    this._events.emit('sprite-sets-changed', { spriteSetId })
   }
 
   private _readSpriteSetFile(path: string): SpriteSetData | null {

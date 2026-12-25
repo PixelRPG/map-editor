@@ -30,6 +30,8 @@ import {
   type CellSprites,
   EraseTileCommand,
   FillTileCommand,
+  cellsBefore,
+  cellsNow,
   PaintCellsCommand,
   PaintTileCommand,
 } from './paint-tile.command.ts'
@@ -389,6 +391,44 @@ export default async () => {
         expect(now()).toStrictEqual(after)
       })
     }
+
+    await it('takes one edit on several layers back and does it again as a whole', async () => {
+      const fixture = makePlaneScene()
+      const { scene, ground, hero, overlay } = fixture
+      paint(fixture, 'hero-layer', 1, 1, 1)
+      const command = new PaintCellsCommand({
+        layerId,
+        cells: [
+          { tileX: 1, tileY: 1, sprites: ONE, previousSprites: [] },
+          { layerId: 'hero-layer', tileX: 1, tileY: 1, sprites: TWO, previousSprites: ONE },
+          { layerId: 'overlay-layer', tileX: 2, tileY: 1, sprites: TWO, previousSprites: [] },
+        ],
+      })
+      const now = () => [
+        refsAt(ground, 1, 1, layerId),
+        refsAt(hero, 1, 1, 'hero-layer'),
+        refsAt(overlay, 2, 1, 'overlay-layer'),
+      ]
+      const before = [[], ['terrain#0'], []]
+      const after = [['terrain#0'], ['terrain#1'], ['terrain#1']]
+      const put = cellsBefore(command)
+      command.apply(scene)
+      expect(now()).toStrictEqual(after)
+      const again = cellsNow(scene, command)
+      command.revert(scene)
+      expect(now()).toStrictEqual(before)
+      runCommand(command, 'redo', scene)
+      expect(now()).toStrictEqual(after)
+      put?.apply(scene)
+      expect(now()).toStrictEqual(before)
+      again?.apply(scene)
+      expect(now()).toStrictEqual(after)
+
+      paint(fixture, 'overlay-layer', 2, 1, 1)
+      command.revert(scene)
+      expect(now()).toStrictEqual([[], ['terrain#0'], ['terrain#0']])
+      expect(command.footprint().tiles.length).toBe(2)
+    })
 
     await it('knows a cell again whose properties came from a file or a peer', async () => {
       const { scene, ground } = makePlaneScene()

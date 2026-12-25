@@ -13,6 +13,7 @@ import joinControllerSuite from './services/join-controller.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
+import pieceWordsSuite from './services/piece-words.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
@@ -51,6 +52,7 @@ run({
   nameAskerSuite,
   newThingPicturesSuite,
   ownCopySuite,
+  pieceWordsSuite,
   projectLifecycleSuite,
   sessionCoordinatorSuite,
   sessionSentencesSuite,

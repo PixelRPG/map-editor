@@ -1,9 +1,17 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { EditorTool } from '../components/active-tool.component.ts'
-import { isBrushTool, resolveDragIntent } from './drag-router.ts'
+import { type DragIntentQuery, isBrushTool, resolveDragIntent } from './drag-router.ts'
 
-const base = { editing: true, tool: 'pencil' as EditorTool, blocked: false }
+const base: DragIntentQuery = {
+  editing: true,
+  tool: 'pencil',
+  blocked: false,
+  source: 'mouse',
+  framing: false,
+  zones: false,
+  piece: false,
+}
 
 export default async () => {
   await describe('resolveDragIntent', async () => {
@@ -23,7 +31,27 @@ export default async () => {
       // dragged object brush would scatter a placement per cell.
       expect(resolveDragIntent({ ...base, tool: 'fill' })).toBe('pan')
       expect(resolveDragIntent({ ...base, tool: 'object' })).toBe('pan')
-      expect(resolveDragIntent({ ...base, tool: 'eyedropper' })).toBe('pan')
+    })
+
+    await it('frames a piece of the map with Pick and the mouse, or a finger that was held', async () => {
+      expect(resolveDragIntent({ ...base, tool: 'eyedropper' })).toBe('frame')
+      expect(resolveDragIntent({ ...base, tool: 'eyedropper', source: 'finger' })).toBe('pan')
+      expect(resolveDragIntent({ ...base, tool: 'eyedropper', zones: true })).toBe('pan')
+      for (const tool of ['select', 'pencil', 'eyedropper'] as const) {
+        expect(resolveDragIntent({ ...base, tool, source: 'held', framing: true })).toBe('frame')
+      }
+    })
+
+    await it('carries a piece in the hand, whatever layer is chosen', async () => {
+      expect(resolveDragIntent({ ...base, piece: true })).toBe('carry')
+      expect(resolveDragIntent({ ...base, piece: true, source: 'finger', blocked: true })).toBe('carry')
+      expect(resolveDragIntent({ ...base, piece: true, zones: true })).toBe('stroke')
+    })
+
+    await it('pans with the middle button, whatever is in the hand', async () => {
+      expect(resolveDragIntent({ ...base, source: 'middle' })).toBe('pan')
+      expect(resolveDragIntent({ ...base, source: 'middle', piece: true })).toBe('pan')
+      expect(resolveDragIntent({ ...base, source: 'middle', tool: 'eyedropper' })).toBe('pan')
     })
 
     await it('pans while the editor is not live', async () => {

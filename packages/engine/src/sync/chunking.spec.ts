@@ -137,6 +137,28 @@ export default async () => {
       expect(reassembler.accept({ transferId: 't0', chunkIndex: 1, totalChunks: 2, data: 'ue' }).status).toBe('done')
     })
 
+    await it('refuses a slice that is no text, or longer than any slice we send', async () => {
+      const reassembler = new ChunkReassembler<unknown>()
+      const slice = { transferId: 't', chunkIndex: 0, totalChunks: 2 }
+      expect(reassembler.accept({ ...slice, data: 7 as unknown as string }).status).toBe('error')
+      expect(reassembler.accept({ ...slice, data: 'a'.repeat(CHUNK_SIZE_BYTES + 1) }).status).toBe('error')
+    })
+
+    await it('holds only so much of all unfinished transfers together', async () => {
+      const reassembler = new ChunkReassembler<unknown>({ maxChunks: 3, maxTransfers: 8 })
+      const open = (transferId: string, chunkIndex = 0) =>
+        reassembler.accept({ transferId, chunkIndex, totalChunks: 3, data: '1' }).status
+      expect([open('a'), open('a', 1), open('b'), open('c')]).toStrictEqual(['pending', 'pending', 'pending', 'error'])
+      // What is finished is no longer held.
+      reassembler.clear()
+      expect([open('a'), open('a', 1), open('a', 2), open('b')]).toStrictEqual([
+        'pending',
+        'pending',
+        'done',
+        'pending',
+      ])
+    })
+
     await it('clear() drops partial transfers', async () => {
       const payload = { v: 1 }
       const reassembler = new ChunkReassembler<typeof payload>()

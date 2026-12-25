@@ -43,6 +43,10 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.TILE_HOVERED),
     fwd(EngineEvent.TILE_PLACED),
     fwd(EngineEvent.TILE_PICKED),
+    // A frame drawn on the map: the host arms the piece, brings its sheets, says what stayed behind.
+    fwd(EngineEvent.PIECE_TAKEN),
+    fwd(EngineEvent.PIECE_SHEETS_WANTED),
+    fwd(EngineEvent.PIECE_LAID),
     // Select-tool canvas picks — without this relay the host never
     // hears about them and the Objects-list / Props sync stays dead.
     fwd(EngineEvent.PLACEMENT_SELECTED),

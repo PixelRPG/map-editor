@@ -12,6 +12,9 @@ import { TypedEmitter } from './typed-emitter.ts'
 import { calculateNextZoom, ZoomReport } from './zoom-math.ts'
 
 type TilePickedPayload = EngineEventMap[EngineEvent.TILE_PICKED]
+type PieceTakenPayload = EngineEventMap[EngineEvent.PIECE_TAKEN]
+type PieceSheetsWantedPayload = EngineEventMap[EngineEvent.PIECE_SHEETS_WANTED]
+type PieceLaidPayload = EngineEventMap[EngineEvent.PIECE_LAID]
 type PlacementSelectedPayload = EngineEventMap[EngineEvent.PLACEMENT_SELECTED]
 type PlacementContextPayload = EngineEventMap[EngineEvent.PLACEMENT_CONTEXT_REQUESTED]
 type ArrivalPickPayload = EngineEventMap[EngineEvent.ARRIVAL_PICK_REQUESTED]
@@ -68,6 +71,12 @@ export interface EngineControllerEvents {
    * "pick then immediately paint" workflow.
    */
   'tile-picked': TilePickedPayload
+  /** A frame was drawn on the map; its piece is the brush now, unless nothing was in it. */
+  'piece-taken': PieceTakenPayload
+  /** A piece is being laid on a map without its sheets. Whoever has them gives them before returning. */
+  'piece-sheets-wanted': PieceSheetsWantedPayload
+  /** A piece was laid; says what of it could not go where it was taken from. */
+  'piece-laid': PieceLaidPayload
   /**
    * The engine's `PLACEMENT_SELECTED` event (`'select'`-tool click).
    * The host mirrors the pick into the Selected page; the engine-side
@@ -207,6 +216,7 @@ export const ENGINE_HOOKS = [
   'zoom',
   'undo',
   'tile-picked',
+  'pieces',
   'placement-selected',
   'selection',
   'placement-context',
@@ -420,6 +430,7 @@ export class EngineController {
     this._attachZoomHook()
     this._attachUndoHook()
     this._attachTilePickedHook()
+    this._attachPiecesHook()
     this._attachPlacementSelectedHook()
     this._attachSelectionHook()
     this._attachPlacementContextHook()
@@ -532,6 +543,19 @@ export class EngineController {
         engine.events.on(EngineEvent.TILE_PICKED, (payload) => {
           this._events.emit('tile-picked', payload)
         }),
+      )
+      return true
+    })
+  }
+
+  private _attachPiecesHook(): void {
+    this._attachOnce('pieces', (engine) => {
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.PIECE_TAKEN, (payload) => this._events.emit('piece-taken', payload)),
+        engine.events.on(EngineEvent.PIECE_SHEETS_WANTED, (payload) =>
+          this._events.emit('piece-sheets-wanted', payload),
+        ),
+        engine.events.on(EngineEvent.PIECE_LAID, (payload) => this._events.emit('piece-laid', payload)),
       )
       return true
     })
