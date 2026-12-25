@@ -11,6 +11,9 @@ const SCOPES = new WeakMap<Gtk.Widget, SignalScope>()
  * a controller or an action of the row that reaches the row (through `this`, or
  * through a variable any closure beside it uses) keeps both for ever. Handlers
  * on the row itself and callbacks named in a `.blp` do not.
+ *
+ * Moving such a handler into a function of its own is no way out: a bundler may write
+ * a function that is used once back into the place that calls it.
  */
 export function signalsOf(widget: Gtk.Widget): SignalScope {
   let scope = SCOPES.get(widget)

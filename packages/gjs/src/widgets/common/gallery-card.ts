@@ -241,7 +241,9 @@ export class GalleryCard extends Gtk.Overlay {
       return Gdk.ContentProvider.new_for_value(value)
     })
     signals.connect(dragSource, 'drag-begin', () => dragSource.set_icon(Gtk.WidgetPaintable.new(this._button), 0, 0))
-    whenDragEnds(dragSource, onDragEnd)
+    // Not one of the card's own signals: a drop may redraw the gallery, and the drag then
+    // ends on a card that is gone. Passed on as it is: any function made here holds the card.
+    dragSource.connect('drag-end', onDragEnd)
     this._button.add_controller(dragSource)
 
     const dropTarget = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
@@ -342,14 +344,6 @@ export class GalleryCard extends Gtk.Overlay {
     if (this._item.renamable) this._menu.append(this._labels.rename, 'card.rename')
     if (this._item.deletable) this._menu.append(this._labels.delete, 'card.delete')
   }
-}
-
-/**
- * Not one of the card's own signals: a drop may redraw the gallery, and the drag
- * then ends on a card that is already gone.
- */
-function whenDragEnds(source: Gtk.DragSource, ended: () => void): void {
-  source.connect('drag-end', () => ended())
 }
 
 /**

@@ -32,6 +32,10 @@ export default async () => {
       expect(await probe.textRowsAlive()).toBe(0)
     })
 
+    await it('frees a number row', async () => {
+      expect(await probe.numberRowsAlive()).toBe(0)
+    })
+
     await it('stores the words a text row still holds', async () => {
       expect(probe.wordsStoredOnDiscard()).toStrictEqual(['Grace'])
     })

@@ -110,6 +110,10 @@ export class LayersPage extends Adw.Bin {
   private _fullView = true
   /** The layer id a drag carries, so a drop can name it without decoding the content provider. */
   private _draggedId: string | null = null
+  /** One for all rows: a function made beside a row would keep it. */
+  private readonly _forgetDrag = (): void => {
+    this._draggedId = null
+  }
   /** True while {@link setLayerState} writes — suppresses the toggle re-emit. */
   private _suppressToggleEmit = false
   /** True while one section's selection is mirrored to the others — suppresses the echo. */
@@ -359,15 +363,9 @@ export class LayersPage extends Adw.Bin {
       return Gdk.ContentProvider.new_for_value(value)
     })
     signalsOf(row).connect(source, 'drag-begin', () => source.set_icon(Gtk.WidgetPaintable.new(row), 0, 0))
-    this._forgetDragAfter(source)
+    // Not one of the row's own signals: the drop redraws the rows, and the drag then ends on one that is gone.
+    source.connect('drag-end', this._forgetDrag)
     row.add_controller(source)
-  }
-
-  /** Apart from the row: the drop redraws the rows, and the drag then ends on one that is gone. */
-  private _forgetDragAfter(source: Gtk.DragSource): void {
-    source.connect('drag-end', () => {
-      this._draggedId = null
-    })
   }
 
   /**

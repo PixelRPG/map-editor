@@ -6,7 +6,7 @@ import { SAMPLE_SCENES } from '../__demo__/world-sample.ts'
 import { ActionDirectionMatrix } from '../widgets/cast/action-direction-matrix.ts'
 import { CardGallery } from '../widgets/common/card-gallery.ts'
 import type { GalleryCard } from '../widgets/common/gallery-card.ts'
-import { entryRow } from '../widgets/common/preference-rows.ts'
+import { entryRow, spinRow } from '../widgets/common/preference-rows.ts'
 import { AtlasCanvas } from '../widgets/editor/atlas-canvas.ts'
 import type { LayerRow } from '../widgets/editor/layer-row.ts'
 import { LayersPage } from '../widgets/editor/layers-page.ts'
@@ -77,6 +77,18 @@ export function textRowsAlive(): Promise<number> {
   const group = new Adw.PreferencesGroup()
   return countAlive(ROUNDS, () => {
     const row = entryRow('Name', 'Ada', () => {})
+    group.add(row)
+    discard(group, row)
+    return row
+  })
+}
+
+/** Number rows that stayed after their list let go of them. */
+export function numberRowsAlive(): Promise<number> {
+  Adw.init()
+  const group = new Adw.PreferencesGroup()
+  return countAlive(ROUNDS, () => {
+    const row = spinRow('Price', 5, { min: 0, max: 9, step: 1 }, () => {})
     group.add(row)
     discard(group, row)
     return row

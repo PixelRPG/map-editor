@@ -65,7 +65,7 @@ export class CardGallery extends Adw.Bin {
   private _hoveredId: string | null = null
   /** Id of the card currently being dragged (drag-reorder), else null. */
   private _dragId: string | null = null
-  /** Made here and not beside a card, which it would keep. */
+  /** One for all cards: a function made beside a card would keep it. */
   private readonly _endDrag = (): void => {
     this._dragId = null
   }
