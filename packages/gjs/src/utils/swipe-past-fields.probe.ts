@@ -1,0 +1,67 @@
+/** The widget half of `swipe-past-fields.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+
+import { spinRow } from '../widgets/common/preference-rows.ts'
+import { controllersOf } from './controllers.ts'
+import { swipePastFields } from './swipe-past-fields.ts'
+
+export { hasDisplay } from '../widgets/editor/pixel-probe.ts'
+
+type Awake = { before: number; down: number; after: number }
+
+/** How a finger that lands on a field ends, and what that leaves: GTK's own listeners awake, the field open, what is selected. */
+export function finger(on: 'text' | 'number', ends: 'released' | 'cancel') {
+  Adw.init()
+  const row =
+    on === 'text'
+      ? new Adw.EntryRow({ title: 'Name', text: 'Fox' })
+      : spinRow('Speed', 6, { min: 0, max: 99, step: 1 }, () => {})
+  const list = new Gtk.ListBox()
+  list.append(new Gtk.ListBoxRow({ child: new Gtk.Button() }))
+  list.append(row)
+  const window = new Gtk.Window({ child: new Gtk.ScrolledWindow({ child: list }) })
+  const own = controllersOf(window, Gtk.GestureClick)
+  swipePastFields(window)
+  const gesture = controllersOf(window, Gtk.GestureClick).find((each) => !own.includes(each))
+  window.present()
+  settle()
+
+  const text = descendants(row).find((each): each is Gtk.Text => each instanceof Gtk.Text)
+  // No frame is drawn everywhere, so the window is told what is under the finger.
+  Object.defineProperty(window, 'pick', { value: () => text })
+  const awake = () =>
+    text
+      ? controllersOf(text, Gtk.Gesture).filter((each) => each.propagationPhase !== Gtk.PropagationPhase.NONE).length
+      : -1
+  const listeners: Awake = { before: awake(), down: 0, after: 0 }
+  gesture?.emit('pressed', 1, 5, 5)
+  listeners.down = awake()
+  if (ends === 'released') gesture?.emit('released', 1, 5, 5)
+  else gesture?.emit('cancel', null)
+  listeners.after = awake()
+  settle()
+  const result = {
+    heardBefore: listeners.before > 0,
+    heardWhileDown: listeners.down,
+    allBack: listeners.after === listeners.before,
+    // Not `has_focus`: headless the window never becomes the active one.
+    open: window.get_focus() === text,
+    selected: text?.get_selection_bounds()[0] ?? false,
+  }
+  window.set_focus(null)
+  window.destroy()
+  return result
+}
+
+function settle(): void {
+  const context = GLib.MainContext.default()
+  for (let i = 0; i < 200 && context.iteration(false); i++);
+}
+
+function descendants(root: Gtk.Widget): Gtk.Widget[] {
+  const all = [root]
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) all.push(...descendants(child))
+  return all
+}

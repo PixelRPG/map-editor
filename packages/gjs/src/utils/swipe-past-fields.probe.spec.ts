@@ -1,0 +1,38 @@
+/** A swipe that begins on a field scrolls, a tap opens the field. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('swipePastFields', async () => {
+    const probe = isGjs ? await import('./swipe-past-fields.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: a swipe scrolls past a field')
+      return
+    }
+
+    for (const on of ['text', 'number'] as const) {
+      await it(`keeps a ${on} field shut while the page takes the finger`, async () => {
+        expect(probe.finger(on, 'cancel')).toStrictEqual({
+          heardBefore: true,
+          heardWhileDown: 0,
+          allBack: true,
+          open: false,
+          selected: false,
+        })
+      })
+
+      await it(`opens a ${on} field at a tap, with nothing selected that a key would replace`, async () => {
+        expect(probe.finger(on, 'released')).toStrictEqual({
+          heardBefore: true,
+          heardWhileDown: 0,
+          allBack: true,
+          open: true,
+          selected: false,
+        })
+      })
+    }
+  })
+}

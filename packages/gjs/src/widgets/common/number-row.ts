@@ -1,6 +1,7 @@
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+import { controllersOf } from '../../utils/controllers.ts'
 import { signalsOf } from '../../utils/discard.ts'
 
 /** The number to show once the row is left. */
@@ -12,9 +13,9 @@ const LATER = new WeakMap<Adw.SpinRow, () => void>()
  * text and takes the wheel without having the focus, so scrolling a page over
  * it changes the number. Taps on − and +, typing and the keyboard stay. The
  * wheel always scrolls the page, also with the cursor in the row: it stays
- * there after a click, long after anybody thinks of it. A swipe that starts
- * right on the digits still does not scroll, and one on − or + still takes a
- * step: GTK's text and buttons take the press itself.
+ * there after a click, long after anybody thinks of it. A swipe on − or +
+ * still takes a step: GTK's buttons take the press itself. One on the rest of
+ * the row scrolls because of `swipePastFields`.
  */
 export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
   const spin = findSpinButton(row)
@@ -82,14 +83,4 @@ function findSpinButton(root: Gtk.Widget): Gtk.SpinButton | null {
     if (found) return found
   }
   return null
-}
-
-function controllersOf<T extends Gtk.EventController>(widget: Gtk.Widget, type: new (...args: never[]) => T): T[] {
-  const list = widget.observe_controllers()
-  const found: T[] = []
-  for (let i = 0; i < list.get_n_items(); i++) {
-    const controller = list.get_item(i)
-    if (controller instanceof type) found.push(controller)
-  }
-  return found
 }

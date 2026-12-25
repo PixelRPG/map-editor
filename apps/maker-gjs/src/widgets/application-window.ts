@@ -49,6 +49,7 @@ import {
   soundDisplayName,
   type Tile,
   forInput,
+  swipePastFields,
   watchInput,
   finishTyping,
   wayOutOfDoor,
@@ -2332,6 +2333,7 @@ export class ApplicationWindow
 
     installWindowAccels(this.get_application())
     watchInput(this)
+    swipePastFields(this)
     installWindowShortcuts(this, {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),
