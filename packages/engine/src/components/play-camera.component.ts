@@ -28,11 +28,13 @@ export class PlayCameraComponent extends Component {
    * @param editorZoom the zoom the editor gets back when the run ends
    * @param restK the step this surface and map ask for
    * @param toK the step the camera is on, or on its way to; `toK - restK` is the player's wish
+   * @param editorPlace where the editor looked, and on which map
    */
   constructor(
     public readonly editorZoom: number,
     public restK = 1,
     public toK = 1,
+    public readonly editorPlace: { mapId: string; x: number; y: number } | null = null,
   ) {
     super()
   }

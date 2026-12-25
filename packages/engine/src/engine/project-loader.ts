@@ -497,7 +497,8 @@ export class ProjectLoader {
       applyRuntimeMode(scene, true)
       const current = this.host.excalibur.currentScene
       const play = current && SessionState.get(current, PlayCameraComponent)
-      if (play) SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.toK))
+      if (play)
+        SessionState.set(scene, new PlayCameraComponent(play.editorZoom, play.restK, play.toK, play.editorPlace))
     }
     return scene
   }

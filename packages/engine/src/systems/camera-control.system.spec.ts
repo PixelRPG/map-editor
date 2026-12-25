@@ -5,9 +5,10 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, type Engine, EventEmitter, Scene } from 'excalibur'
+import { Actor, type Engine, EventEmitter, Scene, vec } from 'excalibur'
 
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
+import { PlayerSessionComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
 import { stepPlayCamera } from '../services/play-camera.ts'
@@ -22,6 +23,7 @@ const FRAME = 16
 const EDITOR_ZOOM = 1.3
 
 interface RigOptions {
+  mapId?: string
   /** Map size in tiles. */
   columns?: number
   rows?: number
@@ -33,7 +35,14 @@ interface RigOptions {
 }
 
 /** 800 x 480 logical pixels: at pixel ratio 1 a run rests on step 3. */
-function makeRig({ columns = 100, rows = 80, pixelRatio = 1, playing = true, carried }: RigOptions = {}) {
+function makeRig({
+  mapId = 'field',
+  columns = 100,
+  rows = 80,
+  pixelRatio = 1,
+  playing = true,
+  carried,
+}: RigOptions = {}) {
   const scene = new Scene()
   const pointer = new EventEmitter()
   const screen = { resolution: { width: 800, height: 480 }, pixelRatio, events: new EventEmitter() }
@@ -61,7 +70,7 @@ function makeRig({ columns = 100, rows = 80, pixelRatio = 1, playing = true, car
     SessionState.set(scene, carried)
   }
   const reduced = { value: false }
-  const mapData = { columns, rows, tileWidth: TILE, tileHeight: TILE }
+  const mapData = { id: mapId, columns, rows, tileWidth: TILE, tileHeight: TILE }
   const system = new CameraControlSystem(
     new EventEmitter<EngineEventMap>(),
     { mapData } as unknown as MapResource,
@@ -312,6 +321,30 @@ export default async () => {
       expect(rig.play()).toBe(null)
       for (let i = 0; i < 20; i++) rig.frame()
       expect(rig.scene.camera.zoom).toBe(EDITOR_ZOOM)
+    })
+
+    await it('looks where it looked before, and nothing takes it back to the hero', async () => {
+      const rig = makeRig({ playing: false })
+      rig.scene.camera.pos = vec(300, 200)
+      SessionState.set(rig.scene, new PlayerSessionComponent())
+      applyRuntimeMode(rig.scene, true)
+      Object.assign(SessionState.get(rig.scene, PlayerSessionComponent) ?? {}, { cameraLocked: true })
+      rig.frame()
+      expect(rig.scene.camera.pos.x).toBe(800)
+      applyRuntimeMode(rig.scene, false)
+      rig.frame()
+      expect([rig.scene.camera.pos.x, rig.scene.camera.pos.y]).toStrictEqual([300, 200])
+      expect(SessionState.get(rig.scene, PlayerSessionComponent)?.cameraLocked).toBe(false)
+    })
+
+    await it('stays on the hero after a run that ended on another map, and comes back after one that returned', async () => {
+      const place = { mapId: 'field', x: 300, y: 200 }
+      const away = makeRig({ mapId: 'cave', carried: new PlayCameraComponent(EDITOR_ZOOM, 3, 3, place) })
+      applyRuntimeMode(away.scene, false)
+      expect(away.scene.camera.pos.x).toBe(800)
+      const home = makeRig({ mapId: 'field', carried: new PlayCameraComponent(EDITOR_ZOOM, 3, 3, place) })
+      applyRuntimeMode(home.scene, false)
+      expect(home.scene.camera.pos.x).toBe(300)
     })
 
     await it('restarts on the resting step and still remembers the editor zoom', async () => {
