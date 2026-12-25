@@ -21,7 +21,8 @@ export interface Stance {
 export function actionTargets(things: readonly Entity[], hero: Stance): readonly Entity[] {
   const ahead = adjacentTile(hero.tileX, hero.tileY, hero.facing)
   const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
-  if (faced.some((thing) => actionWord(thing))) return faced
+  // One list runs at a time: a friend on the same tile must not get in before what is there.
+  if (faced.some((thing) => actionWord(thing))) return faced.sort((a, b) => +followsHero(a) - +followsHero(b))
   let nearest: Entity | null = null
   let least = Number.POSITIVE_INFINITY
   for (const thing of things) {

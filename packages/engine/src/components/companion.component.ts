@@ -5,14 +5,16 @@ import type { TileCoord } from '../services/actor-tile.ts'
 /**
  * Somebody who came along with the hero of this device in this run.
  *
- * Runtime only: that there is a friend, and who, is `PlayerRecord.friend`.
+ * Runtime only: that there is a friend, and who, is in the `PlayerRecord`.
  * Whoever carries this blocks nobody, fights nobody and leaves its own way
  * alone, also after it said goodbye: until the next door it stands where it is.
  */
 export class CompanionComponent extends Component {
   /** `false` after a goodbye. */
   public following = true
-  /** The tiles to go, the next one first: where the hero went. */
+  /** How many go in front of it, behind the hero. */
+  public place = 0
+  /** The tiles to go, the next one first: where the hero went. The last {@link place} of them it leaves to the others. */
   public trail: TileCoord[] = []
   /** Between two tiles; the one it goes to is its `TileTransformComponent`. */
   public walking = false

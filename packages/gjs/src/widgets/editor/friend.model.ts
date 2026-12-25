@@ -1,11 +1,13 @@
 // Pure model behind the "Comes along" card. GTK- and gettext-free so it can be specced.
 
-import type { ActionData, FriendTarget } from '@pixelrpg/engine'
+import type { ActionData, FriendTarget, GoodbyeTarget } from '@pixelrpg/engine'
 
 /** The game system that `friend-join` and `friend-leave` need. */
 export const FRIENDS = 'companion'
 
 export type FriendJoinAction = Extract<ActionData, { type: 'friend-join' }>
+
+export type FriendLeaveAction = Extract<ActionData, { type: 'friend-leave' }>
 
 /** Whether `type` does nothing while friends are switched off. */
 export function needsFriends(type: ActionData['type']): boolean {
@@ -17,4 +19,12 @@ export function setFriendTarget(action: FriendJoinAction, target: FriendTarget):
   if (action.target === target) return action
   const { id, type } = action
   return target === 'placement' ? { id, type, target, targetPlacementId: '' } : { id, type, target }
+}
+
+/** `action` as a goodbye to somebody else; `all` is everybody, who is named by nothing. */
+export function setGoodbyeTarget(action: FriendLeaveAction, target: GoodbyeTarget | 'all'): FriendLeaveAction {
+  if ((action.target ?? 'all') === target) return action
+  const { id, type } = action
+  if (target === 'all') return { id, type }
+  return target === 'person' ? { id, type, target, entityId: '' } : { id, type, target }
 }

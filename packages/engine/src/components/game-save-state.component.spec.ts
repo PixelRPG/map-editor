@@ -6,6 +6,7 @@ import {
   SAVE_RECORD_VERSION,
   emptyPlayerRecord,
   emptySaveRecord,
+  friendsOf,
   heldView,
   playerHeldView,
   initialSaveRecord,
@@ -266,6 +267,9 @@ export default async () => {
       const copy = saveSnapshot(state.record, 'ana').players.ana
       expect(copy.friend).toStrictEqual({ mapId: 'm', placementId: 'p', entityId: 'e' })
       expect(copy.friend === state.playerRecord('ana').friend).toBe(false)
+      state.playerRecord('ana').moreFriends = [{ mapId: 'm', placementId: 'q', entityId: 'f' }]
+      Object.assign(saveSnapshot(state.record, 'ana').players.ana.moreFriends?.[0] ?? {}, { entityId: 'g' })
+      expect(friendsOf(state.playerRecord('ana')).map(({ entityId }) => entityId)).toStrictEqual(['e', 'f'])
       state.playerRecord('ana').talkedTo = ['e']
       saveSnapshot(state.record, 'ana').players.ana.talkedTo?.push('f')
       expect(state.playerRecord('ana').talkedTo).toStrictEqual(['e'])

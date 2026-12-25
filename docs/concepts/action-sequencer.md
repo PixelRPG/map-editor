@@ -210,10 +210,10 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 
 ```ts
 { id, type: 'friend-join', target: 'this' | 'placement', targetPlacementId? }
-{ id, type: 'friend-leave' }
+{ id, type: 'friend-leave', target?: 'this' | 'person', entityId? }
 ```
 
-`friend-join` ("Comes along") asks whoever has the list, or a thing picked on the map the run is on, to come along with the player who started the run. `friend-leave` ("Goes home") says goodbye to whoever came along. The sequencer only says so (`FRIEND_JOIN_REQUESTED`, `FRIEND_LEAVE_REQUESTED`) and goes on in the same tick; what a friend does is in [`game-systems.md`](game-systems.md#a-friend-who-comes-along). Without the `companion` system nobody hears it.
+`friend-join` ("Comes along") asks whoever has the list, or a thing picked on the map the run is on, to come along with the player who started the run. It comes behind those who do already; with three of them the game says that somebody has to go home first, and the list goes on (nothing is said while a scene is skipped). `friend-leave` ("Goes home") says goodbye: to everybody without a `target`, to whoever has the list, or to a chosen person. A person is named by definition id, as in a condition, because they may live on another map. A new one is a goodbye of its own in the list of somebody who walks, and for everybody elsewhere. An app from before there were several reads each of them as "everybody". The sequencer only says so (`FRIEND_JOIN_REQUESTED`, `FRIEND_LEAVE_REQUESTED`) and goes on in the same tick; what a friend does is in [`game-systems.md`](game-systems.md#a-friend-who-comes-along). Without the `companion` system nobody hears it.
 
 `this` and `placement` mean what they mean in a [move route](#move-route), and a new action picks its first target by the same rule. Nothing picked, a thing that is not on the map and the hero are skipped and logged; a thing that cannot walk does not come. The card warns first (`walkerProblem`), and while friends are switched off it says that, with a button to turn them on.
 

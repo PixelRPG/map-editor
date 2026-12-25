@@ -98,7 +98,8 @@ export interface SummaryText {
   comesAlong(who: string): string
   /** A friend the maps no longer have. */
   missingComesAlong(): string
-  friendGoesHome(): string
+  goesHome(who: string): string
+  friendsGoHome(): string
   /** The game ends; `words` is what the player reads then, `''` for the game's own. */
   endGame(words: string): string
   /** An action of a newer version, which this one does not know. */
@@ -141,7 +142,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   walksMissingThing: () => 'A thing that was removed walks',
   comesAlong: (who) => `${who} comes along`,
   missingComesAlong: () => 'A thing that was removed comes along',
-  friendGoesHome: () => 'The friend goes home',
+  goesHome: (who) => `${who} goes home`,
+  friendsGoHome: () => 'All friends go home',
   endGame: (words) => (words ? `The game ends: ${words}` : 'The game ends'),
   newerAction: () => 'From a newer version',
 }
@@ -300,7 +302,8 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
     case 'friend-join':
       return ownerWalks ? { id, type, target: 'this' } : { id, type, target: 'placement', targetPlacementId: '' }
     case 'friend-leave':
-      return { id, type }
+      // In somebody's own list it is their goodbye.
+      return ownerWalks ? { id, type, target: 'this' } : { id, type }
     case 'end-game':
       return { id, type }
   }
@@ -430,7 +433,9 @@ export function actionSummary(
       return name === null ? text.missingComesAlong() : text.comesAlong(name)
     }
     case 'friend-leave':
-      return text.friendGoesHome()
+      if (!a.target) return text.friendsGoHome()
+      if (a.target === 'this') return text.goesHome(text.thisThing())
+      return text.goesHome(a.entityId ? personLabel(a.entityId) : '…')
     case 'end-game':
       return text.endGame(words(a.text))
     default:

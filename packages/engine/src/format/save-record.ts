@@ -110,6 +110,13 @@ export interface PlayerRecord {
   /** Who comes along with this player; absent = nobody. Written only by `CompanionSystem`. */
   friend?: FriendRecord
   /**
+   * Who comes along beside {@link friend}, in the order they came. Apart from
+   * them, because an app from before there were several reads the one and keeps
+   * this as it is. Without a `friend` it says nothing: such an app has said
+   * goodbye. Read both with {@link friendsOf}.
+   */
+  moreFriends?: FriendRecord[]
+  /**
    * Whom this player has talked to, by definition id, each one once; absent =
    * nobody yet. Written only by `FlagSystem`.
    */
@@ -232,8 +239,9 @@ function worldRecordOf(value: unknown): WorldRecord {
 }
 
 function playerRecordOf(value: unknown): PlayerRecord {
-  const { friend: savedFriend, ...raw } = Object.fromEntries(entriesOf(value))
+  const { friend: savedFriend, moreFriends: savedMore, ...raw } = Object.fromEntries(entriesOf(value))
   const friend = friendOf(savedFriend)
+  const moreFriends = friend ? othersOf(friend, savedMore) : []
   return {
     ...raw,
     mapId: typeof raw.mapId === 'string' ? raw.mapId : null,
@@ -246,6 +254,7 @@ function playerRecordOf(value: unknown): PlayerRecord {
     components: savedComponentsOf(raw.components),
     wentOff: idsOf(raw.wentOff),
     ...(friend && { friend }),
+    ...(moreFriends.length > 0 && { moreFriends }),
     ...('talkedTo' in raw && { talkedTo: idsOf(raw.talkedTo) }),
   }
 }
@@ -255,6 +264,25 @@ function friendOf(value: unknown): FriendRecord | null {
   const raw = Object.fromEntries(entriesOf(value))
   const isWhole = [raw.mapId, raw.placementId, raw.entityId].every((id) => typeof id === 'string' && id !== '')
   return isWhole ? (raw as unknown as FriendRecord) : null
+}
+
+/** Everybody else in the line, each once: an older app may have made one of them the `friend`. */
+function othersOf(first: FriendRecord, value: unknown): FriendRecord[] {
+  const others: FriendRecord[] = []
+  for (const friend of Array.isArray(value) ? value.map(friendOf) : []) {
+    if (friend && ![first, ...others].some((known) => isSameFriend(known, friend))) others.push(friend)
+  }
+  return others
+}
+
+/** Whether both are the same placed person. */
+export function isSameFriend(a: FriendRecord, b: FriendRecord): boolean {
+  return a.mapId === b.mapId && a.placementId === b.placementId
+}
+
+/** Everybody who comes along with `player`, in the order they came. */
+export function friendsOf({ friend, moreFriends = [] }: PlayerRecord): readonly FriendRecord[] {
+  return friend ? [friend, ...moreFriends] : []
 }
 
 function idsOf(value: unknown): string[] {

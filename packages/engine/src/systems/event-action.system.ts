@@ -22,6 +22,7 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
+import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { listOwnerId } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
@@ -61,6 +62,7 @@ type RunQuery = Query<typeof ActionRunComponent>
 type CameraLookAction = Extract<ActionData, { type: 'camera-look-at' }>
 type MoveRouteAction = Extract<ActionData, { type: 'move-route' }>
 type FriendJoinAction = Extract<ActionData, { type: 'friend-join' }>
+type FriendLeaveAction = Extract<ActionData, { type: 'friend-leave' }>
 
 /** What one step reports back to the sequencer. */
 export type StepOutcome =
@@ -548,14 +550,11 @@ export class EventActionSystem extends System {
       case 'show-text': {
         const text = this.inPlayedLanguage(action.text)
         run.hasSpoken ||= text.trim() !== ''
-        // Pending BEFORE the emit: a box with nothing to show closes inside
-        // the emit, and that close must find the step already waiting.
-        run.pending = { kind: 'ack', token: DIALOGUE_ACK }
-        this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, {
+        return this.showText(
+          run,
           text,
-          speaker: action.speaker === undefined ? undefined : this.inPlayedLanguage(action.speaker),
-        })
-        return run.pending ? WAITING : DONE
+          action.speaker === undefined ? undefined : this.inPlayedLanguage(action.speaker),
+        )
       }
       case 'ask': {
         run.hasSpoken = true
@@ -671,12 +670,19 @@ export class EventActionSystem extends System {
       case 'friend-join':
         return this.bringAlong(run, action)
       case 'friend-leave':
-        this.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: run.playerId })
-        return DONE
+        return this.sendHome(run, action)
       default:
         // A type of a newer version, from a file or from somebody else in the session. It is kept.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
+  }
+
+  private showText(run: ActionRunComponent, text: string, speaker?: string): StepOutcome {
+    // Pending BEFORE the emit: a box with nothing to show closes inside
+    // the emit, and that close must find the step already waiting.
+    run.pending = { kind: 'ack', token: DIALOGUE_ACK }
+    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text, speaker })
+    return run.pending ? WAITING : DONE
   }
 
   /**
@@ -703,7 +709,23 @@ export class EventActionSystem extends System {
     const who = this.walker(run, action)
     if (typeof who === 'string') return this.skip(run, 'a friend', who)
     if (who.has(PlayerComponent)) return this.skip(run, 'a friend', 'it is a hero')
+    if (isLineFullFor(who, this.scene?.world.entityManager.entities ?? [])) {
+      // Said by the game and not by them, so nobody has talked to them. A skipped scene shows no text.
+      return run.skipping ? DONE : this.showText(run, this.inPlayedLanguage(LINE_IS_FULL))
+    }
     this.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: who.id, playerId: run.playerId })
+    return DONE
+  }
+
+  private sendHome(run: ActionRunComponent, { target, entityId }: FriendLeaveAction): StepOutcome {
+    const { playerId } = run
+    if (target === 'person') {
+      if (!entityId) return this.skip(run, 'a goodbye', 'nobody is picked')
+      this.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId, person: entityId })
+    } else if (target === 'this') {
+      if (!run.owner) return this.skip(run, 'a goodbye', 'the thing is gone')
+      this.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId, entityId: run.owner.id })
+    } else this.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId })
     return DONE
   }
 

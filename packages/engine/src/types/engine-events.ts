@@ -331,8 +331,11 @@ export interface EngineEventMap {
    * `CompanionSystem` is the one reader; without it nobody does.
    */
   [EngineEvent.FRIEND_JOIN_REQUESTED]: { entityId: number; playerId: string }
-  /** A `friend-leave` action: whoever comes along with `playerId` goes home. */
-  [EngineEvent.FRIEND_LEAVE_REQUESTED]: { playerId: string }
+  /**
+   * A `friend-leave` action: whoever comes along with `playerId` goes home.
+   * `entityId` = only this one here, `person` = only who is made from this definition.
+   */
+  [EngineEvent.FRIEND_LEAVE_REQUESTED]: { playerId: string; entityId?: number; person?: string }
   /**
    * `playerId` has talked to somebody: a list that said something ended, or a
    * door was entered in the middle of it. `entityId` is the definition they are

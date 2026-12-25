@@ -206,14 +206,21 @@ const memoryPlayersSuite = async () => {
     })
     await it('names who comes along and whom the player talked to, each once', async () => {
       const friend = { mapId: 'm', placementId: 'p', entityId: 'ann' }
-      const known = { ...player({}), friend, talkedTo: ['granny', 'ann', 'gone'] }
+      const known = {
+        ...player({}),
+        friend,
+        moreFriends: [{ ...friend, placementId: 'q', entityId: 'rex' }],
+        talkedTo: ['granny', 'ann', 'gone'],
+      }
       const names = new Map([
         ['ann', 'Ann'],
+        ['rex', 'Rex'],
         ['granny', 'Granny'],
       ])
       const [me] = memoryPlayers(ITEMS, held(known), 'en', 'en', names)
       expect(me.people.map(({ name, comesAlong, talked }) => [name, comesAlong, talked])).toStrictEqual([
         ['Ann', true, true],
+        ['Rex', true, false],
         ['Granny', false, true],
         [null, false, true],
       ])
