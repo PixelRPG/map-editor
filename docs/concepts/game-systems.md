@@ -441,11 +441,17 @@ are drawn and forgotten: nothing of them is saved or sent. The last hit shows no
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
 up with `heroGetsUp`. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
-**Eight ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+**How much an enemy still has.** `EnemyHeartsSystem` shows hearts like the hero's over an enemy for 1.5 seconds after
+each hit, whoever deals it. An enemy with one heart shows none: it is there or it is gone. More than ten are shown as
+ten that stand for all (`services/enemy-hearts.ts`), and one stays until the end. They are drawn on the screen, so
+no camera makes them small. There is no switch: they say nothing a player could not count, and they are away again
+after the fight.
+
+**Nine ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `FriendFightSystem`
 ([friends](#a-friend-who-helps)), `KnockbackSystem` (after both velocity
 writers, so its pushback survives the frame), `DefeatSystem`, `LungeSystem`,
-`HitEffectSystem`, `AttackHintSystem`.
+`HitEffectSystem`, `EnemyHeartsSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives

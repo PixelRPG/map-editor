@@ -5,6 +5,7 @@ import { weaponSpec } from '../../entity/specs/weapon.ts'
 import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.system.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
+import { EnemyHeartsSystem } from '../../systems/enemy-hearts.system.ts'
 import { FriendFightSystem } from '../../systems/friend-fight.system.ts'
 import { HitEffectSystem } from '../../systems/hit-effect.system.ts'
 import { LungeSystem } from '../../systems/lunge.system.ts'
@@ -110,6 +111,7 @@ export const combatActionGameSystem: GameSystemSpec = {
     ),
     new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
+    new EnemyHeartsSystem(ctx.events),
     new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale),
   ],
 }
