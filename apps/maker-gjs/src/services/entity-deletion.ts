@@ -29,11 +29,19 @@ export interface EntityDeletion {
   readonly places?: readonly PlacedThing[]
 }
 
+/** Where something of the library is used, by name. */
+export interface EntityUses {
+  /** The maps it stands on. */
+  readonly maps: readonly string[]
+  /** What has a condition that asks about it. */
+  readonly askers: readonly string[]
+}
+
 /**
  * Delete a thing or person of the library, and take it off every map: left
  * there it would be invisible, and nobody could find it to delete it. The
  * toast's Undo is the way back (REDESIGN.md § 4.4). Only one that stands on a
- * map is asked about first, for those maps are not on screen.
+ * map or that a condition asks about is asked about first, for neither is on screen.
  */
 export function deleteEntity(
   store: ProjectStore,
@@ -54,8 +62,8 @@ export function deleteEntity(
   }
   const asked = captureEntityDeletion(store.entities(), id, data?.playerActorId)
   if (!asked) return
-  const maps = store.mapsWith(id)
-  if (maps.length > 0) host.confirmEntityDelete(deletedEntityLabel(asked), maps, remove)
+  const uses = { maps: store.mapsWith(id), askers: store.askersFor(id) }
+  if (uses.maps.length + uses.askers.length > 0) host.confirmEntityDelete(deletedEntityLabel(asked), uses, remove)
   else remove()
 }
 
@@ -120,8 +128,8 @@ export function restoreEntityDeletion(
  * owns the toast overlay; the controllers only hold this slice of it.
  */
 export interface EntityDeleteHost {
-  /** Ask before something is deleted that stands on the maps named `maps`. */
-  confirmEntityDelete(name: string, maps: readonly string[], onConfirmed: () => void): void
+  /** Ask before something is deleted that is used. */
+  confirmEntityDelete(name: string, uses: EntityUses, onConfirmed: () => void): void
   reportEntityDeleted(name: string, offer: UndoOffer): void
 }
 

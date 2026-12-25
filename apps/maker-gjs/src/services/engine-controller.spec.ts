@@ -34,11 +34,13 @@ const WIDGET_OWNED_HOOKS = 'active-zone,pointer-tile,selection,undo,zoom'
 /**
  * TILE_PICKED, the three PIECE events, PLACEMENT_SELECTED, PLACEMENT_CONTEXT_REQUESTED,
  * PLACEMENT_MOVE_REQUESTED, ROUND_STOP_REQUESTED, WAY_TILE_REQUESTED, ARRIVAL_PICK_REQUESTED, TILE_CLICKED, LAYER_FLAG,
- * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + FLAG_SET + TRIGGER_FIRED + EQUIPMENT_CHANGED + INVENTORY_CHANGED + GOLD_CHANGED + DIALOGUE_CLOSED + QUIT_REQUESTED + SAVE_SLOTS_READ + the two pointer
+ * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + FLAG_SET + TRIGGER_FIRED + EQUIPMENT_CHANGED
+ * + INVENTORY_CHANGED + GOLD_CHANGED + TALK_FINISHED + the two FRIEND events + DIALOGUE_CLOSED
+ * + QUIT_REQUESTED + SAVE_SLOTS_READ + the two pointer
  * events the single `pointer-input` hook subscribes to (POINTER_TAP and
  * POINTER_DRAG_START — one hook, two subscriptions).
  */
-const EMITTER_HOOK_COUNT = 29
+const EMITTER_HOOK_COUNT = 32
 
 /**
  * Everything `ensureForMap` and the hook attachments touch on the gjs

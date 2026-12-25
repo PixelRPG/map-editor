@@ -8,6 +8,7 @@ import { ConditionRows } from './condition-rows.ts'
 import { conditionText } from './condition-summary.ts'
 import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
 import { itemDisplayName } from './item-picker.model.ts'
+import { personLabel } from './person-picker-row.ts'
 
 /**
  * Typed view of the signals {@link ConditionEditor} registers, layered on
@@ -24,7 +25,7 @@ export interface ConditionEditorSignals extends Adw.PreferencesGroup.SignalSigna
  * as JSON.
  */
 export class ConditionEditor extends Adw.PreferencesGroup {
-  private _refOptions: ComponentRefOptions = {}
+  private readonly _refOptions: ComponentRefOptions = {}
   private readonly _conditionRows: ConditionRows
 
   static {
@@ -67,9 +68,12 @@ export class ConditionEditor extends Adw.PreferencesGroup {
   }
 
   setRefOptions(options: ComponentRefOptions): void {
-    if (sameFieldOptions(options, this._refOptions)) return
-    this._refOptions = options
-    this._show(this._conditionRows.condition)
+    const isSame = sameFieldOptions(options, this._refOptions)
+    // The same object for good: a picker that is not drawn again reads who is on the maps by now.
+    for (const key of Object.keys(this._refOptions)) delete this._refOptions[key as keyof ComponentRefOptions]
+    Object.assign(this._refOptions, options)
+    if (isSame) this._refreshSummary()
+    else this._show(this._conditionRows.condition)
   }
 
   /** See {@link PlaceKeeper}. */
@@ -88,8 +92,12 @@ export class ConditionEditor extends Adw.PreferencesGroup {
       label: f.label,
       kind: f.kind,
     }))
-    const summary = conditionSummary(this._conditionRows.condition, flags, conditionText(), (id) =>
-      itemDisplayName(this._refOptions.items ?? [], id, _('Missing item')),
+    const summary = conditionSummary(
+      this._conditionRows.condition,
+      flags,
+      conditionText(),
+      (id) => itemDisplayName(this._refOptions.items ?? [], id, _('Missing item')),
+      (id) => personLabel(this._refOptions, id),
     )
     // A group's description is read as markup, and the names in it are a person's own.
     this.set_description(GLib.markup_escape_text(summary, -1))

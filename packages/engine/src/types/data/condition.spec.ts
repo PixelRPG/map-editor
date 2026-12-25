@@ -138,6 +138,8 @@ export default async () => {
         { type: 'has-item', itemId: '' },
         { type: 'not', of: { type: 'flag-is', flag: '' } },
         { type: 'any', of: [{ type: 'has-item', itemId: '' }] },
+        { type: 'comes-along', entityId: '' },
+        { type: 'comes-along', entityId: '', equals: false },
       ]
       for (const condition of unpicked) {
         expect(isCondition(condition)).toBe(false)
@@ -146,6 +148,26 @@ export default async () => {
       }
       for (const broken of [{ type: 'flag-is' }, { type: 'later', flag: '' }, { flag: '', extra: 1 }, null]) {
         expect(isDraftCondition(broken)).toBe(false)
+      }
+    })
+
+    await it('asks about a person, for the yes and for the no', async () => {
+      for (const [type, list] of [
+        ['comes-along', 'friends'],
+        ['talked-to', 'talkedTo'],
+      ]) {
+        const ann = { type, entityId: 'ann' }
+        const not = { ...ann, equals: false }
+        const answers = (people?: string[]) =>
+          [ann, not, { type: 'not', of: ann }, { type: 'all', of: [{ flag: 'key' }, not] }].map((condition) =>
+            evaluateCondition(condition, { ...state, [list]: people }),
+          )
+        expect(answers(['ann'])).toStrictEqual([true, false, false, false])
+        expect(answers(['ben'])).toStrictEqual([false, true, true, true])
+        expect(answers()).toStrictEqual([false, true, true, true])
+        expect(isCondition({ ...ann, equals: 'yes' })).toBe(false)
+        expect(isCondition({ ...ann, extra: 1 })).toBe(false)
+        expect(isDraftCondition({ ...ann, entityId: '' })).toBe(true)
       }
     })
 

@@ -110,14 +110,15 @@ export default () => {
       expect(b.flagSets()).toBe(1)
       expect(b.toasts.length).toBe(0)
     })
-    it('re-reads live state on a bag, purse or gear change, never otherwise', () => {
+    it('re-reads live state on a bag, purse, gear or people change, never otherwise', () => {
       const b = wire()
       b.fire('inventory-changed', { playerId: 'p', itemId: 'gem', qty: 1, total: 1 })
       b.fire('gold-changed', { playerId: 'p', amount: 5, total: 5 })
       b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: null })
-      expect(b.held()).toBe(3)
+      b.fire('people-changed', undefined)
+      expect(b.held()).toBe(4)
       b.fire('flag-set', { flag: 'coins', value: 3 })
-      expect(b.held()).toBe(3)
+      expect(b.held()).toBe(4)
     })
     it('hands on a tap that opens a menu, moves a thing, sets a stop or points a door, once the frame is drawn', () => {
       const b = wire()

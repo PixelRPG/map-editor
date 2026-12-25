@@ -321,6 +321,7 @@ export function actionSummary(
   /** `null` for a thing the maps no longer have. */
   placementLabel: (id: string) => string | null = (id) => id,
   words: WordsOf = PLAIN_WORDS,
+  personLabel: (id: string) => string = (id) => id,
 ): string {
   switch (a.type) {
     case 'show-text': {
@@ -361,7 +362,7 @@ export function actionSummary(
     case 'ask':
       return text.ask(words(a.prompt) || '…', a.options.length)
     case 'if':
-      return text.ifBlock(ifCondition(a.condition, flagLabel, text.conditionText, itemLabel))
+      return text.ifBlock(ifCondition(a.condition, flagLabel, text.conditionText, itemLabel, personLabel))
     case 'repeat':
       return text.repeatBlock(a.times)
     case 'stop':
@@ -408,11 +409,12 @@ function ifCondition(
   flagLabel: (id: string) => string,
   text: ConditionText,
   itemLabel: (id: string) => string,
+  personLabel: (id: string) => string,
 ): string {
   const flags = leavesOf(condition).flatMap((leaf) =>
     'flag' in leaf && leaf.flag ? [{ value: leaf.flag, label: flagLabel(leaf.flag) }] : [],
   )
-  return conditionSummary(condition, flags, text, itemLabel)
+  return conditionSummary(condition, flags, text, itemLabel, personLabel)
 }
 
 /**

@@ -151,6 +151,23 @@ export default async () => {
       ])
     })
 
+    await it('names a task that asks for a person who is gone, in the library or made on a map', async () => {
+      const along = (entityId: string) => ({ type: 'comes-along' as const, entityId })
+      const project = {
+        entityLibrary: [{ id: 'ann', name: 'Ann', components: [] }],
+        tasks: [
+          { id: 'walk', title: 'Walk', doneWhen: { type: 'any' as const, of: ['ann', 'ben', 'cat', ''].map(along) } },
+        ],
+        gameSystems: { tasks: { enabled: true } },
+      }
+      const inline = { id: 'ben', name: 'Ben', components: [] }
+      const maps = [{ id: 'm', objectPlacements: [{ id: 'p', inline }] }] as unknown as MapData[]
+      expect(lostTaskRefs(project, maps).map(({ kind, refId }) => [kind, refId])).toStrictEqual([
+        ['person', 'cat'],
+        ['person', ''],
+      ])
+    })
+
     await it('sends the missing hero to the Characters gallery', async () => {
       const rows = buildGameCheckup({ ...healthy, playerActorId: null })
       expect(kinds(rows)).toStrictEqual(['no-hero'])

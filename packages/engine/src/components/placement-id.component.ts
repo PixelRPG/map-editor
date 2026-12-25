@@ -11,7 +11,11 @@ import { Component } from 'excalibur'
  * `Entity.id` is forbidden as a save-state or session-state key.
  */
 export class PlacementIdComponent extends Component {
-  constructor(public readonly id: string) {
+  constructor(
+    public readonly id: string,
+    /** The definition it is made from: who it is, on whichever map it stands. */
+    public readonly entityId: string | null = null,
+  ) {
     super()
   }
 }

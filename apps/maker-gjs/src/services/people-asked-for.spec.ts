@@ -1,0 +1,60 @@
+import { describe, expect, it } from '@gjsify/unit'
+import type { GameProjectData, MapData } from '@pixelrpg/engine'
+
+import { buildGameCheckup } from './game-checkup.model.ts'
+import { askersFor, askForNobody, idsAskedFor } from './people-asked-for.ts'
+
+const talked = (entityId: string) => ({ type: 'talked-to', entityId })
+// biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+const asks = (entityId: string) => ({ id: 'i', type: 'if', condition: talked(entityId), then: [] })
+const list = (...ids: string[]) => ({ type: 'actions', actions: ids.map(asks) })
+
+const project = {
+  entityLibrary: [
+    { id: 'granny', name: 'Granny', components: [list('granny')] },
+    { id: 'gate', name: 'Gate', components: [list('gone', 'gone')], states: [{ id: 'o', when: talked('granny') }] },
+    { id: 'sign', name: 'Sign', components: [list('')] },
+  ],
+  routines: [{ id: 'party', name: 'Party', actions: [asks('gone')] }],
+  tasks: [
+    { id: 'visit', title: 'Visit Granny', doneWhen: talked('granny') },
+    { id: 'lost', title: 'Lost', doneWhen: talked('gone') },
+  ],
+} as unknown as GameProjectData
+const maps = [
+  {
+    id: 'town',
+    name: 'Town',
+    objectPlacements: [
+      { id: 'p1', defId: 'granny', overrides: { components: [list('granny')] } },
+      { id: 'p2', inline: { id: 'cat', name: 'Cat', components: [list('granny', 'cat')] } },
+    ],
+  },
+] as unknown as MapData[]
+const input = { project, maps, characterIds: [] }
+
+export default async () => {
+  await describe('people a condition asks for', async () => {
+    await it('are named with everything that asks, but not with what goes along with them', async () => {
+      expect(askersFor(input, 'granny').map(({ ownerName }) => ownerName)).toStrictEqual([
+        'Gate',
+        'Visit Granny',
+        'Cat',
+      ])
+      expect(askersFor(input, 'sign')).toStrictEqual([])
+    })
+
+    await it('are missed once they are gone, one row that leads there', async () => {
+      const gone = askForNobody(input)
+      expect(gone.map(({ ownerName }) => ownerName)).toStrictEqual(['Gate', 'Party'])
+      const row = buildGameCheckup({ askForNobody: gone }).find(({ id }) => id === 'asks-for-nobody')
+      expect([row?.severity, row?.link]).toStrictEqual(['hint', { action: 'win.open-object', target: 'gate' }])
+      expect(row?.fact).toStrictEqual({ kind: 'asks-for-nobody', owner: gone[0], others: 1 })
+      expect(buildGameCheckup({ askForNobody: [] }).some(({ id }) => id === 'asks-for-nobody')).toBe(false)
+    })
+
+    await it('keep their id while somebody asks for them', async () => {
+      expect([...new Set(idsAskedFor(project, maps))].sort()).toStrictEqual(['cat', 'gone', 'granny'])
+    })
+  })
+}

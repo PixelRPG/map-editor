@@ -24,6 +24,7 @@ import type { LostTaskRef } from './lost-task-refs.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
+import type { UsageOwnerRow } from './usage-owner.model.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { TaskNeverDone } from './tasks-never-done.ts'
 import type { StartTooMany } from './starts-too-many.ts'
@@ -89,12 +90,19 @@ export type CheckupFact =
   /** Enemies without a picture: a run does not show them. */
   | { readonly kind: 'enemy-unseen'; readonly count: number }
   | { readonly kind: 'person-unseen'; readonly count: number }
-  /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
-  | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
+  /** A task asks about a flag, an item or a person that is gone; `refId` is `''` when none was picked yet. */
+  | {
+      readonly kind: 'task-lost-ref'
+      readonly title: string
+      readonly ref: LostTaskRef['kind']
+      readonly refId: string
+    }
   /** A task nothing in the game ever ticks off. */
   | { readonly kind: 'task-never-done'; readonly title: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
+  /** A list or a state asks about somebody who is gone. `others` do that, too. */
+  | { readonly kind: 'asks-for-nobody'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
@@ -201,6 +209,8 @@ export interface GameCheckupInput {
   readonly selfTeleports?: Iterable<SelfTeleport>
   /** Whose list has a step nothing ever reaches (`neverHappens`). */
   readonly neverHappens?: readonly NeverHappens[]
+  /** Lists and states that ask about somebody who is gone (`askForNobody`). */
+  readonly askForNobody?: readonly UsageOwnerRow[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly UnfinishedThing[]
 }
@@ -369,6 +379,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
     hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+  }
+
+  const [asker, ...otherAskers] = input.askForNobody ?? []
+  if (asker) {
+    const fact = { kind: 'asks-for-nobody', owner: asker, others: otherAskers.length } as const
+    hints.push({ id: 'asks-for-nobody', fact, severity: 'hint', link: asker.link })
   }
 
   const [cutOff, ...othersCutOff] = input.neverHappens ?? []

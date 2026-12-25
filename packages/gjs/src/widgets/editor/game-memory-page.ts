@@ -23,13 +23,16 @@ import { saveSlotText, saveSlotTitle, saveTargetText } from './save-slot-words.t
 /** Puts a new value into a row that is already on screen. */
 type RowUpdater = (value: FlagValue) => void
 
-/** One player's two groups and what they were built from. */
+/** One player's three groups and what they were built from. */
 interface PlayerGroups {
   wearing: Adw.PreferencesGroup
   bag: Adw.PreferencesGroup
   wearingShape: string
   bagShape: string
   bagRows: Adw.PreferencesRow[]
+  people: Adw.PreferencesGroup
+  peopleShape: string
+  peopleRows: Adw.ActionRow[]
   /** Quantity spinners by item id, plus `''` for the purse. */
   spinners: Map<string, Adw.SpinRow>
   combos: Map<SlotId, { row: Adw.ComboRow; ids: (string | null)[] }>
@@ -158,8 +161,7 @@ export class GameMemoryPage extends Adw.Bin {
     for (const [id, groups] of [...this._players]) {
       if (ids.includes(id)) continue
       this._players.delete(id)
-      this._players_box.remove(groups.wearing)
-      this._players_box.remove(groups.bag)
+      this._removePlayer(groups)
     }
     this._muted = true
     try {
@@ -207,12 +209,21 @@ export class GameMemoryPage extends Adw.Bin {
         wearingShape: '',
         bagShape: '',
         bagRows: [],
+        people: new Adw.PreferencesGroup({ title: _('People'), ...extra }),
+        peopleShape: '',
+        peopleRows: [],
         spinners: new Map(),
         combos: new Map(),
       }
+      this._players_box.append(g.people)
       this._players_box.append(g.wearing)
       this._players_box.append(g.bag)
       this._players.set(p.playerId, g)
+    }
+    const peopleShape = JSON.stringify(p.people)
+    if (peopleShape !== g.peopleShape) {
+      g.peopleShape = peopleShape
+      this._buildPeople(g, p)
     }
     const wearingShape = memoryWearingShape(p)
     if (wearingShape !== g.wearingShape) {
@@ -231,6 +242,21 @@ export class GameMemoryPage extends Adw.Bin {
     }
     g.spinners.get('')?.set_value(p.gold)
     for (const b of p.bag) g.spinners.get(b.itemId)?.set_value(b.qty)
+  }
+
+  /** To look at only: a talk or a walk together is made in the game. */
+  private _buildPeople(g: PlayerGroups, p: MemoryPlayer): void {
+    for (const row of g.peopleRows) g.people.remove(row)
+    g.peopleRows = p.people.map(({ name, comesAlong, talked }) => {
+      const facts = [...(comesAlong ? [_('Comes along')] : []), ...(talked ? [_('Already talked')] : [])]
+      return new Adw.ActionRow({
+        title: name ?? _('Somebody who is gone'),
+        subtitle: facts.join(' · '),
+        useMarkup: false,
+      })
+    })
+    for (const row of g.peopleRows) g.people.add(row)
+    g.people.set_visible(p.people.length > 0)
   }
 
   private _buildWearing(g: PlayerGroups, p: MemoryPlayer): void {
@@ -276,11 +302,12 @@ export class GameMemoryPage extends Adw.Bin {
   }
 
   private _clearPlayers(): void {
-    for (const groups of this._players.values()) {
-      this._players_box.remove(groups.wearing)
-      this._players_box.remove(groups.bag)
-    }
+    for (const groups of this._players.values()) this._removePlayer(groups)
     this._players.clear()
+  }
+
+  private _removePlayer({ people, wearing, bag }: PlayerGroups): void {
+    for (const group of [people, wearing, bag]) this._players_box.remove(group)
   }
 
   /** Reflect the frame-time switch; `path` is the file it writes to while on. */

@@ -48,6 +48,7 @@ export enum EngineEvent {
   MOVE_ROUTE_FINISHED = 'move-route-finished',
   FRIEND_JOIN_REQUESTED = 'friend-join-requested',
   FRIEND_LEAVE_REQUESTED = 'friend-leave-requested',
+  TALK_FINISHED = 'talk-finished',
   TRIGGER_FIRED = 'trigger-fired',
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
@@ -326,6 +327,12 @@ export interface EngineEventMap {
   [EngineEvent.FRIEND_JOIN_REQUESTED]: { entityId: number; playerId: string }
   /** A `friend-leave` action: whoever comes along with `playerId` goes home. */
   [EngineEvent.FRIEND_LEAVE_REQUESTED]: { playerId: string }
+  /**
+   * `playerId` has talked to somebody: a list that said something ended, or a
+   * door was entered in the middle of it. `entityId` is the definition they are
+   * made from. Can be said twice for one talk; `FlagSystem` keeps each once.
+   */
+  [EngineEvent.TALK_FINISHED]: { entityId: string; playerId: string }
   /**
    * Emitted by {@link PlayerSystem} when the player presses the action
    * button. `facing` resolves the adjacent tile that the `TriggerSystem`
