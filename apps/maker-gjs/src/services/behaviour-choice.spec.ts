@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { BUILT_IN_COMPONENT_SPECS, type EntityDefinition, NPC_BEHAVIORS } from '@pixelrpg/engine'
+import { BUILT_IN_COMPONENT_SPECS, type EntityDefinition, type HostileComponent, NPC_BEHAVIORS } from '@pixelrpg/engine'
 
 import {
   asBehaviour,
@@ -34,12 +34,28 @@ const plum = (): EntityDefinition => ({
 export default async () => {
   await describe('behaviour choice — what a new enemy does', async () => {
     await it('offers an enemy its own choices, a person theirs and a chest none', async () => {
-      expect(choicesFor(plum())).toStrictEqual({ choices: ENEMY_CHOICES, picked: 'chase' })
+      expect(choicesFor(plum())).toStrictEqual({
+        choices: ENEMY_CHOICES,
+        picked: 'chase',
+        note: 'Touching it hurts.',
+      })
       const npc = ENTITY_TEMPLATES.find((t) => t.id === 'npc')
       const chest = ENTITY_TEMPLATES.find((t) => t.id === 'chest')
       if (!npc || !chest) throw new Error('template gone')
       expect(choicesFor(npc)?.choices).toBe(BEHAVIOUR_CHOICES)
       expect(choicesFor(chest)).toBe(null)
+    })
+
+    await it('says that touching an enemy hurts, unless this one is set not to', async () => {
+      const noteOf = (contactDamage?: number) =>
+        choicesFor({ id: 'enemy', components: [{ type: 'hostile', behaviour: 'stationary', contactDamage }] })?.note
+      expect([noteOf(), noteOf(2), noteOf(0)]).toStrictEqual(['Touching it hurts.', 'Touching it hurts.', undefined])
+      for (const damage of [undefined, 2, 0]) {
+        const built = BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', contactDamage: damage }, {} as never)
+        expect((built as HostileComponent).contactDamage > 0).toBe(noteOf(damage) !== undefined)
+      }
+      const npc = ENTITY_TEMPLATES.find((t) => t.id === 'npc')
+      expect(npc && choicesFor(npc)?.note).toBe(undefined)
     })
 
     await it('offers an enemy everything the engine knows it to do, its round last', async () => {

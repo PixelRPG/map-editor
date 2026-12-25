@@ -278,6 +278,7 @@ function namePage(
   const offered = choicesFor(template)
   const choice = offered && new BehaviourChoiceGroup({}, offered.choices)
   if (offered) choice?.setBehaviour(offered.picked)
+  choice?.setNote(offered?.note)
 
   // A look that fits what it does at first. From then on only the person changes it.
   const figures = figuresOf?.(template.id) ?? []

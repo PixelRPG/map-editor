@@ -62,7 +62,7 @@ export const ENEMY_CHOICES: readonly BehaviourChoice<'chase' | 'stationary' | 'p
   {
     value: 'stationary',
     title: N_('Stands still'),
-    subtitle: N_('Waits right where you put it.'),
+    subtitle: N_('Stays on its spot and does not run after anybody.'),
     icon: 'media-playback-pause-symbolic',
   },
   {
@@ -77,13 +77,18 @@ export const ENEMY_CHOICES: readonly BehaviourChoice<'chase' | 'stationary' | 'p
 export interface OfferedChoices {
   readonly choices: readonly BehaviourChoice[]
   readonly picked: string
+  /** What holds whichever is picked, as a msgid. */
+  readonly note?: string
 }
 
 /** The choices of a thing made from `template`; `null` for a thing that just is. */
 export function choicesFor(template: Pick<EntityDefinition, 'components'> & { id: string }): OfferedChoices | null {
   const hostile = template.components.find((c) => c.type === 'hostile')
   // Data without a known behaviour chases, exactly as the engine reads it.
-  if (hostile) return { choices: ENEMY_CHOICES, picked: isEnemyChoice(hostile.behaviour) ? hostile.behaviour : 'chase' }
+  if (hostile) {
+    const picked = isEnemyChoice(hostile.behaviour) ? hostile.behaviour : 'chase'
+    return { choices: ENEMY_CHOICES, picked, ...(hurts(hostile) ? { note: N_('Touching it hurts.') } : {}) }
+  }
   if (!offersBehaviour({ components: template.components, editorData: { template: template.id } })) return null
   return { choices: BEHAVIOUR_CHOICES, picked: behaviourOf(template) }
 }
@@ -93,6 +98,11 @@ export function withChoice<T extends Pick<EntityDefinition, 'components'>>(entit
   if (!entity.components.some((c) => c.type === 'hostile')) return withBehaviour(entity, asBehaviour(behaviour))
   if (!isEnemyChoice(behaviour)) return entity
   return { ...entity, components: entity.components.map((c) => (c.type === 'hostile' ? { ...c, behaviour } : c)) }
+}
+
+/** Whether an enemy costs hearts by touch. One that says nothing about it does. */
+function hurts({ contactDamage }: ComponentData): boolean {
+  return typeof contactDamage !== 'number' || contactDamage >= 1
 }
 
 function isEnemyChoice(behaviour: unknown): behaviour is string {

@@ -4306,6 +4306,9 @@ msgstr ""
 msgid "Stats"
 msgstr ""
 
+msgid "Stays on its spot and does not run after anybody."
+msgstr ""
+
 msgid "Stays put"
 msgstr ""
 
@@ -5027,6 +5030,9 @@ msgid "Top-right corner blocks"
 msgstr ""
 
 msgid "Touch damage"
+msgstr ""
+
+msgid "Touching it hurts."
 msgstr ""
 
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.

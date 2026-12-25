@@ -391,7 +391,8 @@ export class CastView extends Adw.Bin {
     this._roster_list.set_visible(filtered.length > 0)
 
     for (const character of filtered) {
-      const row = new CastRosterRow(character, this._spriteSetsById.get(character.spriteSetId) ?? null)
+      const sheet = this._spriteSetsById.get(character.spriteSetId) ?? null
+      const row = new CastRosterRow(character, sheet, this._onGetCharacterEntity?.(character.id))
       this._rowMenu().attach(row, character.id, () => this._selectCharacter(character.id))
       this._roster_list.append(row)
       this._rows.set(character.id, row)
@@ -515,14 +516,15 @@ export class CastView extends Adw.Bin {
       detail.showEmpty()
       return
     }
+    const entity = this._onGetCharacterEntity?.(character.id) ?? null
     detail.showCharacter({
       character,
+      entity,
       spriteSet: this._activeSpriteSet(),
       sheets: this._sheets,
       appearanceUsage: countSheetUsers(this._characters, character.spriteSetId),
     })
 
-    const entity = this._onGetCharacterEntity?.(character.id) ?? null
     if (entity) {
       detail.setEntity(entity, this._refOptionsFor(entity.id), this._onGetComponentRegistry?.())
     }

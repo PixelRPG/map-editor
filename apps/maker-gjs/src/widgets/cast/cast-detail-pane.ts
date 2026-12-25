@@ -49,6 +49,8 @@ export interface CastDetailActions {
 /** One character as the detail needs to render it. */
 export interface CastDetailContent {
   character: CharacterDefinition
+  /** The figure as the project holds it: what it does stands there. */
+  entity: EntityDefinition | null
   spriteSet: GdkSpriteSetResource | null
   sheets: SpriteSetChoice[]
   /** How many characters wear the same appearance — a rename warning. */
@@ -191,7 +193,7 @@ export class CastDetailPane extends Adw.Bin {
     this._preview.setCharacter(character, spriteSet)
     this._detail_name.set_label(character.name)
     this._detail_player_badge.set_visible(character.isPlayer === true)
-    this._detail_subtitle.set_label(characterSubtitle(character))
+    this._detail_subtitle.set_label(characterSubtitle(character, content.entity))
     this._inspector.setCharacter(character)
     this._inspector.setSheets(sheets, character.spriteSetId)
     this._inspector.setAppearanceUsage(appearanceUsage)

@@ -23,6 +23,7 @@ import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
+import castDetailSuite from './widgets/cast/cast-detail.gjs.spec.js'
 import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
 import rosterTapProbeSuite from './widgets/cast/roster-tap.probe.spec.js'
 import largePictureProbeSuite from './widgets/large-picture.probe.spec.js'
@@ -77,6 +78,7 @@ run({
   sessionSentencesSuite,
   applicationWindowProbeSuite,
   gameViewProbeSuite,
+  castDetailSuite,
   longNameProbeSuite,
   rosterTapProbeSuite,
   largePictureProbeSuite,

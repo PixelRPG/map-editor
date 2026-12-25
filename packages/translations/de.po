@@ -4307,6 +4307,9 @@ msgstr "Die Zustände werden von oben nach unten geprüft. Der erste, dessen Bed
 msgid "Stats"
 msgstr "Werte"
 
+msgid "Stays on its spot and does not run after anybody."
+msgstr "Bleibt auf seinem Platz und läuft niemandem nach."
+
 msgid "Stays put"
 msgstr "Bleibt stehen"
 
@@ -5029,6 +5032,9 @@ msgstr "Eckblöcke oben rechts"
 
 msgid "Touch damage"
 msgstr "Schaden bei Berührung"
+
+msgid "Touching it hurts."
+msgstr "Berühren tut weh."
 
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
 msgid "Tree forest fir"
