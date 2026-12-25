@@ -22,6 +22,12 @@ export function resolveTitle(title: TitleConfig | undefined): ResolvedTitle {
   return { skip: given.skip === true, image: isTitleImage(given.image) ? given.image : null }
 }
 
+/** `title` as a project keeps it: only what says something, `null` when nothing does. */
+export function storedTitle(title: TitleConfig | null | undefined): TitleConfig | null {
+  const { skip, image } = resolveTitle(title ?? undefined)
+  return skip || image ? { ...(skip ? { skip } : {}), ...(image ? { image } : {}) } : null
+}
+
 /** What a load reports about `startup.title`, one line each. Nothing here stops the project from opening. */
 export function titleWarnings(title: unknown): string[] {
   if (title === undefined) return []

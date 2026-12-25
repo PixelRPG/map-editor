@@ -54,7 +54,10 @@ function ask(change?: { top: number; bottom: number; left: number; right: number
 export default async () => {
   await on('Gjs', async () => {
     Gtk.init_check()
-    if (!Gdk.Display.get_default()) return
+    if (!Gdk.Display.get_default()) {
+      await it.skip('needs a display: asking for another size of a map')
+      return
+    }
     Adw.init()
 
     await describe('asking for another size of a map', async () => {

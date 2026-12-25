@@ -90,7 +90,10 @@ export function newPersonWithFigure(id: string) {
   const buttonOf = (label: string) => {
     if (!group) return null
     return find(group, (widget): widget is Gtk.ToggleButton => {
-      return widget instanceof Gtk.ToggleButton && !!find(widget, (w) => w instanceof Gtk.Label && w.label === label)
+      return (
+        widget instanceof Gtk.ToggleButton &&
+        !!find(widget, (w): w is Gtk.Label => w instanceof Gtk.Label && w.label === label)
+      )
     })
   }
   for (const figure of ['people-merchant', 'people-granny', 'people-child']) if (buttonOf(figure)) offered.push(figure)
@@ -124,6 +127,8 @@ export function newThingWithOwnPicture(templateId: string, figures: readonly str
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
   if (cell) grid?.emit('child-activated', cell)
+  // A chest asks what is inside before its name.
+  if (pages) pressIn(pages.get_visible_page(), 'Decide later')
   const page = pages?.get_visible_page()
   const press = (label: string) => {
     const button = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === label)
@@ -185,4 +190,28 @@ export function figureThroughSuggestions(): (string | undefined)[] {
   picks.push(group.getFigure())
   suggest('plum')
   return picks
+}
+
+function pressIn(root: Gtk.Widget | null, label: string): void {
+  const button = root && find(root, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === label)
+  button?.emit('clicked')
+}
+
+/** Make a chest straight away and answer `row` to what is inside, `null` for later; what comes out. */
+export function newChest(row: string | null) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  const [chest] = ENTITY_TEMPLATES.filter(({ id }) => id === 'chest')
+  const items = [{ value: 'bell', label: 'Bell' }]
+  let made: string | undefined | null = null
+  const options = { templates: ENTITY_TEMPLATES, existingNames: [], keys: [], items }
+  presentNewThingDialog(window, options, (_id, { itemId }) => (made = itemId), chest)
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  const first = pages?.get_visible_page() ?? null
+  if (row === null) pressIn(first, 'Decide later')
+  else (first && find(first, (w): w is Adw.ActionRow => w instanceof Adw.ActionRow && w.title === row))?.activate()
+  pressIn(pages?.get_visible_page() ?? null, 'Create')
+  window.destroy()
+  return made
 }

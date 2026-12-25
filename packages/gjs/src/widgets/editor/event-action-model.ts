@@ -313,10 +313,12 @@ export const mayBeOnce = (type: ActionData['type']): boolean => MAY_BE_ONCE.has(
 
 /**
  * {@link defaultAction} for a person's or thing's own list: a new gift is given
- * once, or it could be had again and again. A `repeat` means its number.
+ * once, or it could be had again and again. A `repeat` means its number. A new
+ * text is said by whoever speaks there already.
  */
 export function newAction(type: ActionData['type'], id: string, place: NewActionPlace): ActionData {
   const action = defaultAction(type, id, place.ownerWalks)
+  if (type === 'show-text' && place.speaker) return { ...action, speaker: place.speaker } as ActionData
   return type === 'give-item' && place.hasThing && !place.repeats ? { ...action, once: true } : action
 }
 
@@ -327,6 +329,8 @@ export interface NewActionPlace {
   readonly hasThing: boolean
   /** The list is in a `repeat`. */
   readonly repeats: boolean
+  /** Who speaks where the action goes. */
+  readonly speaker?: LocalizedText
 }
 
 /** An authored text as one string. An editor passes `TextLanguageState.words`, the language it writes in. */

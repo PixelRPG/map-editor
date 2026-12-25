@@ -10,11 +10,14 @@ import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import {
   cellOfSprite,
+  cellsCalled,
   type Picture,
   type PictureSetData,
   shownSpriteId,
   spriteIdAtCell,
 } from './picture-picker.model.ts'
+import { picturesToLookFor, pictureWords } from './picture-words.ts'
+import { searchField } from './searchable-choices.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
 import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
@@ -33,7 +36,7 @@ export interface PicturePickerOptions {
 
 /**
  * Every picture of the project: the sets to choose between, the chosen one
- * drawn whole. A tap takes the picture and closes. A dialog, so a phone gets
+ * drawn whole. A search leaves what it found in colour. A tap takes the picture and closes. A dialog, so a phone gets
  * it as a bottom sheet (see `reference-picker.ts`).
  */
 export async function presentPicturePicker(parent: Gtk.Widget, options: PicturePickerOptions): Promise<void> {
@@ -71,7 +74,9 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     title: _('This set has no pictures'),
     description: _('Choose another set above.'),
   })
+  const nothing = new Adw.StatusPage({ iconName: 'system-search-symbolic', title: _('Nothing found') })
   const stack = new Gtk.Stack()
+  stack.add_named(nothing, 'nothing')
   stack.add_named(scroller, 'sheet')
   stack.add_named(empty, 'empty')
   view.set_content(stack)
@@ -91,6 +96,9 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
       .replace('%4$s', String((cell % grid.columns) + 1))
       .replace('%5$s', String(grid.columns))
   }
+
+  /** The set the person was in: a search goes away from it, but half a word must not take them elsewhere for good. */
+  let home = 0
 
   /** The cell of the picture the thing has now, where the shown set is its own. */
   let chosen: number | null = null
@@ -114,6 +122,62 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     if (chosen !== null) sheet.selectTile(chosen)
     scroller.get_hadjustment().set_value(0)
     scroller.get_vadjustment().set_value(0)
+    mark()
+  }
+
+  const tags = new Set(sheets.flatMap((s) => s?.data.sprites.flatMap((sprite) => sprite.tags ?? []) ?? []))
+  const search = tags.size > 0 ? searchField(dialog) : null
+
+  /** The found cells of set `at`: all of them where the set itself is called so. */
+  const foundIn = (at: number): Set<number> => {
+    const typed = search?.get_text().trim() ?? ''
+    const data = sheets[at]?.data
+    if (!data || !typed) return new Set()
+    const isSet = options.sets[at].label.toLocaleLowerCase().includes(typed.toLocaleLowerCase())
+    if (isSet) return new Set(data.sprites.map(({ row, col }) => row * data.columns + col))
+    return cellsCalled(data, typed, pictureWords)
+  }
+
+  /** Show on the open set what was searched for, from its first picture on. */
+  const mark = () => {
+    if (stack.get_visible_child_name() === 'empty') return
+    if (!search?.get_text().trim()) {
+      stack.set_visible_child_name('sheet')
+      sheet.setFound(null)
+      return
+    }
+    const found = foundIn(chooser.get_selected())
+    stack.set_visible_child_name(found.size > 0 ? 'sheet' : 'nothing')
+    if (found.size === 0) return
+    sheet.setFound(found)
+    const rect = rectOf(Math.min(...found))
+    if (!rect) return
+    scroller.get_hadjustment().set_value(rect.x - TARGET_PX)
+    scroller.get_vadjustment().set_value(rect.y - TARGET_PX)
+  }
+
+  if (search) {
+    // Translators: %s is a list of words, like "Tree, House, Water".
+    const hint = _('Not every picture has a name. You can look for: %s')
+    nothing.set_description(hint.replace('%s', () => picturesToLookFor(tags).join(', ')))
+    search.set_key_capture_widget(dialog)
+    search.connect('search-changed', () => {
+      const at = [home, ...sheets.keys()].find((set) => foundIn(set).size > 0) ?? home
+      if (at === chooser.get_selected()) return mark()
+      const stays = home
+      chooser.set_selected(at)
+      home = stays
+    })
+    search.connect('activate', () => {
+      const found = foundIn(chooser.get_selected())
+      if (found.size === 0) return
+      sheet.selectTile(Math.min(...found))
+      sheet.grab_focus()
+    })
+    search.set_margin_start(12)
+    search.set_margin_end(12)
+    search.set_margin_bottom(6)
+    view.add_top_bar(search)
   }
 
   sheet.connect('tile-selected', (_s: TileSheet, cell: number) => {
@@ -138,7 +202,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const own = options.sets.findIndex((s) => s.value === options.current.setId)
   chooser.set_selected(Math.max(0, own))
   show()
-  chooser.connect('notify::selected', show)
+  home = chooser.get_selected()
+  chooser.connect('notify::selected', () => {
+    home = chooser.get_selected()
+    show()
+  })
 
   // Scroll to the current picture in the first frame the sheet has its full size.
   scroller.add_tick_callback(() => {

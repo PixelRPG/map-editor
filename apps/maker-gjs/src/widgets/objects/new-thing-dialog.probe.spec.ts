@@ -20,6 +20,11 @@ export default async () => {
       expect(probe.gateKey()).toBe('')
     })
 
+    await it('asks what is in a new chest, or leaves it for later', async () => {
+      expect(probe.newChest('Bell')).toBe('bell')
+      expect(probe.newChest(null)).toBe('')
+    })
+
     await it('suggests a figure until one is chosen', async () => {
       expect(probe.figureThroughSuggestions()).toStrictEqual(['plum', 'corn', 'beetle', 'beetle'])
     })

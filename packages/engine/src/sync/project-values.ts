@@ -13,6 +13,7 @@ import {
   type ProjectOp,
   SPRITESET_UPDATE_KIND,
   STARTUP_SET_KIND,
+  TITLE_SET_KIND,
 } from './project-operations.ts'
 
 const KINDS = [
@@ -22,14 +23,15 @@ const KINDS = [
   MAP_SPRITESETS_SET_KIND,
   SPRITESET_UPDATE_KIND,
   STARTUP_SET_KIND,
+  TITLE_SET_KIND,
 ] as const
 
 /** An edit of one value beside the project record: it lives in a file of its own, or points at one. */
 export type ValueOp = Extract<ProjectOp, { kind: (typeof KINDS)[number] }>
 
-/** Which value a {@link ValueOp} edits. `id` is the map's or the sheet's; the game has one start map. */
+/** Which value a {@link ValueOp} edits. `id` is the map's or the sheet's; the game has one start map and one title page. */
 export interface ValueRef {
-  readonly what: 'map-name' | 'map-music' | 'map-mood' | 'map-sheets' | 'sheet' | 'start-map'
+  readonly what: 'map-name' | 'map-music' | 'map-mood' | 'map-sheets' | 'sheet' | 'start-map' | 'title'
   readonly id: string
 }
 
@@ -51,6 +53,8 @@ export function valueRefOf(op: ValueOp): ValueRef {
       return { what: 'sheet', id: op.payload.data.id }
     case STARTUP_SET_KIND:
       return { what: 'start-map', id: '' }
+    case TITLE_SET_KIND:
+      return { what: 'title', id: '' }
   }
 }
 
@@ -74,6 +78,15 @@ function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
       return now ? applySpriteSetUpdate(now as SpriteSetData, op.payload, tell) : now
     case STARTUP_SET_KIND:
       return replaced('start', now, op.payload.before, op.payload.initialMapId, tell)
+    case TITLE_SET_KIND:
+      // No title is an empty one: a first picture and a first switch are two edits, not one value.
+      return replaced(
+        'title',
+        now ?? {},
+        op.payload.before === null ? {} : op.payload.before,
+        op.payload.title ?? {},
+        tell,
+      )
   }
 }
 

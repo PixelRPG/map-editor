@@ -345,7 +345,7 @@ export default async () => {
       const session = makeJoinerSession()
       const op = (id: string, seq: number): ProjectOp => ({
         kind: '__project/entity.remove',
-        payload: { id },
+        payload: { entityId: id },
         peerId: 'host-peer',
         seq,
       })
@@ -360,11 +360,11 @@ export default async () => {
       session.onProjectOpReceived = (o) => received.push(o)
 
       // Registering the sink drained the buffer, in arrival order.
-      expect(received.map((o) => (o.payload as { id: string }).id)).toStrictEqual(['a', 'b'])
+      expect(received.map((o) => (o.payload as { entityId: string }).entityId)).toStrictEqual(['a', 'b'])
 
       // Live ops after registration flow straight through.
       session.peer.events.emit('op-received', { op: op('c', 3) })
-      expect(received.map((o) => (o.payload as { id: string }).id)).toStrictEqual(['a', 'b', 'c'])
+      expect(received.map((o) => (o.payload as { entityId: string }).entityId)).toStrictEqual(['a', 'b', 'c'])
       session.close('test')
     })
 

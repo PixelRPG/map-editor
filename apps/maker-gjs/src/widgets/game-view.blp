@@ -379,7 +379,7 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     }
                   }
 
-                  Adw.PreferencesGroup {
+                  Adw.PreferencesGroup start_group {
                     title: _("Start");
 
                     Adw.ActionRow start_map_row {
@@ -400,6 +400,11 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                       Gtk.Image {
                         icon-name: "go-next-symbolic";
                       }
+                    }
+
+                    Adw.SwitchRow title_row {
+                      title: _("Title page");
+                      subtitle: _("The first thing players see. A test run begins without it.");
                     }
                   }
                 }

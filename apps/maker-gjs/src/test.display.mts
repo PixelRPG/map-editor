@@ -2,7 +2,7 @@
 import '@pixelrpg/engine/node-test-globals'
 // NOTE: HAND-MAINTAINED, like `test.mts` — and GJS-ONLY. The suites here
 // build real widgets, so they run on a workstation and, in CI, under
-// `gtk4-broadwayd`; without a display they skip (counted as ignored).
+// `scripts/with-display.sh`; without a display they skip (counted as ignored).
 import { run } from '@gjsify/unit'
 
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'

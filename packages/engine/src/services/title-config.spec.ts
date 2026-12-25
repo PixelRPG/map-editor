@@ -1,9 +1,10 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
-import { applyStartupSet } from '../sync/project-operations.ts'
+import { applyStartupSet, applyTitleSet, createTitleSetOp } from '../sync/project-operations.ts'
+import { ValueOrder } from '../sync/project-values.ts'
 import type { GameProjectData } from '../types/data/index.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
-import { resolveTitle, titleWarnings } from './title-config.ts'
+import { resolveTitle, storedTitle, titleWarnings } from './title-config.ts'
 
 const image = { id: 'title', path: 'ui/title.png', type: 'image' } as const
 const project = (title: unknown) =>
@@ -42,6 +43,28 @@ export default async () => {
       const back = GameProjectFormat.deserialize(GameProjectFormat.serialize(project(title)))
       expect(back.startup.title as unknown).toStrictEqual(title)
       expect(GameProjectFormat.validate(project({ image: 7 }))).toBe(true)
+    })
+
+    await it('is kept only as far as it says something', async () => {
+      expect(storedTitle({ skip: false })).toBe(null)
+      expect(storedTitle(null)).toBe(null)
+      expect(storedTitle({ skip: true, image })).toStrictEqual({ skip: true, image })
+    })
+
+    await it('is set and taken away by a friend, who can put nothing unusable in it', async () => {
+      const data = project(undefined)
+      expect(applyTitleSet(data, { image })).toBe(true)
+      expect(data.startup as unknown).toStrictEqual({ ...project({ image }).startup })
+      applyTitleSet(data, { image: { ...image, path: '../secret.png' } } as TitleConfig)
+      expect('title' in data.startup).toBe(false)
+      applyTitleSet(data, { skip: true })
+      applyTitleSet(data, null)
+      expect('title' in data.startup).toBe(false)
+    })
+
+    await it('keeps the first picture of one and the first switch of the other', async () => {
+      const op = createTitleSetOp({ peerId: 'friend', seq: 0, title: { image }, before: null })
+      expect(new ValueOrder(false).receive({ skip: true }, op)).toStrictEqual({ skip: true, image })
     })
 
     await it('survives another start map', async () => {

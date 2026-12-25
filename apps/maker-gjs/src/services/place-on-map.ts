@@ -11,6 +11,8 @@ export interface PlaceOnMapContext {
   /** The same on a map that was opened for it. Nobody asked for that map by name, so it says which one it is. */
   armOnOpened(defId: string, mapId: string): void
   reportNoMap(): void
+  /** Ask which of several maps is meant, the likely one first. Without it the likely one is taken. */
+  chooseMap?(mapIds: readonly string[], onChosen: (mapId: string) => void): void
 }
 
 /** The map to put something on while none is open: the last used one, else the one the game starts on. */
@@ -19,23 +21,34 @@ export function mapToPlaceOn(maps: ReturnType<PlaceOnMapContext['maps']>, startM
   return (used ?? maps.find(({ id }) => id === startMapId) ?? maps[0])?.id ?? null
 }
 
-/** "Place on map": go to the map with `defId` in hand, so that the next press puts it down. */
+/**
+ * "Place on map": go to the map with `defId` in hand, so that the next press
+ * puts it down. With several maps and a way to ask, the person says which.
+ */
 export function placeOnMap(ctx: PlaceOnMapContext, defId: string): void {
   const maps = ctx.maps()
-  const current = ctx.currentMapId()
-  if (current && maps.some(({ id }) => id === current)) {
-    ctx.openMap(current)
-    ctx.arm(defId)
-    return
-  }
-  const mapId = mapToPlaceOn(maps, ctx.startMapId())
-  if (!mapId) {
+  const current = maps.find(({ id }) => id === ctx.currentMapId())?.id ?? null
+  const likely = current ?? mapToPlaceOn(maps, ctx.startMapId())
+  if (!likely) {
     ctx.reportNoMap()
     return
   }
-  ctx.openMap(mapId, () => {
-    // Somebody may have gone to another map while this one loaded.
-    if (ctx.currentMapId() !== mapId) return
-    ctx.armOnOpened(defId, mapId)
-  })
+  const goTo = (mapId: string, arm: () => void) => {
+    // Asked again: another map may have been opened while the question was open.
+    if (mapId === ctx.currentMapId()) {
+      ctx.openMap(mapId)
+      ctx.arm(defId)
+      return
+    }
+    ctx.openMap(mapId, () => {
+      // Somebody may have gone to another map while this one loaded.
+      if (ctx.currentMapId() === mapId) arm()
+    })
+  }
+  if (ctx.chooseMap && maps.length > 1) {
+    const others = maps.map(({ id }) => id).filter((id) => id !== likely)
+    ctx.chooseMap([likely, ...others], (mapId) => goTo(mapId, () => ctx.arm(defId)))
+    return
+  }
+  goTo(likely, () => ctx.armOnOpened(defId, likely))
 }

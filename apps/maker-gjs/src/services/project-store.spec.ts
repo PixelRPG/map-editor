@@ -247,6 +247,7 @@ function doorInto(targetMapId: string, tileX = 1): MapData['objectPlacements'] {
   return [
     {
       id: `door-${targetMapId}-${tileX}`,
+      layerId: 'layer_0',
       tileX,
       tileY: 1,
       inline: {
@@ -255,7 +256,7 @@ function doorInto(targetMapId: string, tileX = 1): MapData['objectPlacements'] {
         components: [{ type: 'teleport', targetMapId, targetTileX: 0, targetTileY: 0 }],
       },
     },
-  ] as MapData['objectPlacements']
+  ]
 }
 
 /** GLib path helpers are only real under the GJS target; node stubs `gi://`. */
@@ -1021,6 +1022,43 @@ export default async () => {
         [`${DIR}ui/title.png`]: title,
       })
       expect(tom.notices).toHaveLength(0)
+    })
+
+    await it('a picture for the title page goes along, from either side, and can be taken away', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      const png = GLib.base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      )
+      for (const [from, to] of [
+        [mia, tom],
+        [tom, mia],
+      ]) {
+        const image = from.store.addTitlePicture('Castle', png)!
+        expect(from.store.setTitle({ image })).toBe(true)
+        expect(from.store.setTitle({ image })).toBe(false)
+        carry()
+        expect(to.data.startup?.title).toStrictEqual({ image })
+        expect(to.io.files.get(`${DIR}${image.path}`)).toStrictEqual(png)
+        from.store.setTitle(null)
+        carry()
+        expect('title' in (to.data.startup ?? {})).toBe(false)
+      }
+      // One switches the page off while the other gives it a picture: both hold.
+      const image = mia.store.addTitlePicture('Castle', png)!
+      mia.store.setTitle({ image })
+      tom.store.setTitle({ skip: true })
+      carry()
+      for (const { data } of [mia, tom]) expect(data.startup?.title).toStrictEqual({ skip: true, image })
+    })
+
+    await it('a title picture of the friend that is a file of ours is not taken over', async () => {
+      const { mia, tom, join, carry } = pair({})
+      join()
+      mia.io.files.set(`${DIR}diary.png`, wav('diary'))
+      tom.store.setTitle({ skip: true, image: { id: 'd', type: 'image', path: 'diary.png' } })
+      carry()
+      expect(mia.data.startup?.title).toStrictEqual({ skip: true })
     })
 
     await it('nobody asks for anything when the game has no files of its own', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { EntityDefinition, MapData } from '@pixelrpg/engine'
+import type { EntityDefinition, MapData, ObjectPlacement } from '@pixelrpg/engine'
 
 import {
   draftMapData,
@@ -31,6 +31,7 @@ const map = (overrides: Partial<MapData> = {}): MapData =>
 /** A door placement whose definition is inline on the placement. */
 const door = (targetMapId: string, tileX = 1, tileY = 1) => ({
   id: `door-${targetMapId}-${tileX}-${tileY}`,
+  layerId: 'ground',
   tileX,
   tileY,
   inline: {
@@ -180,7 +181,7 @@ export default async () => {
       const source = map({
         id: 'forest',
         name: 'Forest',
-        objectPlacements: [door('cave')] as MapData['objectPlacements'],
+        objectPlacements: [door('cave')],
       })
       const copy = duplicateMapData(source, 'forest-2', 'Copy of Forest', { x: 380, y: 20 })
       expect(copy.id).toBe('forest-2')
@@ -190,7 +191,7 @@ export default async () => {
       // Editing the copy must not reach back into the original — an
       // aliased layer array would apply every later edit to both maps.
       copy.layers[0].name = 'Changed'
-      copy.objectPlacements?.push(door('town') as never)
+      copy.objectPlacements?.push(door('town'))
       expect(source.layers[0].name).toBe('Background')
       expect(source.objectPlacements).toHaveLength(1)
     })
@@ -208,7 +209,7 @@ export default async () => {
   })
 
   await describe('mapsLeadingTo', async () => {
-    const placements = (...all: unknown[]) => ({ objectPlacements: all as MapData['objectPlacements'] })
+    const placements = (...all: ObjectPlacement[]) => ({ objectPlacements: all })
 
     await it('names every other map with a door there', async () => {
       const maps = [
@@ -226,7 +227,9 @@ export default async () => {
         name: 'Guard',
         components: [{ type: 'actions', actions: [{ id: 'a', type: 'transfer', targetMapId: 'cave' }] }],
       } as EntityDefinition
-      const maps = [map({ name: 'Forest', ...placements({ id: 'p1', tileX: 4, tileY: 4, defId: 'guard' }) })]
+      const maps = [
+        map({ name: 'Forest', ...placements({ id: 'p1', layerId: 'ground', tileX: 4, tileY: 4, defId: 'guard' }) }),
+      ]
       expect(mapsLeadingTo('cave', maps, [guard])).toStrictEqual(['Forest'])
     })
   })

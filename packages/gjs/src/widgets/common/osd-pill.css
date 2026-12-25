@@ -17,3 +17,11 @@
 .osd toggle {
   border-radius: max(9px, calc(var(--osd-pill-radius) - var(--osd-pill-padding)));
 }
+
+/* A menu that opens from a pill inherits the pill's see-through ground, and
+ * the map shows between its words. It looks like every other menu instead. */
+.osd popover > contents,
+.osd popover > arrow {
+  background-color: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+}

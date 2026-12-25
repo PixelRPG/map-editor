@@ -154,7 +154,7 @@ export default async () => {
           rig.guest.session?.sendProjectOp((by) => createFileWantedOp({ ...by, path: 'a.txt', from: 0 }))
         }
         if (change === 'a tile') rig.guest.paint(4, 2)
-        if (change === 'the project') rig.guest.session?.sendSkinPicture({ path: 'ui/skin-1.png', base64: 'AA==' })
+        if (change === 'the project') rig.guest.session?.sendSkinPicture({ path: 'ui/skin-1.png', imageBase64: 'AA==' })
         for (const line of [...rig.host.pc.channels]) line.close()
         await wait(30)
         expect(rig.guest.ends.map(({ undelivered }) => undelivered)).toStrictEqual([

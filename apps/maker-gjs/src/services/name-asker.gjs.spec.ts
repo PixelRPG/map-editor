@@ -28,7 +28,10 @@ export default async () => {
     })
 
     Gtk.init_check()
-    if (!Gdk.Display.get_default()) return
+    if (!Gdk.Display.get_default()) {
+      await it.skip('needs a display: asking for a name')
+      return
+    }
     Adw.init()
 
     await describe('asking for a name', async () => {

@@ -3,6 +3,7 @@
  * kind of page that has a text field of the project. Needs GTK and a display.
  */
 
+import type Adw from '@girs/adw-1'
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition } from '@pixelrpg/engine'
 
@@ -29,8 +30,6 @@ interface Page {
   remove?(t: Together): void
   /** Go away from the page. */
   leave(t: Together): void
-  /** It is in a dialog, whose content some displays never show. */
-  isDialog?: true
 }
 
 const data = (t: Together, who: 'me' | 'friend') => (who === 'me' ? t.data() : t.friendsData())
@@ -92,7 +91,6 @@ const inRoutine = (step: RegExp, row: string, words: string, at: (r: Routine, se
   same: (t, next) => changeRoutine(t, 'greet', (greet) => void at(greet, next)),
   remove: (t) => void t.friend.removeRoutine('greet'),
   leave: (t) => t.closeDialog(),
-  isDialog: true,
 })
 
 const PAGES: Record<string, Page> = {
@@ -149,7 +147,6 @@ const PAGES: Record<string, Page> = {
     },
     remove: (t) => void t.friend.removeTask('lamp'),
     leave: (t) => t.closeDialog(),
-    isDialog: true,
   },
   'the name of a routine': {
     open: openRoutine,
@@ -160,7 +157,6 @@ const PAGES: Record<string, Page> = {
     same: (t, name) => changeRoutine(t, 'greet', rename(name)),
     remove: (t) => void t.friend.removeRoutine('greet'),
     leave: (t) => t.closeDialog(),
-    isDialog: true,
   },
   'what is said': inRoutine(/Hello|Theirs/, 'Text', 'Hello', ({ actions: [say] }, set) => (say.text = set ?? say.text)),
   'who says it': inRoutine(
@@ -211,7 +207,6 @@ const PAGES: Record<string, Page> = {
     same: (t, name) => void t.friendsEngine().editZone('pond', { name }),
     remove: (t) => void t.friendsEngine().removeZone('pond'),
     leave: (t) => t.closeDialog(),
-    isDialog: true,
   },
   'the name of a thing on the map': {
     open: async (t) => {
@@ -232,15 +227,10 @@ const PAGES: Record<string, Page> = {
 
 export default async () => {
   const probe = isGjs ? await import('./typing-together.probe.ts') : null
-  const hasDialogs = probe?.hasDisplay() && (await probe.dialogsOpen())
   for (const [name, page] of Object.entries(PAGES)) {
     await describe(`typing while a friend works: ${name}`, async () => {
       if (!probe?.hasDisplay()) {
         await it.skip('needs GJS + a display: words typed while a friend works')
-        return
-      }
-      if (page.isDialog && !hasDialogs) {
-        await it.skip('needs a display that draws: words typed in a dialog')
         return
       }
       const t = await probe.together()
@@ -378,7 +368,7 @@ export default async () => {
       })
     })
 
-    if (hasDialogs)
+    await describe('in an open dialog', async () => {
       await it('says what is gone, and hands out what was typed', async () => {
         await shared(async (t) => {
           const task = PAGES['the title of a task']
@@ -396,11 +386,12 @@ export default async () => {
           text.set_text('A long story')
           t.friend.removeRoutine('greet')
           await t.arrive()
-          expect(t.notices()).toStrictEqual([['Tom removed “greet”.', 'Copy']])
+          expect(t.notices()).toStrictEqual([['Tom removed “greet”.', 'Copy my words']])
           t.pressNotice()
           expect(await t.clipboard()).toBe('A long story')
         })
       })
+    })
 
     await it('Play has the words that are being typed', async () => {
       await shared(async (t) => {
@@ -422,7 +413,8 @@ export default async () => {
         await PAGES['the name of a thing'].open(t)
         show(t, 'delete-thing', 'sign')
         // It stands on a map, so the app asks first.
-        t.window.get_visible_dialog()?.emit('response', 'confirm')
+        const asked = t.window.get_visible_dialog() as Adw.AlertDialog | null
+        asked?.emit('response', 'confirm')
         await t.arrive()
         expect(entity(t, 'me', 'sign')).toBe(undefined)
         expect(t.gone).toStrictEqual([])
@@ -475,7 +467,7 @@ export default async () => {
       })
     })
 
-    if (hasDialogs)
+    await describe('the task of a dialog', async () => {
       await it('names the flag of a task after its finished title', async () => {
         await shared(async (t) => {
           section(t, 'tasks')
@@ -499,6 +491,7 @@ export default async () => {
           expect(made()).toStrictEqual(['Lit', 'Lantern of the mill: done'])
         })
       })
+    })
 
     await it('quits on Ctrl+Q while a dialog is open', async () => {
       await shared(async (t) => {

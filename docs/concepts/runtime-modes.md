@@ -350,6 +350,8 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 | `skip: true` | no page, the game begins at once |
 | `image: { id, type: 'image', path }` | a picture behind the page, inside the project directory. It fills the screen and is cut off at two sides. Without one, or where it cannot be read, the backdrop has the `shadow` colour of the skin |
 
+The maker sets both under Game › Start. A picture is copied to `title/picture-<mark of its content>.png`, at most 1920 pixels long (`title-picture.ts`), and `__project/title.set` tells the friend, who then asks for the file.
+
 A value that is not usable is reported and counts as absent (`services/title-config.ts`); it never keeps a project from opening.
 
 **After a load** whose `place` is not `saved`, a notice says in one sentence why the hero stands elsewhere (`arrivedPage`, opened by `SaveMenuSystem`). It comes for every load, also one from the pause menu.

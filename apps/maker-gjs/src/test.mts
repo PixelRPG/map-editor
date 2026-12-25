@@ -44,6 +44,8 @@ import solvedRowsSuite from './services/solved-rows.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
 import lookScreenSuite from './services/look-screen.spec.js'
 import skinCheckSuite from './services/skin-check.spec.js'
+import titleEditSuite from './services/title-edit.spec.js'
+import titlePictureSuite from './services/title-picture.gjs.spec.js'
 import skinImportSuite from './services/skin-import.spec.js'
 import gameFlagsModelSuite from './services/game-flags.model.spec.js'
 import gameRulesModelSuite from './services/game-rules-model.spec.js'
@@ -221,6 +223,8 @@ run({
   lookScreenSuite,
   skinCheckSuite,
   skinImportSuite,
+  titleEditSuite,
+  titlePictureSuite,
   gameFlagsModelSuite,
   gameRulesModelSuite,
   gvariantSuite,

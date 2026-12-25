@@ -65,6 +65,9 @@ const GATE_OPEN_FLAG: FlagData = {
 /** The template that asks for a key; `createThing` fills in which one. */
 export const LOCK_TEMPLATE_ID = 'lock'
 
+/** The template that asks what is inside. */
+export const CHEST_TEMPLATE_ID = 'chest'
+
 /**
  * The v1 built-in template set. `character` is owned by the Cast view;
  * the rest are world objects placed on maps. Each seeds sensible defaults
@@ -119,7 +122,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     fullViewOnly: true,
   },
   {
-    id: 'chest',
+    id: CHEST_TEMPLATE_ID,
     label: N_('Chest'),
     icon: 'package-x-generic-symbolic',
     description: N_('Your hero opens it and finds something inside.'),

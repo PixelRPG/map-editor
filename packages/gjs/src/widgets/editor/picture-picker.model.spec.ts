@@ -3,6 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import {
   cellOfSprite,
+  cellsCalled,
   type PictureSetData,
   pictureFieldOf,
   shownSpriteId,
@@ -80,6 +81,24 @@ export default async () => {
       expect(spriteIdAtCell(tiles, 1)).toBeNull()
       expect(cellOfSprite(tiles, 4)).toBe(4)
       expect(cellOfSprite(tiles, 9)).toBeNull()
+    })
+
+    await it('finds pictures by name, by tag and by the words for a tag', async () => {
+      const sheet: PictureSetData = {
+        columns: 3,
+        sprites: [
+          { id: 0, col: 0, row: 0, name: 'Tree', tags: ['nature', 'tree'] },
+          { id: 1, col: 1, row: 0 },
+          { id: 4, col: 1, row: 1, name: 'Red flower bed', tags: ['bed-red'] },
+        ],
+      }
+      const german = (tag: string) => ({ tree: 'Baum Tanne', 'bed-red': 'Blumen rot' })[tag] ?? ''
+      const found = (typed: string) => [...cellsCalled(sheet, typed, german)]
+      expect(found('tree')).toStrictEqual([0])
+      expect(found(' TANNE ')).toStrictEqual([0])
+      expect(found('blume')).toStrictEqual([4])
+      expect(found('dragon')).toStrictEqual([])
+      expect(found(' ')).toStrictEqual([])
     })
   })
 }
