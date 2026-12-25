@@ -75,17 +75,38 @@ export function cellOfSprite(set: PictureSetData, spriteId: number): number | nu
   return sprite ? sprite.row * set.columns + sprite.col : null
 }
 
-/** The cells whose picture is called like `typed`, by its name, its tags or what `wordsOf` says for a tag. */
+/**
+ * Whether each word of `wanted` starts a word of `text`, or is one where `whole`.
+ * Never in the middle of a word: "Ei" would find every "Stein".
+ */
+export function hasWord(text: string, wanted: string, whole = false): boolean {
+  const wordsIn = (value: string) =>
+    value
+      .toLocaleLowerCase()
+      .split(/[\s-]+/)
+      .filter(Boolean)
+  const words = wordsIn(text)
+  const typed = wordsIn(wanted)
+  return typed.length > 0 && typed.every((one) => words.some((word) => (whole ? word === one : word.startsWith(one))))
+}
+
+/**
+ * The cells whose picture is called like `typed`, by its name, its tags or what
+ * `wordsOf` says for a tag. A word begun finds something too, but not beside the
+ * whole word: "Tür" is a door, and not everything that is "türkis".
+ */
 export function cellsCalled(set: PictureSetData, typed: string, wordsOf: (tag: string) => string): Set<number> {
-  const wanted = typed.trim().toLocaleLowerCase()
-  if (!wanted) return new Set()
-  const known = new Map<string, boolean>()
-  const isIn = (text: string) => text.toLocaleLowerCase().includes(wanted)
-  const isTag = (tag: string) => {
-    const hit = known.get(tag) ?? (isIn(tag) || isIn(wordsOf(tag)))
-    known.set(tag, hit)
-    return hit
+  const cells = (whole: boolean) => {
+    const isIn = (text: string) => hasWord(text, typed, whole)
+    const known = new Map<string, boolean>()
+    const isTag = (tag: string) => {
+      const hit = known.get(tag) ?? (isIn(tag) || isIn(wordsOf(tag)))
+      known.set(tag, hit)
+      return hit
+    }
+    const hits = set.sprites.filter(({ name = '', tags = [] }) => isIn(name) || tags.some(isTag))
+    return new Set(hits.map(({ row, col }) => row * set.columns + col))
   }
-  const hits = set.sprites.filter(({ name = '', tags = [] }) => isIn(name) || tags.some(isTag))
-  return new Set(hits.map(({ row, col }) => row * set.columns + col))
+  const called = cells(true)
+  return called.size > 0 ? called : cells(false)
 }

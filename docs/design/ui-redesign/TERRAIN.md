@@ -619,7 +619,8 @@ A tap touches at most 9 cells (16 for a 2×2 footprint); a fill of *n* cells tou
   the import script (trees, walls, furniture Wall; floors, rugs, doors Free).
 - **Names and tags** for the terrains, the fills and the §6.5 list (trees, house, door,
   fence, sign, chest) — enough for the Floor row of step 5.1 and for search to return.
-  Naming all 1767 tiles is not the goal.
+  Everything else on the sheet has a tag only, from `scripts/roguelike-tags.mjs`, so that
+  the picture search finds it.
 - **The start map** stops being empty: 20×14 filled with grass (5,0), so the first tap
   with "Path" draws a path on a meadow instead of brown corners on black.
 
