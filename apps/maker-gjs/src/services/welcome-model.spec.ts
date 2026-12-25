@@ -10,6 +10,7 @@ function entry(overrides: Partial<RecentProjectEntry> & { name: string }): Recen
     openedAt: 1_000,
     missing: false,
     shared: false,
+    own: true,
     ...overrides,
   }
 }

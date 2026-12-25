@@ -99,9 +99,10 @@ import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
+import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.ts'
-import { floorCandidates, type MapGround, type MapSize } from '../services/project-store-maps.ts'
+import { floorCandidates } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
@@ -133,12 +134,15 @@ import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
-import { confirmMapDelete, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
+import { confirmMapDelete, type NewMapRequest, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
 GObject.type_ensure(LibraryView.$gtype)
 GObject.type_ensure(GameView.$gtype)
+
+/** Narrower than this, a toast's one line does not hold a sentence. */
+const PHONE_WIDTH = 600
 
 /** How long closing the app waits for the other person's app to hear of it. */
 const GOODBYE_LIMIT_MS = 1_000
@@ -546,6 +550,7 @@ export class ApplicationWindow
           doorBack: !door ? 'none' : mapId !== null && this._hasWayOut(mapId, door) ? 'offered' : 'no-room',
         },
         onChoose,
+        (choose) => void this._presentNewMapAsync(choose),
       )
     },
     // `open` and not the engine's `map-loaded`: that event fires before
@@ -803,6 +808,11 @@ export class ApplicationWindow
     leaveSession: () => this._session.leave(),
     detachCollab: () => this._projectStore.setCollabSession(null),
   })
+  private readonly _shelf = new GameShelf({
+    getWindow: () => this,
+    showNotice: (message) => void this._showNotice(message),
+    refresh: () => this._welcome_view.setRecentProjects(loadRecentProjects()),
+  })
   /**
    * Per-mode controllers — thin lenses over the shared {@link ProjectStore}.
    * Constructed in `vfunc_map`, once the template-instantiated views are
@@ -899,6 +909,11 @@ export class ApplicationWindow
     })
     wireEngineEvents(this._engineCtl, {
       showToast: (message) => this._showToast(message),
+      tileTapped: () => {
+        if (!this._scene_editor_view.lacksThing) return
+        this._scene_editor_view.offerThings()
+        this._showToast(_('First choose a thing, then tap the map'))
+      },
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
       setHistoryEnabled: (canUndo, canRedo) => {
@@ -1354,6 +1369,9 @@ export class ApplicationWindow
     super.vfunc_map()
     this._places.start()
 
+    this.signals.connect(this, 'notify::visible-dialog', () => {
+      this._scene_editor_view.setUnderDialog(this.get_visible_dialog() !== null)
+    })
     // On a phone an app in the background can be stopped without a word.
     this.signals.connect(this, 'notify::is-active', () => {
       if (!this.is_active) this.saveEdits()
@@ -1366,6 +1384,14 @@ export class ApplicationWindow
     })
     this.signals.connect(this._welcome_view, 'recent-selected', (_v: WelcomeView, path: string) => {
       void this._projects.load(path)
+    })
+
+    this.signals.connect(this._welcome_view, 'game-copy', (_v: WelcomeView, path: string) => this._shelf.copy(path))
+    this.signals.connect(this._welcome_view, 'game-delete', (_v: WelcomeView, path: string) => {
+      void this._shelf.delete(path)
+    })
+    this.signals.connect(this._welcome_view, 'game-forget', (_v: WelcomeView, path: string) => {
+      this._shelf.forget(path)
     })
 
     // Render the user's persisted recent-projects list on every map.
@@ -1746,10 +1772,10 @@ export class ApplicationWindow
       setGameSection: (section) => this._game_view.openSection(section),
       selectedSceneId: () => this._scenes.selectedAtlasSceneId,
       openScene: (sceneId) => this._scenes.open(sceneId),
-      selectScene: (sceneId) => {
-        this._atlas_view.focusScene(sceneId)
-        this._scenes.selectedAtlasSceneId = sceneId
-        this._refreshMapActions()
+      selectScene: (sceneId) => this._selectScene(sceneId),
+      showInWorld: (sceneId) => {
+        this._router.setView('world')
+        this._selectScene(sceneId)
       },
       dismissToasts: () => this._dismissToasts(),
       retryPictures: () => void this._missingPictures.retry(),
@@ -1851,6 +1877,7 @@ export class ApplicationWindow
         picking: this._scene_editor_view.isPicking,
         sheetOpen: this._scene_editor_view.sheetOpen,
         hasSelection: this._scene_editor_view.hasSelection(),
+        toolTaken: this._actions !== null && stringState(this._actions.tool) !== 'select',
         pushedPage: pushedPageFor(this._router.currentView ?? '', {
           library: this._library_view.hasPushedPage(),
           game: this._game_view.hasPushedPage(),
@@ -1863,6 +1890,7 @@ export class ApplicationWindow
       endPick: () => this._scene_editor_view.endPick(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
+      putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
       popPage: () => {
         if (this._router.currentView === 'game') this._game_view.popPage()
         else this._library_view.popPage()
@@ -1970,14 +1998,9 @@ export class ApplicationWindow
         if (!ref) return
         void this._tilesetChoice(ref.id).then((set) => {
           if (!set) return
-          this._createMap(
-            name,
-            { columns: 20, rows: 14 },
-            {
-              spriteSetId: set.id,
-              floorSpriteId: floorSpriteId >= 0 ? floorSpriteId : undefined,
-            },
-          )
+          const floor = floorSpriteId >= 0 ? floorSpriteId : undefined
+          const ground = { spriteSetId: set.id, floorSpriteId: floor }
+          this._createMap({ name, size: { columns: 20, rows: 14 }, ground })
         })
       },
       presentRenameMap: () => this._presentRenameMap(),
@@ -2002,7 +2025,7 @@ export class ApplicationWindow
 
     installWindowAccels(this.get_application())
     installWindowShortcuts(this, {
-      performBack: () => performBack() !== 'none',
+      performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),
       game: () => this._engineCtl.engine,
       running: () => this._actions?.play.get_state()?.get_boolean() ?? false,
@@ -2094,7 +2117,7 @@ export class ApplicationWindow
     }
   }
 
-  private async _presentNewMapAsync(): Promise<void> {
+  private async _presentNewMapAsync(goOn?: (mapId: string) => void): Promise<void> {
     const refs = this._loadedProject?.resource.data?.spriteSets ?? []
     const found = await Promise.all(refs.map((ref) => this._tilesetChoice(ref.id)))
     const tilesets = found.filter((t): t is TilesetChoice => t != null)
@@ -2119,7 +2142,7 @@ export class ApplicationWindow
           return added ? this._tilesetChoice(added.spriteSetId) : null
         },
       },
-      (request) => this._createMap(request.name, request.size, request.ground),
+      (request) => this._createMap(request, goOn),
     )
   }
 
@@ -2129,14 +2152,15 @@ export class ApplicationWindow
    *
    * The open has to wait for the `maps-changed` handler to have loaded
    * the file into the live resource and told the navigator about the new
-   * scene; `_mapsRefresh` is that in-flight work.
+   * scene; `_mapsRefresh` is that in-flight work. A door that asked for the
+   * map goes on with it in its own way (`goOn`).
    */
-  private _createMap(name: string, size: MapSize, ground?: MapGround): void {
+  private _createMap({ name, size, ground }: NewMapRequest, goOn = (id: string) => this._scenes.open(id)): void {
     // The first layer is named in the window, not the store: the store is
     // UI-free and this string is user-visible.
     const id = this._projectStore.createMap(name, size, _('Ground'), ground)
     if (!id) return
-    void this._mapsRefresh.then(() => this._scenes.open(id))
+    void this._mapsRefresh.then(() => goOn(id))
   }
 
   /** `win.rename-map` — a dialog, see TODO.md for why not inline. */
@@ -2380,6 +2404,12 @@ export class ApplicationWindow
     const sceneId = this._scenes.currentSceneId
     this._router.setView('world')
     if (sceneId) this._atlas_view.focusScene(sceneId)
+  }
+
+  private _selectScene(sceneId: string): void {
+    this._atlas_view.focusScene(sceneId)
+    this._scenes.selectedAtlasSceneId = sceneId
+    this._refreshMapActions()
   }
 
   /**
@@ -2681,7 +2711,16 @@ export class ApplicationWindow
 
   /** Plain text: messages carry names a person or a peer typed. */
   private _plainToast(title: string): Adw.Toast {
-    return new Adw.Toast({ title, timeout: 3, useMarkup: false })
+    const toast = new Adw.Toast({ title, timeout: 3, useMarkup: false })
+    this._wrapOnPhone(toast, title, 24)
+    return toast
+  }
+
+  /** A toast's own title is one line, and a phone cuts it off. */
+  private _wrapOnPhone(toast: Adw.Toast, text: string, narrow: number): void {
+    // 0: not on screen yet, so nobody knows how wide it will be.
+    const width = this.get_width()
+    if (width > 0 && width < PHONE_WIDTH) toast.set_custom_title(this._wrappingTitle(text, narrow))
   }
 
   private _showSessionNotice(message: string): void {
@@ -2731,6 +2770,7 @@ export class ApplicationWindow
   private _showUndoToast(message: string, offer: UndoOffer, overlay = this._toast_overlay): Adw.Toast {
     return this._undoToasts.offer(offer, (press) => {
       const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
+      this._wrapOnPhone(toast, message, 14)
       toast.connect('button-clicked', press)
       this._addToast(toast, overlay)
       return toast
@@ -2848,7 +2888,7 @@ export class ApplicationWindow
    * The toast takes its height from this width: wider than `narrow`, and a phone cuts the last line off.
    */
   private _wrappingTitle(text: string, narrow: number): Gtk.Label {
-    const maxWidthChars = this.get_width() < 600 ? narrow : 48
+    const maxWidthChars = this.get_width() < PHONE_WIDTH ? narrow : 48
     return new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars })
   }
 

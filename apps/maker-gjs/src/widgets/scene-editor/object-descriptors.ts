@@ -1,7 +1,7 @@
 import type Gdk from '@girs/gdk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 import type { EntityDefinition } from '@pixelrpg/engine'
-import { markerColorFor, roundStops, walksRound } from '@pixelrpg/engine'
+import { markerShapes, roundStops, walksRound } from '@pixelrpg/engine'
 import {
   arrivalSummary,
   type ArrivalSummary,
@@ -12,6 +12,7 @@ import {
 } from '@pixelrpg/gjs'
 import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
+import { markerPaintable } from './marker-paintable.ts'
 
 /** Sprite sheets keyed by sprite-set id; `null` marks a failed load. */
 export type ObjectSheets = ReadonlyMap<string, GdkSpriteSheet | null>
@@ -21,7 +22,6 @@ export interface ObjectBrushOption {
   id: string
   name: string
   paintable: Gdk.Paintable | null
-  color?: string
 }
 
 /** Every sprite set referenced by the given definitions. */
@@ -37,7 +37,7 @@ export function spriteSetIdsFor(defs: Iterable<EntityDefinition | null>): Set<st
 /**
  * Load each sprite set once — most decoration objects share one set and
  * `getSpriteSet` is async. A failed set maps to `null` so callers fall
- * back to the marker colour instead of retrying.
+ * back to the marker instead of retrying.
  */
 export async function loadObjectSheets(
   resource: LoadedProject['resource'],
@@ -103,19 +103,15 @@ export function roundSummaryFor(def: EntityDefinition | null, missed: () => numb
   return `${all} · ${_('%d out of reach').replace('%d', String(lost))}`
 }
 
-/** No resolvable sprite → the definition's marker colour, mirroring the map. */
-function swatchColorFor(def: EntityDefinition | null, paintable: Gdk.Paintable | null): string | undefined {
-  if (paintable || !def) return undefined
-  return markerColorFor(def.components)
-}
-
 /**
  * Brush swatches for the Brush page's Things grid, so picking an object
  * looks and feels exactly like picking a tile.
  */
 export function buildBrushOptions(defs: readonly EntityDefinition[], sheets: ObjectSheets): ObjectBrushOption[] {
-  return defs.map((def) => {
-    const paintable = paintableFor(def, sheets)
-    return { id: def.id, name: def.name, paintable, color: swatchColorFor(def, paintable) }
-  })
+  return defs.map((def) => ({
+    id: def.id,
+    name: def.name,
+    // Without a picture: the sign it has on the map.
+    paintable: paintableFor(def, sheets) ?? markerPaintable(markerShapes(def.components)),
+  }))
 }

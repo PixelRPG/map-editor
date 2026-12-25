@@ -16,5 +16,13 @@ export default async () => {
     await it('is what its pages start in, without a switch first', async () => {
       expect(probe.pagesInFullView()).toStrictEqual({ fresh: [false, false], switched: [true, true] })
     })
+
+    await it('shows the things with the Thing tool, and knows when none is chosen', async () => {
+      expect(probe.thingTool()).toStrictEqual([
+        { page: 'things', lacks: true },
+        { page: 'things', lacks: false },
+        { page: 'tiles', lacks: false },
+      ])
+    })
   })
 }

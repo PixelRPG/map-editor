@@ -62,6 +62,8 @@ export function presentDoorTargetDialog(
     readonly doorBack: 'none' | 'offered' | 'no-room'
   },
   onChoose: (choice: DoorTargetChoice) => void,
+  /** Make a map first and go on with it; `choose` takes its id. */
+  onNewMap: (choose: (targetMapId: string) => void) => void,
 ): void {
   const dialog = new Adw.Dialog({
     title: _('Goes to'),
@@ -108,6 +110,13 @@ export function presentDoorTargetDialog(
     })
     mapsGroup.add(row)
   }
+  // The first door of a game is made before the house it leads to.
+  const newMap = new Adw.ButtonRow({ title: _('New map'), startIconName: 'list-add-symbolic' })
+  newMap.connect('activated', () => {
+    dialog.close()
+    onNewMap((targetMapId) => onChoose({ targetMapId, addDoorBack: doorBack.get_active() }))
+  })
+  mapsGroup.add(newMap)
 
   const page = new Adw.PreferencesPage()
   if (options.doorBack !== 'none') page.add(doorBackGroup)

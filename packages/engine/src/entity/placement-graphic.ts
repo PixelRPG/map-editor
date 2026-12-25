@@ -22,7 +22,7 @@ import { buildVisualGraphic } from './visual-graphic.ts'
  * placement looks on the map: a tile-sized frame (the object accent
  * colour, same hue as the object hover border) holding either the
  * definition's appearance sprite scaled to fit the cell, or — for a
- * sprite-less definition — a diamond marker in the dominant marker
+ * sprite-less definition — a flag where the hero begins, else a diamond marker in the dominant marker
  * component's colour ("a sign for the object type").
  *
  * Used by both the spawn pipeline (`spawn-placement.ts`) and the
@@ -32,6 +32,7 @@ import { buildVisualGraphic } from './visual-graphic.ts'
 
 /** Outline colour for a sprite-less placement carrying no marker component. */
 const FALLBACK_MARKER_COLOR = '#ff9966'
+const FLAG_POLE_COLOR = '#3d3846'
 
 /**
  * Priority order for a sprite-less placement that carries several
@@ -103,6 +104,72 @@ function isFigure(components: readonly ComponentData[], mapResource: MapResource
   return (mapResource.getSpriteSetResource(spriteSetId)?.data?.characterAnimations?.length ?? 0) > 0
 }
 
+/** One flat piece of a marker, its corners on a 16 × 16 cell. */
+export interface MarkerShape {
+  readonly color: string
+  readonly points: readonly (readonly [x: number, y: number])[]
+}
+
+/**
+ * The sign for a thing without a picture, for whoever draws it: the map here,
+ * the palette in GTK. A flag where the hero begins, because a diamond says
+ * nothing to somebody who did not put it there; a diamond for the rest.
+ */
+export function markerShapes(
+  components: readonly ComponentData[],
+  registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
+): MarkerShape[] {
+  const color = markerColorFor(components, registry)
+  const isStart = components.some(({ type, spawnId = 'player' }) => type === 'spawn-point' && spawnId === 'player')
+  if (!isStart)
+    return [
+      {
+        color,
+        points: [
+          [8, 4],
+          [12, 8],
+          [8, 12],
+          [4, 8],
+        ],
+      },
+    ]
+  return [
+    {
+      color: FLAG_POLE_COLOR,
+      points: [
+        [4, 2],
+        [6, 2],
+        [6, 14],
+        [4, 14],
+      ],
+    },
+    {
+      color,
+      points: [
+        [6, 2],
+        [13, 5.5],
+        [6, 9],
+      ],
+    },
+  ]
+}
+
+/** {@link markerShapes} in the middle of a tile. */
+function markerGraphics(shapes: readonly MarkerShape[], tileWidth: number, tileHeight: number): GraphicsGrouping[] {
+  const unit = Math.min(tileWidth, tileHeight) / 16
+  return shapes.map(({ color, points }) => {
+    const left = Math.min(...points.map(([x]) => x))
+    const top = Math.min(...points.map(([, y]) => y))
+    return {
+      offset: vec(tileWidth / 2 + (left - 8) * unit, tileHeight / 2 + (top - 8) * unit),
+      graphic: new Polygon({
+        points: points.map(([x, y]) => vec((x - left) * unit, (y - top) * unit)),
+        color: Color.fromHex(color),
+      }),
+    }
+  })
+}
+
 /** Options for {@link buildPlacementGraphic}. */
 export interface PlacementGraphicOptions {
   /**
@@ -167,15 +234,10 @@ export function buildPlacementGraphic(
       graphic: sprite,
     })
   } else if (!options.runtime) {
-    // Sprite-less placement: the editor diamond marker. Skipped in
+    // Sprite-less placement: the editor marker. Skipped in
     // runtime — spawn-point / teleport / trigger placements are
     // invisible logic in-game, so the group renders empty.
-    const r = Math.max(2, Math.round(Math.min(tileWidth, tileHeight) * 0.25))
-    const diamond = new Polygon({
-      points: [vec(r, 0), vec(2 * r, r), vec(r, 2 * r), vec(0, r)],
-      color: Color.fromHex(markerColorFor(def.components, registry)),
-    })
-    members.push({ offset: vec(tileWidth / 2 - r, tileHeight / 2 - r), graphic: diamond })
+    members.push(...markerGraphics(markerShapes(def.components, registry), tileWidth, tileHeight))
   }
 
   return new GraphicsGroup({ members })

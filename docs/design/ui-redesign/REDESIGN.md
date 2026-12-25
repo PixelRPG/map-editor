@@ -263,7 +263,8 @@ split holding every view's sidebar.
   2. Sheet at half/full → collapse to peek.
   3. Selection → clear.
   4. Pushed page → pop.
-  5. Map editor → World, with the atlas centred and zoomed on the map just left.
+  5. Map editor → World, with the atlas centred and zoomed on the map just left. `Esc` does not
+     do this one: it puts the tool away (back to Select) and stays on the map.
 - **Two actions, on purpose.** The gestures above all bind `win.back`, which runs that order
   through the pure `resolveBackStep()`. The editor's *visible* back button — the "‹" circle on
   phone and the arrow in the editing pill — binds `win.back-to-atlas` instead: the
@@ -308,7 +309,15 @@ split holding every view's sidebar.
 1. **Continue** — only when a recent project exists: one large card with the start map's live
    preview (`MapPreview`), project name, "Continue" (`suggested-action pill`). On phone this is
    the first thing under the title and sits in the thumb zone.
-2. **Start something new** — one card per bundled template, in an `Adw.WrapBox`: side by side
+2. **Recent** — at most four rows, before the cards for a new game: one's own games come
+   first, not the example. Missing projects are not listed; one
+   `Adw.ButtonRow` "7 games could not be found — Tidy up" removes them. Two recents with the
+   same name show their folder as the caption instead of the description.
+   - The Continue card and every row carry a menu button (44 px). A game in a folder the app
+     made (`<documents>/PixelRPG/<name>`) offers *Copy* and *Delete*; *Delete* asks once and
+     moves the folder to the bin of the system, never erases. Any other game, and a copy from
+     a shared session, offers *Remove from this list* only.
+3. **Start something new** — one card per bundled template, in an `Adw.WrapBox`: side by side
    from 560 px, stacked below. The bundle holds two, so there is no heading with a filter
    entry and no gallery chrome; the section is two large cards and a flat "Open a game from a
    file…" button under them.
@@ -324,9 +333,6 @@ split holding every view's sidebar.
      Blank becomes "New game" (it scaffolds `blank-starter`, which already carries the
      Roguelike pack and a floor, and opens its start map), gets the caption "Good first game"
      and moves to the front.
-3. **Recent** — at most four rows. Missing projects are not listed; one
-   `Adw.ButtonRow` "7 games could not be found — Tidy up" removes them. Two recents with the
-   same name show their folder as the caption instead of the description.
 4. **Play together** — nearby sessions as rows (hidden when none; no "No sessions found" row)
    and one `Adw.ButtonRow` "Join with a code…" that opens an `Adw.Dialog` with an entry.
 

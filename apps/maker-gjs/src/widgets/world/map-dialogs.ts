@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { calmNumberRow, confirmDestructive } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
@@ -85,6 +86,30 @@ function sizeText(size: MapSize): string {
 }
 
 /**
+ * A tap into the suggested name takes all of it, so typing replaces it. The
+ * second tap sets the cursor as ever.
+ */
+export function selectOnFirstTap(row: Adw.EntryRow): void {
+  const suggested = row.get_text()
+  let first = true
+  const tap = new Gtk.GestureClick()
+  tap.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+  // The text sets its cursor for the mouse at the press, for a finger when it lifts: after both.
+  const take = () => {
+    if (!first) return
+    first = false
+    if (row.get_text() !== suggested) return
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      row.select_region(0, -1)
+      return GLib.SOURCE_REMOVE
+    })
+  }
+  tap.connect('end', take)
+  tap.connect('cancel', take)
+  row.add_controller(tap)
+}
+
+/**
  * Present the New map dialog (REDESIGN.md § 6.1): a name, pre-filled
  * with the next free number and selected for overtyping, plus the three
  * size presets. Full view adds a Custom toggle revealing two spin rows,
@@ -113,6 +138,7 @@ export function presentNewMapDialog(
   const dialog = new Adw.AlertDialog({ heading: _('New map') })
 
   const nameRow = new Adw.EntryRow({ title: _('Name'), text: options.suggestedName })
+  selectOnFirstTap(nameRow)
   const nameGroup = new Adw.PreferencesGroup()
   nameGroup.add(nameRow)
 

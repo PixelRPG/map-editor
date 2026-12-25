@@ -1,0 +1,79 @@
+import { describe, expect, it } from '@gjsify/unit'
+import type { ActionData, Condition, GameProjectData, MapData } from '@pixelrpg/engine'
+
+import { tasksNeverDone } from './tasks-never-done.ts'
+
+const TASKS = { gameSystems: { tasks: { enabled: true } } }
+const actions = (...list: object[]) => ({ type: 'actions', actions: list as ActionData[] })
+const setFlag = (value: unknown) => ({ id: 's', type: 'set-flag', flag: 'found', value })
+
+/** The ids of the tasks nothing finishes, in a game whose one task is done when `doneWhen`. */
+function found(doneWhen: Condition, project: object = {}, maps: object[] = []) {
+  const data = {
+    ...TASKS,
+    flags: [
+      { id: 'found', name: 'Found', kind: 'yes-no', initial: false },
+      { id: 'shells', name: 'Shells', kind: 'number', initial: 0 },
+    ],
+    items: [{ id: 'crown', name: 'Crown' }],
+    tasks: [{ id: 'look', title: { en: 'Find the crown' }, doneWhen }],
+    ...project,
+  } as unknown as GameProjectData
+  return tasksNeverDone({ project: data, maps: maps as MapData[], characterIds: [] })
+}
+
+const onMap = (...components: object[]) => [
+  { id: 'town', objectPlacements: [{ id: 'p', inline: { id: 'x', name: 'X', components } }] },
+]
+const FLAG: Condition = { type: 'flag-is', flag: 'found' }
+const CROWN: Condition = { type: 'has-item', itemId: 'crown' }
+const NEVER = [{ taskId: 'look', title: 'Find the crown' }]
+
+export default async () => {
+  await describe('tasks nothing ever ticks off', async () => {
+    await it('names a task whose flag nobody sets, or sets to something else', async () => {
+      expect(found(FLAG)).toStrictEqual(NEVER)
+      expect(found(FLAG, {}, onMap(actions(setFlag(false))))).toStrictEqual(NEVER)
+    })
+
+    await it('is silent once a step sets it, however deep', async () => {
+      const deep = { id: 'r', type: 'repeat', times: 2, actions: [setFlag(true)] }
+      expect(found(FLAG, {}, onMap(actions(deep)))).toStrictEqual([])
+      expect(found(FLAG, { routines: [{ id: 'r', name: 'R', actions: [setFlag(true)] }] })).toStrictEqual([])
+    })
+
+    await it('names an item nobody has to give, and knows every way to get one', async () => {
+      expect(found(CROWN)).toStrictEqual(NEVER)
+      expect(found(CROWN, {}, onMap(actions({ id: 't', type: 'take-item', itemId: 'crown' })))).toStrictEqual(NEVER)
+      for (const source of [
+        { type: 'item', itemId: 'crown' },
+        { type: 'hostile', dropItemId: 'crown' },
+        { type: 'shop', stock: [{ itemId: 'crown' }] },
+        actions({ id: 'g', type: 'give-item', itemId: 'crown' }),
+      ]) {
+        expect(found(CROWN, {}, onMap(source))).toStrictEqual([])
+      }
+    })
+
+    await it('takes a counter that moves for one that gets there', async () => {
+      const three: Condition = { type: 'counter', flag: 'shells', op: '≥', value: 3 }
+      expect(found(three)).toStrictEqual(NEVER)
+      expect(
+        found(three, {}, onMap(actions({ id: 'c', type: 'change-counter', flag: 'shells', amount: 1 }))),
+      ).toStrictEqual([])
+    })
+
+    await it('needs all of "all", one of "any", and nothing for "not"', async () => {
+      const gives = onMap({ type: 'item', itemId: 'crown' })
+      expect(found({ type: 'all', of: [CROWN, FLAG] }, {}, gives)).toStrictEqual(NEVER)
+      expect(found({ type: 'any', of: [CROWN, FLAG] }, {}, gives)).toStrictEqual([])
+      expect(found({ type: 'not', of: FLAG })).toStrictEqual([])
+    })
+
+    await it('leaves what is gone to its own row, and says nothing while tasks are off', async () => {
+      expect(found({ type: 'flag-is', flag: 'gone' })).toStrictEqual([])
+      expect(found({ type: 'has-item', itemId: '' })).toStrictEqual([])
+      expect(found(FLAG, { gameSystems: { tasks: { enabled: false } } })).toStrictEqual([])
+    })
+  })
+}

@@ -7,6 +7,7 @@ import { type LoadedProject, loadProjectAsAtlas } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
 import { nameNewGame } from './new-game-names.ts'
 import { findOwnCopy, makeOwnCopy, speakFirst } from './own-copy.ts'
+import { documentsDir as defaultDocumentsDir } from './own-game-files.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { uiLocale } from './project-store.ts'
 import { recordRecentProject } from './recent-projects.ts'
@@ -74,8 +75,7 @@ export class ProjectLifecycle {
 
   constructor(
     private readonly ctx: ProjectLifecycleContext,
-    private readonly documentsDir: () => string = () =>
-      GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
+    private readonly documentsDir: () => string = defaultDocumentsDir,
     private readonly locale: () => string = uiLocale,
     private readonly remember: typeof recordRecentProject = recordRecentProject,
   ) {}

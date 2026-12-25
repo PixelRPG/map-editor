@@ -1,6 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { markMissingRecents, parseRecentProjects, type RecentProject, settleRecents } from './recent-projects.ts'
+import {
+  markMissingRecents,
+  parseRecentProjects,
+  type RecentProject,
+  settleRecents,
+  withCurrentNames,
+} from './recent-projects.ts'
 
 const recent = (path: string, overrides: Partial<RecentProject> = {}): RecentProject => ({
   path,
@@ -34,6 +40,17 @@ export default async () => {
     await it('yields nothing for malformed or non-array JSON', async () => {
       expect(parseRecentProjects('not json')).toStrictEqual([])
       expect(parseRecentProjects('{"recents":[]}')).toStrictEqual([])
+    })
+  })
+
+  await describe('withCurrentNames', async () => {
+    await it('calls a game what its file calls it now', async () => {
+      const names: Record<string, string> = { '/a/game-project.json': 'Dragon island' }
+      const entries = withCurrentNames(
+        [recent('/a/game-project.json', { name: 'New game' }), recent('/broken/game-project.json', { name: 'Forest' })],
+        (path) => names[path] ?? null,
+      )
+      expect(entries.map(({ name }) => name)).toStrictEqual(['Dragon island', 'Forest'])
     })
   })
 

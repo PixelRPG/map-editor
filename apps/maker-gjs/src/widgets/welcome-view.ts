@@ -9,6 +9,7 @@ import { forgetMissingRecents, loadRecentProjects } from '../services/recent-pro
 import { STARTER_TEMPLATES } from '../services/templates.ts'
 import { buildWelcomeRecents } from '../services/welcome-model.ts'
 
+import type { GameMenuActions } from './game-menu-button.ts'
 import { buildNearbyGameRow } from './nearby-game-row.ts'
 import { buildRecentProjectRow } from './recent-project-row.ts'
 import { buildContinueCard, buildTemplateCard } from './welcome-cards.ts'
@@ -38,13 +39,16 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
   'open-project': () => void
   'template-selected': (templateId: string) => void
   'recent-selected': (projectPath: string) => void
+  'game-copy': (projectPath: string) => void
+  'game-delete': (projectPath: string) => void
+  'game-forget': (projectPath: string) => void
   'session-selected': (service: DiscoveredService) => void
 }
 
 /**
  * Welcome / home view — one scrolling column at every width
- * (REDESIGN § 4.1): hero, Continue card, "Start something new" cards,
- * Recent rows, then the *Play together* section.
+ * (REDESIGN § 4.1): hero, Continue card, Recent rows, "Start something new" cards,
+ * then the *Play together* section.
  *
  * It used to be an `Adw.OverlaySplitView` whose 380 px recents sidebar
  * was REPARENTED inline below the hero on phone. The column reads the
@@ -67,6 +71,12 @@ export class WelcomeView extends Adw.Bin {
   private _recentRows: Gtk.Widget[] = []
   /** `name` → row, so `service-gone` events can remove the right entry. */
   private _sessionRows = new Map<string, Adw.ActionRow>()
+
+  private readonly _gameMenu: GameMenuActions = {
+    onCopy: (path) => this.emit('game-copy', path),
+    onDelete: (path) => this.emit('game-delete', path),
+    onForget: (path) => this.emit('game-forget', path),
+  }
 
   private signals = new SignalScope()
 
@@ -93,6 +103,10 @@ export class WelcomeView extends Adw.Bin {
           'open-project': {},
           'template-selected': { param_types: [GObject.TYPE_STRING] },
           'recent-selected': { param_types: [GObject.TYPE_STRING] },
+          // From the menu of one game, with the path of its project file.
+          'game-copy': { param_types: [GObject.TYPE_STRING] },
+          'game-delete': { param_types: [GObject.TYPE_STRING] },
+          'game-forget': { param_types: [GObject.TYPE_STRING] },
           // Emitted when the user picks a discovered LAN session.
           // Param: the same `DiscoveredService` shape the session
           // bus delivered — `SessionService.joinLan(service)` reads
@@ -127,7 +141,7 @@ export class WelcomeView extends Adw.Bin {
    * Render the persisted recents list: the newest surviving project as
    * the Continue card, the next few as rows, and one "Tidy up" row when
    * bookmarks point at files that are gone. Passing an empty array
-   * leaves the whole Recent section hidden — the templates above it are
+   * leaves the whole Recent section hidden — the templates below it are
    * what a first-time user needs, and an empty list says nothing.
    *
    * Rows come from {@link buildRecentProjectRow}, shared with the "Open
@@ -141,13 +155,17 @@ export class WelcomeView extends Adw.Bin {
     const model = buildWelcomeRecents(recents, MAX_RECENT_ROWS)
 
     if (model.continueProject) {
-      const card = buildContinueCard(model.continueProject, (path) => this.emit('recent-selected', path))
+      const card = buildContinueCard(
+        model.continueProject,
+        (path) => this.emit('recent-selected', path),
+        this._gameMenu,
+      )
       this._continue_slot.set_child(card)
     }
     this._continue_slot.set_visible(model.continueProject !== null)
 
     for (const recent of model.rows) {
-      const row = buildRecentProjectRow(recent, (path) => this.emit('recent-selected', path))
+      const row = buildRecentProjectRow(recent, (path) => this.emit('recent-selected', path), this._gameMenu)
       this._recents_list.append(row)
       this._recentRows.push(row)
     }

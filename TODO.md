@@ -139,6 +139,12 @@ Conventions:
 
 ## Welcome / project lifecycle
 
+- **A game the list forgot cannot be reached by a child** — eight are remembered, the first screen shows five (`recent-projects.ts`); older ones in the games folder are only found with Open Project. The folder could be read instead of the list. *owner: maker*
+- **Two copies of the shipped example share their saves** — "start fresh" copies its project id too (`makeOwnCopy`); a new game and a copy from the first screen get their own (`new-project-id.ts`). *owner: maker*
+- **A renamed game keeps the folder it was made in** — "Dragon island" lies in `New game 2`. Moving a folder while the game is open or shared needs a decision. *owner: maker*
+- **A swipe over a text row puts the cursor there** — so scrolling a page raises the keyboard of a phone. *owner: gjs*
+- **Credits of a pack added later stay English** — only those of a new game are translated (`new-game-names.ts`). *owner: maker*
+
 - **No shipped game has the first steps yet** — the card, the store and the five tasks work for any project with `editorData.firstSteps` (`docs/concepts/editor-architecture.md`), but none in `games/` carries that mark: which game gets the sign, a chest in its Things and the mark is still to be decided. There is also no place in the editor to set the mark.
 - **Template thumbnail caching** — partially shipped: `MapPreview` keeps baked textures in a fingerprint-keyed LRU, so welcome re-shows paint instantly (a per-path entry serves first, then refreshes in the background). Still open: the background refresh re-parses each template project on every welcome show — skip the reload when the project file's mtime is unchanged. *owner: maker / gjs*
 

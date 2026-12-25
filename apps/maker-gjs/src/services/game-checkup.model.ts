@@ -25,6 +25,7 @@ import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
+import type { TaskNeverDone } from './tasks-never-done.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
@@ -52,6 +53,10 @@ export type CheckupFact =
     }
   /** More dangling doors than the group lists one by one. */
   | { readonly kind: 'more-doors'; readonly count: number }
+  /** Cells of a map where nothing covers the ground. `others` maps have some, too. */
+  | { readonly kind: 'ground-holes'; readonly mapName: string; readonly count: number; readonly others: number }
+  /** Texts without words in one of the game's languages; `label` is the language's own name. */
+  | { readonly kind: 'texts-missing'; readonly code: string; readonly label: string; readonly count: number }
   /** A door that puts the hero into a wall. `others` doors do that, too. */
   | { readonly kind: 'arrives-in-wall'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A map no door leads into — reachable only by being the start map. */
@@ -75,6 +80,8 @@ export type CheckupFact =
   | { readonly kind: 'person-unseen'; readonly count: number }
   /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
   | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
+  /** A task nothing in the game ever ticks off. */
+  | { readonly kind: 'task-never-done'; readonly title: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
@@ -155,6 +162,12 @@ export interface GameCheckupInput {
   readonly systemsOff?: readonly SystemOffButUsed[]
   /** What tasks ask about in vain (`lostTaskRefs`). */
   readonly lostTaskRefs?: Iterable<LostTaskRef>
+  /** Tasks nothing ever ticks off (`tasksNeverDone`). */
+  readonly tasksNeverDone?: Iterable<TaskNeverDone>
+  /** Maps with a floor and cells that show none (`countGroundHoles`), most of them zero. */
+  readonly groundHoles?: Iterable<{ readonly mapId: string; readonly count: number }>
+  /** The game's languages, each with its count of missing texts. */
+  readonly languages?: Iterable<{ readonly code: string; readonly label: string; readonly missing: number }>
   /** How many enemies have no picture (`unseenEnemies`). */
   readonly unseenEnemies?: number
   /** How many people have no picture (`unseenPeople`). */
@@ -294,6 +307,15 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
+  for (const { taskId, title } of input.tasksNeverDone ?? []) {
+    problems.push({
+      id: `task-never-done:${taskId}`,
+      fact: { kind: 'task-never-done', title },
+      severity: 'problem',
+      link: { action: 'win.edit-task', target: taskId },
+    })
+  }
+
   for (const row of selfTeleportRows(input.selfTeleports, names)) {
     ;(row.severity === 'problem' ? problems : hints).push(row)
   }
@@ -325,6 +347,25 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     hints.push({ id: 'more-no-stops', fact: { kind: 'more-no-stops', count }, severity: 'hint', link: null })
   }
 
+  // A hint: a chasm can be meant.
+  const [holed, ...othersHoled] = [...(input.groundHoles ?? [])].filter(({ count }) => count > 0)
+  if (holed) {
+    const { mapId, count } = holed
+    hints.push({
+      id: 'ground-holes',
+      fact: { kind: 'ground-holes', mapName: names.get(mapId) ?? mapId, count, others: othersHoled.length },
+      severity: 'hint',
+      link: { action: 'win.open-scene-by-id', target: mapId },
+    })
+  }
+
+  // A hint: the words of another language show instead.
+  for (const { code, label, missing: count } of input.languages ?? []) {
+    if (count === 0) continue
+    const fact = { kind: 'texts-missing', code, label, count } as const
+    hints.push({ id: `texts-missing:${code}`, fact, severity: 'hint', link: null })
+  }
+
   const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null)
   for (const map of unreachable.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
     hints.push({
@@ -333,7 +374,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'hint',
       // Not the map itself: "nothing leads here" is a fact about the
       // other maps, and the World view is where that graph is visible.
-      link: { action: 'win.back-to-atlas', target: null },
+      link: { action: 'win.show-in-world', target: map.id },
     })
   }
   if (unreachable.length > CHECKUP_MAX_ROWS_PER_KIND) {

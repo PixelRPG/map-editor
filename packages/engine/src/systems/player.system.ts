@@ -29,6 +29,7 @@ import {
   TileTransformComponent,
 } from '../components/index.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
+import { HomeTileComponent } from '../components/home-tile.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
@@ -45,7 +46,7 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
-import { holdInsideEdge, isOnMap, isTileOpen } from '../services/tile-entry.ts'
+import { holdInsideEdge, isTileOpen } from '../services/tile-entry.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import {
@@ -57,6 +58,7 @@ import {
   type TileCoord,
 } from '../services/actor-tile.ts'
 import { findPlayerSpawn } from '../services/player-spawn.ts'
+import { startTile } from '../services/start-tile.ts'
 
 const DEFAULT_FACING: Facing = 'down'
 const DEFAULT_SPEED_TILES_PER_SEC = 6
@@ -74,7 +76,7 @@ const FOOT_COLLIDER_MAX_WIDTH = 12
  * Lifecycle:
  *
  * - **`onInitialize` (one-shot)** — locate the spawn tile (override →
- *   spawn-point → camera centre → middle of the map), build the Actor at that
+ *   spawn-point → {@link startTile}), build the Actor at that
  *   position with a foot-sized collider + `CollisionType.Active`,
  *   attach `PlayerComponent` + `PlayerActorComponent`. The actor
  *   starts hidden (editor mode).
@@ -91,9 +93,7 @@ const FOOT_COLLIDER_MAX_WIDTH = 12
  *
  * - **Mode transitions** are continuous: the actor's position
  *   persists between Pause → Play → Pause so re-entering runtime
- *   feels seamless. The next Play after the user pans the camera
- *   relocates the actor to the new view (the "play from
- *   here" default).
+ *   feels seamless.
  */
 export class PlayerSystem extends System {
   public readonly systemType = SystemType.Update
@@ -304,7 +304,7 @@ export class PlayerSystem extends System {
     }
   }
 
-  /** Spawn-tile resolution: override → spawn-point → camera centre → middle of the map. */
+  /** Spawn-tile resolution: override → spawn-point → the free tile nearest to the middle ({@link startTile}). */
   private resolveSpawnTile(scene: Scene): { tileX: number; tileY: number; facing?: Facing } {
     const override = SessionState.get(scene, SpawnOverrideComponent)
     if (override && (!override.onlyIfOpen || this.isOpen(scene, override))) {
@@ -316,18 +316,14 @@ export class PlayerSystem extends System {
       const s = playerSpawn.get(SpawnPointComponent)
       return { tileX: t?.tileX ?? 0, tileY: t?.tileY ?? 0, facing: s?.facing }
     }
-    const map = this.mapResource.mapData
-    if (!map) {
-      this.logger.warn('[PlayerSystem] no spawn point and no map — defaulting to (0, 0)')
-      return { tileX: 0, tileY: 0 }
-    }
-    const seen = {
-      tileX: Math.floor(scene.camera.pos.x / map.tileWidth),
-      tileY: Math.floor(scene.camera.pos.y / map.tileHeight),
-    }
-    // A map smaller than the view opens with the camera beside it.
-    if (isOnMap(this.mapResource, seen.tileX, seen.tileY)) return seen
-    return { tileX: Math.floor(map.columns / 2), tileY: Math.floor(map.rows / 2) }
+    if (!this.mapResource.mapData) this.logger.warn('[PlayerSystem] no spawn point and no map — defaulting to (0, 0)')
+    // Where things were placed: somebody may have walked by the time a run begins again.
+    const placed = scene.world.queryManager.createQuery([TileTransformComponent]).entities.map((entity) => {
+      const at = entity.get(HomeTileComponent) ?? entity.get(TileTransformComponent)
+      return `${at?.tileX},${at?.tileY}`
+    })
+    const taken = new Set(placed)
+    return startTile(this.mapResource, ({ tileX, tileY }) => taken.has(`${tileX},${tileY}`))
   }
 
   /** Neither a wall nor taken by a thing that blocks. Its tile turns solid with the first frame of a run only. */
@@ -374,8 +370,7 @@ export class PlayerSystem extends System {
   /**
    * On editor → runtime: relocate the player to the current spawn
    * target and lock the camera. On runtime → editor: release the
-   * camera. Position is preserved between toggles, so Pause → Play
-   * with the camera elsewhere now relocates.
+   * camera.
    */
   private handleModeTransition(
     scene: Scene,

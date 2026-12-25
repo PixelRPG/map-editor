@@ -18,7 +18,6 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
-import type { TileCoord } from '../services/actor-tile.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { pauseRun } from '../services/run-pause.ts'
@@ -66,10 +65,9 @@ interface SceneStart {
   spawnOverride?: SpawnOverrideComponent
 }
 
-/** Where a run began. The tile is known once the hero stood on it. */
+/** Where a run began. */
 export interface RunBeginning {
   readonly mapId: string
-  readonly tile?: TileCoord
 }
 
 /** What the loader needs back from the engine that owns it. */
@@ -326,13 +324,6 @@ export class ProjectLoader {
     this.beginning = this.activeMapId === null ? null : { mapId: this.activeMapId }
   }
 
-  /** The hero stands on `tile` of the open map. Only the first arrival of a run is where it began. */
-  arrived({ tileX, tileY }: TileCoord): void {
-    const beginning = this.beginning
-    if (!beginning || beginning.tile || beginning.mapId !== this.activeMapId) return
-    this.beginning = { mapId: beginning.mapId, tile: { tileX, tileY } }
-  }
-
   private untilStopped(): () => boolean {
     const { stops } = this
     return () => stops === this.stops
@@ -351,7 +342,7 @@ export class ProjectLoader {
   }
 
   /** {@link newGame} where the run that is on began; without one, or without that map, on the open map. */
-  restart(start: (tile?: TileCoord) => void): Promise<boolean> {
+  restart(start: () => void): Promise<boolean> {
     return this.begin(() => {
       const beginning = this.beginning
       const activeMapId = this.activeMapId
@@ -361,7 +352,7 @@ export class ProjectLoader {
   }
 
   /** `where` is asked when it is this run's turn: a map change asked for before may still be under way. */
-  private begin(where: () => RunBeginning | null, start: (tile?: TileCoord) => void): Promise<boolean> {
+  private begin(where: () => RunBeginning | null, start: () => void): Promise<boolean> {
     const isWanted = this.untilStopped()
     return this.inTurn(async () => {
       const beginning = where()
@@ -370,7 +361,7 @@ export class ProjectLoader {
       if (!isWanted()) return false
       this.begun++
       this.beginning = beginning
-      start(beginning.tile)
+      start()
       return true
     })
   }

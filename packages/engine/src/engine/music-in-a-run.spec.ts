@@ -156,11 +156,11 @@ export default async () => {
       expect(g.news()).toStrictEqual(['pond, fade 0'])
     })
 
-    await it('is the zone in the middle of the view, where a map without a spawn point begins', async () => {
+    await it('is the zone in the middle of a map without a spawn point, wherever the view is', async () => {
       const g = await game()
       g.maps.room.objectPlacements = []
       await g.engine.loadMap('room')
-      g.scene().camera.pos.x = 4 * 16 + 8
+      g.scene().camera.pos.x = 0
       g.play(60)
       expect(g.news()).toStrictEqual(['pond, fade 0'])
     })

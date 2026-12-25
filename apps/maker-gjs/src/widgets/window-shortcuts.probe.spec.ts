@@ -19,7 +19,8 @@ export default async () => {
 
     await it('reaches the window action from a focused widget', async () => {
       expect(probe.press('b', { phase: 'bubble', focus: 'beside' })).toStrictEqual(['set-tool pencil'])
-      expect(probe.press('Escape', { phase: 'bubble', focus: 'beside' })).toStrictEqual(['back'])
+      expect(probe.press('Escape', { phase: 'bubble', focus: 'beside' })).toStrictEqual(['escape'])
+      expect(probe.press('<Alt>Left', { phase: 'bubble', focus: 'beside' })).toStrictEqual(['back'])
     })
 
     await it('takes the key before the game only while the game has the focus', async () => {
@@ -29,7 +30,7 @@ export default async () => {
 
     await it('leaves the game every key but back in a test run', async () => {
       expect(probe.press('b', { phase: 'capture', focus: 'game', running: true })).toStrictEqual([])
-      expect(probe.press('Escape', { phase: 'capture', focus: 'game', running: true })).toStrictEqual(['back'])
+      expect(probe.press('Escape', { phase: 'capture', focus: 'game', running: true })).toStrictEqual(['escape'])
     })
 
     await it('pauses a run once with P from a button beside the game, and leaves the key to the game', async () => {

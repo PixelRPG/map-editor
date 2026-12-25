@@ -13,6 +13,7 @@ const entry = (more: Partial<RecentProjectEntry>): RecentProjectEntry => ({
   openedAt: 0,
   missing: true,
   shared: true,
+  own: false,
   ...more,
 })
 

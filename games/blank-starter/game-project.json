@@ -245,6 +245,21 @@
         "template": "sign",
         "icon": "view-list-symbolic"
       }
+    },
+    {
+      "id": "start",
+      "name": "Start",
+      "components": [
+        {
+          "type": "spawn-point",
+          "spawnId": "player",
+          "facing": "down"
+        }
+      ],
+      "editorData": {
+        "template": "spawn-point",
+        "icon": "go-home-symbolic"
+      }
     }
   ],
   "playerActorId": "scientist",

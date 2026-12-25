@@ -1,6 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { writeJsonFile } from './file-io.ts'
+import { isOwnGame, readGameName } from './own-game-files.ts'
 import { isSharedCopy } from './sandbox-path.ts'
 import { type EarlierCopies, SharedCopies } from './shared-copies.ts'
 
@@ -11,7 +12,7 @@ import { type EarlierCopies, SharedCopies } from './shared-copies.ts'
 export interface RecentProject {
   /** Absolute path to `game-project.json`. */
   path: string
-  /** Display name from `game-project.json#/name` at the time of opening. */
+  /** Display name from `game-project.json#/name` at the time of opening; the list shows {@link withCurrentNames}. */
   name: string
   /** Caption (project's `properties.description`, truncated). */
   caption: string
@@ -36,6 +37,8 @@ export interface RecentProjectEntry extends RecentProject {
   missing: boolean
   /** A copy from a shared session. Its folder is called like the session's code, which says nothing to anybody. */
   shared: boolean
+  /** In a folder the app made itself, so it may be copied and deleted from the list. */
+  own: boolean
   /** Of a shared copy: the person went on alone in it, the first, second … time. */
   ownVersion?: number
 }
@@ -90,8 +93,26 @@ export function markMissingRecents(
   recents: readonly RecentProject[],
   exists: (path: string) => boolean,
   shared: (path: string) => boolean = () => false,
+  own: (path: string) => boolean = () => false,
 ): RecentProjectEntry[] {
-  return recents.map((recent) => ({ ...recent, missing: !exists(recent.path), shared: shared(recent.path) }))
+  return recents.map((recent) => ({
+    ...recent,
+    missing: !exists(recent.path),
+    shared: shared(recent.path),
+    own: own(recent.path),
+  }))
+}
+
+/**
+ * The name each game has in its own file, whoever changed it and whenever:
+ * the stored one is from the moment it was opened. `readName` answers `null`
+ * for a file that is gone or broken, which keeps the stored one.
+ */
+export function withCurrentNames<T extends RecentProject>(
+  recents: readonly T[],
+  readName: (path: string) => string | null,
+): T[] {
+  return recents.map((recent) => ({ ...recent, name: readName(recent.path) ?? recent.name }))
 }
 
 /** Whether a path exists on disk right now. */
@@ -120,7 +141,8 @@ function readStoredRecents(): RecentProject[] {
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
   const copies = new SharedCopies()
-  return markMissingRecents(readStoredRecents(), pathExists, isSharedCopy).map((recent) => {
+  const recents = withCurrentNames(readStoredRecents(), readGameName)
+  return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path)).map((recent) => {
     const ownVersion = recent.shared ? copies.ownVersion(recent.path) : null
     return ownVersion ? { ...recent, ownVersion } : recent
   })
@@ -136,6 +158,14 @@ export function recordRecentProject(entry: Omit<RecentProject, 'openedAt'>): voi
   const current = readStoredRecents().filter((r) => r.path !== entry.path)
   const updated: RecentProject[] = [{ ...entry, openedAt: Date.now() }, ...current].slice(0, MAX_RECENTS)
   writeJsonFile(storePath(), updated)
+}
+
+/** Take one game off the list; its files are not touched. */
+export function forgetRecent(path: string): void {
+  writeJsonFile(
+    storePath(),
+    readStoredRecents().filter((r) => r.path !== path),
+  )
 }
 
 /** After a join: forget the copies that are `gone`, and keep the person's `own` version right behind the new copy. */
