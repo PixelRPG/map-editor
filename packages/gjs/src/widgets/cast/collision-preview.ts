@@ -8,6 +8,8 @@ import Gtk from '@girs/gtk-4.0'
 const COLLISION_FILL = 'rgba(230, 97, 0, 0.32)'
 const COLLISION_STROKE = '#e66100'
 const BORDER_PX = 2
+/** What the longer edge of the cell gets on screen. */
+const TARGET_PX = 160
 
 /**
  * Zoomed, pixel-art-crisp preview of a single sprite cell with the
@@ -62,9 +64,9 @@ export class CollisionPreview extends Gtk.Widget {
     this._cellW = Math.max(1, cellW)
     this._cellH = Math.max(1, cellH)
     // Scale the longer edge to ~160px, snapped to an integer factor so
-    // pixel art stays crisp; clamp so huge cells don't overflow.
+    // pixel art stays crisp. A cell larger than that is made smaller.
     const longest = Math.max(this._cellW, this._cellH)
-    this._displayScale = Math.max(1, Math.min(16, Math.round(160 / longest)))
+    this._displayScale = longest > TARGET_PX ? TARGET_PX / longest : Math.min(16, Math.round(TARGET_PX / longest))
     this.queue_resize()
     this.queue_draw()
   }
@@ -80,11 +82,11 @@ export class CollisionPreview extends Gtk.Widget {
   }
 
   vfunc_measure(orientation: Gtk.Orientation, _forSize: number): [number, number, number, number] {
-    const natural =
-      orientation === Gtk.Orientation.HORIZONTAL ? this._cellW * this._displayScale : this._cellH * this._displayScale
+    const cell = orientation === Gtk.Orientation.HORIZONTAL ? this._cellW : this._cellH
+    const natural = Math.max(1, Math.round(cell * this._displayScale))
     // Min stays small so the widget can shrink on narrow phones; the
     // snapshot letterboxes to the available space either way.
-    const min = Math.min(natural, orientation === Gtk.Orientation.HORIZONTAL ? this._cellW * 2 : this._cellH * 2)
+    const min = Math.min(natural, cell * 2)
     return [min, natural, -1, -1]
   }
 
@@ -113,7 +115,11 @@ export class CollisionPreview extends Gtk.Widget {
     snapshot.translate(offset)
     const sheetRect = new Graphene.Rect()
     sheetRect.init(0, 0, this._texture.get_width() * scale, this._texture.get_height() * scale)
-    snapshot.append_scaled_texture(this._texture, Gsk.ScalingFilter.NEAREST, sheetRect)
+    snapshot.append_scaled_texture(
+      this._texture,
+      scale < 1 ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST,
+      sheetRect,
+    )
     snapshot.restore()
     snapshot.pop()
 

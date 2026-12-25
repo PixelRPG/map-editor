@@ -49,6 +49,11 @@ export default async () => {
         expect(sheetScale(48, 48)).toBe(1)
       })
 
+      await it('shows one whole drawing instead of its corner', async () => {
+        expect(sheetScale(1080, 1440) * 1440).toBe(256)
+        expect(sheetScale(300, 3000) * 3000).toBe(256)
+      })
+
       await it('scales by the SHORTER axis so neither axis overshoots', async () => {
         expect(sheetScale(16, 32)).toBe(3)
         expect(sheetScale(32, 16)).toBe(3)

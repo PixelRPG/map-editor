@@ -52,6 +52,17 @@ export default async () => {
       expect(stored[0]?.characterAnimations?.length).toBe(8)
     })
 
+    await it('is never wider than a phone, however large the picture', async () => {
+      for (const [width, height] of [
+        [1080, 1440],
+        [3000, 300],
+        [300, 3000],
+      ]) {
+        expect(probe.importWidth('character', width, height) <= 360).toBe(true)
+        expect(probe.importWidth('tileset', width, height) <= 360).toBe(true)
+      }
+    })
+
     await it('hands out eight roles that walk', async () => {
       const animations = probe.importFigure(FIGURE)
       expect(animations.length).toBe(8)

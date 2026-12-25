@@ -283,7 +283,11 @@ export class TileSheet extends Gtk.Widget {
     const [width, height] = sheetSize(grid, this._scale)
     const dest = new Graphene.Rect()
     dest.init(0, 0, width, height)
-    snapshot.append_scaled_texture(texture, Gsk.ScalingFilter.NEAREST, dest)
+    snapshot.append_scaled_texture(
+      texture,
+      this._scale < 1 ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST,
+      dest,
+    )
 
     // Over the artwork, under the selection ring: the hatch is about the
     // tiles, the ring is about the tool.

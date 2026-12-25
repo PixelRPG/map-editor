@@ -20,6 +20,7 @@ import animationDraftSuite from './widgets/cast/animation-draft.spec.js'
 import animationSequenceSuite from './widgets/cast/animation-sequence.spec.js'
 import characterAnimationSuite from './widgets/cast/character-animation.spec.js'
 import figureGuessSuite from './widgets/cast/figure-guess.spec.js'
+import naturalSizeSuite from './sprite/objects/natural-size.spec.js'
 import sheetGuessSuite from './widgets/cast/sheet-guess.spec.js'
 import spriteSetImportModelSuite from './widgets/cast/sprite-set-import.model.spec.js'
 import atlasCameraSuite from './widgets/editor/atlas-camera.spec.js'
@@ -124,6 +125,7 @@ run({
   recentTilesGeometrySuite,
   sceneCardDragSuite,
   sheetDetentsSuite,
+  naturalSizeSuite,
   sheetGuessSuite,
   sheetSlicersSuite,
   sheetThumbnailGeometrySuite,
