@@ -2,6 +2,7 @@ import { Engine, EngineEvent, indexedDbSaveStore, type OptionStorage, StoragePla
 import { AudioContextFactory } from 'excalibur'
 import { creditFontOnTitle } from './font-credit.ts'
 import { waitForPicture } from './lost-graphics.ts'
+import { namePage } from './name-page.ts'
 import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
@@ -44,6 +45,7 @@ async function main(): Promise<void> {
   // The game lies beside the page, whatever address both are served from.
   const projectPath = new URL('game/game-project.json', document.baseURI).href
   await engine.loadProject(projectPath)
+  namePage(engine, document)
   await engine.openGame()
 }
 
