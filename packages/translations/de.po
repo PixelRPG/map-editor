@@ -5188,6 +5188,9 @@ msgstr "Mit diesem Code machst du mit."
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
+msgid "You went on alone here"
+msgstr "Hier hast du allein weitergebaut"
+
 msgid "Your colour"
 msgstr "Deine Farbe"
 

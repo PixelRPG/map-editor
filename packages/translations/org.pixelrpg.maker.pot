@@ -5187,6 +5187,9 @@ msgstr ""
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr ""
 
+msgid "You went on alone here"
+msgstr ""
+
 msgid "Your colour"
 msgstr ""
 

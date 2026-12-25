@@ -40,6 +40,14 @@ export default async () => {
         ])
       })
 
+      await it('says who built it: both, or the person alone', async () => {
+        const line = (more: Partial<RecentProjectEntry>) =>
+          buildRecentProjectRow(entry({ missing: false, ...more }), () => {}).subtitle
+        expect(line({})).toBe('Built together')
+        expect(line({ ownVersion: 1 })).toBe('You went on alone here')
+        expect(line({ shared: false, caption: 'My own game' })).toBe('My own game')
+      })
+
       await it('says the very moment of a change when another game has the same name', async () => {
         const changedAt = new Date(2020, 9, 3, 14, 32).getTime()
         const line = (namesake?: boolean) =>

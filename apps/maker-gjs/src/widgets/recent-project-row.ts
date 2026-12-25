@@ -22,6 +22,12 @@ export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
   return ownVersion ? ownVersionName(name, ownVersion) : name
 }
 
+/** Whose work a copy from a shared session is; `null` for a game of one's own. */
+export function whoBuiltIt({ shared, ownVersion }: RecentProjectEntry): string | null {
+  if (!shared) return null
+  return ownVersion ? _('You went on alone here') : _('Built together')
+}
+
 /** When the game was last changed: the moment itself where its name is not enough to know it by. */
 export function whenChanged({ changedAt, openedAt, namesake }: RecentProjectEntry): string | null {
   const when = changedAt || openedAt
@@ -55,7 +61,8 @@ export function buildRecentProjectRow(
   // recorded before the field existed).
   const parts: string[] = []
   if (recent.missing) parts.push(_('Missing — file not found'))
-  if (recent.shared) parts.push(_('Built together'))
+  const builtBy = whoBuiltIt(recent)
+  if (builtBy) parts.push(builtBy)
   if (recent.caption) parts.push(recent.caption)
   if (recent.sceneCount)
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
