@@ -341,10 +341,11 @@ export default async () => {
     await it('Info shows the name the friend gave the game', async () => {
       await shared(async (t) => {
         section(t, 'about')
-        expect(t.rows('P').length).toBe(1)
+        const names = () => t.rows('Name').map(({ subtitle }) => subtitle)
+        expect(names()).toStrictEqual(['P'])
         t.friend.renameProject('Forest')
         await t.arrive()
-        expect(t.rows('Forest').length).toBe(1)
+        expect(names()).toStrictEqual(['Forest'])
       })
     })
 
