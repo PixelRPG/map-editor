@@ -126,8 +126,8 @@ that is not the engine). Per-system durations are sampled one frame in sixty.
   scenario's own median (`hitch`), and the share outside ±25 % of it (`±25 %`).
 - **"Dropped frames" is not computable here.** Under headless mutter there is no physical refresh
   rate to drop against. The honest substitutes are the two spread columns above.
-- **`el` understates the worst stalls.** Excalibur's `Clock.update` clamps an elapsed above 200 ms
-  to 1 ms. Wall-clock `t` deltas are the truthful pacing signal when a stall is suspected.
+- **`el` understates the worst stalls.** It stops at 250 ms (`steadyClock`; Excalibur alone counts
+  a frame above 200 ms as 1 ms). Wall-clock `t` deltas are the truthful pacing signal when a stall is suspected.
 
 ### Where headless mutter differs from real hardware
 

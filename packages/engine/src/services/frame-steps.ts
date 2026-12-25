@@ -5,7 +5,7 @@ import type { Clock } from 'excalibur'
  * and looks for walls once after it, so on a slow device a body lands behind
  * them; and it counts a frame over 200 ms as 1 ms. Here a long frame counts in
  * full up to {@link LONGEST_FRAME_MS}, and a run takes it in steps no longer
- * than {@link LONGEST_STEP_MS}. A frame at 60 or at 45 a second is one step.
+ * than {@link LONGEST_STEP_MS}. A frame at 60 or at 40 a second is one step.
  */
 
 /** In one step a body at 20 tiles a second goes half a tile, less than what it could jump over. */

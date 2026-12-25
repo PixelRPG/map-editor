@@ -59,7 +59,7 @@ export default async () => {
       expect([frameLength(0), frameLength(-5), frameLength(Number.NaN)]).toStrictEqual([1, 1, 1])
     })
 
-    await it('leaves a frame whole at 45 a second and faster', async () => {
+    await it('leaves a frame whole at 40 a second and faster', async () => {
       expect([1, 8, 16.7, 22, 25].map(stepsIn)).toStrictEqual([1, 1, 1, 1, 1])
       expect([26, 50, 100, 250].map(stepsIn)).toStrictEqual([2, 2, 4, 10])
     })
