@@ -82,7 +82,7 @@ export class ConditionRows {
     this._rebuild()
   }
 
-  /** For a task: the kinds it mostly asks for come first, and among the flags `ownFlag` is offered before all others. */
+  /** For a task: the kinds it mostly asks for come first, and `ownFlag` is the first of the flags. */
   preferItem(ownFlag: string): void {
     this._ownFlag = ownFlag
   }

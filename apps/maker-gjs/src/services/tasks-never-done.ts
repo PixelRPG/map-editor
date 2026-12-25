@@ -42,8 +42,9 @@ interface Reach {
 
 /**
  * Tasks whose "done when" nothing in the game can make true: no step sets the
- * flag, nobody gives, sells or drops the item, no step brings the
- * person along, or nowhere is somebody with a word to say. Only what is certain is named; whether the hero ever gets to such a step is not asked. A task that asks for
+ * flag, nobody gives, sells or drops the item, no step brings the person along,
+ * or the person has nothing to say on any map. Only what is certain is named;
+ * whether the hero ever gets to such a step is not asked. A task that asks for
  * a flag, an item or a person that is gone has a row of its own (`lostTaskRefs`).
  */
 export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {

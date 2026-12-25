@@ -101,8 +101,9 @@ export type CheckupFact =
   | { readonly kind: 'task-never-done'; readonly title: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
-  /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
+  /** A list or a state asks about somebody who is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-nobody'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
   | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }

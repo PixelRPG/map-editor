@@ -43,9 +43,9 @@ export function puttingBack({ placement }: PlacedThing): (map: MapData) => Comma
 }
 
 /**
- * The ids no new thing may get. The hero, a map or a condition can still name one that is
- * not in the library, and so does an entry this build cannot read: a new thing
- * with that id would stand where the other one was, with its words.
+ * The ids no new thing may get. The hero, a map or a condition can still name
+ * one that is not in the library, and so does an entry this build cannot read:
+ * a new thing with that id would stand where the other one was, with its words.
  */
 export function takenThingIds(project: GameProjectData, maps: readonly MapData[]): Set<string> {
   const { entityLibrary = [], playerActorId } = project

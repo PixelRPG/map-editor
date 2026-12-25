@@ -75,9 +75,10 @@ export const EMPTY_HELD: Readonly<HeldView> = { bag: {}, gold: 0 }
 
 /**
  * What the whole session carries: every player's bag folded into one,
- * the highest quantity per item id, and the highest gold. A door opens
- * if someone in the session has the key, or somebody's friend is the one it
- * asks for, or somebody has talked to them, and it does not flicker as players move. Built once per record revision, never per frame.
+ * the highest quantity per item id, and the highest gold; also everybody's
+ * friends and everybody's talks. A door opens if someone in the session has
+ * the key, the friend or the talk it asks for, and it does not flicker as
+ * players move. Built once per record revision, never per frame.
  */
 export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldView {
   const bag: Record<string, number> = {}
@@ -94,7 +95,10 @@ function friendsOf({ friend }: PlayerRecord): string[] {
   return friend ? [friend.entityId] : []
 }
 
-/** What ONE player carries, and who is with them: the view a condition addressed to a person ("you may pass") reads. */
+/**
+ * What ONE player carries, who is with them and whom they have talked to: the
+ * view a condition addressed to a person ("you may pass") reads.
+ */
 export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, playerId: string): HeldView {
   const own = players[playerId]
   return own ? { bag: own.bag, gold: own.gold, friends: friendsOf(own), talkedTo: own.talkedTo } : EMPTY_HELD

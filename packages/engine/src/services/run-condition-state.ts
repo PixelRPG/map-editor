@@ -9,8 +9,8 @@ import type { ConditionState } from '../types/data/Condition.ts'
 
 /**
  * What a condition **inside a running list** reads: the world's flags as
- * the acting thing sees them, plus the bag, the gold and the friend of the
- * one player whose trigger started the run.
+ * the acting thing sees them, plus the bag, the gold, the friend and the
+ * talks of the one player whose trigger started the run.
  *
  * This is deliberately NOT what `StateSystem` hands a state's `when`.
  * A state is a picture of the world and reads the union of every
@@ -24,7 +24,7 @@ import type { ConditionState } from '../types/data/Condition.ts'
  *
  * @param record the playthrough's save record, or `null` in a rig without one
  * @param placementId the thing the run is attached to, for its `scope: 'thing'` flags
- * @param playerId whose bag, gold and friend the condition asks about
+ * @param playerId whose bag, gold, friend and talks the condition asks about
  */
 export function runConditionState(
   record: GameSaveRecord | null | undefined,

@@ -42,7 +42,7 @@ function personPicture(refOptions: ComponentRefOptions, entityId: string): Gtk.I
   return image
 }
 
-/** "Who?" for a condition: the chosen person by picture and name, and on a tap everybody it can be asked about. */
+/** "Who?" for a condition: the chosen person by picture and name; a tap shows everybody to choose from. */
 export function personPickerRow(
   refOptions: ComponentRefOptions,
   question: PersonCondition['type'],
