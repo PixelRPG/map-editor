@@ -22,8 +22,8 @@
     "excalibur": "^1.0.1"
   },
   "devDependencies": {
-    "@gjsify/cli": "0.64.66",
-    "@gjsify/unit": "0.64.66",
+    "@gjsify/cli": "0.64.75",
+    "@gjsify/unit": "0.64.75",
     "@types/node": "^26.4.1",
     "http-server": "^14.1.1",
     "typescript": "^7.0.2"
