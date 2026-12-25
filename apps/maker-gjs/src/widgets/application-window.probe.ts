@@ -351,7 +351,11 @@ export async function pieceInHand() {
   const deadline = Date.now() + 5000
   while (!view._editor.brushBadge.tilePaintable && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20))
   const strip = () => ({ hand: view._activeBrushKey, strip: view._recentBrushKeys.slice(0, 2) })
-  const taken = { ...strip(), label: view._editor.brushLabel, picture: (view._editor.brushBadge.tilePaintable as Gdk.Paintable).get_intrinsic_height() }
+  const taken = {
+    ...strip(),
+    label: view._editor.brushLabel,
+    picture: (view._editor.brushBadge.tilePaintable as Gdk.Paintable).get_intrinsic_height(),
+  }
   hand = null
   await view.populateFromProject(project, 'blank-scene')
   const otherMap = strip()
