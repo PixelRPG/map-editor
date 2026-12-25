@@ -359,7 +359,8 @@ export class EntityComponentsEditor extends Adw.Bin {
       if (row.editor) {
         this._editors.set(i, row.editor)
         if (row.editor instanceof ComponentInspector) row.editor.setPresentTypes(this._presentTypes())
-        if (held) row.editor.setData(comp)
+        // Read again: the line before may have stored words that were being typed.
+        if (held) row.editor.setData(this._components[i])
       }
       this._keep(key, row)
       if (comp.type === 'dialogue' && this._mayAddActions()) {

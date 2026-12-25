@@ -30,8 +30,11 @@ const titled =
   (widget: Gtk.Widget): boolean =>
     widget instanceof Adw.PreferencesRow && widget.title === title
 
-/** A thing in a window with a header, whose host sends everything again after an edit, as the app does. */
-export function openThing(components: ComponentData[]) {
+/**
+ * A thing in a window with a header, whose host sends everything again after
+ * an edit, as the Selected page does. The Library keeps quiet: `isQuiet`.
+ */
+export function openThing(components: ComponentData[], isQuiet = false) {
   Adw.init()
   const flags: { value: string; label: string; kind: 'yes-no' }[] = []
   let thing = { id: 'sign', name: 'Sign', components }
@@ -49,7 +52,7 @@ export function openThing(components: ComponentData[]) {
   editor.setEntity(thing)
   editor.connect('entity-changed', (_e, json) => {
     thing = JSON.parse(json)
-    editor.setEntity(thing)
+    if (!isQuiet) editor.setEntity(thing)
   })
   const view = new Adw.ToolbarView({ content: new Gtk.ScrolledWindow({ child: editor }) })
   const header = new Adw.HeaderBar()
@@ -72,6 +75,23 @@ export function openThing(components: ComponentData[]) {
     },
     async press(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')
+      await settle()
+    },
+    /** Type into the row called `title`, without leaving it. */
+    async type(title: string, words: string) {
+      const entry = row<Adw.EntryRow>(title)
+      entry?.grab_focus()
+      entry?.set_text(words)
+      await settle()
+    },
+    /** What the row called `title` shows. */
+    shown: (title: string) => row<Adw.EntryRow>(title)?.get_text() ?? null,
+    lines: () => thing.components.find(({ type }) => type === 'dialogue')?.lines,
+    /** A click as a list box answers it: the focus and the press come in one go. */
+    async click(title: string) {
+      const button = row<Adw.ActionRow>(title)
+      button?.grab_focus()
+      button?.emit('activated')
       await settle()
     },
     /** Take `title` in the "Add action" chooser that is open. */

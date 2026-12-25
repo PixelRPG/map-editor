@@ -55,6 +55,21 @@ export default async () => {
       thing.close()
     })
 
+    for (const button of ['Let something happen after that', 'Ask a question', 'Add a line']) {
+      await it(`keeps the line being typed when "${button}" is clicked`, async () => {
+        const sign = [
+          { type: 'dialogue', lines: [''] },
+          { type: 'trigger', on: 'action-button' },
+        ]
+        const thing = probe.openThing(sign, true)
+        await thing.type('Line 1', 'The old bell')
+        await thing.click(button)
+        expect(thing.shown('Line 1')).toBe('The old bell')
+        expect((thing.lines() as string[])[0]).toBe('The old bell')
+        thing.close()
+      })
+    }
+
     await it('offers that only below words', async () => {
       const thing = probe.openThing([{ type: 'trigger', on: 'action-button' }])
       expect(thing.has('Let something happen after that')).toBe(false)
