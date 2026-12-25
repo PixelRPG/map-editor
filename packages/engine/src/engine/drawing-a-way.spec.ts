@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { type TileMap, Vector } from 'excalibur'
 import type { WayDraft } from '../components/index.ts'
 import { drawnSteps, type WayTap } from '../services/way-drawing.ts'
 import { applyEntityUpsert } from '../sync/project-operations.ts'
@@ -19,9 +20,14 @@ const route = (patch: Partial<Walk> = {}): Walk =>
   ({ id: 'w', type: 'move-route', target: 'this', steps: [], ...patch }) as Walk
 
 /** A field of 40 × 12 with `ann` on (2, 2), and the last of `walks` being drawn for her. */
-async function draw(walks: Walk[] = [route()], walls: readonly (readonly [number, number])[] = [], ownerId = 'ann') {
+async function draw(
+  walks: Walk[] = [route()],
+  walls: readonly (readonly [number, number])[] = [],
+  origin?: { x: number; y: number },
+) {
+  const ownerId = 'ann'
   const game = await open((maps) => {
-    Object.assign(maps.room, { columns: 40, rows: 12 })
+    Object.assign(maps.room, { columns: 40, rows: 12, ...(origin && { origin }) })
     maps.room.layers[0].sprites = walls.map(([x, y]) => ({ x, y, spriteSetId: 'tiles', spriteId: 0 }))
   })
   const { engine, scene } = game
@@ -51,6 +57,20 @@ async function draw(walks: Walk[] = [route()], walls: readonly (readonly [number
       const system = scene().world.systemManager.get(TileEditorSystem) as unknown as { applyClick(hit: unknown): void }
       for (const [x, y] of taps) system.applyClick({ coords: { x, y }, tileMap: { id: 1 } })
     },
+    /** Tap where tile `(x, y)` lies in the scene, as a pointer does; `false` when that is beside the map. */
+    tapAt(x: number, y: number): boolean {
+      const system = scene().world.systemManager.get(TileEditorSystem) as unknown as {
+        applyClick(hit: unknown): void
+        findTileMapForPlane(plane: string): TileMap | null
+        toTileCoords(tileMap: TileMap, at: Vector): { x: number; y: number } | null
+      }
+      const tileMap = system.findTileMapForPlane('ground')
+      if (!tileMap) throw new Error('the map has no ground')
+      const { tileWidth, tileHeight } = tileMap
+      const coords = system.toTileCoords(tileMap, new Vector((x + 0.5) * tileWidth, (y + 0.5) * tileHeight))
+      if (coords) system.applyClick({ coords, tileMap })
+      return coords !== null
+    },
     /** How many drawn pieces of one kind the map shows. */
     drawn: (kind: 'dot' | 'leg' | 'end') =>
       game.entities().filter((e) => e.isActive && e.name.startsWith(`route-${kind}:`)).length,
@@ -70,6 +90,29 @@ export default async () => {
       tap([7, 2], [7, 5])
       expect(steps()).toStrictEqual([walk('right', 5), walk('down', 3)])
       expect(drawn('leg')).toBe(2)
+    })
+
+    await it('goes to tiles left of and above (0, 0) on a map that grew there, and not beside it', async () => {
+      const { tapAt, tap, steps, did, drawn } = await draw([route()], [], { x: -4, y: -3 })
+      expect(tapAt(-4, 2)).toBe(true)
+      expect(tapAt(-4, -3)).toBe(true)
+      expect(steps()).toStrictEqual([walk('left', 6), walk('up', 5)])
+      expect(drawn('leg')).toBe(2)
+      // The columns moved along with the edge: the last one is 35.
+      expect([tapAt(-5, 0), tapAt(0, -4), tapAt(36, 0)]).toStrictEqual([false, false, false])
+      tap([-5, -3])
+      expect(did).toStrictEqual(['added', 'added', 'no-way'])
+    })
+
+    await it('takes a place left of and above (0, 0) as the answer to "Where on the map"', async () => {
+      const { engine, tapAt } = await draw([route()], [], { x: -4, y: -3 })
+      engine.armWay(null)
+      const picked: unknown[] = []
+      engine.events.on(EngineEvent.ARRIVAL_PICK_REQUESTED, ({ askId, coords }) => picked.push([askId, coords]))
+      engine.armArrivalPick({ askId: 'look' })
+      expect(tapAt(-5, -3)).toBe(false)
+      expect(tapAt(-4, -3)).toBe(true)
+      expect(picked).toStrictEqual([['look', { x: -4, y: -3 }]])
     })
 
     await it('goes round a wall', async () => {
