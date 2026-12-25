@@ -11,6 +11,7 @@ import { GameOverStateComponent } from '../components/game-over-state.component.
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { FOOTSTEP_VOLUME } from '../services/footstep-sound.ts'
+import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -44,7 +45,9 @@ const STEP: SoundEntry = {
   url: '',
 } as unknown as SoundEntry
 
-function rig(runtime = true, withBackend = true) {
+const HURT = { ...STEP, id: 'hurt', path: 'builtin:hurt' }
+
+function rig(runtime = true, withBackend = true, more: SoundEntry[] = []) {
   const events = new EventEmitter<EngineEventMap>()
   const scene = new Scene()
   if (runtime) SessionState.set(scene, new RuntimeModeComponent())
@@ -56,7 +59,7 @@ function rig(runtime = true, withBackend = true) {
       options.push({ volume: o?.volume, pitch: o?.pitch })
     },
   }
-  const system = new AudioSystem(events, [CHEST, PICK, STEP], withBackend ? backend : undefined)
+  const system = new AudioSystem(events, [CHEST, PICK, STEP, ...more], withBackend ? backend : undefined)
   system.onInitialize(scene.world, scene)
   return { events, system, played, options }
 }
@@ -224,6 +227,20 @@ export default async () => {
       expect(editor.played.length).toBe(0)
       const none = rig(true, false)
       none.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'grass' } })
+    })
+
+    await it('hears a hit, one swing that meets several once, and nothing without the sound', async () => {
+      const { events, system, played, options } = rig(true, true, [HURT])
+      const hit = (targetId: number) => events.emit(EngineEvent.DAMAGE_DEALT, { targetId, amount: 1 })
+      hit(1)
+      hit(2)
+      expect([played, options[0].volume]).toStrictEqual([['hurt'], HIT_VOLUME])
+      system.onUpdate(HIT_GAP_MS)
+      hit(1)
+      expect(played).toHaveLength(2)
+      const without = rig()
+      without.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: 1, amount: 1 })
+      expect(without.played).toHaveLength(0)
     })
 
     await it('stops listening once disposed', async () => {

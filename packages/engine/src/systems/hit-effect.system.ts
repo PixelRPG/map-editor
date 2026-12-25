@@ -11,8 +11,8 @@ import {
   type World,
 } from 'excalibur'
 import { DepthSortComponent } from '../components/depth-sort.component.ts'
+import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { HitBlinkComponent } from '../components/hit-blink.component.ts'
-import { HostileComponent } from '../components/hostile.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
@@ -22,8 +22,9 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { depthZ } from '../services/depth-sort.ts'
 import { STILL_STEP, SWING_STEPS, type SwingArcGraphic, swingArcGraphic } from '../services/swing-arc.ts'
+import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, findPlayerActor, swingReach } from '../utils/combat.ts'
+import { combatSession, facingToward, findPlayerActor, swingReach } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -33,7 +34,7 @@ export const ARC_MS = 144
 /** One half of a blink. Two blinks are away, there, away, there. */
 export const BLINK_HALF_MS = 70
 const BLINK_MS = BLINK_HALF_MS * 4
-/** Never quite gone, so the eye does not lose the enemy. */
+/** Never quite gone, so the eye does not lose them. */
 const AWAY_OPACITY = 0.2
 /** The hero blinks for as long as nothing hurts, slower and never as faint: the player steers them meanwhile. */
 export const HERO_BLINK_HALF_MS = 130
@@ -42,9 +43,11 @@ const HERO_AWAY_OPACITY = 0.35
 const STILL_OPACITY = 0.5
 
 /**
- * Shows a fight: a short streak in front of the hero who swings, and an enemy
- * that is hit blinks twice. The hero blinks for as long as nothing hurts them
- * after a hit and on getting up. With reduced motion each is one still picture.
+ * Shows a fight: a short streak in front of the hero who swings, and whoever is
+ * hit blinks twice. The hero blinks for as long as nothing hurts them
+ * after a hit and on getting up. With reduced motion each is one still picture,
+ * and a friend and an enemy who hit have a streak too, in place of the step
+ * (`LungeSystem`).
  *
  * Neither touches the picture a figure shows, which belongs to its walk: the
  * streak is an actor of its own, the blink is the figure's opacity. All of it
@@ -84,10 +87,16 @@ export class HitEffectSystem extends System {
         const hero = findPlayerActor(scene)
         if (hero?.id === sourceId) this.showSwing(scene, hero)
       }),
-      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId }) => {
-        const target = world.entityManager.getById(targetId)
+      this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, sourceId }) => {
+        const target = world.entityManager.getById(targetId) as Actor | undefined
+        const source = sourceId === undefined ? null : (world.entityManager.getById(sourceId) as Actor | undefined)
+        if (target && source && this.reducedMotion() && !source.has(PlayerActorComponent)) {
+          this.showStreak(scene, source, facingToward(source, target), 1)
+        }
         // A body that this hit has beaten is on its way out.
-        if (!target?.isActive || !target.has(HostileComponent)) return
+        if (!target?.isActive || !target.graphics) return
+        // A hero whom nothing hurts now blinks for that; one who has fallen lies there (`LungeSystem`).
+        if (target.has(PlayerActorComponent) && (target.has(InvulnerableUntilComponent) || isGameOver(scene))) return
         const { nowMs } = combatSession(scene)
         const blink = target.get(HitBlinkComponent)
         if (blink) blink.startedAtMs = nowMs
@@ -127,32 +136,36 @@ export class HitEffectSystem extends System {
 
   private showSwing(scene: Scene, hero: Actor): void {
     const weapon = hero.get(WeaponComponent)
-    if (!weapon) return
-    this.dropArcs()
+    if (weapon) this.showStreak(scene, hero, hero.get(PlayerActorComponent)?.facing ?? 'down', swingReach(hero, weapon))
+  }
+
+  private showStreak(scene: Scene, hitter: Actor, facing: Facing, reachTiles: number): void {
+    for (const arc of this.arcs?.entities.slice() ?? []) {
+      if (arc.get(SwingArcComponent)?.hitter === hitter) scene.world.remove(arc, false)
+    }
     const tile = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     // The far edge of what the swing reaches, `isInSwing`.
-    const radius = Math.round((swingReach(hero, weapon) + 0.5) * tile) - 4
-    const facing = hero.get(PlayerActorComponent)?.facing ?? 'down'
+    const radius = Math.round((reachTiles + 0.5) * tile) - 4
     const { nowMs } = combatSession(scene)
     const arc = new Actor({ name: 'swing-arc', collisionType: CollisionType.PreventCollision })
-    arc.addComponent(new SwingArcComponent(nowMs, facing, radius))
+    arc.addComponent(new SwingArcComponent(hitter, nowMs, facing, radius))
     scene.add(arc)
     this.moveArc(scene, arc, nowMs)
   }
 
-  /** Keep the streak at the hero's feet, and draw the step it is at. */
+  /** Keep the streak at the feet of whoever hits, and draw the step it is at. */
   private moveArc(scene: Scene, arc: Actor, nowMs: number): void {
     const swing = arc.get(SwingArcComponent)
-    const hero = findPlayerActor(scene)
+    const hitter = swing?.hitter
     const age = swing ? nowMs - swing.startedAtMs : ARC_MS
-    if (!swing || !hero || age >= ARC_MS) {
+    if (!swing || !hitter?.isActive || age >= ARC_MS) {
       scene.world.remove(arc, false)
       return
     }
-    const at = actorFoot(hero, this.feet)
+    const at = actorFoot(hitter, this.feet)
     arc.pos.x = Math.round(at.x)
     arc.pos.y = Math.round(at.y)
-    arc.z = arcZ(hero, swing)
+    arc.z = arcZ(hitter, swing)
     const step = this.reducedMotion() ? STILL_STEP : Math.floor((age / ARC_MS) * SWING_STEPS)
     if (step === swing.step) return
     swing.step = step
@@ -169,15 +182,15 @@ export class HitEffectSystem extends System {
     return picture
   }
 
-  private blink(enemy: Actor, nowMs: number): void {
-    const age = nowMs - (enemy.get(HitBlinkComponent)?.startedAtMs ?? 0)
+  private blink(body: Actor, nowMs: number): void {
+    const age = nowMs - (body.get(HitBlinkComponent)?.startedAtMs ?? 0)
     if (age >= BLINK_MS) {
-      enemy.graphics.opacity = 1
-      enemy.removeComponent(HitBlinkComponent, true)
+      body.graphics.opacity = 1
+      body.removeComponent(HitBlinkComponent, true)
       return
     }
     const isAway = Math.floor(age / BLINK_HALF_MS) % 2 === 0
-    enemy.graphics.opacity = this.reducedMotion() ? STILL_OPACITY : isAway ? AWAY_OPACITY : 1
+    body.graphics.opacity = this.reducedMotion() ? STILL_OPACITY : isAway ? AWAY_OPACITY : 1
   }
 
   private blinkHero(scene: Scene): void {
@@ -207,10 +220,14 @@ export class HitEffectSystem extends System {
 
 /**
  * Over everybody the swing can meet, below what hangs over the map. A swing
- * away from the viewer goes behind the hero, whose head would be under it.
+ * away from the viewer goes behind whoever hits, whose head would be under it.
  */
-function arcZ(hero: Actor, { facing }: SwingArcComponent): number {
-  if (facing === 'up') return hero.z - 0.001
-  const elevation = hero.get(DepthSortComponent)?.elevation ?? 0
+function arcZ(hitter: Actor, { facing }: SwingArcComponent): number {
+  if (facing === 'up') return hitter.z - 0.001
+  const elevation = hitter.get(DepthSortComponent)?.elevation ?? 0
   return depthZ({ plane: 'hero', depth: 'in-front', footY: 0, map: { top: 0, height: 0 }, elevation })
+}
+
+function isGameOver(scene: Scene): boolean {
+  return SessionState.get(scene, GameOverStateComponent) !== null
 }

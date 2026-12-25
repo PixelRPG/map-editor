@@ -48,7 +48,7 @@ function rig({ facing = 'right' as Facing, height = 16, reduced = false } = {}) 
     weaponSpec.build({ type: 'weapon', damage: 1, reachTiles: 1, swingMs: 250 }, {} as never) as WeaponComponent,
   )
   scene.add(hero)
-  const enemy = new Actor({ x: 100, y: 100, width: TILE, height: TILE })
+  const enemy = new Actor({ x: 110, y: 100, width: TILE, height: TILE })
   enemy.addComponent(new HostileComponent('stationary', 1, 0, 1000, 0, false, 0))
   scene.add(enemy)
   const mapResource = { mapData: { tileWidth: TILE, tileHeight: TILE } } as unknown as MapResource
@@ -65,7 +65,8 @@ function rig({ facing = 'right' as Facing, height = 16, reduced = false } = {}) 
     system,
     step,
     swing: () => events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: hero.id }),
-    hit: (targetId = enemy.id) => events.emit(EngineEvent.DAMAGE_DEALT, { targetId, amount: 1, sourceId: hero.id }),
+    hit: (targetId = enemy.id, sourceId = hero.id) =>
+      events.emit(EngineEvent.DAMAGE_DEALT, { targetId, amount: 1, sourceId }),
     arcs: () => scene.entities.filter((e) => e.has(SwingArcComponent)) as Actor[],
   }
 }
@@ -173,15 +174,33 @@ export default async () => {
       expect(seen[0] < 1 && seen[1] === 1).toBe(true)
     })
 
-    await it('is all there again when the run ends in the middle, and the hero never blinks', async () => {
+    await it('is all there again when the run ends in the middle, also a hero without a moment of grace', async () => {
       const game = rig()
       game.hit()
       game.hit(game.hero.id)
       game.swing()
       game.step(10)
-      expect([game.enemy.graphics.opacity < 1, game.hero.graphics.opacity]).toStrictEqual([true, 1])
+      expect([game.enemy.graphics.opacity < 1, game.hero.graphics.opacity]).toStrictEqual([
+        true,
+        game.enemy.graphics.opacity,
+      ])
       SessionState.unset(game.scene, RuntimeModeComponent)
-      expect([game.enemy.graphics.opacity, game.arcs().length]).toStrictEqual([1, 0])
+      expect([game.enemy.graphics.opacity, game.hero.graphics.opacity, game.arcs().length]).toStrictEqual([1, 1, 0])
+    })
+  })
+
+  await describe('a friend or an enemy that hits', async () => {
+    await it('has a still streak of its own with reduced motion, and none otherwise', async () => {
+      const count = (reduced: boolean) => {
+        const game = rig({ reduced })
+        game.swing()
+        game.hit(game.hero.id, game.enemy.id)
+        const arcs = game.arcs().map((arc) => arc.get(SwingArcComponent))
+        return arcs.map(({ hitter, facing }) => `${hitter === game.hero ? 'hero' : 'enemy'} ${facing}`)
+      }
+      expect(count(false)).toStrictEqual(['hero right'])
+      // The enemy stands right of and below the hero.
+      expect(count(true)).toStrictEqual(['hero right', 'enemy left'])
     })
   })
 

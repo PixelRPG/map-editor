@@ -212,6 +212,7 @@ import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
+import lungeSuite from './systems/lunge.system.spec.js'
 import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
@@ -633,6 +634,7 @@ const PARTS = {
     talkingInARunSuite,
     canTalkSuite,
     hitEffectSuite,
+    lungeSuite,
     tileEditorSystemSuite,
     standingInARunSuite,
     drawingARoundSuite,

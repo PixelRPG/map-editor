@@ -13,6 +13,7 @@ import {
   footstepJitterCents,
   resolveFootstep,
 } from '../services/footstep-sound.ts'
+import { HIT_GAP_MS, HIT_SOUND, HIT_VOLUME } from '../services/hit-sound.ts'
 import { resolveSound } from '../services/sound-bank.ts'
 import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
 import { SoundCueTracker } from '../services/sound-cue.ts'
@@ -44,6 +45,9 @@ export interface AudioSystemOptions {
  * `pickupSound`, a weapon's `sound` on its swing. All work happens in the
  * event subscriptions; the per-tick body is empty.
  *
+ * A hit (`DAMAGE_DEALT`, whoever deals it) is heard as {@link HIT_SOUND}, if the
+ * bank has one.
+ *
  * Footsteps: `WALKED_ONTO_TILE` resolves the tile's `footstepSound`, then its
  * `surface` (`services/footstep-sound.ts`). That event comes from
  * `WalkOnTileSystem`, which reads `PLAYER_TILE_CHANGED` — so only the hero
@@ -73,6 +77,9 @@ export class AudioSystem extends System {
   private readonly voice = createFootstepVoice()
   private readonly stepOptions: PlaySoundOptions = { volume: FOOTSTEP_VOLUME, pitch: 0 }
   private steps = 0
+  private readonly hitOptions: PlaySoundOptions = { volume: HIT_VOLUME }
+  /** How long no other hit is heard. */
+  private hitQuietMs = 0
   private scene: Scene | null = null
   private runs: Query<typeof ActionRunComponent> | null = null
   private wasRuntime = false
@@ -118,6 +125,7 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.PLAY_SFX_REQUESTED, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),
+      this.events.on(EngineEvent.DAMAGE_DEALT, () => this.hit()),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
       this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => {
         this.tile = tile
@@ -140,6 +148,7 @@ export class AudioSystem extends System {
   /** Reactive, but for the end of a run, which ends the music, and the time a hero stays somewhere. */
   public onUpdate(elapsed: number): void {
     this.updateCue(elapsed)
+    if (this.hitQuietMs > 0) this.hitQuietMs -= elapsed
     if (!this.audio?.startMusic || !this.scene) return
     const runtime = SessionState.get(this.scene, RuntimeModeComponent) !== null
     if (runtime !== this.wasRuntime) {
@@ -251,6 +260,17 @@ export class AudioSystem extends System {
     this.stepOptions.volume = FOOTSTEP_VOLUME * this.voice.gain
     this.stepOptions.pitch = this.voice.cents + footstepJitterCents(this.steps++)
     this.audio.play(entry, this.stepOptions)
+    this.announce(entry)
+  }
+
+  /** Somebody was hit: heard where the bank has the sound for it, and once for a swing that meets several. */
+  private hit(): void {
+    if (this.hitQuietMs > 0 || !this.audio || !this.scene) return
+    if (!SessionState.get(this.scene, RuntimeModeComponent)) return
+    const entry = resolveSound(this.bank, HIT_SOUND)
+    if (!entry) return
+    this.hitQuietMs = HIT_GAP_MS
+    this.audio.play(entry, this.hitOptions)
     this.announce(entry)
   }
 

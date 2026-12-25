@@ -423,6 +423,16 @@ brings the trigger and an empty list. The list says it as well, right under its 
 is defeated."), because the trigger stands far below it. The body goes at once; the list goes on without it, see
 [lists on a defeat](action-sequencer.md#lists-on-a-defeat).
 
+**One language for a hit: whoever hits moves, whoever is hit blinks, and it is heard.** It is the same for the
+hero, a friend and an enemy. `LungeSystem` puts the picture of whoever hits a third of a tile ahead and lets it come
+back in 200 ms: the hero with each swing, the others with each hit. Only the picture moves
+(`graphics.onPreDraw`), the feet stay, so no rule notices it. With reduced motion nobody steps, and a friend or an
+enemy who hits has the still streak of the hero's swing instead. The sound is `hurt` of the project's sound bank,
+once for a swing that meets several (`services/hit-sound.ts`); a bank without it has silent hits.
+
+**The hero falls.** The last hit stops the world in that very frame. So the step begins at its far end: the enemy
+is seen leaning at the hero, and the hero lies on the ground until the run ends. With `heroGetsUp` nobody falls.
+
 **Seeing the fight.** `HitEffectSystem` draws a short white arc with a dark edge in front of the hero while a
 swing reaches out, and lets what was hit blink twice. The arc is as wide as the swing reaches and stands at the
 hero's foot, so it fits a sheet of any height. It shows in the hero's own plane: over the walking pictures, but
@@ -431,10 +441,11 @@ are drawn and forgotten: nothing of them is saved or sent. The last hit shows no
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
 up with `heroGetsUp`. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
-**Seven ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+**Eight ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `FriendFightSystem`
 ([friends](#a-friend-who-helps)), `KnockbackSystem` (after both velocity
-writers, so its pushback survives the frame), `DefeatSystem`, `HitEffectSystem`, `AttackHintSystem`.
+writers, so its pushback survives the frame), `DefeatSystem`, `LungeSystem`,
+`HitEffectSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives

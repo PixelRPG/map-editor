@@ -14,9 +14,8 @@ import { turnFigure } from '../services/figure-picture.ts'
 import { friendLine, isSameTile } from '../services/friend-line.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
+import { combatSession, facingToward, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { pickFacing } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** How near the hero an enemy has to be, in tiles. So a friend never runs far, and picks no fight of their own. */
@@ -146,9 +145,7 @@ export class FriendFightSystem extends System {
   }
 
   private hit(friend: Actor, foe: Actor, nowMs: number, line: readonly Actor[]): void {
-    const from = actorFoot(friend, this.feet)
-    const to = actorFoot(foe, this.foeFeet)
-    turnFigure(friend, this.mapResource, pickFacing(to.x - from.x, to.y - from.y, 'down'))
+    turnFigure(friend, this.mapResource, facingToward(friend, foe))
     let fight = friend.get(FriendFightComponent)
     if (!fight) {
       fight = new FriendFightComponent()

@@ -38,6 +38,7 @@ const COMBAT_MODULES = [
   'components/hostile-runtime.component.ts',
   'components/hit-blink.component.ts',
   'components/swing-arc.component.ts',
+  'components/lunge.component.ts',
   'components/friend-fight.component.ts',
   'systems/melee-attack.system.ts',
   'systems/hostile-ai.system.ts',
@@ -46,6 +47,7 @@ const COMBAT_MODULES = [
   'systems/defeat.system.ts',
   'systems/attack-hint.system.ts',
   'systems/hit-effect.system.ts',
+  'systems/lunge.system.ts',
   'utils/combat.ts',
   'entity/specs/weapon.ts',
   'entity/specs/hostile.ts',
@@ -60,6 +62,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}systems/walkers.spec.ts`,
   `${SRC}systems/attack-hint.system.spec.ts`,
   `${SRC}systems/hit-effect.system.spec.ts`,
+  `${SRC}systems/lunge.system.spec.ts`,
   `${SRC}engine/slow-frames-in-a-run.spec.ts`,
   `${SRC}engine/friend-fight-in-a-run.spec.ts`,
 ]
