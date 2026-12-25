@@ -438,6 +438,12 @@ camera pans past the map's edge.
 the bar, where Play rests; `SceneEditor.liftPlay` moves Play up by the
 height of the bubble until the tip goes (`CoachStep.makeRoom`).
 
+**Menus name keys only to somebody with a keyboard.** The last press
+decides (`utils/input-kind.ts`), before the first one the device: for a
+finger the "⋯" and the main menu are copied without shortcuts
+(`withoutKeys`), and "Keyboard shortcuts" is left out. The shortcuts
+themselves go on working.
+
 **The open map's music is an entry of its "⋯"**: "Music: none yet" or its
 name, and `win.map-music` opens the list. The World view's sidebar has the
 same choice; both go through `ProjectStore.setMapMusic`.

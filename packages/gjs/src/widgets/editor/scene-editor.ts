@@ -32,7 +32,8 @@ import { UNDO_OSD_SENTENCE_MS, UndoOsd } from './undo-osd.ts'
 import { MapSwitcher, type SwitcherMap } from './map-switcher.ts'
 import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
-import { forInput } from '../../utils/input-kind.ts'
+import { forInput, onInputChanged, usesFinger } from '../../utils/input-kind.ts'
+import { withoutKeys } from '../../utils/menu-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './scene-editor.blp'
@@ -191,8 +192,8 @@ export class SceneEditor extends Adw.Bin {
   /** The widgets `setLayout` moves, plus the surfaces they move between. */
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
   private _toolGroup = new ToolGroup()
-  private _rosterChip = new RosterChip()
   private _musicName = ''
+  private _rosterChip = new RosterChip()
   private _mapSwitcher = new MapSwitcher()
   private _phoneBadgeButton = new Gtk.Button()
 
@@ -579,8 +580,6 @@ export class SceneEditor extends Adw.Bin {
     return this._floating_play
   }
 
-  /** Where the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
-  get coveredAreas(): readonly UiRect[] {
   /**
    * Move Play up on a phone while a tip of `px` lies where it is, right above
    * the docked bar. What this returns puts it back.
@@ -592,6 +591,8 @@ export class SceneEditor extends Adw.Bin {
     return () => this._floating_play.set_margin_bottom(rest)
   }
 
+  /** Where the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
+  get coveredAreas(): readonly UiRect[] {
     return this._coveredAreas
   }
 
@@ -681,7 +682,6 @@ export class SceneEditor extends Adw.Bin {
     this._updateOverflowMenu()
   }
 
-  get brushLabel(): string {
   /** The name of the music the map plays, empty for none: its entry in the "⋯" says it. */
   setMusicName(name: string): void {
     if (name === this._musicName) return
@@ -689,6 +689,7 @@ export class SceneEditor extends Adw.Bin {
     this._updateOverflowMenu()
   }
 
+  get brushLabel(): string {
     return this._brushLabel ?? ''
   }
 
@@ -1097,6 +1098,8 @@ export class SceneEditor extends Adw.Bin {
     const surface = this.get_native()?.get_surface()
     if (surface) this._signals.connect(surface, 'layout', () => this._onLayout())
     this._onLayout()
+    this._signals.onEnd(onInputChanged(() => this._updateOverflowMenu()))
+    this._updateOverflowMenu()
     if (this._playing) this._runFocus.watch(this._window())
   }
 
@@ -1166,6 +1169,7 @@ export class SceneEditor extends Adw.Bin {
    */
   private _updateOverflowMenu(): void {
     const phone = this._layout === 'phone'
+    const finger = usesFinger(this)
     const root = new Gio.Menu()
 
     const view = new Gio.Menu()
@@ -1180,10 +1184,6 @@ export class SceneEditor extends Adw.Bin {
     view.append(_('Show Things'), 'win.toggle-objects')
     root.append_section(null, view)
 
-    // A canvas too narrow for the name keeps the list of maps here.
-    const maps = this._mapSwitcher.maps
-    if (!this._playing && !this._picking && !this._mapSwitcher.visible && maps.length > 1) {
-      const submenu = new Gio.Menu()
     if (!this._playing && !this._picking) {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
@@ -1191,6 +1191,10 @@ export class SceneEditor extends Adw.Bin {
       root.append_section(null, music)
     }
 
+    // A canvas too narrow for the name keeps the list of maps here.
+    const maps = this._mapSwitcher.maps
+    if (!this._playing && !this._picking && !this._mapSwitcher.visible && maps.length > 1) {
+      const submenu = new Gio.Menu()
       for (const map of maps) {
         const item = Gio.MenuItem.new(map.name.replaceAll('_', '__'), null)
         item.set_action_and_target_value('win.open-scene-by-id', GLib.Variant.new_string(map.id))
@@ -1224,7 +1228,7 @@ export class SceneEditor extends Adw.Bin {
     root.append_section(null, tier)
 
     const help = new Gio.Menu()
-    if (this._fullView && !phone) help.append(_('Keyboard shortcuts'), 'win.show-help-overlay')
+    if (this._fullView && !phone && !finger) help.append(_('Keyboard shortcuts'), 'win.show-help-overlay')
     help.append(_('Preferences'), 'app.preferences')
     help.append(_('About PixelRPG Maker'), 'app.about')
     root.append_section(null, help)
@@ -1233,7 +1237,7 @@ export class SceneEditor extends Adw.Bin {
     quit.append(_('Quit'), 'app.quit')
     root.append_section(null, quit)
 
-    this._overflow_button.set_menu_model(root)
+    this._overflow_button.set_menu_model(finger ? withoutKeys(root) : root)
   }
 }
 

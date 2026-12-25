@@ -182,6 +182,15 @@ export default async () => {
       expect(probe.overflowMenu(false, 'Old_Forest $&').entries).toContain('Music: Old__Forest $&')
     })
 
+    await it('names no keys to a finger, and leaves out the list of them', async () => {
+      const mouse = probe.overflowMenu(false, '')
+      const finger = probe.overflowMenu(true, '')
+      expect(mouse.entries).toContain('Keyboard shortcuts')
+      expect(mouse.noKeys).toBe(0)
+      expect(finger.entries).toStrictEqual(mouse.entries.filter((entry) => entry !== 'Keyboard shortcuts'))
+      expect(finger.noKeys).toBe(finger.entries.length)
+    })
+
     await it('has Play out of the way of a tip above the bar, on a phone only', async () => {
       expect(probe.liftedPlay('phone', 60)).toStrictEqual([60, 0])
       expect(probe.liftedPlay('wide', 60)).toStrictEqual([0, 0])

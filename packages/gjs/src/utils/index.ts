@@ -1,6 +1,7 @@
 export * from './input-kind.ts'
 export * from './discard.ts'
 export * from './release-gestures.ts'
+export * from './menu-keys.ts'
 export * from './reparent.ts'
 export * from './scroll-into-view.ts'
 export * from './signal-scope.ts'
