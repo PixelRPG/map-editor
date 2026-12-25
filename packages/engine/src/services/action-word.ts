@@ -62,8 +62,15 @@ export function actionWord(
   const clears = states?.states.some((s) => s.components.some((c) => c.type === 'collision' && c.blocking === false))
   if (closed && (leads || gives || clears)) return ACTION_WORDS.open
   if (actions.some(namesSpeaker)) return ACTION_WORDS.talk
+  if (choosesWords(actions[0])) return ACTION_WORDS.read
   if (leads) return ACTION_WORDS.enter
   return gives ? ACTION_WORDS.take : ACTION_WORDS.look
+}
+
+/** Whether `step` only chooses between words ("Say something else when…"), as a sign can. */
+function choosesWords(step: ActionData | undefined): boolean {
+  if (step?.type !== 'if' || !step.otherwise) return false
+  return [...step.then, ...step.otherwise].every(({ type }) => type === 'show-text')
 }
 
 /** Whether somebody with a name says something in this step, or in a list inside it. */

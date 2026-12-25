@@ -70,6 +70,36 @@ export default async () => {
       })
     }
 
+    await it('says something else by a condition, and keeps the words just typed', async () => {
+      const granny = [
+        { type: 'dialogue', lines: [''], speaker: 'Granny' },
+        { type: 'trigger', on: 'action-button' },
+      ]
+      const thing = probe.openThing(granny, true)
+      await thing.type('Line 1', 'Where is my bell?')
+      await thing.click('Say something else when…')
+      expect(thing.types()).toStrictEqual(['trigger', 'actions'])
+      const [block] = thing.actions() as unknown as { condition: object; otherwise: { text: string }[] }[]
+      expect(block.condition).toStrictEqual({ type: 'has-item', itemId: '' })
+      expect(block.otherwise.map(({ text }) => text)).toStrictEqual(['Where is my bell?'])
+      const then = await thing.page('Then', 'Oh, my bell!')
+      expect(then).toStrictEqual({ words: '', row: 'Granny: Oh, my bell!' })
+      const otherwise = await thing.page('Otherwise')
+      expect(otherwise).toStrictEqual({ words: 'Where is my bell?', row: 'Granny: Where is my bell?' })
+      thing.close()
+    })
+
+    await it('puts it before what happened after the words, and leaves the ability of a thing on a map', async () => {
+      const lines = [{ type: 'dialogue', lines: ['Hello'] }]
+      const thing = probe.openThing([...lines, { type: 'actions', actions: [setFlag] }], false, ['dialogue'])
+      await thing.click('Say something else when…')
+      expect(thing.types()).toStrictEqual(['dialogue', 'actions'])
+      expect(thing.lines()).toStrictEqual([])
+      expect(thing.actions().map(({ type }) => type)).toStrictEqual(['if', 'set-flag'])
+      expect(thing.has('Say something else when…')).toBe(false)
+      thing.close()
+    })
+
     await it('offers that only below words', async () => {
       const thing = probe.openThing([{ type: 'trigger', on: 'action-button' }])
       expect(thing.has('Let something happen after that')).toBe(false)

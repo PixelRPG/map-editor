@@ -3679,6 +3679,10 @@ msgstr "Speichert, wenn diese Liste fertig ist"
 msgid "Say hello"
 msgstr "Hallo sagen"
 
+#. Translators: a button below what a person says; it asks when, and for the other words.
+msgid "Say something else when…"
+msgstr "Etwas anderes sagen, wenn …"
+
 msgid "Say which character the player is."
 msgstr "Lege fest, welche Figur die Spielerin oder der Spieler ist."
 

@@ -38,6 +38,14 @@ export default async () => {
       expect(wordFor(list({ type: 'call-routine', routineId: 'r' }), new MovementComponent(3))).toBe(ACTION_WORDS.talk)
     })
 
+    await it('reads a sign that says something else by and by', async () => {
+      const when = (otherwise: object) =>
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+        list({ type: 'if', condition: { flag: 'a' }, then: [SAY], otherwise: [otherwise] })
+      expect(wordFor(when(SAY))).toBe(ACTION_WORDS.read)
+      expect(wordFor(when({ type: 'wait', ms: 5 }))).toBe(ACTION_WORDS.look)
+    })
+
     await it('talks to somebody whose words are in a list', async () => {
       const line = { ...SAY, id: 's', speaker: 'Mia' }
       const twice = { type: 'repeat', times: 2, actions: [line] }

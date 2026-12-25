@@ -233,6 +233,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _textRowsOfCard: (() => void)[] = []
   /** The rows that open a body, by {@link bodyKey}; replaced on every rebuild. */
   private readonly _bodyRows = new Map<string, Gtk.Widget>()
+  /** Say again what is behind each of them. */
+  private readonly _bodySays = new Map<string, () => void>()
   /** The "Goes to" row of each teleport, by action id. */
   private readonly _goesToRows = new Map<string, Gtk.Widget>()
   /** The "Change what it does" row of each routine call, by action id. */
@@ -413,6 +415,17 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Add a question at the end of the own list, its card open and in sight. */
   addQuestion(): void {
     this._add(this._actions, 'ask')
+  }
+
+  /** Open the card of the action `id`, which the host has just put into the list, and bring it into sight. */
+  showNew(id: string): void {
+    this._expandCard(id)
+    this._revealNew(id)
+  }
+
+  /** Words typed on a page of a body show on the row that leads there. */
+  fieldChanged(): void {
+    for (const say of this._bodySays.values()) say()
   }
 
   private _expandCard(id: string): void {
@@ -618,9 +631,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _openBody(actionId: string, body: string): EventActionListEditor | null {
     const key = bodyKey(actionId, body)
     // Looked up when the page goes: an edit on it rebuilds these rows.
-    return this._ctx.open(childPath(this._path, actionId, body), this._textLanguage.locale, () => {
+    const page = this._ctx.open(childPath(this._path, actionId, body), this._textLanguage.locale, () => {
       this._bodyRows.get(key)?.grab_focus()
     })
+    page?._openOnlyWords()
+    return page
+  }
+
+  /** A page that only says something is opened for those words; the keyboard is in them while there are none. */
+  private _openOnlyWords(): void {
+    const [only, ...more] = this._actions
+    if (only?.type !== 'show-text' || more.length > 0) return
+    this._expandCard(only.id)
+    if (editableText(only.text) === '') this._revealNew(only.id)
   }
 
   /** The "+" in the header: opens the chooser for this editor's own list. */
@@ -734,6 +757,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._rowActions.clear()
     this._cardTextRows.clear()
     this._bodyRows.clear()
+    this._bodySays.clear()
     this._goesToRows.clear()
     this._visitRows.clear()
 
@@ -1466,10 +1490,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       ['actions', _('Each time')],
     ])
     const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body, count }) => {
-      const title = titles.get(body) ?? body
-      return this._openRow(bodyKey(action.id, body), title, actionCountLabel(count), () =>
-        this._openBody(list[index].id, body),
-      )
+      const key = bodyKey(action.id, body)
+      const says = () => {
+        const [only] = ((list[index] as unknown as Record<string, unknown>)[body] ?? []) as ActionData[]
+        return count === 1 && only?.type === 'show-text' ? this._summary(only) : actionCountLabel(count)
+      }
+      const row = this._openRow(key, titles.get(body) ?? body, says(), () => this._openBody(list[index].id, body))
+      this._bodySays.set(key, () => row.set_subtitle(says()))
+      return row
     })
     if (action.type === 'if' && action.otherwise === undefined) {
       const add = new Adw.ButtonRow({ title: _('Otherwise…'), startIconName: 'list-add-symbolic' })

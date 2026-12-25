@@ -3678,6 +3678,10 @@ msgstr ""
 msgid "Say hello"
 msgstr ""
 
+#. Translators: a button below what a person says; it asks when, and for the other words.
+msgid "Say something else when…"
+msgstr ""
+
 msgid "Say which character the player is."
 msgstr ""
 
