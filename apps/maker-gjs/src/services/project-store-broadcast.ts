@@ -99,6 +99,8 @@ export type ProjectOpSender = Pick<ProjectSyncSession, 'sendProjectOp'>
 export interface SharedRecord {
   digest(): string
   readonly counts: Readonly<RecordCounts>
+  /** A sheet of the peer is loading, and edits of it may wait for that: they are in no count yet. */
+  readonly isLoading: boolean
   /** The guest gets a copy now. Answers the number of our next edit. */
   shared(): number
   /** The host has all our edits below `seen`. */

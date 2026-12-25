@@ -296,7 +296,7 @@ export class CollabSession {
       differs: () => this.drifted(true),
     })
     this.projectCheck = new MapCheck({
-      isIdle: () => this.projectRecord !== null,
+      isIdle: () => this.projectRecord?.isLoading === false,
       digest: () => this.projectRecord?.digest() ?? null,
       counts: () => this.projectRecord?.counts ?? { own: 0, peer: 0 },
       ask: ({ mapId: _, ...check }) => this.sendControl(PROJECT_CHECK_KIND, check),

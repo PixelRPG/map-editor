@@ -1,18 +1,26 @@
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  chunkSpriteSetAdd,
+  createItemUpsertOp,
+  createSpriteSetUpdateOp,
   type CreditEntry,
   type EntityDefinition,
+  FakeRTCPeerConnection,
   type GameProjectData,
+  InMemoryTransport,
   type ItemDefinition,
+  PROJECT_CHECK_KIND,
   projectDigest,
   type ProjectOp,
   type RoutineDefinition,
+  rtcFactoryFor,
   type SoundEntry,
   type SpriteSetData,
   type TaskData,
 } from '@pixelrpg/engine'
 
+import { CollabSession } from './collab-session.ts'
 import { creditFromDraft, draftOfCredit, replaceCredit } from './credits-edit.ts'
 import { turnSystemOn } from './hero-kit.ts'
 import { addLanguage, makeDefaultLanguage, removeLanguage } from './languages-edit.ts'
@@ -516,6 +524,65 @@ export default async () => {
         expect(saved(guest)).toStrictEqual(saved(host))
         expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
       }
+    })
+
+    await itWithFiles('does not compare the games while a new sheet of the friend is loading', async () => {
+      const folder = GLib.dir_make_tmp('pixelrpg-sheet-XXXXXX')
+      GLib.mkdir_with_parents(`${folder}/spritesets`, 0o755)
+      const picture = GLib.file_get_contents('../../games/zelda-like/spritesets/tree-house-cozy.png')[1]
+      const sheet = { ...tiles().data, id: 'new', name: 'New', image: { id: 'main', path: 'new.png', type: 'image' } }
+      const stamp = (seq: number) => ({ peerId: 'host', seq })
+      /** A network that was away brings all of it at once. */
+      const burst = (digest?: string) => {
+        const session = new CollabSession({
+          role: 'joiner',
+          signalling: new InMemoryTransport(),
+          peerId: 'guest',
+          rtcFactory: rtcFactoryFor(new FakeRTCPeerConnection()),
+        })
+        const store = new ProjectStore({
+          ...IO,
+          writeText: (path: string, text: string) => GLib.file_set_contents(path, text),
+          writeBinary: (path: string, bytes: Uint8Array) => GLib.file_set_contents(path, bytes),
+        } as unknown as ProjectStoreIo)
+        const resource = { path: `${folder}/game-project.json`, data: game(), spriteSets: new Map(), maps: maps() }
+        store.setProject({ resource } as unknown as LoadedProject)
+        store.setCollabSession(session)
+        let differs = false
+        session.events.on('drifted', () => {
+          differs = true
+        })
+        const payload = { data: sheet as unknown as SpriteSetData, imageBase64: GLib.base64_encode(picture) }
+        const edited = { ...payload.data, name: 'Newer' }
+        const check = { digest, nextSeq: 2, seen: 0 }
+        for (const op of [
+          ...chunkSpriteSetAdd({ transferId: 't', payload }).map((chunk, i) => ({ ...chunk, ...stamp(i) })),
+          { ...createSpriteSetUpdateOp({ ...stamp(0), data: edited, before: payload.data }), seen: 0 },
+          { ...createItemUpsertOp({ ...stamp(1), item: { ...key, price: 5 }, before: key }), seen: 0 },
+          ...(digest ? [{ kind: PROJECT_CHECK_KIND, payload: check, ...stamp(2) }] : []),
+        ])
+          session.peer.events.emit('op-received', { op })
+        return { session, store, differs: () => differs }
+      }
+      const until = Date.now() + 5_000
+      const loaded = async ({ store }: { store: ProjectStore }) => {
+        const name = () => store.resource?.spriteSets.get('new')?.data?.name
+        while (name() !== 'Newer' && Date.now() < until) await new Promise((r) => setTimeout(r, 10))
+        expect(name()).toBe('Newer')
+      }
+      const first = burst()
+      await loaded(first)
+      const second = burst(first.session.projectRecord?.digest())
+      await loaded(second)
+      await new Promise((r) => setTimeout(r, 700))
+      expect(second.differs()).toBe(false)
+      // And it does ask again: another game is still noticed.
+      const other = burst('another game')
+      expect(other.differs()).toBe(false)
+      await loaded(other)
+      await new Promise((r) => setTimeout(r, 700))
+      expect(other.differs()).toBe(true)
+      for (const { session } of [first, second, other]) session.close()
     })
 
     await it('makes plain ids as long as one works alone', async () => {

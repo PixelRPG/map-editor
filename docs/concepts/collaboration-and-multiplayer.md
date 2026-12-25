@@ -441,7 +441,7 @@ The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people mak
 
 **When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known way to get there: tiles of a sheet that has not finished loading.
 
-The project record has a fingerprint of its own (`projectDigest`, `__session/project-check`), asked for in the same way with counts of its own. Beside the record it covers each map name, music, mood, start map and sheet that was edited since the guest got its copy (`ValueOrder.text`); one nobody touched may still be loading on one side. Left out are the sounds (a side may refuse a file name and knows it) and the order and tile numbers of the sheets, which differ between two computers on purpose. An older guest passes the question over, an older host does not ask.
+The project record has a fingerprint of its own (`projectDigest`, `__session/project-check`), asked for in the same way with counts of its own. Beside the record it covers each map name, music, mood, start map and sheet that was edited since the guest got its copy (`ValueOrder.text`); one nobody touched may still be loading on one side. Left out are the sounds (a side may refuse a file name and knows it) and the order and tile numbers of the sheets, which differ between two computers on purpose. An older guest passes the question over, an older host does not ask. The question waits while a new sheet of the friend is loading, because edits of that sheet wait for it and are in no count yet (`SharedRecord.isLoading`).
 
 ### Two people edit one record
 
@@ -457,7 +457,6 @@ The project record is what `__project/*` edits change in the project file alone:
 - **A form that is open for longer** saves the difference between what it held when it was opened and what it holds now (`saveItemForm`).
 
 **An older app in the session.** Apps that send no names for tile edits cannot join any more (see [Tiles](#editor-operation-vocabulary)); this is what the record does for one that has the names and lacks a later field. The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. A big record travels with both states like any other: what does not fit into one message (64 KB) goes in parts (`PeerSession`).
-
 
 ### New ids in a shared game
 

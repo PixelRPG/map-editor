@@ -261,7 +261,7 @@ const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndex
  *     (`project-store-broadcast.ts`), and
  *   - the application of inbound peer ops (the single-applier role) —
  *     {@link applyRemoteProjectOp} / {@link applyRemoteSpriteSetAdd} /
- *     {@link applyRemoteProjectOp}.
+ *     {@link applyRemoteMapCreate} / {@link applyRemoteSkinPicture}.
  *
  * The class itself is the coordinator: it holds the state, the write
  * ORDER and the event emission. The decisions each step makes are pure
@@ -424,10 +424,14 @@ export class ProjectStore {
 
   private _sharedRecord(data: GameProjectData): SharedRecord {
     const order = this._order
+    const loading = this._sheetsLoading
     return {
       digest: () => order.digest(data, (ref) => this._valueNow(ref)),
       get counts() {
         return order.counts
+      },
+      get isLoading() {
+        return loading.size > 0
       },
       shared: () => order.shared(),
       confirm: (seen) => order.confirm(seen),
@@ -1858,12 +1862,10 @@ export class ProjectStore {
    */
   // biome-ignore lint/suspicious/noConfusingVoidType: the everyday mutator is a void-returning block (`(d) => { d.name = x }`), which `boolean | undefined` would reject; only an explicit `false` means "rejected"
   mutateSpriteSetData(spriteSetId: string, mutator: (data: SpriteSetData) => boolean | void): boolean {
-    const changed = this._editSpriteSet(spriteSetId, (current) => {
+    return this._editSpriteSet(spriteSetId, (current) => {
       const draft = draftSpriteSetData(current)
       return mutator(draft) === false ? null : draft
     })
-    if (!changed) return false
-    return true
   }
 
   /**
