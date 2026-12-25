@@ -1,4 +1,4 @@
-import type { GamepadLike } from '../utils/gamepad.ts'
+import type { GamepadLike } from './gamepad.ts'
 
 /** Buttons of a standard gamepad. */
 const BUTTONS = 17

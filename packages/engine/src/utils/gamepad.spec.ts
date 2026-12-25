@@ -3,7 +3,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Buttons } from 'excalibur'
 import { gamepadsNow, watchGamepads } from '../services/gamepads.ts'
-import { standInPad } from '../services/pad-for-specs.ts'
+import { standInPad } from './gamepad.fixture.ts'
 import { type GamepadLike, gamepadIntent, LEFT_STICK, readGamepads } from './gamepad.ts'
 
 const SLANT = 1 / Math.SQRT2
@@ -74,6 +74,13 @@ export default async () => {
       expect(wayOf(null, second)).toStrictEqual([0, 1])
       const both = intentOf(standInPad([Buttons.Face3]), null, second)
       expect([both.attackHeld, both.actionHeld, both.moveY]).toStrictEqual([true, true, 1])
+    })
+
+    await it('one with a touchpad, whose button 17 stops nobody', async () => {
+      const buttons = (held: Buttons[]) => [...standInPad(held).buttons, { pressed: true }]
+      expect(wayOf(standInPad([], [0, 1], { buttons: buttons([]) }))).toStrictEqual([0, 1])
+      expect(wayOf(standInPad([], [0, 0], { buttons: buttons([Buttons.DpadLeft]) }))).toStrictEqual([-1, 0])
+      expect(wayOf(standInPad([], [0, 0], { buttons: buttons([]) }))).toStrictEqual([0, 0])
     })
 
     await it('two that lean make nobody faster or stand still', async () => {

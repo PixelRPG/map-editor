@@ -15,7 +15,7 @@ import {
   SkipOfferComponent,
 } from '../components/index.ts'
 import { watchGamepads } from '../services/gamepads.ts'
-import { standInPad } from '../services/pad-for-specs.ts'
+import { standInPad } from '../utils/gamepad.fixture.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { SKIP_MIN_TARGET } from '../services/skip-layout.ts'

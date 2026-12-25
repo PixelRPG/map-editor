@@ -19,7 +19,7 @@ import {
 } from '../components/index.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import { watchGamepads } from '../services/gamepads.ts'
-import { standInPad } from '../services/pad-for-specs.ts'
+import { standInPad } from '../utils/gamepad.fixture.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { ActionData } from '../types/data/ActionData.ts'

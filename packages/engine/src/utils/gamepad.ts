@@ -11,8 +11,8 @@ export interface GamepadLike {
   readonly axes: readonly number[]
 }
 
-/** The left stick among the buttons, where a standard pad has no more of them: held while it leans. */
-export const LEFT_STICK = 17
+/** The left stick among the buttons, held while it leans. No button has this number: a pad with a touchpad has more than the usual 17. */
+export const LEFT_STICK = -1
 
 /** All pads together, as if they were one. */
 export interface GamepadState {
