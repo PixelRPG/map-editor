@@ -210,9 +210,10 @@ export function presentItemDialog(
 
   // Its own row for a letter or a note, though it is the first text of the list below.
   const wordsGroup = new Adw.PreferencesGroup({
+    title: _('What is written on it'),
     description: _('Players can read it in their bag.'),
   })
-  const wordsRow = new Adw.EntryRow({ title: _('What is written on it'), activatesDefault: true })
+  const wordsRow = new Adw.EntryRow({ title: _('Text'), activatesDefault: true })
   wordsGroup.add(wordsRow)
   const languages = () => refOptions.languages ?? textLanguages({})
   const showWords = (): void => {
