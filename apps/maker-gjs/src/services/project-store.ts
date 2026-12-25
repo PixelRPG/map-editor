@@ -28,6 +28,7 @@ import {
   applyMapRename,
   applyPlayerSet,
   applyProjectMetaUpdate,
+  applyRecordOp,
   applySpriteSetReference,
   applySpriteSetRemove,
   applyStartupSet,
@@ -54,6 +55,8 @@ import {
   findRoutineUsages,
   newRoutineId,
   type CreditEntry,
+  copyRecord,
+  editedValue,
   effectiveComponentRegistry,
   projectHasSimpleViewHiddenContent,
   type EntityDefinition,
@@ -116,8 +119,13 @@ import {
   isRecordOp,
   isSameValue,
   isValueOp,
+  projectDigest,
   projectMetaOf,
+  type Command,
   type Overruled,
+  withPayloadValue,
+  writtenOver,
+  writtenOverOnMap,
   type Properties,
   type GameSystemSettings,
   type SoundsSetOp,
@@ -132,6 +140,7 @@ import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
+import { RecentWords } from './recent-words.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
   changePlacement,
@@ -422,10 +431,23 @@ export class ProjectStore {
     return this._session ? newIdMark() : undefined
   }
 
+  /** Whether what is being stored now was typed over words of the friend. The window knows, it has the fields. */
+  isWritingOver: () => boolean = () => false
+  /** What was written here lately: only of these words it is news that they are gone. */
+  private readonly _written = new RecentWords()
+
   /** The way out for every `__project/*` edit: past {@link _order}, which counts them. `null` without a session. */
   private get _out(): ProjectOpSender | null {
     const session = this._session
-    return session && { sendProjectOp: (build) => session.sendProjectOp((stamp) => this._order.sent(build(stamp))) }
+    if (!session) return null
+    return {
+      sendProjectOp: (build) =>
+        session.sendProjectOp((stamp) => {
+          const op = this._order.sent(build(stamp))
+          this._written.add(op.payload)
+          return this.isWritingOver() ? { ...op, over: true } : op
+        }),
+    }
   }
 
   /**
@@ -449,6 +471,8 @@ export class ProjectStore {
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
             projectRecord: this._sharedRecord(this._project.resource.data),
+            isWritingOver: () => this.isWritingOver(),
+            mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
           }
         : null,
     )
@@ -1477,7 +1501,7 @@ export class ProjectStore {
     if (!this._order.receive(data, taken, lost.tell)) return
     this._persistProject()
     this._emitRecordChange(data, op)
-    lost.say()
+    if (!lost.say()) this._writtenOver(op)
     if (filesBefore) this._files?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
   }
 
@@ -1492,10 +1516,11 @@ export class ProjectStore {
     const all: Overruled[] = []
     return {
       tell: (one: Overruled) => void all.push(one),
-      say: () => {
-        if (this._session?.isGuest || all.length === 0) return
+      say: (): boolean => {
+        if (this._session?.isGuest || all.length === 0) return false
         const { was = '', next = '' } = all.find(isAboutWords) ?? {}
         this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next) })
+        return true
       },
     }
   }
@@ -1565,7 +1590,92 @@ export class ProjectStore {
     const lost = this._lost()
     const next = this._order.receiveValue(now, this._theirValue(op), lost.tell)
     if (isSameValue(now, next) || !this._putValue(ref, next)) return
-    lost.say()
+    if (!lost.say()) this._writtenOver(op)
+  }
+
+  /**
+   * The friend saw what was written here and wrote over it. Who wrote it first
+   * has left the field, so this says it, with the way back.
+   */
+  private _writtenOver(op: RecordOp | ValueOp): void {
+    const over = op.over && this._counts(op) ? writtenOver(op) : null
+    if (!over) return
+    // What was there before comes from the friend's app too.
+    const back = isValueOp(over.back)
+      ? this._theirValue(over.back)
+      : over.back.kind === SOUNDS_SET_KIND
+        ? this._theirSoundsSet(over.back)
+        : over.back
+    this._sayWrittenOver(
+      over.changes,
+      (words) => this._written.has(words),
+      () => this._takeBack(back),
+    )
+  }
+
+  private _mapWrittenOver(mapId: string, command: Command): void {
+    const over = writtenOverOnMap(command)
+    if (!over) return
+    this._sayWrittenOver(
+      over.changes,
+      (words) => this._session?.wroteOnMap?.(words) ?? false,
+      () => this._asWritingOver(() => editMap(this._mapEditPorts(), mapId, () => over.back)),
+    )
+  }
+
+  private _sayWrittenOver(
+    changes: readonly Overruled[],
+    isOurs: (words: string) => boolean,
+    takeMine: () => void,
+  ): void {
+    const lost = changes.find((change) => isAboutWords(change) && isOurs(String(change.was)))
+    if (!lost) return
+    const { was, next = '' } = lost
+    this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next), takeMine })
+  }
+
+  /** Whether the friend's edit is what holds here now. A later one of ours may have been on its way. */
+  private _counts(op: RecordOp | ValueOp): boolean {
+    const data = this.data
+    if (!data) return false
+    if (isValueOp(op)) {
+      const now = this._valueNow(valueRefOf(op))
+      return isSameValue(now, editedValue(now, this._theirValue(op)))
+    }
+    const theirs = copyRecord(data) as GameProjectData
+    applyRecordOp(theirs, op)
+    return projectDigest(theirs) === projectDigest(data)
+  }
+
+  /** Do an edit that puts words back, here and at the friend's, who hears of it in turn. */
+  private _takeBack(back: RecordOp | ValueOp): void {
+    const data = this.data
+    if (!data) return
+    let { kind, payload } = back
+    if (isValueOp(back)) {
+      const ref = valueRefOf(back)
+      const now = this._valueNow(ref)
+      const next = editedValue(now, back)
+      if (!this._putValue(ref, next)) return
+      payload = withPayloadValue(back, now, next).payload
+    } else {
+      applyRecordOp(data, back)
+      this._persistProject()
+      this._emitRecordChange(data, back)
+    }
+    this._asWritingOver(() => {
+      this._out?.sendProjectOp(({ peerId, seq }) => ({ kind, payload, peerId, seq }) as ProjectOp)
+    })
+  }
+
+  private _asWritingOver(edit: () => void): void {
+    const before = this.isWritingOver
+    this.isWritingOver = () => true
+    try {
+      edit()
+    } finally {
+      this.isWritingOver = before
+    }
   }
 
   /** What the peer sends of a sheet names no file of ours that it was not given. */

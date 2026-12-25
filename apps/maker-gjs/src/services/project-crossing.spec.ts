@@ -12,10 +12,12 @@ import {
   type GameProjectData,
   InMemoryTransport,
   type ItemDefinition,
+  PlaceObjectCommand,
   PROJECT_CHECK_KIND,
   projectDigest,
   type ProjectOp,
   type RoutineDefinition,
+  RenameLayerCommand,
   rtcFactoryFor,
   type SoundEntry,
   type SpriteSetAddPayload,
@@ -871,6 +873,101 @@ export default async () => {
       guest.store.renameProject('Meadow')
       host.receive()
       expect([host.notices, guest.notices]).toStrictEqual([[], []])
+    })
+
+    /** Both write one line: `one` leaves it first, `two` sees that and writes over it. */
+    const oneLine = (one: Edit, two: Edit, firstIsHost: boolean) => {
+      const { host, guest } = pair()
+      const [first, second] = firstIsHost ? [host, guest] : [guest, host]
+      one(first.store)
+      second.receive()
+      second.store.isWritingOver = () => true
+      two(second.store)
+      second.store.isWritingOver = () => false
+      return { host, guest, first, second }
+    }
+    const LINES: Record<string, [(words: string) => Edit, Look]> = {
+      'the name of the game': [(name) => (store) => store.renameProject(name), ({ name }) => name],
+      'a text of an item': [
+        (de) => (store) => void store.upsertItem({ ...item(store), name: { en: 'Key', de } }),
+        ({ items }) => (items?.[0].name as Record<string, string>).de,
+      ],
+      'a credit': [(name) => (store) => store.setCredits([{ ...maya, name }]), ({ credits }) => credits?.[0].name],
+      'the name of a thing': [
+        (name) => (store) => void store.upsertEntity({ ...sign, name }, 'objects'),
+        ({ entityLibrary }) => entityLibrary?.[0].name,
+      ],
+    }
+
+    for (const [what, [write, look]] of Object.entries(LINES)) {
+      await it(`tells who left a shared line first, and gives the words back: ${what}`, async () => {
+        for (const firstIsHost of [true, false]) {
+          const { host, guest, first, second } = oneLine(write('Forest'), write('Meadow'), firstIsHost)
+          first.receive()
+          expect(second.notices).toStrictEqual([])
+          const [notice, ...rest] = first.notices
+          if (notice?.kind !== 'overruled') throw new Error(`${firstIsHost}: nothing said`)
+          expect([notice.words, notice.theirs, rest]).toStrictEqual(['Forest', 'Meadow', []])
+          notice.takeMine?.()
+          second.receive()
+          expect([look(host.data), look(guest.data)]).toStrictEqual(['Forest', 'Forest'])
+          expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+          // Now the other one is written over, and hears it as well.
+          expect(second.notices.map((one) => one.kind === 'overruled' && one.words)).toStrictEqual(['Meadow'])
+        }
+      })
+    }
+
+    await it('gives back the name of a map, which is no part of the record', async () => {
+      if (!hasGLibPaths) return
+      const rename =
+        (name: string): Edit =>
+        (store) =>
+          void store.renameMap('map-1', name)
+      for (const firstIsHost of [true, false]) {
+        const { host, guest, first, second } = oneLine(rename('Forest'), rename('Meadow'), firstIsHost)
+        first.receive()
+        const [notice] = first.notices
+        if (notice?.kind === 'overruled') notice.takeMine?.()
+        second.receive()
+        expect([host, guest].map(({ data }) => data.maps[0].name)).toStrictEqual(['Forest', 'Forest'])
+        expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+      }
+    })
+
+    await it('says nothing of it where the first one has written on, or wrote nothing there', async () => {
+      const [write] = LINES['the name of the game']
+      for (const firstIsHost of [true, false]) {
+        const { host, guest, first } = oneLine(write('Forest'), write('Meadow'), firstIsHost)
+        // Still on the line when it comes: a slow one.
+        write('Deep forest')(first.store)
+        host.receive()
+        guest.receive()
+        expect(guest.data.name).toBe(host.data.name)
+        expect(guest.notices).toStrictEqual([])
+        // The two crossed, so whichever comes second counts, and the host says so as ever.
+        const [lost, counts] = firstIsHost ? ['Deep forest', 'Meadow'] : ['Meadow', 'Deep forest']
+        expect(host.data.name).toBe(counts)
+        expect(host.notices).toStrictEqual([{ kind: 'overruled', words: lost, theirs: counts }])
+
+        const other = oneLine(nobody, write('Meadow'), firstIsHost)
+        other.first.receive()
+        expect(other.first.notices).toStrictEqual([])
+      }
+    })
+
+    await it('takes a word back on a map, through the friend’s eyes too', async () => {
+      const { host } = pair()
+      const placement = { id: 'p', layerId: 'l', tileX: 0, tileY: 0, defId: 'sign' }
+      const named = (name: string) => ({ ...placement, name }) as never
+      theMap(host.store).objectPlacements = [named('Meadow')]
+      host.session.wroteOnMap = (words) => words === 'Forest'
+      const over = new PlaceObjectCommand({ placement: named('Meadow'), replaced: named('Forest') })
+      host.session.onMapWrittenOver?.('map-1', over)
+      host.session.onMapWrittenOver?.('map-1', new RenameLayerCommand({ layerId: 'l', name: 'A', previousName: 'B' }))
+      expect(host.notices.map((one) => one.kind === 'overruled' && [one.words, one.theirs])).toStrictEqual([
+        ['Forest', 'Meadow'],
+      ])
     })
 
     await it('takes back only its own setting', async () => {

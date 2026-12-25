@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { EngineEvent, type FriendsWork, PaintCellsCommand } from '@pixelrpg/engine'
+import { type Command, EngineEvent, type FriendsWork, PaintCellsCommand, writtenOverOnMap } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -235,6 +235,32 @@ export default async () => {
           expectSame(rig)
           await rig.close()
         }
+      }
+    })
+
+    await it('gives a name back that the friend knowingly wrote over', async () => {
+      for (const who of ['host', 'guest'] as const) {
+        const { rig, me, friend } = await together(who)
+        me.engine?.renameLayer('ground', 'Forest')
+        await settle()
+        const told: Command[] = []
+        const [mine, theirs] = [me.session, friend.session]
+        if (!mine || !theirs) throw new Error('no session')
+        mine.onMapWrittenOver = (_mapId, command) => told.push(command)
+        friend.engine?.renameLayer('ground', 'Grass')
+        await settle()
+        expect(told).toStrictEqual([])
+        theirs.isWritingOver = () => true
+        friend.engine?.renameLayer('ground', 'Meadow')
+        await settle()
+        const over = told[0] && writtenOverOnMap(told[0])
+        expect(over?.changes.map(({ was, next }) => [was, next])).toStrictEqual([['Grass', 'Meadow']])
+        expect([mine.wroteOnMap('Forest'), mine.wroteOnMap('Grass')]).toStrictEqual([true, false])
+        if (over) me.engine?.executeCommand(over.back)
+        await settle()
+        expect([rig.host.layerName('room'), rig.guest.layerName('room')]).toStrictEqual(['Grass', 'Grass'])
+        expectSame(rig)
+        await rig.close()
       }
     })
 

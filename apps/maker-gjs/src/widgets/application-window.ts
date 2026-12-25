@@ -44,6 +44,8 @@ import {
   MapPreview,
   mapSelectionFacts,
   presentMusicPicker,
+  projectFieldAt,
+  isWritingOver,
   promptRename,
   returnTo,
   SignalScope,
@@ -1346,6 +1348,7 @@ export class ApplicationWindow
       this._projectStore.on(event, () => this._undoToasts.refresh())
     }
     this._projectStore.on('notice', (notice) => this._showStoreNotice(notice))
+    this._projectStore.isWritingOver = isWritingOver
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
     // entity edit from either lens or a peer.
@@ -3032,9 +3035,20 @@ export class ApplicationWindow
     } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
-      if (notice.words) this._showNotice(text, this._copyButton(notice.words), 12)
+      const { words, takeMine } = notice
+      if (takeMine) this._showWrittenOver(text, takeMine)
+      else if (words) this._showNotice(text, this._copyButton(words), 12)
       else this._showNotice(text)
     } else this._showToast(text)
+  }
+
+  /** Not where the cursor still is in that field: the field says it itself, in a moment. */
+  private _showWrittenOver(text: string, takeMine: () => void): void {
+    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      const isSaid = projectFieldAt(this.get_focus())?.isTelling
+      if (!isSaid) this._showNotice(text, { label: _('Take mine'), press: takeMine }, 12)
+      return GLib.SOURCE_REMOVE
+    })
   }
 
   private _saveAgain(): void {

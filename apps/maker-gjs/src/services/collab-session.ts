@@ -21,6 +21,8 @@ import {
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
+  decodeOperation,
+  EditZoneCommand,
   editNameOf,
   EngineEvent,
   isCoveredByWatermark,
@@ -33,10 +35,12 @@ import {
   mapDigest,
   OpChunkReassembler,
   type PeerRole,
+  PlaceObjectCommand,
   PROJECT_CHECK_KIND,
   PeerSession,
   type ProjectFiles,
   RemoteCursorRenderer,
+  RenameLayerCommand,
   ResizeMapCommand,
   SESSION_END_KIND,
   SNAPSHOT_REQUEST_KIND,
@@ -56,6 +60,7 @@ import { UnconfirmedOps } from './collab-own-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 import type { SharedRecord } from './project-store-broadcast.ts'
+import { RecentWords } from './recent-words.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
@@ -63,6 +68,13 @@ import { asPng } from './png-file.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 const log = scopedLogger('collab-session')
+
+/** Edits of a map that can hold something a person wrote. */
+const WITH_WORDS: ReadonlySet<string> = new Set([
+  RenameLayerCommand.KIND,
+  PlaceObjectCommand.KIND,
+  EditZoneCommand.KIND,
+])
 
 /** How many whole maps, picture sets or pictures may wait for the project to open. Each can be large. */
 const MAX_WAITING_FILES = 200
@@ -231,6 +243,10 @@ export class CollabSession {
   /** See `ProjectSyncSession.recordStart`; known once the copy is here. */
   recordStart = 0
 
+  /** See `ProjectSyncSession`; the `ProjectStore` registers both. */
+  isWritingOver: (() => boolean) | null = null
+  onMapWrittenOver: ((mapId: string, command: Command) => void) | null = null
+
   private maps: ClosedMaps | null = null
   private readonly projectOps: SinkBuffer<ProjectOp>
   private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>(MAX_WAITING_FILES, () => this.drifted(true))
@@ -255,6 +271,7 @@ export class CollabSession {
   private readonly stamper: OutboundOpStamper
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps()
+  private readonly written = new RecentWords()
   private readonly check: MapCheck
   /** The same for the project record, which has edits and counts of its own. */
   private readonly projectCheck: MapCheck
@@ -506,6 +523,8 @@ export class CollabSession {
       if (map && !(map instanceof Promise)) tileHistoryOf(map.mapData).settle(edits)
     }
     if (op.mapId) this.edited(op.mapId)
+    const command = op.over && op.mapId ? decodeOperation(op)?.command : undefined
+    if (op.mapId && command) this.onMapWrittenOver?.(op.mapId, command)
   }
 
   /** The host is the one that asks, so a difference is found once and not twice. */
@@ -597,9 +616,18 @@ export class CollabSession {
 
   private stampEdit(op: Operation, lift?: Command): Operation {
     if (op.mapId) this.edited(op.mapId)
-    if (!this.isGuest) return { ...op, seen: this.peerSeq }
+    if (WITH_WORDS.has(op.kind)) this.written.add(op.payload)
+    if (!this.isGuest) return { ...op, seen: this.peerSeq, ...this.overMark() }
     this.unconfirmed.sent(op, lift)
-    return op
+    return { ...op, ...this.overMark() }
+  }
+
+  wroteOnMap(words: string): boolean {
+    return this.written.has(words)
+  }
+
+  private overMark(): { over?: true } {
+    return this.isWritingOver?.() ? { over: true } : {}
   }
 
   /**

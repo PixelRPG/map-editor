@@ -65,7 +65,7 @@ function beforeOf(op: ValueOp): unknown {
 }
 
 /** What `now` becomes when `op` is done to it. */
-function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
+export function editedValue(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
   switch (op.kind) {
     case MAP_RENAME_KIND:
       return replaced('name', now, op.payload.before, op.payload.name, tell)
@@ -133,20 +133,20 @@ export class ValueOrder {
   /** An edit of the peer, `now` being the value as it is here. Answers what it has to be. */
   receive(now: unknown, op: ValueOp & { seen?: number }, tell?: OnOverruled): unknown {
     const key = this.touch(op)
-    if (!this.isGuest) return edited(now, op, tell)
+    if (!this.isGuest) return editedValue(now, op, tell)
     if (op.seen === undefined) this.open.clear()
     else this.confirm(op.seen)
     const open = this.open.get(key)
-    if (!open) return edited(now, op)
-    open.theirs = edited(open.theirs, op)
-    return open.own.reduce((value, own) => edited(value, own), open.theirs)
+    if (!open) return editedValue(now, op)
+    open.theirs = editedValue(open.theirs, op)
+    return open.own.reduce((value, own) => editedValue(value, own), open.theirs)
   }
 
   /** The host has all our edits below `seen`. */
   confirm(seen: number): void {
     for (const [key, open] of [...this.open]) {
       while (open.own.length > 0 && open.own[0].seq < seen)
-        open.theirs = edited(open.theirs, open.own.shift() as ValueOp)
+        open.theirs = editedValue(open.theirs, open.own.shift() as ValueOp)
       if (open.own.length === 0) this.open.delete(key)
     }
   }

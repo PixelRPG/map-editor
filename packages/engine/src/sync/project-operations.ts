@@ -630,6 +630,11 @@ export type ProjectOp = (
    * one, as `Operation.seen` for map edits. Only a host says it; an older one does not.
    */
   seen?: number
+  /**
+   * The sender had seen what the other person wrote in this field, and wrote
+   * over it. Whoever wrote it first is told. An older app does not say so.
+   */
+  over?: true
 }
 
 /**

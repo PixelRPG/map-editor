@@ -5,7 +5,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { calmNumberRow, followNumber } from './number-row.ts'
-import { finishTyping, ProjectField } from './project-field.ts'
+import { finishTyping, isWritingOver, ProjectField } from './project-field.ts'
 
 export { hasDisplay } from '../editor/pixel-probe.ts'
 
@@ -84,7 +84,13 @@ export function noteAt(field: Gtk.Widget): { says: string; button: Gtk.Button } 
 export function wordsOfTwo(typed: string, how: 'typing' | 'enter', press: boolean) {
   const row = new Adw.EntryRow({ text: 'Sign' })
   const stored: string[] = []
-  const field = new ProjectField(row, { write: (words) => stored.push(words) })
+  const over: boolean[] = []
+  const field = new ProjectField(row, {
+    write: (words) => {
+      over.push(isWritingOver())
+      stored.push(words)
+    },
+  })
   const { window } = inWindow(row, new Gtk.Button())
   const text = row.get_delegate() as Gtk.Text
   text.grab_focus()
@@ -101,7 +107,7 @@ export function wordsOfTwo(typed: string, how: 'typing' | 'enter', press: boolea
   settle()
   const after = noteAt(row)?.says ?? null
   window.destroy()
-  return { before, says: note?.says ?? null, hasCursor, shown, stored, after }
+  return { before, says: note?.says ?? null, hasCursor, shown, stored, over, after }
 }
 
 /** A row drawn anew by a friend's words while the cursor is in it, after Enter or while typing. */
