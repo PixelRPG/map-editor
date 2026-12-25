@@ -1,7 +1,7 @@
 /** The "Goes to" flow over two maps: what it writes where, what one undo takes back, and who is shown after it. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Command, EntityDefinition } from '@pixelrpg/engine'
+import type { Command, EntityDefinition, MoveStep } from '@pixelrpg/engine'
 import { type ArrivalAsker, ArrivalFlow } from './arrival-flow.ts'
 
 const definition = {
@@ -38,6 +38,10 @@ function rig({
     armPick: (request) => {
       if (request) armed = request.askId
     },
+    armWay: () => {},
+    drawnSteps: () => [],
+    undoWay: () => {},
+    showWay: () => {},
     setPicking: () => {},
     placeInline: (made) => {
       placed = made
@@ -49,11 +53,11 @@ function rig({
   })
   const asker: ArrivalAsker = {
     mapId,
-    targetMapId: null,
+    question: { kind: 'arrival', targetMapId: null },
     ...(isDoor ? { door: { tile: { x: 9, y: 5 }, definition, teleport: { type: 'teleport' } } } : {}),
     leave: () => say('leave'),
-    point: (id, tile) => {
-      say(`point at ${id} ${tile.x},${tile.y}`)
+    answer: (answer) => {
+      if (answer.kind === 'arrival') say(`point at ${answer.mapId} ${answer.tile.x},${answer.tile.y}`)
       return true
     },
     comeBack: (then) => {
@@ -61,7 +65,7 @@ function rig({
       then()
     },
     reportCancelled: () => say('cancelled'),
-    reportTargetSet: () => say('set'),
+    reportSet: () => say('set'),
     reportFailed: () => say('failed'),
     abandoned: () => say('abandoned'),
   }
@@ -156,6 +160,89 @@ export default async () => {
       flow.abandon()
       tap()
       expect(log.at(-1)).toBe('cave: abandoned')
+    })
+  })
+
+  await describe('the way of a walk', async () => {
+    const step = (tiles: number): MoveStep => ({ kind: 'walk', dir: 'up', tiles })
+
+    /** A way that is drawn on "cave" for a list in the Library; `steps` is what is on the map. */
+    function drawing(before: MoveStep[] = []) {
+      const log: string[] = []
+      let steps: readonly MoveStep[] = before
+      const walk = { id: 'w', type: 'move-route', target: 'this', steps: before } as const
+      const say = (what: string) => void log.push(what)
+      const flow = new ArrivalFlow({
+        standingRoom: () => null,
+        doorRoom: () => null,
+        askForMap: (_asker, onChoose) => onChoose({ targetMapId: 'cave', addDoorBack: false, ownerId: 'ann' }),
+        openMap: (id, onReady) => {
+          say(`open ${id}`)
+          onReady()
+        },
+        armPick: (request) => request && say('pick'),
+        armWay: (way) => say(way ? `arm for ${way.ownerId}` : 'disarm'),
+        drawnSteps: () => steps,
+        undoWay: () => say('undo'),
+        showWay: (_question, did) => say(`say ${did}`),
+        setPicking: (kind) => say(`bar ${kind}`),
+        placeInline: () => null,
+        joinNewestStep: () => {},
+        reportDoorBackFailed: () => {},
+      })
+      flow.start({
+        question: { kind: 'way', walks: [walk], who: 'Ann' },
+        mapId: null,
+        leave: () => say('leave'),
+        answer: (answer) => {
+          say(JSON.stringify(answer))
+          return true
+        },
+        comeBack: (then) => {
+          say('come back')
+          then()
+        },
+        reportCancelled: () => say('cancelled'),
+        reportSet: () => say('set'),
+        reportFailed: () => say('failed'),
+        abandoned: () => say('abandoned'),
+      })
+      return {
+        flow,
+        draw: (next: MoveStep[]) => {
+          steps = next
+        },
+        told: () => log.splice(0),
+      }
+    }
+
+    await it('takes the taps until Done, and stores it once', async () => {
+      const { flow, draw, told } = drawing()
+      expect(told()).toStrictEqual(['leave', 'open cave', 'arm for ann', 'bar way', 'say null'])
+      draw([step(2)])
+      flow.wayTapped('ask-1', 'added')
+      flow.wayTapped('ask-0', 'no-way')
+      expect([flow.undoTap(), ...told()]).toStrictEqual([true, 'say added', 'undo', 'say null'])
+      flow.end()
+      const answer = JSON.stringify({ kind: 'way', steps: [step(2)] })
+      expect(told()).toStrictEqual(['disarm', 'bar null', answer, 'come back', 'set'])
+      expect([flow.picking, flow.undoTap()]).toStrictEqual([false, false])
+    })
+
+    await it('stores and says nothing when it is as it was', async () => {
+      const { flow, told } = drawing([step(3)])
+      told()
+      flow.end()
+      expect(told()).toStrictEqual(['disarm', 'bar null', 'come back'])
+    })
+
+    await it('is not lost when the person goes elsewhere', async () => {
+      const { flow, draw, told } = drawing()
+      draw([step(1)])
+      told()
+      flow.abandon()
+      const answer = JSON.stringify({ kind: 'way', steps: [step(1)] })
+      expect(told()).toStrictEqual(['disarm', 'bar null', answer, 'abandoned'])
     })
   })
 }

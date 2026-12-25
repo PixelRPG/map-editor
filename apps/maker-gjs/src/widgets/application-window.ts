@@ -13,6 +13,7 @@ import {
   buildAgentMapData,
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
+  drawnSteps,
   effectiveGameSystems,
   type EntityDefinition,
   type EditorTool,
@@ -29,12 +30,14 @@ import {
   type SpriteSetData,
 } from '@pixelrpg/engine'
 import {
-  type ActionArrivalAsk,
+  type ActionMapAsk,
+  type ActionMapQuestion,
   type ActionPlace,
   type CollaboratorEntry,
   type DoorSide,
   Engine,
   GdkSpriteSetResource,
+  type MapAnswer,
   mapCaption,
   MapPreview,
   mapSelectionFacts,
@@ -81,7 +84,8 @@ import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
-import { type ArrivalAsker, ArrivalFlow, type DoorInfo } from '../services/arrival-flow.ts'
+import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
+import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
 import { doorRoom, standingRoom } from '../services/door-sides.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -108,6 +112,7 @@ import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
+import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
@@ -583,15 +588,16 @@ export class ApplicationWindow
     standingRoom: (mapId, tile) => this._roomOn(mapId, (map, library) => standingRoom(map, library, tile)),
     doorRoom: (mapId, tile, definition) =>
       this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition)),
-    askForMap: ({ mapId, targetMapId, door }, onChoose) => {
+    askForMap: ({ mapId, question, door, home }, onChoose) => {
       const project = this._loadedProject
       if (!project) return
+      if (question.kind !== 'arrival') return this._askWhichMap(home, question, onChoose)
       presentDoorTargetDialog(
         this,
         {
           maps: this._doorTargetOptions(),
           projectResource: project.resource,
-          currentTargetMapId: targetMapId,
+          currentTargetMapId: question.targetMapId,
           doorBack: !door ? 'none' : mapId !== null && this._hasWayOut(mapId, door) ? 'offered' : 'no-room',
         },
         onChoose,
@@ -603,11 +609,78 @@ export class ApplicationWindow
     // the map it just left.
     openMap: (mapId, onReady) => this._scenes.open(mapId, onReady),
     armPick: (request) => this._engineCtl.engine?.excalibur?.armArrivalPick(request),
-    setPicking: (picking) => this._scene_editor_view.setPicking(picking),
+    armWay: (way) =>
+      this._engineCtl.engine?.excalibur?.armWay(
+        way && {
+          askId: way.askId,
+          preview: { ownerId: way.ownerId, walks: [...way.question.walks] },
+          start: null,
+          before: [],
+        },
+      ),
+    drawnSteps: () => {
+      const draft = this._engineCtl.engine?.excalibur?.getPendingWay()
+      return draft ? drawnSteps(draft) : []
+    },
+    undoWay: () => void this._engineCtl.engine?.excalibur?.undoWay(),
+    showWay: ({ who }, did) => {
+      this._scene_editor_view.showWay(who, did)
+      this._refreshHistory()
+    },
+    setPicking: (question) => {
+      this._scene_editor_view.setPicking(question)
+      this._refreshHistory()
+    },
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
     joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
     reportDoorBackFailed: () => this._showToast(_('No room for a door back — place it by hand')),
   })
+
+  /** Undo and redo belong to the map, and undo to the way of a walk while one is drawn. */
+  private _refreshHistory(): void {
+    const engine = this._engineCtl.engine?.excalibur
+    const drawing = engine?.getPendingWay() != null
+    this._actions?.undo.set_enabled(drawing ? !!engine?.canUndoWay() : engine?.nextStep('undo') != null)
+    this._actions?.redo.set_enabled(!drawing && engine?.nextStep('redo') != null)
+  }
+
+  /** The map a walk or a place is shown on: the one it is on, or the one somebody picks of several. */
+  private _askWhichMap(
+    home: ActionHome | undefined,
+    question: Exclude<ActionMapQuestion, { kind: 'arrival' }>,
+    onChoose: (choice: MapChoice) => void,
+  ): void {
+    const project = this._loadedProject
+    if (!project || !home) return
+    const maps = [...project.resource.maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : []))
+    const choose = (targetMapId: string): void =>
+      onChoose({
+        targetMapId,
+        addDoorBack: false,
+        ownerId: ownerOn(
+          home,
+          maps.find(({ id }) => id === targetMapId),
+        ),
+      })
+    const known = mapsToShowOn(home, question, maps)
+    const offered = this._doorTargetOptions().filter(({ id }) => known.length === 0 || known.includes(id))
+    if (offered.length === 1) {
+      choose(offered[0].id)
+      return
+    }
+    presentDoorTargetDialog(
+      this,
+      {
+        maps: offered,
+        projectResource: project.resource,
+        currentTargetMapId: null,
+        doorBack: 'none',
+        title: _('On which map?'),
+      },
+      ({ targetMapId }) => choose(targetMapId),
+      null,
+    )
+  }
 
   private _roomOn(mapId: string, look: (map: MapResource, library: EntityDefinition[]) => DoorSide): DoorSide | null {
     const resource = this._loadedProject?.resource
@@ -627,17 +700,21 @@ export class ApplicationWindow
     if (!mapId || !door) return
     const asker: ArrivalAsker = {
       mapId,
-      targetMapId: door.teleport.targetMapId ?? null,
+      question: { kind: 'arrival', targetMapId: door.teleport.targetMapId ?? null },
       door,
       leave: () => {},
-      point: (targetMapId, tile) => this._scene_editor_view.pointDoorAt(placementId, targetMapId, tile),
+      answer: (answer) =>
+        answer.kind === 'arrival' && this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile),
       comeBack: (then) => {
         this._selectPlacement(placementId)
+        this._scene_editor_view.reopenSheet()
         then()
       },
       reportCancelled: () => this._showToast(_('Left the door as it was')),
-      reportTargetSet: (targetMapId) =>
-        this._showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(targetMapId))),
+      reportSet: (answer) => {
+        if (answer.kind !== 'arrival') return
+        this._showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId)))
+      },
       reportFailed: () => this._showToast(_('Could not set where this door leads')),
     }
     this._arrivals.start(asker)
@@ -648,8 +725,8 @@ export class ApplicationWindow
     this._scene_editor_view.highlightPlacement(placementId)
   }
 
-  /** Ask where a teleport action goes, wherever its list is. */
-  private _askWhereActionGoes(home: ActionHome, ask: ActionArrivalAsk): void {
+  /** Ask on a map what an action wants to know, wherever its list is. */
+  private _askOnMap(home: ActionHome, ask: ActionMapAsk): void {
     const store = this._projectStore
     this._arrivals.start(
       actionAsker(home, ask, {
@@ -657,21 +734,33 @@ export class ApplicationWindow
         storeEntity: (entity, from) => void store.upsertEntity(entity, 'game', from),
         routine: (id) => store.routines().find((routine) => routine.id === id) ?? null,
         storeRoutine: (routine, from) => void store.upsertRoutine(routine, from),
-        pointPlacement: (placementId, place, mapId, tile) =>
-          this._scene_editor_view.pointActionAt(placementId, place, mapId, tile),
+        answerPlacement: (placementId, place, answer) =>
+          this._scene_editor_view.answerAction(placementId, place, answer),
         itemActions: () => this._game_view.itemActions(),
         setItemActions: (actions) => this._game_view.setItemActions(actions),
         show: (at, place, then) => this._showAction(at, place, then),
         keepItemForm: (form, place) => this._game_view.keepItemForm(form, place),
         reportCancelled: () => this._addToast(this._plainToast(_('Left it as it was')), this._topToasts()),
-        reportTargetSet: (targetMapId, offer) => {
-          const message = _('It now leads to “%s”').replace('%s', () => this._mapNameOf(targetMapId))
+        reportSet: (answer, offer) => {
+          const message = this._wordsForAnswer(answer)
           if (offer) this._showUndoToast(message, offer, this._topToasts())
           else this._offerStepBack(message, this._topToasts())
         },
-        reportFailed: () => this._addToast(this._plainToast(_('Could not set where it leads')), this._topToasts()),
+        reportFailed: () =>
+          this._addToast(this._plainToast(_('That did not work: the action is gone.')), this._topToasts()),
       }),
     )
+  }
+
+  private _wordsForAnswer(answer: MapAnswer): string {
+    switch (answer.kind) {
+      case 'arrival':
+        return _('It now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId))
+      case 'look':
+        return _('The camera looks there now')
+      case 'way':
+        return _('The new way is set')
+    }
   }
 
   /** Go to the page or dialog `home` names and open the action at `place` there. */
@@ -845,7 +934,7 @@ export class ApplicationWindow
     showWelcome: () => {
       // Here and not when a project opens: every row reads its whole project
       // for the picture, which would take the time from the one being opened.
-      this._welcome_view.setRecentProjects(loadRecentProjects())
+      this._showGames()
       this._router.setView('welcome')
     },
     invalidateEngine: () => this._engineCtl.invalidateCache(),
@@ -856,7 +945,7 @@ export class ApplicationWindow
   private readonly _shelf = new GameShelf({
     getWindow: () => this,
     showNotice: (message) => void this._showNotice(message),
-    refresh: () => this._welcome_view.setRecentProjects(loadRecentProjects()),
+    refresh: () => this._showGames(),
   })
   /**
    * Per-mode controllers — thin lenses over the shared {@link ProjectStore}.
@@ -968,8 +1057,12 @@ export class ApplicationWindow
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
       setHistoryEnabled: (canUndo, canRedo) => {
-        this._actions?.undo.set_enabled(canUndo)
-        this._actions?.redo.set_enabled(canRedo)
+        // A friend may edit the map while a way is drawn on it.
+        if (this._arrivals.picking) this._refreshHistory()
+        else {
+          this._actions?.undo.set_enabled(canUndo)
+          this._actions?.redo.set_enabled(canRedo)
+        }
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
         this._scheduleLayerRecount()
@@ -1013,6 +1106,7 @@ export class ApplicationWindow
         if (done) this._scene_editor_view.roundStopTapped(placementId)
         else this._showToast(_('Its layer is locked.'))
       },
+      wayTapped: (askId, did) => this._arrivals.wayTapped(askId, did),
       arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
@@ -1169,7 +1263,7 @@ export class ApplicationWindow
     this._atlas_view.soundOptions = soundOptions
     const { castView, objectsView } = this._library_view
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
-      view.askActionArrival = (home, ask) => this._askWhereActionGoes(home, ask)
+      view.askOnMap = (home, ask) => this._askOnMap(home, ask)
     }
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
@@ -1551,8 +1645,8 @@ export class ApplicationWindow
     })
 
     // Render the user's persisted recent-projects list on every map.
-    // Cheap enough (synchronous JSON read) that we don't bother caching.
-    this._welcome_view.setRecentProjects(loadRecentProjects())
+    // Cheap enough (a file that did not change is not read again) to do it here.
+    this._showGames()
 
     this.signals.connect(this._atlas_view, 'scene-opened', (_v: AtlasView, id: string) => {
       this._scenes.open(id)
@@ -1662,7 +1756,7 @@ export class ApplicationWindow
     this.signals.connect(this._scene_editor_view, 'first-steps-folded', (_v: unknown, folded: boolean) =>
       this._foldFirstSteps(folded),
     )
-    this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._arrivals.cancel())
+    this.signals.connect(this._scene_editor_view, 'pick-cancelled', () => this._arrivals.end())
     this.signals.connect(this._scene_editor_view, 'follow-stopped', () =>
       this._collabPresenceCtl.followParticipant(null),
     )
@@ -2009,6 +2103,7 @@ export class ApplicationWindow
       doorTarget: () => this._scene_editor_view.requestDoorTargetForSelection(),
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       undo: () => {
+        if (this._arrivals.undoTap()) return
         const step = this._engineCtl.engine?.undo()
         if (step) this._scene_editor_view.showHistoryStep('undo', step)
       },
@@ -2662,10 +2757,15 @@ export class ApplicationWindow
     this._scenes.open(mapId)
   }
 
-  /** `win.open-recent-projects` — the primary menu's "Open Recent". */
+  /** The first screen's list: what was opened last, and the way to all the others. */
+  private _showGames(): void {
+    this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames())
+  }
+
+  /** `win.open-recent-projects` — all games, from the first screen and the primary menu. */
   private _presentRecentProjects(): void {
     const dialog = new RecentProjectsDialog()
-    dialog.setRecentProjects(loadRecentProjects())
+    dialog.setRecentProjects(loadAllGames())
     dialog.connect('recent-selected', (_d: RecentProjectsDialog, path: string) => {
       dialog.close()
       void this._projects.load(path)

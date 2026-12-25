@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { RecentProjectEntry } from './recent-projects.ts'
-import { buildWelcomeRecents, captionDuplicateNames, folderLabel, normaliseJoinCode } from './welcome-model.ts'
+import { buildWelcomeRecents, markNamesakes, normaliseJoinCode } from './welcome-model.ts'
 
 function entry(overrides: Partial<RecentProjectEntry> & { name: string }): RecentProjectEntry {
   return {
@@ -59,51 +59,43 @@ export default async () => {
     })
   })
 
-  await describe('captionDuplicateNames', async () => {
-    await it('keeps the description when every name is unique', async () => {
-      const [first] = captionDuplicateNames([entry({ name: 'alpha' })])
-      expect(first.caption).toBe('a description')
+  await describe('the way to all games', async () => {
+    const recents = ['a', 'b', 'c'].map((name) => entry({ name }))
+
+    await it('is not in the way while every game is on the first screen', async () => {
+      expect(buildWelcomeRecents(recents, 4, 3).allCount).toBe(0)
+      expect(buildWelcomeRecents([], 4, 0).allCount).toBe(0)
     })
 
-    await it('captions same-named projects with their folder', async () => {
-      const captioned = captionDuplicateNames([
-        entry({ name: 'Forest', path: '/home/p/work/forest-old/game-project.json' }),
-        entry({ name: 'Forest', path: '/home/p/work/forest-new/game-project.json' }),
-        entry({ name: 'Cave', path: '/home/p/work/cave/game-project.json' }),
+    await it('is there as soon as one is not, also when the list has forgotten all', async () => {
+      expect(buildWelcomeRecents(recents, 4, 4).allCount).toBe(4)
+      expect(buildWelcomeRecents(recents, 1, 3).allCount).toBe(3)
+      expect(buildWelcomeRecents([], 4, 1).allCount).toBe(1)
+    })
+  })
+
+  await describe('markNamesakes', async () => {
+    const marks = (...games: Parameters<typeof entry>[0][]) =>
+      markNamesakes(games.map((game) => entry(game))).map(({ namesake }) => namesake === true)
+
+    await it('marks the games that are called the same, and only those', async () => {
+      expect(marks({ name: 'Forest' }, { name: 'Cave' }, { name: 'Forest' })).toStrictEqual([true, false, true])
+    })
+
+    await it('knows a version of one’s own by its number', async () => {
+      const meadow = { name: 'Meadow', shared: true }
+      expect(marks(meadow, { ...meadow, ownVersion: 1 }, { ...meadow, ownVersion: 2 })).toStrictEqual([
+        false,
+        false,
+        false,
       ])
-      expect(captioned[0].caption).toBe('forest-old')
-      expect(captioned[1].caption).toBe('forest-new')
-      expect(captioned[2].caption).toBe('a description')
+      expect(marks({ ...meadow, ownVersion: 1 }, { ...meadow, ownVersion: 1 })).toStrictEqual([true, true])
     })
 
-    await it('does not mutate its input', async () => {
-      const input = [
-        entry({ name: 'Forest', path: '/a/one/game-project.json' }),
-        entry({ name: 'Forest', path: '/a/two/game-project.json' }),
-      ]
-      captionDuplicateNames(input)
-      expect(input[0].caption).toBe('a description')
-    })
-  })
-
-  await describe('captionDuplicateNames, for a copy from a shared session', async () => {
-    await it('never shows the folder, which is only a session code', async () => {
-      const path = '/data/pixelrpg-maker/shared/paacngyv/game-project.json'
-      const captions = captionDuplicateNames([
-        entry({ name: 'My game', path, shared: true }),
-        entry({ name: 'My game', path: '/games/mine/game-project.json' }),
-      ]).map(({ caption }) => caption)
-      expect(captions).toStrictEqual(['a description', 'mine'])
-    })
-  })
-
-  await describe('folderLabel', async () => {
-    await it('names the directory holding the project file', async () => {
-      expect(folderLabel('/home/p/games/kokiri/game-project.json')).toBe('kokiri')
-    })
-
-    await it('falls back to the whole path without a parent segment', async () => {
-      expect(folderLabel('game-project.json')).toBe('game-project.json')
+    await it('never shows the folder: a renamed game keeps the one it was made in', async () => {
+      const path = '/games/New game 2/game-project.json'
+      const [, second] = markNamesakes([entry({ name: 'Pirates' }), entry({ name: 'Pirates', path })])
+      expect(second.caption).toBe('a description')
     })
   })
 

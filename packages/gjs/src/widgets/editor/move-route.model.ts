@@ -2,13 +2,7 @@
 // tap adds, how a way reads in words and why a run would skip the walk.
 // GTK- and gettext-free so it can be specced.
 
-import {
-  type ActionData,
-  type Facing,
-  MOVE_WALK_MAX_TILES,
-  type MoveRouteTarget,
-  type MoveStep,
-} from '@pixelrpg/engine'
+import { type ActionData, type Facing, type MoveRouteTarget, type MoveStep } from '@pixelrpg/engine'
 import { timingChoices, type TimingChoice } from './camera-look.model.ts'
 import { findThing, isOnAnotherMap, type ThingChoice } from './thing-picker.model.ts'
 
@@ -30,19 +24,6 @@ export function setMoveTarget(action: MoveAction, target: MoveRouteTarget): Move
   if (action.target === target) return action
   const { targetPlacementId: _thing, ...rest } = action
   return target === 'placement' ? { ...rest, target, targetPlacementId: '' } : { ...rest, target }
-}
-
-/**
- * `steps` after one tap on an add button. One more tile in the direction of
- * the last walk lengthens it, so five taps on "up" read as one walk of five.
- */
-export function addMoveStep(steps: readonly MoveStep[], added: MoveStep): MoveStep[] {
-  const last = steps[steps.length - 1]
-  if (added.kind === 'walk' && last?.kind === 'walk' && last.dir === added.dir) {
-    const tiles = last.tiles + added.tiles
-    if (tiles <= MOVE_WALK_MAX_TILES) return [...steps.slice(0, -1), { ...last, tiles }]
-  }
-  return [...steps, added]
 }
 
 /** `steps` with a copy of the one at `index` right after it. */

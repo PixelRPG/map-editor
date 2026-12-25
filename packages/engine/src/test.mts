@@ -275,6 +275,7 @@ import spriteEdgeSuite from './engine/sprite-edge.plugin.spec.js'
 import standingInARunSuite from './engine/standing-in-a-run.spec.js'
 import swimmingInARunSuite from './engine/swimming-in-a-run.spec.js'
 import drawingARoundSuite from './engine/drawing-a-round.spec.js'
+import drawingAWaySuite from './engine/drawing-a-way.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
@@ -615,6 +616,7 @@ const PARTS = {
     tileEditorSystemSuite,
     standingInARunSuite,
     drawingARoundSuite,
+    drawingAWaySuite,
     gaitSuite,
     gateInARunSuite,
     depthSortSuite,

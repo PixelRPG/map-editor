@@ -81,6 +81,7 @@ export declare const InternalChildren: [
   "sheet_view",
   "sheet_grabber",
   "sheet_switcher",
+  "brush_head_sheet",
   "sheet_scroller",
   "sheet_stack",
   "brush_slot_sheet",
@@ -149,6 +150,7 @@ export interface Children {
   _sheet_view: Gtk.Box;
   _sheet_grabber: Gtk.Box;
   _sheet_switcher: Adw.InlineViewSwitcher;
+  _brush_head_sheet: Adw.Bin;
   _sheet_scroller: Gtk.ScrolledWindow;
   _sheet_stack: Adw.ViewStack;
   _brush_slot_sheet: Adw.Bin;

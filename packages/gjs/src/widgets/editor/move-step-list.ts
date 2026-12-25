@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type Facing, MOVE_WALK_MAX_TILES, type MoveStep } from '@pixelrpg/engine'
+import { addMoveStep, type Facing, MOVE_WALK_MAX_TILES, type MoveStep } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, spinRow } from '../common/preference-rows.ts'
 import type { ActionListMember, ActionListSession, ActionPath } from './action-list-path.model.ts'
@@ -11,7 +11,6 @@ import { moveItemTo, removeItem } from './event-action-model.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
 import {
-  addMoveStep,
   ARROWS,
   duplicateMoveStep,
   MOVE_DIRECTIONS,

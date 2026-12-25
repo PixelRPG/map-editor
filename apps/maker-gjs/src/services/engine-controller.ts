@@ -5,6 +5,7 @@ import {
   type EngineEventMap,
   type GameProjectData,
   type MapData,
+  type WayTap,
 } from '@pixelrpg/engine'
 import type { Engine } from '@pixelrpg/gjs'
 import { SerialQueue } from './serial-queue.ts'
@@ -105,6 +106,8 @@ export interface EngineControllerEvents {
    * the same reason. `done` says whether the stop was set or taken away.
    */
   'round-stop-tapped': { placementId: string; done: boolean }
+  /** The way that is being drawn was asked to go on; `did` is what came of it. */
+  'way-tapped': { askId: string; did: WayTap }
   /**
    * The engine's `ARRIVAL_PICK_REQUESTED` event — a tap landed on a map
    * that was in § 6.2's pick mode, naming the tile a door on ANOTHER
@@ -215,6 +218,7 @@ export const ENGINE_HOOKS = [
   'placement-context',
   'placement-move',
   'round-stops',
+  'way-tiles',
   'arrival-pick',
   'tile-clicked',
   'layer-flag',
@@ -440,6 +444,7 @@ export class EngineController {
     this._attachPlacementMoveHook()
     this._attachRoundStopHook()
     this._attachArrivalPickHook()
+    this._attachWayHook()
     this._attachTileClickedHook()
     this._attachLayerFlagHook()
     this._attachLayerListHook()
@@ -616,6 +621,18 @@ export class EngineController {
         engine.events.on(EngineEvent.ROUND_STOP_REQUESTED, ({ placementId, coords }) => {
           const done = engine.excalibur?.tapRoundStop(placementId, coords.x, coords.y) ?? false
           this._events.emit('round-stop-tapped', { placementId, done })
+        }),
+      )
+      return true
+    })
+  }
+
+  private _attachWayHook(): void {
+    this._attachOnce('way-tiles', (engine) => {
+      this._hookSubs.push(
+        engine.events.on(EngineEvent.WAY_TILE_REQUESTED, ({ askId, coords }) => {
+          const did = engine.excalibur?.tapWay(coords.x, coords.y)
+          if (did) this._events.emit('way-tapped', { askId, did })
         }),
       )
       return true

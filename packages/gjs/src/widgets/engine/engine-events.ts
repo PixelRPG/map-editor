@@ -59,6 +59,7 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     // The engine only asks; without the relay the host never answers.
     fwd(EngineEvent.PLACEMENT_MOVE_REQUESTED),
     fwd(EngineEvent.ROUND_STOP_REQUESTED),
+    fwd(EngineEvent.WAY_TILE_REQUESTED),
     fwd(EngineEvent.ARRIVAL_PICK_REQUESTED),
     // Layer eye/padlock mirroring — fires on every application path
     // of the layer-flag commands (local, undo/redo, remote peer), so

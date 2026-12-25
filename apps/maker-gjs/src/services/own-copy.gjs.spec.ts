@@ -85,8 +85,10 @@ export default async () => {
         ]) {
           const { lifecycle, opened } = lifecycleOn(tempDir(), true, locale)
           await lifecycle.openTemplate(EXAMPLE)
-          expect(JSON.parse(read(opened[0]))).toStrictEqual({
+          const copy = JSON.parse(read(opened[0]))
+          expect(copy).toStrictEqual({
             ...shipped,
+            id: copy.id,
             languages,
             ...(locale === 'de' ? { plainTextLanguage: 'en' } : {}),
           })
@@ -129,8 +131,24 @@ export default async () => {
 
         const fresh = projectIn(documents, 'Kokiri Forest 2')
         expect(opened.slice(2)).toStrictEqual([fresh, fresh])
-        expect(read(fresh)).toBe(read(findTemplateById(EXAMPLE)?.projectPath ?? ''))
+        expect(JSON.parse(read(fresh)).name).toBe('Kokiri Forest')
         expect(read(projectIn(documents, 'Kokiri Forest'))).toBe('broken by a child')
+      })
+
+      await it('gives each copy an id of its own, and leaves that of an older copy', async () => {
+        const shipped = JSON.parse(read(findTemplateById(EXAMPLE)?.projectPath ?? '')).id
+        const documents = tempDir()
+        const { lifecycle, opened, offers } = lifecycleOn(documents)
+        await lifecycle.openTemplate(EXAMPLE)
+        const first = read(opened[0])
+        await lifecycle.openTemplate(EXAMPLE)
+        offers[0].startFresh()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+
+        const ids = [first, read(opened[2])].map((text) => JSON.parse(text).id as string)
+        expect(new Set([shipped, ...ids]).size).toBe(3)
+        expect(ids.map(saveFolderName)).toStrictEqual(ids)
+        expect(read(opened[0])).toBe(first)
       })
 
       await it('writes nothing into a folder that only has the name', async () => {

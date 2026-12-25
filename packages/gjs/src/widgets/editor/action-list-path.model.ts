@@ -90,21 +90,29 @@ export interface ActionPlace {
   readonly action: string
 }
 
+/** What somebody showed on a map: where the hero arrives, where the camera looks, or the way of a walk. */
+export type MapAnswer =
+  | { readonly kind: 'arrival'; readonly mapId: string; readonly tile: { readonly x: number; readonly y: number } }
+  | { readonly kind: 'look'; readonly tile: { readonly x: number; readonly y: number } }
+  | { readonly kind: 'way'; readonly steps: readonly MoveStep[] }
+
 /**
- * `root` with the teleport at `place` going to `tile` of `mapId`, everything
- * else as it was (its facing is an answer to a question nobody asked again).
- * `null` when there is no teleport there any more.
+ * `root` with `answer` in the action at `place`, everything else as it was (the
+ * facing of a teleport is an answer to a question nobody asked again). `null`
+ * when the action that asked is not there any more.
  */
-export function withActionTarget(
-  root: readonly ActionData[],
-  place: ActionPlace,
-  mapId: string,
-  tile: { readonly x: number; readonly y: number },
-): ActionData[] | null {
+export function withMapAnswer(root: readonly ActionData[], place: ActionPlace, answer: MapAnswer): ActionData[] | null {
   const next = JSON.parse(JSON.stringify(root)) as ActionData[]
   const action = resolveList(next, place.path)?.list.find(({ id }) => id === place.action)
-  if (action?.type !== 'teleport') return null
-  Object.assign(action, { targetMapId: mapId, targetTileX: tile.x, targetTileY: tile.y })
+  if (answer.kind === 'arrival' && action?.type === 'teleport') {
+    Object.assign(action, { targetMapId: answer.mapId, targetTileX: answer.tile.x, targetTileY: answer.tile.y })
+  } else if (answer.kind === 'look' && action?.type === 'camera-look-at' && action.target === 'tile') {
+    Object.assign(action, { tileX: answer.tile.x, tileY: answer.tile.y })
+  } else if (answer.kind === 'way' && action?.type === 'move-route') {
+    action.steps = answer.steps.map((step) => ({ ...step }))
+  } else {
+    return null
+  }
   return next
 }
 

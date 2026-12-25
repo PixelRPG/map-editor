@@ -64,6 +64,18 @@ export function leaveFor(page: string): { asked: string[]; mode: string } {
   return { asked, mode: internals._pages.brush.mode }
 }
 
+/** The page of the panel, after a thing is chosen on the map and after each thing done next. */
+export function pagesAround(steps: ('take pencil' | 'thing chosen' | 'thing let go' | 'brush')[]): string[] {
+  const { view, internals } = openView()
+  return steps.map((step) => {
+    if (step === 'take pencil') view.setActiveTool('pencil')
+    else if (step === 'thing chosen') view.revealForSelection()
+    else if (step === 'thing let go') view.highlightPlacement(null)
+    else internals._inspector.visiblePage = 'brush'
+    return internals._inspector.visiblePage
+  })
+}
+
 export function playAndStop(): string[] {
   const { view, asked } = openView()
   view.setPlaying(true)

@@ -3,7 +3,7 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 
-import type { ActionArrivalAsk } from './component-inspector.ts'
+import type { ActionMapAsk } from './component-inspector.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 
 function rowsIn(widget: Gtk.Widget, found: Adw.PreferencesRow[] = []): Adw.PreferencesRow[] {
@@ -12,20 +12,30 @@ function rowsIn(widget: Gtk.Widget, found: Adw.PreferencesRow[] = []): Adw.Prefe
   return found
 }
 
+interface CardOptions {
+  fullView?: boolean
+  canPick?: boolean
+}
+
 /** The card of one teleport step to `targetMapId`, in a project with the one map "Cave". */
-export function teleportCard(targetMapId: string, { fullView = false, canPick = true } = {}) {
+export function teleportCard(targetMapId: string, options?: CardOptions) {
+  return stepCard({ type: 'teleport', targetMapId, targetTileX: 4, targetTileY: 7 }, 'Goes to', options)
+}
+
+/** The card of one step whose answer is tapped on a map, in the row called `asking`. */
+export function stepCard(step: object, asking: string, { fullView = false, canPick = true }: CardOptions = {}) {
   Adw.init()
-  const asks: ActionArrivalAsk[] = []
+  const asks: ActionMapAsk[] = []
   const editor = new EventActionListEditor()
   editor.setRefOptions({
     maps: [{ value: 'cave', label: 'Cave' }],
-    ...(canPick ? { pickArrival: (ask: ActionArrivalAsk) => void asks.push(ask) } : {}),
+    ...(canPick ? { askOnMap: (ask: ActionMapAsk) => void asks.push(ask) } : {}),
   })
   editor.setFullView(fullView)
-  const step = { id: 'go', type: 'teleport', targetMapId, targetTileX: 4, targetTileY: 7 }
-  editor.setData({ type: 'actions', actions: [step] })
+  editor.setOwnerName('Tom', true)
+  editor.setData({ type: 'actions', actions: [{ id: 'go', ...step }] })
   const card = () => rowsIn(editor).find((row) => row instanceof Adw.ExpanderRow) as Adw.ExpanderRow
-  const goesTo = () => rowsIn(card()).find(({ title }) => title === 'Goes to') as Adw.ActionRow
+  const goesTo = () => rowsIn(card()).find(({ title }) => title === asking) as Adw.ActionRow
   return {
     asks,
     titles: () =>

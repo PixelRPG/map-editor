@@ -6,6 +6,7 @@ import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
 import { readGameFacts } from './own-game-files.ts'
+import { foldersIn } from './project-scaffold.ts'
 import { deleteRecursive, sandboxRoot, sanitiseRoomId, writeSnapshotTo } from './sandbox-path.ts'
 
 /** A guest's copy of somebody's game, as the list beside the copies remembers it. */
@@ -103,6 +104,18 @@ export class SharedCopies {
     return this.find(path)?.own ?? null
   }
 
+  /**
+   * The project file of every copy. The list says which there are, not the
+   * folder: every join is written into it, and anything else that lies there
+   * nobody has ever opened.
+   */
+  all(): { path: string; ownVersion?: number }[] {
+    return this.read().map((entry) => {
+      const path = this.fileOf(entry)
+      return entry.own ? { path, ownVersion: entry.own } : { path }
+    })
+  }
+
   private dropUnchanged(entry: CopyEntry): boolean {
     const dir = this.at(entry.dir)
     if (digestOf(dir) !== entry.digest) return false
@@ -144,8 +157,15 @@ export class SharedCopies {
       return Array.isArray(parsed) ? parsed.filter(isCopyEntry) : []
     } catch (error) {
       console.warn('[shared-copies] the list is damaged; every copy counts as changed:', error)
-      return []
+      return this.listFromFolders()
     }
+  }
+
+  /** What the folders alone can tell: that the copies are there. None is dropped for it, or forgotten. */
+  private listFromFolders(): CopyEntry[] {
+    return foldersIn(this.root())
+      .map((dir) => ({ dir, file: 'game-project.json', roomId: dir, name: '', digest: '' }))
+      .filter(isCopyEntry)
   }
 
   private write(entries: readonly CopyEntry[]): void {

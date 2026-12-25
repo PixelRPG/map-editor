@@ -56,6 +56,17 @@ export function isUnseenWay(components: readonly ComponentEntry[] | undefined): 
 }
 
 /**
+ * The fields that the row "Goes to" shows and one tap on the map sets, so no
+ * second row asks for them; Full view keeps the numbers. A teleport somebody
+ * added to a thing by hand stays whole: its card is where it is taken off.
+ */
+export function fieldsOfGoesTo(baseTypes: readonly string[], fullView: boolean): string[] {
+  if (!baseTypes.includes('teleport')) return []
+  const map = ['teleport.targetMapId']
+  return fullView ? map : [...map, 'teleport.targetTileX', 'teleport.targetTileY']
+}
+
+/**
  * What the "Goes to" row has to say, as structure rather than text:
  *
  * - `unset` — the door names no map yet ("Nowhere yet"),

@@ -39,6 +39,7 @@ export enum EngineEvent {
   PLACEMENT_GRIP_CHANGED = 'placement-grip-changed',
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
   ROUND_STOP_REQUESTED = 'round-stop-requested',
+  WAY_TILE_REQUESTED = 'way-tile-requested',
   PLAYER_TILE_CHANGED = 'player-tile-changed',
   PLAYER_FACING_CHANGED = 'player-facing-changed',
   PLAYER_ARRIVED = 'player-arrived',
@@ -269,6 +270,14 @@ export interface EngineEventMap {
    */
   [EngineEvent.ROUND_STOP_REQUESTED]: {
     placementId: string
+    coords: { x: number; y: number }
+  }
+  /**
+   * Emitted by `TileEditorSystem` for every tap while the way of a walk is
+   * drawn (`PendingWayComponent`). The host answers with `Engine.tapWay`.
+   */
+  [EngineEvent.WAY_TILE_REQUESTED]: {
+    askId: string
     coords: { x: number; y: number }
   }
   /**

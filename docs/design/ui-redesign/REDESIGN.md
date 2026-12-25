@@ -317,8 +317,13 @@ split holding every view's sidebar.
    big card, not here, and the screen begins at its top each time it is shown.
 3. **Recent** — at most four rows, before the cards for a new game: one's own games come
    first, not the example. Missing projects are not listed; one
-   `Adw.ButtonRow` "7 games could not be found — Tidy up" removes them. Two recents with the
-   same name show their folder as the caption instead of the description.
+   `Adw.ButtonRow` "7 games could not be found — Tidy up" removes them. Two games with the
+   same name say the day and the time of their last change instead of "2 days ago": the folder
+   of a renamed game would show a second, older name.
+   - When there are more games than the first screen shows, the last row is "All my games (12)".
+     It opens a dialog (also in the primary menu) with every game of the games folder, the
+     copies of shared games and what was opened from elsewhere, the last one changed first,
+     without a menu. A game that will not open stays in it and says so when it is chosen.
    - The Continue card and every row carry a menu button (44 px). A game in a folder the app
      made (`<documents>/PixelRPG/<name>`) offers *Copy* and *Delete*; *Delete* asks once and
      moves the folder to the bin of the system, never erases. Any other game, and a copy from

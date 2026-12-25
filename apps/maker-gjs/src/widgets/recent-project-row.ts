@@ -1,12 +1,13 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { MapPreview } from '@pixelrpg/gjs'
+import { MapPreview, signalsOf } from '@pixelrpg/gjs'
+import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _, ngettext } from 'gettext'
 
 import { buildGameMenuButton, type GameMenuActions } from './game-menu-button.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { ownVersionName } from '../services/session-sentences.ts'
-import { formatRelativeTime, type TimeWords } from '../services/recent-time.ts'
+import { formatExactTime, formatRelativeTime, type TimeWords, wordsForDate } from '../services/recent-time.ts'
 
 const TIME_WORDS: TimeWords = {
   today: (clock) => _('today, %s').replace('%s', clock),
@@ -14,16 +15,30 @@ const TIME_WORDS: TimeWords = {
   daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', `${days}`),
   lastWeek: () => _('last week'),
   weeksAgo: (weeks) => ngettext('%d week ago', '%d weeks ago', weeks).replace('%d', `${weeks}`),
+  date: (day, otherYear) => wordsForDate(day, otherYear, uiLocale()),
 }
 
 export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
-  return ownVersion ? ownVersionName(name, ownVersion) : name
+  const title = name || _('Game without a name')
+  return ownVersion ? ownVersionName(title, ownVersion) : title
+}
+
+/** Whose work a copy from a shared session is; `null` for a game of one's own. */
+export function whoBuiltIt({ shared, ownVersion }: RecentProjectEntry): string | null {
+  if (!shared) return null
+  return ownVersion ? _('You went on alone here') : _('Built together')
+}
+
+/** When the game was last changed: the moment itself where its name is not enough to know it by. */
+export function whenChanged({ changedAt, openedAt, namesake }: RecentProjectEntry): string | null {
+  const when = changedAt || openedAt
+  if (!when) return null
+  return (namesake ? formatExactTime : formatRelativeTime)(when, Date.now(), TIME_WORDS)
 }
 
 /**
- * One recent-projects row, shared by the welcome view's recents column
- * and the "Open Recent" dialog so both render the same bookmark the
- * same way.
+ * One row for a game, shared by the welcome view's recents column and
+ * the dialog with all games so both render the same game the same way.
  *
  * An entry whose project file has vanished is rendered as a greyed-out
  * "missing" row rather than dropped: the path may be an unmounted drive
@@ -36,24 +51,28 @@ export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
  *
  * `menu` puts the game's own menu at the end; the dialog has none, because
  * the game it is opened over may be one of the list.
+ *
+ * `loadPicture` is handed what loads the picture, for a list that is longer
+ * than the screen; without it the picture is loaded right away.
  */
 export function buildRecentProjectRow(
   recent: RecentProjectEntry,
   onOpen: (path: string) => void,
   menu?: GameMenuActions,
+  loadPicture: (load: () => void) => void = (load) => void Promise.resolve().then(load),
 ): Adw.ActionRow {
   // Meta line: "<caption> · <N maps> · <when>" — parts drop out when
   // unknown (caption may be empty; sceneCount is absent on entries
   // recorded before the field existed).
   const parts: string[] = []
   if (recent.missing) parts.push(_('Missing — file not found'))
-  if (recent.shared) parts.push(_('Built together'))
+  const builtBy = whoBuiltIt(recent)
+  if (builtBy) parts.push(builtBy)
   if (recent.caption) parts.push(recent.caption)
   if (recent.sceneCount)
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
-  // When it was last changed; the list itself stays in the order of opening.
-  const when = recent.changedAt || recent.openedAt
-  if (when) parts.push(formatRelativeTime(when, Date.now(), TIME_WORDS))
+  const when = whenChanged(recent)
+  if (when) parts.push(when)
   const row = new Adw.ActionRow({
     // Names as they are: `&` and `<` are allowed, and a shared game's name is somebody else's.
     // Set before them, or they are read as markup once.
@@ -71,14 +90,11 @@ export function buildRecentProjectRow(
     return row
   }
   // Live map thumbnail — same MapPreview pipeline as the template cards.
-  // Deferred so eight rows don't block the main loop in a row.
   const preview = new MapPreview()
   preview.set_size_request(48, 32)
   preview.add_css_class('engine-canvas')
   preview.valign = Gtk.Align.CENTER
-  void Promise.resolve()
-    .then(() => preview.loadProject(recent.path))
-    .catch(() => {})
+  loadPicture(() => void preview.loadProject(recent.path).catch(() => {}))
   row.add_prefix(preview)
   if (menu) {
     const button = buildGameMenuButton(recent, menu)
@@ -87,6 +103,6 @@ export function buildRecentProjectRow(
   } else {
     row.add_suffix(new Gtk.Image({ icon_name: 'go-next-symbolic', pixel_size: 12 }))
   }
-  row.connect('activated', () => onOpen(recent.path))
+  signalsOf(row).connect(row, 'activated', () => onOpen(recent.path))
   return row
 }

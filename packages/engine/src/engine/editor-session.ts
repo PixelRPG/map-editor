@@ -12,8 +12,10 @@ import {
   PendingArrivalPickComponent,
   PendingPlacementMoveComponent,
   PendingStopsComponent,
+  PendingWayComponent,
   SelectedPlacementsComponent,
   type WalkPreview,
+  type WayDraft,
   WalkPreviewComponent,
 } from '../components/index.ts'
 import type { StopGap } from '../entity/round.ts'
@@ -289,6 +291,23 @@ export class EditorSession {
     SessionState.unset(scene, PendingPlacementMoveComponent)
     SessionState.unset(scene, PendingArrivalPickComponent)
     SessionState.set(scene, new PendingStopsComponent(placementId))
+  }
+
+  /** The way that is being drawn on this map, or `null`. See {@link PendingWayComponent}. */
+  get pendingWay(): WayDraft | null {
+    const scene = this.activeScene()
+    return (scene && SessionState.get(scene, PendingWayComponent)?.draft) ?? null
+  }
+
+  set pendingWay(draft: WayDraft | null) {
+    const scene = this.activeScene()
+    if (!scene) return
+    if (draft === null) {
+      SessionState.unset(scene, PendingWayComponent)
+      return
+    }
+    SessionState.unset(scene, PendingPlacementMoveComponent)
+    SessionState.set(scene, new PendingWayComponent(draft))
   }
 
   /** Where the next stop goes when the last tap took one away; forgotten with the drawing. */

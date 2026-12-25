@@ -47,8 +47,18 @@ GObject.type_ensure(RecentTiles.$gtype)
 /** The two chrome layouts. `phone` is what `inspector-collapsed` (<768sp) selects. */
 export type SceneEditorLayout = 'wide' | 'phone'
 
-/** What a tap on the map may be asked for: where the hero arrives, or the stops of a round. */
-export type PickKind = 'arrival' | 'round'
+/** What a tap on the map may be asked for: where the hero arrives, where the camera looks, the stops of a round or the way of a walk. */
+export type PickKind = 'arrival' | 'look' | 'round' | 'way'
+
+/** How the way of a walk that is being drawn stands. */
+export interface DrawnWay {
+  /** Who walks, as a sentence names them; `null` where nobody can say. */
+  readonly who: string | null
+  /** The next tap says where the walk starts. */
+  readonly needsStart: boolean
+  /** Why the last tap changed nothing. */
+  readonly problem: 'no-way' | 'too-far' | null
+}
 
 /**
  * How far above the bar the words after an undo stand: on a phone above the
@@ -170,6 +180,7 @@ export class SceneEditor extends Adw.Bin {
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_stack: Adw.ViewStack
   declare _brush_slot_sheet: Adw.Bin
+  declare _brush_head_sheet: Adw.Bin
   declare _layers_slot_sheet: Adw.Bin
   declare _selected_slot_sheet: Adw.Bin
 
@@ -179,6 +190,8 @@ export class SceneEditor extends Adw.Bin {
   private _fullView = false
   private _playing = false
   private _picking: PickKind | null = null
+  /** How far the sheet was out when the question on the map began. */
+  private _detentBeforePick: SheetDetent = 'half'
   /** Whose camera this view is following, by display name — see {@link setFollowing}. */
   private _following: string | null = null
   /** Last context-pill width measured while its roster slot was visible — see {@link _applyVisibility}. */
@@ -310,6 +323,7 @@ export class SceneEditor extends Adw.Bin {
           'sheet_scroller',
           'sheet_stack',
           'brush_slot_sheet',
+          'brush_head_sheet',
           'layers_slot_sheet',
           'selected_slot_sheet',
           'memory_slot_sheet',
@@ -375,6 +389,9 @@ export class SceneEditor extends Adw.Bin {
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
     this._sheet_stack.connect('notify::visible-child', () => this.scrollSheetToTop())
+    this._sheet_stack.connect('notify::visible-child', () =>
+      this._brush_head_sheet.set_visible(this.sheetPage === 'brush'),
+    )
     this._sheet_stack.connect('notify::visible-child', () => this.emit('sheet-page-changed'))
     this._badge_slot_top.set_child(this._badge)
     this._tools_slot_top.set_child(this._toolGroup)
@@ -462,6 +479,7 @@ export class SceneEditor extends Adw.Bin {
   get pageSlots(): PageSlots {
     return {
       brush: this._brush_slot_sheet,
+      brushHead: this._brush_head_sheet,
       layers: this._layers_slot_sheet,
       selected: this._selected_slot_sheet,
       memory: this._memory_slot_sheet,
@@ -529,7 +547,7 @@ export class SceneEditor extends Adw.Bin {
    * keep in view.
    */
   get topInset(): number {
-    if (this._picking === 'arrival') return 0
+    if (this._picking === 'arrival' || this._picking === 'look') return 0
     if (!this._picking) return this._context_handle.measure(Gtk.Orientation.VERTICAL, -1)[1]
     // Both measures include the margins.
     const [, natural] = this._pick_banner.measure(Gtk.Orientation.HORIZONTAL, -1)
@@ -830,8 +848,8 @@ export class SceneEditor extends Adw.Bin {
 
   /**
    * Say what the next tap on the map means, or `null` when it means what
-   * the tool says again: where the hero arrives (§6.2), or a stop of the
-   * round that is being drawn. Every other affordance goes and the banner
+   * the tool says again: a place (§6.2), a stop of the round or the next
+   * piece of the way that is being drawn. Every other affordance goes and the banner
    * is what is left (`chromeFlags`' `picking`).
    *
    * Only the chrome — the tap itself is the engine's (the pending
@@ -847,22 +865,38 @@ export class SceneEditor extends Adw.Bin {
     if (this._picking === picking) return
     this._picking = picking
     if (picking) {
-      const round = picking === 'round'
-      this._pick_icon.set_from_icon_name(round ? 'route-symbolic' : 'map-symbolic')
-      this._pick_label.set_label(this._pickWords(round))
-      this._pick_cancel.set_label(round ? _('Done') : _('Cancel'))
-      this._pick_undo.set_visible(round)
-      this.setMissedStops(0)
+      const drawing = picking === 'round' || picking === 'way'
+      this._pick_icon.set_from_icon_name(drawing ? 'route-symbolic' : 'map-symbolic')
+      this._pick_label.set_label(this._pickWords(picking))
+      this._pick_cancel.set_label(drawing ? _('Done') : _('Cancel'))
+      this._pick_undo.set_visible(drawing)
+      this._setPickNote(null)
+      this._detentBeforePick = this._detents.detent
       this.collapseSheet()
     }
     this._applyFollowBanner()
     this._applyVisibility()
   }
 
-  private _pickWords(round: boolean): string {
-    return round
-      ? forInput(this, { mouse: _('Click to set or remove a stop.'), finger: _('Tap to set or remove a stop.') })
-      : forInput(this, { mouse: _('Click where the hero arrives'), finger: _('Tap where the hero arrives') })
+  private _pickWords(picking: PickKind): string {
+    switch (picking) {
+      case 'round':
+        return forInput(this, { mouse: _('Click to set or remove a stop.'), finger: _('Tap to set or remove a stop.') })
+      case 'way':
+        return forInput(this, {
+          mouse: _('Click where the walk goes next.'),
+          finger: _('Tap where the walk goes next.'),
+        })
+      case 'look':
+        return forInput(this, { mouse: _('Click where the camera looks'), finger: _('Tap where the camera looks') })
+      case 'arrival':
+        return forInput(this, { mouse: _('Click where the hero arrives'), finger: _('Tap where the hero arrives') })
+    }
+  }
+
+  /** Pull the sheet out as far as it was before the question on the map covered it up. */
+  reopenSheet(): void {
+    if (this._layout === 'phone') this._detents.setDetent(this._detentBeforePick)
   }
 
   /** Whether the next tap on the map answers a question. */
@@ -872,8 +906,23 @@ export class SceneEditor extends Adw.Bin {
 
   /** Explain the crosses on the map while a round is drawn: `count` of its stops are out of reach. */
   setMissedStops(count: number): void {
-    this._pick_note.set_visible(count > 0)
-    this._pick_note.set_label(_('Stops with a cross are blocked.'))
+    this._setPickNote(count > 0 ? _('Stops with a cross are blocked.') : null)
+  }
+
+  /** Say what the next tap does to the way that is being drawn, and what came of the last one. */
+  setWay({ who, needsStart, problem }: DrawnWay): void {
+    const named = forInput(this, { mouse: _('Click where %s walks next.'), finger: _('Tap where %s walks next.') })
+    const start = forInput(this, { mouse: _('Click where the walk starts.'), finger: _('Tap where the walk starts.') })
+    this._pick_label.set_label(
+      needsStart ? start : who === null ? this._pickWords('way') : named.replace('%s', () => who),
+    )
+    const notes = { 'no-way': _('There is no way to that place.'), 'too-far': _('That is too far for one walk.') }
+    this._setPickNote(problem && notes[problem])
+  }
+
+  private _setPickNote(note: string | null): void {
+    this._pick_note.set_visible(note !== null)
+    this._pick_note.set_label(note ?? '')
   }
 
   /**
@@ -1235,7 +1284,7 @@ export class SceneEditor extends Adw.Bin {
 
     // The primary menu's own sections, in its order.
     const project = new Gio.Menu()
-    project.append(_('Open Recent'), 'win.open-recent-projects')
+    project.append(_('All my games'), 'win.open-recent-projects')
     project.append(_('Join a game…'), 'win.join-session')
     project.append(_('Close Project'), 'win.close-project')
     rest.append_section(null, project)

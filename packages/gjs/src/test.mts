@@ -13,6 +13,7 @@ import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
 
 import placeholdersSuite from './utils/placeholders.spec.js'
+import uiLocaleSuite from './utils/ui-locale.spec.js'
 import addAnimationDialogModelSuite from './widgets/cast/add-animation-dialog.model.spec.js'
 import animationCellModelSuite from './widgets/cast/animation-cell.model.spec.js'
 import animationDraftSuite from './widgets/cast/animation-draft.spec.js'
@@ -121,6 +122,7 @@ run({
   mapPreviewPictureSuite,
   mapSummaryModelSuite,
   placeholdersSuite,
+  uiLocaleSuite,
   recentTilesGeometrySuite,
   sceneCardDragSuite,
   sheetDetentsSuite,
