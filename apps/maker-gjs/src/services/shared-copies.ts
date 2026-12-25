@@ -5,6 +5,7 @@ import GLib from '@girs/glib-2.0'
 import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
+import { readGameFacts } from './own-game-files.ts'
 import { deleteRecursive, sandboxRoot, sanitiseRoomId, writeSnapshotTo } from './sandbox-path.ts'
 
 /** A guest's copy of somebody's game, as the list beside the copies remembers it. */
@@ -15,6 +16,7 @@ interface CopyEntry {
   roomId: string
   /** Which game it is, over all its codes; missing when the host could not say. */
   gameId?: string
+  /** What it was called when it was fetched: for a copy whose file cannot be read. */
   name: string
   /** What was in the files when both had the same game last. */
   digest: string
@@ -89,7 +91,8 @@ export class SharedCopies {
         continue
       }
       kept.set(entry.dir, { ...entry, own: ++last })
-      result.own = { path: file, name: entry.name, version: last }
+      // Read from the copy: the game may have been renamed since it was fetched.
+      result.own = { path: file, name: readGameFacts(file)?.name ?? entry.name, version: last }
     }
     this.write(entries.flatMap((e) => kept.get(e.dir) ?? (kept.has(e.dir) ? [] : [e])))
     return result

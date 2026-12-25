@@ -121,7 +121,6 @@ function makeProject(data: GameProjectData, maps: MapData[] = []): LoadedProject
   }
   return {
     projectPath: resource.path,
-    projectName: data.name,
     scenes: [],
     teleports: [],
     resource,
@@ -511,6 +510,17 @@ export default async () => {
         expect(op.payload.properties).toStrictEqual({ version: '1', author: 'someone' })
         expect(op.payload.before).toStrictEqual({ name: data.name, properties: { version: '1' } })
       }
+    })
+
+    await it('a new description takes the old translations of it along', async () => {
+      const { store, data } = makeStore()
+      data.properties = { description: 'old', 'description.de': 'alt', author: 'someone' }
+
+      store.editProjectProperties({ author: 'somebody' })
+      expect(data.properties['description.de']).toBe('alt')
+
+      store.editProjectProperties({ description: 'mine' })
+      expect(data.properties).toStrictEqual({ description: 'mine', author: 'somebody' })
     })
 
     await it('mutations without a project are no-ops', async () => {
@@ -2290,6 +2300,14 @@ export default async () => {
       store.upsertFlag({ ...store.flags()[0], name: 'Lantern found' })
       saveTask(store, { ...task(id), title: 'Fetch the lantern' }, flagName)
       expect(flags()).toStrictEqual(['Lantern found'])
+    })
+
+    await it('renames a flag that a friend with another language made', async () => {
+      const { store, add, task, flags } = edits()
+      const id = add('Blumen holen')
+      store.upsertFlag({ ...store.flags()[0], name: 'Blumen holen: erledigt' })
+      saveTask(store, { ...task(id), title: 'Pick ten flowers' }, flagName)
+      expect(flags()).toStrictEqual(['Pick ten flowers: done'])
     })
 
     await it('drops the flag a task was made with once it waits for another one', async () => {

@@ -36,12 +36,60 @@ export function isOwnGame(projectPath: string, documents = documentsDir()): bool
   )
 }
 
-/** The name in a game's own file; `null` when it is gone or broken. */
-export function readGameName(projectPath: string): string | null {
+/**
+ * The line under a game's name. A game we ship can bring it in another
+ * language as well, as `description.de`; the author writing their own
+ * description takes those away.
+ */
+export function captionOf(properties: Readonly<Record<string, unknown>> | undefined, locale: string): string {
+  const said = properties?.[`description.${locale}`] ?? properties?.description
+  return typeof said === 'string' ? said : ''
+}
+
+/** What the list of games says of one, as its own files have it now. */
+export interface GameFacts {
+  name?: string
+  caption?: string
+  sceneCount?: number
+  /** Unix ms: the last time one of its files was written. */
+  changedAt?: number
+}
+
+/** Unix ms of the last write of `path`; `0` when there is no such file. */
+function writtenAt(path: string): number {
   try {
-    const project: unknown = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(projectPath)[1]))
-    const name = (project as { name?: unknown } | null)?.name
-    return typeof name === 'string' && name.trim() ? name : null
+    const info = Gio.File.new_for_path(path).query_info(
+      'time::modified,time::modified-usec',
+      Gio.FileQueryInfoFlags.NONE,
+      null,
+    )
+    const seconds = info.get_attribute_uint64('time::modified')
+    return seconds * 1000 + Math.floor(info.get_attribute_uint32('time::modified-usec') / 1000)
+  } catch {
+    return 0
+  }
+}
+
+/** Read from the game's own files; `null` when its project file is gone or broken. */
+export function readGameFacts(projectPath: string): GameFacts | null {
+  try {
+    const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(projectPath)[1])) as {
+      name?: unknown
+      maps?: { path?: unknown }[]
+      spriteSets?: { path?: unknown }[]
+      properties?: Record<string, unknown>
+    } | null
+    if (!project) return null
+    const dir = GLib.path_get_dirname(projectPath)
+    const listed = [...(project.maps ?? []), ...(project.spriteSets ?? [])].flatMap(({ path }) =>
+      typeof path === 'string' ? [GLib.canonicalize_filename(path, dir)] : [],
+    )
+    return {
+      ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
+      ...(Array.isArray(project.maps) ? { sceneCount: project.maps.length } : {}),
+      caption: captionOf(project.properties, GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'),
+      changedAt: Math.max(...[projectPath, ...listed].map(writtenAt)),
+    }
   } catch {
     return null
   }

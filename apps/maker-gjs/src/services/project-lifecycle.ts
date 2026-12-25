@@ -3,11 +3,11 @@ import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 import { ProjectFileError } from '@pixelrpg/engine'
 import { chooseProjectFile, type WayOut } from './project-dialogs.ts'
-import { type LoadedProject, loadProjectAsAtlas } from './project-loader.ts'
+import { type LoadedProject, loadProjectAsAtlas, gameName } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
 import { nameNewGame } from './new-game-names.ts'
 import { findOwnCopy, makeOwnCopy, speakFirst } from './own-copy.ts'
-import { documentsDir as defaultDocumentsDir } from './own-game-files.ts'
+import { documentsDir as defaultDocumentsDir, captionOf } from './own-game-files.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { uiLocale } from './project-store.ts'
 import { recordRecentProject } from './recent-projects.ts'
@@ -221,10 +221,10 @@ export class ProjectLifecycle {
       this.ctx.setProject(project)
       this.ctx.resetViews()
       this.ctx.invalidateEngine()
-      const caption = (project.resource.data?.properties?.description as string | undefined) ?? ''
+      const caption = captionOf(project.resource.data?.properties, this.locale())
       this.remember({
         path: projectPath,
-        name: project.projectName,
+        name: gameName(project),
         caption,
         sceneCount: project.scenes.length,
       })

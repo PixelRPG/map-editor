@@ -856,8 +856,20 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Mirror the armed object brush (from `win.set-object-brush`) into
    * the Brush page's Things grid + the context chip (when the Object
    * tool is active). `null` clears.
+   *
+   * On a phone the sheet goes down for a thing that is about to be placed,
+   * or it lies on the map to tap; also for the thing that was armed already,
+   * since "Place on map" comes back to a sheet left as high as it was.
+   * Answers whether that is so, for the host to say what to do next.
    */
-  setArmedObjectBrush(defId: string | null): void {
+  setArmedObjectBrush(defId: string | null): boolean {
+    const placing = defId !== null && this.inspectorCollapsed && !this._playing
+    if (placing) this._editor.collapseSheet()
+    this._armObjectBrush(defId)
+    return placing
+  }
+
+  private _armObjectBrush(defId: string | null): void {
     if (this._armedObjectId === defId) return
     this._armedObjectId = defId
     this._pages.brush.selectObjectBrush(defId)

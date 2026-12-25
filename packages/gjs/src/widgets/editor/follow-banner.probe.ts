@@ -1,0 +1,54 @@
+/**
+ * The widget half of `follow-banner.probe.spec.ts`, loaded lazily so no other
+ * bundle sees `gi://`.
+ */
+
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { LONG_TASK } from './first-steps-card.probe.ts'
+import { loadPackageStyles } from './phone-chrome.probe.ts'
+import { pumpUntil } from './pixel-probe.ts'
+import { SceneEditor, type SceneEditorLayout } from './scene-editor.ts'
+
+export { hasDisplay } from './pixel-probe.ts'
+
+/** The floating pieces the follow banner lies on, by the name of their field. */
+export function followBannerCovers(layout: SceneEditorLayout, width: number, height: number): string[] {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const window = new Adw.Window({ defaultWidth: width, defaultHeight: height, content: editor })
+  editor.setEngine(new Gtk.Box({ hexpand: true, vexpand: true }))
+  editor.setLayout(layout)
+  editor.mapName = 'My first map'
+  editor.setFirstStepsTask(LONG_TASK)
+  editor.setFollowing('Rabbit')
+  window.present()
+
+  const parts = editor as unknown as Record<string, Gtk.Widget>
+  pumpUntil(() => parts._follow_banner.get_height() > 0, 'the follow banner is laid out')
+  const box = (widget: Gtk.Widget) => {
+    const [, rect] = widget.compute_bounds(editor)
+    return {
+      x: rect.get_x(),
+      y: rect.get_y(),
+      right: rect.get_x() + rect.get_width(),
+      bottom: rect.get_y() + rect.get_height(),
+    }
+  }
+  const banner = box(parts._follow_banner)
+  const others = [
+    '_editing_handle',
+    '_context_handle',
+    '_phone_header',
+    '_first_steps',
+    '_history_pill',
+    '_floating_play',
+  ]
+  const covered = others.filter((name) => {
+    if (!parts[name].get_mapped()) return false
+    const other = box(parts[name])
+    return banner.x < other.right && other.x < banner.right && banner.y < other.bottom && other.y < banner.bottom
+  })
+  window.destroy()
+  return covered
+}

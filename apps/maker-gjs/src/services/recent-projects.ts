@@ -1,7 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { writeJsonFile } from './file-io.ts'
-import { isOwnGame, readGameName } from './own-game-files.ts'
+import { type GameFacts, isOwnGame, readGameFacts } from './own-game-files.ts'
 import { isSharedCopy } from './sandbox-path.ts'
 import { type EarlierCopies, SharedCopies } from './shared-copies.ts'
 
@@ -12,13 +12,12 @@ import { type EarlierCopies, SharedCopies } from './shared-copies.ts'
 export interface RecentProject {
   /** Absolute path to `game-project.json`. */
   path: string
-  /** Display name from `game-project.json#/name` at the time of opening; the list shows {@link withCurrentNames}. */
+  /** Display name from `game-project.json#/name` at the time of opening; the list shows {@link withCurrentFacts}. */
   name: string
   /** Caption (project's `properties.description`, truncated). */
   caption: string
   /**
-   * Scene (map) count at the time of opening — feeds the welcome row's
-   * "N scenes" meta. Optional: entries written before this field existed
+   * Scene (map) count at the time of opening; the list shows {@link withCurrentFacts}. Optional: entries written before this field existed
    * simply omit it from the label.
    */
   sceneCount?: number
@@ -35,6 +34,8 @@ export interface RecentProject {
 export interface RecentProjectEntry extends RecentProject {
   /** `true` when `path` does not currently exist. */
   missing: boolean
+  /** Unix ms of the last change of its files; unset when they cannot be read. */
+  changedAt?: number
   /** A copy from a shared session. Its folder is called like the session's code, which says nothing to anybody. */
   shared: boolean
   /** In a folder the app made itself, so it may be copied and deleted from the list. */
@@ -104,15 +105,15 @@ export function markMissingRecents(
 }
 
 /**
- * The name each game has in its own file, whoever changed it and whenever:
- * the stored one is from the moment it was opened. `readName` answers `null`
- * for a file that is gone or broken, which keeps the stored one.
+ * What each game's own files say, whoever changed them and whenever: what is
+ * stored is from the moment it was opened. `read` answers `null` for a game
+ * that is gone or broken, which keeps the stored values.
  */
-export function withCurrentNames<T extends RecentProject>(
+export function withCurrentFacts<T extends RecentProject>(
   recents: readonly T[],
-  readName: (path: string) => string | null,
-): T[] {
-  return recents.map((recent) => ({ ...recent, name: readName(recent.path) ?? recent.name }))
+  read: (path: string) => GameFacts | null,
+): (T & Pick<GameFacts, 'changedAt'>)[] {
+  return recents.map((recent) => ({ ...recent, ...read(recent.path) }))
 }
 
 /** Whether a path exists on disk right now. */
@@ -141,7 +142,7 @@ function readStoredRecents(): RecentProject[] {
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
   const copies = new SharedCopies()
-  const recents = withCurrentNames(readStoredRecents(), readGameName)
+  const recents = withCurrentFacts(readStoredRecents(), readGameFacts)
   return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path)).map((recent) => {
     const ownVersion = recent.shared ? copies.ownVersion(recent.path) : null
     return ownVersion ? { ...recent, ownVersion } : recent

@@ -133,6 +133,8 @@ export type GameHost = CreditRemoveHost &
   RoutineRemoveHost &
   TaskRemoveHost &
   FightingHost & {
+    /** The game has another name: whoever was told the old one hears the new one. */
+    gameRenamed(): void
     /** A part of the game was switched on along the way: say so, with Undo. */
     reportSystemTurnedOn(label: string, offer: UndoOffer): void
   }
@@ -152,7 +154,7 @@ export class GameController {
     host: GameHost,
   ) {
     view.bindCallbacks({
-      setProjectField: (field, value) => this.setProjectField(field, value),
+      setProjectField: (field, value) => this.setProjectField(field, value, host),
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
       // The default is not written down, so choosing it again leaves the project as it was.
       setHeartsEmpty: (choice) =>
@@ -379,12 +381,17 @@ export class GameController {
   }
 
   /** Persist a single project-metadata field edit (no row re-render). */
-  setProjectField(field: 'name' | 'author' | 'version' | 'description' | 'tileSize', value: string): void {
+  setProjectField(
+    field: 'name' | 'author' | 'version' | 'description' | 'tileSize',
+    value: string,
+    host: Pick<GameHost, 'gameRenamed'>,
+  ): void {
     const data = this.store.data
     if (!data) return
     if (field === 'name') {
       // A game without a name cannot be saved: the row shows the old one again.
-      if (!this.store.renameProject(value)) this._rebuild()
+      if (this.store.renameProject(value)) host.gameRenamed()
+      else this._rebuild()
       return
     }
     if (field !== 'tileSize') {

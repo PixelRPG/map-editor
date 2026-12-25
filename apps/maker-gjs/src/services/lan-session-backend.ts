@@ -5,7 +5,7 @@ import { LanBrowser, LanPublisher } from './lan-discovery.ts'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { connectRelaySignalling, defaultRelayUrl } from './relay-signalling.ts'
-import { advertisementOf, roomPass } from './session-advertisement.ts'
+import { announcer, roomPass } from './session-advertisement.ts'
 import type { HostingHandle, HostingOptions, SessionBackend } from './session-service.ts'
 
 const log = scopedLogger('lan-session-backend')
@@ -37,7 +37,6 @@ const log = scopedLogger('lan-session-backend')
  */
 export class LanSessionBackend implements SessionBackend {
   private browser: LanBrowser | null = null
-  private publisher: LanPublisher | null = null
   /** A hosting handle is open. */
   private hosting = false
 
@@ -98,19 +97,13 @@ export class LanSessionBackend implements SessionBackend {
     // port we actually bound on vs what we advertised. Easy to read
     // in `dbus-run-session` two-instance smoke tests.
     log.info(
-      `hosting session "${opts.sessionName}" bound on ${server.address.host}:${server.address.port} ` +
+      `hosting session "${opts.gameName()}" bound on ${server.address.host}:${server.address.port} ` +
         `(Avahi-advertised port: ${server.address.port})`,
     )
 
-    const advertise = (visible: boolean) => {
-      this.publisher?.close()
-      this.publisher = null
-      const publisher = new LanPublisher()
-      publisher.publish(advertisementOf(opts, server.address.port, visible))
-      this.publisher = publisher
-    }
+    const announced = announcer(opts, server.address.port, () => new LanPublisher())
     try {
-      advertise(opts.publishLocally ?? true)
+      announced.setVisible(opts.publishLocally ?? true)
     } catch (err) {
       this.hosting = false
       await server.close().catch(() => {})
@@ -122,10 +115,10 @@ export class LanSessionBackend implements SessionBackend {
       onPeerConnected: (cb) => {
         peerCallbacks.push(cb)
       },
-      setVisible: advertise,
+      setVisible: announced.setVisible,
+      renamed: announced.renamed,
       close: async () => {
-        this.publisher?.close()
-        this.publisher = null
+        announced.close()
         this.hosting = false
         await server.close().catch(() => {})
       },
