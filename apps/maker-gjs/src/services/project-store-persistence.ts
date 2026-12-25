@@ -19,6 +19,7 @@ import {
   writeBinaryFile,
   writeTextFile,
 } from './file-io.ts'
+import { regrownSheet } from './sheet-file.ts'
 
 /**
  * The disk half of `ProjectStore`: path construction plus the three
@@ -40,6 +41,7 @@ export interface ProjectStoreIo {
   /** The two below take a path in the project folder and never follow a link out of it. */
   readInFolder: typeof readFileInFolder
   addInFolder: typeof addFileInFolder
+  regrownSheet: typeof regrownSheet
 }
 
 /** The real Gio-backed IO the store uses outside tests. */
@@ -52,6 +54,7 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   exists: fileExists,
   readInFolder: readFileInFolder,
   addInFolder: addFileInFolder,
+  regrownSheet,
 }
 
 /** The three filenames a project sprite set owns. */

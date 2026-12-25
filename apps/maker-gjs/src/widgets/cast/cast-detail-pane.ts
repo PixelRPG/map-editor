@@ -245,6 +245,7 @@ export class CastDetailPane extends Adw.Bin {
     if (this._fullView === value) return
     this._fullView = value
     this._advancedEditor.fullView = value
+    this._matrix.fullView = value
     this.notify('full-view')
   }
 }

@@ -89,6 +89,28 @@ export default async () => {
     })
   })
 
+  await describe('more pictures on a sheet', async () => {
+    const more = { ...DATA, rows: 2, sprites: [...DATA.sprites, { id: 2, col: 0, row: 1 }] }
+
+    await it('are cut into the same object', async () => {
+      const set = setWithFile({ good: true })
+      await set.load()
+      expect(await set.takePictures({ ...more, image: undefined })).toBe(true)
+      expect(Object.keys(set.sprites)).toStrictEqual(['0', '1', '2'])
+      expect(set.data.image?.id).toBe('water-image')
+    })
+
+    await it('keep what was changed on the sheet while the file was read', async () => {
+      const set = setWithFile({ good: true })
+      await set.load()
+      set.data = more
+      const reading = set.takePictures(more)
+      set.data = { ...more, name: 'Sea' }
+      await reading
+      expect([set.data.name, set.data.sprites.length]).toStrictEqual(['Sea', 3])
+    })
+  })
+
   await describe('GameProjectResource.missingPictures', async () => {
     await it('names the set and its file, and only while the picture is missing', async () => {
       const file = { good: false }

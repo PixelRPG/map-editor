@@ -167,11 +167,12 @@ export default async () => {
         'four-rows-of-four': 16,
         'row-of-twenty': 20,
         'row-of-four': 4,
+        'few-in-row': 2,
         single: 1,
       }
       for (const layout of Object.values(FigureLayout)) {
         for (const order of FIGURE_ORDERS) {
-          const roles = figureRoles(layout, order)
+          const roles = figureRoles(layout, order, layout === FigureLayout.FewInRow ? 2 : 1)
           const outside = REQUIRED_ROLES.filter(
             (role) => roles[role].length === 0 || roles[role].some((cell) => cell < 0 || cell >= cells[layout]),
           )

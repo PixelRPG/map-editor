@@ -239,6 +239,10 @@ msgstr[1] "%d andere Dinge sind auch so."
 msgid "%d of %d"
 msgstr "%d von %d"
 
+#, javascript-format
+msgid "%d of %d have pictures"
+msgstr "%d von %d haben Bilder"
+
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
 msgid "%d out of reach"
@@ -355,6 +359,11 @@ msgstr[1] "%d Zonen werden kleiner"
 msgid "%n frames"
 msgstr "%n Frames"
 
+msgid "%n picture"
+msgid_plural "%n pictures"
+msgstr[0] "%n Bild"
+msgstr[1] "%n Bilder"
+
 #, javascript-format
 msgid "%s (you)"
 msgstr "%s (du)"
@@ -435,6 +444,12 @@ msgstr "%s benutzt „%s“, deshalb ist es wieder da."
 #, javascript-format
 msgid "%s left. You are still sharing, with the same code."
 msgstr "%s ist gegangen. Du teilst weiter, mit demselben Code."
+
+#, javascript-format
+msgid "%s picture"
+msgid_plural "%s pictures"
+msgstr[0] "%s Bild"
+msgstr[1] "%s Bilder"
 
 #, javascript-format
 msgid "%s px"
@@ -1323,8 +1338,8 @@ msgstr "Wähle eine Kachel, um das gewählte Teil dorthin zu verschieben."
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
 
-msgid "Choose appearance image"
-msgstr "Bild für das Erscheinungsbild wählen"
+msgid "Choose drawings"
+msgstr "Zeichnungen auswählen"
 
 msgid "Choose one from your computer."
 msgstr "Wähle eins von deinem Computer."
@@ -1337,9 +1352,6 @@ msgstr "Wähle eins aus oder nimm ein eigenes Bild."
 
 msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
 msgstr "Wähle die Kacheln, die bereits als dieser Boden zählen — etwa einfaches Wasser neben einem Ufer."
-
-msgid "Choose tileset image"
-msgstr "Kachelsatz-Bild wählen"
 
 msgid "Choose what to sell"
 msgstr "Wähle, was verkauft wird"
@@ -2861,9 +2873,6 @@ msgstr "Rand"
 msgid "Mark areas of the map"
 msgstr "Bereiche der Karte markieren"
 
-msgid "Mark which part of each sprite blocks movement. The same box applies to every sprite."
-msgstr "Markiere, welcher Teil jedes Sprites die Bewegung blockiert. Dieselbe Box gilt für jeden Sprite."
-
 msgid "Marks your cursor and your name for everyone else"
 msgstr "Zeigt allen anderen deinen Mauszeiger und deinen Namen"
 
@@ -3502,6 +3511,9 @@ msgstr "Danach ist eines aus deinem Beutel weg."
 msgid "One layer is locked or hidden, so its part is missing."
 msgstr "Eine Ebene ist gesperrt oder versteckt, darum fehlt ihr Teil."
 
+msgid "One more picture of this figure…"
+msgstr "Noch ein Bild dieser Figur …"
+
 msgid "One picture"
 msgstr "Ein Bild"
 
@@ -3826,11 +3838,11 @@ msgstr "PixelRPG-Projekt (game-project.json)"
 msgid "Pixels"
 msgstr "Pixel"
 
-msgid "Pixels around the whole sheet"
-msgstr "Pixel rund um das ganze Sheet"
+msgid "Pixels around all the pictures"
+msgstr "Pixel rund um alle Bilder"
 
-msgid "Pixels between tiles"
-msgstr "Pixel zwischen den Kacheln"
+msgid "Pixels between the pictures"
+msgstr "Pixel zwischen den Bildern"
 
 msgid "Place"
 msgstr "Platz"
@@ -4730,6 +4742,9 @@ msgstr "Tisch Tische Schreibtisch"
 msgid "Take %1$s× %2$s"
 msgstr "%1$s× %2$s nehmen"
 
+msgid "Take a drawing…"
+msgstr "Eine Zeichnung nehmen …"
+
 msgid "Take it out of these places first:"
 msgstr "Nimm sie zuerst an diesen Stellen heraus:"
 
@@ -5025,6 +5040,9 @@ msgstr "Die Karte „%s“ ließ sich nicht öffnen"
 
 msgid "The new way is set"
 msgstr "Der neue Weg ist fertig"
+
+msgid "The part of the figure that others bump into. It is the same in every picture."
+msgstr "Der Teil der Figur, an den andere stoßen. Er ist in jedem Bild gleich."
 
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"

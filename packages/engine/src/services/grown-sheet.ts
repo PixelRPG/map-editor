@@ -1,0 +1,52 @@
+/**
+ * More pictures on a sheet that exists: every picture of a figure is on one
+ * sheet, so a second drawing goes behind the first. The numbers and places that
+ * are there stay as they are, because animations and things name them.
+ */
+
+import type { SpriteSetData } from '../types/data/index.ts'
+
+/** Which numbers one of two people takes, so that both can add a picture in the same moment. */
+export type PictureTurn = 'host' | 'guest' | null
+
+/** The numbers for `count` more pictures of `sheet`. Alone the next ones, in a session every other one. */
+export function freePictureIds({ sprites, columns }: SpriteSetData, count: number, turn: PictureTurn = null): number[] {
+  const start = sprites.reduce((next, { id, col, row }) => Math.max(next, id + 1, row * columns + col + 1), 0)
+  if (turn === null) return Array.from({ length: count }, (_, i) => start + i)
+  const first = start % 2 === (turn === 'host' ? 0 : 1) ? start : start + 1
+  return Array.from({ length: count }, (_, i) => first + 2 * i)
+}
+
+/**
+ * `sheet` with a place for the pictures `ids`, each at most `width` px wide. A
+ * cell gets wider for a figure that spreads its legs, by an even number of
+ * px: then the pictures in it stay in the middle, whoever widened it first.
+ */
+export function grownSheet(sheet: SpriteSetData, ids: readonly number[], width: number): SpriteSetData {
+  const more = Math.max(0, width - sheet.spriteWidth)
+  const added = ids
+    .filter((id) => !sheet.sprites.some((sprite) => sprite.id === id))
+    .map((id) => ({ id, col: id % sheet.columns, row: Math.floor(id / sheet.columns) }))
+  return withRoom({
+    ...sheet,
+    spriteWidth: sheet.spriteWidth + more + (more % 2),
+    sprites: [...sheet.sprites, ...added],
+  })
+}
+
+/** `sheet` with as many rows as its pictures need, in the order of their numbers. */
+export function withRoom(sheet: SpriteSetData): SpriteSetData {
+  const sprites = [...sheet.sprites].sort((a, b) => a.id - b.id)
+  return { ...sheet, sprites, rows: sprites.reduce((rows, { row }) => Math.max(rows, row + 1), sheet.rows) }
+}
+
+/** `sheet` without those of the pictures `ids` that no animation shows. Their places stay empty. */
+export function withoutUnusedPictures(sheet: SpriteSetData, ids: Iterable<number>): SpriteSetData {
+  const shown = new Set(
+    [...(sheet.characterAnimations ?? []), ...(sheet.animations ?? [])].flatMap(({ frames }) =>
+      frames.map(({ spriteId }) => spriteId),
+    ),
+  )
+  const gone = new Set([...ids].filter((id) => !shown.has(id)))
+  return gone.size === 0 ? sheet : { ...sheet, sprites: sheet.sprites.filter(({ id }) => !gone.has(id)) }
+}

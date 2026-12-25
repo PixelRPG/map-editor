@@ -58,21 +58,21 @@ export function editedLike<T>(now: T, from: T, to: T, tell?: OnOverruled): T {
  * {@link editedLike} for a list of records that each have an id. They are
  * matched by it, in the order of `to`; a record somebody took away stays away.
  */
-export function editedById<T extends { id: string }>(
+export function editedById<T extends { id: string | number }>(
   now: readonly T[],
   from: readonly T[],
   to: readonly T[],
   tell?: OnOverruled,
 ): T[] {
-  const of = (list: readonly T[], id: string) => list.find((item) => item.id === id)
+  const of = (list: readonly T[], id: string | number) => list.find((item) => item.id === id)
   const wanted = to.flatMap((after) => {
     const [before, item] = [of(from, after.id), of(now, after.id)]
     if (!before) {
       // Two new ones of one id are not two halves of the same.
-      if (item) overrule(item, undefined, after, { path: [after.id], tell })
+      if (item) overrule(item, undefined, after, { path: [String(after.id)], tell })
       return [after]
     }
-    return item ? [edited(item, before, after, { path: [after.id], tell }) as T] : []
+    return item ? [edited(item, before, after, { path: [String(after.id)], tell }) as T] : []
   })
   return [...wanted, ...now.filter(({ id }) => !of(to, id) && !of(from, id))]
 }

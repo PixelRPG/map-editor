@@ -157,6 +157,12 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
                 }
               }
 
+              // The second drawing of a walk: in a file chooser on a phone it is hard to take two.
+              Adw.ButtonRow more_row {
+                title: _("One more picture of this figure…");
+                start-icon-name: "list-add-symbolic";
+              }
+
               $PixelRpgPaperRow paper_row {
                 visible: false;
               }
@@ -199,7 +205,7 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
                 // cutting it as a tight grid shears every row.
                 Adw.SpinRow spacing_row {
                   title: _("Spacing");
-                  subtitle: _("Pixels between tiles");
+                  subtitle: _("Pixels between the pictures");
 
                   adjustment: Gtk.Adjustment {
                     lower: 0;
@@ -212,7 +218,7 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
 
                 Adw.SpinRow margin_row {
                   title: _("Margin");
-                  subtitle: _("Pixels around the whole sheet");
+                  subtitle: _("Pixels around all the pictures");
 
                   adjustment: Gtk.Adjustment {
                     lower: 0;
@@ -227,7 +233,7 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
 
             Adw.PreferencesGroup collision_group {
               title: _("Collision");
-              description: _("Mark which part of each sprite blocks movement. The same box applies to every sprite.");
+              description: _("The part of the figure that others bump into. It is the same in every picture.");
 
               $PixelRpgCollisionPreview collision_preview {
                 halign: center;

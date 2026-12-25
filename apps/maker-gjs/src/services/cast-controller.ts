@@ -6,11 +6,14 @@ import {
   characterToEntity,
   type EntityDefinition,
   mergeCharacterIntoEntity,
+  type SpriteSetData,
+  withoutUnusedPictures,
 } from '@pixelrpg/engine'
 import {
   GdkSpriteSetResource,
   type NewCharacterDraft,
   type SpriteSetChoice,
+  type NewPicture,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 import type { CastView } from '../widgets/cast-view.ts'
@@ -19,6 +22,7 @@ import {
   applyAnimationEdit,
   changedAnimations,
   removeAnimation,
+  renumbered,
   replaceAnimation,
   restoreAnimations,
   retimeAnimation,
@@ -221,9 +225,8 @@ export class CastController {
     // Sheet-owned animation authoring now lives in the Cast detail's
     // Action×Direction matrix (moved from the Sheets view). These delegate
     // to the same public mutators, so persistence + collab are unchanged.
-    addAnimation: (sheetId: string, animation: CharacterAnimation) => this.addAnimation(sheetId, animation),
-    editAnimation: (sheetId: string, originalId: string, animation: CharacterAnimation) =>
-      this.editAnimation(sheetId, originalId, animation),
+    addAnimation: (...edit: Parameters<CastController['addAnimation']>) => this.addAnimation(...edit),
+    editAnimation: (...edit: Parameters<CastController['editAnimation']>) => this.editAnimation(...edit),
     clearAnimation: (sheetId: string, animId: string) => this.clearAnimation(sheetId, animId),
     mirrorSide: (sheetId: string, side: MirrorSide) => this.mirrorSide(sheetId, side),
   }
@@ -238,14 +241,38 @@ export class CastController {
     this._mutateSheetAnimations(sheetId, (anims) => retimeAnimation(anims, animId, durationMs))
   }
 
-  /** Append a new animation to a sheet. */
-  addAnimation(sheetId: string, animation: CharacterAnimation): void {
-    this._offerUndo(sheetId, 'added', animation.id, (anims) => appendAnimation(anims, animation))
+  /** Append a new animation to a sheet, with the `pictures` it shows that are not on it yet. */
+  addAnimation(sheetId: string, animation: CharacterAnimation, pictures: readonly NewPicture[] = []): void {
+    this._store(sheetId, 'added', animation, pictures, appendAnimation)
   }
 
   /** Replace `originalId`'s animation on a sheet (treats a lost original as an add). */
-  editAnimation(sheetId: string, originalId: string, animation: CharacterAnimation): void {
-    this._offerUndo(sheetId, 'changed', animation.id, (anims) => replaceAnimation(anims, originalId, animation))
+  editAnimation(
+    sheetId: string,
+    originalId: string,
+    animation: CharacterAnimation,
+    pictures: readonly NewPicture[] = [],
+  ): void {
+    this._store(sheetId, 'changed', animation, pictures, (anims, next) => replaceAnimation(anims, originalId, next))
+  }
+
+  private _store(
+    sheetId: string,
+    change: AnimationChange,
+    animation: CharacterAnimation,
+    pictures: readonly NewPicture[],
+    edit: (anims: readonly CharacterAnimation[], animation: CharacterAnimation) => CharacterAnimation[] | null,
+  ): void {
+    if (pictures.length === 0) {
+      this._offerUndo(sheetId, change, animation.id, (anims) => edit(anims, animation))
+      return
+    }
+    const before = this._animationsOf(sheetId)
+    const put = (draft: SpriteSetData, ids: ReadonlyMap<number, number>) =>
+      applyAnimationEdit(draft, (anims) => edit(anims, renumbered(animation, ids)))
+    void this.store.addPictures(sheetId, pictures, put).then((added) => {
+      if (added) this._reportChange(sheetId, change, animation.id, before, added)
+    })
   }
 
   /**
@@ -268,14 +295,28 @@ export class CastController {
     animId: string,
     edit: (anims: readonly CharacterAnimation[]) => CharacterAnimation[] | null,
   ): void {
-    const now = () => this.store.resource?.spriteSets.get(sheetId)?.data?.characterAnimations ?? []
-    const before = now()
-    if (!this._mutateSheetAnimations(sheetId, edit)) return
+    const before = this._animationsOf(sheetId)
+    if (this._mutateSheetAnimations(sheetId, edit)) this._reportChange(sheetId, change, animId, before)
+  }
+
+  private _animationsOf(sheetId: string): readonly CharacterAnimation[] {
+    return this.store.resource?.spriteSets.get(sheetId)?.data?.characterAnimations ?? []
+  }
+
+  /** `added`: the pictures that came with the change, and go with it again. */
+  private _reportChange(
+    sheetId: string,
+    change: AnimationChange,
+    animId: string,
+    before: readonly CharacterAnimation[],
+    added: readonly number[] = [],
+  ): void {
+    const now = () => this._animationsOf(sheetId)
     const ids = changedAnimations(before, now())
     // It may have got a number behind its name.
     const name = ids.has(animId) ? animId : now().find(({ id }) => ids.has(id))?.id
     this.host.reportAnimationChange(change, name ?? animId, {
-      undo: () => void this._mutateSheetAnimations(sheetId, (anims) => restoreAnimations(anims, before, ids)),
+      undo: () => void this._mutateSheetAnimations(sheetId, (anims) => restoreAnimations(anims, before, ids), added),
       left: () => JSON.stringify(now().filter(({ id }) => ids.has(id))),
     })
   }
@@ -388,8 +429,12 @@ export class CastController {
   private _mutateSheetAnimations(
     spriteSetId: string,
     edit: (anims: readonly CharacterAnimation[]) => CharacterAnimation[] | null,
+    unused: readonly number[] = [],
   ): boolean {
-    const mutated = this.store.mutateSpriteSetData(spriteSetId, (draft) => applyAnimationEdit(draft, edit))
+    const mutated = this.store.mutateSpriteSetData(spriteSetId, (draft) => {
+      if (!applyAnimationEdit(draft, edit)) return false
+      draft.sprites = withoutUnusedPictures(draft, unused).sprites
+    })
     if (!mutated) return false
     this._previews.evict(spriteSetId)
     void this.refresh()

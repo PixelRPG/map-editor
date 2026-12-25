@@ -13,6 +13,11 @@ export default async () => {
       return
     }
 
+    // An open dialog takes every finger for itself: the window hears none of them.
+    await it('listens in a dialog too, as long as it is open', async () => {
+      expect(probe.dialogListeners()).toStrictEqual({ open: 1, closed: 0 })
+    })
+
     for (const on of ['text', 'number'] as const) {
       await it(`keeps a ${on} field shut while the page takes the finger`, async () => {
         expect(probe.finger(on, 'cancel')).toStrictEqual({

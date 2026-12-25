@@ -27,6 +27,16 @@ function onPaper(width: number, height: number, count: number): SheetPicture {
   return { data, width: width * count, height: height * count }
 }
 
+/** A page with a dark figure from each `x`, `width` px wide, and white paper around them. */
+function page(width: number, ...figures: [x: number, width: number][]): SheetPicture {
+  const data = new Uint8Array(width * 700 * 4).fill(255)
+  for (let y = 100; y < 600; y++) {
+    for (const [x, w] of figures)
+      for (let i = x; i < x + w; i++) data.fill(60, (y * width + i) * 4, (y * width + i) * 4 + 3)
+  }
+  return { data, width, height: 700 }
+}
+
 export default async () => {
   await describe('import dialog: starts on the guess', async () => {
     const rig = isGjs ? await import('../editor/pixel-probe.ts') : null
@@ -134,6 +144,49 @@ export default async () => {
     await it('turns the directions when the figure looks the wrong way', async () => {
       const walkDown = probe.importFigure(FIGURE, 1).find(({ id }) => id === 'walk-down')
       expect(walkDown?.frames[0].spriteId).not.toBe(6)
+    })
+
+    const strip = { grid: [2, 1], isSmall: true, fits: true }
+    const steps = (...sprites: number[]) => sprites.map((spriteId) => ({ spriteId, duration: 200 }))
+
+    await it('makes one figure that walks of two files, chosen at once or one after the other', async () => {
+      const files = [page(500, [100, 250]), page(500, [80, 300])]
+      const one = { ...strip, name: 'Dog', summary: '2 pictures', walk: steps(0, 1) }
+      expect(probe.importDrawings(files)).toMatchObject(one)
+      expect(probe.importDrawings(files, { first: 1 })).toMatchObject(one)
+    })
+
+    await it('sees two figures on one page, and offers one drawing beside it', async () => {
+      const both = page(1200, [100, 200], [600, 480])
+      expect(probe.importDrawings([both])).toMatchObject({ ...strip, others: 1, walk: steps(0, 1) })
+      const whole = { others: 1, summary: 'One drawing', grid: [1, 1], isSmall: true, walk: steps(0) }
+      expect(probe.importDrawings([both], { other: 0 })).toMatchObject({ ...whole, walk: [{ spriteId: 0 }] })
+    })
+
+    await it('keeps the paper away and the picture small when the size is set by hand', async () => {
+      // One figure, so it starts as one drawing; the cut goes through the middle of the page.
+      const seen = probe.importDrawings([page(1000, [150, 250], [620, 60])], { width: 500 })
+      expect(seen).toMatchObject({ ...strip, summary: '2 pictures' })
+      const file = probe.importDrawings([page(1000, [150, 250], [620, 60])])
+      expect(file).toMatchObject({ summary: 'One drawing', isSmall: true })
+      expect(seen.cornerIsClear).toBe(true)
+    })
+
+    await it('offers no cut of a large page into crumbs', async () => {
+      // A house and three narrow trees: neither one drawing nor pictures of one figure.
+      const seen = probe.importDrawings([page(2160, [100, 600], [900, 200], [1300, 200], [1700, 200])])
+      // Four pictures as they stand, or one: no cut through any of them.
+      expect(seen.others).toBe(1)
+    })
+
+    await it('shows a typed number after a moment, and Enter only takes it', async () => {
+      expect(await probe.typeWidth(page(1000, [150, 250], [620, 60]), '500', '250')).toStrictEqual({
+        typing: 'One drawing',
+        typed: '2 pictures',
+        isTaken: true,
+        entered: '4 pictures',
+        imported: 0,
+      })
     })
 
     await it('leaves a size typed by hand alone', async () => {

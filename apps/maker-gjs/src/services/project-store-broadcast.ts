@@ -49,6 +49,7 @@ import {
   type ProjectMeta,
   type SkinPicturePayload,
   type SoundEntry,
+  type NewSheetPicture,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type TitleConfig,
@@ -317,13 +318,14 @@ export function broadcastSpriteSetAdd(
   session?.sendSpriteSetAdd({ data, imageBase64 })
 }
 
-/** Broadcast a sheet's descriptor and the one `before`, so peers keep their own changes; they have the picture. */
+/** Broadcast a sheet's descriptor and the one `before`, so peers keep their own changes; they have all pictures but the new ones. */
 export function broadcastSpriteSetUpdate(
   session: ProjectOpSender | null,
   data: SpriteSetData,
   before: SpriteSetData,
+  pictures?: readonly NewSheetPicture[],
 ): void {
-  session?.sendProjectOp(({ peerId, seq }) => createSpriteSetUpdateOp({ peerId, seq, data, before }))
+  session?.sendProjectOp(({ peerId, seq }) => createSpriteSetUpdateOp({ peerId, seq, data, before, pictures }))
 }
 
 /** Broadcast a created or edited flag; `before` is what the edit replaced, so peers keep their own changes. */

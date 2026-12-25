@@ -17,6 +17,7 @@ import {
   type PeerMarker,
   SignalScope,
   discard,
+  type NewPicture,
   type SpriteSetChoice,
   type SpriteSetImportResult,
   finishTyping,
@@ -44,6 +45,14 @@ import { wireRoleFilter, wireRosterSelection } from './cast/cast-view.wiring.ts'
 import { CastRosterRow } from './cast/roster-row.ts'
 import Template from './cast-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
+
+type AddAnimation = (sheetId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
+type EditAnimation = (
+  sheetId: string,
+  originalId: string,
+  animation: CharacterAnimation,
+  pictures: readonly NewPicture[],
+) => void
 
 /**
  * Typed view of the signals {@link CastView} registers, layered on the parent's
@@ -126,8 +135,8 @@ export class CastView extends Adw.Bin {
   // Sheet-owned animation mutators — the matrix authors the character's
   // appearance animations directly in the Cast detail now (moved here
   // from the Sheets view). `sheetId` is the character's spriteSetId.
-  private _onAddAnimation: ((sheetId: string, animation: CharacterAnimation) => void) | null = null
-  private _onEditAnimation: ((sheetId: string, originalId: string, animation: CharacterAnimation) => void) | null = null
+  private _onAddAnimation: AddAnimation | null = null
+  private _onEditAnimation: EditAnimation | null = null
   private _onMirrorSide: ((sheetId: string, side: MirrorSide) => void) | null = null
   private _onClearAnimation: ((sheetId: string, animId: string) => void) | null = null
   /**
@@ -314,8 +323,8 @@ export class CastView extends Adw.Bin {
     createCharacter: (draft: NewCharacterDraft) => void
     importSpriteSet: (result: SpriteSetImportResult) => Promise<SpriteSetChoice | null>
     loadSpriteSetPreview: (id: string) => Promise<GdkSpriteSetResource | null>
-    addAnimation: (sheetId: string, animation: CharacterAnimation) => void
-    editAnimation: (sheetId: string, originalId: string, animation: CharacterAnimation) => void
+    addAnimation: AddAnimation
+    editAnimation: EditAnimation
     clearAnimation: (sheetId: string, animId: string) => void
     mirrorSide: (sheetId: string, side: MirrorSide) => void
   }): void {
@@ -589,11 +598,11 @@ export class CastView extends Adw.Bin {
         fullView: this.fullView,
       },
       {
-        add: (animation) => this._onAddAnimation?.(sheetId, animation),
-        edit: (originalId, animation) => {
+        add: (animation, pictures) => this._onAddAnimation?.(sheetId, animation, pictures),
+        edit: (originalId, animation, pictures) => {
           // Without a picture it is an empty cell again.
           if (animation.frames.length === 0) this._onClearAnimation?.(sheetId, originalId)
-          else this._onEditAnimation?.(sheetId, originalId, animation)
+          else this._onEditAnimation?.(sheetId, originalId, animation, pictures)
         },
       },
     )

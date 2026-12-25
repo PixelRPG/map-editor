@@ -1417,7 +1417,9 @@ export class Engine {
       const resource = this.gameProjectResource
       if (!resource) return
       const synced = await resource.syncSpriteSets()
-      const resized = changed ? resource.spriteSets.get(changed.id)?.takeSize(changed.worldHeight) : false
+      const sheet = changed && resource.spriteSets.get(changed.id)
+      const isGrown = sheet && sheet.data.sprites.length !== changed.sprites.length
+      const resized = isGrown ? await sheet.takePictures(changed) : sheet?.takeSize(changed?.worldHeight)
       if ((!synced && !resized) || resource !== this.gameProjectResource) return
       this.redrawPictures(resource)
     })
