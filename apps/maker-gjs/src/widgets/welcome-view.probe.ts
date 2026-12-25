@@ -3,9 +3,12 @@
 import '@gjsify/dom-elements/register'
 
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { MapPreview } from '@pixelrpg/gjs'
+import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
+import { buildNearbyGameRow } from './nearby-game-row.ts'
 import { WelcomeView } from './welcome-view.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -42,9 +45,10 @@ function openView() {
 
 /** The parts of the column from top to bottom, the ones under test only. */
 export function order(): string[] {
-  const { _continue_slot, _recents_section, _templates_wrap } = openView()
+  const { _continue_slot, _together_section, _recents_section, _templates_wrap } = openView()
   const names = new Map<Gtk.Widget, string>([
     [_continue_slot, 'continue'],
+    [_together_section, 'together'],
     [_recents_section, 'recent'],
     [_templates_wrap, 'new'],
   ])
@@ -75,6 +79,44 @@ export function menus(): { offers: string[][]; finger: boolean; said: string[] }
   })
   const finger = buttons.every((button) => button.widthRequest >= 44 && button.heightRequest >= 44)
   return { offers, finger, said }
+}
+
+/** Go down to the last card, open a game and come back; how far down the first screen stands, before and after. */
+export function backFromGame(): { down: number; back: number; onBigCard: boolean } {
+  const view = openView()
+  const pages = new Adw.ViewStack()
+  pages.add_named(view, 'first')
+  pages.add_named(new Gtk.Label({ label: 'a game' }), 'game')
+  const window = new Gtk.Window({ child: pages, default_width: 360, default_height: 640 })
+  window.present()
+  // Real time: GTK scrolls to a focus over some frames.
+  const settle = () => {
+    const context = GLib.MainContext.default()
+    const until = GLib.get_monotonic_time() + 500_000
+    while (GLib.get_monotonic_time() < until) if (!context.iteration(false)) GLib.usleep(5000)
+  }
+  settle()
+  const way = view._scroller.get_vadjustment()
+  view._open_button.grab_focus()
+  settle()
+  way.set_value(way.get_upper())
+  const down = way.get_value()
+  pages.set_visible_child_name('game')
+  settle()
+  view.setRecentProjects([game('Island', true), game('Mine', true)])
+  pages.set_visible_child_name('first')
+  settle()
+  const back = way.get_value()
+  const onBigCard = window.get_focus()?.is_ancestor(view._continue_slot) ?? false
+  window.destroy()
+  return { down, back, onBigCard }
+}
+
+/** What the row of a game somebody shares nearby says. */
+export function nearbyRow(host: string): string {
+  const service = { name: 'x', host: 'laptop.local', txt: { project: 'Island', host, peers: '1/2' } }
+  const row = buildNearbyGameRow(service as unknown as DiscoveredService, () => {})
+  return `${row.title}: ${row.subtitle}`
 }
 
 /** What a row shows of a name that would be markup. */

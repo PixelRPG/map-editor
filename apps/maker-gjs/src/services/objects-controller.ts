@@ -1,6 +1,13 @@
 import { gettext as _ } from 'gettext'
 import { type EntityDefinition, type GameProjectData, isCharacterEntity } from '@pixelrpg/engine'
-import { type ComponentRefOptions, loadPictureSheet } from '@pixelrpg/gjs'
+import {
+  cellOfSprite,
+  type ComponentRefOptions,
+  loadPictureSheet,
+  readSheetAlpha,
+  type SheetAlpha,
+  sheetGridOf,
+} from '@pixelrpg/gjs'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
 import {
@@ -12,11 +19,11 @@ import {
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { withChosenItemPicture } from './item-picture.ts'
-import { createThing, type NewThingChoices, thingPicture } from './new-thing.ts'
-import { bringPack, type BroughtPack, packToBring } from './thing-pictures.ts'
+import { createThing, KEY_PICTURE, makesKey, type NewThingChoices, thingPicture } from './new-thing.ts'
+import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
-import { loadStarterPacks } from './starter-pack-catalog.ts'
+import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.ts'
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -152,36 +159,70 @@ export class ObjectsController {
     const data = this.store.data
     // A second tap while the sheet is copied is the same tap.
     if (!data || this._bringing) return
-    const entry = offeredTemplates(data).some(({ id }) => id === templateId)
-      ? packToBring(loadStarterPacks(), data, templateId, choices?.figure)
-      : null
-    if (!entry) {
-      this._create(templateId, choices, null)
-      return
-    }
     this._bringing = true
-    void bringPack(this.store, entry)
-      .then((brought) => {
-        if (this.store.data !== data) return
-        if (!brought) this.host.reportPictureFailed()
-        this._create(templateId, choices, brought)
-      })
-      .finally(() => {
-        this._bringing = false
-      })
+    void this._createWithPictures(data, templateId, choices).finally(() => {
+      this._bringing = false
+    })
   }
 
   private _bringing = false
 
-  private _create(templateId: string, choices: NewThingChoices | undefined, brought: BroughtPack | null): void {
-    const created = createThing(this.store, this._packs(), templateId, _, choices)
+  private async _createWithPictures(
+    data: GameProjectData,
+    templateId: string,
+    choices: NewThingChoices | undefined,
+  ): Promise<void> {
+    const entries = await this._drawnPacks()
+    const isOffered = offeredTemplates(data).some(({ id }) => id === templateId)
+    const wanted = !isOffered ? [] : makesKey(templateId, choices) ? [templateId, KEY_PICTURE] : [templateId]
+    const brought: BroughtPack[] = []
+    for (const kind of wanted) {
+      if (this.store.data !== data) return
+      const entry = packToBring(entries, data, kind, choices?.figure)
+      const pack = entry && (await bringPack(this.store, entry))
+      if (pack) brought.push(pack)
+      else if (entry && this.store.data === data) this.host.reportPictureFailed()
+    }
+    if (this.store.data !== data) return
+    const packs = entries.map(({ pack }) => pack)
+    this._create(templateId, choices, packs, brought)
+  }
+
+  /** The packs with only the pictures there are, also in this project's copy of a sheet. */
+  private async _drawnPacks(): Promise<StarterPackEntry[]> {
+    const alphas = new Map<string, SheetAlpha>()
+    for (const { pack } of loadStarterPacks()) {
+      const set = this.store.resource?.spriteSets.get(pack.id)
+      const texture = (await loadPictureSheet(set))?.imageTexture?.texture
+      const alpha =
+        set && texture && readSheetAlpha(texture, sheetGridOf(set.data, texture.get_width(), texture.get_height()))
+      if (alpha) alphas.set(pack.id, alpha)
+    }
+    const cellOf = (packId: string, spriteId: number) => {
+      const set = this.store.resource?.spriteSets.get(packId)
+      return set ? cellOfSprite(set.data, spriteId) : null
+    }
+    return withoutBlankPictures(loadStarterPacks(), (packId, spriteId) => {
+      const alpha = alphas.get(packId)
+      const cell = cellOf(packId, spriteId)
+      return alpha !== undefined && (cell === null || alpha.isBlank(cell))
+    })
+  }
+
+  private _create(
+    templateId: string,
+    choices: NewThingChoices | undefined,
+    packs: readonly StarterPack[],
+    brought: readonly BroughtPack[],
+  ): void {
+    const created = createThing(this.store, packs, templateId, _, choices)
     if (!created) return
     this.refresh()
     this.view.focusNewObject(created.id)
     const offer: UndoOffer = {
       undo: () => {
         created.undo()
-        if (brought && !brought.undo()) this.host.reportPictureStays(brought.name)
+        for (const pack of brought) if (!pack.undo()) this.host.reportPictureStays(pack.name)
         this.refresh()
       },
       // Taking back a thing that stands on a map would leave one there that the library does not know.
@@ -190,7 +231,7 @@ export class ObjectsController {
     if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, offer)
     if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), offer)
     else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), offer)
-    else if (brought && !created.keyThingId) this.host.reportPictureBrought(brought.name, offer)
+    else if (brought[0] && !created.keyThingId) this.host.reportPictureBrought(brought[0].name, offer)
   }
 
   private _isPlaced(id: string): boolean {

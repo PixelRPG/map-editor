@@ -56,6 +56,11 @@ export function openItemThing() {
   }
   return {
     stored,
+    /** Whether the keyboard is on the row, or in it. */
+    isFocused: () => {
+      const focus = window.get_focus()
+      return focus !== null && (focus === row() || focus.is_ancestor(row()))
+    },
     shown: () => words()[row().selected],
     async makeNew(name: string) {
       row().set_selected(words().indexOf('New…'))
@@ -63,6 +68,8 @@ export function openItemThing() {
       const dialog = window.get_visible_dialog() as Adw.AlertDialog
       ;(dialog.extraChild as Gtk.Entry).set_text(name)
       dialog.emit('response', 'create')
+      dialog.force_close()
+      await settle()
       await settle()
     },
     close: () => window.destroy(),

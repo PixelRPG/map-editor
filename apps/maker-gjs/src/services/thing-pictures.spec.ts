@@ -16,7 +16,14 @@ import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
-import { bringPack, givePictures, packToBring, unseenEnemies, unseenPeople } from './thing-pictures.ts'
+import {
+  bringPack,
+  givePictures,
+  packToBring,
+  unseenEnemies,
+  unseenPeople,
+  withoutBlankPictures,
+} from './thing-pictures.ts'
 
 const GAMES = '../../games'
 const hasGLib = typeof (GLib as { file_get_contents?: unknown }).file_get_contents === 'function'
@@ -110,6 +117,15 @@ export default async () => {
       expect(packToBring(entries, having('plum'), 'enemy', 'tiles')).toBe(null)
     })
 
+    await it('comes along when the sheet of the game has an empty cell there', async () => {
+      const entries = [pack('tiles', { key: [7], chest: [1, 2], sign: [5] }), pack('gold-key', { key: [0] })]
+      const having = { spriteSets: [{ id: 'tiles' }] } as unknown as GameProjectData
+      expect(packToBring(entries, having, 'key')).toBe(null)
+      const drawn = withoutBlankPictures(entries, (id, sprite) => id === 'tiles' && [7, 2].includes(sprite))
+      expect(drawn.map((entry) => Object.keys(entry.pack.pictures))).toStrictEqual([['sign'], ['key']])
+      expect(packToBring(drawn, having, 'key')?.pack.id).toBe('gold-key')
+    })
+
     await it('counts only the enemies nobody can see', async () => {
       const look = (spriteSetId: string) => ({ type: 'visual', spriteSetId, spriteId: 0 })
       const entityLibrary = [
@@ -179,6 +195,17 @@ export default async () => {
         )
         expect(visualOf(store.entities().find(({ id }) => id === made?.id))?.spriteSetId).toBe(entry.pack.id)
       }
+    })
+
+    await it('is there for the key of a gate, in a game from before it was drawn', async () => {
+      const { store, data } = editor()
+      await bringPack(store, catalogue().find((entry) => entry.pack.id === 'roguelike')!)
+      const key = catalogue().find((entry) => entry.pack.id === 'roguelike')!.pack.pictures.key[0]
+      const packs = withoutBlankPictures(catalogue(), (id, sprite) => id === 'roguelike' && sprite === key)
+      await bringPack(store, packToBring(packs, data, 'key')!)
+      const made = make(store, packs, 'lock')
+      const look = visualOf(store.entities().find(({ id }) => id === made.keyThingId))
+      expect([look?.spriteSetId, look?.spriteId]).toStrictEqual(['gold-key', 0])
     })
 
     await it('is the chosen figure, or another one when that is not there', async () => {

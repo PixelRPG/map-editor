@@ -325,9 +325,16 @@ export class MapSidebar extends Adw.Bin {
       stopSound: () => options().stopSound?.(),
       importSound: (kind, path) => options().importSound?.(kind, path) ?? null,
     }
-    const picker = soundPickerRow(refOptions, 'music', '', _('Music'), (soundId) => {
-      if (this._selectedId) this.emit('map-music-changed', this._selectedId, soundId)
-    })
+    const picker = soundPickerRow(
+      refOptions,
+      'music',
+      '',
+      _('Music'),
+      (soundId) => {
+        if (this._selectedId) this.emit('map-music-changed', this._selectedId, soundId)
+      },
+      { none: _('None yet') },
+    )
     picker.row.set_tooltip_text(_('Plays while this map is on screen'))
     this._addBeforeThings(picker.row)
     this._music = picker

@@ -1,0 +1,101 @@
+/** The widget half of `new-action-focus.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
+
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+import { type ActionData, BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
+
+import type { ComponentRefOptions } from './component-inspector.ts'
+import { EntityComponentsEditor } from './entity-components-editor.ts'
+
+function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
+  if (match(widget)) return widget as T
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const hit = find<T>(child, match)
+    if (hit) return hit
+  }
+  return null
+}
+
+const settle = () =>
+  new Promise<void>((resolve) => {
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 50, () => {
+      resolve()
+      return GLib.SOURCE_REMOVE
+    })
+  })
+
+const titled =
+  (title: string) =>
+  (widget: Gtk.Widget): boolean =>
+    widget instanceof Adw.PreferencesRow && widget.title === title
+
+/** A thing in a window with a header, whose host sends everything again after an edit, as the app does. */
+export function openThing(components: ComponentData[]) {
+  Adw.init()
+  const flags: { value: string; label: string; kind: 'yes-no' }[] = []
+  let thing = { id: 'sign', name: 'Sign', components }
+  const editor = new EntityComponentsEditor()
+  const options = (): ComponentRefOptions => ({
+    flags: [...flags],
+    createFlag: (name) => {
+      flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
+      editor.setRefOptions(options())
+      return name.toLowerCase()
+    },
+  })
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setRefOptions(options())
+  editor.setEntity(thing)
+  editor.connect('entity-changed', (_e, json) => {
+    thing = JSON.parse(json)
+    editor.setEntity(thing)
+  })
+  const view = new Adw.ToolbarView({ content: new Gtk.ScrolledWindow({ child: editor }) })
+  const header = new Adw.HeaderBar()
+  header.pack_start(new Gtk.Button({ label: 'In the header' }))
+  view.add_top_bar(header)
+  const window = new Adw.Window({ content: view, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+
+  const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) => find<T>(editor, titled(title))
+  return {
+    types: () => thing.components.map(({ type }) => type),
+    actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
+    has: (title: string) => row(title) !== null,
+    /** The title of the row the keyboard is on or in, or `null` when it is in none of this thing. */
+    focused(): string | null {
+      let at = window.get_focus()
+      if (!at?.is_ancestor(editor)) return null
+      while (at && !(at instanceof Adw.PreferencesRow)) at = at.get_parent()
+      return (at as Adw.PreferencesRow | null)?.title ?? null
+    },
+    async press(title: string) {
+      row<Adw.ActionRow>(title)?.emit('activated')
+      await settle()
+    },
+    /** Take `title` in the "Add action" chooser that is open. */
+    async choose(title: string) {
+      const dialog = window.get_visible_dialog()
+      if (dialog) find<Adw.ActionRow>(dialog, titled(title))?.emit('activated')
+      await settle()
+      await settle()
+    },
+    async makeFlag(name: string) {
+      const flag = row<Adw.ComboRow>('Flag')
+      const model = flag?.model as Gtk.StringList
+      const words = Array.from({ length: model.get_n_items() }, (_unused, i) => model.get_string(i))
+      flag?.grab_focus()
+      flag?.set_selected(words.indexOf('New…'))
+      await settle()
+      const dialog = window.get_visible_dialog() as Adw.AlertDialog
+      const entry = find<Gtk.Entry>(dialog.extraChild as Gtk.Widget, (w) => w instanceof Gtk.Entry)
+      entry?.set_text(name)
+      dialog.emit('response', 'create')
+      dialog.force_close()
+      await settle()
+      await settle()
+    },
+    close: () => window.destroy(),
+  }
+}

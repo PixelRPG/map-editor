@@ -25,30 +25,21 @@ export interface PickerChoice {
   readonly blocked?: string
 }
 
-export interface PickerRowOptions {
+/** The dialog that lists the choices, whatever opens it. */
+export interface ChoiceListOptions {
   readonly title: string
-  readonly current: string
-  /** The row's line for `value`: a name, or words for none and missing. */
-  describe(value: string): string
   /** Read every time the dialog opens. */
   choices(): readonly PickerChoice[]
   /** What the dialog says while there is nothing to list. */
   readonly emptyText: string
   /** The last row of the dialog: make a new one and hand its id to `picked`. */
   readonly add?: { readonly title: string; run(anchor: Gtk.Widget, picked: (value: string) => void): void }
-  /** Buttons of the row, left of the "⋯". */
-  readonly suffixes?: readonly Gtk.Widget[]
-  /** `false` = no "⋯" menu, for a list that holds "none" as an entry of its own. */
-  readonly clearable?: boolean
   /** A picture in front of one entry of the list. */
   choicePicture?(value: string): Gtk.Widget
   /** A button for one entry of the list. */
-  choiceSuffix?(value: string): Gtk.Widget
-  /** The value changed or was drawn again. */
-  onRefresh?(value: string): void
+  choiceSuffix?(value: string): Gtk.Widget | null
   /** "Clear" was chosen or the dialog closed: stop whatever a preview started. */
   onStop?(): void
-  onPick(value: string): void
   /**
    * Which value this is, for a row that is drawn again when somebody else
    * changes it: the open list then goes on with the new row.
@@ -56,8 +47,21 @@ export interface PickerRowOptions {
   readonly place?: string
 }
 
+export interface PickerRowOptions extends ChoiceListOptions {
+  readonly current: string
+  /** The row's line for `value`: a name, or words for none and missing. */
+  describe(value: string): string
+  /** Buttons of the row, left of the "⋯". */
+  readonly suffixes?: readonly Gtk.Widget[]
+  /** `false` = no "⋯" menu, for a list that holds "none" as an entry of its own. */
+  readonly clearable?: boolean
+  /** The value changed or was drawn again. */
+  onRefresh?(value: string): void
+  onPick(value: string): void
+}
+
 /** The one open list: its tick, and what a tap on it is told to. */
-interface OpenChoices {
+export interface OpenChoices {
   readonly place: string | undefined
   mark(value: string): void
   pick: (value: string) => void
@@ -133,9 +137,9 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
   }
 }
 
-function presentChoices(
+export function presentChoices(
   parent: Gtk.Widget,
-  options: PickerRowOptions,
+  options: ChoiceListOptions,
   selected: string,
   onChoose: (value: string) => void,
 ): OpenChoices {
@@ -161,7 +165,8 @@ function presentChoices(
       subtitleLines: 0,
     })
     if (options.choicePicture) row.add_prefix(options.choicePicture(choice.value))
-    if (options.choiceSuffix) row.add_suffix(options.choiceSuffix(choice.value))
+    const suffix = options.choiceSuffix?.(choice.value)
+    if (suffix) row.add_suffix(suffix)
     const tick = new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER })
     row.add_suffix(tick)
     ticks.set(choice.value, tick)

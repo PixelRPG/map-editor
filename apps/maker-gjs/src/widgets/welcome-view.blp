@@ -15,7 +15,7 @@ template $WelcomeView : Adw.Bin {
       styles ["flat"]
     }
 
-    content: Gtk.ScrolledWindow {
+    content: Gtk.ScrolledWindow scroller {
       hscrollbar-policy: never;
       vscrollbar-policy: automatic;
       propagate-natural-height: true;
@@ -71,6 +71,45 @@ template $WelcomeView : Adw.Bin {
             margin-bottom: 28;
           }
 
+          // Above the lists: whoever was asked to join looks for this and
+          // nothing else, and below them it is four swipes away on a phone.
+          Gtk.Box together_section {
+            orientation: vertical;
+            spacing: 10;
+            margin-bottom: 28;
+
+            Gtk.Label {
+              label: _("Play together");
+              halign: start;
+              xalign: 0;
+              styles ["caption-heading", "dim-label"]
+            }
+
+            // Rebuilt dynamically by `welcome-view.ts` from
+            // SessionService's `service-discovered` / `service-gone`
+            // events. No "No sessions found" row: an empty list is
+            // hidden, because "nobody is hosting right now" is not news
+            // a first-time user needs.
+            Gtk.ListBox sessions_list {
+              selection-mode: none;
+              visible: false;
+              styles ["boxed-list"]
+            }
+
+            // A dialog rather than an inline entry: a code is typed
+            // once and the field is dead weight the rest of the time.
+            Gtk.ListBox {
+              selection-mode: none;
+              styles ["boxed-list"]
+
+              Adw.ButtonRow {
+                action-name: "win.join-session";
+                title: _("Join with a code…");
+                start-icon-name: "network-workgroup-symbolic";
+              }
+            }
+          }
+
           // Hidden until `setRecentProjects` finds something to show:
           // the Continue card above already covers the common case of
           // exactly one remembered project. Before the cards for a new
@@ -116,43 +155,6 @@ template $WelcomeView : Adw.Bin {
             halign: start;
             margin-top: 12;
             styles ["flat"]
-          }
-
-          Gtk.Box {
-            orientation: vertical;
-            spacing: 10;
-            margin-top: 30;
-
-            Gtk.Label {
-              label: _("Play together");
-              halign: start;
-              xalign: 0;
-              styles ["caption-heading", "dim-label"]
-            }
-
-            // Rebuilt dynamically by `welcome-view.ts` from
-            // SessionService's `service-discovered` / `service-gone`
-            // events. No "No sessions found" row: an empty list is
-            // hidden, because "nobody is hosting right now" is not news
-            // a first-time user needs.
-            Gtk.ListBox sessions_list {
-              selection-mode: none;
-              visible: false;
-              styles ["boxed-list"]
-            }
-
-            // A dialog rather than an inline entry: a code is typed
-            // once and the field is dead weight the rest of the time.
-            Gtk.ListBox {
-              selection-mode: none;
-              styles ["boxed-list"]
-
-              Adw.ButtonRow {
-                action-name: "win.join-session";
-                title: _("Join with a code…");
-                start-icon-name: "network-workgroup-symbolic";
-              }
-            }
           }
         };
       };

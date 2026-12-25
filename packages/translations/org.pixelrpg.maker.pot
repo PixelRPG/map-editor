@@ -361,6 +361,10 @@ msgid "%s is in this session"
 msgstr ""
 
 #, javascript-format
+msgid "%s is making this game. Join in!"
+msgstr ""
+
+#, javascript-format
 msgid "%s is on this map right now."
 msgstr ""
 
@@ -2272,6 +2276,10 @@ msgstr ""
 msgid "Less than a minute"
 msgstr ""
 
+#. Translators: a button below what a thing says; it adds a list of actions that run after the words.
+msgid "Let something happen after that"
+msgstr ""
+
 msgid "Let the assistant build alongside you"
 msgstr ""
 
@@ -2350,6 +2358,9 @@ msgid "Main Menu"
 msgstr ""
 
 msgid "Make a character for the player to be."
+msgstr ""
+
+msgid "Make a map first"
 msgstr ""
 
 msgid "Make a map for the game to start on."
@@ -2507,6 +2518,13 @@ msgid "Music"
 msgstr ""
 
 msgid "Music changed"
+msgstr ""
+
+#, javascript-format
+msgid "Music: %s"
+msgstr ""
+
+msgid "Music: none yet"
 msgstr ""
 
 msgid "Mute"
@@ -2667,6 +2685,9 @@ msgid "No item yet. Choose one."
 msgstr ""
 
 msgid "No map yet"
+msgstr ""
+
+msgid "No music"
 msgstr ""
 
 msgid "No pictures yet"
@@ -3007,12 +3028,6 @@ msgid "Open Recent"
 msgstr ""
 
 msgid "Open a game from a file…"
-msgstr ""
-
-msgid "Open a map first to place a character"
-msgstr ""
-
-msgid "Open a map first to place a thing"
 msgstr ""
 
 msgid "Open a project before sharing it."
@@ -4397,6 +4412,9 @@ msgstr ""
 msgid "This game is not shared any more."
 msgstr ""
 
+msgid "This happens after what it says."
+msgstr ""
+
 msgid "This happens when it is defeated."
 msgstr ""
 
@@ -4407,6 +4425,15 @@ msgid "This is different now. Nothing was undone."
 msgstr ""
 
 msgid "This is your copy"
+msgstr ""
+
+#. Translators: %s is the name of the map that was just opened to put a thing on.
+#, javascript-format
+msgid "This is “%s”. Click where it should go."
+msgstr ""
+
+#, javascript-format
+msgid "This is “%s”. Tap where it should go."
 msgstr ""
 
 msgid "This item is gone. Somebody removed it."

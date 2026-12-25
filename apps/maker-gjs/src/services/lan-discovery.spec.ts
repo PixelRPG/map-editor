@@ -14,11 +14,49 @@
  * keeps the subprocess alive for continuous monitoring.
  */
 
+import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 
-import { AVAHI_BROWSE_ARGS, SERVICE_TYPE } from './lan-discovery.ts'
+import { AVAHI_BROWSE_ARGS, endingWithParent, SERVICE_TYPE } from './lan-discovery.ts'
+
+const canSpawn = typeof (GLib as { find_program_in_path?: unknown }).find_program_in_path === 'function'
+
+const isRunning = (pid: number) => GLib.file_test(`/proc/${pid}`, GLib.FileTest.EXISTS)
+
+/** Start a program from a parent, kill the parent the hard way, and tell whether the program ends within 2 s. */
+async function endsWithKilledParent(argv: string[]): Promise<boolean> {
+  const flags = Gio.SubprocessFlags.STDOUT_PIPE
+  const parent = Gio.Subprocess.new(['sh', '-c', '"$@" >/dev/null & echo $!; wait', 'sh', ...argv], flags)
+  const out = new Gio.DataInputStream({ base_stream: parent.get_stdout_pipe()! })
+  const pid = Number(new TextDecoder().decode(out.read_line(null)[0] ?? undefined))
+  // `setpriv` has to ask first.
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  if (!isRunning(pid)) throw new Error('the program did not start')
+  parent.force_exit()
+  const deadline = Date.now() + 2000
+  while (isRunning(pid) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50))
+  if (!isRunning(pid)) return true
+  Gio.Subprocess.new(['kill', String(pid)], Gio.SubprocessFlags.NONE).wait(null)
+  return false
+}
 
 export default async () => {
+  await describe('endingWithParent', async () => {
+    if (!canSpawn || !GLib.find_program_in_path('setpriv')) {
+      await it.skip('needs GJS and setpriv: a program ends with the app that is killed')
+      return
+    }
+
+    await it('ends the program when the app is killed', async () => {
+      expect(await endsWithKilledParent(endingWithParent(['sleep', '30']))).toBe(true)
+    })
+
+    await it('says so when the program is not there', async () => {
+      expect(() => endingWithParent(['no-such-program-here'])).toThrow()
+    })
+  })
+
   await describe('AVAHI_BROWSE_ARGS', async () => {
     await it('starts with `avahi-browse`', async () => {
       expect(AVAHI_BROWSE_ARGS[0]).toBe('avahi-browse')

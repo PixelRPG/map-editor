@@ -10,6 +10,7 @@ import {
 import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
+import { isPattern } from '../resource/tile-stamp.ts'
 import { terrainFootprint } from '../resource/terrain.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -17,7 +18,7 @@ import type { GridCell } from './flood-fill.ts'
 import { RegionGraphic, type RegionView } from './region-graphic.ts'
 import { terrainCatalogForMap } from './terrain-paint.service.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
-import { resolveTerrainFillRegion, resolveTileFillRegion } from './tile-fill.service.ts'
+import { resolvePatternFillRegion, resolveTerrainFillRegion, resolveTileFillRegion } from './tile-fill.service.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /**
@@ -55,8 +56,12 @@ export interface FillPreviewHover {
   coords: { x: number; y: number }
 }
 
-/** What the bucket would pour: a plain tile, or a terrain brush (TERRAIN.md §6.2). */
+/**
+ * What the bucket would pour: a plain tile, a terrain brush (TERRAIN.md §6.2),
+ * or a block or piece over and over, for which every region is the same.
+ */
 type FillBrush =
+  | { readonly kind: 'pattern' }
   | { readonly kind: 'tile'; readonly spriteId: number }
   | { readonly kind: 'terrain'; readonly terrain: TerrainAddress; readonly footprint: 1 | 2 }
 
@@ -126,19 +131,7 @@ export function refreshFillPreview(actor: Actor, scene: Scene, hover: FillPrevie
   const { x, y } = hover.coords
   let cache = caches.get(actor)
   if (!isCacheValid(cache, target) || !cache.members.has(y * target.bounds.columns + x)) {
-    const region =
-      target.brush.kind === 'terrain'
-        ? (resolveTerrainFillRegion(target.editor, target.bounds, target.layerId, x, y, target.brush.footprint)
-            ?.region ?? null)
-        : resolveTileFillRegion(
-            target.editor,
-            target.mapResource,
-            target.bounds,
-            target.layerId,
-            x,
-            y,
-            target.brush.spriteId,
-          )
+    const region = regionAt(target, x, y)
     if (!region) {
       actor.graphics.isVisible = false
       return
@@ -153,6 +146,21 @@ export function refreshFillPreview(actor: Actor, scene: Scene, hover: FillPrevie
     cache.graphic.worldOrigin = actor.pos
   }
   actor.graphics.isVisible = true
+}
+
+function regionAt(
+  { editor, mapResource, bounds, layerId, brush }: FillTarget,
+  x: number,
+  y: number,
+): GridCell[] | null {
+  switch (brush.kind) {
+    case 'terrain':
+      return resolveTerrainFillRegion(editor, bounds, layerId, x, y, brush.footprint)?.region ?? null
+    case 'pattern':
+      return resolvePatternFillRegion(editor, bounds, layerId, x, y)
+    default:
+      return resolveTileFillRegion(editor, mapResource, bounds, layerId, x, y, brush.spriteId)
+  }
 }
 
 /** The region currently previewed on `actor`, or `null` while hidden — for callers that compare it with a click. */
@@ -231,7 +239,9 @@ function resolveFillTarget(scene: Scene): FillTarget | null {
     brushKey:
       brush.kind === 'terrain'
         ? `terrain:${brush.terrain.spriteSetId}/${brush.terrain.terrainId}`
-        : `tile:${brush.spriteId}`,
+        : brush.kind === 'tile'
+          ? `tile:${brush.spriteId}`
+          : brush.kind,
     bounds: resolveMapBounds(mapResource.mapData, found.tileMap),
   }
 }
@@ -252,11 +262,10 @@ function resolveFillBrush(scene: Scene, mapResource: MapResource): FillBrush | n
     return data ? { kind: 'terrain', terrain, footprint: terrainFootprint(data) } : null
   }
 
-  // The bucket fills with ONE tile — the armed stamp's anchor, which is
-  // `null` when nothing is armed (REDESIGN leaves "fill with a block" out).
-  const spriteId = SessionState.get(scene, ActiveTileComponent)?.spriteId
-  if (spriteId === undefined || spriteId === null) return null
-  return { kind: 'tile', spriteId }
+  const armed = SessionState.get(scene, ActiveTileComponent)
+  if (!armed) return null
+  if (isPattern(armed.stamp)) return { kind: 'pattern' }
+  return armed.spriteId === null ? null : { kind: 'tile', spriteId: armed.spriteId }
 }
 
 /** The camera's world-space viewport + zoom, or `null` off-engine (headless tests draw nothing anyway). */

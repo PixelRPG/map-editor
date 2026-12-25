@@ -1,5 +1,6 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import type { LayerDescriptor } from '@pixelrpg/gjs'
 
 import { writeJsonFile } from './file-io.ts'
 
@@ -69,9 +70,18 @@ export function mapsByLastUse<T extends { id: string }>(maps: readonly T[], plac
   return [...maps].sort((a, b) => (rank.get(a.id) ?? places.length) - (rank.get(b.id) ?? places.length))
 }
 
-/** The remembered layer if the map still has it, otherwise the first one. */
-export function layerToOpen(layers: readonly { id: string }[], remembered: string | null | undefined): string | null {
-  return (layers.find((layer) => layer.id === remembered) ?? layers[0])?.id ?? null
+type OpenableLayer = Pick<LayerDescriptor, 'id' | 'visible' | 'locked'>
+
+/**
+ * The remembered layer if the map still has it. Otherwise the lowest one that
+ * is neither hidden nor locked: the ground, where the tiles are that Erase,
+ * Pick and Fill are tried on first. A higher layer is often empty.
+ */
+export function layerToOpen(layers: readonly OpenableLayer[], remembered: string | null | undefined): string | null {
+  const known = layers.find((layer) => layer.id === remembered)
+  if (known) return known.id
+  const usable = layers.find(({ visible, locked }) => visible && !locked)
+  return (usable ?? layers[0])?.id ?? null
 }
 
 function readStore(): MapPlaceStore {

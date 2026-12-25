@@ -32,7 +32,8 @@ import { UNDO_OSD_SENTENCE_MS, UndoOsd } from './undo-osd.ts'
 import { MapSwitcher, type SwitcherMap } from './map-switcher.ts'
 import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
-import { forInput } from '../../utils/input-kind.ts'
+import { forInput, onInputChanged, usesFinger } from '../../utils/input-kind.ts'
+import { withoutKeys } from '../../utils/menu-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './scene-editor.blp'
@@ -196,6 +197,7 @@ export class SceneEditor extends Adw.Bin {
   /** The widgets `setLayout` moves, plus the surfaces they move between. */
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
   private _toolGroup = new ToolGroup()
+  private _musicName = ''
   private _rosterChip = new RosterChip()
   private _mapSwitcher = new MapSwitcher()
   private _phoneBadgeButton = new Gtk.Button()
@@ -521,12 +523,14 @@ export class SceneEditor extends Adw.Bin {
   }
 
   /**
-   * Px of the map's top edge behind the bar of a round being drawn, 0 otherwise.
-   * Measured, not read from the allocation: the bar has had no frame yet when
-   * the camera asks. A door's question has no thing on the map to keep in view.
+   * Px of the map's top edge behind the bar there: that of a round being drawn,
+   * else the pills. Measured, not read from the allocation: the bar has had no
+   * frame yet when the camera asks. A door's question has no thing on the map to
+   * keep in view.
    */
-  get pickBannerInset(): number {
-    if (this._picking !== 'round') return 0
+  get topInset(): number {
+    if (this._picking === 'arrival') return 0
+    if (!this._picking) return this._context_handle.measure(Gtk.Orientation.VERTICAL, -1)[1]
     // Both measures include the margins.
     const [, natural] = this._pick_banner.measure(Gtk.Orientation.HORIZONTAL, -1)
     const room = this.get_width()
@@ -579,6 +583,17 @@ export class SceneEditor extends Adw.Bin {
 
   get floatingPlay(): FloatingPlay {
     return this._floating_play
+  }
+
+  /**
+   * Move Play up on a phone while a tip of `px` lies where it is, right above
+   * the docked bar. What this returns puts it back.
+   */
+  liftPlay(px: number): () => void {
+    if (this._layout !== 'phone') return () => {}
+    const rest = this._floating_play.get_margin_bottom()
+    this._floating_play.set_margin_bottom(rest + px)
+    return () => this._floating_play.set_margin_bottom(rest)
   }
 
   /** Where the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
@@ -669,6 +684,13 @@ export class SceneEditor extends Adw.Bin {
   /** The project's maps for the name's list, in the order to show them. */
   setMaps(maps: readonly SwitcherMap[], currentId: string, resource: GameProjectResource | null): void {
     this._mapSwitcher.setMaps(maps, currentId, resource)
+    this._updateOverflowMenu()
+  }
+
+  /** The name of the music the map plays, empty for none: its entry in the "⋯" says it. */
+  setMusicName(name: string): void {
+    if (name === this._musicName) return
+    this._musicName = name
     this._updateOverflowMenu()
   }
 
@@ -1084,6 +1106,8 @@ export class SceneEditor extends Adw.Bin {
     const surface = this.get_native()?.get_surface()
     if (surface) this._signals.connect(surface, 'layout', () => this._onLayout())
     this._onLayout()
+    this._signals.onEnd(onInputChanged(() => this._updateOverflowMenu()))
+    this._updateOverflowMenu()
     if (this._playing) this._runFocus.watch(this._window())
   }
 
@@ -1153,6 +1177,7 @@ export class SceneEditor extends Adw.Bin {
    */
   private _updateOverflowMenu(): void {
     const phone = this._layout === 'phone'
+    const finger = usesFinger(this)
     const root = new Gio.Menu()
 
     const view = new Gio.Menu()
@@ -1166,6 +1191,13 @@ export class SceneEditor extends Adw.Bin {
     // view that hid the item would hide the things with it.
     view.append(_('Show Things'), 'win.toggle-objects')
     root.append_section(null, view)
+
+    if (!this._playing && !this._picking) {
+      const music = new Gio.Menu()
+      const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
+      music.append(label.replaceAll('_', '__'), 'win.map-music')
+      root.append_section(null, music)
+    }
 
     // A canvas too narrow for the name keeps the list of maps here.
     const maps = this._mapSwitcher.maps
@@ -1204,7 +1236,7 @@ export class SceneEditor extends Adw.Bin {
     root.append_section(null, tier)
 
     const help = new Gio.Menu()
-    if (this._fullView && !phone) help.append(_('Keyboard shortcuts'), 'win.show-help-overlay')
+    if (this._fullView && !phone && !finger) help.append(_('Keyboard shortcuts'), 'win.show-help-overlay')
     help.append(_('Preferences'), 'app.preferences')
     help.append(_('About PixelRPG Maker'), 'app.about')
     root.append_section(null, help)
@@ -1213,7 +1245,7 @@ export class SceneEditor extends Adw.Bin {
     quit.append(_('Quit'), 'app.quit')
     root.append_section(null, quit)
 
-    this._overflow_button.set_menu_model(root)
+    this._overflow_button.set_menu_model(finger ? withoutKeys(root) : root)
   }
 }
 

@@ -4,8 +4,8 @@ import { type AdvanceFn, layoutText, measureText } from './text-layout.ts'
 import { overlaps, type UiRect } from './ui-anchor.ts'
 
 /**
- * Where the `ask` rows sit: a stack above the text box (below one that hangs
- * at the top), as wide as the box or a column at one side, and less beside the
+ * Where the `ask` rows sit: a stack under the text box, or on it where the box
+ * has no room under it, as wide as the box or a column at one side, and less beside the
  * pause button. Sizes are UI pixels (× `k` for device pixels); the position of the
  * stack follows the box, so it clears the same bottom inset. Pure.
  */
@@ -15,7 +15,7 @@ export const ASK_ROW_MIN_HEIGHT = 44
 export const ASK_ROW_PADDING_X = 14
 export const ASK_ROW_PADDING_Y = 6
 export const ASK_ROW_GAP = 6
-/** Gap between the stack and the box under it. */
+/** Gap between the stack and the box. */
 export const ASK_STACK_GAP = 4
 /** A label longer than this many lines is cut, so four rows always fit a phone. Not the chosen one. */
 export const ASK_ROW_MAX_LINES = 3
@@ -110,7 +110,7 @@ function stack(
   )
   const gaps = Math.max(0, labels.length - 1)
   const roomyGap = geometry.rowsLow ? TIGHT_GAP : ASK_ROW_GAP
-  const below = geometry.edge === 'top'
+  const below = geometry.rowsBelow
   const boxBottom = geometry.originY + (DIALOGUE_TAB_HEIGHT + geometry.boxHeight) * k
   const free = below ? geometry.safeBottom - boxBottom : geometry.originY - geometry.safeTop
   const room = Math.floor(free / k) - ASK_STACK_GAP

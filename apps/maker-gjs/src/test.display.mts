@@ -20,6 +20,7 @@ import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
+import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import gameViewProbeSuite from './widgets/game-view.probe.spec.js'
 import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec.js'
@@ -62,6 +63,7 @@ run({
   sessionSentencesSuite,
   applicationWindowProbeSuite,
   gameViewProbeSuite,
+  longNameProbeSuite,
   heartsEmptyRowProbeSuite,
   lookScreenProbeSuite,
   lookSectionProbeSuite,

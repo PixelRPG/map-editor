@@ -36,8 +36,10 @@ import {
   GdkSpriteSetResource,
   mapCaption,
   mapSelectionFacts,
+  presentMusicPicker,
   promptRename,
   SignalScope,
+  soundDisplayName,
   type Tile,
   forInput,
   watchInput,
@@ -114,6 +116,7 @@ import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-cat
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
+import { placeOnMap } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
@@ -1122,7 +1125,11 @@ export class ApplicationWindow
     this._scene_editor_view.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
-    this._projectStore.on('map-music-changed', ({ mapId }) => this._atlas_view.refreshMusic(mapId))
+    this._projectStore.on('map-music-changed', ({ mapId }) => {
+      this._atlas_view.refreshMusic(mapId)
+      this._refreshMusicName()
+    })
+    this._projectStore.on('sounds-changed', () => this._refreshMusicName())
     // Both change what a mood row says: an area shows the mood of its map, and that moods are off.
     for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
       this._projectStore.on(event, () => {
@@ -1345,6 +1352,38 @@ export class ApplicationWindow
     const sceneId = this._scenes.currentSceneId
     if (!project || !sceneId) return
     this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
+    this._refreshMusicName()
+  }
+
+  /** Which music the open map has, for the menu over it. */
+  private _refreshMusicName(): void {
+    const mapId = this._scenes.currentSceneId
+    if (!mapId) return
+    const id = this._projectStore.mapMusic(mapId)?.soundId ?? ''
+    const { sounds } = this._projectStore.refOptions()
+    this._scene_editor_view.setMusicName(soundDisplayName(sounds ?? [], id, _('Missing sound')))
+  }
+
+  /** `win.map-music`: the list of music for the open map, right over it. */
+  private _presentMapMusic(): void {
+    const mapId = this._scenes.currentSceneId
+    if (!mapId || this._router.currentView !== 'map') return
+    const current = this._projectStore.mapMusic(mapId)?.soundId ?? ''
+    presentMusicPicker(this, this._projectStore.refOptions(), current, (soundId) =>
+      this._chooseMapMusic(mapId, soundId),
+    )
+  }
+
+  /** Give a map its music, or none with an empty id, and offer the way back. */
+  private _chooseMapMusic(mapId: string, soundId: string): void {
+    const previous = this._projectStore.mapMusic(mapId)
+    const volume = previous?.volume
+    const music = soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null
+    if (!this._projectStore.setMapMusic(mapId, music)) return
+    this._showUndoToast(_('Music changed'), {
+      undo: () => void this._projectStore.setMapMusic(mapId, previous),
+      left: () => JSON.stringify(this._projectStore.mapMusic(mapId)),
+    })
   }
 
   /**
@@ -1446,16 +1485,7 @@ export class ApplicationWindow
       this._refreshMapActions()
     })
     this.signals.connect(this._atlas_view, 'map-music-changed', (_v: AtlasView, id: string, soundId: string) => {
-      const previous = this._projectStore.mapMusic(id)
-      const volume = previous?.volume
-      if (
-        this._projectStore.setMapMusic(id, soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null)
-      ) {
-        this._showUndoToast(_('Music changed'), {
-          undo: () => void this._projectStore.setMapMusic(id, previous),
-          left: () => JSON.stringify(this._projectStore.mapMusic(id)),
-        })
-      }
+      this._chooseMapMusic(id, soundId)
     })
     this.signals.connect(this._atlas_view, 'map-mood-changed', (_v: AtlasView, id: string, mood: string) => {
       const made = chooseMapMood(this._projectStore, id, isMapMood(mood) ? mood : null)
@@ -1857,7 +1887,7 @@ export class ApplicationWindow
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
-        if (!this._scene_editor_view.setArmedObjectBrush(defId)) return
+        if (!this._scene_editor_view.setArmedObjectBrush(defId) || this._saysWhereItIs) return
         this._showToast(
           forInput(this, {
             mouse: _('Click the map to put it there.'),
@@ -2006,9 +2036,7 @@ export class ApplicationWindow
       focusCharacter: (id) => library.castView.focusCharacter(id),
       focusCharacterBySheet: (sheetId) => library.castView.focusCharacterBySheet(sheetId),
       presentNewAnimation: (sheetId) => library.castView.presentNewAnimationForSheet(sheetId),
-      currentSceneId: () => this._scenes.currentSceneId,
-      openScene: (sceneId) => this._scenes.open(sceneId),
-      armObjectBrush: (defId) => this.activateAction('win', 'set-object-brush', defId),
+      placeOnMap: (defId) => this._placeOnMap(defId),
       showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
       deleteCharacter: (id) => library.castView.deleteCharacter(id),
     })
@@ -2036,9 +2064,7 @@ export class ApplicationWindow
       focusObject: (id) => library.objectsView.focusObject(id),
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
       deleteThing: (id) => library.objectsView.deleteThing(id),
-      currentSceneId: () => this._scenes.currentSceneId,
-      openScene: (sceneId) => this._scenes.open(sceneId),
-      armObjectBrush: (defId) => this.activateAction('win', 'set-object-brush', defId),
+      placeOnMap: (defId) => this._placeOnMap(defId),
     })
 
     const { renameMap, duplicateMap, deleteMap, startMap } = installMapActions(group, {
@@ -2059,6 +2085,7 @@ export class ApplicationWindow
       presentDuplicateMap: () => this._presentDuplicateMap(),
       confirmDeleteMap: () => this._confirmDeleteMap(),
       startHere: () => this._startMapHere(),
+      presentMapMusic: () => this._presentMapMusic(),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView
@@ -2789,6 +2816,37 @@ export class ApplicationWindow
     const toast = this._plainToast(message)
     this._addToast(toast)
     return toast
+  }
+
+  /** The name of the map and what to do there are said together, not one after the other. */
+  private _saysWhereItIs = false
+
+  private _placeOnMap(defId: string): void {
+    placeOnMap(
+      {
+        currentMapId: () => this._scenes.currentSceneId,
+        maps: () =>
+          this._places
+            .ordered(this._scenes.scenes)
+            .map(({ id }) => ({ id, wasOpened: this._places.remembered(id) !== null })),
+        startMapId: () => this._projectStore.startMapId(),
+        openMap: (mapId, ready) => this._scenes.open(mapId, ready),
+        arm: (id) => this.activateAction('win', 'set-object-brush', id),
+        armOnOpened: (id, mapId) => {
+          this._saysWhereItIs = true
+          this.activateAction('win', 'set-object-brush', id)
+          this._saysWhereItIs = false
+          const words = forInput(this, {
+            // Translators: %s is the name of the map that was just opened to put a thing on.
+            mouse: _('This is “%s”. Click where it should go.'),
+            finger: _('This is “%s”. Tap where it should go.'),
+          })
+          this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
+        },
+        reportNoMap: () => this._showToast(_('Make a map first')),
+      },
+      defId,
+    )
   }
 
   private _paintWithPicked(): void {

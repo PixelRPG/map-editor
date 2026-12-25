@@ -127,7 +127,7 @@ This is the load-bearing piece that lets multiplayer be incremental — with the
 
 Two-layer service discovery, shared verbatim between editor sessions and (future) multiplayer game lobbies. Same code path, different `kind` tag.
 
-**Layer A — LAN auto-discovery via Avahi (mDNS).** Hosts publish `_pixelrpg._tcp.local` on the local subnet using `@girs/avahi-0.6` (the GIR for the Avahi client library, available on every GNOME / systemd system). The Welcome view browses the same service type and renders any found sessions inline ("Bob's Project · pair-editing · 2/4 peers"). Click → joiner connects directly to the host's local WebRTC offer endpoint with no public relay involved.
+**Layer A — LAN auto-discovery via Avahi (mDNS).** Hosts publish `_pixelrpg._tcp.local` on the local subnet with the tools of Avahi (`avahi-publish-service`, `avahi-browse`). The Welcome view browses the same service type and renders any found sessions inline ("Bob's Project · pair-editing · 2/4 peers"). Click → joiner connects directly to the host's local WebRTC offer endpoint with no public relay involved.
 
 The TXT-record schema is the contract:
 
@@ -140,6 +140,8 @@ The TXT-record schema is the contract:
 | `project` | `<project-name>` | Display label for the project being edited / played. |
 | `peers` | `<n>/<max>` | Current vs allowed peer count. |
 | `started` | `<unix-ts>` | When the session opened. |
+
+**The announcement ends with the app.** `avahi-publish-service` is a child process. It is started through `setpriv --pdeathsig TERM`, so the kernel ends it also when the app is killed or crashes (`endingWithParent` in `lan-discovery.ts`). Without `setpriv` the next start of the app clears it away (`orphan-publisher-cleanup.ts`).
 
 **A hidden game** ("Visible to devices nearby" off) is announced all the same, so that its code works, but with `version`, `kind` and `find` only, under a service name made from `find`. `find` is four letters of a hash of the room id: a browser that knows the code recognises it, everybody else learns neither code, game nor person, and it is in no list.
 

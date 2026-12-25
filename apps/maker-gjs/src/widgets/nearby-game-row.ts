@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
 
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 
@@ -11,7 +12,7 @@ export function buildNearbyGameRow(service: DiscoveredService, onPick: () => voi
     activatable: true,
   })
   row.title = service.txt.project ?? service.name
-  row.subtitle = `${service.txt.host ?? service.host} · ${service.txt.peers ?? '–'}`
+  row.subtitle = _('%s is making this game. Join in!').replace('%s', () => service.txt.host ?? service.host)
   row.add_prefix(new Gtk.Image({ icon_name: 'network-workgroup-symbolic', pixel_size: 22 }))
   row.add_suffix(new Gtk.Image({ icon_name: 'go-next-symbolic', pixel_size: 12 }))
   row.connect('activated', onPick)

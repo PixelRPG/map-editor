@@ -137,6 +137,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'duplicate-map',
     'delete-map',
     'start-map',
+    'map-music',
     'toggle-map-sidebar',
     'toggle-sidebar',
     'next-pane',

@@ -30,7 +30,7 @@ import {
   TileMapPlaneComponent,
 } from '../components/index.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
-import { isPieceStamp, type PieceStamp, type TileStamp } from '../resource/tile-stamp.ts'
+import { isPattern, isPieceStamp, type PieceStamp, type TileStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { type BrushTool, type DragIntent, isBrushTool, resolveDragIntent } from '../services/drag-router.ts'
@@ -44,7 +44,7 @@ import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
-import { buildPieceCommand, takePiece, type TilePoint } from '../services/map-piece.ts'
+import { buildPatternFill, buildPieceCommand, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { makePlacementId } from '../services/placement-id.ts'
@@ -676,6 +676,7 @@ export class TileEditorSystem extends System {
         break
       case 'fill':
         if (ctx.terrain) this.applyTerrainFill(ctx, ctx.terrain)
+        else if (ctx.stamp && isPattern(ctx.stamp)) this.applyPatternFill(ctx, ctx.stamp)
         else if (ctx.tileId !== null) this.applyFill(ctx, ctx.tileId)
         break
       case 'eyedropper':
@@ -1139,6 +1140,23 @@ export class TileEditorSystem extends System {
     // command): the host's "a tile was placed here" signal is about the
     // click, not about whether the map changed.
     this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId, layerId: ctx.layerId })
+  }
+
+  /** Bucket with a block or a piece in the hand, see {@link buildPatternFill}. */
+  private applyPatternFill({ scene, hit, layerId }: ToolContext, stamp: TileStamp): void {
+    const bounds = resolveMapBounds(scene.mapResource?.mapData, hit.tileMap)
+    const command = buildPatternFill({
+      scene,
+      editor: hit.editor,
+      layerId,
+      origin: hit.coords,
+      bounds,
+      stamp,
+      events: this.events,
+    })
+    if (!command) return
+    this.dispatchCommand(command)
+    this.events.emit(EngineEvent.TILE_PLACED, { coords: hit.coords, tileId: stamp.spriteIds[0] ?? 0, layerId })
   }
 
   /**

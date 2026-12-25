@@ -328,6 +328,11 @@ export class Engine extends Adw.Bin {
     this._pushInsets()
   }
 
+  /** Forward to `Engine.openAtPlacement`; `false` while the engine is not up. */
+  public openAtPlacement(placementId: string): boolean {
+    return this._excalibur?.openAtPlacement(placementId) ?? false
+  }
+
   /** Forward to `Engine.uncoverPlacement`. */
   public uncoverPlacement(placementId: string): (() => void) | null {
     return this._excalibur?.uncoverPlacement(placementId) ?? null

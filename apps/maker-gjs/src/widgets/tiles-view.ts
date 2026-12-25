@@ -29,7 +29,7 @@ import {
 import { gettext as _ } from 'gettext'
 
 import { countMapUsers } from '../services/sprite-set-usage.ts'
-import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
+import { loadShelfPacks } from '../services/starter-pack-catalog.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import {
   type ActiveTileset,
@@ -591,7 +591,7 @@ export class TilesView extends Adw.Bin {
 
   /** Feed the empty state's pack shelf: a card says whether the project already holds the pack. */
   private _refreshStarterShelf(project: GameProjectResource): void {
-    const entries = loadStarterPacks()
+    const entries = loadShelfPacks()
     const cards = shelfModel(
       entries.map((e) => e.pack),
       new Set((project.data?.spriteSets ?? []).map((r) => r.id)),

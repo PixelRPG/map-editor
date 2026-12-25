@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { type Condition, resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine'
+import { type Condition, resolveText, type TaskData, type TextLanguages, taskFlagId } from '@pixelrpg/engine'
 import { type ComponentRefOptions, ConditionEditor, localizedEntryRow, sayGone, TextLanguageState } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -133,6 +133,7 @@ export function presentTaskDialog(
   }
   const shows = editor('showWhen', '')
   const done = editor('doneWhen', _('Done when'))
+  done.preferItem(taskFlagId(initial.task.id))
 
   const place = new Adw.PreferencesGroup({ title: _('Place in the list') })
   const up = new Adw.ButtonRow({ title: _('Move up'), startIconName: 'go-up-symbolic' })

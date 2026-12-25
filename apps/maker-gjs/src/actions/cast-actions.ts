@@ -19,11 +19,8 @@ export interface CastActionsContext {
   showAnimationMenu(animId: string): boolean
   /** Delete a character; empty id means the selected one. Undo rides the toast. */
   deleteCharacter(id?: string): void
-  /** The scene the editor is on, or `null` when none is open. */
-  currentSceneId(): string | null
-  openScene(sceneId: string): void
-  /** Arm an entity as the object brush (via `win.set-object-brush`). */
-  armObjectBrush(defId: string): void
+  /** Go to the map with an entity in hand, ready to be put down. */
+  placeOnMap(defId: string): void
 }
 
 /**
@@ -56,14 +53,7 @@ export function installCastActions(group: Gio.SimpleActionGroup, ctx: CastAction
   const placeCharacter = Gio.SimpleAction.new('place-character', GLib.VariantType.new('s'))
   placeCharacter.connect('activate', (_a, parameter) => {
     const id = parameter?.get_string()[0]
-    if (!id) return
-    const sceneId = ctx.currentSceneId()
-    if (!sceneId) {
-      ctx.showToast(_('Open a map first to place a character'))
-      return
-    }
-    ctx.openScene(sceneId)
-    ctx.armObjectBrush(id)
+    if (id) ctx.placeOnMap(id)
   })
   addAction(group, placeCharacter)
 

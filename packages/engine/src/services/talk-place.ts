@@ -1,6 +1,6 @@
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { type Entity, GraphicsComponent, type Scene } from 'excalibur'
-import { type AskLayout, askLayout } from './ask-layout.ts'
+import { ASK_STACK_GAP, type AskLayout, askLayout } from './ask-layout.ts'
 import {
   DEFAULT_TALK_PLACE,
   DIALOGUE_TAB_HEIGHT,
@@ -9,7 +9,7 @@ import {
   type TalkPlace,
 } from './dialogue-layout.ts'
 import type { AdvanceFn } from './text-layout.ts'
-import type { UiRect } from './ui-anchor.ts'
+import { overlaps, type UiRect } from './ui-anchor.ts'
 
 /** What {@link chooseTalkPlace} looks at. All rectangles in device pixels. */
 export interface TalkPlaceRequest {
@@ -31,12 +31,14 @@ const COVERS_ITS_BOX = 1e9
  * The first of {@link TALK_PLACES} that leaves every figure in sight and every
  * answer whole; else the one that covers least of them, and of those the one
  * that cuts the fewest answers. The answers count with the box, so it
- * need not move when they appear. Pure.
+ * need not move when they appear. At the bottom the question is lifted over its
+ * answers, to be read first; where that hides something, the answers may still
+ * stand on it. Pure.
  */
 export function chooseTalkPlace(request: TalkPlaceRequest): TalkPlace {
   let best = DEFAULT_TALK_PLACE
   let least: Harm = { covered: Number.POSITIVE_INFINITY, cut: 0 }
-  for (const place of TALK_PLACES) {
+  for (const place of TALK_PLACES.flatMap((at) => questionFirst(at, request))) {
     const geometry = request.geometryAt(place)
     if (!geometry) continue
     const harm = harmOf(geometry, request)
@@ -47,6 +49,19 @@ export function chooseTalkPlace(request: TalkPlaceRequest): TalkPlace {
     }
   }
   return best
+}
+
+/** `place` with the question over its answers, and after it `place` as it is. */
+function questionFirst(place: TalkPlace, request: TalkPlaceRequest): TalkPlace[] {
+  const { geometryAt, labels, advance, keepOff = [] } = request
+  if (labels.length === 0 || place.edge !== 'bottom' || place.answers !== 'stack') return [place]
+  const geometry = geometryAt(place)
+  if (!geometry) return []
+  const heights = labels.map((_, chosen) => askLayout(geometry, labels, advance, [], chosen).height)
+  const lifted = { ...place, room: Math.ceil(Math.max(...heights) / geometry.k) + ASK_STACK_GAP }
+  const box = geometryAt(lifted)
+  const isFree = box !== null && box.originY >= box.safeTop && !keepOff.some((rect) => overlaps(boxRect(box), rect))
+  return isFree ? [lifted, place] : [place]
 }
 
 /** What a place hides: device pixels of the figures, and answers that lose words. */

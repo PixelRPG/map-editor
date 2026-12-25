@@ -2,7 +2,7 @@ import type { Point2 } from './tile-geometry.ts'
 
 /**
  * Screen-space edges of the canvas that are covered by host chrome: the
- * phone's bottom sheet, and the bar over the map while a round is drawn.
+ * phone's bottom sheet, and the bar along the top.
  *
  * An inset is NOT a canvas resize. Resizing the GL surface on every drag
  * frame costs a reallocation and a camera jump per frame; the canvas
@@ -37,6 +37,28 @@ export function normalizeViewportInset(inset: Partial<ViewportInset> | null | un
 export function insetCameraTarget(point: Point2, inset: ViewportInset, zoom: number): Point2 {
   const scale = Number.isFinite(zoom) && zoom > 0 ? zoom : 1
   return { x: point.x, y: point.y + (inset.bottom - inset.top) / (2 * scale) }
+}
+
+/**
+ * Where the camera sits when a map opens at `point`: as near to it as it can
+ * be while the uncovered part of the canvas shows no more beside the map than
+ * it has to. A map that fits is in the middle, whole.
+ */
+export function openingTarget(
+  point: Point2,
+  map: { width: number; height: number },
+  view: { zoom: number; resolution: { width: number; height: number }; inset: ViewportInset },
+): Point2 {
+  const { zoom, resolution, inset } = view
+  const along = (at: number, length: number, roomPx: number): number => {
+    const half = Math.max(0, roomPx) / zoom / 2
+    return length <= 2 * half ? length / 2 : Math.min(Math.max(at, half), length - half)
+  }
+  const middle = {
+    x: along(point.x, map.width, resolution.width),
+    y: along(point.y, map.height, resolution.height - inset.top - inset.bottom),
+  }
+  return insetCameraTarget(middle, inset, zoom)
 }
 
 /**

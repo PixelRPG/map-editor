@@ -22,20 +22,24 @@ export declare const GTypeName: "WelcomeView";
  * upstream half.
  */
 export declare const InternalChildren: [
+  "scroller",
   "continue_slot",
-  "templates_wrap",
-  "open_button",
+  "together_section",
+  "sessions_list",
   "recents_section",
   "recents_list",
-  "sessions_list",
+  "templates_wrap",
+  "open_button",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _scroller: Gtk.ScrolledWindow;
   _continue_slot: Adw.Bin;
-  _templates_wrap: Adw.WrapBox;
-  _open_button: Gtk.Button;
+  _together_section: Gtk.Box;
+  _sessions_list: Gtk.ListBox;
   _recents_section: Gtk.Box;
   _recents_list: Gtk.ListBox;
-  _sessions_list: Gtk.ListBox;
+  _templates_wrap: Adw.WrapBox;
+  _open_button: Gtk.Button;
 }

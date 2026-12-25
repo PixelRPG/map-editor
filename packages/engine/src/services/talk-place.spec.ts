@@ -131,8 +131,38 @@ export default async () => {
 
     await it('stays at its usual place where that covers nobody', async () => {
       for (const labels of Object.values(QUESTIONS)) {
-        expect(choose({ width: 1280, height: 720 }, labels, [])).toBe(DEFAULT_TALK_PLACE)
+        expect(choose({ width: 1280, height: 720 }, labels, [])).toMatchObject(DEFAULT_TALK_PLACE)
       }
+      expect(choose({ width: 1280, height: 720 }, [], [])).toBe(DEFAULT_TALK_PLACE)
+    })
+
+    await it('has the question over its answers, and nothing leaves the screen', async () => {
+      for (const surface of SURFACES) {
+        for (const labels of [QUESTIONS.two, QUESTIONS.four]) {
+          const geometry = dialogueGeometry(surface, {}, choose(surface, labels, []))
+          const box = boxRect(geometry)
+          for (const [chosen] of labels.entries()) {
+            const { rows, fits, cut } = askLayout(geometry, labels, pixelAdvance, [], chosen)
+            expect(fits).toBe(true)
+            expect(cut).toBe(0)
+            expect(rows.every((row) => row.y >= box.y + box.height && row.y + row.height <= surface.height)).toBe(true)
+          }
+          expect(box.y >= 0).toBe(true)
+        }
+      }
+    })
+
+    await it('leaves the pause button to be pressed, not covered by the question', async () => {
+      const surface = { width: 640, height: 360 }
+      const pause = { x: 590, y: 6, width: 44, height: 120 }
+      const at = chooseTalkPlace({
+        geometryAt: (place) => dialogueGeometry(surface, {}, place),
+        figures: [],
+        labels: QUESTIONS.four,
+        advance: pixelAdvance,
+        keepOff: [pause],
+      })
+      expect(overlaps(boxRect(dialogueGeometry(surface, {}, at)), pause)).toBe(false)
     })
 
     await it('keeps a box at the top, its answers and Skip on the screen', async () => {
