@@ -244,6 +244,7 @@ import {
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
+import { speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -904,6 +905,7 @@ export class ProjectStore {
     this._persistProject()
     broadcastEntityUpsert(this._out, stored, startOf(previous, entity))
     this._events.emit('entity-library-changed', { source })
+    if (previous) speakersFollow(this, entity.id, previous.name)
     return true
   }
 

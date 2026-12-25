@@ -1,41 +1,19 @@
 import {
-  type EntityDefinition,
-  type GameProjectData,
   isTextMissing,
-  type ItemDefinition,
   listedLocales,
   type LocalizedText,
   localesOfText,
-  type MapData,
   ownText,
-  type RoutineDefinition,
   sameJsonValue,
-  type TaskData,
   type TextLanguages,
   textLanguages,
   type TextPlace,
   textPlaces,
-  withTextAt,
 } from '@pixelrpg/engine'
 import { textWritten } from '@pixelrpg/gjs/text-language'
 
-import type { PlacementChange } from './own-map-edit.ts'
+import { type TextsStore, writeTextAt } from './text-places.ts'
 import { type UsageOwnerRow, usageOwnerLookup } from './usage-owner.model.ts'
-
-/** The slice of the `ProjectStore` the page reads and writes texts through. */
-export interface TextsStore {
-  readonly data: GameProjectData | null
-  mapDatas(): readonly MapData[]
-  findEntity(id: string): EntityDefinition | null
-  upsertEntity(entity: EntityDefinition, source: 'game'): void
-  items(): readonly ItemDefinition[]
-  upsertItem(item: ItemDefinition): unknown
-  routines(): readonly RoutineDefinition[]
-  upsertRoutine(routine: RoutineDefinition): unknown
-  tasks(): readonly TaskData[]
-  upsertTask(task: TaskData): unknown
-  changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean
-}
 
 export type TextsFilter = 'missing' | 'all'
 
@@ -199,7 +177,7 @@ export class TextsPageModel {
   private _put(row: Row, text: LocalizedText, written: Written | null): boolean {
     const before = { place: row.place, written: row.written }
     Object.assign(row, { place: { ...row.place, text }, written })
-    const isStored = this._store(row.place, text)
+    const isStored = writeTextAt(this.store, row.place, text)
     if (!isStored) Object.assign(row, before)
     this.refresh()
     return isStored
@@ -207,30 +185,6 @@ export class TextsPageModel {
 
   private _own(text: LocalizedText): string | undefined {
     return this.store.data ? ownText(text, this.locale, textLanguages(this.store.data)) : undefined
-  }
-
-  private _store({ owner, placement, path }: TextPlace, text: LocalizedText): boolean {
-    const { store } = this
-    if (placement) {
-      return store.changePlacement(placement.mapId, placement.placementId, (now) => withTextAt(now, path, text))
-    }
-    const put = <T extends object>(holder: T | null | undefined, upsert: (next: T) => unknown): boolean => {
-      const next = holder ? withTextAt(holder, path, text) : null
-      return next !== null && upsert(next) !== null
-    }
-    const byId = <T extends { id: string }>(list: readonly T[]) => list.find(({ id }) => id === owner.id)
-    switch (owner.kind) {
-      case 'thing':
-        return put(store.findEntity(owner.id), (entity) => store.upsertEntity(entity, 'game'))
-      case 'item':
-        return put(byId(store.items()), (item) => store.upsertItem(item))
-      case 'routine':
-        return put(byId(store.routines()), (routine) => store.upsertRoutine(routine))
-      case 'task':
-        return put(byId(store.tasks()), (task) => store.upsertTask(task))
-      default:
-        return false
-    }
   }
 }
 

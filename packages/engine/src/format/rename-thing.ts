@@ -3,7 +3,7 @@ import { textPlaces } from './project-texts.ts'
 import { withTextAt } from './write-text.ts'
 
 /** `speaker` with `name` wherever it says exactly `before`, or the very same `speaker`. */
-function speakerNamed(speaker: LocalizedText, before: string, name: string): LocalizedText {
+export function speakerNamed(speaker: LocalizedText, before: string, name: string): LocalizedText {
   if (typeof speaker === 'string') return speaker === before ? name : speaker
   if (!Object.values(speaker).includes(before)) return speaker
   return Object.fromEntries(Object.entries(speaker).map(([code, own]) => [code, own === before ? name : own]))
