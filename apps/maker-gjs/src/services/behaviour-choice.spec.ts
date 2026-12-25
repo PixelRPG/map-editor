@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { BUILT_IN_COMPONENT_SPECS, type EntityDefinition, type HostileComponent, NPC_BEHAVIORS } from '@pixelrpg/engine'
+import { BUILT_IN_COMPONENT_SPECS, type EntityDefinition, NPC_BEHAVIORS } from '@pixelrpg/engine'
 
 import {
   asBehaviour,
@@ -52,7 +52,7 @@ export default async () => {
       expect([noteOf(), noteOf(2), noteOf(0)]).toStrictEqual(['Touching it hurts.', 'Touching it hurts.', undefined])
       for (const damage of [undefined, 2, 0]) {
         const built = BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', contactDamage: damage }, {} as never)
-        expect((built as HostileComponent).contactDamage > 0).toBe(noteOf(damage) !== undefined)
+        expect((built as unknown as { contactDamage: number }).contactDamage > 0).toBe(noteOf(damage) !== undefined)
       }
       const npc = ENTITY_TEMPLATES.find((t) => t.id === 'npc')
       expect(npc && choicesFor(npc)?.note).toBe(undefined)
