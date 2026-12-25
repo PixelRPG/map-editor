@@ -113,10 +113,15 @@ class ClosedMapScene extends MapScene {
  * one would sooner or later answer differently.
  */
 export function applyToClosedMap(map: MapResource, edit: DecodedOperation, own: readonly OwnEdit[] = []): void {
+  onClosedMap(map, (scene) => applyUnder(scene, edit, own))
+}
+
+/** Do something with a map that is open in no engine, as if it were on screen. */
+export function onClosedMap<T>(map: MapResource, work: (scene: MapScene) => T): T {
   map.openForData()
   const scene = new ClosedMapScene(map, new EventEmitter<EngineEventMap>())
   try {
-    applyUnder(scene, edit, own)
+    return work(scene)
   } finally {
     map.releaseTileMaps()
   }

@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   type Command,
   EngineEvent,
+  executeCommandOnScene,
   type FriendsWork,
   type LostEdit,
   PaintCellsCommand,
@@ -49,6 +50,22 @@ const thing = (side: Side, id: string) => side.map('room').objectPlacements?.fin
 function expectSame({ host, guest }: Rig): void {
   expect(guest.digest('room')).toBe(host.digest('room'))
   expect([host.differs, guest.differs]).toStrictEqual([0, 0])
+}
+
+/** Tiles and a thing as one step, as a copied piece of the map is laid. */
+function layPiece(side: Side, tileX: number, sprite: number, layerId: string, id: string): void {
+  const { engine } = side
+  const scene = engine?.excalibur?.currentScene
+  if (!engine || !scene) throw new Error('no map')
+  const cell = (spriteId: number | undefined) => (spriteId ? [{ spriteSetId: 'terrain', spriteId }] : [])
+  const previousSprites = cell(side.row('room', layerId)[tileX])
+  const tiles = new PaintCellsCommand({
+    layerId,
+    cells: [{ tileX, tileY: 0, sprites: cell(sprite), previousSprites }],
+  })
+  engine.executeCommand(tiles)
+  const placement = { id, layerId, tileX, tileY: 0, inline: STONE }
+  executeCommandOnScene(scene, engine.events, new PlaceObjectCommand({ placement }), undefined, tiles)
 }
 
 /** When the friend's work and the undo reach the other side. */
@@ -173,6 +190,59 @@ export default async () => {
       )
     })
 
+    await it('leaves the thing of a copied piece the friend changed, and takes its tiles', async () => {
+      await everyOrder(
+        ({ me }) => layPiece(me, 2, 1, 'ground', 'chest'),
+        ({ friend }) => void friend.engine?.movePlacement('chest', 1, 0),
+        'thing-changed',
+        ({ rig }) => expect([thing(rig.host, 'chest')?.tileX, thing(rig.guest, 'chest')?.tileX]).toStrictEqual([1, 1]),
+      )
+      const { rig, me, friend } = await together('guest')
+      layPiece(me, 2, 1, 'ground', 'chest')
+      await settle()
+      friend.engine?.movePlacement('chest', 1, 0)
+      await settle()
+      me.engine?.undo()
+      await settle()
+      expect([rig.host.row('room', 'ground')[2], thing(rig.host, 'chest')?.tileX]).toStrictEqual([undefined, 1])
+      expectSame(rig)
+      await rig.close()
+    })
+
+    await it('leaves a thing on another map that belongs to the step and the friend changed', async () => {
+      for (const who of ['host', 'guest'] as const) {
+        for (const isCrossing of [false, true]) {
+          const { rig, me, friend } = await together(who)
+          const door = new PlaceObjectCommand({
+            placement: { id: 'back', layerId: 'ground', tileX: 0, tileY: 0, inline: STONE },
+          })
+          await me.openMap('cave')
+          me.engine?.executeCommand(door)
+          await me.openMap('room')
+          draw(me, 0, 1, 'ground')
+          me.engine?.joinNewestStep('cave', door)
+          await settle()
+          friend.change('cave', 'back', (one) => ({ ...one, tileX: 1 }))
+          if (!isCrossing) await settle()
+          const step = me.engine?.stepByHand('undo')
+          await settle()
+          if (!isCrossing) expect([who, step?.kept]).toStrictEqual([who, 'thing-changed'])
+          for (const side of [rig.host, rig.guest]) {
+            const back = side.map('cave').objectPlacements?.find(({ id }) => id === 'back')?.tileX
+            expect([who, isCrossing, back, side.row('room', 'ground')[0]]).toStrictEqual([
+              who,
+              isCrossing,
+              1,
+              undefined,
+            ])
+          }
+          expect(rig.guest.digest('cave')).toBe(rig.host.digest('cave'))
+          expectSame(rig)
+          await rig.close()
+        }
+      }
+    })
+
     await it('leaves the thing and the layer it is on', async () => {
       let id = ''
       for (const who of ['host', 'guest'] as const) {
@@ -272,24 +342,24 @@ export default async () => {
       }
     })
 
-    await it('tells who changed something on a map that the friend removed in the same moment', async () => {
-      const named = (side: Side, name: string) =>
-        void side.change('room', 'post', (one) => ({ ...one, overrides: { ...one.overrides, name } }))
-      /** What I do, what the friend removes, and what I hear: the changes, first to last. */
-      const cases: [string, (me: Side) => void, (friend: Side) => void, unknown[] | null][] = [
-        ['a thing', (me) => named(me, 'Gate'), (friend) => void friend.engine?.removeObject('post'), ['Gate']],
-        ['a thing on a layer', (me) => named(me, 'Gate'), (friend) => void friend.engine?.removeLayer('air'), ['Gate']],
-        ['a drawn layer', (me) => draw(me, 1, 2, 'air'), (friend) => void friend.engine?.removeLayer('air'), []],
-        [
-          'the name of a layer',
-          (me) => void me.engine?.renameLayer('air', 'Sky'),
-          (friend) => void friend.engine?.removeLayer('air'),
-          ['Sky'],
-        ],
-        ['another layer', (me) => draw(me, 1, 2, 'ground'), (friend) => void friend.engine?.removeLayer('air'), null],
-      ]
-      for (const who of ['host', 'guest'] as const) {
-        for (const [what, change, remove, changes] of cases) {
+    const named = (side: Side, name: string) =>
+      void side.change('room', 'post', (one) => ({ ...one, overrides: { ...one.overrides, name } }))
+    /** What I do, what the friend removes, and what I hear: the changes, first to last. */
+    const cases: [string, (me: Side) => void, (friend: Side) => void, unknown[] | null][] = [
+      ['a thing', (me) => named(me, 'Gate'), (friend) => void friend.engine?.removeObject('post'), ['Gate']],
+      ['a thing on a layer', (me) => named(me, 'Gate'), (friend) => void friend.engine?.removeLayer('air'), ['Gate']],
+      ['a drawn layer', (me) => draw(me, 1, 2, 'air'), (friend) => void friend.engine?.removeLayer('air'), []],
+      [
+        'the name of a layer',
+        (me) => void me.engine?.renameLayer('air', 'Sky'),
+        (friend) => void friend.engine?.removeLayer('air'),
+        ['Sky'],
+      ],
+      ['another layer', (me) => draw(me, 1, 2, 'ground'), (friend) => void friend.engine?.removeLayer('air'), null],
+    ]
+    for (const [what, change, remove, changes] of cases) {
+      await it(`tells who changed something that the friend removed in the same moment: ${what}`, async () => {
+        for (const who of ['host', 'guest'] as const) {
           for (const slow of [null, 'host', 'guest'] as const) {
             const { rig, me, friend } = await together(who)
             me.engine?.addLayer({ id: 'air', name: 'Air', visible: true })
@@ -320,12 +390,14 @@ export default async () => {
             await rig.close()
           }
         }
-      }
-    })
+      })
+    }
+  })
 
-    await it('ends with the same map whatever both do at once', async () => {
-      const wrong: string[] = []
-      for (const start of [1091, 1119, 31, 32, 33, 34]) {
+  await describe('two people edit one map at random', async () => {
+    for (const start of [1091, 1119, 31, 32, 33, 34]) {
+      await it(`ends with the same map whatever both do at once: ${start}`, async () => {
+        const wrong: string[] = []
         let seed = start
         const pick = (below: number) => {
           seed = (seed * 48271) % 2147483647
@@ -348,6 +420,7 @@ export default async () => {
             () => draw(side, pick(3), 1 + pick(3), id),
             () => draw(side, pick(3), 1 + pick(3), id),
             () => engine?.placeInlineObjectAt(STONE, id, pick(3), 0),
+            () => layPiece(side, pick(3), 1 + pick(3), id, `p${made++}`),
             () => engine?.movePlacement(one, pick(3), 0),
             () => engine?.removeObject(one),
             () => (list.length > 3 ? engine?.removeLayer(id) : null),
@@ -375,8 +448,8 @@ export default async () => {
           }
         }
         await rig.close()
-      }
-      expect(wrong).toStrictEqual([])
-    })
+        expect(wrong).toStrictEqual([])
+      })
+    }
   })
 }

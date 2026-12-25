@@ -12,7 +12,7 @@ import { mirrorChange } from '../services/layer-flag-event.ts'
 import { finishStroke, underStroke } from '../services/open-stroke.ts'
 import { editNameOf, tileHistoryOf } from '../services/tile-history.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import { applyToClosedMap, applyUnder, type DecodedOperation, type OwnEdit } from '../sync/apply-operation.ts'
+import { applyUnder, onClosedMap, type DecodedOperation, type OwnEdit } from '../sync/apply-operation.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { EditHistories, type JoinedCommand } from '../utils/edit-histories.ts'
@@ -24,6 +24,8 @@ import { outlineOf, stillPossible } from './step-effect.ts'
 
 /** What came of a step; without a `command` nothing of it was left to do. */
 type Outcome = Omit<HistoryStep, 'command'> & { command?: Command }
+/** What became of the map, and what puts it back. */
+type Change = HistoryStep & { readonly lift: Command | null }
 const UNDONE: Outcome = { changed: false }
 
 /** How {@link CommandHistory} reaches the maps that are not on screen. */
@@ -142,11 +144,10 @@ export class CommandHistory {
         continue
       }
       if (!map) continue
-      if (command instanceof ResizeMapCommand) command.refresh(map, direction)
-      const before = outlineOf(map.mapData)
-      applyToClosedMap(map, { command, direction })
-      changed ||= outlineOf(map.mapData) !== before
-      this.report(command, direction, { origin, mapId })
+      const { lift, ...done } = onClosedMap(map, (closed) => this.change(closed, command, direction))
+      changed ||= done.changed
+      kept ??= done.kept
+      if (!done.kept) this.report(done.command, direction, { origin, mapId, ...(lift ? { lift } : {}) })
     }
     return { changed, kept }
   }
@@ -231,30 +232,30 @@ export class CommandHistory {
 
   /** Do one half of `step` on the map on screen and tell everybody. */
   private run(scene: MapScene, step: Command, direction: 'redo' | 'revert', origin?: string): Outcome {
-    let lift: Command | null = null
-    let changed = false
-    let kept: FriendsWork | undefined
-    let command = step
+    let done: Change = { command: step, changed: false, lift: null }
     underStroke(scene, () => {
-      const careful = carefulStep(scene, step, direction, this.isWatched)
-      if ('kept' in careful) {
-        kept = careful.kept
-        return
-      }
-      command = careful.command
-      markOwn(command)
-      if (command instanceof ResizeMapCommand) command.refresh(scene.mapResource, direction)
-      lift = liftNow(scene, command)
-      const look = () => cellsNow(scene, command) ?? outlineOf(scene.mapResource?.mapData)
-      const before = look()
-      runEdit(command, direction, scene)
-      changed = !sameJsonValue(look(), before)
+      done = this.change(scene, step, direction)
     })
+    const { command, changed, kept, lift } = done
     if (kept) return { command, changed, kept }
     this.report(command, direction, { origin, ...(lift ? { lift } : {}) })
     mirrorChange(this.events, command, direction)
     this.tellNews(scene)
     return { command, changed }
+  }
+
+  /** Do one half of `step` in `scene`, unless the friend has worked on what it would take. */
+  private change(scene: MapScene, step: Command, direction: 'redo' | 'revert'): Change {
+    const careful = carefulStep(scene, step, direction, this.isWatched)
+    if ('kept' in careful) return { command: step, changed: false, kept: careful.kept, lift: null }
+    const { command } = careful
+    markOwn(command)
+    if (command instanceof ResizeMapCommand) command.refresh(scene.mapResource, direction)
+    const lift = liftNow(scene, command)
+    const look = () => cellsNow(scene, command) ?? outlineOf(scene.mapResource?.mapData)
+    const before = look()
+    runEdit(command, direction, scene)
+    return { command, changed: !sameJsonValue(look(), before), lift }
   }
 
   /** Tell the peers' relay and whoever else follows the map. */

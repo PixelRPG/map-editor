@@ -350,7 +350,7 @@ export class Engine {
       currentMapId: () => this.currentMapId,
       closedMap: (mapId) => {
         this.releaseMap(mapId)
-        return this.gameProjectResource?.getMapResource(mapId) ?? null
+        return this.gameProjectResource?.getMapForData(mapId) ?? null
       },
     })
     this.layers = new LayerOperations(activeScene, (command, origin) => this.executeCommand(command, origin))

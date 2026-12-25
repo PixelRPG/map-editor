@@ -167,7 +167,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
     currentMapId: () => engine.currentMapId,
     closedMap: (mapId) => {
       engine.releaseMap(mapId)
-      return engine.gameProjectResource?.getMapResource(mapId) ?? null
+      return engine.gameProjectResource?.getMapForData(mapId) ?? null
     },
   })
   const loader = new ProjectLoader({
