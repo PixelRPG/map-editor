@@ -1343,6 +1343,9 @@ msgstr "Karte löschen?"
 msgid "Delete task"
 msgstr "Aufgabe löschen"
 
+msgid "Delete the selected thing"
+msgstr "Das ausgewählte Ding löschen"
+
 msgid "Delete this brush"
 msgstr "Diesen Pinsel löschen"
 

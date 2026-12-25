@@ -2063,6 +2063,11 @@ export class ApplicationWindow
     installWindowShortcuts(this, {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),
+      deleteThing: () =>
+        this._router.currentView === 'map' &&
+        !this._scene_editor_view.isPicking &&
+        !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
+        this._scene_editor_view.deleteSelectedPlacement(),
       game: () => this._engineCtl.engine,
       running: () => this._actions?.play.get_state()?.get_boolean() ?? false,
     })
