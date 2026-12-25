@@ -3,6 +3,7 @@ import '@pixelrpg/engine/node-test-globals'
 // NOTE: HAND-MAINTAINED, like `test.mts` — and GJS-ONLY. The suites here
 // build real widgets, so they run on a workstation and, in CI, under
 // `scripts/with-display.sh`; without a display they skip (counted as ignored).
+import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
@@ -58,57 +59,74 @@ import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 
-run({
-  newMapPaintingSuite,
-  actionAskerSuite,
-  animationChangesSuite,
-  arrivalFlowSuite,
-  choicesFollowSuite,
-  coverKeySuite,
-  allGamesSuite,
-  gameShelfSuite,
-  joinControllerSuite,
-  mapPlacesSuite,
-  nameAskerSuite,
-  newThingPicturesSuite,
-  checkupListSuite,
-  collabIdentitySuite,
-  starterNamesSuite,
-  ownCopySuite,
-  pieceWordsSuite,
-  projectLifecycleSuite,
-  sessionCoordinatorSuite,
-  sessionSentencesSuite,
-  applicationWindowProbeSuite,
-  gameViewProbeSuite,
-  castDetailSuite,
-  longNameProbeSuite,
-  rosterTapProbeSuite,
-  largePictureProbeSuite,
-  heartsEmptyRowProbeSuite,
-  keptRowsProbeSuite,
-  lookScreenProbeSuite,
-  lookSectionProbeSuite,
-  playerOptionsRowProbeSuite,
-  itemDialogProbeSuite,
-  routineDialogProbeSuite,
-  ruleUsageSuite,
-  tasksPageProbeSuite,
-  textsPageProbeSuite,
-  mapSizeDialogSuite,
-  addGraphicsDialogProbeSuite,
-  newThingDialogProbeSuite,
-  firstStepsHelpSuite,
-  rowContextMenuProbeSuite,
-  scrollToTopProbeSuite,
-  tileWordsProbeSuite,
-  welcomeViewProbeSuite,
-  windowShortcutsProbeSuite,
-  mapSidebarProbeSuite,
-  objectDescriptorsSuite,
-  recentProjectRowSuite,
-  preferencesDialogProbeSuite,
-  sceneEditorTierProbeSuite,
-  zonesPageProbeSuite,
-  typingTogetherProbeSuite,
-})
+// Each part is a process of its own on a screen of its own
+// (`scripts/run-display-tests.mjs`): `@gjsify/unit` kills a run after 120 s, and
+// on a busy machine all of them together take about that long. No suite may count
+// on what another one left behind. Move suites when one part gets much slower.
+const PARTS = {
+  window: {
+    applicationWindowProbeSuite,
+    scrollToTopProbeSuite,
+    windowShortcutsProbeSuite,
+  },
+  together: {
+    joinControllerSuite,
+    collabIdentitySuite,
+    sessionCoordinatorSuite,
+    sessionSentencesSuite,
+    typingTogetherProbeSuite,
+  },
+  game: {
+    coverKeySuite,
+    checkupListSuite,
+    gameViewProbeSuite,
+    castDetailSuite,
+    longNameProbeSuite,
+    rosterTapProbeSuite,
+    largePictureProbeSuite,
+    heartsEmptyRowProbeSuite,
+    keptRowsProbeSuite,
+    lookScreenProbeSuite,
+    lookSectionProbeSuite,
+    playerOptionsRowProbeSuite,
+    itemDialogProbeSuite,
+    routineDialogProbeSuite,
+    ruleUsageSuite,
+    tasksPageProbeSuite,
+    textsPageProbeSuite,
+  },
+  editor: {
+    newMapPaintingSuite,
+    actionAskerSuite,
+    animationChangesSuite,
+    arrivalFlowSuite,
+    choicesFollowSuite,
+    allGamesSuite,
+    gameShelfSuite,
+    mapPlacesSuite,
+    nameAskerSuite,
+    newThingPicturesSuite,
+    starterNamesSuite,
+    ownCopySuite,
+    pieceWordsSuite,
+    projectLifecycleSuite,
+    mapSizeDialogSuite,
+    addGraphicsDialogProbeSuite,
+    newThingDialogProbeSuite,
+    firstStepsHelpSuite,
+    rowContextMenuProbeSuite,
+    tileWordsProbeSuite,
+    welcomeViewProbeSuite,
+    mapSidebarProbeSuite,
+    objectDescriptorsSuite,
+    recentProjectRowSuite,
+    preferencesDialogProbeSuite,
+    sceneEditorTierProbeSuite,
+    zonesPageProbeSuite,
+  },
+}
+
+// Unset, every part runs in this one process.
+const part = GLib.getenv('PIXELRPG_TEST_PART')
+if (part && !Object.hasOwn(PARTS, part)) throw new Error(`no test part "${part}"`)
+run(part ? PARTS[part as keyof typeof PARTS] : Object.assign({}, ...Object.values(PARTS)))
