@@ -58,7 +58,7 @@ export default async () => {
         expect(loadAllGames(at)).toStrictEqual([])
       })
 
-      await it('have the versions a guest made alone among them, and copies no list knows', async () => {
+      await it('have the versions a guest made alone among them, and nothing else that lies there', async () => {
         const { shared, at, game } = person()
         const entry = (dir: string, own?: number) => ({
           ...{ dir, file: 'game-project.json', roomId: dir, name: 'Meadow', digest: 'x' },
@@ -66,14 +66,23 @@ export default async () => {
         })
         game(`${shared}/abc`, 'Meadow', 3)
         game(`${shared}/def`, 'Meadow', 1)
-        game(`${shared}/ghi`, 'Meadow', 2)
+        game(`${shared}/ghi`, 'Never opened', 2)
         writeTextFile(`${shared}/copies.json`, JSON.stringify([entry('abc', 1), entry('def')]))
         const seen = loadAllGames(at).map(({ shared, own, ownVersion }) => [shared, own, ownVersion])
         expect(seen).toStrictEqual([
           [true, false, undefined],
-          [true, false, undefined],
           [true, false, 1],
         ])
+      })
+
+      await it('lose no shared copy when the list of them is damaged, nor when it is written again', async () => {
+        const { home, shared, at, game } = person()
+        game(`${shared}/abc`, 'Meadow', 3)
+        writeTextFile(`${shared}/copies.json`, '[{"dir": "ab')
+        expect(names(at)).toStrictEqual(['Meadow'])
+        const copies = new SharedCopies(() => shared)
+        copies.sameAsHost(`${home}/shared/abc/game-project.json`)
+        expect(names(at)).toStrictEqual(['Meadow'])
       })
 
       await it('keep what was opened from somewhere else, and at the end what cannot be found now', async () => {

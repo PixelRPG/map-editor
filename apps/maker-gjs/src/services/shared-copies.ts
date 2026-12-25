@@ -104,13 +104,15 @@ export class SharedCopies {
     return this.find(path)?.own ?? null
   }
 
-  /** The project file of every copy in the folder, whether the list knows it or not. */
+  /**
+   * The project file of every copy. The list says which there are, not the
+   * folder: every join is written into it, and anything else that lies there
+   * nobody has ever opened.
+   */
   all(): { path: string; ownVersion?: number }[] {
-    const known = new Map(this.read().map((entry) => [entry.dir, entry]))
-    return foldersIn(this.root()).map((dir) => {
-      const entry = known.get(dir)
-      const path = this.fileOf({ dir, file: entry?.file ?? 'game-project.json' })
-      return entry?.own ? { path, ownVersion: entry.own } : { path }
+    return this.read().map((entry) => {
+      const path = this.fileOf(entry)
+      return entry.own ? { path, ownVersion: entry.own } : { path }
     })
   }
 
@@ -136,7 +138,7 @@ export class SharedCopies {
     return GLib.build_filenamev([this.root(), dir])
   }
 
-  private fileOf({ dir, file }: Pick<CopyEntry, 'dir' | 'file'>): string {
+  private fileOf({ dir, file }: CopyEntry): string {
     return GLib.build_filenamev([this.root(), dir, file])
   }
 
@@ -155,8 +157,15 @@ export class SharedCopies {
       return Array.isArray(parsed) ? parsed.filter(isCopyEntry) : []
     } catch (error) {
       console.warn('[shared-copies] the list is damaged; every copy counts as changed:', error)
-      return []
+      return this.listFromFolders()
     }
+  }
+
+  /** What the folders alone can tell: that the copies are there. None is dropped for it, or forgotten. */
+  private listFromFolders(): CopyEntry[] {
+    return foldersIn(this.root())
+      .map((dir) => ({ dir, file: 'game-project.json', roomId: dir, name: '', digest: '' }))
+      .filter(isCopyEntry)
   }
 
   private write(entries: readonly CopyEntry[]): void {
