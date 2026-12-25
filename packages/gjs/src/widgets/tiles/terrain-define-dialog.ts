@@ -198,6 +198,8 @@ export class TerrainDefineDialog extends Adw.Dialog {
   /** How far the opaque scan has got. */
   private _scanned = 0
   private _terrains: TerrainData[] = []
+  /** What a new brush's id has to carry, so that it is not a friend's; `undefined` when working alone. */
+  idMark: () => string | undefined = () => undefined
   private _placement: TerrainPlacement | null = null
   /** The brush being edited, or `null` while making a new one. */
   private _editing: TerrainData | null = null
@@ -543,6 +545,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
         id: terrainIdFor(
           name,
           this._terrains.map((other) => other.id),
+          this.idMark(),
         ),
         name,
         tiles,
@@ -1014,7 +1017,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     const taken = this._terrains.filter((terrain) => terrain.id !== this._editing?.id).map((terrain) => terrain.id)
     const terrain: TerrainData = {
       ...(this._editing ?? {}),
-      id: this._editing?.id ?? terrainIdFor(name, taken),
+      id: this._editing?.id ?? terrainIdFor(name, taken, this.idMark()),
       name,
       tiles,
     }

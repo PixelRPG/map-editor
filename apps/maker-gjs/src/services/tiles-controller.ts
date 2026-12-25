@@ -24,6 +24,7 @@ export class TilesController {
     cast: CastController,
   ) {
     view.bindCallbacks(this.callbacks)
+    view.idMark = () => this.store.idMark()
     // The Sheets view lists appearances as raw assets (import / delete /
     // glance); animation authoring lives in the Cast matrix now. The cast
     // controller still owns appearance data + pushes the list + shared

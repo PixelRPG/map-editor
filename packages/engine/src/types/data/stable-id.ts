@@ -40,8 +40,23 @@ export function stableIdFromName(name: string, fallback: string): string {
   return `${slug || fallback}-${fnv1a(name)}`
 }
 
-/** `base`, or `base` with the first counter that no entry of `list` uses. */
-export function unusedId(list: readonly { id: string }[], base: string): string {
+/**
+ * What an id made in a shared game gets behind its name. Both people make ids
+ * alone, so in the same moment both would call their new sign `sign`, and one
+ * of the two would be lost.
+ */
+export function newIdMark(): string {
+  return Math.random().toString(36).slice(2, 7).padEnd(5, '0')
+}
+
+/** `base` with a {@link newIdMark} behind it, or as it is without one. */
+export function markedId(base: string, mark: string | undefined): string {
+  return mark ? `${base.slice(0, 52)}-${mark}` : base
+}
+
+/** `name`, or `name` with the first counter that no entry of `list` uses; `mark` as in {@link markedId}. */
+export function unusedId(list: readonly { id: string }[], name: string, mark?: string): string {
+  const base = markedId(name, mark)
   const taken = new Set(list.map((entry) => entry.id))
   if (!taken.has(base)) return base
   for (let n = 2; ; n++) {

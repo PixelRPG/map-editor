@@ -38,6 +38,7 @@ import type { UndoOffer } from './undo-toasts.ts'
 export type NewThingStore = Pick<
   ProjectStore,
   | 'data'
+  | 'idMark'
   | 'flags'
   | 'upsertFlag'
   | 'removeFlag'
@@ -156,13 +157,13 @@ function makeKey(
   const taken = [...library.map((e) => e.name), ...store.items().flatMap((i) => namesOf(i))]
   const name = nextThingName(translate(N_('Key')), taken)
   const made = store.upsertItem({
-    id: newItemId(store.items(), name),
+    id: newItemId(store.items(), name, store.idMark()),
     name: newText(name, textLanguages(data)),
     kind: 'key',
     ...(picture ? { icon: { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] } } : {}),
   })
   if (!made) return null
-  const id = uniqueIdFrom(name, new Set(library.map((e) => e.id)), 'key')
+  const id = uniqueIdFrom(name, new Set(library.map((e) => e.id)), 'key', store.idMark())
   const thing = seedThing(id, template, name, picture)
   for (const component of thing.components) if (component.type === 'item') component.itemId = made.item.id
   store.upsertEntity(thing, 'objects')
@@ -196,7 +197,8 @@ export function createThing(
   const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
   const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
   const key = template.id === LOCK_TEMPLATE_ID && !keyItemId ? makeKey(store, data, packs, translate) : null
-  const id = uniqueIdFrom(template.label, new Set((data.entityLibrary ?? []).map((e) => e.id)), 'object')
+  const taken = new Set((data.entityLibrary ?? []).map((e) => e.id))
+  const id = uniqueIdFrom(template.label, taken, 'object', store.idMark())
   const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
   for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })
   const picture = thingPicture(packs, data, template.id, figure)

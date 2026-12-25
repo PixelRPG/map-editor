@@ -458,6 +458,26 @@ The project record is what `__project/*` edits change in the project file alone:
 **An older app in the session.** Apps that send no names for tile edits cannot join any more (see [Tiles](#editor-operation-vocabulary)); this is what the record does for one that has the names and lacks a later field. The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. An edit that would be above 48 KB with both states goes without `before`, because WebRTC drops messages above 64 KB without a word.
 
 
+### New ids in a shared game
+
+Everything that gets an id gets it on the side that makes it, before the other side knows. Two people who both add a sign in the same moment would both call it `sign`, and one sign would be gone. So while a session is on, a new id carries five random characters behind its name (`sign-k3f9x`, `ProjectStore.idMark` → `markedId`). Alone, ids stay as plain as before (`sign`, `sign-2`), and an id that is in a file never changes. The name people see is not the id and gets no mark.
+
+| What | Id made from | Could meet before | Now |
+|---|---|---|---|
+| Thing, character, the key made with a gate | kind or name | yes | marked |
+| Item, routine, flag of a picker | name | yes | marked |
+| Task and its own flag (`<task>-done`) | title | yes | marked |
+| Map, new or a copy | name | yes | marked |
+| Layer, new or a copy | "Layer 3" | yes | marked |
+| Sheet, imported | name | yes | marked |
+| Ground brush of a sheet | name | yes | marked |
+| Sound, and its credit | file name | yes | marked |
+| Zone, credit, placement, name of a tile edit | random | no | as before |
+| Starter pack | fixed, the pack is found by it | same id on purpose: both add the same pack | as before |
+| Flag that comes with a kind of thing | fixed, all chests share it | same id on purpose | as before |
+| Language, game system, animation role, look section | a code | same id on purpose | as before |
+| Step in a list of actions | kind, unique in its list | yes, but the list counts as one value | as before |
+
 ### Somebody types while a friend works
 
 Every text field that shows something of the project is a `ProjectField` (`packages/gjs/src/widgets/common/project-field.ts`); a new one must be one too.

@@ -35,6 +35,7 @@ export type ItemRemoveResult =
 
 /** The slice of the `ProjectStore` the Items section edits through. */
 export interface ItemStore {
+  idMark(): string | undefined
   items(): readonly ItemDefinition[]
   upsertItem(item: ItemDefinition, from?: ItemDefinition): ItemEditResult | null
   removeItem(itemId: string): ItemRemoveResult
@@ -145,11 +146,12 @@ export function itemFromDraft(
   base: ItemDefinition | null,
   list: readonly ItemDefinition[],
   languages: TextLanguages,
+  mark?: string,
 ): ItemDefinition {
   const name = draft.name.trim()
   const untouched = base !== null && name === draftOfItem(base, languages.default).name.trim()
   const item: ItemDefinition = {
-    id: base?.id ?? newItemId(list, name),
+    id: base?.id ?? newItemId(list, name, mark),
     name: untouched ? base.name : withLocaleText(base?.name, languages.default, name, languages),
     kind: draft.kind,
   }
@@ -193,7 +195,7 @@ export interface ItemForm {
 export function saveItemForm(store: ItemStore, form: ItemForm, languages: TextLanguages): ItemEditResult | null {
   if (!itemDraftComplete(form.draft)) return null
   const items = store.items()
-  if (form.id === null) return store.upsertItem(itemFromDraft(form.draft, null, items, languages))
+  if (form.id === null) return store.upsertItem(itemFromDraft(form.draft, null, items, languages, store.idMark()))
   const now = items.find(({ id }) => id === form.id)
   if (!now) return null
   const [from, to] = [form.opened, form.draft].map((draft) => itemFromDraft(draft, now, items, languages))

@@ -243,6 +243,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
   askActionArrival: AskActionArrival | null = null
+  /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
+  idMark: () => string | undefined = () => undefined
   /** The sound bank and the preview / import hooks the sound pickers use. */
   soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
@@ -2214,7 +2216,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!layer) return
     const name = _('%s copy').replace('%s', layer.name)
     if (!this._engine) return
-    const id = uniqueIdFrom(name, this._engine.usedLayerIds(), 'layer')
+    const id = uniqueIdFrom(name, this._engine.usedLayerIds(), 'layer', this.idMark())
     this._engine.duplicateLayer(layerId, { id, name })
   }
 

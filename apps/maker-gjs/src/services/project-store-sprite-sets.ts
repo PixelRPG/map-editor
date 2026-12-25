@@ -1,6 +1,7 @@
 import {
   type ColliderShape,
   type CollisionPreset,
+  markedId,
   REQUIRED_ROLES,
   type SpriteSetData,
   type SpriteSetReference,
@@ -25,13 +26,14 @@ const DEFAULT_FRAME = 0
  * Lowest unused id derived from `name` (`hero`, `hero-2`, `hero-3`, …).
  * Falls back to `fallback` when the name slugs to nothing.
  */
-export function uniqueIdFrom(name: string, taken: ReadonlySet<string>, fallback = 'item'): string {
-  const base =
+export function uniqueIdFrom(name: string, taken: ReadonlySet<string>, fallback = 'item', mark?: string): string {
+  const slug =
     name
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || fallback
+  const base = markedId(slug, mark)
   let id = base
   let n = 2
   while (taken.has(id)) id = `${base}-${n++}`

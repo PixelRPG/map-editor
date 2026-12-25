@@ -183,6 +183,8 @@ export class TilesView extends Adw.Bin {
   private _onCollisionsChanged: ((spriteSetId: string, spriteIds: number[], preset: string) => void) | null = null
   private _onShapesChanged: ((spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => void) | null = null
   private _onSurfaceChanged: ((spriteSetId: string, spriteId: number, surface: string | null) => void) | null = null
+  /** What a new brush's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
+  idMark: () => string | undefined = () => undefined
   private _onTerrainSaved: ((spriteSetId: string, draft: TerrainDraft) => void) | null = null
   private _onTerrainDeleted: ((spriteSetId: string, terrainId: string) => void) | null = null
   private _onTilesetUsage: ((spriteSetId: string) => number) | null = null
@@ -876,6 +878,7 @@ export class TilesView extends Adw.Bin {
 
     const paintables = new Map<number, Gdk.Paintable | null>()
     const dialog = new TerrainDefineDialog()
+    dialog.idMark = this.idMark
     // Before the sheet: the tier decides which preset cards exist.
     dialog.setFullView(this.fullView)
     dialog.setSheet(

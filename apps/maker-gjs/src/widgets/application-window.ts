@@ -1126,6 +1126,7 @@ export class ApplicationWindow
       return { sounds, previewSound, stopSound, importSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
+    this._scene_editor_view.idMark = () => this._projectStore.idMark()
     this._atlas_view.soundOptions = soundOptions
     const { castView, objectsView } = this._library_view
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
@@ -2581,6 +2582,7 @@ export class ApplicationWindow
       isLayerPlane(plane) ? plane : active?.plane,
       (number) => _('Layer %s').replace('%s', number),
       engine?.usedLayerIds(),
+      this._projectStore.idMark(),
     )
     if (!engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)

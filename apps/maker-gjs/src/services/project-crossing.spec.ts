@@ -1,3 +1,4 @@
+import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 import {
   type CreditEntry,
@@ -15,8 +16,10 @@ import { creditFromDraft, draftOfCredit, replaceCredit } from './credits-edit.ts
 import { turnSystemOn } from './hero-kit.ts'
 import { addLanguage, makeDefaultLanguage, removeLanguage } from './languages-edit.ts'
 import { editSkin } from './look-edit.ts'
-import { draftOfItem, type ItemDraft, saveItemForm } from './items-edit.ts'
+import { draftOfItem, EMPTY_ITEM_DRAFT, type ItemDraft, saveItemForm } from './items-edit.ts'
+import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
+import { createTask } from './tasks-edit.ts'
 import { ProjectStore, type ProjectStoreNotice, type ProjectSyncSession } from './project-store.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
 
@@ -286,6 +289,33 @@ const SETTINGS: Record<string, [one: Edit, two: Edit, look: Look, both: unknown]
   ],
 }
 
+const lang = { default: 'en', others: ['de'] }
+const thing =
+  (template: string, name: string): Edit =>
+  (store) =>
+    void createThing(store, [], template, (text) => text, { name })
+
+/** The same kind of thing made by both: how, and which list it lands in. */
+const NEW_ONES: Record<string, [make: (name: string) => Edit, list: (data: GameProjectData) => { id: string }[]]> = {
+  sign: [(name) => thing('sign', name), ({ entityLibrary = [] }) => entityLibrary],
+  'gate with its key': [
+    (name) => thing('lock', name),
+    ({ entityLibrary = [], items = [] }) => [...entityLibrary, ...items],
+  ],
+  item: [
+    () => (store) => void saveItemForm(store, { id: null, draft: LAMP, opened: LAMP }, lang),
+    ({ items = [] }) => items,
+  ],
+  'item from a picker': [() => (store) => void store.createItem('Lamp'), ({ items = [] }) => items],
+  flag: [() => (store) => void store.createFlag('Open'), ({ flags = [] }) => flags],
+  routine: [() => (store) => void store.createRoutine('Wave'), ({ routines = [] }) => routines],
+  'task with its flag': [
+    () => (store) => void createTask(store, 'Find it', (title) => title),
+    ({ tasks = [], flags = [] }) => [...tasks, ...flags],
+  ],
+}
+const LAMP: ItemDraft = { ...EMPTY_ITEM_DRAFT, name: 'Lamp' }
+
 export default async () => {
   await describe('two people edit the project in the same moment', async () => {
     await it('keeps two fields of one thing, item, routine and task', async () => {
@@ -325,6 +355,40 @@ export default async () => {
         (store) =>
           void store.upsertRoutine({ ...greet, name })
       expect(crossed(named('A'), named('B'), ({ routines }) => routines?.[0].name)).toStrictEqual(['B', 'B', 'A', 'A'])
+    })
+
+    await it('keeps both when two people make the same kind of thing', async () => {
+      for (const [kind, [make, list]] of Object.entries(NEW_ONES)) {
+        const before = list(game()).length
+        const alone = new Person(false, 'new')
+        alone.store.setCollabSession(null)
+        make('Old')(alone.store)
+        const made = list(alone.data).length - before
+        const counts = crossed(
+          make('Old'),
+          make('New'),
+          (data) => new Set(list(data).map(({ id }) => id)).size - before,
+        )
+        expect([kind, ...counts]).toStrictEqual([kind, ...always(2 * made)])
+      }
+    })
+
+    // Node has no GLib to build the path of a map file with.
+    const itWithFiles = typeof GLib.path_get_dirname === 'function' ? it : it.skip
+    await itWithFiles('gives two new maps of one name an id each', async () => {
+      const { host, guest } = pair()
+      const [one, two] = [host, guest].map(({ store }) => store.createMap('Cave', { columns: 4, rows: 4 }))
+      expect([one, two].every((id) => id?.startsWith('cave-'))).toBe(true)
+      expect(one === two).toBe(false)
+      host.store.setCollabSession(null)
+      expect(host.store.createMap('Cave', { columns: 4, rows: 4 })).toBe('cave')
+    })
+
+    await it('makes plain ids as long as one works alone', async () => {
+      const { store } = new Person(false, 'new')
+      store.setCollabSession(null)
+      expect([store.createItem('lamp'), store.createItem('lamp')]).toStrictEqual(['lamp', 'lamp-2'])
+      expect(createThing(store, [], 'chest', (text) => text)?.id).toBe('chest')
     })
 
     await it('leaves what somebody removed gone', async () => {

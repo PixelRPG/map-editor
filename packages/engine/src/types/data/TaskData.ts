@@ -1,6 +1,6 @@
 import { type Condition, isDraftCondition } from './Condition.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
-import { isStableId, stableIdFromName } from './stable-id.ts'
+import { isStableId, markedId, stableIdFromName } from './stable-id.ts'
 
 /**
  * One thing there is to do in the game. Whether it is open or done is never
@@ -43,10 +43,16 @@ export function taskFlagId(taskId: string): string {
 
 /**
  * A new id for a task called `title`: no task uses it, and no flag has the id
- * of its own flag, so a task never takes over a flag another one left behind.
+ * of its own flag, so a task never takes over a flag another one left behind. `mark` as in
+ * `markedId`.
  */
-export function newTaskId(tasks: readonly { id: string }[], flags: readonly { id: string }[], title: string): string {
-  const base = stableIdFromName(title.trim() || 'task', 'task')
+export function newTaskId(
+  tasks: readonly { id: string }[],
+  flags: readonly { id: string }[],
+  title: string,
+  mark?: string,
+): string {
+  const base = markedId(stableIdFromName(title.trim() || 'task', 'task'), mark)
   for (let n = 1; ; n++) {
     const id = n === 1 ? base : `${base.slice(0, 52)}-${n}`
     if (!tasks.some((task) => task.id === id) && !flags.some((flag) => flag.id === taskFlagId(id))) return id

@@ -255,7 +255,7 @@ export function itemIdFromName(name: string): string {
   return stableIdFromName(name, 'item')
 }
 
-/** A new id for an item called `name` that no entry of `list` uses. */
-export function newItemId(list: readonly ItemDefinition[], name: string): string {
-  return unusedId(list, itemIdFromName(name.trim() || 'item'))
+/** A new id for an item called `name` that no entry of `list` uses; `mark` as in `markedId`. */
+export function newItemId(list: readonly ItemDefinition[], name: string, mark?: string): string {
+  return unusedId(list, itemIdFromName(name.trim() || 'item'), mark)
 }

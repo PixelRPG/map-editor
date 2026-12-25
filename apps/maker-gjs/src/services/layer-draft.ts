@@ -16,10 +16,12 @@ export function nextLayerDraft(
   /** The name in the app's language; this module stays free of `gettext` (its spec runs on node). */
   nameFor: (number: string) => string = (number) => `Layer ${number}`,
   taken: ReadonlySet<string> = new Set(layers.map((l) => l.id)),
+  /** From `ProjectStore.idMark`: two people may add a layer in the same moment. */
+  mark?: string,
 ): LayerData {
   const number = `${layers.length + 1}`
   // The id stays the same in every language; the name is the person's to read.
-  const id = uniqueIdFrom(`Layer ${number}`, taken, 'layer')
+  const id = uniqueIdFrom(`Layer ${number}`, taken, 'layer', mark)
   return { id, name: nameFor(number), visible: true, ...(plane ? { plane } : {}) }
 }
 

@@ -54,9 +54,9 @@ export function routineIdFromName(name: string): string {
   return stableIdFromName(name, 'routine')
 }
 
-/** A new id for a routine called `name` that no entry of `list` uses. */
-export function newRoutineId(list: readonly RoutineDefinition[], name: string): string {
-  return unusedId(list, routineIdFromName(name.trim() || 'routine'))
+/** A new id for a routine called `name` that no entry of `list` uses; `mark` as in `markedId`. */
+export function newRoutineId(list: readonly RoutineDefinition[], name: string, mark?: string): string {
+  return unusedId(list, routineIdFromName(name.trim() || 'routine'), mark)
 }
 
 /**

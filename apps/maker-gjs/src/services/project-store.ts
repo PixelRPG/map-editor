@@ -42,6 +42,7 @@ import {
   type RoutineDefinition,
   type ItemDefinition,
   findItemUsages,
+  newIdMark,
   newItemId,
   type FlagData,
   type FlagKind,
@@ -385,6 +386,14 @@ export class ProjectStore {
 
   private _order = new RecordOrder(false)
 
+  /**
+   * What a new id has to carry, so that it cannot be the one a friend makes in
+   * the same moment. `undefined` alone: ids stay as plain as their names.
+   */
+  idMark(): string | undefined {
+    return this._session ? newIdMark() : undefined
+  }
+
   /** The way out for every `__project/*` edit: past {@link _order}, which counts them. `null` without a session. */
   private get _out(): ProjectOpSender | null {
     const session = this._session
@@ -704,6 +713,7 @@ export class ProjectStore {
       kind,
       this.sounds().map((x) => x.id),
       this.credits().map((x) => x.id),
+      this.idMark(),
     )
     const dest = projectFile(resource.path, sound.path)
     // The same sound again: its file is there, and Undo or a friend's copy may still use it.
@@ -725,7 +735,7 @@ export class ProjectStore {
     const label = name.trim()
     if (!label) return null
     const made = this.upsertItem({
-      id: newItemId(this.items(), label),
+      id: newItemId(this.items(), label, this.idMark()),
       name: newText(label, this.languages()),
       kind: 'thing',
     })
@@ -736,7 +746,11 @@ export class ProjectStore {
   createRoutine(name: string): string | null {
     const label = name.trim()
     if (!label) return null
-    const made = this.upsertRoutine({ id: newRoutineId(this.routines(), label), name: label, actions: [] })
+    const made = this.upsertRoutine({
+      id: newRoutineId(this.routines(), label, this.idMark()),
+      name: label,
+      actions: [],
+    })
     return made?.routine.id ?? null
   }
 
@@ -752,7 +766,7 @@ export class ProjectStore {
    */
   createFlag(name: string, kind: FlagKind = 'yes-no', scope: FlagScope = 'game'): string | null {
     if (!name.trim()) return null
-    const made = this.upsertFlag(newFlag(this.flags(), name, kind, scope))
+    const made = this.upsertFlag(newFlag(this.flags(), name, kind, scope, this.idMark()))
     if (!made) return null
     if (!made.previous) this._pickerFlags.add(made.flag.id)
     this.onFlagCreated?.(made.flag)
@@ -1601,18 +1615,19 @@ export class ProjectStore {
    * the new set as a {@link SpriteSetChoice} for the character dialog to
    * select, or `null` if the copy/write failed. Broadcasts the set to
    * peers (chunked — carries the image bytes). `quiet` leaves it to the
-   * caller to say how it went.
+   * caller to say how it went. `isPack` keeps the id: a pack is found by it,
+   * and two people who add the same one add the same thing.
    */
   async importSpriteSet(
     { data, sourcePath }: SpriteSetImportResult,
-    { quiet = false }: { quiet?: boolean } = {},
+    { quiet = false, isPack = false }: { quiet?: boolean; isPack?: boolean } = {},
   ): Promise<SpriteSetChoice | null> {
     const notify = (notice: ProjectStoreNotice) => {
       if (!quiet) this._events.emit('notice', notice)
     }
     const resource = this.resource
     if (!resource?.data) return null
-    const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()))
+    const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()), 'item', isPack ? undefined : this.idMark())
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
@@ -1674,7 +1689,10 @@ export class ProjectStore {
       const sourcePath = GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), data.image?.path ?? ''])
       // Before the set is sent: whoever gets it asks for the licence at once.
       this._copyLicenseFile(descriptorPath, data, pack.id)
-      const imported = await this.importSpriteSet({ data: { ...data, id: pack.id }, sourcePath }, options)
+      const imported = await this.importSpriteSet(
+        { data: { ...data, id: pack.id }, sourcePath },
+        { ...options, isPack: true },
+      )
       if (!imported) return null
       spriteSetId = imported.id
     }
@@ -1987,7 +2005,7 @@ export class ProjectStore {
     const data = this.data
     if (!data) return null
     const taken = new Set((data.maps ?? []).map((m) => m.id))
-    const id = uniqueMapId(name, taken)
+    const id = uniqueMapId(name, taken, this.idMark())
     const paths = this._mapPaths(id)
     if (!paths) return null
     const mapData = build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas())))

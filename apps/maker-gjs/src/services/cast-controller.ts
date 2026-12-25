@@ -291,7 +291,7 @@ export class CastController {
     const data = this.store.data
     if (!data) return
     const takenIds = new Set((data.entityLibrary ?? []).map((e) => e.id))
-    const id = uniqueIdFrom(draft.name, takenIds)
+    const id = uniqueIdFrom(draft.name, takenIds, 'item', this.store.idMark())
     const character: CharacterDefinition = {
       id,
       name: draft.name,

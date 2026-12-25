@@ -96,7 +96,7 @@ export function flagIdFromName(name: string): string {
   return stableIdFromName(name, 'flag')
 }
 
-/** A new id for a flag called `name` that no entry of `list` uses. */
-export function newFlagId(list: readonly FlagData[], name: string): string {
-  return unusedId(list, flagIdFromName(name.trim() || 'flag'))
+/** A new id for a flag called `name` that no entry of `list` uses; `mark` as in `markedId`. */
+export function newFlagId(list: readonly FlagData[], name: string, mark?: string): string {
+  return unusedId(list, flagIdFromName(name.trim() || 'flag'), mark)
 }

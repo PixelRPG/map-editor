@@ -1191,7 +1191,7 @@ export default async () => {
       tom.store.importSound('sfx', '/home/tom/dog.wav')
       carry()
       const path = mia.store.sounds()[0].path
-      expect(first).toBe('dog')
+      expect(first?.startsWith('dog-')).toBe(true)
       expect(mia.io.files.get(DIR + path)).toStrictEqual(wav('large'))
       expect([...mia.io.files.values()].filter((file) => file.length === wav('small').length)).toHaveLength(3)
       expect(mia.store.importSound('sfx', '/home/mia/nowhere.wav')).toBeNull()
@@ -1854,10 +1854,10 @@ export default async () => {
       const session = makeSession()
       store.setCollabSession(session)
 
-      store.createMap('Forest', MAP_SIZE_PRESETS.small)
+      const id = store.createMap('Forest', MAP_SIZE_PRESETS.small)
 
       expect(session.sentMaps).toHaveLength(1)
-      expect(session.sentMaps[0].reference.id).toBe('forest')
+      expect(session.sentMaps[0].reference.id).toBe(id)
       expect(session.sentMaps[0].mapData.name).toBe('Forest')
       // A map is too big for the plain op channel — nothing goes there.
       expect(session.sent).toHaveLength(0)

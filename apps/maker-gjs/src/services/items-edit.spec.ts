@@ -21,6 +21,7 @@ const potion: ItemDefinition = { id: 'potion', name: 'Potion', kind: 'thing', no
 /** A store over a plain list that refuses removal of the ids in `used`. */
 function fakeStore(items: ItemDefinition[], used: string[] = []): ItemStore & { items(): ItemDefinition[] } {
   return {
+    idMark: () => undefined,
     items: () => items,
     upsertItem(item) {
       const i = items.findIndex((x) => x.id === item.id)

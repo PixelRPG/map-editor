@@ -37,8 +37,9 @@ export function newFlag(
   name: string,
   kind: FlagKind = 'yes-no',
   scope: FlagScope = 'game',
+  mark?: string,
 ): FlagData {
-  return { id: newFlagId(list, name), name: name.trim(), kind, initial: defaultFlagInitial(kind), scope }
+  return { id: newFlagId(list, name, mark), name: name.trim(), kind, initial: defaultFlagInitial(kind), scope }
 }
 
 /** Where `flagId` is referenced, across the library and every loaded map. */
