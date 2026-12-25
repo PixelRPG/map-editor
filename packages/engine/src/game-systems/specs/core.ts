@@ -89,7 +89,7 @@ export const coreGameSystem: GameSystemSpec = {
   },
   touchButtons: [{ verb: 'action', order: 10 }],
   hud: [
-    { id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 },
+    { id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0, near: true },
     { id: WALK_HINT_SLOT, kind: 'line', anchor: 'bottom', order: 2 },
   ],
   runtime: (ctx) => [

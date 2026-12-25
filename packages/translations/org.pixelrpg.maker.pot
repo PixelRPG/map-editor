@@ -942,6 +942,9 @@ msgstr ""
 msgid "Below the hero"
 msgstr ""
 
+msgid "Beside the thing"
+msgstr ""
+
 msgid "Better defence"
 msgstr ""
 

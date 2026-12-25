@@ -1,4 +1,4 @@
-import { type Scene, ScreenElement, System, SystemPriority, SystemType, vec, type World } from 'excalibur'
+import { type Entity, type Scene, ScreenElement, System, SystemPriority, SystemType, vec, type World } from 'excalibur'
 import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
@@ -58,6 +58,8 @@ interface HudResource {
   readonly slots: Map<string, DrawnSlot>
   /** Where each slot is, in UI pixels. */
   places: ReadonlyMap<string, UiRect>
+  /** What the slots that are `near` stand beside, in UI pixels. */
+  beside: ReadonlyMap<string, UiRect>
   /** By slot and value, for this screen. */
   readonly pictures: Map<string, DrawnValue>
 }
@@ -74,7 +76,7 @@ const resources = new WeakMap<Scene, HudResource>()
  * A slot is drawn when its owner wrote a value not drawn lately, all of them when the
  * screen, its safe area, the skin, the font, what is covered or claimed or the project's `ui.hud` changed,
  * and otherwise a frame only compares. The map moves below the slots, so one that comes to lie on what it
- * speaks of moves off it. On screen during a run only; a `prompt` says what
+ * speaks of moves off it, and one that is `near` goes along with it. On screen during a run only; a `prompt` says what
  * the action key does now and a `line` what has just happened, so they are off the screen while the run is paused.
  */
 export class HudSystem extends System {
@@ -118,9 +120,9 @@ export class HudSystem extends System {
       hud.choices === this.choices() &&
       hud.paused === isRunPaused(scene) &&
       sameScreen(scene, hud.screen)
-    const covers = settled && coversItsFigures(scene, state, hud)
-    if (settled && !covers && state.dirty.size === 0) return
-    if (settled && !covers && !hud.shown.some(({ id }) => state.dirty.has(id))) {
+    const moved = settled && (coversItsFigures(scene, state, hud) || hasLeftItsThing(scene, state, hud))
+    if (settled && !moved && state.dirty.size === 0) return
+    if (settled && !moved && !hud.shown.some(({ id }) => state.dirty.has(id))) {
       // Only slots nobody sees were written.
       state.dirty.clear()
       return
@@ -141,6 +143,7 @@ export class HudSystem extends System {
       fixed: [...coveredUi(scene), ...claimedUi(scene).values()],
       buttons: hud.screen.buttons.map((button) => buttonColumn(button, area, k, ratio)),
       figures: new Map([...state.about.keys()].map((id) => [id, figuresOf(scene, state, id)])),
+      beside: besideWhat(scene, state, hud.shown),
     }
 
     for (const slot of hud.shown) {
@@ -161,6 +164,7 @@ export class HudSystem extends System {
       if (element) element.pos = vec((area.originX + at.x * k) / ratio, (area.originY + at.y * k) / ratio)
     }
     hud.places = places
+    hud.beside = ground.beside
     setOccupiedUi(scene, blocks)
   }
 
@@ -178,6 +182,7 @@ export class HudSystem extends System {
       shown,
       slots: before?.slots ?? new Map(),
       places: before?.places ?? new Map(),
+      beside: before?.beside ?? new Map(),
       pictures: new Map(),
     }
     for (const [id, { element }] of hud.slots) {
@@ -192,7 +197,10 @@ export class HudSystem extends System {
 
 /** Who and what on the map the slot `id` speaks of, in UI pixels with a gap around each. */
 function figuresOf(scene: Scene, state: HudStateComponent, id: string): UiRect[] {
-  const about = state.about.get(id)
+  return rectsOf(scene, state.about.get(id))
+}
+
+function rectsOf(scene: Scene, about: readonly Entity[] | undefined): UiRect[] {
   const surface = about && sceneSurface(scene)
   if (!surface) return []
   const { viewport, inset, ratio } = surface
@@ -201,6 +209,26 @@ function figuresOf(scene: Scene, state: HudStateComponent, id: string): UiRect[]
   return figuresOnScreen(scene, about, ratio).map((figure) => {
     const { x, y, width, height } = toUiRect(figure, area, k, 1)
     return { x: x - GAP, y: y - GAP, width: width + 2 * GAP, height: height + 2 * GAP }
+  })
+}
+
+/** The thing each slot that is `near` speaks of first; none for one without a picture. */
+function besideWhat(scene: Scene, state: HudStateComponent, slots: readonly HudSlotSpec[]): Map<string, UiRect> {
+  const beside = new Map<string, UiRect>()
+  for (const { id, near } of slots) {
+    const [figure] = near ? rectsOf(scene, state.about.get(id)?.slice(0, 1)) : []
+    if (figure) beside.set(id, figure)
+  }
+  return beside
+}
+
+function hasLeftItsThing(scene: Scene, state: HudStateComponent, { shown, slots, beside }: HudResource): boolean {
+  if (!shown.some(({ id, near }) => near && slots.has(id))) return false
+  const now = besideWhat(scene, state, shown)
+  if (now.size !== beside.size) return true
+  return [...now].some(([id, { x, y, width, height }]) => {
+    const was = beside.get(id)
+    return was?.x !== x || was.y !== y || was.width !== width || was.height !== height
   })
 }
 

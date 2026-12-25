@@ -297,8 +297,8 @@ declares `tasks`.
 - **`economy` writes `gold`**, the local player's purse, whenever the save record changes. That covers
   a new game and a door as well as a purchase. Without `economy` there is no counter, even if actions
   give gold.
-- **`core` writes `prompt`** (`ActionPromptSystem`): the word for what the action button would do now.
-  It asks `triggerAt` (`services/trigger-at.ts`), the question `TriggerSystem` fires by, so the word and
+- **`core` writes `prompt`** (`ActionPromptSystem`): the word for what the action button would do now. It stands beside that thing (`near: true`).
+  It asks `actionTargets` (`services/action-target.ts`), the question `TriggerSystem` fires by, so the word and
   the press never disagree. It looks again when the hero steps or turns (`PLAYER_FACING_CHANGED`), a
   thing comes, goes, moves, is used up or swaps its list, the controls are taken or given back, a run
   begins or the language changes; several of these in a frame are one look. The slot is empty while a

@@ -153,6 +153,53 @@ export default async () => {
       expect(rect('prompt')).toStrictEqual(free)
     })
 
+    await drawn(
+      'stands beside the thing it speaks of, goes along with it, and is at its place without one',
+      async () => {
+        const near = { ...PROMPT, near: true }
+        const { scene, screen, tick, set, rect, project } = await game([near], 1280, 720)
+        Object.assign(screen, { worldToScreenCoordinates: (at: Vector) => at })
+        const figure = (x: number, y: number) => {
+          const actor = new Actor({ pos: vec(x, y), width: 32, height: 32, color: Color.Red })
+          scene.add(actor)
+          return actor
+        }
+        const door = figure(400, 300)
+        const hero = figure(400, 332)
+        setHudSlot(scene, 'prompt', 'Open', [door, hero])
+        tick()
+        const above = rect('prompt')
+        const isAbove = above.bottom <= 284 && above.bottom > 270 && above.left < 400 && above.right > 400
+        expect(isAbove).toBe(true)
+
+        // The map scrolls by itself: nothing was written.
+        door.pos = vec(500, 300)
+        hero.pos = vec(500, 332)
+        tick()
+        expect([rect('prompt').left - above.left, rect('prompt').top - above.top]).toStrictEqual([100, 0])
+
+        // No room over it: under it, and with the hero there at its side.
+        door.pos = vec(500, 20)
+        hero.pos = vec(500, 200)
+        tick()
+        expect(rect('prompt').top >= 36).toBe(true)
+        hero.pos = vec(500, 52)
+        tick()
+        expect(rect('prompt').left >= 516 || rect('prompt').right <= 484).toBe(true)
+
+        door.graphics.isVisible = false
+        tick()
+        expect(rect('prompt').bottom > 690).toBe(true)
+
+        // A place of the author's stays.
+        door.graphics.isVisible = true
+        project.hud = { prompt: { anchor: 'bottom' } }
+        tick()
+        expect(rect('prompt').bottom > 690).toBe(true)
+        set('prompt', null)
+      },
+    )
+
     await drawn('keeps off the on-screen buttons, at the bottom and in their corner', async () => {
       const sizes = [
         [360, 640],

@@ -34,6 +34,7 @@ export function uiHudErrors(value: unknown): string[] {
  * The slots to draw, in drawing order: what the game systems declare, with the
  * project's say over it. This is the one place that applies `ui.hud`. A file
  * edited by hand may hold anything, so an unusable choice counts as none.
+ * A slot with a place of the author's keeps to it.
  */
 export function chosenHudSlots(declared: readonly HudSlotSpec[], hud: UiHud | undefined): HudSlotSpec[] {
   const chosen: HudSlotSpec[] = []
@@ -41,7 +42,12 @@ export function chosenHudSlots(declared: readonly HudSlotSpec[], hud: UiHud | un
     const choice: unknown = isRecord(hud) && Object.hasOwn(hud, slot.id) ? hud[slot.id] : undefined
     const { hidden, anchor } = isRecord(choice) ? choice : {}
     if (hidden === true) continue
-    chosen.push(isHudAnchor(anchor) ? { ...slot, anchor } : slot)
+    if (!isHudAnchor(anchor)) {
+      chosen.push(slot)
+      continue
+    }
+    const { near: _near, ...placed } = slot
+    chosen.push({ ...placed, anchor })
   }
   return chosen.sort((a, b) => a.order - b.order)
 }

@@ -941,6 +941,9 @@ msgstr "Darunter"
 msgid "Below the hero"
 msgstr "Unter der Spielfigur"
 
+msgid "Beside the thing"
+msgstr "Neben dem Ding"
+
 msgid "Better defence"
 msgstr "Bessere Abwehr"
 

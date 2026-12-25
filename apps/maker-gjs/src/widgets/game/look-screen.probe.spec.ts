@@ -59,7 +59,7 @@ export default async () => {
         ['What the hero got', 'Top middle', false],
         ['News about tasks', 'Top middle', false],
         ['Coins', 'Bottom middle', false],
-        ['Action hint', 'Bottom middle', false],
+        ['Action hint', 'Beside the thing', false],
         ['Walking hint', 'Bottom middle', false],
         ['Fighting hint', 'Bottom middle', false],
       ])
@@ -78,7 +78,7 @@ export default async () => {
       expect(rows.sent).toStrictEqual([
         { kind: 'picture', size: '320x180' },
         { kind: 'display', id: 'health', shown: false },
-        { kind: 'display', id: 'gold', anchor: 'top-left' },
+        { kind: 'display', id: 'gold', place: 'top-left' },
         { kind: 'default-displays' },
       ])
     })
