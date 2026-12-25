@@ -9,6 +9,7 @@ import {
   createPlayerSetOp,
   createSoundsSetOp,
   createSpriteSetRemoveOp,
+  createStartupSetOp,
   createTaskUpsertOp,
 } from './project-operations.ts'
 import { applyRecordOp, isRecordOp, projectDigest, type RecordOp, RecordOrder } from './project-record.ts'
@@ -127,6 +128,20 @@ export default async () => {
       expect(projectDigest(data)).not.toBe(before)
       applyRecordOp(data, createCreditsSetOp({ peerId: 'p', seq: 0, credits: [] }))
       expect(projectDigest(data)).toBe(before)
+    })
+
+    await it('lets the start map count that the host takes in last', async () => {
+      const guest = new RecordOrder(true)
+      guest.open(project())
+      const own = createStartupSetOp({ peerId: 'guest', seq: 3, initialMapId: 'a' })
+      const theirs = (seen: number) => ({
+        ...createStartupSetOp({ peerId: 'host', seq: 1, initialMapId: 'b' }),
+        seen,
+      })
+      guest.sent(own)
+      expect([guest.receiveStartMap(theirs(3)), guest.receiveStartMap(theirs(4))]).toStrictEqual([false, true])
+      expect(guest.counts).toStrictEqual({ own: 4, peer: 2 })
+      expect(new RecordOrder(false).receiveStartMap(own)).toBe(true)
     })
   })
 }

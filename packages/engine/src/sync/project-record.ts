@@ -35,6 +35,8 @@ import {
   ROUTINE_REMOVE_KIND,
   ROUTINE_UPSERT_KIND,
   SOUNDS_SET_KIND,
+  STARTUP_SET_KIND,
+  type StartupSetOp,
   TASK_ORDER_KIND,
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
@@ -190,6 +192,8 @@ export class RecordOrder {
   private unconfirmed: RecordOp[] = []
   private readonly count: RecordCounts = { own: 0, peer: 0 }
   private start = 0
+  /** Our last choice of the start map. It is one value beside the record, whose maps have files of their own. */
+  private ownStartMap = -1
 
   constructor(private readonly isGuest: boolean) {}
 
@@ -206,6 +210,7 @@ export class RecordOrder {
     this.count.peer = Math.max(this.count.peer, start)
     this.confirmed = this.isGuest && data ? asProject(copyRecord(data)) : null
     this.unconfirmed = []
+    this.ownStartMap = -1
   }
 
   /** An edit of ours, already in our project. Answers it as it has to be sent. */
@@ -214,6 +219,9 @@ export class RecordOrder {
       this.count.own = op.seq + 1
       if (this.confirmed) this.unconfirmed.push(copy(op))
       if (this.unconfirmed.length > MAX_UNCONFIRMED) this.confirm(this.unconfirmed[0].seq + 1)
+    } else if (op.kind === STARTUP_SET_KIND) {
+      this.count.own = op.seq + 1
+      this.ownStartMap = op.seq
     }
     return this.isGuest ? op : { ...op, seen: this.count.peer }
   }
@@ -238,6 +246,13 @@ export class RecordOrder {
     if (this.unconfirmed.length === 0) return applyRecordOp(data, op)
     if (isChanged) this.show(data)
     return isChanged
+  }
+
+  /** The peer chose a start map: whether that counts, or a choice of ours that the host takes in later. */
+  receiveStartMap(op: StartupSetOp & { seen?: number }): boolean {
+    if (op.seq < this.start) return false
+    this.count.peer = Math.max(this.count.peer, op.seq + 1)
+    return !this.isGuest || op.seen === undefined || this.ownStartMap < op.seen
   }
 
   /** The host has all our edits below `seen`. */

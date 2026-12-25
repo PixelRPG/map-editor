@@ -435,6 +435,7 @@ The project record is what `__project/*` edits change in the project file alone:
 - **A removed record stays removed.** Only an upsert without `before` makes one, and an entry of a list that is new in the edit.
 - **The host's order counts,** by the same count as for map edits: the host stamps `seen` on every project edit. The guest keeps the record as the host has it and its own unconfirmed edits (`RecordOrder`); what it shows is the one with the others on top. Map edits are put on top a second time instead (`UnconfirmedOps`); for a list that is not enough, a new task would keep the wrong place.
 - **The same field at once:** the guest's edit wins on both sides, because the host takes it in last.
+- **The start map** is one value beside the record, for the maps have files of their own. The guest passes over a choice of the host that is older than its own (`RecordOrder.receiveStartMap`).
 - **A form that is open for longer** saves the difference between what it held when it was opened and what it holds now (`saveItemForm`).
 
 **An older app in the session.** The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. An edit that would be above 48 KB with both states goes without `before`, because WebRTC drops messages above 64 KB without a word.

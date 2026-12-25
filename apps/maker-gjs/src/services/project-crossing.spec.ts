@@ -142,6 +142,7 @@ const record = (data: GameProjectData) => [
   data.plainTextLanguage,
   data.gameSystems,
   data.ui,
+  data.startup,
 ]
 
 /** Both edit in the same moment, once with each of them as the host, and get each other's edit in either order. */
@@ -191,6 +192,10 @@ const display =
   (id: string): Edit =>
   (store) =>
     void store.setUi({ section: 'hud', value: { ...store.data?.ui?.hud, [id]: { hidden: true } } })
+const start =
+  (mapId: string): Edit =>
+  (store) =>
+    void store.setStartMap(mapId)
 
 /** Two settings of one block, and what the game says once both people have changed one each. */
 const SETTINGS: Record<string, [one: Edit, two: Edit, look: Look, both: unknown]> = {
@@ -370,9 +375,12 @@ export default async () => {
       })
     }
 
-    await it('has one colour, chosen by the guest', async () => {
+    await it('has one start map, first language and colour, chosen by the guest', async () => {
       const last = ['B', 'B', 'A', 'A']
       const pick = (a: string, b: string) => last.map((who) => (who === 'A' ? a : b))
+      expect(crossed(start('map-2'), start('map-3'), ({ startup }) => startup.initialMapId)).toStrictEqual(
+        pick('map-2', 'map-3'),
+      )
       expect(crossed(tint('#111111'), tint('#222222'), ({ ui }) => ui?.skin?.tint)).toStrictEqual(
         pick('#111111', '#222222'),
       )
@@ -425,6 +433,8 @@ export default async () => {
         (store) => store.setSounds(store.sounds().slice(1)),
         (store) => void store.renameProject(`Game ${store.credits().length}`),
         tint('#00ff00'),
+        start('map-2'),
+        start('map-3'),
       ]
       // A fixed sequence of "random" numbers, so a failure comes back.
       let state = 7

@@ -117,6 +117,7 @@ import {
   type Properties,
   type GameSystemSettings,
   type SoundsSetOp,
+  type StartupSetOp,
   RecordOrder,
   type RecordOp,
 } from '@pixelrpg/engine'
@@ -1289,7 +1290,7 @@ export class ProjectStore {
     } else if (op.kind === MAP_REMOVE_KIND) {
       this._applyMapRemoval(op.payload.mapId, true)
     } else if (op.kind === STARTUP_SET_KIND) {
-      this._applyRemoteStartupSet(data, op.payload.initialMapId)
+      this._applyRemoteStartupSet(data, op)
     }
   }
 
@@ -1370,8 +1371,9 @@ export class ProjectStore {
   }
 
   /** Point the start map at a peer's choice; ignored for a map we don't have. */
-  private _applyRemoteStartupSet(data: GameProjectData, initialMapId: string): void {
-    if (!applyStartupSet(data, initialMapId)) return
+  private _applyRemoteStartupSet(data: GameProjectData, op: StartupSetOp): void {
+    const { initialMapId } = op.payload
+    if (!this._order.receiveStartMap(op) || !applyStartupSet(data, initialMapId)) return
     this._persistProject()
     this._events.emit('maps-changed', { startupChanged: true })
   }
