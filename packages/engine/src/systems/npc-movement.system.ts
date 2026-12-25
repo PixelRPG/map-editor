@@ -1,13 +1,4 @@
-import {
-  type Actor,
-  type Entity,
-  type EventEmitter,
-  type Query,
-  type Scene,
-  System,
-  SystemType,
-  type World,
-} from 'excalibur'
+import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
