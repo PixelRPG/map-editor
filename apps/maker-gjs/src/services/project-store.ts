@@ -353,6 +353,7 @@ export class ProjectStore {
     this._order.open(project?.resource.data ?? null, this._session?.recordStart)
     this._mayGive = new Set(this._namedFiles().keys())
     this._unsaved = null
+    this._deletedSheets.clear()
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
     if (project?.resource.flagsMigrated || project?.resource.itemsMigrated) {
@@ -1553,12 +1554,33 @@ export class ProjectStore {
   }
 
   /**
-   * Apply an inbound sprite-set removal from a peer: drop the reference,
-   * delete the local `<id>.png` + `<id>.json`, evict the live resource,
-   * persist, and notify. Idempotent. Does NOT re-broadcast.
+   * A peer deleted a sheet nothing drew with on their side. Whoever draws with
+   * it by now keeps it and sends it back, so both have it, whichever came
+   * first. Idempotent.
    */
   private _applyRemoteSpriteSetRemove(id: string): void {
-    if (this._isListed(id)) this._dropSpriteSet(id)
+    if (!this._isListed(id)) return
+    if (!isUsed(this.sheetUsers(id))) {
+      this._dropSpriteSet(id)
+      return
+    }
+    this._sendSpriteSetBack(id)
+    this._events.emit('notice', { kind: 'sheet-kept', name: this._sheetName(id) })
+  }
+
+  private _sendSpriteSetBack(id: string): void {
+    const paths = this._spriteSetPaths(id)
+    const bytes = paths && this.io.readBinary(paths.image)
+    const data = this.resource?.spriteSets.get(id)?.data
+    if (data && bytes) broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(bytes)))
+    // Their maps lost the sheet's name with it.
+    for (const { id: mapId, spriteSets = [] } of this.mapDatas()) {
+      if (spriteSets.some((ref) => ref.id === id)) broadcastMapSpriteSets(this._out, mapId, spriteSets)
+    }
+  }
+
+  private _sheetName(id: string): string {
+    return this.resource?.spriteSets.get(id)?.data?.name || id
   }
 
   /**
@@ -1614,6 +1636,8 @@ export class ProjectStore {
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
       const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
       if (licence) this._files?.want([licence])
+      if (this._deletedSheets.delete(id))
+        this._events.emit('notice', { kind: 'sheet-back', name: payload.data.name || id })
     })()
   }
 
@@ -1808,9 +1832,13 @@ export class ProjectStore {
   deleteSpriteSet(id: string): boolean {
     if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return false
     this._dropSpriteSet(id)
+    this._deletedSheets.add(id)
     broadcastSpriteSetRemove(this._out, id)
     return true
   }
+
+  /** The sheets deleted here. A friend who draws with one sends it back, and that has to be said. */
+  private readonly _deletedSheets = new Set<string>()
 
   private _isListed(id: string): boolean {
     return this.data?.spriteSets?.some((ref) => ref.id === id) ?? false
@@ -2136,7 +2164,8 @@ export class ProjectStore {
     try {
       const engineSet = new SpriteSetResource(descriptorPath, { headless: false })
       await engineSet.load()
-      resource.spriteSets.set(id, engineSet)
+      // Deleted while it loaded.
+      if (resource.data.spriteSets.some((ref) => ref.id === id)) resource.spriteSets.set(id, engineSet)
     } catch (err) {
       console.warn(`[ProjectStore] ${origin} sprite-set written but failed to load live:`, err)
     }

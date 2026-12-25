@@ -1570,6 +1570,18 @@ export class SceneEditorView extends ResponsiveEditorView {
     }
   }
 
+  /** A friend deleted a sheet: nobody goes on painting with it here. */
+  async dropGoneTilesets(project: LoadedProject, sceneId: string): Promise<void> {
+    const there = (id: string) => project.resource.spriteSets.has(id)
+    if (this._tilesetSpriteSetId && !there(this._tilesetSpriteSetId)) {
+      this._tilesetSpriteSetId = null
+      await this.populateFromProject(project, sceneId, this._activeLayerId)
+    } else if (!this._tilesetIds.every(there)) await this.refreshTilesets(project, sceneId)
+  }
+
+  /** The sheets offered above the brush. */
+  private _tilesetIds: string[] = []
+
   /** Show the tilesets the map got with a piece that needed them. The brush in hand stays. */
   async refreshTilesets(project: LoadedProject, sceneId: string): Promise<void> {
     const mapData = project.resource.maps.get(sceneId)?.mapData
@@ -1701,7 +1713,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       })
     }
     this._pages.brush.setTilesets(chips, null)
-    return new Set(chips.map(({ id }) => id))
+    this._tilesetIds = chips.map(({ id }) => id)
+    return new Set(this._tilesetIds)
   }
 
   /**

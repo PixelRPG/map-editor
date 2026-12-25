@@ -1177,7 +1177,11 @@ export class ApplicationWindow
       this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
     }
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
-    this._projectStore.on('sprite-sets-changed', () => this._engineCtl.engine?.spriteSetsChanged())
+    this._projectStore.on('sprite-sets-changed', () => {
+      this._engineCtl.engine?.spriteSetsChanged()
+      const [project, sceneId] = [this._loadedProject, this._scenes.currentSceneId]
+      if (project && sceneId) void this._scene_editor_view.dropGoneTilesets(project, sceneId)
+    })
     // Whatever an Undo in a toast would write over, whoever changed it.
     for (const event of [
       'entity-library-changed',
@@ -1292,9 +1296,13 @@ export class ApplicationWindow
     if (!wasHere) return
     this._leaveMap()
     if (!byPeer) return
-    const who = this._session.connectedCollab()?.peerName ?? _('Somebody')
-    const names = [who, name]
-    this._showSessionNotice(_('%s deleted the map “%s”.').replace(/%s/g, () => names.shift() ?? ''))
+    this._showSessionNotice(this._ofFriend(_('%s deleted the map “%s”.'), name))
+  }
+
+  /** A sentence about the friend and something they did it to. */
+  private _ofFriend(sentence: string, what: string): string {
+    const names = [this._session.connectedCollab()?.peerName ?? _('Somebody'), what]
+    return sentence.replace(/%s/g, () => names.shift() ?? '')
   }
 
   /** A map was edited since the atlas last read the maps: its cards and doors are out of date. */
@@ -2696,7 +2704,7 @@ export class ApplicationWindow
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
     } else if (notice.kind === 'project-save-failed') {
       this._showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
-    } else if (notice.kind === 'files-left-out') {
+    } else if (notice.kind === 'files-left-out' || notice.kind === 'sheet-kept' || notice.kind === 'sheet-back') {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
       this._showNotice(text, notice.words ? this._copyButton(notice.words) : undefined)
@@ -2743,6 +2751,12 @@ export class ApplicationWindow
         return _('“%s” could not be saved. Everything else is safe.').replace('%s', () => notice.name)
       case 'map-save-failed':
         return _('Could not save the map')
+      case 'sheet-kept':
+        // Translators: first the name of the other person, then of a picture both have in their game.
+        return this._ofFriend(_('%s deleted “%s”. It stays, because it is still in use.'), notice.name)
+      case 'sheet-back':
+        // Translators: first the name of the other person, then of a picture that was deleted here.
+        return this._ofFriend(_('%s is using “%s”, so it is back.'), notice.name)
       case 'sprite-set-imported':
         return _('Imported sprite set “%s”').replace('%s', notice.name)
     }

@@ -353,6 +353,11 @@ msgstr "%s Kopie"
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
+#. Translators: first the name of the other person, then of a picture both have in their game.
+#, javascript-format
+msgid "%s deleted “%s”. It stays, because it is still in use."
+msgstr "%s hat „%s“ gelöscht. Es bleibt, weil es noch benutzt wird."
+
 #. Translators: two people wrote in one field at once; %s is the other person, who emptied it.
 #, javascript-format
 msgid "%s emptied this at the same moment."
@@ -373,6 +378,11 @@ msgstr "%s baut gerade an diesem Spiel. Mach mit!"
 #, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
+
+#. Translators: first the name of the other person, then of a picture that was deleted here.
+#, javascript-format
+msgid "%s is using “%s”, so it is back."
+msgstr "%s benutzt „%s“, deshalb ist es wieder da."
 
 #, javascript-format
 msgid "%s left. You are still sharing, with the same code."
@@ -5487,6 +5497,10 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#, javascript-format
+#~ msgid "“%s” is back. Your friend is using it."
+#~ msgstr "„%s“ ist wieder da. Es wird auf der anderen Seite benutzt."
 
 #, javascript-format
 #~ msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."

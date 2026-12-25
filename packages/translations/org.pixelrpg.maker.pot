@@ -354,6 +354,11 @@ msgstr ""
 msgid "%s deleted the map “%s”."
 msgstr ""
 
+#. Translators: first the name of the other person, then of a picture both have in their game.
+#, javascript-format
+msgid "%s deleted “%s”. It stays, because it is still in use."
+msgstr ""
+
 #. Translators: two people wrote in one field at once; %s is the other person, who emptied it.
 #, javascript-format
 msgid "%s emptied this at the same moment."
@@ -373,6 +378,11 @@ msgstr ""
 
 #, javascript-format
 msgid "%s is on this map right now."
+msgstr ""
+
+#. Translators: first the name of the other person, then of a picture that was deleted here.
+#, javascript-format
+msgid "%s is using “%s”, so it is back."
 msgstr ""
 
 #, javascript-format
