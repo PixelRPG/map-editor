@@ -1,4 +1,5 @@
 import type { SpriteSetData, TerrainData } from '../types/data/index.ts'
+import { isInBounds, type MapBounds } from '../services/map-bounds.ts'
 
 /**
  * The matching rule behind a terrain brush: look at a cell's eight
@@ -89,11 +90,8 @@ export const TERRAIN_MASKS: readonly number[] = (() => {
 /** Whether the cell at `(x, y)` holds this terrain. */
 export type TerrainProbe = (x: number, y: number) => boolean
 
-/** The map extent a mask is read inside — `MapData.columns` / `.rows`. */
-export interface TerrainBounds {
-  readonly columns: number
-  readonly rows: number
-}
+/** The map extent a mask is read inside. */
+export type TerrainBounds = MapBounds
 
 /** The eight neighbour offsets, paired with the bit each one sets. */
 const TERRAIN_OFFSETS: readonly { readonly dx: number; readonly dy: number; readonly bit: number }[] = [
@@ -121,7 +119,7 @@ export function terrainMaskAt(x: number, y: number, probe: TerrainProbe, bounds?
   for (const offset of TERRAIN_OFFSETS) {
     const nx = x + offset.dx
     const ny = y + offset.dy
-    const outside = bounds ? nx < 0 || ny < 0 || nx >= bounds.columns || ny >= bounds.rows : false
+    const outside = bounds ? !isInBounds(bounds, nx, ny) : false
     if (outside || probe(nx, ny)) mask |= offset.bit
   }
   return normaliseTerrainMask(mask)

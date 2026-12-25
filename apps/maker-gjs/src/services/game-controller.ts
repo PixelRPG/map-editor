@@ -14,7 +14,7 @@ import {
 import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
-import { GdkSpriteSetResource } from '@pixelrpg/gjs'
+import { GdkSpriteSetResource, loadPictureSheet } from '@pixelrpg/gjs'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
@@ -61,7 +61,6 @@ import { type ProjectStore, uiLocale } from './project-store.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { spriteSetLabel } from './figures.ts'
 
 const REBUILD_AFTER_MS = 150
 
@@ -193,7 +192,10 @@ export class GameController {
         if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
       },
       saveItem: (form) => this._saveItem(form),
-      refOptions: () => this.store.refOptions(),
+      refOptions: () => ({
+        ...this.store.refOptions(),
+        pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+      }),
       removeItem: (itemId) => this._removeItem(itemId, host),
       tasks: {
         create: (title) => this._createTask(title, host),
@@ -498,7 +500,6 @@ export class GameController {
         isOn: tasksOn(data),
         neverDone: neverDone.map(({ taskId }) => taskId),
       },
-      itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: spriteSetLabel(id, set.data) })),
     }
     this.view.setData(model)
     void this._loadItemIcons(resource, model.items)

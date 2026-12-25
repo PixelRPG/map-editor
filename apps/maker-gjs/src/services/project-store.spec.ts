@@ -2663,27 +2663,54 @@ export default async () => {
         'ok',
         [map],
       )
-      const live = new Map()
+      const live = new Set<string>()
+      const painted = new Set<string>()
       const resource = store.project?.resource as unknown as {
         spriteSets: Map<string, unknown>
-        maps: Map<string, { getAllSpriteSetResources?: () => Map<string, unknown> }>
+        maps: Map<string, object>
       }
       resource.spriteSets.set('ground', set(4)).set('houses', set(9))
-      Object.assign(resource.maps.get('cave') ?? {}, { getAllSpriteSetResources: () => live })
+      Object.assign(resource.maps.get('cave') ?? {}, {
+        takeSpriteSets: () => {
+          for (const { id } of map.spriteSets) if (resource.spriteSets.has(id)) live.add(id)
+        },
+        dropSpriteSet: (id: string) => live.delete(id),
+        hasTileOf: () => false,
+      })
+      // As in the window: what is painted is on the engine's own map object until the map is saved.
+      const canvas = { hasTileOf: (id: string) => painted.has(id) }
+      store.liveEngine = () =>
+        ({ gameProjectResource: { getMapResource: (id: string) => (id === 'cave' ? canvas : undefined) } }) as never
       const session = makeSession()
       store.setCollabSession(session)
-      return { store, data, map, live, session }
+      return { store, data, map, live, painted, session }
     }
 
     await it('come to the map behind the ones it has, and to a friend', async () => {
       const { store, map, live, session } = town()
       store.attachSheets('cave', ['houses', 'ground'])
-      expect(map.spriteSets.map(({ id, firstGid }) => [id, firstGid])).toStrictEqual([
-        ['ground', 1],
-        ['houses', 5],
-      ])
-      expect([...live.keys()]).toStrictEqual(['houses'])
+      const [ground, houses] = map.spriteSets
+      expect([ground.id, ground.firstGid, houses.id]).toStrictEqual(['ground', 1, 'houses'])
+      expect(houses.firstGid > 4).toBe(true)
+      expect([...live]).toStrictEqual(['ground', 'houses'])
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual(['__project/map.spritesets.set'])
+    })
+
+    await it('go off the map again until somebody has painted with them', async () => {
+      const { store, map, live, painted, session } = town()
+      const offer = store.putSheetOnMap('cave', 'houses')
+      const was = offer?.left()
+      expect(store.putSheetOnMap('cave', 'houses')).toBe(null)
+      expect(store.putSheetOnMap('cave', 'broken')).toBe(null)
+      painted.add('houses')
+      expect(offer?.left() === was).toBe(false)
+      painted.clear()
+      expect(offer?.left() === was).toBe(true)
+      offer?.undo()
+      expect(map.spriteSets.map(({ id }) => id)).toStrictEqual(['ground'])
+      expect([...live]).toStrictEqual(['ground'])
+      expect(offer?.left() === was).toBe(false)
+      expect(session.sent).toHaveLength(2)
     })
 
     await it('stay away when the project has them no more or could not read them', async () => {

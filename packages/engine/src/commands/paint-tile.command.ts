@@ -69,7 +69,9 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
     if (!map) return
     const contextOf = layerContexts(scene)
     const cells = this.edits(map).map(({ layerId = this.payload.layerId, tileX, tileY, before, after }) => {
-      const editor = isOwn ? null : contextOf(layerId)?.editor
+      const context = isOwn ? null : contextOf(layerId)
+      // Nothing is known of the ground of a cell that was cut off meanwhile, see `setMissingGround`.
+      const editor = context?.tileMap.getTile(tileX, tileY) ? context.editor : null
       const now = editor ? getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite) : undefined
       return { layerId, tileX, tileY, sprites: after, ground: isOwn ? before : now }
     })

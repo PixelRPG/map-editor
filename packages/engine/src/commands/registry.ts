@@ -27,6 +27,7 @@ import {
   PaintTileCommand,
   type PaintTilePayload,
 } from './paint-tile.command.ts'
+import { ResizeMapCommand, type ResizeMapPayload } from './resize-map.command.ts'
 import type { CommandRegistry } from './types.ts'
 import { EditZoneCommand, type EditZonePayload, PaintZoneCommand, type PaintZonePayload } from './zone.command.ts'
 
@@ -69,4 +70,6 @@ export const BUILT_IN_COMMANDS: CommandRegistry = {
   [RemoveLayerCommand.KIND]: (payload) => new RemoveLayerCommand(payload as LayerContentPayload),
   [PaintZoneCommand.KIND]: (payload) => new PaintZoneCommand(payload as PaintZonePayload),
   [EditZoneCommand.KIND]: (payload) => new EditZoneCommand(payload as EditZonePayload),
+  // A copy: a step looks again at what it cut each time, and what was sent must stay as it was.
+  [ResizeMapCommand.KIND]: (payload) => new ResizeMapCommand({ ...(payload as ResizeMapPayload) }),
 }

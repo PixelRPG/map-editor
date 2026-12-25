@@ -1,6 +1,7 @@
-import { type BoundingBox, type Color, type ExcaliburGraphicsContext, Graphic, Vector, vec } from 'excalibur'
+import { BoundingBox, type Color, type ExcaliburGraphicsContext, Graphic, Vector, vec } from 'excalibur'
 import type { HatchSegment } from './wall-hatch.ts'
 import type { RegionView } from './region-graphic.ts'
+import { type MapBounds, mapPixelRect } from './map-bounds.ts'
 
 /**
  * The map-side half of "Show walls": an Excalibur graphic that strokes
@@ -34,11 +35,10 @@ export interface WallHatchCell {
 }
 
 export interface WallHatchGraphicOptions {
-  /** Hatched tiles; every segment in SURFACE pixels relative to the map's top-left corner. */
+  /** Hatched tiles; every segment in SURFACE pixels relative to cell (0,0) of the map. */
   readonly cells: readonly WallHatchCell[]
   /** Map extent in tiles — the graphic's bounds, so Excalibur culls it correctly. */
-  readonly columns: number
-  readonly rows: number
+  readonly bounds: MapBounds
   readonly tileWidth: number
   readonly tileHeight: number
   /** Stroke colour, alpha included. */
@@ -61,14 +61,17 @@ interface Cell {
 }
 
 export class WallHatchGraphic extends Graphic {
-  /** World position of the graphic's top-left corner — set by the owner whenever it moves the actor. */
+  /** World position of cell (0,0) — set by the owner whenever it moves the actor. */
   worldOrigin: Vector = Vector.Zero
 
   private readonly options: WallHatchGraphicOptions
   private readonly cells: readonly Cell[]
 
   constructor(options: WallHatchGraphicOptions) {
-    super({ width: options.columns * options.tileWidth, height: options.rows * options.tileHeight })
+    super({
+      width: options.bounds.columns * options.tileWidth,
+      height: options.bounds.rows * options.tileHeight,
+    })
     this.options = options
     this.cells = options.cells.map((cell) => ({
       x: cell.x,
@@ -95,6 +98,12 @@ export class WallHatchGraphic extends Graphic {
         ctx.drawLine(line.start, line.end, color, lineWidth)
       }
     }
+  }
+
+  /** The lines are placed from cell (0,0), which need not be the corner of the map. */
+  override get localBounds(): BoundingBox {
+    const { left, top, width, height } = mapPixelRect({ ...this.options.bounds, ...this.options })
+    return BoundingBox.fromDimension(width, height, Vector.Zero, vec(left, top))
   }
 
   clone(): WallHatchGraphic {

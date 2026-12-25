@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Scene } from 'excalibur'
+import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import {
   ActionRunComponent,
   CollisionComponent,
@@ -12,8 +13,10 @@ import {
   PlacementIdComponent,
   SpawnOverrideComponent,
 } from '../components/index.ts'
+import type { MapResource } from '../resource/MapResource.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { SAVE_RECORD_VERSION } from '../format/save-record.ts'
+import type { MapBounds } from '../services/map-bounds.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { SaveLoadFailure, savedRunOf } from '../services/save-load.ts'
 import type { SaveSlotId } from '../services/save-store.ts'
@@ -249,6 +252,50 @@ export default async () => {
       const wall = game.scene().mapResource.getTileMapForPlane('ground')?.getTile(4, 0)
       if (wall) wall.isSolid = true
       expect(await load(() => {})).toStrictEqual(atSpawn)
+    })
+
+    await it('comes out inside when the ground of the save was cut off, also with "Continue" after a defeat', async () => {
+      const game = await play([{ id: 'stone', tileX: 5, def: { id: 'rock', name: 'Rock', components: [] } }])
+      const { engine } = game
+      await game.door('room', 5, 4)
+      game.frame(3)
+      engine.events.emit(EngineEvent.THING_REMOVED, { placementId: 'stone' } as never)
+      game.frame(2)
+      const file = await game.save()
+      expect(game.stands().slice(1, 3)).toStrictEqual([5, 4])
+
+      const cutTo = async (bounds: MapBounds) => {
+        engine.setRuntimeMode(false)
+        await engine.executeCommand(ResizeMapCommand.of(game.scene().mapResource as MapResource, bounds))
+        engine.setRuntimeMode(true)
+        game.frame(3)
+      }
+      /** Lose every heart, and then what the row "Continue" asks for. */
+      const goOn = async () => {
+        game.hurt(9)
+        game.frame(3)
+        game.answers.length = 0
+        engine.events.emit(EngineEvent.LOAD_REQUESTED, { slotId: '1' })
+        await settled()
+        await settled()
+        game.frame(3)
+        return [game.answers.join(), ...game.stands().slice(1, 3), engine.getRuntimeSnapshot()?.hp?.hp]
+      }
+      await cutTo({ columns: 4, rows: 3 })
+      expect(await goOn()).toStrictEqual(['loaded room spawn-point', 2, 0, 5])
+      // What the save says of a thing that went with the ground does no harm, and stays for an undo.
+      expect(engine.getRuntimeSnapshot()?.removedThings).toStrictEqual(['stone'])
+
+      // The spawn point goes as well: the free tile nearest to the middle of what is left.
+      await cutTo({ columns: 2, rows: 3 })
+      expect(await goOn()).toStrictEqual(['loaded room spawn-point', 1, 1, 5])
+
+      engine.setRuntimeMode(false)
+      engine.undo()
+      engine.undo()
+      expect(await engine.loadSave(file)).toBe(null)
+      game.frame(3)
+      expect(game.stands().slice(1, 3)).toStrictEqual([5, 4])
     })
 
     await it('begins on the start map when the project has lost the other, and says so', async () => {

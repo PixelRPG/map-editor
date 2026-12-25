@@ -3,7 +3,7 @@ import { CompanionComponent } from '../components/companion.component.ts'
 import { DepthSortComponent } from '../components/depth-sort.component.ts'
 import { SpriteRefComponent } from '../components/sprite-ref.component.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
-import { depthZ, isDepthSorted } from './depth-sort.ts'
+import { type DepthSpan, depthZ, isDepthSorted } from './depth-sort.ts'
 
 /**
  * Set an actor's z for the plane it lives on, and mark it for
@@ -18,13 +18,13 @@ import { depthZ, isDepthSorted } from './depth-sort.ts'
 export function applyActorDepth(
   actor: Actor,
   plane: LayerPlane,
-  mapHeight: number,
+  map: DepthSpan,
   elevation = 0,
   footOffset?: number,
 ): void {
   // A friend who comes along is on no layer of the map it visits.
   if (actor.has(CompanionComponent) && plane !== 'hero') {
-    applyActorDepth(actor, 'hero', mapHeight, 0, footOffset)
+    applyActorDepth(actor, 'hero', map, 0, footOffset)
     return
   }
   // A thing pinned behind / in front is flat like an off-plane one: no
@@ -33,7 +33,7 @@ export function applyActorDepth(
   if (!isDepthSorted(plane) || depth !== 'sorted') {
     // Forced: a state that switches a thing to `in-front` must see the marker gone now.
     if (actor.has(DepthSortComponent)) actor.removeComponent(DepthSortComponent, true)
-    actor.z = depthZ({ plane, footY: 0, mapHeightPx: mapHeight, elevation, depth })
+    actor.z = depthZ({ plane, footY: 0, map, elevation, depth })
     return
   }
   const existing = actor.get(DepthSortComponent)
@@ -44,5 +44,5 @@ export function applyActorDepth(
   const sort = existing ?? new DepthSortComponent(foot, actor.pos.y, elevation)
   if (!existing) actor.addComponent(sort)
   sort.lastY = actor.pos.y
-  actor.z = depthZ({ plane, footY: actor.pos.y + sort.footOffset, mapHeightPx: mapHeight, elevation })
+  actor.z = depthZ({ plane, footY: actor.pos.y + sort.footOffset, map, elevation })
 }

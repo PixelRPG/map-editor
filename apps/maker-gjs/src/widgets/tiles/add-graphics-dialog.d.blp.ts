@@ -21,10 +21,11 @@ export declare const GTypeName: "AddGraphicsDialog";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["shelf", "import_row"];
+export declare const InternalChildren: ["own_shelf", "shelf", "import_row"];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
+  _own_shelf: GObject.Object;
   _shelf: GObject.Object;
   _import_row: Adw.ButtonRow;
 }

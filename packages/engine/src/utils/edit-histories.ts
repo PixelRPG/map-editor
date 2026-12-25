@@ -49,6 +49,26 @@ export class EditHistories {
     return stack
   }
 
+  /** A step that was made on a map no engine shows. It can be undone there once the map is open. */
+  record(mapId: string, command: Command): void {
+    const stack = this.stacks.get(mapId) ?? new UndoStackComponent()
+    this.stacks.set(mapId, stack)
+    stack.commands = [...stack.commands.slice(0, stack.cursor), command]
+    stack.cursor = stack.commands.length
+  }
+
+  /** The step an undo on this map would take back. */
+  newest(mapId: string): Command | null {
+    const stack = this.stacks.get(mapId)
+    return stack?.commands[stack.cursor - 1] ?? null
+  }
+
+  /** The newest step of a map no engine shows was undone. */
+  stepBack(mapId: string): void {
+    const stack = this.stacks.get(mapId)
+    if (stack) stack.cursor = Math.max(0, stack.cursor - 1)
+  }
+
   /** The map is gone; another one may get its id. */
   forget(mapId: string): void {
     this.stacks.delete(mapId)

@@ -1,24 +1,35 @@
 import type { SpriteSetData } from '../types/data/index.ts'
-import { editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
+import type { SpriteSetReference } from '../types/reference/SpriteSetReference.ts'
+import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
 import { stableText } from './map-digest.ts'
 import {
   applySpriteSetUpdate,
   MAP_MOOD_SET_KIND,
   MAP_MUSIC_SET_KIND,
   MAP_RENAME_KIND,
+  MAP_SPRITESETS_SET_KIND,
+  safeSheetReferences,
+  type MapSpriteSetsSetOp,
   type ProjectOp,
   SPRITESET_UPDATE_KIND,
   STARTUP_SET_KIND,
 } from './project-operations.ts'
 
-const KINDS = [MAP_RENAME_KIND, MAP_MUSIC_SET_KIND, MAP_MOOD_SET_KIND, SPRITESET_UPDATE_KIND, STARTUP_SET_KIND] as const
+const KINDS = [
+  MAP_RENAME_KIND,
+  MAP_MUSIC_SET_KIND,
+  MAP_MOOD_SET_KIND,
+  MAP_SPRITESETS_SET_KIND,
+  SPRITESET_UPDATE_KIND,
+  STARTUP_SET_KIND,
+] as const
 
 /** An edit of one value beside the project record: it lives in a file of its own, or points at one. */
 export type ValueOp = Extract<ProjectOp, { kind: (typeof KINDS)[number] }>
 
 /** Which value a {@link ValueOp} edits. `id` is the map's or the sheet's; the game has one start map. */
 export interface ValueRef {
-  readonly what: 'map-name' | 'map-music' | 'map-mood' | 'sheet' | 'start-map'
+  readonly what: 'map-name' | 'map-music' | 'map-mood' | 'map-sheets' | 'sheet' | 'start-map'
   readonly id: string
 }
 
@@ -34,6 +45,8 @@ export function valueRefOf(op: ValueOp): ValueRef {
       return { what: 'map-music', id: op.payload.mapId }
     case MAP_MOOD_SET_KIND:
       return { what: 'map-mood', id: op.payload.mapId }
+    case MAP_SPRITESETS_SET_KIND:
+      return { what: 'map-sheets', id: op.payload.mapId }
     case SPRITESET_UPDATE_KIND:
       return { what: 'sheet', id: op.payload.data.id }
     case STARTUP_SET_KIND:
@@ -55,11 +68,19 @@ function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
       return replaced('music', now, op.payload.before, op.payload.music, tell)
     case MAP_MOOD_SET_KIND:
       return replaced('mood', now, op.payload.before, op.payload.mood, tell)
+    case MAP_SPRITESETS_SET_KIND:
+      return withSheets(now, op.payload)
     case SPRITESET_UPDATE_KIND:
       return now ? applySpriteSetUpdate(now as SpriteSetData, op.payload, tell) : now
     case STARTUP_SET_KIND:
       return replaced('start', now, op.payload.before, op.payload.initialMapId, tell)
   }
+}
+
+/** The sheets of a map, one by one: two people who each put one on it both keep theirs. */
+function withSheets(now: unknown, { spriteSets, before }: MapSpriteSetsSetOp['payload']): SpriteSetReference[] {
+  const next = safeSheetReferences(spriteSets)
+  return before === undefined ? next : editedById(safeSheetReferences(now), safeSheetReferences(before), next)
 }
 
 function replaced(field: string, now: unknown, before: unknown, next: unknown, tell?: OnOverruled): unknown {

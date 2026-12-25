@@ -54,7 +54,8 @@ export type ProjectStoreNotice =
   /** The other person wrote over what was just chosen here; both strings empty where it is no text. */
   | { kind: 'overruled'; words: string; theirs: string }
   | ProjectSaveNotice
-  | { kind: 'sprite-set-imported'; name: string }
+  /** `tilesetId`: one can paint with it. */
+  | { kind: 'sprite-set-imported'; name: string; tilesetId: string | null }
   | { kind: 'map-save-failed' }
 
 /** What is not in the project's file: all that changed since the last write, or one thing the format refuses. */

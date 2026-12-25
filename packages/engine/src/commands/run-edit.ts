@@ -1,5 +1,6 @@
 import type { Scene } from 'excalibur'
 import { TileCommand } from './paint-tile.command.ts'
+import { ResizeMapCommand } from './resize-map.command.ts'
 import { type Command, type CommandDirection, runCommand } from './types.ts'
 
 /**
@@ -14,5 +15,6 @@ export function runEdit(
   how?: Parameters<TileCommand<{ layerId: string }>['make']>[1],
 ): void {
   if (direction === 'apply' && command instanceof TileCommand) command.make(scene, how)
+  else if (direction !== 'revert' && command instanceof ResizeMapCommand) command.make(scene, how)
   else runCommand(command, direction, scene)
 }

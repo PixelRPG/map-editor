@@ -72,6 +72,7 @@ import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
 import pieceTogetherSuite from './services/piece-together.spec.js'
+import sessionSizeSuite from './services/session-size.spec.js'
 import sessionUndoSuite from './services/session-undo.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
@@ -121,6 +122,8 @@ import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
+import newMapHandSuite from './services/new-map-hand.spec.js'
+import mapSizeSuite from './services/map-size.spec.js'
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
@@ -129,6 +132,8 @@ import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
 import sessionStateSuite from './services/session-state.spec.js'
 import starterPacksSuite from './services/starter-packs.spec.js'
+import mapSheetsSuite from './services/map-sheets.spec.js'
+import tilesControllerSuite from './services/tiles-controller.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
@@ -237,6 +242,8 @@ run({
   projectLoaderSuite,
   projectStoreBroadcastSuite,
   projectStoreEntitiesSuite,
+  mapSizeSuite,
+  newMapHandSuite,
   projectStoreMapsSuite,
   projectStorePersistenceSuite,
   projectStoreSpriteSetsSuite,
@@ -253,6 +260,7 @@ run({
   sessionEndingSuite,
   sessionMapsSuite,
   pieceTogetherSuite,
+  sessionSizeSuite,
   sessionUndoSuite,
   sessionProjectCheckSuite,
   sessionTextsSuite,
@@ -265,6 +273,8 @@ run({
   themePreferenceSuite,
   textsPageModelSuite,
   thingCategoriesSuite,
+  mapSheetsSuite,
+  tilesControllerSuite,
   tilesViewModelSuite,
   togetherModelSuite,
   uiTierSuite,

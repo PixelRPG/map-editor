@@ -6,6 +6,7 @@ import {
   type MapResource,
   type Operation,
   type OwnEdit,
+  ResizeMapCommand,
 } from '@pixelrpg/engine'
 
 import { scopedLogger } from './collab-log.ts'
@@ -43,7 +44,7 @@ export function editClosedMap(
 }
 
 /** What the router needs of a live engine. */
-export type MapOpEngine = Pick<Engine, 'currentMapId' | 'whenSettled' | 'releaseMap' | 'applyRemote'>
+export type MapOpEngine = Pick<Engine, 'currentMapId' | 'whenSettled' | 'whenRunEnds' | 'releaseMap' | 'applyRemote'>
 
 export interface MapOpRouterOptions {
   /** Edits of our own that the sender of `op` had not seen, oldest first; they are put on top again. */
@@ -160,6 +161,9 @@ export class MapOpRouter {
     const settling = engine?.whenSettled()
     // A map change under way: the scene being built may or may not see an edit made now.
     if (settling) return settling
+    // The ground must not change under a hero who walks on it.
+    const running = op.kind === ResizeMapCommand.KIND && engine?.currentMapId === op.mapId && engine?.whenRunEnds()
+    if (running) return running
     if (engine && (op.mapId === undefined || op.mapId === engine.currentMapId)) {
       this.attempt(op, () => engine.applyRemote(decoded(op), this.crossed(op)))
       return null

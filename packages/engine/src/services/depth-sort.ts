@@ -1,5 +1,6 @@
 import { zFor } from '../components/tilemap-plane.component.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
+import { type MapBounds, mapTop } from './map-bounds.ts'
 
 /**
  * Z span a sorted thing may use inside the hero plane: from
@@ -20,13 +21,19 @@ export function depthModeOf(value: unknown): DepthMode {
   return value === 'behind' || value === 'in-front' ? value : 'sorted'
 }
 
+/** A map from its top row to its bottom row, in pixels. */
+export interface DepthSpan {
+  readonly top: number
+  readonly height: number
+}
+
 /** What {@link depthZ} needs to place one thing in the draw order. */
 export interface DepthInput {
   plane: LayerPlane
   /** Map-space y of the bottom edge of the thing's picture. */
   footY: number
-  /** Height of the whole map in pixels (rows × tile height). */
-  mapHeightPx: number
+  /** Where the map begins and how high it is. */
+  map: DepthSpan
   /** Storey, as in {@link zFor}. Absent = 0. */
   elevation?: number
   /** Override of the position sort. Absent = `sorted`. */
@@ -49,16 +56,17 @@ export function isDepthSorted(plane: LayerPlane): boolean {
  * half a step above the highest sorted one, still under the overlay plane.
  * Two things with the same z keep spawn order.
  */
-export function depthZ({ plane, footY, mapHeightPx, elevation = 0, depth = 'sorted' }: DepthInput): number {
+export function depthZ({ plane, footY, map, elevation = 0, depth = 'sorted' }: DepthInput): number {
   const base = zFor(plane, elevation)
   if (!isDepthSorted(plane)) return base
   if (depth === 'behind') return base + 0.5
   if (depth === 'in-front') return base + 1 + DEPTH_BAND + 0.5
-  const fraction = mapHeightPx > 0 ? Math.min(1, Math.max(0, footY / mapHeightPx)) : 0
+  const fraction = map.height > 0 ? Math.min(1, Math.max(0, (footY - map.top) / map.height)) : 0
   return base + 1 + fraction * DEPTH_BAND
 }
 
-/** Map height in pixels from the map's own grid; 0 when it is not loaded. */
-export function mapHeightPx(mapData: { rows: number; tileHeight: number } | null | undefined): number {
-  return mapData ? mapData.rows * mapData.tileHeight : 0
+/** The span of a map from its own grid; without height when it is not loaded. */
+export function depthSpan(mapData: (MapBounds & { tileHeight: number }) | null | undefined): DepthSpan {
+  if (!mapData) return { top: 0, height: 0 }
+  return { top: mapTop(mapData) * mapData.tileHeight, height: mapData.rows * mapData.tileHeight }
 }

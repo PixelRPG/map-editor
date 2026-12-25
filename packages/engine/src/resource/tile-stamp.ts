@@ -14,6 +14,7 @@
  * cells a stamp would write are unit-testable without a map.
  */
 
+import { isInBounds, type MapBounds } from '../services/map-bounds.ts'
 import type { TileSprite } from '../services/map-editor-shadow.service.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
 
@@ -84,11 +85,8 @@ export interface TileStampCell {
   readonly spriteId: number
 }
 
-/** The map extent a stamp is clipped to — `MapData.columns` / `.rows`. */
-export interface TileStampBounds {
-  readonly columns: number
-  readonly rows: number
-}
+/** The map extent a stamp is clipped to. */
+export type TileStampBounds = MapBounds
 
 /** The 1×1 stamp for one tile — the shape every single-tile pick takes. */
 export function singleTileStamp(spriteId: number): TileStamp {
@@ -163,7 +161,7 @@ export function stampCellsAt(
       if (spriteId === undefined || spriteId <= 0) continue
       const tileX = origin.x + column
       const tileY = origin.y + row
-      if (bounds && (tileX < 0 || tileY < 0 || tileX >= bounds.columns || tileY >= bounds.rows)) continue
+      if (bounds && !isInBounds(bounds, tileX, tileY)) continue
       cells.push({ tileX, tileY, spriteId })
     }
   }

@@ -6,7 +6,7 @@ import {
   System,
   SystemType,
   type Tile,
-  TileMap,
+  type TileMap,
   type Vector,
   vec,
   type World,
@@ -27,7 +27,6 @@ import {
   PendingPlacementMoveComponent,
   PendingStopsComponent,
   SelectedPlacementsComponent,
-  TileMapPlaneComponent,
 } from '../components/index.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import { isPattern, isPieceStamp, type PieceStamp, type TileStamp } from '../resource/tile-stamp.ts'
@@ -62,6 +61,7 @@ import { type DragSource, EngineEvent, type EngineEventMap, type PlacementGrip }
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { nearestInBounds } from '../services/map-bounds.ts'
 
 /** Everything a mutating tool handler needs about one resolved tap. */
 interface ToolContext {
@@ -168,12 +168,6 @@ export class TileEditorSystem extends System {
 
   /** What {@link EngineEvent.PLACEMENT_GRIP_CHANGED} said last. */
   private grip: PlacementGrip = 'none'
-
-  /**
-   * Per-plane `TileMap` cache. Each `MapScene` is constructed fresh per
-   * `Engine.loadMap`, so it lives for one map and dies with the system.
-   */
-  private tileMapsByPlane: Map<LayerPlane, TileMap> | null = null
 
   /** The stroke this drag is painting, or `null` outside a stroke drag. */
   private stroke: StrokeDrag | null = null
@@ -354,7 +348,6 @@ export class TileEditorSystem extends System {
     this.setGrip('none')
     this.overlays.detach()
     this.zones.detach()
-    this.tileMapsByPlane = null
     // `swapInScene` finished the stroke before the map was left. One begun
     // since then dies with the scene: a command now would count as an edit
     // of the next map.
@@ -433,23 +426,11 @@ export class TileEditorSystem extends System {
   }
 
   /**
-   * Resolve the per-plane `TileMap` for a pointer interaction. There's one
-   * `TileMap` per plane per `MapScene`, fixed for the scene's lifetime, so
-   * we walk the scene entities exactly once (on first lookup) and cache
-   * the `plane → TileMap` mapping. Subsequent pointer moves are O(1).
+   * The `TileMap` of a plane, for a pointer interaction. Asked anew each time:
+   * a change of the map's size replaces them all.
    */
   private findTileMapForPlane(plane: LayerPlane): TileMap | null {
-    if (!this.scene) return null
-    if (!this.tileMapsByPlane) {
-      const cache = new Map<LayerPlane, TileMap>()
-      for (const entity of this.scene.world.entityManager.entities) {
-        if (!(entity instanceof TileMap)) continue
-        const p = entity.get(TileMapPlaneComponent)?.plane
-        if (p) cache.set(p, entity)
-      }
-      this.tileMapsByPlane = cache
-    }
-    return this.tileMapsByPlane.get(plane) ?? null
+    return (this.scene as MapScene | undefined)?.mapResource?.getTileMapForPlane(plane) ?? null
   }
 
   /**
@@ -826,8 +807,7 @@ export class TileEditorSystem extends System {
       tileMap.tileWidth,
       tileMap.tileHeight,
     )
-    const { columns, rows } = resolveMapBounds((this.scene as MapScene).mapResource?.mapData, tileMap)
-    return { x: Math.max(0, Math.min(x, columns - 1)), y: Math.max(0, Math.min(y, rows - 1)) }
+    return nearestInBounds(resolveMapBounds((this.scene as MapScene).mapResource?.mapData, tileMap), x, y)
   }
 
   /** The frame is done: a single tile is an ordinary pick, more is a piece. The host puts it into the hand. */
@@ -1090,7 +1070,11 @@ export class TileEditorSystem extends System {
     })
   }
 
-  /** Object tool: stamp the armed "object brush" (a library entity id) at the clicked tile. */
+  /**
+   * Object tool: stamp the armed "object brush" (a library entity id) at the
+   * clicked tile and select it: whoever looks at the selection next wants that
+   * one. Quietly and with the brush still in hand, so ten in a row stay ten taps.
+   */
   private applyObjectStamp(ctx: ToolContext): void {
     const defId = SessionState.get(ctx.scene, ActiveObjectComponent)?.defId ?? null
     if (!defId) return
@@ -1101,6 +1085,7 @@ export class TileEditorSystem extends System {
     )
     if (!payload) return
     this.dispatchCommand(new PlaceObjectCommand(payload))
+    this.selectPlacement(ctx.hit.coords, payload.placement.id, true)
     this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId: 0, layerId: ctx.layerId })
   }
 

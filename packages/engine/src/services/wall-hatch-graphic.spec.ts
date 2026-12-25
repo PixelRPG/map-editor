@@ -46,8 +46,7 @@ function cellAt(x: number, y: number): WallHatchCell {
 function graphicFor(cells: readonly WallHatchCell[], view: () => RegionView | null): WallHatchGraphic {
   return new WallHatchGraphic({
     cells,
-    columns: 100,
-    rows: 100,
+    bounds: { columns: 100, rows: 100 },
     tileWidth: 16,
     tileHeight: 16,
     color: Color.Red,

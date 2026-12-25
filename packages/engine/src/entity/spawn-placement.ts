@@ -8,7 +8,7 @@ import {
   type WorldRecord,
 } from '../components/game-save-state.component.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
-import { mapHeightPx } from '../services/depth-sort.ts'
+import { depthSpan } from '../services/depth-sort.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
@@ -102,7 +102,7 @@ export function buildPlacementEntity(
   const layer = layersById.get(placement.layerId)
   // Held by its feet, its picture ends above the lower edge of the tile, like the hero's.
   const foot = actor.graphics.anchor.y === 0.5 ? undefined : footOffsetOf(actor)
-  applyActorDepth(actor, layer?.plane ?? DEFAULT_LAYER_PLANE, mapHeightPx(mapData), layer?.elevation ?? 0, foot)
+  applyActorDepth(actor, layer?.plane ?? DEFAULT_LAYER_PLANE, depthSpan(mapData), layer?.elevation ?? 0, foot)
   if (!isLayerVisible(mapResource, placement.layerId)) actor.graphics.isVisible = false
 
   return actor

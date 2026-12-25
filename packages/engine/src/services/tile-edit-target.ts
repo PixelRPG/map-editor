@@ -27,7 +27,7 @@
  * tests under the node target without a live scene.
  */
 
-import { isTileOutOfBounds } from './tile-geometry.ts'
+import { isInBounds, type MapBounds } from './map-bounds.ts'
 
 /** Why an edit was refused. Discriminates the `rejected` branch below. */
 export type TileEditRejection =
@@ -39,10 +39,7 @@ export type TileEditRejection =
   | 'out-of-bounds'
 
 /** Minimal tile-grid shape — structurally satisfied by Excalibur's `TileMap`. */
-export interface TileGrid {
-  readonly columns: number
-  readonly rows: number
-}
+export type TileGrid = MapBounds
 
 /**
  * How one entry point treats the assistant-pause gate — the gate that
@@ -162,7 +159,7 @@ export function resolveTileEditTarget<TTileMap extends TileGrid, TEditor>(
  */
 export function isTileOutsideMap(bounds: TileGrid | null | undefined, tileX: number, tileY: number): boolean {
   if (!bounds) return false
-  return isTileOutOfBounds(tileX, tileY, bounds.columns, bounds.rows)
+  return !isInBounds(bounds, tileX, tileY)
 }
 
 /**

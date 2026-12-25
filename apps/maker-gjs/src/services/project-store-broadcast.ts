@@ -1,5 +1,6 @@
 import {
   type Command,
+  type CommandDirection,
   type CreditEntry,
   createCreditsSetOp,
   createEntityRemoveOp,
@@ -79,7 +80,7 @@ export interface ProjectSyncSession {
   sendMapCreate(payload: MapCreatePayload): void
   sendSkinPicture(payload: SkinPicturePayload): void
   /** An edit of ours on a map that no engine shows. */
-  sendMapEdit(mapId: string, command: Command): void
+  sendMapEdit(mapId: string, command: Command, direction?: CommandDirection): void
   onProjectOpReceived: ((op: ProjectOp) => void) | null
   onSpriteSetAddReceived: ((payload: SpriteSetAddPayload) => void) | null
   onMapCreateReceived: ((payload: MapCreatePayload) => void) | null
@@ -260,13 +261,14 @@ export function broadcastMapMood(
   session?.sendProjectOp(({ peerId, seq }) => createMapMoodSetOp({ peerId, seq, mapId, mood, before }))
 }
 
-/** Broadcast one map's whole sprite-set list; peers replace it wholesale. */
+/** Broadcast one map's whole sprite-set list and the one `before`; peers keep the sheets they added meanwhile. */
 export function broadcastMapSpriteSets(
   session: ProjectOpSender | null,
   mapId: string,
   spriteSets: readonly SpriteSetReference[],
+  before: readonly SpriteSetReference[],
 ): void {
-  session?.sendProjectOp(({ peerId, seq }) => createMapSpriteSetsSetOp({ peerId, seq, mapId, spriteSets }))
+  session?.sendProjectOp(({ peerId, seq }) => createMapSpriteSetsSetOp({ peerId, seq, mapId, spriteSets, before }))
 }
 
 /** Broadcast the map the game starts on (`startup.initialMapId`). */

@@ -33,6 +33,8 @@ import objectPlacementCommandSuite from './commands/object-placement.command.spe
 import pieceGesturesSuite from './systems/piece-gestures.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
 import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
+import mapBoundsSuite from './services/map-bounds.spec.js'
+import resizeMapCommandSuite from './commands/resize-map.command.spec.js'
 import zoneCommandSuite from './commands/zone.command.spec.js'
 import footprintSuite from './commands/footprint.spec.js'
 import registrySuite from './commands/registry.spec.js'
@@ -53,6 +55,7 @@ import entityValidateSuite from './entity/validate.spec.js'
 import characterAnimationsSuite from './format/character-animations.spec.js'
 import creditsValidationSuite from './format/credits-validation.spec.js'
 import flagUsagesSuite from './format/flag-usages.spec.js'
+import arrivalsSuite from './format/arrivals.spec.js'
 import routineUsagesSuite from './format/routine-usages.spec.js'
 import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
@@ -241,6 +244,7 @@ import triggerSystemSuite from './systems/trigger.system.spec.js'
 import economySuite from './systems/economy.spec.js'
 import itemPickupSystemSuite from './systems/item-pickup.system.spec.js'
 import hoverOverlaysSuite from './systems/hover-overlays.spec.js'
+import mapEdgeSuite from './systems/map-edge.system.spec.js'
 import hoverOverlaysMapSuite from './systems/hover-overlays.map.spec.js'
 import hoverInRunSuite from './systems/hover-in-run.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
@@ -318,6 +322,7 @@ const PARTS = {
     pieceGesturesSuite,
     mapPieceSuite,
     paintTileCommandSuite,
+    resizeMapCommandSuite,
     objectPlacementCommandSuite,
     entityRegistrySuite,
     gameSystemUsesSuite,
@@ -333,6 +338,7 @@ const PARTS = {
     mapMusicValidationSuite,
     mapMoodValidationSuite,
     boundsDerivationSuite,
+    mapBoundsSuite,
     terrainSampleSuite,
     tileCollisionSuite,
     placementPickingSuite,
@@ -444,6 +450,7 @@ const PARTS = {
     runEndSuite,
     triggerSystemSuite,
     hoverOverlaysSuite,
+    mapEdgeSuite,
     moveRouteSuite,
     stateOverlaySuite,
     fightInARunSuite,
@@ -471,6 +478,7 @@ const PARTS = {
     gameSaveStateSuite,
     gameSystemsRegistrySuite,
     entityValidateSuite,
+    arrivalsSuite,
     routineUsagesSuite,
     routineOperationsSuite,
     taskListSuite,

@@ -13,14 +13,33 @@ interface TeleportData extends ComponentData {
   label?: string
 }
 
+/** A map that was given room on the left or above has tiles below 0. */
+const LOWEST_TILE = -100000
+
 export const teleportSpec: ComponentSpec = {
   type: 'teleport',
   system: 'core',
   editor: { label: N_('Where it leads'), icon: 'send-to-symbolic', markerColor: '#66ccff', basic: true },
   fields: [
     { key: 'targetMapId', label: N_('Target map'), input: 'map-ref', required: true, basic: true },
-    { key: 'targetTileX', label: N_('Target X'), input: 'int', required: true, basic: true, min: 0 },
-    { key: 'targetTileY', label: N_('Target Y'), input: 'int', required: true, basic: true, min: 0 },
+    {
+      key: 'targetTileX',
+      label: N_('Target X'),
+      input: 'int',
+      required: true,
+      basic: true,
+      default: 0,
+      min: LOWEST_TILE,
+    },
+    {
+      key: 'targetTileY',
+      label: N_('Target Y'),
+      input: 'int',
+      required: true,
+      basic: true,
+      default: 0,
+      min: LOWEST_TILE,
+    },
     { key: 'facing', label: N_('Arrive facing'), input: 'facing' },
     { key: 'label', label: N_('Atlas label'), input: 'text' },
   ],
