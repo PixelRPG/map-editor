@@ -105,12 +105,6 @@ msgstr[0] "%d Tür"
 msgstr[1] "%d Türen"
 
 #, javascript-format
-msgid "%d door leads here and will stop working."
-msgid_plural "%d doors lead here and will stop working."
-msgstr[0] "%d Tür führt hierher und funktioniert dann nicht mehr."
-msgstr[1] "%d Türen führen hierher und funktionieren dann nicht mehr."
-
-#, javascript-format
 msgid "%d down"
 msgstr "%d nach unten"
 
@@ -1447,6 +1441,13 @@ msgstr "Tür ist offen"
 msgid "Doors"
 msgstr "Türen"
 
+#. Concatenated rather than one msgid with two placeholders: a map name
+#. containing a literal "%s" would otherwise swallow the second one.
+#. Translators: %s is a list of the maps that have a door to the map that is deleted.
+#, javascript-format
+msgid "Doors on %s lead here and will stop working."
+msgstr "Türen auf %s führen hierher und gehen dann nicht mehr."
+
 msgid "Down"
 msgstr "Unten"
 
@@ -2153,6 +2154,11 @@ msgstr "Gegenstand „%s“"
 msgid "Items"
 msgstr "Gegenstände"
 
+#. Translators: what has this picture; %s is a list of item names.
+#, javascript-format
+msgid "Items: %s."
+msgstr "Gegenstände: %s."
+
 msgid "Its colours are too much like the window behind it."
 msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
 
@@ -2422,6 +2428,11 @@ msgstr "Karten-Optionen"
 
 msgid "Maps"
 msgstr "Karten"
+
+#. Translators: where a picture is used; %s is a list of map names.
+#, javascript-format
+msgid "Maps: %s."
+msgstr "Karten: %s."
 
 msgid "Margin"
 msgstr "Rand"
@@ -3196,6 +3207,11 @@ msgstr "Das Spiel anhalten und weiterspielen"
 
 msgid "People"
 msgstr "Personen"
+
+#. Translators: who has this picture; %s is a list of names of people and things.
+#, javascript-format
+msgid "People and things: %s."
+msgstr "Personen und Dinge: %s."
 
 msgid "People in the same Wi-Fi see your game in their list. Without this they need the code."
 msgstr "Leute im selben WLAN sehen dein Spiel in ihrer Liste. Sonst brauchen sie den Code."
@@ -4741,6 +4757,9 @@ msgstr "Oben"
 msgid "Usage"
 msgstr "Verwendung"
 
+msgid "Use another picture there first. Then you can delete this one."
+msgstr "Nimm dort zuerst ein anderes Bild. Dann kannst du dieses löschen."
+
 msgid "Use dark letters"
 msgstr "Dunkle Buchstaben nehmen"
 
@@ -5413,8 +5432,8 @@ msgid "“%s” is not finished yet"
 msgstr "„%s“ ist noch nicht fertig"
 
 #, javascript-format
-msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."
-msgstr "„%s“ wird noch an %d Stelle(n) verwendet (Figuren oder Karten). Löschen samt Bild kann diese beschädigen. Das lässt sich nicht rückgängig machen."
+msgid "“%s” is still in use"
+msgstr "„%s“ wird noch benutzt"
 
 #, javascript-format
 msgid "“%s” is still used in %d place."
@@ -5455,10 +5474,6 @@ msgstr "„%s“ schickt die Heldenfigur immer im Kreis"
 msgid "“%s” uses it."
 msgstr "„%s“ braucht das."
 
-#, javascript-format
-msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."
-msgstr "„%s“ wird aus dem Projekt entfernt. Figuren, die es verwenden, verlieren ihr Aussehen, bis ihnen ein neues zugewiesen wird. Das lässt sich nicht rückgängig machen."
-
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."
 msgstr "„Jedes Ding für sich“ gibt jeder Truhe, Tür und Vase eine eigene Antwort."
 
@@ -5472,3 +5487,11 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#, javascript-format
+#~ msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."
+#~ msgstr "„%s“ wird noch an %d Stelle(n) verwendet (Figuren oder Karten). Löschen samt Bild kann diese beschädigen. Das lässt sich nicht rückgängig machen."
+
+#, javascript-format
+#~ msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."
+#~ msgstr "„%s“ wird aus dem Projekt entfernt. Figuren, die es verwenden, verlieren ihr Aussehen, bis ihnen ein neues zugewiesen wird. Das lässt sich nicht rückgängig machen."

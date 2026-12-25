@@ -68,6 +68,7 @@ import {
 import { editSkin } from './look-edit.ts'
 import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look-page.model.ts'
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
+import type { SpriteSetImportResult } from '@pixelrpg/gjs'
 import type { LoadedProject } from './project-loader.ts'
 import { chooseMapMood, turnMoodsOn } from './mood-edit.ts'
 import type { ProjectStoreNotice } from './project-store-events.ts'
@@ -1983,7 +1984,7 @@ export default async () => {
       expect(session.sent[0].kind).toBe(STARTUP_SET_KIND)
     })
 
-    await it('suggests names and counts the doors leading into a map', async () => {
+    await it('suggests names and names the maps with a way to a map', async () => {
       if (!hasGLibPaths) return
       const maps = [
         makeMapData('map-1', 'First', { objectPlacements: doorInto('map-2') } as Partial<MapData>),
@@ -1995,8 +1996,8 @@ export default async () => {
 
       expect(store.suggestMapName('Map %d')).toBe('Map 3')
       expect(store.suggestDuplicateName('map-1', 'Copy of %s')).toBe('Copy of First')
-      expect(store.doorsInto('map-2')).toBe(2)
-      expect(store.doorsInto('map-1')).toBe(1)
+      expect(store.mapsLeadingTo('map-2')).toStrictEqual(['First'])
+      expect(store.mapsLeadingTo('map-1')).toStrictEqual(['Second'])
       expect(store.mapDatas().map((m) => m.id)).toStrictEqual(['map-1', 'map-2'])
     })
   })
@@ -2658,7 +2659,7 @@ export default async () => {
     /** A project with two loaded sheets and one that is only listed, and a map that has the first. */
     function town() {
       const map = { ...makeMapData('cave', 'Cave'), spriteSets: [ref('ground')] }
-      const { store, data } = makeStore(
+      const { store, data, io } = makeStore(
         makeProjectData({ spriteSets: [ref('ground'), ref('houses'), ref('broken')] }),
         'ok',
         [map],
@@ -2672,7 +2673,7 @@ export default async () => {
       Object.assign(resource.maps.get('cave') ?? {}, { getAllSpriteSetResources: () => live })
       const session = makeSession()
       store.setCollabSession(session)
-      return { store, data, map, live, session }
+      return { store, data, map, live, session, io }
     }
 
     await it('come to the map behind the ones it has, and to a friend', async () => {
@@ -2684,6 +2685,45 @@ export default async () => {
       ])
       expect([...live.keys()]).toStrictEqual(['houses'])
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual(['__project/map.spritesets.set'])
+    })
+
+    await it('stay in the project as long as something is drawn with one', async () => {
+      const { store, data, map, io, session } = town()
+      const cells = [{ x: 0, y: 0, spriteSetId: 'ground', spriteId: 1 }]
+      map.layers[0].sprites = cells
+      expect(store.deleteSpriteSet('ground')).toBe(false)
+      expect(store.sheetUsers('ground').maps).toStrictEqual(['Cave'])
+      expect([data.spriteSets.length, map.spriteSets.length, io.removes.length, session.sent.length]).toStrictEqual([
+        3, 1, 0, 0,
+      ])
+      map.layers[0].sprites = []
+      // Painted this moment, and only the engine knows.
+      const releaseMap = () => {
+        map.layers[0].sprites = cells
+      }
+      const engine = { currentMapId: 'cave', releaseMap } as unknown as ReturnType<ProjectStore['liveEngine']>
+      store.liveEngine = () => engine
+      expect(store.deleteSpriteSet('ground')).toBe(false)
+    })
+
+    await it('are taken off the maps that only list one', async () => {
+      const { store, data, map, live, session } = town()
+      live.set('ground', {})
+      expect(store.deleteSpriteSet('ground')).toBe(true)
+      expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['houses', 'broken'])
+      expect([map.spriteSets.length, live.size]).toStrictEqual([0, 0])
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual(['__project/spriteset.remove'])
+    })
+
+    await it('do not give the name of a missing one, or its numbers, to a new picture', async () => {
+      const { store, data } = town()
+      store.setCollabSession(null)
+      const grid = { spriteWidth: 16, spriteHeight: 16, columns: 1, rows: 1, sprites: [{ id: 0, col: 0, row: 0 }] }
+      const picture = (id: string) => ({ data: { version: '1', id, name: id, ...grid }, sourcePath: '/x.png' })
+      const add = (id: string) => store.importSpriteSet(picture(id) as unknown as SpriteSetImportResult)
+      expect((await add('broken'))?.id).toBe('broken-2')
+      const last = data.spriteSets.at(-1)?.firstGid ?? 0
+      expect(last > 1000).toBe(true)
     })
 
     await it('stay away when the project has them no more or could not read them', async () => {

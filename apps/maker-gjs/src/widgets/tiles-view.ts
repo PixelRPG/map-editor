@@ -28,7 +28,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
-import { countMapUsers } from '../services/sprite-set-usage.ts'
+import { countMapsBySheet, isUsed, type SheetUsers } from '../services/sheet-users.ts'
 import { loadShelfPacks } from '../services/starter-pack-catalog.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import {
@@ -43,8 +43,8 @@ import {
 } from '../services/tiles-view-model.ts'
 import { AddGraphicsDialog } from './tiles/add-graphics-dialog.ts'
 import {
-  confirmAppearanceDelete,
-  confirmTilesetDelete,
+  confirmSheetDelete,
+  presentSheetInUse,
   presentSpriteSetImport,
   promptTilesetRename,
 } from './tiles/tiles-dialogs.ts'
@@ -187,7 +187,7 @@ export class TilesView extends Adw.Bin {
   idMark: () => string | undefined = () => undefined
   private _onTerrainSaved: ((spriteSetId: string, draft: TerrainDraft) => void) | null = null
   private _onTerrainDeleted: ((spriteSetId: string, terrainId: string) => void) | null = null
-  private _onTilesetUsage: ((spriteSetId: string) => number) | null = null
+  private _sheetUsers: ((spriteSetId: string) => SheetUsers) | null = null
   // Deleting an appearance routes to the host (it owns sprite-set data +
   // collab broadcast); keyed by sheet id. Animation edits live in Cast.
   private _onDeleteAppearanceRequested: ((sheetId: string) => void) | null = null
@@ -359,7 +359,7 @@ export class TilesView extends Adw.Bin {
     setSurface: (spriteSetId: string, spriteId: number, surface: string | null) => void
     setTerrain: (spriteSetId: string, draft: TerrainDraft) => void
     removeTerrain: (spriteSetId: string, terrainId: string) => void
-    tilesetUsage: (spriteSetId: string) => number
+    sheetUsers: (spriteSetId: string) => SheetUsers
   }): void {
     this._onCollisionChanged = callbacks.setCollision
     this._onCollisionsChanged = callbacks.setCollisions
@@ -367,7 +367,7 @@ export class TilesView extends Adw.Bin {
     this._onSurfaceChanged = callbacks.setSurface
     this._onTerrainSaved = callbacks.setTerrain
     this._onTerrainDeleted = callbacks.removeTerrain
-    this._onTilesetUsage = callbacks.tilesetUsage
+    this._sheetUsers = callbacks.sheetUsers
   }
 
   /**
@@ -424,7 +424,7 @@ export class TilesView extends Adw.Bin {
 
     this._spriteSets = await loadTilesetEntries(project)
     this._refreshStarterShelf(project)
-    this._mapUsage = countMapUsers(project)
+    this._mapUsage = countMapsBySheet([...project.maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])))
 
     // Keep the active tileset if still present. Otherwise fall back to
     // the first one — but only when the OTHER section holds no selection
@@ -945,8 +945,23 @@ export class TilesView extends Adw.Bin {
   private _confirmDeleteTileset(id: string): void {
     const entry = this._spriteSets.find((s) => s.id === id)
     if (!entry || isBuiltInSpriteSet(id)) return
-    void confirmTilesetDelete(this, tilesetName(entry), this._onTilesetUsage?.(id) ?? 0).then((confirmed) => {
-      if (confirmed) this.emit('spriteset-delete-requested', id)
+    this._confirmDeleteSheet(id, _('Delete tileset?'), tilesetName(entry), () => {
+      this.emit('spriteset-delete-requested', id)
+    })
+  }
+
+  /** A sheet somebody draws with is not deleted, here it says where. A friend may start while the question is open. */
+  private _confirmDeleteSheet(id: string, heading: string, name: string, confirmed: () => void): void {
+    const users = this._sheetUsers?.(id)
+    if (users && isUsed(users)) {
+      presentSheetInUse(this, name, users)
+      return
+    }
+    void confirmSheetDelete(this, heading, name).then((yes) => {
+      if (!yes) return
+      const now = this._sheetUsers?.(id)
+      if (now && isUsed(now)) presentSheetInUse(this, name, now)
+      else confirmed()
     })
   }
 
@@ -1019,17 +1034,11 @@ export class TilesView extends Adw.Bin {
     return sheetAsCharacter(sheetId, this._appearances, (id) => this._sheetAnimations(id))
   }
 
-  /**
-   * Confirm + delete an appearance sheet. Destructive — drops the sheet
-   * (and its animations); any character still referencing it falls back
-   * to a blank preview until reassigned.
-   */
+  /** Confirm + delete an appearance sheet, with its animations. */
   private _confirmDeleteAppearance(id: string): void {
     const sheet = this._appearances.find((s) => s.id === id)
     if (!sheet) return
-    void confirmAppearanceDelete(this, sheet.name).then((confirmed) => {
-      if (confirmed) this._onDeleteAppearanceRequested?.(id)
-    })
+    this._confirmDeleteSheet(id, _('Delete appearance?'), sheet.name, () => this._onDeleteAppearanceRequested?.(id))
   }
 }
 

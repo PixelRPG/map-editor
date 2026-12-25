@@ -106,12 +106,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
-msgid "%d door leads here and will stop working."
-msgid_plural "%d doors lead here and will stop working."
-msgstr[0] ""
-msgstr[1] ""
-
-#, javascript-format
 msgid "%d down"
 msgstr ""
 
@@ -1448,6 +1442,13 @@ msgstr ""
 msgid "Doors"
 msgstr ""
 
+#. Concatenated rather than one msgid with two placeholders: a map name
+#. containing a literal "%s" would otherwise swallow the second one.
+#. Translators: %s is a list of the maps that have a door to the map that is deleted.
+#, javascript-format
+msgid "Doors on %s lead here and will stop working."
+msgstr ""
+
 msgid "Down"
 msgstr ""
 
@@ -2153,6 +2154,11 @@ msgstr ""
 msgid "Items"
 msgstr ""
 
+#. Translators: what has this picture; %s is a list of item names.
+#, javascript-format
+msgid "Items: %s."
+msgstr ""
+
 msgid "Its colours are too much like the window behind it."
 msgstr ""
 
@@ -2421,6 +2427,11 @@ msgid "Map options"
 msgstr ""
 
 msgid "Maps"
+msgstr ""
+
+#. Translators: where a picture is used; %s is a list of map names.
+#, javascript-format
+msgid "Maps: %s."
 msgstr ""
 
 msgid "Margin"
@@ -3194,6 +3205,11 @@ msgid "Pausing the game and going on"
 msgstr ""
 
 msgid "People"
+msgstr ""
+
+#. Translators: who has this picture; %s is a list of names of people and things.
+#, javascript-format
+msgid "People and things: %s."
 msgstr ""
 
 msgid "People in the same Wi-Fi see your game in their list. Without this they need the code."
@@ -4740,6 +4756,9 @@ msgstr ""
 msgid "Usage"
 msgstr ""
 
+msgid "Use another picture there first. Then you can delete this one."
+msgstr ""
+
 msgid "Use dark letters"
 msgstr ""
 
@@ -5412,7 +5431,7 @@ msgid "“%s” is not finished yet"
 msgstr ""
 
 #, javascript-format
-msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."
+msgid "“%s” is still in use"
 msgstr ""
 
 #, javascript-format
@@ -5452,10 +5471,6 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” uses it."
-msgstr ""
-
-#, javascript-format
-msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."
 msgstr ""
 
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."

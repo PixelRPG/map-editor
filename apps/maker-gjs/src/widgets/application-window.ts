@@ -2292,13 +2292,13 @@ export class ApplicationWindow
     })
   }
 
-  /** `win.delete-map` — confirmation names how many doors break. */
+  /** `win.delete-map` — the question names the maps with doors that break. */
   private _confirmDeleteMap(): void {
     const selected = this._selectedScene()
     if (!selected) return
     const visitors = markersAt(this._placeMarkers(), 'map', selected.id).map(({ name }) => name)
-    const doorsInto = this._projectStore.doorsInto(selected.id)
-    confirmMapDelete(this, { name: selected.name, doorsInto, visitors }, () => {
+    const doorsOn = this._projectStore.mapsLeadingTo(selected.id)
+    confirmMapDelete(this, { name: selected.name, doorsOn, visitors }, () => {
       this._projectStore.removeMap(selected.id)
     })
   }

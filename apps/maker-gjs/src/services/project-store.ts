@@ -190,7 +190,6 @@ import type {
   ProjectStoreNotice,
 } from './project-store-events.ts'
 import {
-  countDoorsInto,
   draftMapData,
   duplicateMapData,
   duplicateMapName,
@@ -198,6 +197,7 @@ import {
   type MapGround,
   type MapSize,
   mapReferenceFor,
+  mapsLeadingTo,
   nextMapName,
   uniqueMapId,
 } from './project-store-maps.ts'
@@ -230,6 +230,7 @@ import {
   writeTileShapes,
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
+import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
@@ -241,6 +242,9 @@ export function uiLocale(): string {
 export type { ProjectStoreIo } from './project-store-persistence.ts'
 export type { ProjectSyncSession } from './project-store-broadcast.ts'
 export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
+
+/** Numbers kept free behind a sheet whose file is missing: nobody knows how many tiles it has when it is back. */
+const UNREAD_SHEET_SPAN = 4096
 
 /** The project folder. Plain text work: the specs run on Node as well, without GLib. */
 const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
@@ -1169,13 +1173,9 @@ export class ProjectStore {
     return this.data?.startup?.initialMapId ?? null
   }
 
-  /**
-   * How many doors across the whole project lead INTO `mapId` — what
-   * the delete confirmation names, because deleting the map leaves
-   * every one of them pointing nowhere.
-   */
-  doorsInto(mapId: string): number {
-    return countDoorsInto(mapId, this.mapDatas(), this.data?.entityLibrary ?? [])
+  /** The names of the maps with a way to `mapId`: deleting it leaves them pointing nowhere. */
+  mapsLeadingTo(mapId: string): string[] {
+    return mapsLeadingTo(mapId, this.mapDatas(), this.data?.entityLibrary ?? [])
   }
 
   /**
@@ -1248,8 +1248,8 @@ export class ProjectStore {
    * the LAST map — a project with no maps has no resolvable
    * `startup.initialMapId` and would stop validating (the UI keeps
    * Delete insensitive for a lone map; this is the backstop). Doors
-   * pointing at the map are left alone: the user was told how many
-   * there are before confirming.
+   * pointing at the map are left alone: the user was told where they
+   * are before confirming.
    */
   removeMap(mapId: string): boolean {
     const data = this.data
@@ -1558,13 +1558,7 @@ export class ProjectStore {
    * persist, and notify. Idempotent. Does NOT re-broadcast.
    */
   private _applyRemoteSpriteSetRemove(id: string): void {
-    const resource = this.resource
-    if (!resource?.data?.spriteSets?.some((s) => s.id === id)) return
-    this._removeSpriteSetFiles(id)
-    applySpriteSetRemove(resource.data, id)
-    resource.spriteSets.delete(id)
-    this._persistProject()
-    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+    if (this._isListed(id)) this._dropSpriteSet(id)
   }
 
   /**
@@ -1661,7 +1655,8 @@ export class ProjectStore {
     }
     const resource = this.resource
     if (!resource?.data) return null
-    const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()), 'item', isPack ? undefined : this.idMark())
+    const taken = isPack ? resource.spriteSets.keys() : this._namedSheets(resource)
+    const id = uniqueIdFrom(data.id, new Set(taken), 'item', isPack ? undefined : this.idMark())
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
@@ -1693,6 +1688,14 @@ export class ProjectStore {
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
     notify({ kind: 'sprite-set-imported', name: finalData.name })
     return { id, name: finalData.name }
+  }
+
+  /** The sheets there are, and the ones whose file is missing: those come back, and are not another picture then. */
+  private _namedSheets(resource: GameProjectResource): string[] {
+    const listed = [resource.data, ...this.mapDatas()].flatMap(
+      ({ spriteSets }) => spriteSets?.map(({ id }) => id) ?? [],
+    )
+    return [...resource.spriteSets.keys(), ...listed]
   }
 
   /**
@@ -1788,22 +1791,47 @@ export class ProjectStore {
     this.io.copy(from, GLib.build_filenamev([GLib.path_get_dirname(paths.descriptor), file]))
   }
 
+  /** Who draws with the sheet, with what is painted on the open map at this moment. */
+  sheetUsers(id: string): SheetUsers {
+    const engine = this.liveEngine()
+    if (engine?.currentMapId) engine.releaseMap(engine.currentMapId)
+    return sheetUsers(id, this.data ?? {}, this.mapDatas())
+  }
+
   /**
-   * Delete a sprite set from the project: drop its reference, delete
-   * the `<id>.png` + `<id>.json` files, evict the live resource,
-   * persist, broadcast a `__project/spriteset.remove`, and notify.
-   * No-op for an unknown id. Built-in sets (`built-in:*`, which have no
-   * project files) are guarded by the caller — the Sheets view never
-   * offers a delete affordance for them.
+   * Delete a sprite set from the project, with its files, and tell peers.
+   * One that something draws with is REFUSED, like an item in use: its cells
+   * would be empty for good. `false` when nothing was deleted. Built-in sets
+   * (`built-in:*`, which have no project files) are guarded by the caller —
+   * the Sheets view never offers a delete affordance for them.
    */
-  deleteSpriteSet(id: string): void {
+  deleteSpriteSet(id: string): boolean {
+    if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return false
+    this._dropSpriteSet(id)
+    broadcastSpriteSetRemove(this._out, id)
+    return true
+  }
+
+  private _isListed(id: string): boolean {
+    return this.data?.spriteSets?.some((ref) => ref.id === id) ?? false
+  }
+
+  /** Take out a sheet nothing draws with: its files, and its name in the project and on every map. */
+  private _dropSpriteSet(id: string): void {
     const resource = this.resource
-    if (!resource?.data?.spriteSets?.some((s) => s.id === id)) return
+    if (!resource) return
     this._removeSpriteSetFiles(id)
     applySpriteSetRemove(resource.data, id)
     resource.spriteSets.delete(id)
     this._persistProject()
-    broadcastSpriteSetRemove(this._out, id)
+    for (const map of resource.maps.values()) {
+      const { mapData } = map
+      if (!mapData?.spriteSets?.some((ref) => ref.id === id)) continue
+      // A map that still names it asks for its file the next time the game opens.
+      mapData.spriteSets = mapData.spriteSets.filter((ref) => ref.id !== id)
+      map.getAllSpriteSetResources().delete(id)
+      this._persistMap(mapData)
+    }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
@@ -2157,7 +2185,7 @@ export class ProjectStore {
   private _gidBehind(references: readonly SpriteSetReference[]): number {
     return nextFirstGid(references, (id) => {
       const set = this.resource?.spriteSets.get(id)
-      return set?.data?.sprites ? getSpriteGidSpan(set) : 0
+      return set?.data?.sprites ? getSpriteGidSpan(set) : UNREAD_SHEET_SPAN
     })
   }
 

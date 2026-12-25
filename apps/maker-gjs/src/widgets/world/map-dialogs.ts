@@ -3,7 +3,8 @@ import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { calmNumberRow, confirmDestructive } from '@pixelrpg/gjs'
-import { gettext as _, ngettext } from 'gettext'
+import { gettext as _ } from 'gettext'
+import { nameList } from '../name-list.ts'
 import {
   MAP_SIZE_PRESETS,
   type MapGround,
@@ -339,27 +340,25 @@ export function presentNewMapDialog(
 
 export interface MapToDelete {
   name: string
-  doorsInto: number
+  /** The maps with a door that leads to it. */
+  doorsOn: readonly string[]
   /** The people of a shared session who are on it right now. */
   visitors: readonly string[]
 }
 
 /**
- * What deleting a map takes along: who is on it, and how many doors lead INTO
- * it — every one of them stops working. Neither can be seen from the atlas by
+ * What deleting a map takes along: who is on it, and the maps with doors that
+ * lead INTO it — every one of them stops working. Neither can be seen from the atlas by
  * somebody who does not look for it.
  */
 export function mapDeleteBody(map: MapToDelete): string {
   const sentence = _('“%s” and everything on it will be deleted.').replace('%s', () => map.name)
   // Concatenated rather than one msgid with two placeholders: a map name
   // containing a literal "%s" would otherwise swallow the second one.
-  const doors = ngettext(
-    '%d door leads here and will stop working.',
-    '%d doors lead here and will stop working.',
-    map.doorsInto,
-  ).replace('%d', String(map.doorsInto))
+  // Translators: %s is a list of the maps that have a door to the map that is deleted.
+  const doors = _('Doors on %s lead here and will stop working.').replace('%s', () => nameList(map.doorsOn))
   const visitors = map.visitors.map((name) => _('%s is on this map right now.').replace('%s', () => name))
-  return [...visitors, sentence, ...(map.doorsInto > 0 ? [doors] : [])].join(' ')
+  return [...visitors, sentence, ...(map.doorsOn.length > 0 ? [doors] : [])].join(' ')
 }
 
 /** Ask before a map is deleted, with {@link mapDeleteBody}. */

@@ -334,6 +334,21 @@ One bad file costs what it held, never the game. `GameProjectResource` opens wit
 
 Rules behind the table: **what was missing is never written back as empty** (no cell, reference or entry goes because its file did), and **it is said by name**, in the Checkup and once when the game opens. A map with a missing sheet gets no new `firstGid`, because nobody knows how many numbers the sheet needs. A shared copy goes out without the unreadable files, so the other side misses the same ones.
 
+### Deleting something that is in use
+
+Nothing a person deletes leaves cells, people or lists behind that point at nothing without saying so. Where something is used is said by name, never as a number of places alone:
+
+| Deleted | While something uses it |
+|---|---|
+| A sheet | Refused by `ProjectStore.deleteSpriteSet`. The dialog names the maps, people, things and items that draw with it (`services/sheet-users.ts`). A map that only lists it, without a cell of it, does not count, and its reference goes with the sheet. |
+| An item, a flag, a routine | Refused by the store; their pages list where. |
+| A task | Goes, with Undo. Its flag stays while something else asks for it. |
+| A map | Asked first, naming the maps with doors to it. Those doors stay and are in the Checkup. |
+| A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
+| The music of a map | Only the choice is taken back. The sound bank has no Delete. |
+
+The id of a sheet whose file is missing is not free either: an imported picture gets another one, and room is left for the numbers of the missing tiles.
+
 ### Performance + error-handling open questions
 
 (Tracked here so the helper API doesn't paint us into a corner.)
