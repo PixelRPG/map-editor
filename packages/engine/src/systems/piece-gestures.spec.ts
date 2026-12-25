@@ -474,6 +474,21 @@ export default async () => {
       }
     })
 
+    await it('is taken by a click with another thing in the hand, which goes on the free tiles', async () => {
+      const t = await openMap('object')
+      t.session.objectBrush = 'chest'
+      t.move('mouse', 5, 2)
+      expect(t.thingGhost()).toBe('5,2')
+      t.move('mouse', 4, 1)
+      expect(t.thingGhost()).toBe(null)
+      t.press('mouse', 4, 1)
+      t.lift('mouse', 4, 1)
+      expect([t.things(), t.session.selectedPlacements, t.sent()]).toStrictEqual([['sign 4,1'], ['sign'], 0])
+      t.press('mouse', 5, 2)
+      t.lift('mouse', 5, 2)
+      expect(t.things()).toHaveLength(2)
+    })
+
     await it('moves with the next click after "Move", whatever tool is taken, unless another is taken first', async () => {
       const t = await openMap('pencil')
       t.session.pendingPlacementMove = 'sign'

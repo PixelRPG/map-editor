@@ -140,6 +140,9 @@ const LONG_PRESS_PICK_TOOLS: readonly EditorTool[] = ['pencil', 'fill', 'eraser'
 /** The tools that take a tile from the panel, where a chosen thing would be in its place. */
 const LAYING_TOOLS: readonly EditorTool[] = ['pencil', 'fill']
 
+/** Tools whose tap on a thing takes the thing. */
+const TOOLS_TAKING_THINGS: readonly EditorTool[] = ['pencil', 'object']
+
 /**
  * Tile-level editor interactions: brush/eraser application on click and hover
  * tracking on move. Owns no global state — per-tilemap selection/hover lives
@@ -349,9 +352,13 @@ export class TileEditorSystem extends System {
     // The ghost of a dragged thing stays on the map where the pointer leaves it.
     if (this.drag.placementId) return
     const free = hit && !this.isTapSpokenFor() && !this.frame.isOpen ? hit : null
-    // A click there takes the thing, so no tile is shown; a stroke goes on below it.
+    // A click there takes the thing, so nothing else is shown; a stroke goes on below it.
     const onThing =
-      free && this.activeTool() === 'pencil' && !this.stroke && !this.zones.active && !this.pieceInHand()
+      free &&
+      TOOLS_TAKING_THINGS.includes(this.activeTool()) &&
+      !this.stroke &&
+      !this.zones.active &&
+      !this.pieceInHand()
         ? this.seenThingAt(free.coords)
         : null
     this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
@@ -525,8 +532,9 @@ export class TileEditorSystem extends System {
       return
     }
 
-    // Who points at a thing with the pencil means the thing. A stroke across it paints below it.
-    const thing = tool === 'pencil' ? this.seenThingAt(hit.coords) : null
+    // Who points at a thing with the pencil, or with another thing in the hand,
+    // means the thing. A stroke across it paints below it.
+    const thing = TOOLS_TAKING_THINGS.includes(tool) ? this.seenThingAt(hit.coords) : null
     if (thing) {
       this.selectPlacement(hit.coords, thing.id)
       this.emitTileClicked(hit)
