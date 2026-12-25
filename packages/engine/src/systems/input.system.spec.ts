@@ -17,6 +17,8 @@ import {
   RuntimeModeComponent,
   TouchInputComponent,
 } from '../components/index.ts'
+import { enterFrame, enterStep } from '../services/frame-steps.ts'
+import { watchKeyTimes } from '../services/key-times.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InputSystem } from './input.system.ts'
 
@@ -41,7 +43,7 @@ function makeInputScene(): InputFixture {
     add(entity: Entity) {
       entities.push(entity)
     },
-    engine: { input: { keyboard: { isHeld: (key: Keys) => held.has(key) } } },
+    engine: { input: { keyboard: { isHeld: (key: Keys) => held.has(key), on() {} } } },
   } as unknown as Scene
   const system = new InputSystem()
   system.onInitialize(new World(scene), scene)
@@ -178,6 +180,21 @@ export default async () => {
       system.onUpdate(16)
       expect(input()?.moveX).toBe(0)
       expect(input()?.actionHeld).toBe(false)
+    })
+
+    await it('walks for the steps of a long frame a key was down in, though it is up again', async () => {
+      const { scene, system, input } = makeInputScene()
+      SessionState.set(scene, new RuntimeModeComponent())
+      const keys = watchKeyTimes(scene.engine)
+      keys.note(Keys.Right, true, 1030)
+      keys.note(Keys.Right, false, 1080)
+      enterFrame(scene.engine, 1100, 100)
+      const moves = Array.from({ length: 4 }, (_, index) => {
+        enterStep(scene.engine, index, 4)
+        system.onUpdate(25)
+        return input()?.moveX
+      })
+      expect(moves).toStrictEqual([0, 1, 1, 0])
     })
   })
 }

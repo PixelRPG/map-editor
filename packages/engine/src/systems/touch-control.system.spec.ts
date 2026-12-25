@@ -5,6 +5,7 @@ import { type Engine, EventEmitter, PointerType, Scene, ScreenElement } from 'ex
 import { ControlLockComponent, HudStateComponent, InputSourceComponent } from '../components/index.ts'
 import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
 import { coreGameSystem } from '../game-systems/specs/core.ts'
+import { enterFrame, enterStep } from '../services/frame-steps.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { noteKeyboard } from '../services/keyboard-seen.ts'
@@ -50,10 +51,10 @@ function run({ touchedBefore = true } = {}) {
 
   const taps: { x: number; y: number }[] = []
   events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => taps.push(screenPos))
-  const send = (type: string, pointerId: number, at = FREE, pointerType = PointerType.Touch) => {
+  const send = (type: string, pointerId: number, at = FREE, pointerType = PointerType.Touch, timeStamp?: number) => {
     if (type === 'down') fingers.add(pointerId)
     if (type === 'up' || type === 'cancel') fingers.delete(pointerId)
-    pointers.emit(type, { pointerId, pointerType, screenPos: at } as never)
+    pointers.emit(type, { pointerId, pointerType, screenPos: at, nativeEvent: { timeStamp } } as never)
   }
   const middle = (verb: TouchVerb) => {
     const { x, y, width, height } = sceneTouchLayout(scene)!.buttons.find((button) => button.verb === verb)!
@@ -173,6 +174,31 @@ export default async () => {
       send('up', 0, middle('action'))
       expect(tick().actionHeld).toBe(true)
       expect(tick().actionHeld).toBe(false)
+    })
+
+    await it('moves the stick in the steps of a long frame a thumb was on it, however short', async () => {
+      const { scene, send, tick } = run()
+      const right = { x: STICK.x + 40, y: STICK.y }
+      const touch = PointerType.Touch
+      const frame = (endMs: number, count = 4) => {
+        enterFrame(scene.engine, endMs, 100)
+        return Array.from({ length: count }, (_, index) => {
+          enterStep(scene.engine, index, count)
+          // Excalibur hands the events out in the first step, the moves last.
+          if (index === 0) for (const event of events.splice(0)) send(...event)
+          return tick().moveX
+        })
+      }
+      const events: Parameters<typeof send>[] = [
+        ['down', 0, STICK, touch, 1030],
+        ['up', 0, right, touch, 1080],
+        ['move', 0, right, touch, 1035],
+      ]
+      expect(frame(1100)).toStrictEqual([0, 1, 1, 0])
+      // All at the very end: the step it is due comes with the next frame, and that one lifts it.
+      events.push(['down', 0, STICK, touch, 1199], ['up', 0, right, touch, 1199.5], ['move', 0, right, touch, 1199.2])
+      expect(frame(1200)).toStrictEqual([0, 0, 0, 1])
+      expect(frame(1217, 1)).toStrictEqual([0])
     })
 
     await it('lets go when the controls are taken, until a finger comes down again', async () => {

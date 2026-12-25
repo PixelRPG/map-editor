@@ -27,6 +27,7 @@ import { KEY_OF_VERB } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { pixelFontReady } from '../services/pixel-font.ts'
 import { claimUi, deviceSurface, sceneSurface } from '../services/scene-ui.ts'
+import { eventTime, type FrameStep, frameStep, stepAt } from '../services/frame-steps.ts'
 import { toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
 import { isStickExplained } from '../services/walk-hint.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
@@ -63,6 +64,15 @@ const Z = 995
 const STICK_BASE_OPACITY = 0.5
 /** Between a button and the name of its key, in CSS pixels. */
 const KEY_TAG_GAP = 4
+
+interface LateTouch {
+  readonly pointerId: number
+  readonly kind: 'down' | 'move' | 'up'
+  readonly atMs: number
+  /** `null` until the frame has handed out all of them. */
+  step: number | null
+  readonly act: () => void
+}
 
 interface Drawn {
   readonly element: ScreenElement
@@ -122,6 +132,8 @@ export class TouchControlSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
+  /** What fingers did in a step of the frame that is still to come. */
+  private later: LateTouch[] = []
 
   constructor(
     private readonly declared: readonly TouchButtonSpec[] = [],
@@ -144,10 +156,10 @@ export class TouchControlSystem extends System {
     const pointers = scene.engine.input.pointers
     const release = () => this.letGo(scene)
     const subscriptions: Subscription[] = [
-      pointers.on('down', (event) => this.press(scene, event)),
-      pointers.on('move', (event) => this.move(scene, event)),
-      pointers.on('up', (event) => this.lift(scene, event.pointerId)),
-      pointers.on('cancel', (event) => this.lift(scene, event.pointerId)),
+      pointers.on('down', (event) => this.inTime(scene, event, 'down', () => this.press(scene, event))),
+      pointers.on('move', (event) => this.inTime(scene, event, 'move', () => this.move(scene, event))),
+      pointers.on('up', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId))),
+      pointers.on('cancel', (event) => this.inTime(scene, event, 'up', () => this.lift(scene, event.pointerId))),
     ]
     this.subscriptions.add(
       ...subscriptions,
@@ -173,6 +185,7 @@ export class TouchControlSystem extends System {
     const scene = this.scene
     const controls = scene && SessionState.get(scene, TouchControlsComponent)
     if (!scene || !controls) return
+    this.catchUp(scene)
     claimPauseButton(scene)
     restPauseButton(scene.engine, elapsedMs)
     const layout = sceneTouchLayout(scene)
@@ -187,6 +200,47 @@ export class TouchControlSystem extends System {
     if (layout.stick) this.present(scene, this.drawnFor(scene, layout), controls, elapsedMs)
     else this.hide(scene)
     controls.tapped.length = 0
+  }
+
+  /**
+   * Do it in the step of the frame it happened in. Excalibur hands out all of a
+   * frame at its beginning, every "up" before every "move", so on a slow device
+   * a short push of the stick was none.
+   */
+  private inTime(scene: Scene, event: PointerEvent, kind: LateTouch['kind'], act: () => void): void {
+    if (frameStep(scene.engine).count === 1 && this.later.length === 0) {
+      act()
+      return
+    }
+    const atMs = eventTime(event.nativeEvent as Event)
+    this.later.push({ pointerId: event.pointerId, kind, atMs, step: null, act })
+  }
+
+  /** What is due in this step. What the frame has no step left for comes in the next one. */
+  private catchUp(scene: Scene): void {
+    if (this.later.length === 0) return
+    const step = frameStep(scene.engine)
+    this.settle(step)
+    const isDue = (touch: LateTouch) => (touch.step ?? 0) <= step.index
+    const due = this.later.filter(isDue)
+    this.later = this.later.filter((touch) => !isDue(touch))
+    for (const { act } of due) act()
+    if (step.index === step.count - 1) for (const touch of this.later) touch.step = (touch.step ?? 0) - step.count
+  }
+
+  /** Put the new ones in order. A finger stays down for a step at least, or nothing came of it. */
+  private settle(now: FrameStep): void {
+    if (this.later.every(({ step }) => step !== null)) return
+    this.later.sort((a, b) => a.atMs - b.atMs)
+    const pressed = new Map<number, number>()
+    for (const touch of this.later) {
+      touch.step ??= Math.max(
+        stepAt(now, touch.atMs),
+        touch.kind === 'up' ? (pressed.get(touch.pointerId) ?? -1) + 1 : 0,
+      )
+      if (touch.kind === 'down') pressed.set(touch.pointerId, touch.step)
+    }
+    this.later.sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
   }
 
   private press(scene: Scene, event: PointerEvent): void {
@@ -234,6 +288,7 @@ export class TouchControlSystem extends System {
   private letGo(scene: Scene): void {
     const controls = SessionState.get(scene, TouchControlsComponent)
     if (!controls) return
+    this.later = []
     controls.stick = null
     controls.buttons = []
     controls.tapped = []

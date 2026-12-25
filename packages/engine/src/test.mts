@@ -195,6 +195,8 @@ import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
+import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
+import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import heldInARunSuite from './engine/held-in-a-run.spec.js'
@@ -542,6 +544,8 @@ const PARTS = {
     solidThingSystemSuite,
     moveRouteSystemSuite,
     combatActionSuite,
+    slowFramesInARunSuite,
+    frameStepsSuite,
     edgeInARunSuite,
     defeatedInARunSuite,
     givenOnceInARunSuite,
