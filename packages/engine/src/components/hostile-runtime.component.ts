@@ -30,6 +30,8 @@ export class HostileRuntimeComponent extends Component {
   public readonly gait = newGait()
   /** Whether it stays out of water; `null` = not looked up for the tile it is on. */
   public ashore: boolean | null = null
+  /** It stands on a hero's tile and blocks none, so that they can always walk away from it. */
+  public yields = false
   /** What it was walking to when it last came closer, how near it was then, and when that was. */
   public goalX = Number.POSITIVE_INFINITY
   public goalY = Number.POSITIVE_INFINITY

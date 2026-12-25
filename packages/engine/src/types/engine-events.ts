@@ -299,10 +299,11 @@ export interface EngineEventMap {
    * Emitted by whoever moves a placed thing (`NpcMovementSystem`,
    * `MoveRouteSystem`, `PlacedStepper` for enemies and pushed things, `CompanionSystem`) when it claims its next tile, with
    * `TileTransformComponent` already pointing at it. `SolidThingSystem`
-   * moves the person's solid tile along. In-process only: a peer runs its
+   * moves the person's solid tile along, or frees it for an enemy that
+   * `yields` because it stands on the hero. In-process only: a peer runs its
    * own copy of the walk, so nothing here rides the wire.
    */
-  [EngineEvent.NPC_TILE_CHANGED]: { entityId: number }
+  [EngineEvent.NPC_TILE_CHANGED]: { entityId: number; yields?: boolean }
   /**
    * A move route is over. Emitted by `MoveRouteSystem` exactly once per
    * route `startMoveRoute` started, whatever ended it. `routeId` is what

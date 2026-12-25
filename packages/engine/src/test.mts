@@ -190,6 +190,7 @@ import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
+import heldInARunSuite from './engine/held-in-a-run.spec.js'
 import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
@@ -443,6 +444,7 @@ const PARTS = {
     moveRouteSuite,
     stateOverlaySuite,
     fightInARunSuite,
+    heldInARunSuite,
     manyMapsInARunSuite,
     swimmingInARunSuite,
     figuresInARunSuite,

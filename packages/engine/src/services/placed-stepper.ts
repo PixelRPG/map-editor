@@ -84,6 +84,18 @@ export class PlacedStepper {
     return this.canEnter(x, y)
   }
 
+  /** Whether the hero has a foot on the tile under `actor`. */
+  sharesTile(actor: Actor, hero: Readonly<FootPoint>): boolean {
+    const { width, height } = this.size
+    return isHeroOnTile(hero, Math.floor(actor.pos.x / width), Math.floor(actor.pos.y / height), this.size)
+  }
+
+  /** Whether `actor` is on the tile it blocks. */
+  isOnItsTile({ pos }: Actor): boolean {
+    const { width, height } = this.size
+    return this.at?.tileX === Math.floor(pos.x / width) && this.at.tileY === Math.floor(pos.y / height)
+  }
+
   /**
    * Make the tile under `actor` its own, so what blocks there blocks here and
    * the last one is free. Not while a hero has a foot on it: they would stand

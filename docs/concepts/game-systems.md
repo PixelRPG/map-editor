@@ -170,7 +170,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 - **People and routes** ask before they claim a tile.
 - **Enemies and pushed things** move by pixels (`PlacedStepper`, `services/placed-stepper.ts`). `MotionSystem` moves them first; the owner's update then takes back what went into a closed tile, each axis on its own, before anything is drawn. So a step, a late frame and any number of pushes obey one rule. What is checked is a box of ¾ of a tile around the point they stand on, whatever the size of the picture.
-- **The tile a thing holds moves with it** (`NPC_TILE_CHANGED`), with one exception: an enemy takes no tile a hero has a foot on, or the hero would stand in a wall. Until the hero steps off, it holds the tile before.
+- **The tile a thing holds moves with it** (`NPC_TILE_CHANGED`), with one exception: an enemy takes no tile a hero has a foot on, or the hero would stand in a wall. Until the hero steps off, it holds none (`HostileRuntimeComponent.yields`): the tile it came from would stay closed behind it, and with a chest or the edge of the map on the other sides the hero could not get away from it.
 
 **A move route is the claim itself.** `startMoveRoute(scene, actor, steps, { throughWalls })` (`services/move-route.ts`) attaches `MoveRouteComponent`, and taking it off gives the actor back. The steps are `MoveStep` (`types/data/move-route.ts`): walk 1 to 20 tiles, face a direction, pause. The component has no `ComponentSpec`, so it is never saved and never sent. The authored way to start one is the [`move-route`](action-sequencer.md#move-route) action.
 
