@@ -261,7 +261,7 @@ export default async () => {
       }
     })
 
-    await it('hands out a copy of who comes along and whom somebody talked to', async () => {
+    await it('hands out a copy of who comes along, whom somebody talked to and what is done', async () => {
       const state = new GameSaveStateComponent()
       state.playerRecord('ana').friend = { mapId: 'm', placementId: 'p', entityId: 'e' }
       const copy = saveSnapshot(state.record, 'ana').players.ana
@@ -270,9 +270,11 @@ export default async () => {
       state.playerRecord('ana').moreFriends = [{ mapId: 'm', placementId: 'q', entityId: 'f' }]
       Object.assign(saveSnapshot(state.record, 'ana').players.ana.moreFriends?.[0] ?? {}, { entityId: 'g' })
       expect(friendsOf(state.playerRecord('ana')).map(({ entityId }) => entityId)).toStrictEqual(['e', 'f'])
-      state.playerRecord('ana').talkedTo = ['e']
-      saveSnapshot(state.record, 'ana').players.ana.talkedTo?.push('f')
-      expect(state.playerRecord('ana').talkedTo).toStrictEqual(['e'])
+      for (const key of ['talkedTo', 'doneTasks'] as const) {
+        state.playerRecord('ana')[key] = ['e']
+        saveSnapshot(state.record, 'ana').players.ana[key]?.push('f')
+        expect(state.playerRecord('ana')[key]).toStrictEqual(['e'])
+      }
     })
 
     await it('prefers the new world over a flat bag carried alongside it', async () => {

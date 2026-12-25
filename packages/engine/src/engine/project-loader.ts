@@ -476,7 +476,7 @@ export class ProjectLoader {
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
     this.announce(mapId, mapResource)
     const news = carryRuntime ? SessionState.get(current, TaskNewsComponent) : null
-    if (news) SessionState.set(scene, new TaskNewsComponent(news.told, news.line))
+    if (news) SessionState.set(scene, new TaskNewsComponent(news.told, news.line, news.known))
     const gained = carryRuntime ? SessionState.get(current, GainNewsComponent) : null
     if (gained) SessionState.set(scene, new GainNewsComponent(gained.gains, gained.shownMs))
     if (carryRuntime && SessionState.get(current, AttackFoundComponent)) {

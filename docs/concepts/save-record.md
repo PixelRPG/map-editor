@@ -65,6 +65,8 @@ interface PlayerRecord {
   moreFriends?: { mapId: string; placementId: string; entityId: string; helps?: boolean }[]
   /** Definition ids of everybody this player has talked to, each once; absent = nobody yet. */
   talkedTo?: string[]
+  /** Ids of the tasks this player has done, each once; absent = none yet. */
+  doneTasks?: string[]
 }
 ```
 
@@ -160,6 +162,7 @@ a start.
 | `players[id].wentOff` | `TriggerSystem` | an `auto` list begins, a `once` trigger fires; emptied when a visit begins |
 | `players[id].friend`, `.moreFriends` | `CompanionSystem`, for the local player only | `FRIEND_JOIN_REQUESTED` / `FRIEND_LEAVE_REQUESTED` ([a friend](game-systems.md#a-friend-who-comes-along)). An older build keeps the fields and shows the person at home. One that knows a single friend goes on with `friend` and keeps the others in the file; if it says goodbye, `friend` is gone and the others do not count any more (`friendsOf`) |
 | `players[id].talkedTo` | `FlagSystem` | `TALK_FINISHED` ([conditions about people](game-systems.md#conditions-about-people)). It needs no newer record version: an older save has no such key and an older build keeps it |
+| `players[id].doneTasks` | `TaskSystem`, for the local player only | the first time a task the player knows about is done ([tasks](game-systems.md#tasks)). Like `talkedTo` it needs no newer record version. In an older save a task counts as done if it is so when the save is loaded |
 | `players[id].components` | `captureSnapshot`, for the local player only | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 

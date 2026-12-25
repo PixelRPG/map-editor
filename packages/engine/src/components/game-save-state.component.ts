@@ -158,6 +158,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
           ...(player.friend && { friend: { ...player.friend } }),
           ...(player.moreFriends && { moreFriends: player.moreFriends.map((friend) => ({ ...friend })) }),
           ...(player.talkedTo && { talkedTo: [...player.talkedTo] }),
+          ...(player.doneTasks && { doneTasks: [...player.doneTasks] }),
         },
       ]),
     ),

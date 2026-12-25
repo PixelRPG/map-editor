@@ -13,6 +13,7 @@ import { initialSaveRecord } from '../components/game-save-state.component.ts'
 import { NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { FlagValue, TaskData } from '../types/data/index.ts'
+import { taskStatuses } from '../services/task-list.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { TASK_SLOT, TaskSystem } from './task.system.ts'
 
@@ -184,13 +185,50 @@ export default async () => {
       expect(g.lines(LONG)).toStrictEqual([])
     })
 
-    await it('looks into the own bag, and says so when a task is open again', async () => {
+    await it('looks into the own bag, and what is done stays done when the thing is used up', async () => {
       const g = game([SHELLS])
       g.carry('friend', 5)
       expect(g.lines(LONG)).toStrictEqual([])
       g.carry('me', 2)
       expect(g.lines(LONG)).toStrictEqual(['Done: Bring shells'])
       g.carry('me', 0)
+      expect(g.lines(LONG)).toStrictEqual([])
+      const store = SessionState.get(g.scene, GameSaveStateComponent)
+      const doneOf = (id: string) => taskStatuses([SHELLS], store?.record, id).get('shells')
+      // The friend had enough all along, and their own game says so.
+      g.carry('friend', 0)
+      expect([doneOf('me'), doneOf('friend')]).toStrictEqual(['done', 'open'])
+      // A door, or a save that is loaded: another scene with the same record.
+      applyRuntimeMode(g.scene, false)
+      applyRuntimeMode(g.scene, true)
+      expect([g.lines(LONG), doneOf('me')]).toStrictEqual([[], 'done'])
+    })
+
+    await it('ends a task that is shown only while one has what it is about', async () => {
+      const bring: TaskData = {
+        id: 'bring',
+        title: 'Bring the shell',
+        showWhen: { type: 'has-item', itemId: 'shell' },
+        doneWhen: { type: 'flag-is', flag: 'lit' },
+      }
+      const g = game([bring])
+      g.carry('me', 1)
+      g.lines(NEWS_CALM_MS)
+      g.carry('me', 0)
+      g.lines(FRAME)
+      g.set({ lit: true })
+      expect(g.lines(LONG)).toStrictEqual(['Done: Bring the shell'])
+      const { record } = SessionState.get(g.scene, GameSaveStateComponent) ?? {}
+      expect(taskStatuses([bring], record, 'me').get('bring')).toBe('done')
+    })
+
+    await it('does not count what was used up before the player knew of the task', async () => {
+      const later: TaskData = { ...SHELLS, showWhen: { type: 'flag-is', flag: 'met' } }
+      const g = game([later])
+      g.carry('me', 2)
+      g.lines(NEWS_CALM_MS)
+      g.carry('me', 0)
+      g.set({ met: true })
       expect(g.lines(LONG)).toStrictEqual(['To do: Bring shells'])
     })
 
