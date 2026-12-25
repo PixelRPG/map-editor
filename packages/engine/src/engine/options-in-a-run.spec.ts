@@ -131,6 +131,15 @@ export default async () => {
       expect(g.options.volumeMusic).toBe(0)
     })
 
+    await it('is in the snapshot a driver reads, the page on top with its cursor', async () => {
+      const g = await phone()
+      const menu = () => g.engine.getRuntimeSnapshot()?.menu
+      expect(menu()).toBe(null)
+      g.openOptions()
+      g.goTo('sound')
+      expect(menu()).toStrictEqual({ page: 'options', rows: g.ids(), cursor: 2 })
+    })
+
     await it('changes a choice of two with either side, confirm or a tap, and hides the volumes with the sound', async () => {
       const g = await phone()
       g.openOptions()

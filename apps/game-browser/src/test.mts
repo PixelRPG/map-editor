@@ -6,8 +6,9 @@ import { run } from '@gjsify/unit'
 // `page-assets` reads `dist/`, so build first.
 import fontCreditSuite from './font-credit.spec.js'
 import lostGraphicsSuite from './lost-graphics.spec.js'
+import namePageSuite from './name-page.spec.js'
 import pageAssetsSuite from './page-assets.spec.js'
 import touchscreenSuite from './touchscreen.spec.js'
 import unlockAudioSuite from './unlock-audio.spec.js'
 
-run({ fontCreditSuite, lostGraphicsSuite, pageAssetsSuite, touchscreenSuite, unlockAudioSuite })
+run({ fontCreditSuite, lostGraphicsSuite, namePageSuite, pageAssetsSuite, touchscreenSuite, unlockAudioSuite })

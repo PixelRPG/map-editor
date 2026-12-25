@@ -5,7 +5,7 @@
  *
  * Chrome gets a profile of its own that is removed afterwards, so nothing a
  * suite stores meets a real one. `CHROME` names the program when it is not
- * `google-chrome`. Not a CI step: the CI image has no Chrome.
+ * `google-chrome`.
  */
 import { spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
