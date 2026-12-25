@@ -138,9 +138,18 @@ interface CardFacts {
 
 const sameCard = (a: CardFacts, b: CardFacts): boolean => a.action === b.action && a.signs === b.signs
 
-/** The options as far as a card shows them: where a thing stands is only read when its picker opens. */
-const withoutPlaces = (options: ComponentRefOptions): string =>
-  JSON.stringify(options, (key, value) => (key === 'tileX' || key === 'tileY' ? undefined : value))
+/**
+ * The options as far as the cards of `actions` show them. The other things on
+ * the maps, and where one stands, are only read when a picker opens: a thing
+ * placed by a friend moves nothing under the person who works here.
+ */
+function shownOptions(options: ComponentRefOptions, actions: readonly ActionData[]): string {
+  const named = JSON.stringify(actions)
+  const placements = options.placements
+    ?.filter(({ value }) => named.includes(JSON.stringify(value)))
+    .map(({ tileX: _x, tileY: _y, scenery: _scenery, ...shown }) => shown)
+  return JSON.stringify({ ...options, placements })
+}
 
 /** What the editors of one component share: the value, the project's options and the way into a body. */
 interface ListContext {
@@ -336,7 +345,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   setRefOptions(options: ComponentRefOptions): void {
     // The host re-sends the same options after every edit; a rebuild then
     // would drop the focus of the row being typed in.
-    const isSame = withoutPlaces(options) === withoutPlaces(this._ownRefOptions)
+    const { root } = this._ctx.session
+    const isSame = shownOptions(options, root) === shownOptions(this._ownRefOptions, root)
     // The same object for good: a picker that is not drawn again reads where things stand by now.
     for (const key of Object.keys(this._ownRefOptions)) delete this._ownRefOptions[key as keyof ComponentRefOptions]
     Object.assign(this._ownRefOptions, options)

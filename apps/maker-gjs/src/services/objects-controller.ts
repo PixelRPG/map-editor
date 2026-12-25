@@ -78,22 +78,21 @@ export class ObjectsController {
     )
     store.on('project-changed', () => this.refresh())
     store.on('languages-changed', () => this.refresh())
-    store.on('flags-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
-    store.on('routines-changed', () => this.refresh())
     store.on('game-systems-changed', () => this.refresh())
     store.on('sprite-sets-changed', () => {
       if (!store.data) return
-      this.view.setRefOptions(this._refOptions())
       this.view.setTemplates(this._templates(store.data))
     })
     // The other lens (Cast) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below
     // refresh inline exactly where the old behaviour did).
     store.on('entity-library-changed', ({ source }) => {
-      // Our own edit needs no refill, but it may have renamed a thing an open card shows.
+      // Our own edit needs no refill.
       if (source !== 'objects') this.refresh(source === 'remote')
-      else this.view.setRefOptions(this._refOptions())
+    })
+    store.onChoicesChanged(() => {
+      if (store.data) this.view.setRefOptions(this._refOptions())
     })
   }
 

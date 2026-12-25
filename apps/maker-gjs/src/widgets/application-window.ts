@@ -1003,7 +1003,7 @@ export class ApplicationWindow
         if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
         // The sign may be gone, or back.
         this._refreshFirstSteps()
-        this._scene_editor_view.refreshThingOptions()
+        this._projectStore.thingsChanged()
         this._remindOfKey()
         this._undoToasts.refresh()
       },
@@ -1138,7 +1138,6 @@ export class ApplicationWindow
         this._scene_editor_view.syncZoneDialog()
       })
     }
-    this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
@@ -1152,12 +1151,10 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askActionArrival = (home, ask) => this._askWhereActionGoes(home, ask)
     }
-    this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
-    this._projectStore.on('routines-changed', () => this._scene_editor_view.refreshRoutineOptions())
-    this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
-    this._projectStore.on('game-systems-changed', () => this._scene_editor_view.refreshItemOptions())
-    // A thing goes by its library name unless it carries its own.
-    this._projectStore.on('entity-library-changed', () => this._scene_editor_view.refreshThingOptions())
+    this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
+    for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
+      this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
+    }
     this._projectStore.on('entity-library-changed', ({ source }) => {
       this._firstSteps.libraryChanged(source !== 'remote')
       this._refreshFirstSteps()
@@ -1271,8 +1268,8 @@ export class ApplicationWindow
     if (change.removed) project.editHistories.forget(change.removed)
     if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
     this._rebuildAtlasWorld()
-    // A picker says which map each thing is on.
-    this._scene_editor_view.refreshThingOptions()
+    // Only now what stands on an added map is known.
+    this._projectStore.thingsChanged()
     this._refreshMapActions()
   }
 
