@@ -12,7 +12,7 @@ import {
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
-import { TouchControlsComponent } from '../components/touch-controls.component.ts'
+import { type StickHold, TouchControlsComponent } from '../components/touch-controls.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import {
@@ -43,8 +43,10 @@ import {
   clampStickOrigin,
   type StickPoint,
   STICK_BASE_PX,
+  STICK_DEAD_ZONE_PX,
   STICK_HIDE_DELAY_MS,
   STICK_KNOB_PX,
+  STICK_TAP_MS,
   stickKnobOffset,
   stickVector,
 } from '../services/virtual-stick.ts'
@@ -182,6 +184,7 @@ export class TouchControlSystem extends System {
       if (pause) pause.drawn.element.graphics.isVisible = false
       return
     }
+    if (controls.stick) controls.stick = heldFor(controls.stick, elapsedMs)
     this.publish(scene, controls)
     this.presentPause(scene, layout, controls)
     if (layout.stick) this.present(scene, this.drawnFor(scene, layout), controls, elapsedMs)
@@ -201,7 +204,8 @@ export class TouchControlSystem extends System {
     if (control === 'stick') {
       if (controls.stick || !layout.stick) return
       const origin = clampStickOrigin(screenPos, layout.stick)
-      controls.stick = { pointerId, origin, knob: stickKnobOffset(origin, screenPos) }
+      const from = { x: screenPos.x, y: screenPos.y }
+      controls.stick = { pointerId, origin, knob: stickKnobOffset(origin, from), from, heldMs: 0, steers: false }
     } else if (control) {
       controls.buttons.push({ pointerId, verb: control, on: true })
       controls.tapped.push(control)
@@ -213,8 +217,10 @@ export class TouchControlSystem extends System {
     const controls = SessionState.get(scene, TouchControlsComponent)
     if (!controls) return
     if (controls.stick?.pointerId === pointerId) {
-      const { origin } = controls.stick
-      controls.stick = { pointerId, origin, knob: stickKnobOffset(origin, screenPos) }
+      const { origin, from } = controls.stick
+      const steers =
+        controls.stick.steers || Math.hypot(screenPos.x - from.x, screenPos.y - from.y) >= STICK_DEAD_ZONE_PX
+      controls.stick = { ...controls.stick, knob: stickKnobOffset(origin, screenPos), steers }
       return
     }
     const hold = controls.buttons.find((button) => button.pointerId === pointerId)
@@ -243,7 +249,7 @@ export class TouchControlSystem extends System {
   private publish(scene: Scene, controls: TouchControlsComponent): void {
     const input = SessionState.get(scene, TouchInputComponent)
     if (!input) return
-    const { moveX, moveY } = controls.stick ? stickVector(controls.stick.knob) : { moveX: 0, moveY: 0 }
+    const { moveX, moveY } = controls.stick?.steers ? stickVector(controls.stick.knob) : { moveX: 0, moveY: 0 }
     input.pauseHeld = isHeld(controls, 'pause')
     // A mouse has the pause button alone; the rest is not this system's to clear.
     if (!touchInUse(scene.engine)) return
@@ -361,6 +367,12 @@ export class TouchControlSystem extends System {
     claimStick(scene, null)
     resources.delete(scene)
   }
+}
+
+function heldFor(stick: StickHold, elapsedMs: number): StickHold {
+  if (stick.steers) return stick
+  const heldMs = stick.heldMs + elapsedMs
+  return { ...stick, heldMs, steers: heldMs >= STICK_TAP_MS }
 }
 
 function draw(scene: Scene, name: string, picture: TouchPicture, at = vec(0, 0)): Drawn {
