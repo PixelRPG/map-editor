@@ -147,7 +147,7 @@ import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
-import { RecentWords } from './recent-words.ts'
+import { isAboutWords, RecentWords, textsOf } from './recent-words.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
   changePlacement,
@@ -452,7 +452,7 @@ export class ProjectStore {
       sendProjectOp: (build) =>
         session.sendProjectOp((stamp) => {
           const op = this._order.sent(build(stamp))
-          this._written.add(op.payload)
+          if (isRecordOp(op) || isValueOp(op)) this._written.add(textsOf(writtenOver(op)?.changes, op.payload))
           return this.isWritingOver() ? { ...op, over: true } : op
         }),
     }
@@ -2723,26 +2723,6 @@ export class ProjectStore {
   saveAgain(): void {
     if (this._unsaved) this._persistProject()
   }
-}
-
-/** The keys of what a person types; anything else is a choice, whose value says nothing to them. */
-const WORDS: ReadonlySet<string> = new Set([
-  'name',
-  'title',
-  'note',
-  'text',
-  'lines',
-  'author',
-  'version',
-  'description',
-  'license',
-  'url',
-])
-
-function isAboutWords({ path, was, next }: Overruled): boolean {
-  const isText = (value: unknown) => value === undefined || typeof value === 'string'
-  // A text in several languages has the language as its last key.
-  return typeof was === 'string' && was !== '' && isText(next) && path.slice(-2).some((key) => WORDS.has(key))
 }
 
 function isPlacement(what: unknown): what is ObjectPlacement {

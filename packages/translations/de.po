@@ -392,6 +392,11 @@ msgstr "%s hat die Kacheln „%s“ gelöscht."
 msgid "%s deleted “%s”. It stays, because it is still in use."
 msgstr "%s hat „%s“ gelöscht. Es bleibt, weil es noch benutzt wird."
 
+#. Translators: the other person emptied a field with words written here; %s is their name.
+#, javascript-format
+msgid "%s emptied it."
+msgstr "%s hat das geleert."
+
 #. Translators: two people wrote in one field at once; %s is the other person, who emptied it.
 #, javascript-format
 msgid "%s emptied this at the same moment."
@@ -458,6 +463,11 @@ msgstr[1] "%s Kacheln sichtbar"
 #, javascript-format
 msgid "%s wrote here at the same moment. Now it says “%s”."
 msgstr "%s hat hier im selben Moment geschrieben. Jetzt steht da „%s“."
+
+#. Translators: the other person replaced words written here; first their name, then what is there now.
+#, javascript-format
+msgid "%s wrote over it. Now it says “%s”."
+msgstr "%s hat das überschrieben. Jetzt steht da „%s“."
 
 #, javascript-format
 msgid "%s · playing"

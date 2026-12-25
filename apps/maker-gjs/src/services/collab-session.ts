@@ -52,6 +52,7 @@ import {
   SnapshotExchange,
   SpriteSetAddReassembler,
   tileHistoryOf,
+  writtenOverOnMap,
 } from '@pixelrpg/engine'
 
 import { scopedLogger, withTimeout } from './collab-log.ts'
@@ -63,7 +64,7 @@ import { UnconfirmedOps } from './collab-own-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 import type { SharedRecord } from './project-store-broadcast.ts'
-import { RecentWords } from './recent-words.ts'
+import { RecentWords, textsOf } from './recent-words.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
@@ -623,10 +624,15 @@ export class CollabSession {
 
   private stampEdit(op: Operation, lift?: Command): Operation {
     if (op.mapId) this.edited(op.mapId)
-    if (WITH_WORDS.has(op.kind)) this.written.add(op.payload)
+    if (WITH_WORDS.has(op.kind)) this.rememberWords(op)
     this.underway.sent(op)
     if (this.isGuest) this.unconfirmed.sent(op, lift)
     return { ...op, seen: this.peerSeq, ...this.overMark() }
+  }
+
+  private rememberWords(op: Operation): void {
+    const command = decodeOperation(op)?.command
+    if (command) this.written.add(textsOf(writtenOverOnMap(command)?.changes, op.payload))
   }
 
   wroteOnMap(words: string): boolean {

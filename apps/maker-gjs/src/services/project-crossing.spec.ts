@@ -35,6 +35,7 @@ import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { draftMapData } from './project-store-maps.ts'
 import { createTask } from './tasks-edit.ts'
+import { RecentWords, textsOf } from './recent-words.ts'
 import { ProjectStore, type ProjectStoreNotice, type ProjectSyncSession } from './project-store.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
 
@@ -1077,6 +1078,21 @@ export default async () => {
         other.first.receive()
         expect(other.first.notices).toStrictEqual([])
       }
+    })
+
+    await it('remembers the texts that were written, and nothing else', async () => {
+      const recent = new RecentWords()
+      recent.add(textsOf([{ path: ['lines', '0', 'en'], was: 'Hi', next: 'Hello' }], {}))
+      recent.add(textsOf(undefined, { task: { id: 'lamp', title: { de: 'Lampe' }, kind: 'item' } }))
+      expect(['Hello', 'Lampe', 'Hi', 'lamp', 'item'].map((words) => recent.has(words))).toStrictEqual([
+        true,
+        true,
+        false,
+        false,
+        false,
+      ])
+      for (let i = 0; i < 500; i++) recent.add([`${i}`])
+      expect([recent.has('Hello'), recent.has('499')]).toStrictEqual([false, true])
     })
 
     await it('takes a word back on a map, through the friend’s eyes too', async () => {

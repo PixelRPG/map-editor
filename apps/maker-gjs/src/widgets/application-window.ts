@@ -307,6 +307,10 @@ export type { SessionSnapshot }
 /** How much of a friend's text a message repeats: the field itself shows the rest. */
 const SHOWN_WORDS = 40
 
+function startOf(words: string): string {
+  return words.length > SHOWN_WORDS ? `${words.slice(0, SHOWN_WORDS).trimEnd()}…` : words
+}
+
 /**
  * Top-level window.
  *
@@ -3071,7 +3075,7 @@ export class ApplicationWindow
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
       const { words, takeMine } = notice
-      if (takeMine) this._showWrittenOver(text, takeMine)
+      if (takeMine) this._showWrittenOver(this._writtenOverText(notice.theirs), takeMine)
       else if (words) this._showNotice(text, this._copyButton(words), 12)
       else this._showNotice(text)
     } else this._showToast(text)
@@ -3157,8 +3161,18 @@ export class ApplicationWindow
           _('%s wrote here at the same moment. Now it says “%s”.')
         : // Translators: two people wrote in one field at once; %s is the other person, who emptied it.
           _('%s emptied this at the same moment.')
-    const start = theirs.length > SHOWN_WORDS ? `${theirs.slice(0, SHOWN_WORDS).trimEnd()}…` : theirs
-    const parts = [who, start]
+    const parts = [who, startOf(theirs)]
+    return sentence.replace(/%s/g, () => parts.shift() ?? '')
+  }
+
+  /** The friend saw the words and wrote others: not in the same moment. */
+  private _writtenOverText(theirs: string): string {
+    const parts = [this._session.connectedCollab()?.peerName ?? _('Somebody'), startOf(theirs)]
+    const sentence = theirs
+      ? // Translators: the other person replaced words written here; first their name, then what is there now.
+        _('%s wrote over it. Now it says “%s”.')
+      : // Translators: the other person emptied a field with words written here; %s is their name.
+        _('%s emptied it.')
     return sentence.replace(/%s/g, () => parts.shift() ?? '')
   }
 
