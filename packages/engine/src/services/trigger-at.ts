@@ -1,9 +1,9 @@
 import type { Entity } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
-import { HostileComponent } from '../components/hostile.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
+import { WontTalkComponent } from '../components/wont-talk.component.ts'
 import type { Facing } from '../types/data/index.ts'
 
 /** The tile next to (tileX, tileY) in the given direction: the one the action button reaches. */
@@ -36,7 +36,7 @@ export function triggerAt(
   const at = entity.get(TileTransformComponent)
   if (at?.tileX !== tileX || at.tileY !== tileY) return null
   if (on !== 'action-button' && entity.has(CompanionComponent)) return null
-  if (on === 'action-button' && entity.get(HostileComponent)?.behaviour === 'chase') return null
+  if (on === 'action-button' && entity.has(WontTalkComponent)) return null
   const trigger = entity.get(TriggerComponent)
   if (trigger?.on !== on || (trigger.once && entity.has(TriggerFiredComponent))) return null
   return trigger

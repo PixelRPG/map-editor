@@ -11,7 +11,6 @@ import {
   ControlLockComponent,
   DialogueComponent,
   EventActionsComponent,
-  HostileComponent,
   HudStateComponent,
   MoveRouteComponent,
   NpcRouteComponent,
@@ -22,6 +21,7 @@ import {
   TileTransformComponent,
   TriggerComponent,
 } from '../components/index.ts'
+import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { actionTargets } from '../services/action-target.ts'
 import { noteKeyboard } from '../services/keyboard-seen.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
@@ -132,7 +132,9 @@ export default async () => {
         ['stationary', 'Talk'],
       ] as const) {
         const nils = person(6, 5)
-        nils.addComponent(new HostileComponent(behaviour, 4, 1, 1000, 0, false, 0))
+        for (const part of [BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', behaviour }, {} as never)].flat()) {
+          if (part) nils.addComponent(part)
+        }
         const g = game(nils)
         let talks = 0
         g.events.on(EngineEvent.TRIGGER_FIRED, () => talks++)
