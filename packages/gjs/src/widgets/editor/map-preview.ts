@@ -7,6 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData, type MoodColour, mapPixelRect } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
 import { type BakePlacement, collectSheets, renderOps } from './map-preview.bake.ts'
+import { areUnchanged, type FileStates, statesOf } from './map-preview.files.ts'
 import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
 import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
 
@@ -15,6 +16,8 @@ interface BakedPreview {
   texture: Gdk.Texture
   mapWidth: number
   mapHeight: number
+  /** Of a whole project read from disk: it need not be read again while these stay as they are. */
+  files: FileStates | null
 }
 
 /**
@@ -81,7 +84,7 @@ export class MapPreview extends Gtk.Widget {
    */
   private _baked: Gdk.Texture | null = null
   /** Retained source for (re-)bakes; ops are derived per bake. */
-  private _source: { mapData: MapData; ranges: SheetRange[] } | null = null
+  private _source: { mapData: MapData; ranges: SheetRange[]; files: FileStates | null } | null = null
   /**
    * Cache key for this widget's map (`path:<project>` or
    * `map:<project>:<id>:<fingerprint>`). Null = nothing to cache.
@@ -154,8 +157,9 @@ export class MapPreview extends Gtk.Widget {
    *
    * Used by the welcome view, where each template card owns its own
    * fetch. A previously baked texture for the same project paints
-   * immediately; the load then continues in the background and swaps
-   * in a fresh bake (so an edited project heals its thumbnail).
+   * immediately, and that is all while its files are as they were; else
+   * the load continues in the background and swaps in a fresh bake (so an
+   * edited project heals its thumbnail).
    * Atlas/inspector previews reuse the already-loaded resource via
    * {@link setFromResource}.
    */
@@ -163,6 +167,8 @@ export class MapPreview extends Gtk.Widget {
     this._cacheKeyBase = `path:${projectPath}`
     const cached = MapPreview._cache.get(this._cacheKeyBase)
     if (cached) this._showBaked(cached)
+    if (cached?.files && areUnchanged(cached.files)) return
+    const began = Date.now()
     try {
       const resource = new GameProjectResource(projectPath, {
         preloadAllMaps: true,
@@ -174,7 +180,8 @@ export class MapPreview extends Gtk.Widget {
         this._loaded = true
         return
       }
-      this._setSource(firstMap, await collectSheets(resource, firstMap.spriteSets ?? []))
+      const sheets = await collectSheets(resource, firstMap.spriteSets ?? [])
+      this._setSource(firstMap, sheets, statesOf(resource, began))
     } catch (error) {
       console.warn('[MapPreview] Failed to render preview:', error)
       this._loaded = true
@@ -272,11 +279,11 @@ export class MapPreview extends Gtk.Widget {
   }
 
   /** Adopt fresh map content and queue its bake. */
-  private _setSource(mapData: MapData, ranges: SheetRange[]): void {
+  private _setSource(mapData: MapData, ranges: SheetRange[], files: FileStates | null = null): void {
     this._mapWidth = mapData.columns * mapData.tileWidth
     this._mapHeight = mapData.rows * mapData.tileHeight
     this._readBackground(mapData)
-    this._source = { mapData, ranges }
+    this._source = { mapData, ranges, files }
     this._loaded = true
     this._baked = null // content changed → re-bake
     MapPreview._enqueue(this)
@@ -306,7 +313,8 @@ export class MapPreview extends Gtk.Widget {
     if (!texture) return
     this._baked = texture
     if (cacheKey) {
-      MapPreview._cache.set(cacheKey, { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight })
+      const { files } = this._source
+      MapPreview._cache.set(cacheKey, { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight, files })
     }
     this.queue_draw()
   }

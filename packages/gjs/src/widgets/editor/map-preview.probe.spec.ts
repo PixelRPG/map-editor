@@ -26,5 +26,9 @@ export default async () => {
       // Without a graphics card the whole sheet is read back per tile: seconds for a large map.
       expect(probe.drawnFrom([4, 0, 4])).toStrictEqual([2, 2, 2])
     })
+
+    await it('reads a game once while its files stay as they are', async () => {
+      expect(await probe.readsForThree('../../games/blank-starter/game-project.json')).toBe(1)
+    })
   })
 }

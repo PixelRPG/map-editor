@@ -4,9 +4,12 @@ import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
+import Gtk from '@girs/gtk-4.0'
+import { GameProjectResource } from '@pixelrpg/engine'
 
 import { renderOps } from './map-preview.bake.ts'
 import type { DrawOp } from './map-preview.ops.ts'
+import { MapPreview } from './map-preview.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
 
@@ -70,4 +73,30 @@ export function drawnFrom(tiles: number[]): number[] {
   }
   draw(tiles, renderer as unknown as Gsk.Renderer)
   return widths
+}
+
+/** How often the game at `path` is read for three pictures of it, one after the other. */
+export async function readsForThree(path: string): Promise<number> {
+  const real = GameProjectResource.prototype.load
+  let reads = 0
+  GameProjectResource.prototype.load = function (this: GameProjectResource) {
+    reads++
+    return real.call(this)
+  }
+  const context = GLib.MainContext.default()
+  try {
+    for (let i = 0; i < 3; i++) {
+      const preview = new MapPreview()
+      const window = new Gtk.Window({ child: preview })
+      // For its renderer, which makes the picture; no frame is needed.
+      window.present()
+      await preview.loadProject(GLib.canonicalize_filename(path, null))
+      const until = GLib.get_monotonic_time() + 200_000
+      while (GLib.get_monotonic_time() < until) if (!context.iteration(false)) GLib.usleep(5000)
+      window.destroy()
+    }
+  } finally {
+    GameProjectResource.prototype.load = real
+  }
+  return reads
 }
