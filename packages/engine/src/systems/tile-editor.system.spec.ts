@@ -455,6 +455,37 @@ export default async () => {
       expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([MOVED])
     })
 
+    await it('a click with the pencil on a thing takes the thing and leaves the ground below it', async () => {
+      const scene = makeSelectScene()
+      SessionState.set(scene, new EditorModeComponent())
+      SessionState.set(scene, new ActiveToolComponent('pencil'))
+      const events = new EventEmitter<EngineEventMap>()
+      const selected: unknown[] = []
+      const painted: unknown[] = []
+      events.on(EngineEvent.PLACEMENT_SELECTED, ({ placementId, quiet }) => selected.push([placementId, quiet]))
+      const system = new TileEditorSystem(events)
+      Object.assign(system, { scene, applyBrush: (_ctx: unknown, tool: string) => painted.push(tool) })
+      const tap = (x: number, y: number): void =>
+        (system as unknown as { applyClick(hit: unknown): void }).applyClick({
+          coords: { x, y },
+          tileMap: { id: 7 },
+          editor: new MapEditorComponent(),
+        })
+
+      tap(1, 1)
+      expect(painted).toStrictEqual([])
+      expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([MOVED])
+
+      // The next tile is about the ground again.
+      tap(3, 3)
+      expect(painted).toStrictEqual(['pencil'])
+      expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([])
+      expect(selected).toStrictEqual([
+        [MOVED, false],
+        [null, true],
+      ])
+    })
+
     /**
      * Pick mode (§6.2 "Goes to", step 2): the host opened the target map
      * and armed `PendingArrivalPickComponent`, and the banner promises

@@ -123,6 +123,10 @@ in the selection handler. The setter is a no-op when the panel is
 already open, so re-firing on every click is cheap and the user
 never sees a flicker.
 
+The page comes with it: the drawer opens on *Selected*, not on the page it
+was left on. Taking the pencil or the bucket, or painting on, lets go of the
+thing and brings that page back (`SceneEditorView._leaveThingPage`).
+
 **Why auto-open instead of leaving it to the user toggle.** The
 inspector is the *reason* the click happened. Leaving it closed
 hides the only configuration surface the click produced — the
@@ -142,8 +146,12 @@ created a hidden-UI dead end.
   row in a list the inspector itself shows doesn't auto-open the
   parent inspector (it can't be both the source and the target) —
   animation-list and layers-page clicks.
-- **Mutating-tool clicks.** Pencil / eraser don't select anything
-  — they paint. No inspector content emerges, so no auto-open.
+- **Mutating-tool clicks.** Bucket / eraser don't select anything
+  — they paint. No inspector content emerges, so no auto-open. The
+  pencil does the same, except for a click *on a thing*: that selects it.
+  In a finished game the ground under each thing was the ground
+  beside it, so whoever points at a person means the person. A stroke
+  across a thing still paints below it.
 - **Eyedropper.** Auto-switches to pencil after a pick; no
   inspector content to show.
 - **Drag-start selections.** A drag-and-drop motion (atlas card

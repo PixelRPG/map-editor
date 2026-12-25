@@ -211,6 +211,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _armedObjectId: string | null = null
   /** The active editor tool — decides what the badge shows (tile vs object). */
   private _activeTool: EditorTool = 'select'
+  /** The page of the panel that a chosen thing took the place of. */
+  private _pageBeforeThing: string | null = null
   /** The active layer's name, for the sentence beside the badge. */
   private _activeLayerName = ''
   /**
@@ -821,11 +823,31 @@ export class SceneEditorView extends ResponsiveEditorView {
    * request.
    *
    * On wide layouts the drawer still auto-opens, per the project-wide
-   * policy in `docs/concepts/responsive-chrome.md`.
+   * policy in `docs/concepts/responsive-chrome.md`. At every width the
+   * page is the thing's, so no drawer shows the brush beside it.
    */
   revealForSelection(): void {
-    if (this.inspectorCollapsed) return
-    this.showInspector = true
+    if (this._shownPage !== 'selected') {
+      this._pageBeforeThing = this._shownPage
+      this._setPage('selected')
+    }
+    if (!this.inspectorCollapsed) this.showInspector = true
+  }
+
+  /** The person goes on to paint: back to the page the chosen thing took the place of. */
+  private _leaveThingPage(): void {
+    const before = this._pageBeforeThing
+    this._pageBeforeThing = null
+    if (before && this._shownPage === 'selected') this._setPage(before)
+  }
+
+  private get _shownPage(): string {
+    return this.inspectorCollapsed ? this._editor.sheetPage : this._inspector.visiblePage
+  }
+
+  private _setPage(name: string): void {
+    this._inspector.visiblePage = name
+    this._editor.sheetPage = name
   }
 
   /** Push the tier down so the caption, the Play menu and "⋯" follow it. */
@@ -855,6 +877,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.toolGroup.setActiveTool(tool)
     if (this._activeTool === tool) return
     this._activeTool = tool
+    if (tool !== 'select') this._leaveThingPage()
     this._syncContextChip()
     // The panel shows what the tool takes from it. Zones have a page of their own, for any tool but this one.
     const brush = this._pages.brush
@@ -922,6 +945,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * here.
    */
   highlightPlacement(placementId: string | null): void {
+    if (placementId === null && this._activeTool !== 'select') this._leaveThingPage()
     this._syncSelectedObjectProps(placementId)
   }
 
@@ -1505,8 +1529,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * `_onShowInspectorChanged` turns it into the sheet.
    */
   showSheetPage(name: string): void {
-    this._inspector.visiblePage = name
-    this._editor.sheetPage = name
+    this._setPage(name)
     this.showInspector = true
   }
 

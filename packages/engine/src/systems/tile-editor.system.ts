@@ -136,6 +136,9 @@ interface StrokeDrag {
  */
 const LONG_PRESS_PICK_TOOLS: readonly EditorTool[] = ['pencil', 'fill', 'eraser', 'eyedropper']
 
+/** The tools that take a tile from the panel, where a chosen thing would be in its place. */
+const LAYING_TOOLS: readonly EditorTool[] = ['pencil', 'fill']
+
 /**
  * Tile-level editor interactions: brush/eraser application on click and hover
  * tracking on move. Owns no global state — per-tilemap selection/hover lives
@@ -281,6 +284,7 @@ export class TileEditorSystem extends System {
       // "Move" was meant for the next tap, not for one much later with another tool.
       SessionState.unset(scene, PendingPlacementMoveComponent)
       if (this.drag.drop()) this.setDragIntent('spent')
+      if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
       if (this.pointerAt) this.hoverAt(this.pointerAt)
     }
     this.subscriptions.add(
@@ -337,7 +341,12 @@ export class TileEditorSystem extends System {
     // The ghost of a dragged thing stays on the map where the pointer leaves it.
     if (this.drag.placementId) return
     const free = hit && !this.isTapSpokenFor() && !this.frame.isOpen ? hit : null
-    this.overlays.setHover(free && { tileMap: free.tileMap, coords: free.coords })
+    // A click there takes the thing, so no tile is shown; a stroke goes on below it.
+    const onThing =
+      free && this.activeTool() === 'pencil' && !this.stroke && !this.zones.active && !this.pieceInHand()
+        ? this.seenThingAt(free.coords)
+        : null
+    this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
     const movable = this.pointerAt && free && this.activeTool() === 'select' && this.movableThingAt(free.coords)
     this.setGrip(movable ? 'open' : 'none')
   }
@@ -521,6 +530,14 @@ export class TileEditorSystem extends System {
       return
     }
 
+    // Who points at a thing with the pencil means the thing. A stroke across it paints below it.
+    const thing = tool === 'pencil' ? this.seenThingAt(hit.coords) : null
+    if (thing) {
+      this.selectPlacement(hit.coords, thing.id)
+      this.emitTileClicked(hit)
+      return
+    }
+
     const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     if (!layerId) return
     // Lock guard on mutating tools only — the eyedropper is a read-only
@@ -529,6 +546,7 @@ export class TileEditorSystem extends System {
     // elsewhere, you just can't paint into it).
     if (tool !== 'eyedropper' && this.isLayerLocked(layerId)) return
 
+    if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
     this.applyMutatingTool(tool, this.toolContext(scene, hit, layerId))
     this.emitTileClicked(hit)
   }
@@ -898,6 +916,7 @@ export class TileEditorSystem extends System {
   private openStroke(screenPos: { x: number; y: number }): void {
     const scene = this.scene as MapScene | undefined
     if (!scene) return
+    if (LAYING_TOOLS.includes(this.activeTool())) this.letGoOfThing()
     const onZones = this.zones.active
     const layerId = onZones ? null : this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
     if (!layerId && !onZones) return
@@ -1284,6 +1303,19 @@ export class TileEditorSystem extends System {
     if (!this.scene) return
     SessionState.set(this.scene, new SelectedPlacementsComponent(placementId ? [placementId] : []))
     this.events.emit(EngineEvent.PLACEMENT_SELECTED, { placementId, coords, quiet })
+  }
+
+  /** Laying tiles is about the ground: the host shows tiles again instead of the chosen thing. */
+  private letGoOfThing(): void {
+    // While a round is drawn the thing is whose round it is, whatever tool is taken.
+    if (
+      !this.scene ||
+      this.isTapSpokenFor() ||
+      !SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds.length
+    )
+      return
+    SessionState.set(this.scene, new SelectedPlacementsComponent([]))
+    this.events.emit(EngineEvent.PLACEMENT_SELECTED, { placementId: null, coords: { x: 0, y: 0 }, quiet: true })
   }
 
   /**

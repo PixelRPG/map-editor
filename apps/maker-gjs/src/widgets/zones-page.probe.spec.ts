@@ -46,4 +46,29 @@ export default async () => {
       expect(probe.playAndStop()).toStrictEqual(['none'])
     })
   })
+
+  await describe('the page of a thing chosen on the map', async () => {
+    const probe = isGjs ? await import('./zones-page.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: the panel shows the chosen thing')
+      return
+    }
+
+    await it('comes up by itself, and gives the brush back to who paints on', async () => {
+      expect(probe.pagesAround(['take pencil', 'thing chosen', 'thing let go'])).toStrictEqual([
+        'brush',
+        'selected',
+        'brush',
+      ])
+      expect(probe.pagesAround(['thing chosen', 'take pencil'])).toStrictEqual(['selected', 'brush'])
+    })
+
+    await it('stays while things are looked at with Select', async () => {
+      expect(probe.pagesAround(['thing chosen', 'thing let go', 'thing chosen'])).toStrictEqual([
+        'selected',
+        'selected',
+        'selected',
+      ])
+    })
+  })
 }
