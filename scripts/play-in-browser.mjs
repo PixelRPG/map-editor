@@ -6,7 +6,8 @@
  * console and on any file asked for in vain. What was on screen then is in
  * `apps/game-browser/dist/played/`. Build the page first.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openChrome } from './browser/chrome.mjs'
@@ -230,10 +231,35 @@ async function play(page, hands, picture) {
   await walk(page, hands, 'y', on.playerTile.y - 1)
 }
 
-async function playOnce(name, phone) {
-  const label = `${name}, ${phone ? 'phone and finger' : 'desktop and keys'}`
+const EXAMPLE = join(ROOT, 'games/zelda-like')
+/** Not a whole part of the 32 pixels the hero has on the sheet, so the picture is blended. */
+const SHOWN_HEIGHT = 20
+
+/** The blank starter with a hero who stands smaller on the map than on the sheet, as a child's own drawing does. */
+function starterWithDrawing() {
+  const folder = mkdtempSync(join(tmpdir(), 'pixelrpg-drawing-'))
+  cpSync(join(ROOT, 'games/blank-starter'), folder, { recursive: true })
+  const sheet = join(folder, 'spritesets/scientist.json')
+  writeFileSync(sheet, JSON.stringify({ ...JSON.parse(readFileSync(sheet, 'utf8')), worldHeight: SHOWN_HEIGHT }))
+  return folder
+}
+
+/** A few steps with that hero. */
+async function playDrawing(page, hands, picture) {
+  await hands.pick('new-game')
+  await until(page, 'the run', ({ menu, paused }) => !menu && !paused)
+  await goTo(page, hands, 8, 7)
+  await picture('drawing')
+  const height = await page.evaluate(
+    `window.pixelrpg.excalibur.currentScene.actors.find(({ name }) => name === 'player')?.graphics.localBounds.height ?? null`,
+  )
+  if (height !== SHOWN_HEIGHT) throw new Error(`The hero is ${height} high on the map, not ${SHOWN_HEIGHT}`)
+}
+
+async function playOnce(name, phone, game = EXAMPLE, steps = play) {
+  const label = `${name}, ${phone ? 'phone and finger' : 'desktop and keys'}${steps === play ? '' : ', own drawing'}`
   const started = Date.now()
-  const served = await serveGame(join(ROOT, 'games/zelda-like'))
+  const served = await serveGame(game)
   let page
   let trouble = null
   try {
@@ -244,7 +270,7 @@ async function playOnce(name, phone) {
     const picture = async (step) =>
       writeFileSync(join(PICTURES, `${name}-${phone ? 'phone' : 'desktop'}-${step}.png`), await page.shot())
     try {
-      await play(page, phone ? finger(page) : keyboard(page), picture)
+      await steps(page, phone ? finger(page) : keyboard(page), picture)
     } catch (error) {
       trouble = error.message
       await picture('failed').catch(() => {})
@@ -268,11 +294,14 @@ const names = process.argv.slice(2)
 const unknown = names.filter((name) => !BROWSERS[name])
 if (unknown.length) throw new Error(`Not a browser this knows: ${unknown.join(', ')}`)
 mkdirSync(PICTURES, { recursive: true })
-// Browsers side by side, the two sizes of each in turn: a machine of CI has few cores.
+const drawing = starterWithDrawing()
+// Browsers side by side, the games of each in turn: a machine of CI has few cores.
 const outcomes = await Promise.all(
   (names.length ? names : Object.keys(BROWSERS)).map(async (name) => [
     await playOnce(name, false),
     await playOnce(name, true),
+    await playOnce(name, false, drawing, playDrawing),
   ]),
 )
+rmSync(drawing, { recursive: true, force: true })
 process.exitCode = outcomes.flat().every(Boolean) ? 0 : 1
