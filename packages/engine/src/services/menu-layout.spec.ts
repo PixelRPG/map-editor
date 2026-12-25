@@ -15,6 +15,8 @@ import {
   menuRowLines,
   menuRowRect,
   menuRowsShown,
+  menuStep,
+  type MenuStep,
   type MenuWords,
 } from './menu-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
@@ -188,6 +190,64 @@ export default async () => {
       expect(menuFirstDragged(layout, 1, pitch)).toBe(0)
       expect(menuFirstDragged(layout, 0, 500)).toBe(0)
       expect(menuFirstDragged(layout, 0, -5000)).toBe(layout.lastFirst)
+    })
+  })
+
+  await describe('a press up or down', async () => {
+    const small = { viewport: { width: 640, height: 360 }, ratio: 1 }
+    /** Every row that was on screen, and the rows the cursor stood on in sight, for `presses` presses. */
+    const walk = (layout: MenuLayout, stops: readonly number[], from: MenuStep, by: -1 | 1, presses: number) => {
+      const see = (first: number) => Array.from({ length: menuRowsShown(layout, first) }, (_, i) => first + i)
+      const seen = new Set(see(from.first))
+      const stood: number[] = []
+      let at = from
+      for (let i = 0; i < presses; i++) {
+        at = menuStep(layout, at, by, (row) => stops.includes(row))
+        const now = see(at.first)
+        for (const row of now) seen.add(row)
+        if (now.includes(at.cursor) && at.cursor !== stood.at(-1)) stood.push(at.cursor)
+      }
+      return { at, seen: seen.size, stood }
+    }
+
+    await it('goes past words, around both ends', async () => {
+      const layout = lay({ viewport: { width: 1280, height: 720 }, ratio: 1 }, long(5))
+      expect(layout.lastFirst).toBe(0)
+      const start = { cursor: 1, first: 0 }
+      expect(walk(layout, [1, 3], start, 1, 3).stood).toStrictEqual([3, 1, 3])
+      expect(walk(layout, [1, 3], start, -1, 2).stood).toStrictEqual([3, 1])
+      expect(walk(layout, [1], start, 1, 2).at).toStrictEqual(start)
+      expect(walk(layout, [], { cursor: 0, first: 0 }, 1, 2).at).toStrictEqual({ cursor: 0, first: 0 })
+    })
+
+    await it('shows all words of a long page, and comes back to its only button', async () => {
+      const layout = lay(small, long(12))
+      expect(layout.lastFirst > 2).toBe(true)
+      const start = { cursor: 0, first: 0 }
+      const down = walk(layout, [0], start, 1, layout.lastFirst)
+      expect([down.at.first, down.seen]).toStrictEqual([layout.lastFirst, 12])
+      expect(menuStep(layout, down.at, 1, (row) => row === 0)).toStrictEqual(start)
+      expect(walk(layout, [0], down.at, -1, layout.lastFirst).at).toStrictEqual(start)
+      expect(menuStep(layout, start, -1, (row) => row === 0)).toStrictEqual({ cursor: 0, first: layout.lastFirst })
+    })
+
+    await it('jumps over no words it has not shown, both ways', async () => {
+      const layout = lay(small, long(12))
+      for (const [from, to, by] of [
+        [{ cursor: 0, first: 0 }, 11, 1],
+        [{ cursor: 11, first: layout.lastFirst }, 0, -1],
+      ] as const) {
+        let presses = 1
+        while (walk(layout, [0, 11], from, by, presses).at.cursor !== to && presses < 12) presses++
+        expect([walk(layout, [0, 11], from, by, presses).seen, presses < 12]).toStrictEqual([12, true])
+      }
+    })
+
+    await it('takes one press per button, however long the page is', async () => {
+      const layout = lay(small, long(12))
+      const all = Array.from({ length: 12 }, (_, i) => i)
+      expect(walk(layout, all, { cursor: 0, first: 0 }, 1, 12).stood).toStrictEqual([...all.slice(1), 0])
+      expect(walk(layout, all, { cursor: 0, first: 0 }, -1, 11).stood).toStrictEqual(all.slice(1).reverse())
     })
   })
 }

@@ -44,6 +44,12 @@ const page = (id: string, count: number, over: Partial<MenuPage> = {}): MenuPage
   ...over,
 })
 
+/** `page` with words instead of buttons in some places. */
+const withWords = (page: MenuPage, ...at: number[]): MenuPage => ({
+  ...page,
+  rows: page.rows.map((row, i) => (at.includes(i) ? { id: row.id, label: row.label, kind: 'text' } : row)),
+})
+
 async function game() {
   await loadPixelFont()
   const keys = new Set<Keys>()
@@ -192,19 +198,50 @@ export default async () => {
       expect(g.heard).toStrictEqual(['opened a'])
     })
 
-    await it('stands on a row that is there to be read, which is no button', async () => {
+    await it('goes past a row that is there to be read, which is no button', async () => {
       const g = await game()
-      const text = page('notes', 2)
-      openMenu(g.scene, { ...text, rows: text.rows.map((row, i) => (i === 1 ? { ...row, kind: 'text' } : row)) })
+      openMenu(g.scene, withWords(page('notes', 4), 1))
       g.frame()
       g.tap(Keys.Down)
-      expect(g.cursor()).toBe(1)
-      g.tap(Keys.Enter)
+      expect(g.cursor()).toBe(2)
+      g.tap(Keys.Up)
+      expect(g.cursor()).toBe(0)
       const spot = g.middleOf('notes-r1')
       g.send('down', spot)
       g.frame()
       g.send('up', spot)
       expect(g.heard).toStrictEqual(['opened notes'])
+    })
+
+    await it('begins on a button, also when the page is built again with words in its place', async () => {
+      const g = await game()
+      openMenu(g.scene, withWords(page('a', 4), 0))
+      g.frame()
+      expect(g.cursor()).toBe(1)
+      replaceMenuPage(g.scene, withWords(page('a', 4), 0, 1, 2))
+      g.frame()
+      expect(g.cursor()).toBe(3)
+      // Nothing but words: nothing looks chosen, and no key picks.
+      openMenu(g.scene, withWords(page('b', 2), 0, 1))
+      g.frame()
+      g.tap(Keys.Down)
+      g.tap(Keys.Enter)
+      expect(g.heard).toStrictEqual(['opened a', 'closed a', 'opened b'])
+    })
+
+    await it('moves the words of a long page, and picks nothing that is out of sight', async () => {
+      const g = await game()
+      openMenu(g.scene, withWords(page('long', 30), ...Array.from({ length: 29 }, (_, i) => i + 1)))
+      g.frame()
+      const top = g.visible()
+      g.tap(Keys.Down)
+      expect([g.cursor(), g.visible()[0]]).toStrictEqual([0, 'r1'])
+      g.tap(Keys.Enter)
+      expect([g.heard, g.visible()]).toStrictEqual([['opened long'], top])
+      g.tap(Keys.Enter)
+      expect(g.heard).toStrictEqual(['opened long', 'picked long/r0'])
+      g.tap(Keys.Up)
+      expect(g.visible().at(-1)).toBe('r29')
     })
 
     await it('takes no key that was down as the menu opened', async () => {

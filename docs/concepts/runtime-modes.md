@@ -280,7 +280,7 @@ Specs: `scenes/paused-run.spec.ts`, `engine/graphics-recovery.plugin.spec.ts`, `
 
 The game's own screens are pages of rows. One system, `MenuSystem` of the base game system `game-ui`, draws them all and hears the player's hands: the pause, the title, the end of a game, and the notice after a load that could not put the hero where they were.
 
-**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read, which the cursor can stand on, so a long page can be read with the keys, and which nothing can pick. `details` are more lines under the label, each with an icon if it has one. `onward` names the row that leads on from a page to be read, see below. `value` is what a row is set to: a level in steps, or a word; the arrow on a side is drawn only where that side leads somewhere. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
+**A page is plain data** (`MenuPage`, `types/MenuPage.ts`): an id, a title, rows of an id and a label, a cursor. No callback, nothing measured, and words as `LocalizedText`, so another language is another drawing of the same page. A row that cannot be picked carries the reason in `disabled`; there is no disabled row without one. `kind: 'text'` makes a row something to read: no button, never under the cursor, and nothing can pick it. `details` are more lines under the label, each with an icon if it has one. `onward` names the row that leads on from a page to be read, see below. `value` is what a row is set to: a level in steps, or a word; the arrow on a side is drawn only where that side leads somewhere. `services/menu-build.ts` has one pure function per page, `services/menu-words.ts` every word of them in whole phrases.
 
 **The open menu is `MenuStateComponent`** on the session singleton, a stack of pages and a revision. It is changed with `openMenu`, `pushMenuPage`, `replaceMenuPage`, `popMenuPage` and `closeMenu` (`services/menu-state.ts`); `rebuildMenuPages` builds pages anew wherever they lie in the stack. Never saved, never sent. The cursor lives in its page, so going back finds it where it was. `replaceMenuPage` finds the page by its id, also below another one. Both keep the cursor on the row it was on, by the row's id. A menu ends with the run at the latest.
 
@@ -290,11 +290,11 @@ The game's own screens are pages of rows. One system, `MenuSystem` of the base g
 
 | | |
 |---|---|
-| up, down | one row per press, around both ends |
-| confirm, or a press and release on a row by finger or mouse | picks the row; a disabled one takes the cursor and nothing else |
+| up, down | the next button, around both ends, past the words between. Words out of sight are shown first, a row per press (`menuStep`), so a long page can be read with the keys |
+| confirm, or a press and release on a row by finger or mouse | picks the row; a disabled one takes the cursor and nothing else. Where words have pushed the row of the cursor out of sight, confirm shows it again and picks nothing |
 | left, right (key, stick or d-pad), or a press on the left or right half of the row | steps a row with a `value`. A level stops at both ends; a word goes to the other one. Confirm turns a word over and does nothing to a level |
 | cancel, or a host's back gesture (`Engine.leaveMenu`) | picks the row the page names in `cancel`; a page that names none leads back to the one below, and the lowest stays |
-| finger or wheel on a page longer than the screen | moves whole rows. A finger that has moved them picks nothing, and the cursor stays in sight |
+| finger or wheel on a page longer than the screen | moves whole rows. A finger that has moved them picks nothing, and the cursor goes along to a button in sight, if there is one |
 
 **A page to be read** names a row in `onward`. There, confirm on a text row or a press and release anywhere beside a button shows the next rows, and once the last one is in sight it picks that row. So a story's end is turned by one key or one finger, also where the text is longer than the screen.
 
