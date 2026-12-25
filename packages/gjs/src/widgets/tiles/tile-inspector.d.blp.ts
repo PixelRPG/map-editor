@@ -27,6 +27,7 @@ export declare const InternalChildren: [
   "title_label",
   "words_group",
   "words_row",
+  "done_button",
   "collision_group",
   "collision_wrap",
   "collision_whole",
@@ -45,6 +46,7 @@ export interface Children {
   _title_label: Gtk.Label;
   _words_group: Adw.PreferencesGroup;
   _words_row: Adw.EntryRow;
+  _done_button: Gtk.Button;
   _collision_group: Adw.PreferencesGroup;
   _collision_wrap: Adw.WrapBox;
   _collision_whole: Adw.ToggleGroup;

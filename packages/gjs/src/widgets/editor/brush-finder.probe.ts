@@ -100,6 +100,10 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     },
     /** The words to tap. */
     examples: () => exampleButtons().map((button) => labelIn(button)),
+    /** Whether the words need more room than the phone has. */
+    isCutOff: () =>
+      exampleButtons().reduce((sum, one) => sum + one.measure(Gtk.Orientation.HORIZONTAL, -1)[1], 0) >
+      finder.head.get_width(),
     tapExample: (at: number) => exampleButtons()[at].emit('clicked'),
     word: () => finder.field.get_text(),
     escape: () => finder.field.emit('stop-search'),
@@ -150,6 +154,20 @@ export const NAMELESS: TilesetChipDescriptor[] = [
     name: 'Outside',
     pictures: { columns: SHEET.columns, sprites: [cell(0)] },
     grounds: [{ id: 'own', name: 'Path' }],
+  },
+]
+
+/** Words that do not fit side by side on a phone. */
+export const LONG_WORDS: TilesetChipDescriptor[] = [
+  {
+    id: 'outside',
+    name: 'Outside',
+    pictures: {
+      columns: SHEET.columns,
+      sprites: ['The first secret hideout', 'The second secret hideout', 'The third secret hideout', 'Den'].map(
+        (word, id) => cell(id, word),
+      ),
+    },
   },
 ]
 

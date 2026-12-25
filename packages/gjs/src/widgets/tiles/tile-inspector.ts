@@ -6,8 +6,9 @@ import { CollisionPreset, collisionPresetOf, type SpriteDataSet } from '@pixelrp
 import { gettext as _, ngettext } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
-// The .blp's string list mirrors these positions.
+import { ProjectField } from '../common/project-field.ts'
 import { sharedWords } from '../editor/picture-words.ts'
+// The .blp's string list mirrors these positions.
 import { SURFACE_KEYS, type SurfaceKey } from './surface-choices.ts'
 import Template from './tile-inspector.blp'
 
@@ -25,6 +26,10 @@ export interface TileInspectorSignals extends Adw.Bin.SignalSignatures {
   'surface-changed': (surface: string) => void
   /** Somebody wrote what the shown tiles are, words with commas, where `shown` stood before. */
   'words-changed': (text: string, shown: string) => void
+  /** Enter: the collected tiles have their words, and the next thing may come. */
+  'collected-named': () => void
+  /** Nothing more to collect. */
+  'collecting-done': () => void
   /** "Draw a shape…" — the host opens the Full-view shape editor. */
   'shape-edit-requested': () => void
 }
@@ -56,6 +61,7 @@ export class TileInspector extends Adw.Bin {
   declare _title_label: Gtk.Label
   declare _words_group: Adw.PreferencesGroup
   declare _words_row: Adw.EntryRow
+  declare _done_button: Gtk.Button
   declare _collision_group: Adw.PreferencesGroup
   declare _properties_group: Adw.PreferencesGroup
   declare _collision_wrap: Adw.WrapBox
@@ -68,8 +74,11 @@ export class TileInspector extends Adw.Bin {
 
   private _sprite: SpriteDataSet | null = null
   private _tileSize: TileSize = FALLBACK_TILE_SIZE
-  /** What the host put into the row; another text there is somebody's, not saved yet. */
-  private _shownWords = ''
+  private readonly _words: ProjectField
+  /** The tiles the words in the row are for. */
+  private _named = ''
+  private _isCollecting = false
+  private _isStoring = false
   private _fullView = false
   /** Set during host-driven refresh so input changes don't loop back. */
   private _silentUpdate = false
@@ -86,6 +95,7 @@ export class TileInspector extends Adw.Bin {
           'title_label',
           'words_group',
           'words_row',
+          'done_button',
           'collision_group',
           'properties_group',
           'collision_wrap',
@@ -100,6 +110,8 @@ export class TileInspector extends Adw.Bin {
           'collision-changed': { param_types: [GObject.TYPE_STRING] },
           'surface-changed': { param_types: [GObject.TYPE_STRING] },
           'words-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
+          'collected-named': {},
+          'collecting-done': {},
           'shape-edit-requested': {},
         },
       },
@@ -126,6 +138,20 @@ export class TileInspector extends Adw.Bin {
     this._preview.set_vexpand(false)
     this._preview.set_halign(Gtk.Align.CENTER)
     this._preview.set_valign(Gtk.Align.CENTER)
+    this._words = new ProjectField(this._words_row, {
+      // The next tap in the grid may take in one more tile for the same words.
+      isOpen: () => this._isCollecting,
+      write: (text, shown) => {
+        this._isStoring = true
+        this.emit('words-changed', text, shown)
+        this._isStoring = false
+      },
+    })
+  }
+
+  /** Store what was typed for the shown tiles: they are about to change, or to go. */
+  finishWords(): void {
+    this._words.commit()
   }
 
   /**
@@ -175,11 +201,11 @@ export class TileInspector extends Adw.Bin {
     this._signals.connect(this._shape_button, 'clicked', () => {
       if (this._sprite) this.emit('shape-edit-requested')
     })
-    this._signals.connect(this._words_row, 'apply', () => {
-      const [text, shown] = [this._words_row.get_text(), this._shownWords]
-      this._shownWords = text
-      this.emit('words-changed', text, shown)
+    this._signals.connect(this._words_row, 'entry-activated', () => {
+      this._words.commit()
+      if (this._isCollecting && this._words_row.get_text()) this.emit('collected-named')
     })
+    this._signals.connect(this._done_button, 'clicked', () => this.emit('collecting-done'))
     this._signals.connect(this._surface_row, 'notify::selected', () => {
       if (this._silentUpdate || !this._sprite) return
       const key = SURFACE_KEYS[this._surface_row.get_selected()] ?? null
@@ -247,9 +273,7 @@ export class TileInspector extends Adw.Bin {
         ? ngettext('%d tile', '%d tiles', sprites.length).replace('%d', String(sprites.length))
         : _('Tap all the tiles that belong to it'),
     )
-    // One more tile was forgotten: the word already typed is for it as well.
-    const isTyped = sprites.length > 0 && this._words_row.get_text() !== this._shownWords
-    if (!isTyped) this._showWords(sprites)
+    this._showWords(sprites, true)
   }
 
   private _showParts(ofOneTile: boolean): void {
@@ -260,13 +284,21 @@ export class TileInspector extends Adw.Bin {
     )
   }
 
-  private _showWords(sprites: readonly SpriteDataSet[]): void {
-    // Without the button the text is the host's and no change of somebody's.
-    this._words_row.set_show_apply_button(false)
-    this._shownWords = sharedWords(sprites.map(({ tags = [] }) => tags)).join(', ')
-    this._words_row.set_text(this._shownWords)
-    this._words_row.set_show_apply_button(true)
+  private _showWords(sprites: readonly SpriteDataSet[], isCollecting = false): void {
+    const words = sharedWords(sprites.map(({ tags = [] }) => tags)).join(', ')
+    const named = sprites.map(({ id }) => id).join()
+    const isSame = named === this._named && isCollecting === this._isCollecting
+    // One more tile was forgotten: the word already typed is for it as well.
+    const isKept = isCollecting && this._isCollecting && this._words.isTouched
+    this._named = named
+    this._isCollecting = isCollecting
+    if (this._isStoring) this._words.show(words)
+    else if (!isKept) {
+      if (isSame) this._words.show(words)
+      else this._words.reset(words)
+    }
     this._words_row.set_sensitive(sprites.length > 0)
+    this._done_button.set_visible(isCollecting && sprites.length > 0)
   }
 
   /**
@@ -282,7 +314,7 @@ export class TileInspector extends Adw.Bin {
     try {
       if (sprite) {
         this._preview.set_paintable(paintable)
-        const name = sprite.name ?? `Tile ${sprite.id}`
+        const name = sprite.name ?? _('Tile %d').replace('%d', String(sprite.id))
         this._title_label.set_label(name)
         const preset = collisionPresetOf(sprite, this._tileSize.width, this._tileSize.height)
         const custom = preset === CollisionPreset.Custom

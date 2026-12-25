@@ -95,6 +95,17 @@ export default async () => {
       phone.close()
     })
 
+    await it('shows whole words only: one without the room for it is left out', async () => {
+      const phone = probe.openPhone(probe.LONG_WORDS)
+      phone.page.openFind()
+      const shown = phone.examples()
+      expect(shown[0]).toBe('The first secret hideout')
+      expect(shown).toContain('Den')
+      expect(shown.length).toBeLessThan(4)
+      expect(phone.isCutOff()).toBe(false)
+      phone.close()
+    })
+
     await it('Escape clears the word first, then everything is as before', async () => {
       const phone = probe.openPhone()
       const before = phone.rows()

@@ -54,6 +54,8 @@ export interface TilesDetailActions {
   collectTiles(tileIds: number[]): void
   /** What is written for the selected tile, or for the collected ones, where `shown` stood before. */
   setWords(text: string, shown: string): void
+  /** The collected tiles have their words: collect the next ones. */
+  nextCollection(): void
   /** Collecting began or ended. */
   setCollecting(collecting: boolean): void
   editAppearance(): void
@@ -173,6 +175,8 @@ export class TilesDetailPane extends Adw.Bin {
         setCollision: (preset) => this._actions?.setCollision(preset),
         setSurface: (surface) => this._actions?.setSurface(surface),
         setWords: (text, shown) => this._actions?.setWords(text, shown),
+        nextCollection: () => this._actions?.nextCollection(),
+        stopCollecting: () => this.stopCollecting(),
         editShape: () => this._actions?.editShape(),
       },
     )
@@ -195,6 +199,8 @@ export class TilesDetailPane extends Adw.Bin {
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    this.finishWords()
     this.signals.disconnectAll()
     super.vfunc_unmap()
   }
@@ -324,6 +330,11 @@ export class TilesDetailPane extends Adw.Bin {
     this._palette.markTiles(sprites.map(({ id }) => id))
     this._inspector.setCollected(sprites)
     this.revealTileSheet(true)
+  }
+
+  /** Store what was typed for the tiles in the inspector, see {@link TileInspector.finishWords}. */
+  finishWords(): void {
+    this._inspector.finishWords()
   }
 
   stopCollecting(): void {

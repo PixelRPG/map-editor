@@ -296,6 +296,10 @@ export class TilesView extends Adw.Bin {
       setSurface: (surface) => this._applySurface(surface),
       collectTiles: (tileIds) => this._collectTiles(tileIds),
       setWords: (text, shown) => this._applyWords(text, shown.split(', ')),
+      nextCollection: () => {
+        this._collected = []
+        this._refreshInspector()
+      },
       setCollecting: (collecting) => this._setCollecting(collecting),
       editAppearance: () => {
         if (this._activeAppearanceId) this._editAppearanceInCast(this._activeAppearanceId)
@@ -761,12 +765,15 @@ export class TilesView extends Adw.Bin {
    * — the newest selection owns the palette.
    */
   private async _syncPalette(id: string | null): Promise<void> {
-    if (this._active?.id !== id) {
+    const isOther = this._active?.id !== id
+    if (isOther) {
+      this._detail?.finishWords()
       this._selectedSpriteId = null
       if (this._collected) this._collected = []
     }
     // Grid not valid for this id until the load lands.
     this._active = id ? { id, palette: 'unavailable' } : null
+    if (isOther) this._refreshInspector()
     const { active, sheet } = await resolvePaletteTarget(id, async (setId) => {
       const entry = this._spriteSets.find((s) => s.id === setId)
       if (!entry || !(await ensureSpriteSetLoaded(entry))) return null
@@ -800,6 +807,7 @@ export class TilesView extends Adw.Bin {
     // just updates in place. A palette that isn't this set's own grid has
     // no tile to select (see `_syncPalette`).
     if (!editableTilesetId(this._active)) return
+    this._detail?.finishWords()
     this._selectedSpriteId = tileId
     this._refreshInspector()
     this._detail?.revealTileSheet(true)
@@ -807,6 +815,7 @@ export class TilesView extends Adw.Bin {
 
   /** The phone sheet's close button: slide it back down + drop the selection. */
   private _clearTileSelection(): void {
+    this._detail?.finishWords()
     // Closing the sheet ends the collecting it is about.
     this._detail?.stopCollecting()
     this._detail?.revealTileSheet(false)
@@ -816,6 +825,7 @@ export class TilesView extends Adw.Bin {
 
   private _setCollecting(collecting: boolean): void {
     if (collecting === (this._collected !== null)) return
+    this._detail?.finishWords()
     this._collected = collecting ? [] : null
     this._selectedSpriteId = null
     this._refreshInspector()
@@ -840,12 +850,12 @@ export class TilesView extends Adw.Bin {
   }
 
   private _applyWords(text: string, shown: readonly string[]): void {
-    const id = this._editableTilesetId()
+    // Not `_editableTilesetId`: the selection is of this set also while its grid loads again.
+    const id = this._active?.id
     const sprites = this._namedSprites()
     if (!id || sprites.length === 0) return
-    // The next thing to name is another one.
-    if (this._collected) this._collected = []
     this._onTagsChanged?.(id, new Map(sprites.map((one) => [one.id, tagsWritten(one.tags ?? [], shown, text)])))
+    this._refreshInspector()
   }
 
   private _refreshInspector(): void {

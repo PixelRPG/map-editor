@@ -2023,9 +2023,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   private _sheetToTiles(sheet: GdkSpriteSheet): TileDescriptor[] {
+    const name = _('Tile %d')
     return sheet.sprites.map((sprite, idx) => ({
       id: idx,
-      name: `Tile ${idx}`,
+      name: name.replace('%d', String(idx)),
       paintable: sprite.createPaintable(),
     }))
   }

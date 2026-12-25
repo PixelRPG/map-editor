@@ -43,8 +43,20 @@ template $PixelRpgTileInspector : Adw.Bin {
     Adw.PreferencesGroup words_group {
       Adw.EntryRow words_row {
         title: _("What is this?");
-        show-apply-button: true;
         sensitive: false;
+      }
+
+      // Only while somebody collects tiles: ends that.
+      Gtk.Button done_button {
+        label: _("Done");
+        halign: center;
+        margin-top: 12;
+        visible: false;
+
+        styles [
+          "suggested-action",
+          "pill",
+        ]
       }
     }
 

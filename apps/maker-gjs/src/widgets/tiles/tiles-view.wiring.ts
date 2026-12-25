@@ -106,6 +106,8 @@ export interface TileEditingActions {
   setCollision(preset: string): void
   setSurface(surface: string | null): void
   setWords(text: string, shown: string): void
+  nextCollection(): void
+  stopCollecting(): void
   editShape(): void
 }
 
@@ -127,6 +129,8 @@ export function wireTileEditing(scope: SignalScope, widgets: TileEditingWidgets,
   scope.connect(widgets.inspector, 'words-changed', (_i: TileInspector, text: string, shown: string) => {
     actions.setWords(text, shown)
   })
+  scope.connect(widgets.inspector, 'collected-named', () => actions.nextCollection())
+  scope.connect(widgets.inspector, 'collecting-done', () => actions.stopCollecting())
   scope.connect(widgets.inspector, 'shape-edit-requested', () => {
     actions.editShape()
   })

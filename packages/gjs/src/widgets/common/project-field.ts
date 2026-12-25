@@ -8,11 +8,13 @@ export interface ProjectFieldOptions {
   /**
    * Store the words. `false` = they could not be stored, and stay in the
    * field for the next try. What the project made of them comes back with
-   * {@link ProjectField.show}.
+   * {@link ProjectField.show}. They were typed where `shown` stood.
    */
-  write(words: string): unknown
+  write(words: string, shown: string): unknown
   /** A name: blanks around it do not count, and emptied it goes back to what the project has. */
   isName?: boolean
+  /** Leaving it does not finish the words yet: what they are for is still being picked. The host commits. */
+  isOpen?(): boolean
   /** The cursor has left it, and what was typed is stored. */
   left?(): void
 }
@@ -42,7 +44,7 @@ interface TextHost {
 }
 
 const FIELDS = new WeakMap<Gtk.Widget, ProjectField>()
-/** Left a moment ago, about to store. */
+/** Left, and what was typed is not stored yet. */
 const LEAVING = new Set<ProjectField>()
 
 /**
@@ -87,6 +89,7 @@ export class ProjectField {
     // GTK holds the widget, and an entry of its own would hold what the field writes to.
     signals.onEnd(() => {
       FIELDS.delete(widget)
+      LEAVING.delete(this)
       this.note.hide()
     })
     const focus = new Gtk.EventControllerFocus()
@@ -151,6 +154,7 @@ export class ProjectField {
     LEAVING.add(this)
     this.leaving = GLib.idle_add(GLib.PRIORITY_HIGH, () => {
       this.leaving = 0
+      if (this.isTouched && this.options.isOpen?.()) return GLib.SOURCE_REMOVE
       this.commit()
       if (!this.hasCursor) {
         this.mine = null
@@ -179,7 +183,7 @@ export class ProjectField {
     if (words !== this.stored && !(this.options.isName && words === '')) {
       this.isAnswered = false
       this.isWriting = true
-      const isRefused = this.options.write(words) === false
+      const isRefused = this.options.write(words, this.shown) === false
       this.isWriting = false
       if (isRefused) return
       // A host that does not answer took them as they are.
