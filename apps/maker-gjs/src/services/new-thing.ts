@@ -176,6 +176,19 @@ export function freeKey(data: GameProjectData, maps: readonly MapData[]): string
   return data.items?.find(({ id, kind }) => kind === 'key' && !isAsked(id))?.id
 }
 
+/**
+ * The thing that gives `itemId`, for a gate that waits for that item: one of the
+ * library, as long as the hero can get the item nowhere yet. `null` = nothing to hide.
+ */
+export function thingToHide(data: GameProjectData, maps: readonly MapData[], itemId: string): string | null {
+  const usages = findItemUsages(data, maps).get(itemId) ?? []
+  const placed = new Set(maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ defId }) => defId)))
+  const lies = usages.filter(({ via }) => via === 'item-component')
+  const isGiven = usages.some(({ via }) => via === 'give-item' || via === 'hostile-drop' || via === 'shop')
+  if (isGiven || lies.some(({ mapId, owner }) => mapId !== null || placed.has(owner.id))) return null
+  return lies[0]?.owner.id ?? null
+}
+
 interface MadeKey {
   item: ItemDefinition
   thing: EntityDefinition

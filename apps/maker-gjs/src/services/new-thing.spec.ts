@@ -12,7 +12,7 @@ import {
 
 import { choicesFor } from './behaviour-choice.ts'
 import { offeredTemplates } from './entity-templates.ts'
-import { createThing, freeKey } from './new-thing.ts'
+import { createThing, freeKey, thingToHide } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
@@ -260,6 +260,22 @@ export default async () => {
       expect(freeKey(data, [])).toBe('toms')
       createThing(makeStore(data).store, packs, 'lock', plain, { itemId: 'toms' })
       expect(freeKey(data, [])).toBe(undefined)
+    })
+
+    await it('names the thing that has to be hidden, as long as the item is nowhere to be got', async () => {
+      const lies = { id: 'paper', name: 'Ticket', components: [{ type: 'item', itemId: 'ticket' }] }
+      const map = (...objectPlacements: object[]) => [{ id: 'm', objectPlacements }] as never
+      const hide = (library: object[], maps = map()) =>
+        thingToHide({ ...newGame(), entityLibrary: library } as never, maps, 'ticket')
+      expect(hide([])).toBe(null)
+      expect(hide([lies])).toBe('paper')
+      expect(hide([lies], map({ id: 'p', defId: 'paper' }))).toBe(null)
+      for (const giver of [
+        { type: 'shop', stock: [{ itemId: 'ticket' }] },
+        { type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId: 'ticket' }] },
+      ]) {
+        expect(hide([lies, { id: 'inga', name: 'Inga', components: [giver] }])).toBe(null)
+      }
     })
 
     await it('takes all of it back with one Undo', async () => {

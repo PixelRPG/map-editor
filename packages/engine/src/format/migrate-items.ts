@@ -24,6 +24,8 @@ export function humaniseItemId(text: string): string {
 function adoptRefs(items: ItemDefinition[], visitAll: (visit: (ref: ItemRef) => void) => void): void {
   const known = new Set(items.map((i) => i.id))
   visitAll((ref) => {
+    // Shops are younger than declared items, like tasks: what one names in vain is lost.
+    if (ref.via === 'shop') return
     const typed = ref.itemId
     const id = itemIdFromName(typed)
     if (id !== typed) ref.holder[ref.key] = id

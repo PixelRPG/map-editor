@@ -2164,6 +2164,9 @@ msgstr ""
 msgid "Give this thing “Movement” or pick another one: it cannot walk."
 msgstr ""
 
+msgid "Give your hero some with the action “Change gold”."
+msgstr ""
+
 msgid "Gives it"
 msgstr ""
 
@@ -2802,7 +2805,12 @@ msgstr ""
 msgid "Looks"
 msgstr ""
 
+#. Translators: %s is the name of the item that opens the gate.
 msgid "Made a gate and its key"
+msgstr ""
+
+#, javascript-format
+msgid "Made a gate for “%s”"
 msgstr ""
 
 msgid "Main Menu"
@@ -3425,7 +3433,9 @@ msgstr ""
 msgid "Now everybody can see your people."
 msgstr ""
 
-msgid "Now hide the key"
+#. Translators: %s is the name of an item, such as Key or Ticket.
+#, javascript-format
+msgid "Now hide “%s”"
 msgstr ""
 
 msgid "Now your hero can beat them."
@@ -3871,10 +3881,10 @@ msgstr ""
 msgid "Place in the list"
 msgstr ""
 
-msgid "Place on map"
+msgid "Place it"
 msgstr ""
 
-msgid "Place the key"
+msgid "Place on map"
 msgstr ""
 
 msgid "Place thing"
@@ -4333,6 +4343,13 @@ msgid "Selected animation"
 msgstr ""
 
 msgid "Selected map"
+msgstr ""
+
+msgid "Sells it"
+msgstr ""
+
+#, javascript-format
+msgid "Sells it, on %s"
 msgstr ""
 
 msgid "Set flag"
@@ -5798,6 +5815,9 @@ msgstr ""
 msgid "What kind"
 msgstr ""
 
+msgid "What opens it?"
+msgstr ""
+
 msgid "What players can change"
 msgstr ""
 
@@ -5932,9 +5952,6 @@ msgid "Where your hero starts on a map."
 msgstr ""
 
 msgid "Which item is it?"
-msgstr ""
-
-msgid "Which key opens it?"
 msgstr ""
 
 msgid "Which plane the next stroke lands on"
@@ -6344,6 +6361,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "“%s” and %d more want gold, but there is none"
+msgid_plural "“%s” and %d more want gold, but there is none"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "“%s” and everything on it will be deleted."
 msgstr ""
 
@@ -6445,6 +6468,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” uses it."
+msgstr ""
+
+#, javascript-format
+msgid "“%s” wants gold, but there is none"
 msgstr ""
 
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."

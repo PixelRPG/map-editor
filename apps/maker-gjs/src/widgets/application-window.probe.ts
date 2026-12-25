@@ -768,7 +768,7 @@ export function armFromPlace(): string[] {
 export function gateOfAnotherProject(): number {
   const { window, internals } = openWindow()
   const store = internals._projectStore as { _events: { emit(name: string, project: null): void } }
-  window.reportGateMade('gate', 'key', { undo: () => {}, left: () => null })
+  window.reportGateMade('gate', { name: 'Key', isNew: true, thingId: 'key' }, { undo: () => {}, left: () => null })
   store._events.emit('project-changed', null)
   Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
   const before = internals._liveToasts.size
@@ -778,19 +778,24 @@ export function gateOfAnotherProject(): number {
   return added
 }
 
-/** Make a gate, place it, and answer the toast that asks for its key; report the actions run. */
+/** Make a gate, place it, and answer the toast that asks for its key; report what it says and the actions run. */
 export function hideTheKey(): string[] {
   const { window, internals, ran, record } = openWindow()
   const placed: { defId: string }[] = []
   Object.defineProperty(internals._projectStore, 'mapDatas', { value: () => [{ objectPlacements: placed }] })
   record('place-thing')
-  window.reportGateMade('gate', 'key', { undo: () => {}, left: () => null })
+  window.reportGateMade(
+    'gate',
+    { name: 'Ticket <1>', isNew: false, thingId: 'key' },
+    { undo: () => {}, left: () => null },
+  )
   placed.push({ defId: 'gate' })
   internals._remindOfKey()
   const toast = [...internals._liveToasts].at(-1)
+  const title = toast?.get_title() ?? ''
   toast?.emit('button-clicked')
   window.destroy()
-  return ran
+  return [title, ...ran]
 }
 
 /** Turn Full view on where a wall was hit, and off again in the menu; report how many toasts offer Undo before and after. */

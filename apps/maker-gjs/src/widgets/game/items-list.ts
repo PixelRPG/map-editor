@@ -35,6 +35,7 @@ function usageWords({ via, mapName }: ItemUsageRow): string {
     equip: [_('Equips it'), _('Equips it, on %s')],
     'has-item': [_('Checks for it'), _('Checks for it, on %s')],
     'item-component': [_('Lies there to pick up'), _('Lies there to pick up, on %s')],
+    shop: [_('Sells it'), _('Sells it, on %s')],
     'hostile-drop': [_('Drops it'), _('Drops it, on %s')],
   }
   const [plain, onMap] = sentences[via]

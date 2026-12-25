@@ -14,7 +14,7 @@ import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
 import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
-import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
+import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { withChosenItemPicture } from './item-picture.ts'
 import {
@@ -25,6 +25,7 @@ import {
   type NewThingChoices,
   type ThingPicture,
   thingPicture,
+  thingToHide,
 } from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import { pictureOptions } from './picture-options.ts'
@@ -34,12 +35,21 @@ import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
+/** What opens a new gate. */
+export interface GateKey {
+  readonly name: string
+  /** It was made along with the gate. */
+  readonly isNew: boolean
+  /** The thing that gives it and wants a place on a map too, if there is one. */
+  readonly thingId: string | null
+}
+
 /** Says what creating a thing changed besides the library. */
 export interface NewThingHost {
   /** A game system was switched on for the new thing; `undo` takes both back. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void
-  /** A gate was made with a key of its own, which wants a place on the map too; `undo` takes both back. */
-  reportGateMade(gateId: string, keyThingId: string, offer: UndoOffer): void
+  /** A gate was made, and perhaps its key; `undo` takes back what was made. */
+  reportGateMade(gateId: string, key: GateKey, offer: UndoOffer): void
   /** The sheet called `name` came along with a new thing; `undo` takes both back. */
   reportPictureBrought(name: string, offer: UndoOffer): void
   /** The thing is there, but the sheet its picture is on could not be copied. */
@@ -122,7 +132,6 @@ export class ObjectsController {
     const { items = [], languages, entityLibrary } = this.store.data
     this.view.setItems(
       itemChoices({ items, languages, entityLibrary }),
-      itemChoices({ items: items.filter((item) => item.kind === 'key'), languages, entityLibrary }),
       freeKey(this.store.data, this.store.mapDatas()),
     )
     this.view.setObjects(this._objects(), byPeer)
@@ -253,12 +262,22 @@ export class ObjectsController {
       // Taking back a thing that stands on a map would leave one there that the library does not know.
       left: () => !this._isPlaced(created.id) && created.left(),
     }
-    if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, offer)
+    const gateKey = this._gateKey(created.keyThingId, templateId === LOCK_TEMPLATE_ID ? choices?.itemId : undefined)
+    if (gateKey) this.host.reportGateMade(created.id, gateKey, offer)
     if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), offer)
     else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), offer)
-    else if (brought[0] && !brought[0].isOwn && !created.keyThingId) {
+    else if (brought[0] && !brought[0].isOwn && !gateKey) {
       this.host.reportPictureBrought(brought[0].name, offer)
     }
+  }
+
+  /** The key that was made with a gate, or the item that was `chosen` for it. */
+  private _gateKey(madeThingId: string | null, chosen: string | undefined): GateKey | null {
+    const { data } = this.store
+    if (madeThingId) return { name: this.store.findEntity(madeThingId)?.name ?? '', isNew: true, thingId: madeThingId }
+    const item = chosen ? itemChoices(data).find(({ value }) => value === chosen) : undefined
+    if (!data || !item) return null
+    return { name: item.label, isNew: false, thingId: thingToHide(data, this.store.mapDatas(), item.value) }
   }
 
   private _isPlaced(id: string): boolean {

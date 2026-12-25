@@ -86,7 +86,6 @@ export class ObjectsView extends Adw.Bin {
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
-  private _keys: NewThingOptions['keys'] = []
   private _items: NewThingOptions['items'] = []
   private _freeKey: NewThingOptions['freeKey']
   private _fullView = false
@@ -266,10 +265,9 @@ export class ObjectsView extends Adw.Bin {
     this._refreshDetail()
   }
 
-  /** The project's items and the keys among them, for the question a new gate or a new thing to pick up asks. */
-  setItems(items: NewThingOptions['items'], keys: NewThingOptions['keys'], freeKey: NewThingOptions['freeKey']): void {
+  /** The project's items and the key no gate asks for yet, for the question a new gate or a new thing to pick up asks. */
+  setItems(items: NewThingOptions['items'], freeKey: NewThingOptions['freeKey']): void {
     this._items = items
-    this._keys = keys
     this._freeKey = freeKey
   }
 
@@ -448,7 +446,6 @@ export class ObjectsView extends Adw.Bin {
         templates: templatesForView(this._templates, this._fullView),
         existingNames: this._objects.map((o) => o.name),
         pictureSheet: this._refOptions?.pictureSheet,
-        keys: this._keys,
         items: this._items,
         freeKey: this._freeKey,
         figuresOf: loadFigures,

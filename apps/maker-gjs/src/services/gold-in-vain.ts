@@ -1,0 +1,82 @@
+import {
+  type ActionData,
+  blockBodies,
+  canSell,
+  type ComponentData,
+  effectiveGameSystems,
+  type GameProjectData,
+  type ItemDefinition,
+  resolvePlacementDefinition,
+  resolveStock,
+  sellPrice,
+} from '@pixelrpg/engine'
+
+import { ownLists } from './own-lists.ts'
+import type { UsageOwnersInput } from './usage-owner.model.ts'
+
+/** Somebody on a map who wants gold. */
+export interface GoldKeeper {
+  readonly mapId: string
+  readonly placementId: string
+  readonly name: string
+}
+
+export interface GoldInVainInput extends UsageOwnersInput {
+  readonly project: UsageOwnersInput['project'] & Pick<GameProjectData, 'gameSystems'>
+}
+
+type StockLine = { readonly itemId: string; readonly price?: number }
+
+/**
+ * The shops and inns on the maps that want gold, in a game where no gold can
+ * be got: no step gives any, and no shop buys something the hero can have for
+ * nothing. Only what is certain is named; whether the hero ever gets to such a
+ * step is not asked.
+ */
+export function goldInVain(input: GoldInVainInput): GoldKeeper[] {
+  const { project, maps } = input
+  if (!effectiveGameSystems(project).some(({ id }) => id === 'economy')) return []
+  const items = project.items ?? []
+  const keepers: GoldKeeper[] = []
+  let isBought = false
+  for (const { id: mapId, objectPlacements = [] } of maps) {
+    for (const placement of objectPlacements) {
+      const thing = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
+      if (!thing) continue
+      const components = [thing.components, ...(thing.states ?? []).map((state) => state.components)].flat()
+      isBought ||= components.some(({ type }) => type === 'shop')
+      if (components.some((component) => wantsGold(component, items))) {
+        keepers.push({ mapId, placementId: placement.id, name: thing.name })
+      }
+    }
+  }
+  return keepers.length > 0 && !canGetGold(input, items, isBought) ? keepers : []
+}
+
+function wantsGold({ type, price, stock }: ComponentData, items: readonly ItemDefinition[]): boolean {
+  if (type === 'inn') return typeof price === 'number' && price > 0
+  return type === 'shop' && offersOf(stock, items).some((offer) => offer.price > 0)
+}
+
+const offersOf = (stock: unknown, items: readonly ItemDefinition[]) =>
+  resolveStock(Array.isArray(stock) ? (stock as StockLine[]) : [], items).offers
+
+/** `isBought`: there is a shop, which buys as well. */
+function canGetGold(input: GoldInVainInput, items: readonly ItemDefinition[], isBought: boolean): boolean {
+  const free = new Set<unknown>()
+  let isGiven = false
+  const visit = (action: ActionData): void => {
+    if (action.type === 'change-gold') isGiven ||= action.amount > 0
+    else if (action.type === 'give-item') free.add(action.itemId)
+    for (const body of blockBodies(action)) body.forEach(visit)
+  }
+  for (const { components, lists } of ownLists(input)) {
+    for (const list of lists) list.forEach(visit)
+    for (const { type, itemId, dropItemId, stock } of components) {
+      if (type === 'item') free.add(itemId)
+      else if (type === 'hostile') free.add(dropItemId)
+      else if (type === 'shop') for (const { item, price } of offersOf(stock, items)) if (price === 0) free.add(item.id)
+    }
+  }
+  return isGiven || (isBought && items.some((item) => free.has(item.id) && canSell(item) && sellPrice(item) > 0))
+}

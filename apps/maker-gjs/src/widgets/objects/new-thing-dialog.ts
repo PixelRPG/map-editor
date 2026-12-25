@@ -48,11 +48,9 @@ export interface NewThingOptions {
   readonly existingNames: readonly string[]
   /** Loads the sheet a template's picture is on. */
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
-  /** The project's keys, any of which may open a new gate. */
-  readonly keys: readonly { value: string; label: string }[]
-  /** Every item of the project, any of which a new thing to pick up may give or a chest may hold. */
+  /** Every item of the project: any of them may open a new gate, be given by a new thing to pick up or lie in a chest. */
   readonly items: readonly ItemChoice[]
-  /** The one of them that opens no gate yet. */
+  /** The key among them that opens no gate yet. */
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
   readonly figuresOf?: (templateId: string) => readonly FigureCard[]
@@ -239,7 +237,7 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 /** The last page: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, keys, freeKey = '', items, figuresOf, askOwnPicture }: NewThingOptions,
+  { existingNames, freeKey = '', items, figuresOf, askOwnPicture }: NewThingOptions,
   inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
@@ -256,9 +254,9 @@ function namePage(
   // A key that waits for its gate comes first. Without one the gate gets a key of its own.
   let itemId = template.id === LOCK_TEMPLATE_ID ? freeKey : (inside?.itemId ?? '')
   if (template.id === LOCK_TEMPLATE_ID) {
-    const options = [{ value: '', label: _('A new key') }, ...keys]
+    const options = [{ value: '', label: _('A new key') }, ...items]
     group.add(
-      comboRow(_('Which key opens it?'), options, itemId, (value) => {
+      comboRow(_('What opens it?'), options, itemId, (value) => {
         itemId = value
       }),
     )

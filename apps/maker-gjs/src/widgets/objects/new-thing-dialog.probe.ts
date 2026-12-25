@@ -29,7 +29,7 @@ export function enterOnFirstCard(): string | null {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
   window.set_content(new Gtk.Box())
   window.present()
-  presentNewThingDialog(window, { templates: ENTITY_TEMPLATES, existingNames: [], keys: [], items: [] }, () => {})
+  presentNewThingDialog(window, { templates: ENTITY_TEMPLATES, existingNames: [], items: [] }, () => {})
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
@@ -39,15 +39,29 @@ export function enterOnFirstCard(): string | null {
   return title
 }
 
+/** What the gate page offers in a project with a ticket and Tom's key. */
+export function gateOffers(): string[] {
+  const offered: string[] = []
+  gateKey(undefined, (page) => {
+    const row = find(page, (widget): widget is Adw.ComboRow => widget instanceof Adw.ComboRow)
+    const model = row?.get_model()
+    for (let i = 0; i < (model?.get_n_items() ?? 0); i++) offered.push((model as Gtk.StringList).get_string(i) ?? '')
+  })
+  return offered
+}
+
 /** Create a gate without touching anything, in a project that has Tom's key: the key it is opened by. */
-export function gateKey(freeKey?: string): string | undefined {
+export function gateKey(freeKey?: string, look: (page: Gtk.Widget) => void = () => {}): string | undefined {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
   window.set_content(new Gtk.Box())
   window.present()
   let key: string | undefined
   const templates = ENTITY_TEMPLATES.filter(({ id }) => id === 'lock')
-  const keys = [{ value: 'toms', label: "Tom's key" }]
-  presentNewThingDialog(window, { templates, existingNames: [], keys, freeKey, items: [] }, (_id, { itemId }) => {
+  const items = [
+    { value: 'ticket', label: 'Ticket' },
+    { value: 'toms', label: "Tom's key" },
+  ]
+  presentNewThingDialog(window, { templates, existingNames: [], freeKey, items }, (_id, { itemId }) => {
     key = itemId
   })
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
@@ -55,6 +69,7 @@ export function gateKey(freeKey?: string): string | undefined {
   const cell = grid?.get_child_at_index(0)
   if (cell) grid?.emit('child-activated', cell)
   const page = pages?.get_visible_page()
+  if (page) look(page)
   const create = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')
   create?.emit('clicked')
   window.destroy()
@@ -76,7 +91,7 @@ export function newPersonWithFigure(id: string) {
     }))
   }
   let created: { template: string; behaviour?: string; figure?: string } | null = null
-  const options = { templates: ENTITY_TEMPLATES.slice(0, 1), existingNames: [], keys: [], items: [], figuresOf }
+  const options = { templates: ENTITY_TEMPLATES.slice(0, 1), existingNames: [], items: [], figuresOf }
   presentNewThingDialog(window, options, (template, { behaviour, figure }) => {
     created = { template, behaviour, figure }
   })
@@ -116,7 +131,7 @@ export function newThingWithOwnPicture(templateId: string, figures: readonly str
   const options: NewThingOptions = {
     templates: offeredTemplates().filter(({ id }) => id === templateId),
     existingNames: [],
-    keys: [],
+
     items: [],
     figuresOf: () => figures.map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) })),
     askOwnPicture: (_parent, onChosen) => onChosen(picture),
@@ -155,7 +170,7 @@ export function newItemThing(item: number, typed?: string) {
   ]
   const templates = ENTITY_TEMPLATES.filter(({ id }) => id === 'item')
   let made: { name?: string; itemId?: string } | null = null
-  presentNewThingDialog(window, { templates, existingNames: [], keys: [], items }, (_template, { name, itemId }) => {
+  presentNewThingDialog(window, { templates, existingNames: [], items }, (_template, { name, itemId }) => {
     made = { name, itemId }
   })
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
@@ -182,7 +197,7 @@ export function newEnemyThatDoes(row: number) {
   const options: NewThingOptions = {
     templates: offeredTemplates().filter(({ id }) => id === 'enemy'),
     existingNames: [],
-    keys: [],
+
     items: [],
     figuresOf: () =>
       ['plum', 'corn', 'beetle'].map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) })),
@@ -220,7 +235,7 @@ export function newChest(row: string | null) {
   const [chest] = ENTITY_TEMPLATES.filter(({ id }) => id === 'chest')
   const items = [{ value: 'bell', label: 'Bell' }]
   let made: string | undefined | null = null
-  const options = { templates: ENTITY_TEMPLATES, existingNames: [], keys: [], items }
+  const options = { templates: ENTITY_TEMPLATES, existingNames: [], items }
   presentNewThingDialog(window, options, (_id, { itemId }) => (made = itemId), chest)
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const first = pages?.get_visible_page() ?? null
@@ -251,7 +266,7 @@ export async function chestPictures(): Promise<string[]> {
       },
     }),
   })
-  const options = { templates: [], existingNames: [], keys: [], items, pictureSheet } as unknown as NewThingOptions
+  const options = { templates: [], existingNames: [], items, pictureSheet } as unknown as NewThingOptions
   presentNewThingDialog(window, options, () => {}, only)
   await new Promise((resolve) => setTimeout(resolve, 20))
   const shown = items.map(({ label }) => {

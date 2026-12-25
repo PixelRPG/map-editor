@@ -52,6 +52,17 @@ export default async () => {
       expect(rows[0].link).toBe(null)
     })
 
+    await it('is not ready to play where somebody wants gold and there is none', async () => {
+      const keepers = [
+        { mapId: 'house', placementId: 'inn-1', name: 'Inn' },
+        { mapId: 'forest', placementId: 'shop-1', name: 'Shop' },
+      ]
+      const [row, ...more] = buildGameCheckup({ ...healthy, goldInVain: keepers })
+      expect([row.severity, more.length]).toStrictEqual(['hint', 0])
+      expect(row.fact).toStrictEqual({ kind: 'gold-in-vain', name: 'Inn', mapName: "Link's Tree House", others: 1 })
+      expect(row.link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'inn-1'] })
+    })
+
     await it('reports an empty project rather than throwing', async () => {
       const rows = buildGameCheckup()
       expect(kinds(rows)).toStrictEqual(['no-hero', 'no-start-map'])
