@@ -421,7 +421,7 @@ jobs:
         # Headless-safe: no display or WebGL. SessionService host/join runs over
         # real LAN signalling, WebSockets on 127.0.0.1; the real-Avahi
         # discovery spec skips itself where no avahi-daemon runs (here).
-        # Under both gjs + node.
+        # Under both gjs + node, in parts like the engine's.
         run: gjsify workspace @pixelrpg/maker-gjs run test:logic
 
       - name: Run display tests (real widgets of gjs + maker)

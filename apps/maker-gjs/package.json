@@ -18,7 +18,7 @@
     "start": "gjsify run org.pixelrpg.maker",
     "start:debug": "GTK_DEBUG=interactive gjsify run org.pixelrpg.maker",
     "test": "gjsify run test:logic && gjsify run test:display",
-    "test:logic": "gjsify test",
+    "test:logic": "node ../../scripts/run-test-parts.mjs",
     "test:display": "node ../../scripts/run-display-tests.mjs --here",
     "flatpak:build": "gjsify ship --target flatpak"
   },

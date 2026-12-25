@@ -35,8 +35,9 @@ Both of these produce a **green build and broken behaviour**, which is why they 
 
 Unit tests sit next to the code they cover (`foo.ts`, `foo.spec.ts`). That is not enough.
 You must also import the suite in that package's `src/test.mts` and pass it to `run()`.
-In the engine, list it in one of the `PARTS` instead; `gjsify workspace @pixelrpg/engine test`
-runs them side by side and prints the failed tests last (full logs in `dist/test-logs/`).
+In the engine and the maker, list it in one of the `PARTS` instead; `gjsify workspace @pixelrpg/engine test`
+and `gjsify workspace @pixelrpg/maker-gjs run test:logic` run them side by side and print the
+failed tests last (full logs in `dist/test-logs/`).
 `test.mts` is hand-maintained. An unregistered spec is silently skipped, and the package
 still reports green, so the failure mode is "my tests pass" when nothing ran.
 
