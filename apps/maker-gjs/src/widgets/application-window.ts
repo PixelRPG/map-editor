@@ -1086,6 +1086,8 @@ export class ApplicationWindow
           this._actions?.undo.set_enabled(canUndo)
           this._actions?.redo.set_enabled(canRedo)
         }
+        // `mapEdited` comes before the step is off the stack, and a message may say what that step did.
+        this._undoToasts.refresh()
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
         this._scheduleLayerRecount()
