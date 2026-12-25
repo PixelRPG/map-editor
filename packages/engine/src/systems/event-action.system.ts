@@ -44,7 +44,12 @@ import { evaluateCondition } from '../types/data/Condition.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
-import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
+import {
+  effectiveLanguages,
+  type LocalizedText,
+  type ProjectLanguages,
+  resolveText,
+} from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -334,6 +339,8 @@ export class EventActionSystem extends System {
       const run = entity.get(ActionRunComponent)
       if (!run) continue
       run.leaving = true
+      // The map takes the run with it before it can end.
+      this.tellOfTalk(entity)
       if (!run.skipping) continue
       run.skipping = false
       run.unseenLook = null
@@ -427,8 +434,20 @@ export class EventActionSystem extends System {
   }
 
   private finish(entity: Entity): void {
+    this.tellOfTalk(entity)
     entity.removeComponent(ActionRunComponent, true)
     this.release()
+  }
+
+  /**
+   * Say whom the player has talked to, if the run was a talk. The list of
+   * somebody defeated and a row of the bag run on nobody who is placed here.
+   */
+  private tellOfTalk(entity: Entity): void {
+    const run = entity.get(ActionRunComponent)
+    const who = entity.get(PlacementIdComponent)?.entityId
+    if (!run?.hasSpoken || !who) return
+    this.events.emit(EngineEvent.TALK_FINISHED, { entityId: who, playerId: run.playerId })
   }
 
   /**
@@ -497,6 +516,7 @@ export class EventActionSystem extends System {
       case 'play-sfx':
         return DONE
       case 'show-text':
+        run.hasSpoken ||= this.inPlayedLanguage(action.text).trim() !== ''
         // Waited for like any text, without a box: it takes as long as somebody walks.
         run.pending = { kind: 'ack', token: DIALOGUE_ACK }
         return WAITING
@@ -506,6 +526,11 @@ export class EventActionSystem extends System {
         // They begin as always; `passTime` does not wait for them.
         return this.step(run, action, thing)
     }
+  }
+
+  private inPlayedLanguage(text: LocalizedText | undefined): string {
+    const fallback = effectiveLanguages(this.languages).default
+    return resolveText(text, this.locale ?? fallback, fallback)
   }
 
   /**
@@ -521,26 +546,25 @@ export class EventActionSystem extends System {
   protected step(run: ActionRunComponent, action: ActionData, thing?: string): StepOutcome {
     switch (action.type) {
       case 'show-text': {
-        const fallback = effectiveLanguages(this.languages).default
-        const locale = this.locale ?? fallback
+        const text = this.inPlayedLanguage(action.text)
+        run.hasSpoken ||= text.trim() !== ''
         // Pending BEFORE the emit: a box with nothing to show closes inside
         // the emit, and that close must find the step already waiting.
         run.pending = { kind: 'ack', token: DIALOGUE_ACK }
         this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, {
-          text: resolveText(action.text, locale, fallback),
-          speaker: action.speaker === undefined ? undefined : resolveText(action.speaker, locale, fallback),
+          text,
+          speaker: action.speaker === undefined ? undefined : this.inPlayedLanguage(action.speaker),
         })
         return run.pending ? WAITING : DONE
       }
       case 'ask': {
-        const fallback = effectiveLanguages(this.languages).default
-        const locale = this.locale ?? fallback
+        run.hasSpoken = true
         this.asked.set(run, action.options)
         // Pending BEFORE the emit, as `show-text` does: an answer may come inside it.
         run.pending = { kind: 'ack', token: ASK_ACK }
         this.events.emit(EngineEvent.ASK_REQUESTED, {
-          prompt: resolveText(action.prompt, locale, fallback),
-          options: action.options.map((o) => ({ id: o.id, label: resolveText(o.label, locale, fallback) })),
+          prompt: this.inPlayedLanguage(action.prompt),
+          options: action.options.map((o) => ({ id: o.id, label: this.inPlayedLanguage(o.label) })),
           cancelId: action.cancelOptionId,
         })
         return run.pending ? WAITING : DONE
@@ -635,9 +659,7 @@ export class EventActionSystem extends System {
         // routine it sits in.
         return END
       case 'end-game': {
-        const fallback = effectiveLanguages(this.languages).default
-        const text = resolveText(action.text, this.locale ?? fallback, fallback)
-        this.events.emit(EngineEvent.ENDING_REACHED, { text })
+        this.events.emit(EngineEvent.ENDING_REACHED, { text: this.inPlayedLanguage(action.text) })
         return END
       }
       case 'call-routine':

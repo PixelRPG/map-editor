@@ -248,6 +248,15 @@ export default async () => {
     })
   })
 
+  await describe('SpriteSetFormat — worldHeight', async () => {
+    await it('is a height, or absent', async () => {
+      expect(SpriteSetFormat.validate({ ...makeSpriteSet(), worldHeight: 24 })).toBe(true)
+      for (const worldHeight of [0, -3, Number.NaN, '24' as unknown as number]) {
+        expect(() => SpriteSetFormat.validate({ ...makeSpriteSet(), worldHeight })).toThrow()
+      }
+    })
+  })
+
   await describe('SpriteSetFormat — tileProperties', async () => {
     await it('accepts a sprite-set without tile properties', async () => {
       expect(SpriteSetFormat.validate(makeSpriteSet())).toBe(true)

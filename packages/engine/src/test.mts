@@ -202,6 +202,9 @@ import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
+import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
+import canTalkSuite from './entity/can-talk.spec.js'
+import personUsagesSuite from './format/person-usages.spec.js'
 import heroOpacitySuite from './systems/hero-opacity.system.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
@@ -614,6 +617,9 @@ const PARTS = {
     enemiesInARunSuite,
     touchedInARunSuite,
     friendInARunSuite,
+    personUsagesSuite,
+    talkingInARunSuite,
+    canTalkSuite,
     hitEffectSuite,
     tileEditorSystemSuite,
     standingInARunSuite,

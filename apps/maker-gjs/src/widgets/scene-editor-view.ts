@@ -690,6 +690,13 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
   }
 
+  /** Everybody's name, by definition id, from all maps: whom the hero talked to may be on another one. */
+  private _peopleNames(): Map<string, string> {
+    const maps = [...(this._refProject?.resource.maps.values() ?? [])]
+    const inline = maps.flatMap(({ mapData }) => mapData?.objectPlacements ?? []).flatMap(({ inline }) => inline ?? [])
+    return new Map([...inline, ...this._entityLibrary].map(({ id, name }) => [id, name]))
+  }
+
   private _renderMemory(): void {
     const live = this._liveState?.snapshot
     if (!live) return
@@ -717,6 +724,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         },
         this.playLocale?.() ?? language,
         language,
+        this._peopleNames(),
       ),
     )
   }
@@ -1696,6 +1704,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         placementChoices(
           [...project.resource.maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])),
           data?.entityLibrary ?? [],
+          data?.routines,
         ),
       ),
       ...friendsOption(data),

@@ -260,12 +260,15 @@ export default async () => {
       }
     })
 
-    await it('hands out a copy of who comes along', async () => {
+    await it('hands out a copy of who comes along and whom somebody talked to', async () => {
       const state = new GameSaveStateComponent()
       state.playerRecord('ana').friend = { mapId: 'm', placementId: 'p', entityId: 'e' }
       const copy = saveSnapshot(state.record, 'ana').players.ana
       expect(copy.friend).toStrictEqual({ mapId: 'm', placementId: 'p', entityId: 'e' })
       expect(copy.friend === state.playerRecord('ana').friend).toBe(false)
+      state.playerRecord('ana').talkedTo = ['e']
+      saveSnapshot(state.record, 'ana').players.ana.talkedTo?.push('f')
+      expect(state.playerRecord('ana').talkedTo).toStrictEqual(['e'])
     })
 
     await it('prefers the new world over a flat bag carried alongside it', async () => {

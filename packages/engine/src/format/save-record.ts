@@ -108,6 +108,11 @@ export interface PlayerRecord {
   wentOff: string[]
   /** Who comes along with this player; absent = nobody. Written only by `CompanionSystem`. */
   friend?: FriendRecord
+  /**
+   * Whom this player has talked to, by definition id, each one once; absent =
+   * nobody yet. Written only by `FlagSystem`.
+   */
+  talkedTo?: string[]
 }
 
 /**
@@ -240,6 +245,7 @@ function playerRecordOf(value: unknown): PlayerRecord {
     components: savedComponentsOf(raw.components),
     wentOff: idsOf(raw.wentOff),
     ...(friend && { friend }),
+    ...('talkedTo' in raw && { talkedTo: idsOf(raw.talkedTo) }),
   }
 }
 

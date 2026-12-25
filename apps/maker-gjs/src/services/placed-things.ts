@@ -10,6 +10,8 @@ import {
   unreadIdOf,
 } from '@pixelrpg/engine'
 
+import { idsAskedFor } from './people-asked-for.ts'
+
 /** A thing of the library as it stands on a map. */
 export interface PlacedThing {
   readonly mapId: string
@@ -41,9 +43,9 @@ export function puttingBack({ placement }: PlacedThing): (map: MapData) => Comma
 }
 
 /**
- * The ids no new thing may get. The hero or a map can still name one that is
- * not in the library, and so does an entry this build cannot read: a new thing
- * with that id would stand where the other one was, with its words.
+ * The ids no new thing may get. The hero, a map or a condition can still name
+ * one that is not in the library, and so does an entry this build cannot read:
+ * a new thing with that id would stand where the other one was, with its words.
  */
 export function takenThingIds(project: GameProjectData, maps: readonly MapData[]): Set<string> {
   const { entityLibrary = [], playerActorId } = project
@@ -51,6 +53,7 @@ export function takenThingIds(project: GameProjectData, maps: readonly MapData[]
   const unread = unreadEntriesOf(project)
     .filter(({ list }) => list === 'entityLibrary')
     .map(unreadIdOf)
-  const ids = [...entityLibrary.map(({ id }) => id), playerActorId, ...placed, ...unread]
+  const asked = idsAskedFor(project, maps)
+  const ids = [...entityLibrary.map(({ id }) => id), playerActorId, ...placed, ...unread, ...asked]
   return new Set(ids.filter((id) => typeof id === 'string'))
 }

@@ -21,6 +21,7 @@ import {
   type SpriteSetChoice,
   type StarterPackCard,
   StarterPackShelf,
+  type PictureSizes,
   type SpriteSetImportResult,
   TerrainDefineDialog,
   type TerrainDraft,
@@ -173,6 +174,8 @@ export class TilesView extends Adw.Bin {
   // sprite-sheet data) via `setAppearances`, NOT from `setProject` — so
   // an animation edit re-renders cheaply off the controller's memoised
   // preview cache instead of re-wrapping every tileset.
+  /** Set by the window: who a drawing is compared with when it comes in. */
+  pictureSizes: PictureSizes | null = null
   private _appearances: SpriteSetChoice[] = []
   private _appearanceSetsById = new Map<string, GdkSpriteSetResource | null>()
   private _activeAppearanceId: string | null = null
@@ -538,9 +541,8 @@ export class TilesView extends Adw.Bin {
    * `spriteset-imported` signal → the cast controller's import path.
    */
   presentAppearanceImportDialog(): void {
-    presentSpriteSetImport(this, 'character', (result) => {
-      this.emit('spriteset-imported', result)
-    })
+    const add = (result: SpriteSetImportResult) => this.emit('spriteset-imported', result)
+    presentSpriteSetImport(this, 'character', add, this.pictureSizes)
   }
 
   /**

@@ -1,7 +1,13 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { SpriteSetKind } from '@pixelrpg/engine'
-import { confirmDestructive, promptRename, SpriteSetImportDialog, type SpriteSetImportResult } from '@pixelrpg/gjs'
+import {
+  confirmDestructive,
+  type PictureSizes,
+  promptRename,
+  SpriteSetImportDialog,
+  type SpriteSetImportResult,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { SheetUsers } from '../../services/sheet-users.ts'
@@ -16,15 +22,20 @@ import { nameList } from '../name-list.ts'
 /**
  * Present the shared sprite-set import dialog for `kind` — `tileset` for
  * the "New tileset" flow, `character` for "Import appearance". Both route
- * their result through the same host import path.
+ * their result through the same host import path. `sizes` knows the hero a
+ * drawing is compared with.
  */
 export function presentSpriteSetImport(
   parent: Gtk.Widget,
   kind: SpriteSetKind,
   onImported: (result: SpriteSetImportResult) => void,
+  sizes?: PictureSizes | null,
 ): void {
   const dialog = new SpriteSetImportDialog()
   dialog.kind = kind
+  void sizes?.hero().then((hero) => {
+    dialog.hero = hero
+  })
   dialog.connect('spriteset-imported', (_d: SpriteSetImportDialog, result: SpriteSetImportResult) => {
     onImported(result)
   })

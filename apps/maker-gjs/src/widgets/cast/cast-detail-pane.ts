@@ -15,6 +15,7 @@ import {
   finishTyping,
 } from '@pixelrpg/gjs'
 
+import { visualOf } from '../../services/entity-visuals.ts'
 import { scrollToTop } from '../scroll-to-top.ts'
 import Template from './cast-detail-pane.blp'
 import { characterSubtitle } from './cast-detail.ts'
@@ -215,6 +216,7 @@ export class CastDetailPane extends Adw.Bin {
       if (registry) this._advancedEditor.setRegistry(registry)
       this._advancedEditor.setRefOptions(refOptions)
       this._advancedEditor.setEntity(def)
+      this._inspector.setSize(refOptions.pictureSizes, visualOf(def)?.spriteSetId ?? '')
     } finally {
       this._silentAdvanced = false
     }

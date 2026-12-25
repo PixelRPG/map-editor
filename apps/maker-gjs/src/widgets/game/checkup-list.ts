@@ -48,9 +48,15 @@ function seeInWorld(): string {
 }
 
 function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>): string {
-  if (refId === '') return ref === 'flag' ? _('No flag is picked yet.') : _('No item is picked yet.')
-  const words = ref === 'flag' ? _('There is no flag “%s” any more.') : _('There is no item “%s” any more.')
-  return words.replace('%s', () => refId)
+  const isOpen = refId === ''
+  switch (ref) {
+    case 'flag':
+      return isOpen ? _('No flag is picked yet.') : _('There is no flag “%s” any more.').replace('%s', () => refId)
+    case 'item':
+      return isOpen ? _('No item is picked yet.') : _('There is no item “%s” any more.').replace('%s', () => refId)
+    case 'person':
+      return isOpen ? _('Nobody is picked yet.') : _('This person is gone. Pick somebody else.')
+  }
 }
 
 /** The sentence pair one finding reads as. */
@@ -212,6 +218,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
           : _('On %s. It starts by itself and can go to the same map, where it starts again.')
         ).replace('%s', () => fact.mapName),
       }
+    case 'asks-for-nobody': {
+      const what = _('Pick somebody else there.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        title: _('%s: it asks for somebody who is gone').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'never-happens': {
       const what = _('Something stands behind the step that takes the hero away or ends the game.')
       const more = ngettext('%d more list is like that.', '%d more lists are like that.', fact.others)

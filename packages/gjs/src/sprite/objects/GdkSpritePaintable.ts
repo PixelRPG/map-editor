@@ -4,6 +4,8 @@ import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import type Gtk from '@girs/gtk-4.0'
 
+import { isLargeCell, naturalSize } from './natural-size.ts'
+
 /**
  * GObject implementing `Gdk.Paintable` for sprite rendering inside GTK widgets.
  *
@@ -115,11 +117,11 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
   }
 
   vfunc_get_intrinsic_width(): number {
-    return this._width
+    return naturalSize(this._width, this._height).width
   }
 
   vfunc_get_intrinsic_height(): number {
-    return this._height
+    return naturalSize(this._width, this._height).height
   }
 
   // Deliberately NOT overriding `vfunc_get_intrinsic_aspect_ratio`:
@@ -172,7 +174,9 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
     let renderY = 0
     let renderWidth = width
     let renderHeight = height
-    if (this._keepAspectRatio && this._width > 0 && this._height > 0) {
+    const isLarge = isLargeCell(this._width, this._height)
+    // What a large cell says about its size need not have its shape.
+    if ((this._keepAspectRatio || isLarge) && this._width > 0 && this._height > 0) {
       const spriteAspect = this._width / this._height
       const rectAspect = width / height
       if (spriteAspect > rectAspect) {
@@ -214,8 +218,9 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
     scaledTextureRect.init(0, 0, this._sourceTexture.get_width() * scaleX, this._sourceTexture.get_height() * scaleY)
 
     // NEAREST filtering keeps pixel-art crisp at both integer and
-    // fractional scales.
-    snapshot.append_scaled_texture(this._sourceTexture, Gsk.ScalingFilter.NEAREST, scaledTextureRect)
+    // fractional scales. A drawing made small with it loses its lines.
+    const filter = isLarge && scaleX < 1 ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST
+    snapshot.append_scaled_texture(this._sourceTexture, filter, scaledTextureRect)
 
     snapshot.restore()
     snapshot.pop()

@@ -52,13 +52,15 @@ async function roseOnMaps() {
   await rig.join()
   const stores = { host: storeOf(host), guest: storeOf(rig.guest) }
   const asked: (readonly string[])[] = []
+  const askers: (readonly string[])[] = []
   const offers: UndoOffer[] = []
   const remove = (store: ProjectStore, id = 'npc') =>
     deleteEntity(
       store,
       {
-        confirmEntityDelete(_name, maps, onConfirmed) {
-          asked.push(maps)
+        confirmEntityDelete(_name, uses, onConfirmed) {
+          asked.push(uses.maps)
+          askers.push(uses.askers)
           onConfirmed()
         },
         reportEntityDeleted: (_name, offer) => void offers.push(offer),
@@ -67,7 +69,7 @@ async function roseOnMaps() {
       id,
       () => {},
     )
-  return { rig, stores, asked, offers, remove }
+  return { rig, stores, asked, askers, offers, remove }
 }
 
 const roses = (side: Side) =>
@@ -162,6 +164,18 @@ export default async () => {
       await wait(20)
       for (const side of [rig.host, rig.guest]) expect(roses(side).length).toBe(3)
       same(rig)
+      await rig.close()
+    })
+
+    await it('names what asks for them, and gives the id to nobody else', async () => {
+      const { rig, stores, asked, askers, remove } = await roseOnMaps()
+      const doneWhen = { type: 'talked-to' as const, entityId: 'h1' }
+      if (stores.host.data) stores.host.data.tasks = [{ id: 'visit', title: 'Visit', doneWhen }]
+      remove(stores.host, 'h1')
+      expect([asked, askers]).toStrictEqual([[[]], [['Visit']]])
+      const { resource } = rig.host
+      if (!resource) throw new Error('no game')
+      expect(takenThingIds(resource.data, []).has('h1')).toBe(true)
       await rig.close()
     })
 

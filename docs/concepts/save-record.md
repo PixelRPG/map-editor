@@ -61,6 +61,8 @@ interface PlayerRecord {
   wentOff: string[]
   /** Who comes along with this player; absent = nobody. */
   friend?: { mapId: string; placementId: string; entityId: string }
+  /** Definition ids of everybody this player has talked to, each once; absent = nobody yet. */
+  talkedTo?: string[]
 }
 ```
 
@@ -155,6 +157,7 @@ a start.
 | `players[id].equipped` | `EquipmentSystem` | `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED` (`equip`, `unequip`, the panel's `setEquipped`), `INVENTORY_CHANGED` (first gear into an empty slot equips; the last copy leaving empties it) |
 | `players[id].wentOff` | `TriggerSystem` | an `auto` list begins, a `once` trigger fires; emptied when a visit begins |
 | `players[id].friend` | `CompanionSystem`, for the local player only | `FRIEND_JOIN_REQUESTED` / `FRIEND_LEAVE_REQUESTED` ([a friend](game-systems.md#a-friend-who-comes-along)). An older build keeps the field and shows the person at home |
+| `players[id].talkedTo` | `FlagSystem` | `TALK_FINISHED` ([conditions about people](game-systems.md#conditions-about-people)). It needs no newer record version: an older save has no such key and an older build keeps it |
 | `players[id].components` | `captureSnapshot`, for the local player only | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 
@@ -485,11 +488,12 @@ emits `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED`. `InventorySystem` and `EquipmentS
 `players[id]`. Each refuses (returns `false`) outside a run, for an unknown player, for an undeclared item, for a
 negative or fractional value, and, for gear, for an item the bag does not hold or a slot it does not fit. The
 snapshot carries `bags`, `gold` and `equipped` per player id; the panel shows them as a Wearing and a Bag group per player.
+A People group above them says who comes along and whom the player has talked to; it is only to look at.
 
 It is deliberately not a `Command`: a run's flag values are local, un-persisted runtime state, not
 part of the shared document, so they are neither undoable nor sent to collaborators.
 
-The panel updates on `FLAG_SET`, `INVENTORY_CHANGED`, `GOLD_CHANGED`, `EQUIPMENT_CHANGED` and `SAVE_SLOTS_READ`, never per frame: `LiveStateService`
+The panel updates on `FLAG_SET`, `INVENTORY_CHANGED`, `GOLD_CHANGED`, `EQUIPMENT_CHANGED`, `TALK_FINISHED`, the two friend requests and `SAVE_SLOTS_READ`, never per frame: `LiveStateService`
 (`apps/maker-gjs/src/services/live-state.service.ts`) re-reads the snapshot once per burst of flag
 events and every panel that shows live state reads that one snapshot.
 

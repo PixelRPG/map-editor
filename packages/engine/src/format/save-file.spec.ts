@@ -204,6 +204,17 @@ export default async () => {
       }
     })
 
+    await it('in whom a player talked to, and adds nothing where a save is older', async () => {
+      const reads = (value: unknown) => {
+        const file = JSON.parse(JSON.stringify(save()))
+        file.record.players.ana.talkedTo = value
+        return read(file).record.players.ana
+      }
+      expect(reads(['granny', 3, null, 'sign']).talkedTo).toStrictEqual(['granny', 'sign'])
+      expect(reads('granny').talkedTo).toStrictEqual([])
+      expect('talkedTo' in read(save()).record.players.ana).toBe(false)
+    })
+
     await it('and a prototype key, at every depth', async () => {
       const evil = '"__proto__":{"evil":true,"gold":9},"constructor":{"x":1},'
       const text = serializeSaveFile(save()).replaceAll('{', `{${evil}`)

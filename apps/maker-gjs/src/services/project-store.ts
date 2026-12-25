@@ -137,6 +137,7 @@ import {
   resizeMap,
   undoStep,
 } from './own-map-edit.ts'
+import { askersFor } from './people-asked-for.ts'
 import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } from './placed-things.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -497,6 +498,14 @@ export class ProjectStore {
       .map(({ id, name }) => name?.trim() || id)
   }
 
+  /** The names of everything whose conditions ask for the thing `entityId`. */
+  askersFor(entityId: string): string[] {
+    const project = this.data
+    if (!project) return []
+    const askers = askersFor({ project, maps: this.mapDatas(), characterIds: [] }, entityId)
+    return [...new Set(askers.map(({ ownerName }) => ownerName))]
+  }
+
   /** Take the thing `entityId` off every map; the answer is what {@link putOnMaps} needs to bring it back. */
   takeOffMaps(entityId: string): PlacedThing[] {
     const places = placesOf(entityId, this.mapDatas())
@@ -739,7 +748,7 @@ export class ProjectStore {
         this.flags(),
         itemChoices(resource?.data),
         this.routines(),
-        placementChoices(this.mapDatas(), this.entities()),
+        placementChoices(this.mapDatas(), this.entities(), this.data?.routines),
       ),
       ...friendsOption(resource?.data),
       languages: this.languages(),
@@ -1744,7 +1753,7 @@ export class ProjectStore {
    * puts it on the open map and says that instead.
    */
   async importSpriteSet(
-    { data, sourcePath }: SpriteSetImportResult,
+    { data, sourcePath, image }: SpriteSetImportResult,
     { quiet = false, isPack = false, isForMap = false }: { quiet?: boolean; isPack?: boolean; isForMap?: boolean } = {},
   ): Promise<SpriteSetChoice | null> {
     const notify = (notice: ProjectStoreNotice) => {
@@ -1759,7 +1768,8 @@ export class ProjectStore {
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
     if (licence) this._mayGive.add(licence)
 
-    if (!this.io.copy(sourcePath, paths.image)) {
+    const isThere = image ? this.io.writeBinary(paths.image, image) : this.io.copy(sourcePath, paths.image)
+    if (!isThere) {
       notify({ kind: 'image-copy-failed' })
       return null
     }
@@ -2028,6 +2038,16 @@ export class ProjectStore {
       const draft = draftSpriteSetData(current)
       return mutator(draft) === false ? null : draft
     })
+  }
+
+  /** Say how tall the pictures of a sheet stand in the game, in map pixels. */
+  setWorldHeight(spriteSetId: string, worldHeight: number): boolean {
+    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+      if (data.worldHeight === worldHeight) return false
+      data.worldHeight = worldHeight
+    })
+    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
+    return changed
   }
 
   /**

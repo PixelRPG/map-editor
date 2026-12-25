@@ -44,6 +44,7 @@ import { TextLanguageState } from './text-language.model.ts'
 import { ACTION_ICONS } from './event-action-model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import { DrawingSizeRow, type PictureSizes } from '../cast/drawing-size-row.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
 import { rememberFocus } from './keep-focus.ts'
@@ -72,6 +73,8 @@ export interface ComponentRefOptions {
   spriteSets?: ReadonlyArray<{ value: string; label: string }>
   /** The pictures of one set, for the "Picture" row. A function, like `createItem`. */
   pictureSheet?: (spriteSetId: string) => Promise<GdkSpriteSetResource | null>
+  /** How large those pictures stand in the game, for the row below it. */
+  pictureSizes?: PictureSizes
   /** The project's languages; with 2+ every text row offers a language switch. */
   languages?: TextLanguages
   /** The project's flags by name; the flag pickers of actions list these. */
@@ -443,8 +446,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       },
     })
     this._appendRow(picture.row)
+    const size = new DrawingSizeRow({ visible: false })
+    this._appendRow(size)
     this._showPicture = () => {
-      if (this._data) picture.show(this._data)
+      if (!this._data) return
+      picture.show(this._data)
+      const id = this._data[setKey]
+      void size.showSheet(this._refOptions.pictureSizes, typeof id === 'string' ? id : '')
     }
   }
 

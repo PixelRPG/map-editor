@@ -46,6 +46,8 @@ import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
+import { friendsOffRow } from './friends-off-row.ts'
+import { personLabel } from './person-picker-row.ts'
 import { type FriendJoinAction, FRIENDS, needsFriends, setFriendTarget } from './friend.model.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -150,9 +152,10 @@ const sameCard = (a: CardFacts, b: CardFacts): boolean => a.action === b.action 
  */
 function shownOptions(options: ComponentRefOptions, actions: readonly ActionData[]): string {
   const named = JSON.stringify(actions)
+  const isNamed = (id?: string) => id !== undefined && named.includes(JSON.stringify(id))
   const placements = options.placements
-    ?.filter(({ value }) => named.includes(JSON.stringify(value)))
-    .map(({ tileX: _x, tileY: _y, scenery: _scenery, ...shown }) => shown)
+    ?.filter((thing) => isNamed(thing.value) || isNamed(thing.entityId))
+    .map(({ tileX: _x, tileY: _y, scenery: _scenery, visual: _visual, talks: _talks, ...shown }) => shown)
   return JSON.stringify({ ...options, placements })
 }
 
@@ -851,6 +854,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       (id) => this._routineLabel(id),
       (id) => this._placementLabel(id),
       language.words,
+      (id) => personLabel(this._refOptions, id),
     )
   }
 
@@ -1463,12 +1467,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Friends were switched off after this action came: why nothing happens, and the way back. */
   private _friendsOffRows(): Adw.PreferencesRow[] {
     if (!this._refOptions.friendsOff) return []
-    const row = this._warningRow(_('Switched off in Game › Rules'))
-    const button = new Gtk.Button({ label: _('Turn on'), valign: Gtk.Align.CENTER })
-    button.set_action_name('win.enable-game-system')
-    button.set_action_target_value(GLib.Variant.new_string(FRIENDS))
-    row.add_suffix(button)
-    return [row]
+    return [friendsOffRow()]
   }
 
   /** A combo over named timings; picking one stores its milliseconds, which are never shown. */

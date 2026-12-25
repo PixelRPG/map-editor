@@ -26,6 +26,9 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * placement rides on the event as `thing`. Design:
  * `docs/concepts/save-record.md`.
  *
+ * It also keeps whom each player has talked to (`TALK_FINISHED` →
+ * `players[id].talkedTo`), what a `talked-to` condition reads.
+ *
  * Stateless (the scene is captured in the subscription closure) and
  * mode-gated upstream: `TriggerSystem` only emits `TRIGGER_FIRED` in
  * runtime mode, so nothing reaches this while editing.
@@ -64,6 +67,18 @@ export class FlagSystem extends System {
         // Workspace rule: a write to a session-singleton component is
         // followed by an explicit notify — Excalibur observes no fields.
         if (changed) SessionState.notifyMutation(scene, store)
+      }),
+    )
+
+    this.subscriptions.add(
+      this.events.on(EngineEvent.TALK_FINISHED, ({ entityId, playerId }) => {
+        const store = SessionState.get(scene, GameSaveStateComponent)
+        if (!store || store.playerRecord(playerId).talkedTo?.includes(entityId)) return
+        store.commit(({ players }) => {
+          const player = players[playerId]
+          player.talkedTo = [...(player.talkedTo ?? []), entityId]
+        })
+        SessionState.notifyMutation(scene, store)
       }),
     )
 

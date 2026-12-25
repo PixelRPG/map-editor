@@ -4,6 +4,7 @@ import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
 import type { CharacterAnimation, CharacterAnimationRole, CharacterDefinition, Facing } from '../types/data/index.ts'
 import { REQUIRED_ROLES } from '../types/data/index.ts'
 import { roleFromState } from './player-input.ts'
+import { shownCellSize } from './sprite-set.utils.ts'
 
 /**
  * Build a role → Excalibur {@link Animation} map for the player
@@ -37,11 +38,8 @@ export function buildCharacterAnimations(
   for (const role of REQUIRED_ROLES) {
     if (!animations[role]) animations[role] = placeholder[role]
   }
-  return {
-    animations,
-    spriteWidth: spriteSet.data?.spriteWidth,
-    spriteHeight: spriteSet.data?.spriteHeight,
-  }
+  const shown = spriteSet.data && shownCellSize(spriteSet.data)
+  return { animations, spriteWidth: shown?.width, spriteHeight: shown?.height }
 }
 
 const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right']

@@ -90,6 +90,9 @@ export interface SheetRect {
 /** The on-screen edge a 16 px tile should reach — §5.3's "3×". */
 export const SHEET_TARGET_TILE = 48
 
+/** The longest edge of one cell on screen: it fits beside its neighbours on a phone. */
+const MAX_SHOWN_CELL = 256
+
 /**
  * The integer factor that brings the sheet's SMALLER tile axis closest to
  * `target`: 16 px tiles at 48 give 3×, 32 px tiles give 2× (48/32 = 1.5
@@ -98,11 +101,14 @@ export const SHEET_TARGET_TILE = 48
  * Integer-only because the whole point of drawing the sheet as one
  * texture is a crisp nearest-neighbour upscale; 1.5× would smear every
  * other pixel row no matter the filter. Never below 1 — shrinking a
- * tileset to fit is worse than panning it.
+ * tileset to fit is worse than panning it. Only a cell too large to be a
+ * tile, a drawing, is shrunk until one of it can be seen whole.
  */
 export function sheetScale(tileWidth: number, tileHeight: number, target: number = SHEET_TARGET_TILE): number {
   const shorter = Math.min(tileWidth, tileHeight)
   if (!(shorter > 0)) return 1
+  const longer = Math.max(tileWidth, tileHeight)
+  if (longer > MAX_SHOWN_CELL) return MAX_SHOWN_CELL / longer
   return Math.max(1, Math.round(target / shorter))
 }
 

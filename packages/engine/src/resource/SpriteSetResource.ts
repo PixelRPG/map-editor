@@ -2,6 +2,7 @@ import {
   type Animation,
   ImageFiltering,
   ImageSource,
+  ImageSourceAttributeConstants,
   ImageWrapping,
   Logger,
   type Sprite,
@@ -11,9 +12,13 @@ import { SpriteSetFormat } from '../format/SpriteSetFormat'
 import { hasTransparency } from '../services/sheet-pixels.ts'
 import type { SpriteSetData, SpriteSetResourceOptions } from '../types'
 import { loadTextFile, toFetchUrl } from '../utils'
+import { isShrunk, shownCellSize } from '../utils/sprite-set.utils.ts'
 import { extractDirectoryPath, getFilename, isAbsoluteOrUrl, joinPaths } from '../utils/url'
 import { readingProjectFile } from './project-file.error.ts'
 import { createAnimations, createSprites, createSpriteSheet } from './spriteset-graphics.ts'
+
+/** Pixel art keeps its hard pixels; a picture that stands smaller than it was drawn is blended. */
+const filteringOf = (data: SpriteSetData) => (isShrunk(data) ? ImageFiltering.Blended : ImageFiltering.Pixel)
 
 /**
  * Resource class for loading custom SpriteSet format into Excalibur
@@ -95,7 +100,7 @@ export class SpriteSetResource {
       // basePath resolution.
       const imagePath = isAbsoluteOrUrl(data.image.path) ? data.image.path : joinPaths(this.basePath, data.image.path)
       try {
-        const imageLoader = await this.loadImage(imagePath)
+        const imageLoader = await this.loadImage(imagePath, filteringOf(data))
         imageLoaders.set(data.image.id, imageLoader)
       } catch (error) {
         this.logger.error(`Failed to load image ${data.image.id} from: ${imagePath}`, error)
@@ -110,7 +115,7 @@ export class SpriteSetResource {
   /**
    * Loads a single image
    */
-  private async loadImage(imagePath: string): Promise<ImageSource> {
+  private async loadImage(imagePath: string, filtering: ImageFiltering): Promise<ImageSource> {
     // Check if the path is valid
     if (!imagePath) {
       throw new Error('Invalid image path: path is empty')
@@ -120,8 +125,7 @@ export class SpriteSetResource {
     // paths to `file://` so GJS fetch accepts them (and does not treat them
     // as origin-relative against the CWD).
     const imageLoader = new ImageSource(toFetchUrl(imagePath), {
-      // Set filtering to preserve pixel art quality
-      filtering: ImageFiltering.Pixel,
+      filtering,
       // Ensure proper wrapping
       wrapping: ImageWrapping.Clamp,
     })
@@ -197,6 +201,36 @@ export class SpriteSetResource {
   async retryPicture(): Promise<boolean> {
     if (this.pictureMissing) await this.loadGraphics(this.data)
     return !this.pictureMissing
+  }
+
+  /**
+   * Somebody chose how large the pictures stand while this set was loaded:
+   * everything cut out of them follows. Answers whether anything did.
+   */
+  takeSize(worldHeight: number | undefined): boolean {
+    if (this.data.worldHeight === worldHeight) return false
+    const filtering = filteringOf(this.data)
+    this.data = this.spriteSetData = { ...this.data, worldHeight }
+    const { width, height } = shownCellSize(this.data)
+    const frames = Object.values(this.animations).flatMap((animation) => animation.frames.map(({ graphic }) => graphic))
+    const cells = [...this.spriteSheets.values()].flatMap(({ sprites }) => sprites)
+    for (const graphic of [...cells, ...frames]) {
+      if (!graphic) continue
+      graphic.width = width
+      graphic.height = height
+    }
+    if (filteringOf(this.data) !== filtering) this.filterAgain()
+    return true
+  }
+
+  /** The graphics card keeps a picture the way it first got it, so it is sent there once more. */
+  private filterAgain(): void {
+    for (const image of this.imageLoaders.values()) {
+      image.filtering = filteringOf(this.data)
+      if (!image.isLoaded) continue
+      image.data.setAttribute(ImageSourceAttributeConstants.Filtering, image.filtering)
+      image.data.setAttribute(ImageSourceAttributeConstants.ForceUpload, 'true')
+    }
   }
 
   /**

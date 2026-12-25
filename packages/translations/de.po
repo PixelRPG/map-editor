@@ -23,10 +23,15 @@ msgstr " und "
 msgid " or "
 msgstr " oder "
 
+#. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
+
+#, javascript-format
+msgid "%1$s does not come along"
+msgstr "%1$s kommt nicht mit"
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
@@ -205,6 +210,12 @@ msgid "%d more map is like that."
 msgid_plural "%d more maps are like that."
 msgstr[0] "%d weitere Karte ist auch so."
 msgstr[1] "%d weitere Karten sind auch so."
+
+#, javascript-format
+msgid "%d more place is like that."
+msgid_plural "%d more places are like that."
+msgstr[0] "%d weitere Stelle ist auch so."
+msgstr[1] "%d weitere Stellen sind auch so."
 
 #, javascript-format
 msgid "%d more step"
@@ -481,6 +492,10 @@ msgstr "%s: Ein Teil davon passiert nie"
 #, javascript-format
 msgid "%s: done"
 msgstr "%s: erledigt"
+
+#, javascript-format
+msgid "%s: it asks for somebody who is gone"
+msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 
 msgid "(None)"
 msgstr "(Keine)"
@@ -775,6 +790,9 @@ msgstr "Alle Klänge"
 msgid "All tiles become walls"
 msgstr "Alle Kacheln werden Wände"
 
+msgid "Already talked"
+msgstr "Schon geredet"
+
 #, javascript-format
 msgid "Also changes tiles of the brush %s"
 msgid_plural "Also changes tiles of the brushes %s"
@@ -829,6 +847,9 @@ msgstr "Fläche mit Ecken"
 
 msgid "Arrive facing"
 msgstr "Blickrichtung bei der Ankunft"
+
+msgid "As large as the hero"
+msgstr "So groß wie die Spielfigur"
 
 msgid "Ask a question"
 msgstr "Frage stellen"
@@ -2095,6 +2116,9 @@ msgstr "Tempo der Kamera"
 msgid "How it looks in the game"
 msgstr "So sieht es im Spiel aus"
 
+msgid "How large in the game"
+msgstr "So groß im Spiel"
+
 msgid "How long"
 msgstr "Wie lange"
 
@@ -2109,6 +2133,9 @@ msgstr "So viel von jeder Ecke bleibt, wie du sie gemalt hast"
 
 msgid "How you appear to the people you build a game with"
 msgstr "Wie du für die Leute erscheinst, mit denen du ein Spiel baust"
+
+msgid "Huge"
+msgstr "Riesig"
 
 msgid "Idle"
 msgstr "Ruhe"
@@ -2902,6 +2929,15 @@ msgstr "Noch ist niemand sonst hier."
 msgid "Nobody in the game says anything yet."
 msgstr "Im Spiel sagt noch niemand etwas."
 
+msgid "Nobody is picked yet."
+msgstr "Es ist noch niemand gewählt."
+
+msgid "Nobody on your maps can walk yet. Put a person on a map first."
+msgstr "Auf deinen Karten kann noch niemand laufen. Setz zuerst eine Person auf eine Karte."
+
+msgid "Nobody on your maps says anything yet. Give somebody a text first."
+msgstr "Auf deinen Karten sagt noch niemand etwas. Gib zuerst jemandem einen Text."
+
 msgid "Nobody yet"
 msgstr "Noch niemand"
 
@@ -2949,6 +2985,10 @@ msgstr "Nicht gespeichert: Die Spielfigur hat keine Herzen mehr"
 
 msgid "Not sure. Do the lines fit the pictures?"
 msgstr "Nicht sicher. Passen die Linien zu den Bildern?"
+
+#, javascript-format
+msgid "Not talked to %1$s yet"
+msgstr "Noch nicht mit %1$s geredet"
 
 msgid "Not today"
 msgstr "Heute nicht"
@@ -3121,6 +3161,9 @@ msgstr "Am Körper"
 
 msgid "On which map?"
 msgstr "Auf welcher Karte?"
+
+msgid "One drawing"
+msgstr "Eine Zeichnung"
 
 msgid "One is gone from the bag afterwards."
 msgstr "Danach ist eines aus deinem Beutel weg."
@@ -3367,6 +3410,9 @@ msgstr "Such dir aus, wie die Kästen mit Text aussehen."
 
 msgid "Pick one for all tiles"
 msgstr "Wähle eins für alle"
+
+msgid "Pick somebody else there."
+msgstr "Wähle dort jemand anderen."
 
 msgid "Pick your brush here"
 msgstr "Hier wählst du deinen Pinsel"
@@ -4035,6 +4081,9 @@ msgstr "Manche Kacheln sind Wände"
 msgid "Somebody"
 msgstr "Jemand"
 
+msgid "Somebody comes along"
+msgstr "Jemand kommt mit"
+
 msgid "Somebody comes along with the hero"
 msgstr "Jemand kommt mit der Spielfigur mit"
 
@@ -4046,6 +4095,9 @@ msgstr "Dort baut schon jemand anderes mit. Versuch es später noch einmal."
 
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
+
+msgid "Somebody who is gone"
+msgstr "Jemand, den es nicht mehr gibt"
 
 msgid "Something else"
 msgstr "Etwas anderes"
@@ -4162,6 +4214,11 @@ msgstr "Schritt für Schritt"
 msgid "Step on it and your hero is somewhere else. Players do not see it."
 msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
 
+#. Translators: %s is a list of tasks, things and routines with a condition about the person who is deleted.
+#, javascript-format
+msgid "Still asked for by: %s."
+msgstr "Danach fragt noch: %s."
+
 msgid "Stone"
 msgstr "Stein"
 
@@ -4254,6 +4311,14 @@ msgstr "Nimmt ihn weg, auf %s"
 
 msgid "Talk"
 msgstr "Reden"
+
+#. Translators: a short condition, for example when a task is done; %1$s is the name of a person.
+#, javascript-format
+msgid "Talked to %1$s"
+msgstr "Mit %1$s geredet"
+
+msgid "Talked to somebody"
+msgstr "Mit jemandem geredet"
 
 msgid "Tall"
 msgstr "Hoch"
@@ -4673,6 +4738,12 @@ msgstr "Diese Karte ist noch leer. Wähle eine Kachel und tipp auf die Karte: Da
 msgid "This never happens: the list ends before it."
 msgstr "Das passiert nie: Die Liste ist vorher zu Ende."
 
+msgid "This person is gone. Pick somebody else."
+msgstr "Diese Person gibt es nicht mehr. Wähle jemand anderen."
+
+msgid "This person is on no map"
+msgstr "Diese Person ist auf keiner Karte"
+
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."
 
@@ -4879,6 +4950,9 @@ msgstr "Schaltet ein: %s"
 
 msgid "Turquoise"
 msgstr "Türkis"
+
+msgid "Twice as large"
+msgstr "Doppelt so groß"
 
 msgid "Type"
 msgstr "Typ"
@@ -5166,6 +5240,15 @@ msgstr "Das, worin du geschrieben hast, ist weg."
 msgid "When"
 msgstr "Wenn"
 
+#. Translators: a state card's condition. %1$s is the name of a person.
+#, javascript-format
+msgid "When %1$s comes along"
+msgstr "Wenn %1$s mitkommt"
+
+#, javascript-format
+msgid "When %1$s does not come along"
+msgstr "Wenn %1$s nicht mitkommt"
+
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
 #, javascript-format
 msgid "When all of: %1$s"
@@ -5196,6 +5279,14 @@ msgstr "Wenn die Spielfigur %2$s × %1$s hat"
 #, javascript-format
 msgid "When the player has item %1$s"
 msgstr "Wenn die Spielfigur den Gegenstand %1$s hat"
+
+#, javascript-format
+msgid "When the player has not talked to %1$s yet"
+msgstr "Wenn die Spielfigur noch nicht mit %1$s geredet hat"
+
+#, javascript-format
+msgid "When the player has talked to %1$s"
+msgstr "Wenn die Spielfigur mit %1$s geredet hat"
 
 #. Translators: a state card's condition. %1$s is a number flag, %2$s a comparison sign (≥, ≤, =, …), %3$s a number.
 #, javascript-format
@@ -5263,6 +5354,9 @@ msgstr "In welcher Ebene der nächste Strich landet"
 
 msgid "White flower bed"
 msgstr "Weißes Blumenbeet"
+
+msgid "Who"
+msgstr "Wer"
 
 msgid "Who comes along"
 msgstr "Wer mitkommt"
@@ -5545,6 +5639,9 @@ msgstr "merken Schalter Notiz"
 
 msgid "say talk speak words"
 msgstr "sagen reden sprechen Worte"
+
+msgid "somebody who is on no map"
+msgstr "jemand, der auf keiner Karte ist"
 
 msgid "take off"
 msgstr "ausziehen weglegen"

@@ -19,7 +19,9 @@ import animationCellModelSuite from './widgets/cast/animation-cell.model.spec.js
 import animationDraftSuite from './widgets/cast/animation-draft.spec.js'
 import animationSequenceSuite from './widgets/cast/animation-sequence.spec.js'
 import characterAnimationSuite from './widgets/cast/character-animation.spec.js'
+import drawingSuite from './widgets/cast/drawing.model.spec.js'
 import figureGuessSuite from './widgets/cast/figure-guess.spec.js'
+import naturalSizeSuite from './sprite/objects/natural-size.spec.js'
 import sheetGuessSuite from './widgets/cast/sheet-guess.spec.js'
 import spriteSetImportModelSuite from './widgets/cast/sprite-set-import.model.spec.js'
 import atlasCameraSuite from './widgets/editor/atlas-camera.spec.js'
@@ -45,6 +47,7 @@ import itemPickerModelSuite from './widgets/editor/item-picker.model.spec.js'
 import routinePickerModelSuite from './widgets/editor/routine-picker.model.spec.js'
 import cameraLookModelSuite from './widgets/editor/camera-look.model.spec.js'
 import thingPickerModelSuite from './widgets/editor/thing-picker.model.spec.js'
+import personPickerModelSuite from './widgets/editor/person-picker.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
 import moveRouteModelSuite from './widgets/editor/move-route.model.spec.js'
@@ -99,6 +102,7 @@ run({
   eventActionModelSuite,
   actionCrumbsModelSuite,
   actionListPathModelSuite,
+  drawingSuite,
   figureGuessSuite,
   flagPickerModelSuite,
   itemPickerModelSuite,
@@ -107,6 +111,7 @@ run({
   routinePickerModelSuite,
   cameraLookModelSuite,
   thingPickerModelSuite,
+  personPickerModelSuite,
   otherWordsModelSuite,
   friendModelSuite,
   moveRouteModelSuite,
@@ -124,6 +129,7 @@ run({
   recentTilesGeometrySuite,
   sceneCardDragSuite,
   sheetDetentsSuite,
+  naturalSizeSuite,
   sheetGuessSuite,
   sheetSlicersSuite,
   sheetThumbnailGeometrySuite,
