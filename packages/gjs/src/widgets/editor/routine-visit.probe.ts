@@ -79,8 +79,8 @@ export function openCall(routineId: string, hostRoutine: string | null = null) {
       find<Gtk.Entry>(dialog.extraChild as Gtk.Widget, (w) => w instanceof Gtk.Entry)?.set_text(name)
       dialog.emit('response', 'create')
       dialog.force_close()
-      await settle()
-      await settle()
+      // The page opens once the chooser has slid away.
+      for (let i = 0; i < 60 && !steps.some((step) => step.startsWith('visit')); i++) await settle()
     },
     close: () => window.destroy(),
   }
