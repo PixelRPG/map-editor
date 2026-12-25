@@ -11,4 +11,11 @@ import pageAssetsSuite from './page-assets.spec.js'
 import touchscreenSuite from './touchscreen.spec.js'
 import unlockAudioSuite from './unlock-audio.spec.js'
 
-run({ fontCreditSuite, lostGraphicsSuite, namePageSuite, pageAssetsSuite, touchscreenSuite, unlockAudioSuite })
+run({
+  fontCreditSuite,
+  lostGraphicsSuite,
+  namePageSuite,
+  pageAssetsSuite,
+  touchscreenSuite,
+  unlockAudioSuite,
+})

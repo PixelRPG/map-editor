@@ -49,6 +49,13 @@ async function main(): Promise<void> {
   await engine.loadProject(projectPath)
   namePage(engine, document)
   await engine.openGame()
+  await uncover()
+}
+
+/** Take the loading picture of index.html away, once the game has drawn what is behind it. */
+async function uncover(): Promise<void> {
+  for (let frame = 0; frame < 2; frame++) await new Promise((drawn) => requestAnimationFrame(drawn))
+  document.getElementById('wait')?.classList.add('gone')
 }
 
 function creditFontOnPage(engine: Engine): void {

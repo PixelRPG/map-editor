@@ -389,10 +389,19 @@ const EXAMPLE = join(ROOT, 'games/zelda-like')
 /** Not a whole part of the 32 pixels the hero has on the sheet, so the picture is blended. */
 const SHOWN_HEIGHT = 20
 
+const copies = []
+
+/** A copy of the blank starter to change, gone at the end. */
+function starterCopy() {
+  const folder = mkdtempSync(join(tmpdir(), 'pixelrpg-played-'))
+  cpSync(join(ROOT, 'games/blank-starter'), folder, { recursive: true })
+  copies.push(folder)
+  return folder
+}
+
 /** The blank starter with a hero who stands smaller on the map than on the sheet, as a child's own drawing does. */
 function starterWithDrawing() {
-  const folder = mkdtempSync(join(tmpdir(), 'pixelrpg-drawing-'))
-  cpSync(join(ROOT, 'games/blank-starter'), folder, { recursive: true })
+  const folder = starterCopy()
   const sheet = join(folder, 'spritesets/scientist.json')
   writeFileSync(sheet, JSON.stringify({ ...JSON.parse(readFileSync(sheet, 'utf8')), worldHeight: SHOWN_HEIGHT }))
   return folder
@@ -423,8 +432,30 @@ async function playDrawing(page, hands, picture) {
   if (height !== SHOWN_HEIGHT) throw new Error(`The hero is ${height} high on the map, not ${SHOWN_HEIGHT}`)
 }
 
-async function playOnce(name, phone, game = EXAMPLE, steps = play) {
-  const label = `${name}, ${phone ? 'phone and finger' : 'desktop and keys'}${steps === play ? '' : ', own drawing'}`
+/** Wait until that is true on the page. While one page gives way to the next there is nothing to ask. */
+async function sees(page, what, expression) {
+  const end = Date.now() + STEP_MS
+  while (!(await page.evaluate(`Boolean(${expression})`).catch(() => false))) {
+    if (Date.now() > end) throw new Error(`Not on the page: ${what}`)
+    await wait(30)
+  }
+}
+
+/** The page on a slow line, until the game is there. */
+async function playOpening(page, _hands, picture, served) {
+  await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
+  const release = served.hold('/main.js')
+  await page.reload()
+  await sees(page, 'the name of the game while it loads', `document.getElementById('wait-name')?.textContent`)
+  await picture('loading')
+  release()
+  await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
+  await sees(page, 'the title page alone', `getComputedStyle(document.getElementById('wait')).visibility === 'hidden'`)
+  await picture('opened')
+}
+
+async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '') {
+  const label = `${name}, ${phone ? 'phone and finger' : 'desktop and keys'}${what && `, ${what}`}`
   const started = Date.now()
   const served = await serveGame(game)
   let page
@@ -440,7 +471,7 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play) {
       writeFileSync(join(PICTURES, `${name}-${phone ? 'phone' : 'desktop'}-${step}.png`), await page.shot())
     }
     try {
-      await steps(page, phone ? finger(page) : keyboard(page), picture)
+      await steps(page, phone ? finger(page) : keyboard(page), picture, served)
     } catch (error) {
       trouble = error.message
       await picture('failed').catch(() => {})
@@ -455,7 +486,9 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play) {
   ]
   await page?.close()
   served.close()
-  const speed = rates.length ? `, ${Math.min(...rates)} to ${Math.max(...rates)} frames a second` : ''
+  // Before there is a game there are no frames to count.
+  const seen = rates.filter(Boolean)
+  const speed = seen.length ? `, ${Math.min(...seen)} to ${Math.max(...seen)} frames a second` : ''
   const took = `${((Date.now() - started) / 1000).toFixed(1)} s${speed}`
   console.log(`${problems.length ? '✖' : '✔'} ${label} (${took})`)
   for (const problem of problems) console.error(`  ${problem}`)
@@ -476,8 +509,9 @@ const outcomes = await Promise.all(
   (named.length ? named : Object.keys(BROWSERS)).map(async (name) => [
     !wants('keys') || (await playOnce(name, false)),
     !wants('finger') || (await playOnce(name, true)),
-    only.length > 0 || (await playOnce(name, false, drawing, playDrawing)),
+    only.length > 0 || (await playOnce(name, false, drawing, playDrawing, 'own drawing')),
+    only.length > 0 || (await playOnce(name, true, EXAMPLE, playOpening, 'slow line')),
   ]),
 )
-rmSync(drawing, { recursive: true, force: true })
+for (const folder of copies) rmSync(folder, { recursive: true, force: true })
 process.exitCode = outcomes.flat().every(Boolean) ? 0 : 1

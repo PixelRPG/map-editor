@@ -16,13 +16,36 @@
       #lost[hidden] { display: none; }
       #lost p { margin: 0 0 12px; }
       #lost button { min-width: 48px; min-height: 48px; padding: 0 24px; border: 2px solid #f0e8d0; border-radius: 4px; background: #303050; color: inherit; font: inherit; }
+      /* The colour of the title page, so that giving way to it is no flash. */
+      #wait { position: fixed; z-index: 1; inset: 0; display: grid; place-items: center; background: #15192b; color: #f0e8d0; font: 20px sans-serif; text-align: center; transition: opacity 0.3s, visibility 0.3s; }
+      #wait.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+      #wait p { position: absolute; bottom: calc(50% + 24px); box-sizing: border-box; max-width: 100%; margin: 0; padding: 0 24px; overflow-wrap: anywhere; }
+      #wait div { display: flex; gap: 12px; }
+      #wait i { width: 8px; height: 8px; background: currentColor; opacity: 0.3; animation: wait 1.8s infinite; }
+      #wait i + i { animation-delay: 0.3s; }
+      #wait i + i + i { animation-delay: 0.6s; }
+      @keyframes wait { 30% { opacity: 1; } 60% { opacity: 0.3; } }
+      @media (prefers-reduced-motion: reduce) { #wait i { opacity: 0.6; animation: none; } }
       canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <footer id="credit" hidden><span id="credit-word">Font</span>: <a href="https://github.com/TakWolf/fusion-pixel-font">Fusion Pixel Font</a> by TakWolf, <a href="./fonts/fusion-pixel/OFL.txt">OFL-1.1</a></footer>
+    <div id="wait"><p id="wait-name" role="status"></p><div><i></i><i></i><i></i></div></div>
     <div id="lost" role="alert" hidden><p id="lost-text"></p><button id="lost-reload" type="button"></button></div>
+    <script>
+      // The engine is not there yet; it is what reads this file for good.
+      fetch('game/game-project.json')
+        .then((answer) => answer.json())
+        .then(({ name }) => {
+          if (!name || typeof name !== 'string') return
+          document.title = name
+          const line = document.getElementById('wait-name')
+          if (line) line.textContent = name
+        })
+        .catch(() => {})
+    </script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
