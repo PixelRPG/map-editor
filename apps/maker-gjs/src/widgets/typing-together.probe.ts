@@ -323,9 +323,9 @@ export async function together() {
       }),
     pressNotice: () => [...internals._liveToasts].at(-1)?.emit('button-clicked'),
     clipboard: () => readClipboard(window),
-    /** Press Ctrl and `key` as the window hears it; answers whether it took the key. */
+    /** Press Ctrl and `key` where GTK sends it: to the dialog, if one is open. Answers whether it was taken. */
     pressCtrl(key: number): boolean {
-      const controllers = window.observe_controllers()
+      const controllers = root().observe_controllers()
       for (let i = 0; i < controllers.get_n_items(); i++) {
         const keys = controllers.get_item(i)
         if (!(keys instanceof Gtk.EventControllerKey) || keys.propagationPhase !== Gtk.PropagationPhase.CAPTURE)

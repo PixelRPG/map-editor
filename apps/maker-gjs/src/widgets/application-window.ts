@@ -2703,8 +2703,13 @@ export class ApplicationWindow
   }
 
   /** A sentence that has to be read: in full on a phone too, and before other toasts. */
-  private _showNotice(message: string, button?: { label: string; press: () => void }): Adw.Toast {
-    const title = this._wrappingTitle(message, button ? 18 : 24)
+  /** `narrow`: the characters of a line on a phone; the longer the button, the fewer. */
+  private _showNotice(
+    message: string,
+    button?: { label: string; press: () => void },
+    narrow = button ? 18 : 24,
+  ): Adw.Toast {
+    const title = this._wrappingTitle(message, narrow)
     title.add_css_class('heading')
     const toast = new Adw.Toast({ customTitle: title, timeout: 10, priority: Adw.ToastPriority.HIGH })
     if (button) {
@@ -2737,7 +2742,7 @@ export class ApplicationWindow
     // Translators: the button of a message; it copies words that could not be stored.
     const copy = { label: _('Copy text'), press: () => this.get_clipboard().set(words) }
     // Until it is answered: these words are nowhere else.
-    this._showNotice(message, copy).set_timeout(0)
+    this._showNotice(message, copy, 12).set_timeout(0)
   }
 
   /** The way back to an unbroken copy of a shipped game. */
