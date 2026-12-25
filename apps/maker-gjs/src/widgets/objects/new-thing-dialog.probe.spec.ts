@@ -15,6 +15,11 @@ export default async () => {
       expect(probe.enterOnFirstCard()).toBe('NPC')
     })
 
+    await it('opens a new gate with the key that waits for one', async () => {
+      expect(probe.gateKey('toms')).toBe('toms')
+      expect(probe.gateKey()).toBe('')
+    })
+
     await it('suggests a figure until one is chosen', async () => {
       expect(probe.figureThroughSuggestions()).toStrictEqual(['plum', 'corn', 'beetle', 'beetle'])
     })

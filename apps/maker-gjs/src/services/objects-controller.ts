@@ -19,7 +19,7 @@ import {
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { withChosenItemPicture } from './item-picture.ts'
-import { createThing, KEY_PICTURE, makesKey, type NewThingChoices, thingPicture } from './new-thing.ts'
+import { createThing, freeKey, KEY_PICTURE, makesKey, type NewThingChoices, thingPicture } from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
@@ -120,7 +120,10 @@ export class ObjectsController {
     this.view.setComponentRegistry(this.store.componentRegistry())
     this.view.setTemplates(this._templates(this.store.data))
     const { items = [], languages } = this.store.data
-    this.view.setKeys(itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }))
+    this.view.setKeys(
+      itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }),
+      freeKey(this.store.data, this.store.mapDatas()),
+    )
     this.view.setObjects(this._objects(), byPeer)
   }
 
