@@ -75,7 +75,8 @@ export function sameDialogueGeometry(a: DialogueGeometry, b: DialogueGeometry | 
     a.safeBottom === b.safeBottom &&
     a.rowsX === b.rowsX &&
     a.rowsWidth === b.rowsWidth &&
-    a.rowsLow === b.rowsLow
+    a.rowsLow === b.rowsLow &&
+    a.rowsBelow === b.rowsBelow
   )
 }
 
