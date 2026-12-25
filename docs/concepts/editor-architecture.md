@@ -61,9 +61,20 @@ Editor-state components, all on the session-singleton entity:
 
 The set is intentionally small — anything that doesn't qualify (see below) stays in its natural home.
 
-> **Note on the tool union:** the shipped set is `select | pencil | fill | eraser | eyedropper | object`. `select` is the default — read-only click-to-select that picks the topmost `ObjectPlacement` at the clicked tile (mutating `SelectedPlacementsComponent`) and emits `PLACEMENT_SELECTED` for inspector sync; tile-level / marquee selection is still deferred. `object` stamps the armed object brush (`ActiveObjectComponent`) onto the clicked tile. Rect, stamp, and event tools remain deferred. A future tool extends the `EditorTool` union in `packages/engine/src/components/active-tool.component.ts` and adds one entry to `TOOLS` in `PixelRpgToolGroup` (`packages/gjs/src/widgets/editor/tool-group.ts`) — an icon in `TOOL_ICONS`, a verb and an accelerator key. The group's `Adw.ToggleGroup` never writes engine state itself: a click activates `win.set-tool`, and the action's change-state handler calls back into `setActiveTool`, so the action stays the single writer.
+> **Note on the tool union:** the shipped set is `select | pencil | fill | eraser | eyedropper | object`. `select` is the default — read-only click-to-select that picks the topmost `ObjectPlacement` at the clicked tile (mutating `SelectedPlacementsComponent`) and emits `PLACEMENT_SELECTED` for inspector sync; selecting tiles is not planned: `eyedropper` takes a piece of the map as the brush instead (below). `object` stamps the armed object brush (`ActiveObjectComponent`) onto the clicked tile. Rect and event tools remain deferred. A future tool extends the `EditorTool` union in `packages/engine/src/components/active-tool.component.ts` and adds one entry to `TOOLS` in `PixelRpgToolGroup` (`packages/gjs/src/widgets/editor/tool-group.ts`) — an icon in `TOOL_ICONS`, a verb and an accelerator key. The group's `Adw.ToggleGroup` never writes engine state itself: a click activates `win.set-tool`, and the action's change-state handler calls back into `setActiveTool`, so the action stays the single writer.
 
 > **Tiles with holes:** on a layer "Below the hero" a tile whose picture lets something through (`SpriteSetResource.hasHoles`, read from the sheet's alpha) keeps the ground tile under it: the cell holds `[grass, flower]`. A second one replaces the first, a full tile replaces both, and the eraser takes the top one first (`buildPeelCommand`). Pencil, stamp, fill and the programmatic paint share this rule (`layTile` in `services/tile-holes.ts`). It is applied while the command is built, so the payload carries the result and a peer never looks at the picture itself. The other planes replace the cell: the ground lies on a layer of its own there. Maps made earlier keep the cells they have.
+
+### A piece of the map as the brush
+
+"Pick" takes more than one tile: a mouse drag with it, or a finger that holds and then slides with any tool, draws a frame on the map (`systems/piece-framing.ts`, drawn by `services/piece-frame.ts`). What is in the frame becomes the armed stamp, so there is still one brush: `TileStamp.piece` holds, per layer, the stacks of `{ spriteSetId, spriteId }`, and `spriteIds` is the same block seen from above with the ids of the open map (`EditorSession` renews them when another map opens). `services/map-piece.ts` owns the rules:
+
+- **What is taken:** the tiles of every layer that is shown and not locked, at most `MAX_PIECE_SIDE` each way. Things stay where they are; the host is told how many (`PIECE_TAKEN`).
+- **Where it goes:** on its own map, back to the same layer. On another one by depth: the same plane and the same place in it from below, else the nearest plane. A closed layer takes nothing. An empty cell changes nothing.
+- **How it is laid:** one `PaintCellsCommand` whose cells name their layer, planned per layer like every other stroke, so holes, floor and ground brushes behave as with the pencil. One undo step, one op. `PIECE_LAID` says what could not go where it was taken from.
+- **Sheets:** tiles are named by sheet, never by id, so another map cannot show a wrong picture. A sheet the map lacks is asked for with `PIECE_SHEETS_WANTED`; the host attaches it before it returns (`ProjectStore.attachSheets`, sent as `map.spritesets.set` ahead of the tiles). If it cannot, nothing is laid.
+
+The maker keeps the pieces of the open project in the "last used" strip (`widgets/scene-editor/held-pieces.ts`). They are not saved.
 
 > **The floor under what is erased:** a map may name the tile its ground is made of, `MapData.floor = { layerId, spriteSetId, spriteId }`. On that layer a cell is never left empty: whatever takes the last tile away puts the floor there instead (`onFloor` in `services/tile-holes.ts`, `buildEraseCommand` in `services/terrain-paint.service.ts`), and erasing the bare floor changes nothing. So "paint, then erase" gives back the meadow for a path or water too, whose own tiles replaced it. The rule is applied while the command is built: the payload carries the floor tile, undo and a peer need to know nothing. A map without `floor` behaves as before. The blank starter and every new map with a floor tile have one.
 
@@ -86,9 +97,8 @@ New systems landing as tools / features grow:
 | `SelectionSystem` | when "select" tool gains semantics beyond paint |
 | `UndoSystem` | once we have command-shaped operations |
 | `BucketFillSystem` | when bucket-fill tool lands |
-| `MarqueeSelectSystem` | when rect-select tool lands |
 
-> `BucketFillSystem` and `MarqueeSelectSystem` are not currently shipped — they land alongside their respective tools (bucket-fill, rect-select), which are deferred from the shipped `EditorTool` union above.
+> `BucketFillSystem` is not shipped: the fill is a command `TileEditorSystem` builds. Nor is a marquee selection of tiles: a piece of the map is taken as a brush instead (above).
 
 ### Zones under the same tools
 
@@ -349,7 +359,7 @@ The cross-scene-persistence worry that once justified the mirrors was unfounded 
 
 ### Phase 4 — `SelectionComponent` + `SelectionSystem`
 
-First **new** feature built directly on the new architecture. The foundation component (`SelectedPlacementsComponent`) has shipped; the marquee-select tool itself — together with multi-tile clipboard and group-move — is deferred to a future phase (`SelectionSystem` lands alongside it). No legacy state to migrate — built fresh in the ECS-first style.
+First **new** feature built directly on the new architecture. The foundation component (`SelectedPlacementsComponent`) has shipped; selecting several things with a frame and moving them together is deferred to a future phase (`SelectionSystem` lands alongside it). Tiles need no selection: a piece of the map is a brush. No legacy state to migrate — built fresh in the ECS-first style.
 
 ### Phase 5 — `UndoStackComponent` + undo/redo
 

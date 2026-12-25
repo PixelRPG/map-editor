@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import { createConnectedSessionPair, flushMicrotasks } from './in-memory-transport.ts'
 import { PeerSession } from './peer-session.ts'
 import { CHANNEL_AWARENESS, CHANNEL_OP, type SignallingMessage, type SignallingTransport } from './types.ts'
 
@@ -363,6 +364,20 @@ export default async () => {
 
       expect(ops).toStrictEqual([{ kind: 'tile.paint', x: 1 }])
       expect(aware).toStrictEqual([{ kind: 'cursor', x: 12 }])
+    })
+
+    await it('brings an op across that is too big for one frame, whole and in its place', async () => {
+      // The pair drops a frame above 64 KiB, as the real channel does.
+      const { host, joiner, close } = await createConnectedSessionPair()
+      const heard: unknown[] = []
+      joiner.events.on('op-received', ({ op }) => heard.push(op))
+      const big = { kind: 'tile.cells', payload: Array.from({ length: 9000 }, (_, x) => ({ x, name: 'Grün' })) }
+      const ops = [{ kind: 'tile.paint', x: 1 }, big, { kind: 'tile.paint', x: 2 }]
+      for (const op of ops) host.sendOp(op)
+      await flushMicrotasks()
+      expect(heard.length).toBe(3)
+      expect(heard).toStrictEqual(ops)
+      close()
     })
 
     await it('sendOp emits error when the op channel is not open', async () => {

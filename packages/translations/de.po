@@ -511,6 +511,9 @@ msgstr "Eine Zahl wird verglichen"
 msgid "A person who talks to your hero and can walk around."
 msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
 
+msgid "A piece cannot be bigger than this."
+msgstr "Größer kann ein Stück nicht sein."
+
 msgid "A place on the map"
 msgstr "Eine Stelle auf der Karte"
 
@@ -1372,6 +1375,9 @@ msgstr "Über die Kachel ziehen, um ein Rechteck zu setzen."
 msgid "Drag from the centre outwards to place a circle."
 msgstr "Von der Mitte nach außen ziehen, um einen Kreis zu setzen."
 
+msgid "Drag over the map to copy a piece of it"
+msgstr "Zieh über die Karte, um ein Stück davon zu kopieren"
+
 msgid "Drag to mark tiles as walkable"
 msgstr "Ziehen, um Kacheln als begehbar zu markieren"
 
@@ -1882,8 +1888,8 @@ msgstr "Trifft nur, was direkt neben dir ist, und schlägt schnell wieder zu"
 msgid "Hits take hearts away."
 msgstr "Treffer kosten Herzen."
 
-msgid "Hold a tile, then slide to take more"
-msgstr "Halte eine Kachel und zieh, um mehr zu nehmen"
+msgid "Hold a tile, then slide to take more. On the map too."
+msgstr "Halte eine Kachel und zieh, um mehr zu nehmen. Auch auf der Karte."
 
 msgid "Holds"
 msgstr "Enthält"
@@ -2891,6 +2897,9 @@ msgstr "Am Körper"
 msgid "One is gone from the bag afterwards."
 msgstr "Danach ist eines aus deinem Beutel weg."
 
+msgid "One layer is locked or hidden, so its part is missing."
+msgstr "Eine Ebene ist gesperrt oder versteckt, darum fehlt ihr Teil."
+
 msgid "One picture"
 msgstr "Ein Bild"
 
@@ -3143,6 +3152,10 @@ msgstr "Bilder"
 
 msgid "Pictures (PNG)"
 msgstr "Bilder (PNG)"
+
+#, javascript-format
+msgid "Piece %s"
+msgstr "Stück %s"
 
 msgid "Pieces"
 msgstr "Teile"
@@ -3734,6 +3747,9 @@ msgstr "Erscheint, wenn"
 msgid "Sign"
 msgstr "Schild"
 
+msgid "Signs, doors and people stay where they are."
+msgstr "Schilder, Türen und Leute bleiben, wo sie sind."
+
 msgid "Size"
 msgstr "Größe"
 
@@ -4266,6 +4282,9 @@ msgstr "Neben dieser Tür ist kein freies Feld, auf dem der Held herauskommen ka
 msgid "There is no item “%s” any more."
 msgstr "Den Gegenstand „%s“ gibt es nicht mehr."
 
+msgid "There is nothing here to take."
+msgstr "Hier gibt es nichts zum Mitnehmen."
+
 msgid "There is nothing to point at yet."
 msgstr "Es gibt noch nichts, worauf man zeigen könnte."
 
@@ -4339,6 +4358,9 @@ msgstr "Das ist deine Kopie"
 msgid "This item is gone. Somebody removed it."
 msgstr "Diesen Gegenstand gibt es nicht mehr. Jemand hat ihn entfernt."
 
+msgid "This map has fewer layers. The rest went to the nearest one."
+msgstr "Diese Karte hat weniger Ebenen. Der Rest liegt auf der nächsten."
+
 msgid "This never happens: the list ends before it."
 msgstr "Das passiert nie: Die Liste ist vorher zu Ende."
 
@@ -4350,6 +4372,9 @@ msgstr "Dieses Bild passt nicht"
 
 msgid "This piece is borrowed from another one. Tap the tile it should use."
 msgstr "Dieses Teil ist von einem anderen geliehen. Tippe auf die Kachel, die es verwenden soll."
+
+msgid "This piece needs a tileset that is not here any more."
+msgstr "Dieses Stück braucht einen Kachelsatz, den es nicht mehr gibt."
 
 msgid "This place is outside the map. The game skips this step here."
 msgstr "Diese Stelle liegt außerhalb der Karte. Das Spiel überspringt den Schritt hier."

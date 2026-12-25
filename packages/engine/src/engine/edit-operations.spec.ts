@@ -24,7 +24,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { TileMap } from 'excalibur'
+import { EventEmitter, TileMap } from 'excalibur'
 
 import { type Command, PlaceObjectCommand } from '../commands/index.ts'
 import { MapEditorComponent } from '../components/map-editor.component.ts'
@@ -32,6 +32,7 @@ import { TileMapPlaneComponent } from '../components/tilemap-plane.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { LayerPlane, ObjectPlacement } from '../types/data/index.ts'
+import type { EngineEventMap } from '../types/index.ts'
 import { EditOperations } from './edit-operations.ts'
 import type { EditorSession } from './editor-session.ts'
 import type { LayerOperations } from './layer-operations.ts'
@@ -135,6 +136,7 @@ function makeHarness(options: HarnessOptions = {}): Harness {
       isActive: () => false,
       flashTile: () => {},
     },
+    events: new EventEmitter<EngineEventMap>(),
     execute: (command: Command) => {
       executed.push(command)
     },

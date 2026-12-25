@@ -14,6 +14,30 @@
  * cells a stamp would write are unit-testable without a map.
  */
 
+import type { TileSprite } from '../services/map-editor-shadow.service.ts'
+import type { LayerPlane } from '../types/data/LayerData.ts'
+
+/**
+ * A piece taken from a map, all its layers with it. It names tiles by their
+ * sheet and not by a global id, so it means the same on every map.
+ */
+export interface MapPiece {
+  /** The map it was taken from: there every layer gets its own part back. */
+  readonly mapId: string
+  /** From the lowest to the highest. */
+  readonly layers: readonly PieceLayer[]
+}
+
+/** What a piece has of one layer. */
+export interface PieceLayer {
+  readonly layerId: string
+  readonly plane: LayerPlane
+  /** The how-many-eth layer of its plane this was, counted from below. */
+  readonly level: number
+  /** Row-major, `columns * rows` long. An empty cell changes nothing where it is laid. */
+  readonly cells: readonly (readonly TileSprite[])[]
+}
+
 /** A rectangular block of tiles, armed as one brush. */
 export interface TileStamp {
   /** Tiles across; always `>= 1`. */
@@ -32,6 +56,19 @@ export interface TileStamp {
    * source of a stamp.
    */
   readonly spriteIds: readonly number[]
+  /**
+   * Set when the block was taken from a map: what the pencil then lays.
+   * {@link spriteIds} is the same block seen from above, for whoever shows or
+   * uses one tile of it; on a map without a sheet of the piece its tiles are 0.
+   */
+  readonly piece?: MapPiece
+}
+
+/** A stamp that was taken from a map. */
+export type PieceStamp = TileStamp & { readonly piece: MapPiece }
+
+export function isPieceStamp(stamp: TileStamp | null | undefined): stamp is PieceStamp {
+  return stamp?.piece !== undefined
 }
 
 /** One tile a stamp writes, in map coordinates. */

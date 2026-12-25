@@ -10,11 +10,13 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import { terrainFootprintCells } from '../resource/terrain.ts'
-import { stampCellsAt } from '../resource/tile-stamp.ts'
+import { isPieceStamp, type PieceStamp, stampCellsAt } from '../resource/tile-stamp.ts'
 import { DEFAULT_LAYER_PLANE, type LayerPlane } from '../types/data/LayerData.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { PLANE_TINT } from '../utils/plane-colour.ts'
 import { SessionState } from '../utils/session-state.ts'
+import type { TileSprite } from './map-editor-shadow.service.ts'
+import { fitPiece, stackAt } from './map-piece.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
 import { findTileMapForLayer, snapshotPreviousSprites } from './tile-paint.service.ts'
@@ -24,7 +26,9 @@ import { findTileMapForLayer, snapshotPreviousSprites } from './tile-paint.servi
  * brush that follows the pointer on the active tilemap. The brush is a
  * {@link TileStamp}, so the ghost covers the whole block, not just the
  * hovered cell: with a multi-tile stamp the hovered tile alone would
- * not say where the other tiles land. Renders as a regular scene
+ * not say where the other tiles land. It is whole over the edge of the
+ * map too, although only what is on the map is painted: a house that is
+ * cut off in the hand does not look like the house any more. Renders as a regular scene
  * `Actor` rather than a tile graphic, so paint / erase rebuilds don't
  * disturb it and the editor's `MapEditorComponent` shadow state stays
  * free of UI-only ephemera.
@@ -82,7 +86,8 @@ export function createPencilPreviewActor(): Actor {
  * mutation.
  */
 export function refreshPencilPreview(actor: Actor, scene: Scene, hover: PencilPreviewHover | null): void {
-  const preview = resolvePreviewBlock(scene, hover)
+  const piece = hover && pieceInHand(scene as MapScene)
+  const preview = piece ? pieceBlock(actor, piece, hover) : resolvePreviewBlock(scene, hover)
   if (!preview || !hover) {
     actor.graphics.isVisible = false
     return
@@ -90,12 +95,7 @@ export function refreshPencilPreview(actor: Actor, scene: Scene, hover: PencilPr
   // `useAnchor: false` puts the group's top-left at the actor position,
   // which is the hovered tile's world origin — so each member's
   // `offset` is simply its cell's distance from the stamp's anchor.
-  actor.graphics.use(
-    new GraphicsGroup({
-      useAnchor: false,
-      members: preview.members,
-    }),
-  )
+  actor.graphics.use(preview.group ?? new GraphicsGroup({ useAnchor: false, members: preview.members }))
   actor.pos = new Vector(
     hover.tileMap.pos.x + hover.coords.x * hover.tileMap.tileWidth,
     hover.tileMap.pos.y + hover.coords.y * hover.tileMap.tileHeight,
@@ -106,6 +106,70 @@ export function refreshPencilPreview(actor: Actor, scene: Scene, hover: PencilPr
 /** What the ghost needs to draw: one offset sprite per cell the stroke would write. */
 interface PreviewBlock {
   members: Array<{ offset: Vector; graphic: Sprite }>
+  /** The members drawn already, where they stay the same while the pointer moves. */
+  group?: GraphicsGroup
+}
+
+/** A piece looks the same wherever it hovers, and a big one has a thousand tiles: built once. */
+const drawnPieces = new WeakMap<Actor, { stamp: PieceStamp; layers: string; block: PreviewBlock }>()
+
+/** The piece the pencil lays, with the map it would land on. No layer has to be chosen or open for it. */
+function pieceInHand(scene: MapScene): { stamp: PieceStamp; map: MapResource } | null {
+  const stamp = SessionState.get(scene, ActiveTileComponent)?.stamp
+  const map = scene.mapResource
+  if (!map?.mapData || !isPieceStamp(stamp)) return null
+  return SessionState.get(scene, ActiveToolComponent)?.tool === 'pencil' ? { stamp, map } : null
+}
+
+/** The piece as it would lie on this map, seen from above. */
+function pieceBlock(
+  actor: Actor,
+  { stamp, map }: { stamp: PieceStamp; map: MapResource },
+  { tileMap }: PencilPreviewHover,
+): PreviewBlock | null {
+  const { layers: here } = map.mapData
+  const layers = JSON.stringify([
+    here.map(({ id, plane, visible, locked }) => [id, plane, visible, locked]),
+    map.getAllSpriteSetResources().size,
+  ])
+  const drawn = drawnPieces.get(actor)
+  if (drawn?.stamp === stamp && drawn.layers === layers) return drawn.block
+  const { targets } = fitPiece(map.mapData, stamp.piece)
+  const members = Array.from({ length: stamp.columns * stamp.rows }, (_, index) => {
+    const offset = new Vector(
+      (index % stamp.columns) * tileMap.tileWidth,
+      Math.floor(index / stamp.columns) * tileMap.tileHeight,
+    )
+    return seenFromAbove(
+      map,
+      targets.flatMap((target) => stackAt(target, index)),
+    ).map((sprite) => ({ offset, graphic: ghostOf(sprite) }))
+  }).flat()
+  if (members.length === 0) return null
+  const block = { members, group: new GraphicsGroup({ useAnchor: false, members }) }
+  drawnPieces.set(actor, { stamp, layers, block })
+  return block
+}
+
+/** The pictures of a cell that are to be seen: from the highest that hides what is below it, up. */
+function seenFromAbove(map: MapResource, stack: readonly TileSprite[]): Sprite[] {
+  const lowest = stack.findLastIndex(
+    ({ spriteSetId, spriteId }) => map.getSpriteSetResource(spriteSetId)?.hasHoles(spriteId) === false,
+  )
+  return stack.slice(Math.max(0, lowest)).flatMap(({ spriteSetId, spriteId }) => {
+    const sprite = map.getSpriteSetResource(spriteSetId)?.sprites[spriteId]
+    return sprite ? [sprite] : []
+  })
+}
+
+function ghostOf(sprite: Sprite, tint?: Color): Sprite {
+  // Clone — sharing one Sprite across draw targets causes per-frame
+  // transform corruption (same invariant `tile-graphics.manager`
+  // relies on). Cheap at human mouse-move rate.
+  const cloned = sprite.clone()
+  cloned.opacity = EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
+  if (tint) cloned.tint = tint
+  return cloned
 }
 
 /** One cell the ghost covers: where it lands, and the sprite that would show there. */
@@ -143,18 +207,12 @@ function resolvePreviewBlock(scene: Scene, hover: PencilPreviewHover | null): Pr
   const tint = Color.fromHex(PLANE_TINT[target.plane])
   const members: PreviewBlock['members'] = []
   for (const cell of target.cells) {
-    // Clone — sharing one Sprite across draw targets causes per-frame
-    // transform corruption (same invariant `tile-graphics.manager`
-    // relies on). Cheap at human mouse-move rate.
-    const cloned = cell.sprite.clone()
-    cloned.opacity = EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
-    cloned.tint = tint
     members.push({
       offset: new Vector(
         (cell.tileX - hover.coords.x) * hover.tileMap.tileWidth,
         (cell.tileY - hover.coords.y) * hover.tileMap.tileHeight,
       ),
-      graphic: cloned,
+      graphic: ghostOf(cell.sprite, tint),
     })
   }
   return members.length > 0 ? { members } : null
@@ -176,9 +234,6 @@ function resolvePreviewTarget(scene: Scene, hover: PencilPreviewHover): PreviewT
   if (layer?.locked) return null
   const plane = layer?.plane ?? DEFAULT_LAYER_PLANE
 
-  // Clipped to the map, so the ghost shows exactly what the stroke
-  // writes — a brush hanging over the edge paints only the part that
-  // fits, and a ghost that promised more would be a lie.
   const mapData = mapResource.mapData
   const bounds = mapData ? { columns: mapData.columns, rows: mapData.rows } : undefined
 
@@ -195,7 +250,7 @@ function resolvePreviewTarget(scene: Scene, hover: PencilPreviewHover): PreviewT
   if (!stamp) return null
 
   const cells: PreviewCell[] = []
-  for (const cell of stampCellsAt(stamp, hover.coords, bounds)) {
+  for (const cell of stampCellsAt(stamp, hover.coords)) {
     const sprite = resolveCellSprite(mapResource, cell.spriteId)
     if (sprite) cells.push({ tileX: cell.tileX, tileY: cell.tileY, sprite })
   }

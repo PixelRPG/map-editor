@@ -11,7 +11,7 @@ import {
 } from '../resource/terrain.ts'
 import type { TerrainAddress, TerrainBounds } from '../resource/terrain.ts'
 import type { SpriteSetData, TerrainData } from '../types/data/index.ts'
-import { floorOnLayer, type HoleTest, isBareFloor, type LayerFloor, layTile, onFloor } from './tile-holes.ts'
+import { floorOnLayer, type HoleTest, isBareFloor, layStack, type LayerFloor, onFloor } from './tile-holes.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 
 /**
@@ -46,8 +46,10 @@ export type TerrainPaintIntent =
   | { readonly kind: 'terrain'; readonly x: number; readonly y: number; readonly terrain: TerrainAddress }
   /** Take the top thing off this cell — the eraser's whole rule (§6.2). */
   | { readonly kind: 'clear'; readonly x: number; readonly y: number }
-  /** Put exactly this sprite here ({@link layTile}) — the plain pencil, the stamp. Never swapped for another piece. */
+  /** Put exactly this sprite here ({@link layStack}) — the plain pencil, the stamp. Never swapped for another piece. */
   | { readonly kind: 'tile'; readonly x: number; readonly y: number; readonly sprite: TileSpriteSlot }
+  /** Put this cell of a copied piece here, the lowest tile first. Like `tile`, but what it touches joins on to it. */
+  | { readonly kind: 'stack'; readonly x: number; readonly y: number; readonly sprites: readonly TileSpriteSlot[] }
 
 export type { TerrainAddress }
 
@@ -205,8 +207,9 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
     // holes. It counts as a terrain edit when it removes a
     // member — that is what closes a path around a flower stamped into
     // it (§6.2) — or when the placed tile is itself a member.
-    if (before.some((sprite) => terrainOf(sprite)) || terrainOf(intent.sprite)) touchesTerrain = true
-    write(intent.x, intent.y, layTile(before, intent.sprite, hasHoles))
+    const stack = intent.kind === 'stack' ? intent.sprites : [intent.sprite]
+    if ([...before, ...stack].some((sprite) => terrainOf(sprite))) touchesTerrain = true
+    write(intent.x, intent.y, layStack(before, stack, hasHoles))
   }
 
   // --- Pass two: re-resolve the touched cells and the ring around them.
@@ -233,8 +236,9 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
   const placed = new Set<string>()
   const byHand = new Set<string>()
   for (const intent of painted.size > 0 ? [] : intents) {
-    if (intent.kind !== 'tile') continue
-    placed.add(spriteKey(intent.sprite))
+    if (intent.kind !== 'tile' && intent.kind !== 'stack') continue
+    // A copied piece is no line being laid tile by tile, so a path beside it closes up.
+    if (intent.kind === 'tile') placed.add(spriteKey(intent.sprite))
     byHand.add(cellKey(intent.x, intent.y))
   }
   /** What the brush would have shown here before this edit is what is here. */

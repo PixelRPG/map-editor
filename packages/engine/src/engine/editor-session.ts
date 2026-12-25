@@ -19,6 +19,7 @@ import {
 import type { StopGap } from '../entity/round.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
+import { stampOnMap } from '../services/map-piece.ts'
 import { applyEditorViewMode } from '../services/editor-view.ts'
 import type { ArrivalPickRequest, EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -86,7 +87,8 @@ export class EditorSession {
   }
 
   set activeStamp(stamp: TileStamp) {
-    this.armTileBrush(new ActiveTileComponent(stamp))
+    const map = this.activeScene()?.mapResource
+    this.armTileBrush(new ActiveTileComponent(map ? stampOnMap(map, stamp) : stamp))
   }
 
   /**
