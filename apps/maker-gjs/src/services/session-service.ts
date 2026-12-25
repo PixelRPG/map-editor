@@ -131,6 +131,8 @@ export class SessionService {
   /** The list of games nearby is on screen. */
   private wantsBrowsing = false
   private browserOpen = false
+  /** Without the Avahi daemon nobody nearby can answer, so nobody waits for one. */
+  private canLook = true
   /** Joins that wait for a game nearby to answer to its code. */
   private readonly lookingFor = new Set<() => void>()
   /** Updated as `service-discovered` / `service-gone` events flow. */
@@ -205,9 +207,8 @@ export class SessionService {
     try {
       this.backend.startBrowsing((event) => this.discovered(event))
     } catch (err) {
-      // `avahi-browse` is missing on plenty of systems (a stock postmarketOS
-      // image, a minimal container). The list stays empty; sharing and the
-      // rest of the app go on, and a later try is not blocked.
+      // The list stays empty; sharing and the rest of the app go on, and a
+      // later try is not blocked.
       log.warn('LAN discovery unavailable — continuing without it', err)
       return false
     }
@@ -218,12 +219,18 @@ export class SessionService {
   private closeBrowser(): void {
     this.backend.stopBrowsing()
     this.browserOpen = false
+    this.canLook = true
     // Nobody tells us any more when one of them ends.
     for (const name of [...this.listed]) this.drop(name)
     this.discoveredByRoom.clear()
   }
 
   private discovered(event: LanDiscoveryEvent): void {
+    if (event.kind === 'looking') {
+      this.canLook = event.possible
+      for (const look of [...this.lookingFor]) look()
+      return
+    }
     const outcome = applyDiscoveryEvent(this.discoveredByRoom, event)
     if (outcome.kind === 'gone') this.drop(outcome.serviceName)
     else {
@@ -249,7 +256,7 @@ export class SessionService {
   /** The game behind a code. It may not have answered yet, or nobody has asked so far. */
   private async findNearby(roomId: string): Promise<DiscoveredService | null> {
     const found = findRoom(this.discoveredByRoom, roomId)
-    if (found || !this.openBrowser()) return found
+    if (found || !this.openBrowser() || !this.canLook) return found
     const answer = await new Promise<DiscoveredService | null>((resolve) => {
       const done = (service: DiscoveredService | null) => {
         clearTimeout(timeout)
@@ -258,7 +265,7 @@ export class SessionService {
       }
       const look = () => {
         const service = findRoom(this.discoveredByRoom, roomId)
-        if (service) done(service)
+        if (service || !this.canLook) done(service)
       }
       const timeout = setTimeout(() => done(null), this.backend.answerMs ?? ANSWER_MS)
       this.lookingFor.add(look)

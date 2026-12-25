@@ -38,7 +38,7 @@ jobs:
     # packages blueprint-compiler 0.22.2, exactly the version this workflow used
     # to build from source. So CI now compiles against what users run.
     #
-    # Keeping it that way is one rule: when `gjsify.flatpak.runtimeVersion`
+    # Keeping it that way is one rule: when `gjsify.ship.flatpak.runtimeVersion`
     # moves, move this tag with it (GNOME 51 = Fedora 45, 50 = 44, 49 = 43, 48 = 42).
     # `ghcr.io/gjsify/ci-fedora:45` would skip the dnf step below, but it is
     # another org's image on another org's release cadence, built for a much
@@ -180,7 +180,7 @@ jobs:
             echo
             echo "The installed libadwaita is older than the GNOME runtime this app ships on."
             echo "The widget named above is the first one missing. Raise the container image"
-            echo "to match gjsify.flatpak.runtimeVersion — do not drop the widget."
+            echo "to match gjsify.ship.flatpak.runtimeVersion — do not drop the widget."
             exit 1
           fi
 
@@ -298,6 +298,14 @@ jobs:
         # shipped — Flatpak included — with no application icon, found by
         # a human reading the file. Fails if a declared path is missing.
         run: node scripts/check-declared-assets.mjs
+
+      - name: Verify the installed app has what it needs
+        # The app was only ever run from a checkout, so nobody saw that the
+        # Flatpak packed the sources instead of the program, had no starter
+        # games and no network. Looks at what the build above laid ready to be
+        # packed and at the permissions. A real Flatpak build here would first
+        # fetch the GNOME runtime and SDK (3.6 GB installed).
+        run: node scripts/check-installed-app.mjs
 
       - name: Verify every icon name is bundled or stock
         # A *-symbolic name that neither the maker bundles nor Adwaita ships

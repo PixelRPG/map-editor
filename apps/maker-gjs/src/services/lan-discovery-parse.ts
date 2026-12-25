@@ -1,18 +1,6 @@
 /**
- * Parser for `avahi-browse -p` output. Lives in a separate module
- * from {@link LanBrowser} so the line-oriented format stays unit-
- * testable without spawning an actual subprocess.
- *
- * The `-p` (parseable) format emits one line per event:
- *
- *   `+;<iface>;<proto>;<name>;<type>;<domain>`             — appeared
- *   `=;<iface>;<proto>;<name>;<type>;<domain>;<host>;<addr>;<port>;<txt>` — resolved
- *   `-;<iface>;<proto>;<name>;<type>;<domain>`             — withdrawn
- *
- * The TXT column at the tail is a quote-delimited list of
- * `"key=value"` tokens; empty TXT is reported as the empty string.
- * We only surface the `=` (resolved) records — the `+` / `-`
- * discoveries without resolution data are not useful to the UI.
+ * What a game nearby says about itself, taken in from the network. Everything
+ * in it is other people's words: it is shown as plain text and never trusted.
  */
 
 /**
@@ -28,61 +16,33 @@ export interface DiscoveredService {
   txt: Record<string, string>
 }
 
-export type LanDiscoveryEvent = { kind: 'resolved'; service: DiscoveredService } | { kind: 'gone'; serviceName: string }
+export type LanDiscoveryEvent =
+  | { kind: 'resolved'; service: DiscoveredService }
+  | { kind: 'gone'; serviceName: string }
+  /** Whether this device can look around at all: without the Avahi daemon it cannot. */
+  | { kind: 'looking'; possible: boolean }
 
 /**
- * Convert one line of `avahi-browse -p` output into a structured
- * event. Returns `null` for unrecognised / partial lines so the
- * caller can ignore them.
+ * The arguments of a resolver's `Found` signal, signature `iissssisqaayu`:
+ * interface, protocol, name, type, domain, host, address protocol, address,
+ * port, TXT, flags. `null` when it does not say where to go.
  */
-export function parseAvahiBrowseLine(line: string): LanDiscoveryEvent | null {
-  if (!line) return null
-  const tag = line[0]
-  if (tag !== '=' && tag !== '-') return null
-
-  const fields = line.split(';')
-
-  if (tag === '-') {
-    // Format: -;<iface>;<proto>;<name>;<type>;<domain>
-    const name = fields[3]
-    if (!name) return null
-    return { kind: 'gone', serviceName: name }
-  }
-
-  // tag === '='
-  // Format: =;<iface>;<proto>;<name>;<type>;<domain>;<host>;<addr>;<port>;<txt>
-  if (fields.length < 10) return null
-  const [, , , name, , , host, address, portStr] = fields
-  if (!name || !host || !address || !portStr) return null
-  const port = Number.parseInt(portStr, 10)
-  if (!Number.isFinite(port) || port < 1 || port > 65535) return null
-  // TXT column carries the rest, including any `;` that snuck into
-  // a TXT value (rare but legal). Join from field 9 onward.
-  const txtField = fields.slice(9).join(';')
-  return {
-    kind: 'resolved',
-    service: { name, host, address, port, txt: parseTxtField(txtField) },
-  }
+export function parseFound(args: readonly unknown[]): DiscoveredService | null {
+  const [, , name, , , host, , address, port, txt] = args
+  if (typeof name !== 'string' || typeof host !== 'string' || typeof address !== 'string') return null
+  if (!name || !host || !address) return null
+  if (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) return null
+  return { name, host, address, port, txt: parseTxt(Array.isArray(txt) ? txt : []) }
 }
 
-/**
- * Avahi serialises TXT records as `"key=val" "key2=val2"` separated
- * by spaces. Split on the quoted tokens; tolerate empty / missing
- * keys.
- */
-function parseTxtField(raw: string): Record<string, string> {
+/** `key=value` per entry, as bytes. An entry without a key says nothing and is left out. */
+function parseTxt(entries: readonly unknown[]): Record<string, string> {
   const result: Record<string, string> = {}
-  const tokenRe = /"([^"]*)"/g
-  let match: RegExpExecArray | null = tokenRe.exec(raw)
-  while (match !== null) {
-    const token = match[1] ?? ''
+  for (const entry of entries) {
+    if (!(entry instanceof Uint8Array)) continue
+    const token = new TextDecoder().decode(entry)
     const eq = token.indexOf('=')
-    if (eq > 0) {
-      const key = token.slice(0, eq)
-      const value = token.slice(eq + 1)
-      if (key) result[key] = value
-    }
-    match = tokenRe.exec(raw)
+    if (eq > 0) result[token.slice(0, eq)] = token.slice(eq + 1)
   }
   return result
 }

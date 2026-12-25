@@ -447,6 +447,23 @@ export default async () => {
       expect(backend.browsing).toBe(false)
     })
 
+    await it('is not waited for when there is no daemon that could find it', async () => {
+      const looks: LanDiscoveryEvent = { kind: 'looking', possible: false }
+      for (const when of ['before', 'meanwhile'] as const) {
+        const backend = new MockBackend()
+        backend.answerMs = 10_000
+        const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
+        service.startBrowsing()
+        if (when === 'before') backend.browseListener?.(looks)
+        const since = Date.now()
+        const joining = service.joinByRoomId('ukiu8fi3').catch(() => {})
+        if (when === 'meanwhile') backend.browseListener?.(looks)
+        await joining
+        expect(Date.now() - since < 2_000).toBe(true)
+        expect(backend.relayConnectArgs?.roomId).toBe('ukiu8fi3')
+      }
+    })
+
     await it('is shown and hidden while it is shared', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test')

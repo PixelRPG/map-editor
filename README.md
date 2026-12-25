@@ -79,13 +79,17 @@ Per-package scripts use the same names: `build`, `check`, `start`. Run them with
 
 ### Flatpak (`apps/maker-gjs`)
 
-The manifest, MetaInfo and `.desktop` file are generated from `apps/maker-gjs/package.json#gjsify.flatpak`:
+`gjsify ship` packs what the build laid ready in `apps/maker-gjs/dist/app/`: the program and every file it reads while it runs. Runtime, permissions and packed libraries are in `apps/maker-gjs/package.json#gjsify.ship`.
 
 ```bash
-gjsify run flatpak:init     # regenerate manifest + AppStream assets
-gjsify run flatpak:check    # appstreamcli + flatpak-builder-lint
-gjsify run flatpak:build    # flatpak-builder + install + bundle .flatpak
+gjsify run build            # build everything first
+gjsify run flatpak:build    # writes the .flatpak into apps/maker-gjs/dist/ship/
+gjsify run check:installed  # is everything beside the program, has every permission a reason?
 ```
+
+It needs `flatpak-builder` and the GNOME Platform and SDK named there.
+
+**Games nearby.** The app finds and announces shared games through the Avahi daemon of the computer (`org.freedesktop.Avahi` on the system bus). No extra tools are needed. Without a running daemon the list of games nearby stays away; sharing by code still works.
 
 For development conventions (commit style, ECS patterns, Blueprint UI, GTK4 lifecycle hooks), see [AGENTS.md](AGENTS.md).
 

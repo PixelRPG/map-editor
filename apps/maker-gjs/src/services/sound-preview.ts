@@ -50,14 +50,14 @@ export class SoundPreview {
   private async _ensure(): Promise<AudioService | null> {
     if (typeof AudioContext === 'undefined') return null
     // Loaded here, not at the top: constants.ts needs Gio, which the node test bundle does not have.
-    const { PREFIX } = await import('../constants.ts')
+    const { APP_FILES } = await import('../constants.ts')
     const sounds = this._source.sounds()
     const key = JSON.stringify(sounds)
     if (this._service && key === this._key) return this._service
     this._service?.dispose()
     const service = new AudioService(
       sounds,
-      soundUrlResolver(`${PREFIX}/../../packages/engine`, (path) => this._source.resolvePath(path)),
+      soundUrlResolver(APP_FILES.engine, (path) => this._source.resolvePath(path)),
       this._source.settings?.(),
     )
     this._service = service
