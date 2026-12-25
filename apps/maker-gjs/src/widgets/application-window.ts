@@ -663,7 +663,10 @@ export class ApplicationWindow
       })
     const known = mapsToShowOn(home, question, maps)
     const offered = this._doorTargetOptions().filter(({ id }) => known.length === 0 || known.includes(id))
-    if (offered.length === 1) return choose(offered[0].id)
+    if (offered.length === 1) {
+      choose(offered[0].id)
+      return
+    }
     presentDoorTargetDialog(
       this,
       {

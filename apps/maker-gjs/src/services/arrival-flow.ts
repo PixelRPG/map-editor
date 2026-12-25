@@ -206,7 +206,10 @@ export class ArrivalFlow {
   /** The button of the banner, and Escape: a way is done, any other question is taken back. */
   end(): void {
     const way = this._way
-    if (!way) return this.cancel()
+    if (!way) {
+      this.cancel()
+      return
+    }
     const answer = this._drawnAnswer(way)
     this._disarm()
     this._goHome(way.pending, () => this._store(way.pending, answer))
