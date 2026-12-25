@@ -13,6 +13,19 @@ import { SceneEditor, type SceneEditorLayout } from './scene-editor.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
 
+/** Whether an editor made for a phone, on a page that is not shown, lifts the messages of the page that is. */
+export function liftsWhileHidden(): boolean {
+  const editor = new SceneEditor()
+  const pages = new Gtk.Stack()
+  pages.add_named(new Gtk.Box(), 'first')
+  pages.add_named(editor, 'editor')
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640, content: pages })
+  editor.setLayout('phone')
+  const lifts = window.has_css_class('sheet-peeking')
+  window.destroy()
+  return lifts
+}
+
 /**
  * What a toast with a button lies on, and whether it reaches the words after an undo.
  * `lifted`: how far the window's own style lifts a message (`application-window.css` of the maker).

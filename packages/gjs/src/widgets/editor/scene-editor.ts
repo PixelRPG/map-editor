@@ -1083,7 +1083,8 @@ export class SceneEditor extends Adw.Bin {
    */
   private _applyToastClearance(): void {
     const root = this.get_root()
-    if (!root) return
+    // The layout is set before the first map is open, when nothing here is on screen.
+    if (!root || !this.get_mapped()) return
     // Follows the bar, not the layout: `bottomBar` is false for a pick,
     // and a toast lifted clear of a bar that is not there floats for no
     // reason.

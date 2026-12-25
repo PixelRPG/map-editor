@@ -39,6 +39,10 @@ export default async () => {
       expect(probe.toastCovers('phone', 360, 640, { playing: true }).gapBelow >= 640 - highest).toBe(true)
     })
 
+    await it('lifts nothing on a page without the map', async () => {
+      expect(probe.liftsWhileHidden()).toBe(false)
+    })
+
     await it('drops to the bottom edge while the sheet is up', async () => {
       expect(probe.toastCovers('phone', 360, 640, { sheet: true }).gapBelow < 30).toBe(true)
     })
