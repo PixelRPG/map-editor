@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { signalsOf } from '../../utils/discard.ts'
 import { SheetView } from './sheet-view.ts'
 
 const VIEW_WIDTH = 44
@@ -40,7 +41,7 @@ export class PaperRow extends Adw.ActionRow {
     this.add_prefix(views)
     this.add_suffix(this._switch)
     this.set_activatable_widget(this._switch)
-    this._switch.connect('notify::active', () => {
+    signalsOf(this).connect(this._switch, 'notify::active', () => {
       if (!this._syncing) this.emit('answered', this._switch.get_active())
     })
   }

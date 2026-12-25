@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { signalsOf } from '../../utils/discard.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 import { hasWord } from './picture-picker.model.ts'
 
@@ -34,13 +35,13 @@ export function searchField(leave: () => void): Gtk.SearchEntry {
     searchDelay: 0,
   })
   // The field takes Escape for itself: once to empty it, then to leave as from anywhere else.
-  entry.connect('stop-search', () => {
+  signalsOf(entry).connect(entry, 'stop-search', () => {
     if (entry.get_text()) entry.set_text('')
     else leave()
   })
   // Where the word is, the keyboard is. The cross in the field takes it away, and the next word would go
   // nowhere. A dialog hands on what is typed elsewhere, and Enter would still go to what had the focus.
-  entry.connect('changed', () => {
+  signalsOf(entry).connect(entry, 'changed', () => {
     const focus = entry.get_root()?.get_focus()
     if (!entry.get_mapped() || focus === entry || focus?.is_ancestor(entry)) return
     entry.grab_focus()

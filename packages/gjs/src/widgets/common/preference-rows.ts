@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+import { signalsOf } from '../../utils/discard.ts'
 import { calmNumberRow } from './number-row.ts'
 import { ProjectField } from './project-field.ts'
 import { TextRow } from './text-row.ts'
@@ -12,7 +13,8 @@ import { TextRow } from './text-row.ts'
  *
  * Stateless module functions rather than a static-only class — each
  * returns a fresh row already wired to `onChange`, so the caller only
- * decides what to do with the value.
+ * decides what to do with the value. `discard` ends that, also for a row inside
+ * a group that is thrown away as a whole.
  */
 
 /** One choice in a {@link comboRow}: the stored value and its display label. */
@@ -32,7 +34,7 @@ export function entryRow(title: string, value: string, onChange: (value: string)
 /** On/off row; `onChange` gets the new state. */
 export function switchRow(title: string, active: boolean, onChange: (active: boolean) => void): Adw.SwitchRow {
   const row = new Adw.SwitchRow({ title, active })
-  row.connect('notify::active', () => onChange(row.get_active()))
+  signalsOf(row).connect(row, 'notify::active', () => onChange(row.get_active()))
   return row
 }
 
@@ -50,7 +52,7 @@ export function spinRow(
     value,
   })
   const row = calmNumberRow(new Adw.SpinRow({ title, adjustment, digits: 0 }))
-  row.connect('notify::value', () => onChange(Math.round(row.get_value())))
+  signalsOf(row).connect(row, 'notify::value', () => onChange(Math.round(row.get_value())))
   return row
 }
 
@@ -69,7 +71,7 @@ export function comboRow(
   const row = new Adw.ComboRow({ title, model: Gtk.StringList.new(options.map((o) => o.label)) })
   const initial = values.indexOf(current)
   if (initial >= 0) row.set_selected(initial)
-  row.connect('notify::selected', () => {
+  signalsOf(row).connect(row, 'notify::selected', () => {
     const i = row.get_selected()
     if (i >= 0 && i < values.length) onChange(values[i])
   })
