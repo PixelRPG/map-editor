@@ -57,10 +57,16 @@ export default async () => {
       expect(run.saved).toStrictEqual({ id: 'walk-up', frames: [{ spriteId: 1, duration: 200 }] })
     })
 
-    await it('asks for a name for a new animation, and cannot save without', async () => {
-      const run = probe.runDialog(undefined, [{ pick: 1, as: 'add' }])
-      expect(run.nameShown).toBe(true)
-      expect(run.canSave).toBe(false)
+    await it('has a name for a new animation, typed or not', async () => {
+      const named = (options: { name?: string; known?: string[] }) => {
+        const run = probe.runDialog(undefined, [{ pick: 1, as: 'add' }], options)
+        return [run.nameShown, run.canSave, run.saved?.id]
+      }
+      expect(named({})).toStrictEqual([true, true, 'New animation'])
+      expect(named({ known: ['New animation'] })).toStrictEqual([true, true, 'New animation 2'])
+      expect(named({ name: '' })).toStrictEqual([true, true, 'New animation'])
+      expect(named({ name: 'walk-up' })).toStrictEqual([true, true, 'walk-up 2'])
+      expect(named({ name: 'Jump' })).toStrictEqual([true, true, 'Jump'])
     })
 
     await it('fits the row for the selected picture on a phone in German', async () => {

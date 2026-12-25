@@ -12,7 +12,7 @@ import { cellAspectOf } from '../editor/tile-palette.geometry.ts'
 import { TilePalette } from '../editor/tile-palette.ts'
 import {
   type AnimationSpeed,
-  isAnimationNameValid,
+  freeAnimationName,
   MAX_FRAME_MS,
   MIN_FRAME_MS,
   reservedAnimationNames,
@@ -202,7 +202,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     this.set_title(title)
     this._edit_page.set_title(title)
     this._name_group.set_visible(!isRole)
-    this._name_row.set_text(this._editingId ?? '')
+    this._name_row.set_text(this._name())
 
     this._sequence_strip.setSpriteSet(spriteSet)
     this._palette.tileSize = sheetTileSize(cellAspectOf(spriteSet?.spriteSheet?.sprites[0]))
@@ -239,7 +239,6 @@ export class AddAnimationDialog extends Adw.Dialog {
   private _wireHeader(): void {
     this._signals.connect(this._cancel_button, 'clicked', () => this.close())
     this._signals.connect(this._save_button, 'clicked', () => this._save())
-    this._signals.connect(this._name_row, 'changed', () => this._syncValidity())
   }
 
   private _wireFigure(): void {
@@ -381,7 +380,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._duration_adjustment.set_value(selectedFrame?.duration ?? MIN_FRAME_MS)
     this._same_time_row.set_sensitive(new Set(durations).size > 1)
     this._syncing = false
-    this._syncValidity()
+    this._save_button.set_sensitive(frames.length > 0)
     this._showSelected()
     this._show(this._shown < frames.length ? this._shown : 0)
     this._schedule()
@@ -435,17 +434,15 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._timer = 0
   }
 
-  private _name(): string {
-    return this._name_row.get_text().trim()
-  }
-
-  private _syncValidity(): void {
-    const reserved = reservedAnimationNames(REQUIRED_ROLES, this._character?.animations ?? [], this._editingId)
-    this._save_button.set_sensitive(isAnimationNameValid(this._name(), reserved, this._draft.frameCount))
+  /** `typed` as a name nobody has yet; with none typed the one it had, or one for a new animation. */
+  private _name(typed = ''): string {
+    const known = this._spriteSet?.data?.characterAnimations ?? this._character?.animations ?? []
+    const reserved = reservedAnimationNames(REQUIRED_ROLES, known, this._editingId)
+    return freeAnimationName(typed, this._editingId ?? _('New animation'), reserved)
   }
 
   private _save(): void {
-    const id = this._name()
+    const id = this._name(this._name_row.get_text())
     if (this._draft.frameCount > 0 && this._draft.isChanged(id)) {
       const animation = this._draft.build(id)
       if (this._editingId !== null) this.emit('animation-edited', this._editingId, animation)
