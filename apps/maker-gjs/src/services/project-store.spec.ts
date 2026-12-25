@@ -2364,7 +2364,8 @@ export default async () => {
       const { store, add, task, flags, offers, host } = edits()
       const one = add('One')
       const two = add('Two')
-      saveTask(store, { ...task(two), showWhen: task(one).doneWhen }, flagName)
+      const showWhen = { type: 'flag-is', flag: `${one}-done`, equals: true } as const
+      saveTask(store, { ...task(two), showWhen }, flagName)
       removeTaskWithUndo(store, host, one)
       expect(flags()).toStrictEqual(['One: done', 'Two: done'])
       offers[0].undo()

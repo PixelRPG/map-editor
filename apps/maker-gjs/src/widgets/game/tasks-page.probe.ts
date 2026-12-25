@@ -161,7 +161,8 @@ export function openTasks() {
       page.setData(model)
       page.editTask('crown')
       settle()
-      const kind = all(Adw.ComboRow).find((row) => row.title === 'Kind')
+      // The first is that of "Shows when", which is hidden.
+      const kind = all(Adw.ComboRow).findLast((row) => row.title === 'Kind')
       const names = kind?.get_model() as Gtk.StringList
       const kinds = Array.from({ length: names.get_n_items() }, (_v, i) => names.get_string(i))
       const [selected] = [kind?.get_selected()]
