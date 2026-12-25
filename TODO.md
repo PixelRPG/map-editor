@@ -169,6 +169,15 @@ Found with 1.0.1, the newest release. Each keeps objects of an engine alive afte
   reads the size of a canvas that is `null` by then ("Error loading resources … `this._canvas` is null").
   Only a log line; it shows when a map is left while it opens. *owner: external*
 
+## Upstream (libadwaita and gjsify, file by hand)
+
+- **`Adw.ToggleGroup` keeps the child of a removed toggle** — libadwaita 1.10: `group.add(new Adw.Toggle({ child }))`,
+  `group.remove_all()`: `child` is never freed. `discardToggles` (`packages/gjs/src/utils/discard.ts`) takes the
+  child out first. *owner: external*
+- **The file behind a blob URL stays** — each opened map leaves up to nine small `gjsify-blob…` files in the
+  temporary directory and their names in memory; who should revoke them (Excalibur or gjsify) is not
+  looked into. *owner: gjsify*
+
 ## Cleanup / debt
 
 - **Repo guards — eleven scripts in `scripts/`, all CI-gated.** Each exists because the bug class it
