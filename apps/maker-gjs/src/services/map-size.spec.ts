@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { GameProjectData, MapData } from '@pixelrpg/engine'
-import { boundsAfter, cutCheck, NO_CHANGE, sideLimits } from './map-size.ts'
+import { boundsAfter, type GameProjectData, type MapData, NO_CHANGE, sideLimits } from '@pixelrpg/engine'
+import { cutCheck } from './map-size.ts'
 
 const tile = (x: number, y: number, spriteId = 1) => ({ x, y, spriteSetId: 's', spriteId })
 const start = { id: 'start', name: 'Start', components: [{ type: 'spawn-point' }] }

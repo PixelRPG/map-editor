@@ -18,9 +18,10 @@ import type { DragSource } from '../types/engine-events.ts'
  * of the map to take it. `'carry'` moves a piece in the hand and lays it where
  * the finger lifts: smeared like a tile it would lie on itself in every cell.
  * `'spent'` is a stroke or a move that ended before the finger lifted: it does
- * no more, and must not begin to pan either. `'move'` takes a thing along.
+ * no more, and must not begin to pan either. `'move'` takes a thing along,
+ * `'edge'` an edge of the map.
  */
-export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'move' | 'spent'
+export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'move' | 'edge' | 'spent'
 
 /**
  * The CONTINUOUS tools: the ones a drag paints with rather than
@@ -56,6 +57,8 @@ export interface DragIntentQuery {
   readonly zones: boolean
   /** Whether it began on a thing that is seen and may be moved. */
   readonly onThing: boolean
+  /** Whether it began on a handle beside the map. */
+  readonly onEdge: boolean
   /** Whether a piece of a map is in the hand. */
   readonly piece: boolean
   /**
@@ -78,6 +81,7 @@ export function resolveDragIntent(query: DragIntentQuery): DragIntent {
   if (query.framing) return 'frame'
   // A finger moves the view first of all; for things it has the menu and "Move".
   if (query.tool === 'select' && query.source === 'mouse' && query.onThing) return 'move'
+  if (query.tool === 'select' && query.onEdge) return 'edge'
   if (!query.zones) {
     // A finger moves the view first of all; it holds still to draw the frame.
     if (query.tool === 'eyedropper' && query.source === 'mouse') return 'frame'

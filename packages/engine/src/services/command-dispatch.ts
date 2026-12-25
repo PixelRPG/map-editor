@@ -37,16 +37,26 @@ import { finishStroke } from './open-stroke.ts'
  * deliberately origin-agnostic: AI-initiated commands land on the
  * SAME stack as the user's own edits so the human can always Ctrl+Z
  * an AI mistake (see docs/concepts/ai-collaborator.md § attribution).
+ *
+ * `partOf` is the step just made that `command` belongs to: it gets no step
+ * of its own, and `CommandHistory` undoes and does both together.
  */
 export function executeCommandOnScene(
   scene: Scene,
   events: EventEmitter<EngineEventMap>,
   command: Command,
   origin?: string,
+  partOf?: Command,
 ): void {
   // Somebody else's edit must not take the brush out of a person's hand.
   finishStroke(scene, { goOn: origin !== undefined })
   runEdit(command, 'apply', scene, { isOwn: true })
+
+  if (partOf) {
+    events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin, partOf })
+    mirrorChange(events, command, 'apply')
+    return
+  }
 
   const existing = SessionState.get(scene, UndoStackComponent)
   const abandoned = existing?.commands.slice(existing.cursor) ?? []
