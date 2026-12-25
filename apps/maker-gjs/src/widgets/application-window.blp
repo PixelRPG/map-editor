@@ -39,16 +39,18 @@ template $ApplicationWindow : Adw.ApplicationWindow {
   // allocation, not the window width.
 
   content: Adw.ToastOverlay toast_overlay {
+   styles ["messages"]
+
    child: Gtk.Overlay {
-    // Connection chip (REDESIGN.md § 4.7). Bottom-centre, 80 px up: clear
-    // of the phone's bottom bar, of the top OSD bars and of the history
-    // pill at bottom-left.
+    // Connection chip (REDESIGN.md § 4.7). Bottom-centre, clear of the
+    // phone's bottom bar, of the top OSD bars and of the history pill at
+    // bottom-left, and above the messages (`application-window.css`).
     [overlay]
     Gtk.Box connection_chip {
       visible: false;
       halign: center;
       valign: end;
-      margin-bottom: 80;
+      margin-bottom: 184;
       margin-start: 12;
       margin-end: 12;
       spacing: 8;

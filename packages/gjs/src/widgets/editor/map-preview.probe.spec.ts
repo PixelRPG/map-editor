@@ -22,6 +22,15 @@ export default async () => {
       ])
     })
 
+    await it('has no line between two tiles, also where a tile is no whole number of pixels', async () => {
+      // 12.8 px a tile; 11.4 px with a height of 262.4; less than a pixel.
+      expect([
+        probe.pixelsWithHoles(40, 30, 16),
+        probe.pixelsWithHoles(45, 23, 16),
+        probe.pixelsWithHoles(600, 5, 16),
+      ]).toStrictEqual([0, 0, 0])
+    })
+
     await it('hands over single tiles, not the whole sheet for each', async () => {
       // Without a graphics card the whole sheet is read back per tile: seconds for a large map.
       expect(probe.drawnFrom([4, 0, 4])).toStrictEqual([2, 2, 2])

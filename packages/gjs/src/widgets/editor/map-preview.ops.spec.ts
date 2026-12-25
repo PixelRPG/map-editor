@@ -168,6 +168,19 @@ export default async () => {
         const { x, y } = tileTarget(op, { scale: 2, offsetXMapPx: 10, offsetYMapPx: 5 })
         expect({ x, y }).toStrictEqual({ x: (64 + 10) * 2, y: (80 + 5) * 2 })
       })
+
+      await it('ends on the whole pixel where the next tile begins', async () => {
+        const row = [0, 16, 32, 48, 64].map((tx) =>
+          tileTarget({ ...op, tx }, { scale: 0.8, offsetXMapPx: 0, offsetYMapPx: 0 }),
+        )
+        expect(row.map(({ x, w }) => [x, x + w])).toStrictEqual([
+          [0, 13],
+          [13, 26],
+          [26, 38],
+          [38, 51],
+          [51, 64],
+        ])
+      })
     })
   })
 }

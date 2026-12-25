@@ -11,9 +11,10 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { MapPreview } from '@pixelrpg/gjs'
+import { FloatingFab, MapPreview, type MapSelectionBar } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
+import applicationStyle from '../application.css'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
 import type { TileStamp } from '@pixelrpg/engine'
@@ -264,6 +265,88 @@ export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolea
   for (const live of [...internals._liveToasts]) live.dismiss()
   window.destroy()
   return { toast, tabs, onTheMap }
+}
+
+/** Whether the menu of the game is on the World page itself when a phone has the maps in a closed drawer. */
+export function worldMenuInSight(): boolean {
+  const { window } = openWindow()
+  const { _atlas_view: world } = window as unknown as {
+    _atlas_view: {
+      compact: boolean
+      inspectorCollapsed: boolean
+      _shell_header: { projectMenu: Gtk.Widget }
+      _split: Adw.OverlaySplitView
+    }
+  }
+  world.compact = true
+  world.inspectorCollapsed = true
+  const inSight = world._shell_header.projectMenu.is_ancestor(world._split.get_content() as Gtk.Widget)
+  window.destroy()
+  return inSight
+}
+
+/** The buttons of the World page a message lies on, in a window this wide, with a map picked. */
+export function coveredInWorld(width: number, height: number): string[] {
+  const { window } = openWindow()
+  const parts = window as unknown as {
+    _view_switcher_bar: Adw.ViewSwitcherBar
+    _root_stack: Gtk.Stack
+    _toast_overlay: Adw.ToastOverlay
+    _atlas_view: { compact: boolean; _preview_zoom: Gtk.Widget; mapBar: MapSelectionBar }
+  }
+  const display = window.get_display()
+  const style = new Gtk.CssProvider()
+  style.load_from_string(applicationStyle)
+  Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+  const settings = Gtk.Settings.get_default()
+  const animated = settings?.gtk_enable_animations ?? true
+  if (settings) settings.gtk_enable_animations = false
+  window.set_default_size(width, height)
+  parts._root_stack.set_visible_child_name('shell')
+  const isPhone = width < 500
+  parts._view_switcher_bar.reveal = isPhone
+  parts._atlas_view.compact = isPhone
+  parts._atlas_view.mapBar.setMap('Willow village', { cols: 20, rows: 14, doors: 1, doorsNowhere: 0, things: 3 })
+  window.present()
+  // Straight to the overlay: the window's own way waits for a second frame, which broadway never draws.
+  parts._toast_overlay.add_toast(new Adw.Toast({ title: 'A message with a button', buttonLabel: 'Undo', timeout: 0 }))
+  parts._view_switcher_bar.reveal = isPhone
+  parts._atlas_view.compact = isPhone
+  const find = (widget: Gtk.Widget, wanted: (widget: Gtk.Widget) => boolean): Gtk.Widget | null => {
+    if (wanted(widget)) return widget
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+      const hit = find(child, wanted)
+      if (hit) return hit
+    }
+    return null
+  }
+  const box = (widget: Gtk.Widget) => {
+    const [, rect] = widget.compute_bounds(parts._toast_overlay)
+    const [x, y] = [rect.get_x(), rect.get_y()]
+    return { x, y, right: x + rect.get_width(), bottom: y + rect.get_height() }
+  }
+  const message = () => find(parts._toast_overlay, (widget) => widget.get_css_name() === 'toast')
+  const until = Date.now() + 5000
+  while (!message()?.get_height() && Date.now() < until) {
+    settle()
+    GLib.usleep(5000)
+  }
+  const shown = message()
+  const newMap = find(parts._toast_overlay, (widget) => widget instanceof FloatingFab && widget.get_mapped())
+  if (!shown || !newMap || shown.get_height() === 0) throw new Error('no message on screen')
+  const toast = box(shown)
+  const { _preview_zoom: zoom, mapBar } = parts._atlas_view
+  const covered = Object.entries({ zoom, newMap, mapBar, tabs: parts._view_switcher_bar })
+    .filter(([, widget]) => {
+      if (!widget.get_mapped() || widget.get_height() === 0) return false
+      const other = box(widget)
+      return toast.x < other.right && other.x < toast.right && toast.y < other.bottom && other.y < toast.bottom
+    })
+    .map(([name]) => name)
+  window.destroy()
+  Gtk.StyleContext.remove_provider_for_display(display, style)
+  if (settings) settings.gtk_enable_animations = animated
+  return covered
 }
 
 /** Open the sheet over the map while the tips run; report what they are told. */

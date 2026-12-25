@@ -41,7 +41,7 @@ export const combatActionGameSystem: GameSystemSpec = {
   editor: {
     label: N_('Fighting'),
     kidLabel: N_('Fighting enemies while you walk around'),
-    icon: 'edit-cut-symbolic',
+    icon: 'sword-symbolic',
   },
   // `stats` and `inventory` are base systems, so this is not what turns
   // them on — it says out loud what this system reads, keeps the "Also
@@ -80,7 +80,7 @@ export const combatActionGameSystem: GameSystemSpec = {
     {
       id: 'weapon',
       label: N_('Weapon'),
-      icon: 'edit-cut-symbolic',
+      icon: 'sword-symbolic',
       description: N_('A sword or tool to pick up. In the hand it makes your hero stronger.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },

@@ -37,6 +37,7 @@ import engineStateSyncSuite from './services/engine-state-sync.spec.js'
 import missingPicturesSuite from './services/missing-pictures.spec.js'
 import germanWordingSuite from './services/german-wording.spec.js'
 import gameCheckupModelSuite from './services/game-checkup.model.spec.js'
+import solvedRowsSuite from './services/solved-rows.spec.js'
 import lookPageModelSuite from './services/look-page.model.spec.js'
 import lookScreenSuite from './services/look-screen.spec.js'
 import skinCheckSuite from './services/skin-check.spec.js'
@@ -141,6 +142,7 @@ import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import tasksEditSuite from './services/tasks-edit.spec.js'
 import tasksNeverDoneSuite from './services/tasks-never-done.spec.js'
+import startsTooManySuite from './services/starts-too-many.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import selfTeleportsSuite from './services/self-teleports.spec.js'
 import doorSidesSuite from './services/door-sides.spec.js'
@@ -206,6 +208,7 @@ run({
   testRunSuite,
   germanWordingSuite,
   gameCheckupModelSuite,
+  solvedRowsSuite,
   lookPageModelSuite,
   lookScreenSuite,
   skinCheckSuite,
@@ -291,6 +294,7 @@ run({
   systemsOffButUsedSuite,
   tasksEditSuite,
   tasksNeverDoneSuite,
+  startsTooManySuite,
   walkersWithoutStopsSuite,
   selfTeleportsSuite,
   doorSidesSuite,

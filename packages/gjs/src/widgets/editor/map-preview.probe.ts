@@ -7,7 +7,8 @@ import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource } from '@pixelrpg/engine'
 
-import { renderOps } from './map-preview.bake.ts'
+import { renderOps, wholeMap } from './map-preview.bake.ts'
+import { fitBakeScale } from './map-preview.geometry.ts'
 import type { DrawOp } from './map-preview.ops.ts'
 import { MapPreview } from './map-preview.ts'
 
@@ -40,17 +41,50 @@ function draw(tiles: number[], renderer: Gsk.Renderer): Gdk.Texture | null {
   return renderOps(renderer, ops, { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0, region }, 0, 0, null)
 }
 
-/** The grey and the alpha in the middle of each drawn tile, drawn as on a computer without a graphics card. */
-export function drawnTiles(tiles: number[]): [number, number][] {
+/** Draw with the renderer of a computer without a graphics card. */
+function withCairo(paint: (renderer: Gsk.Renderer) => Gdk.Texture | null): Gdk.Texture | null {
   const renderer = new Gsk.CairoRenderer()
   renderer.realize_for_display(Gdk.Display.get_default() as Gdk.Display)
-  const texture = draw(tiles, renderer)
+  const texture = paint(renderer)
   renderer.unrealize()
-  if (!texture) return []
+  return texture
+}
+
+function readPixels(texture: Gdk.Texture): { pixels: Uint8Array; stride: number } {
   const downloader = Gdk.TextureDownloader.new(texture)
   downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
   const [bytes, stride] = downloader.download_bytes()
-  const pixels = bytes.toArray()
+  return { pixels: bytes.toArray(), stride }
+}
+
+/** How many pixels one can see through in the picture of a map with a tile of `tile` px everywhere. */
+export function pixelsWithHoles(columns: number, rows: number, tile: number): number {
+  const texture = sheet(1, 1)
+  const ops: DrawOp[] = Array.from({ length: columns * rows }, (_, i) => ({
+    texture,
+    ...{ sx: 0, sy: 0, sw: TILE, sh: TILE, tw: tile, th: tile },
+    tx: (i % columns) * tile,
+    ty: Math.floor(i / columns) * tile,
+  }))
+  const [width, height] = [columns * tile, rows * tile]
+  const scale = fitBakeScale(width, height, 512)
+  const region = wholeMap(width, height, scale)
+  const placement = { scale, offsetXMapPx: 0, offsetYMapPx: 0, region }
+  const picture = withCairo((renderer) => renderOps(renderer, ops, placement, width, height, null))
+  if (!picture) return -1
+  const { pixels, stride } = readPixels(picture)
+  let holes = 0
+  for (let y = 0; y < picture.get_height(); y++) {
+    for (let x = 0; x < picture.get_width(); x++) if (pixels[y * stride + x * 4 + 3] !== 255) holes++
+  }
+  return holes
+}
+
+/** The grey and the alpha in the middle of each drawn tile, drawn as on a computer without a graphics card. */
+export function drawnTiles(tiles: number[]): [number, number][] {
+  const texture = withCairo((renderer) => draw(tiles, renderer))
+  if (!texture) return []
+  const { pixels, stride } = readPixels(texture)
   return tiles.map((_tile, i) => {
     const at = stride + (i * TILE + 1) * 4
     return [pixels[at], pixels[at + 3]]

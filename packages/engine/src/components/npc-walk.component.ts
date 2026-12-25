@@ -25,6 +25,8 @@ export class NpcWalkComponent extends Component {
   public moving = false
   /** Its own list is running, a talk as a rule, and it has stopped for that. */
   public held = false
+  /** A scene led it here and is not over yet; it stays where it was put until then. */
+  public staged = false
   /** Centre of the tile the current step ends on, in world pixels. */
   public targetX = 0
   public targetY = 0

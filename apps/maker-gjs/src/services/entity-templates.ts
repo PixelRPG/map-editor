@@ -73,7 +73,7 @@ export const LOCK_TEMPLATE_ID = 'lock'
 export const ENTITY_TEMPLATES: EntityTemplate[] = [
   {
     id: 'npc',
-    label: N_('NPC'),
+    label: N_('Person'),
     icon: 'avatar-default-symbolic',
     description: N_('A person who talks to your hero and can walk around.'),
     // The same group a demoted cast NPC keeps, so world NPCs and former
@@ -101,7 +101,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
   },
   {
     id: 'teleport',
-    label: N_('Teleport'),
+    label: N_('Hidden door'),
     icon: 'mail-forward-symbolic',
     description: N_('Step on it and your hero is somewhere else. Players do not see it.'),
     components: [
@@ -247,7 +247,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
   },
   {
     id: 'spawn-point',
-    label: N_('Spawn point'),
+    label: N_('Start'),
     icon: 'go-home-symbolic',
     description: N_('Where your hero starts on a map.'),
     components: [{ type: 'spawn-point', spawnId: 'player' }],

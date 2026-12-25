@@ -88,15 +88,21 @@ export function buildDrawOps(mapData: MapData, ranges: readonly SheetRange[]): D
   return ops
 }
 
-/** Where a tile lands, in bake pixels. */
+/**
+ * Where a tile lands, in whole bake pixels. Neighbours share an edge: between
+ * edges inside a pixel what lies behind the map shows as a line. A tile smaller
+ * than a pixel may get none.
+ */
 export function tileTarget(
   op: DrawOp,
   { scale, offsetXMapPx, offsetYMapPx }: BakeOffset,
 ): { x: number; y: number; w: number; h: number } {
+  const x = Math.round((op.tx + offsetXMapPx) * scale)
+  const y = Math.round((op.ty + offsetYMapPx) * scale)
   return {
-    x: (op.tx + offsetXMapPx) * scale,
-    y: (op.ty + offsetYMapPx) * scale,
-    w: op.tw * scale,
-    h: op.th * scale,
+    x,
+    y,
+    w: Math.round((op.tx + offsetXMapPx + op.tw) * scale) - x,
+    h: Math.round((op.ty + offsetYMapPx + op.th) * scale) - y,
   }
 }

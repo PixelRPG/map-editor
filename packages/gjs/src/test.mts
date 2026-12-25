@@ -57,6 +57,7 @@ import layerSectionsSuite from './widgets/editor/layer-sections.spec.js'
 import mapConnectionsModelSuite from './widgets/editor/map-connections.model.spec.js'
 import mapPreviewGeometrySuite from './widgets/editor/map-preview.geometry.spec.js'
 import mapPreviewOpsSuite from './widgets/editor/map-preview.ops.spec.js'
+import mapPreviewPictureSuite from './widgets/editor/map-preview.picture.spec.js'
 import picturePickerModelSuite from './widgets/editor/picture-picker.model.spec.js'
 import mapSummaryModelSuite from './widgets/editor/map-summary.model.spec.js'
 import recentTilesGeometrySuite from './widgets/editor/recent-tiles.geometry.spec.js'
@@ -116,6 +117,7 @@ run({
   mapConnectionsModelSuite,
   mapPreviewGeometrySuite,
   mapPreviewOpsSuite,
+  mapPreviewPictureSuite,
   mapSummaryModelSuite,
   placeholdersSuite,
   uiLocaleSuite,

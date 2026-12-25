@@ -279,13 +279,15 @@ export class MenuSystem extends System {
 
   private pausePage(scene: Scene): MenuPage {
     const { pages = [], items = [], saves, localPlayerId } = this.game
+    const heroes = heroesOf(this.context(scene))
+    const hasFriend = friendOf(this.context(scene)) !== null
     return pauseMenu({
       bag: pages.includes('bag') && items.length > 0,
-      team:
-        pages.includes('team') &&
-        (friendOf(this.context(scene)) !== null || heroesOf(this.context(scene)).some(({ stats }) => stats)),
+      team: pages.includes('team') && (hasFriend || heroes.some(({ stats }) => stats)),
+      alone: !hasFriend && heroes.length < 2,
       tasks: pages.includes('tasks'),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
+      load: saves?.store()?.isForTestRun === true && !saves.isGuest(),
       options: optionRows(optionsOf(this.context(scene))).length > 0,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
       keys: keysAreNamed(scene.engine),
@@ -338,8 +340,9 @@ export class MenuSystem extends System {
       return
     }
     if (held.row === null || menuRowAt(menu.drawn, event) !== held.row) return
-    moveCursor(scene, menu, held.row)
-    const { value } = page.rows[held.row]
+    const { value, kind } = page.rows[held.row]
+    // Words to be read do not light up like a button under a finger.
+    if (kind !== 'text') moveCursor(scene, menu, held.row)
     if (value) this.step(scene, held.row, menuStepAt(menu.drawn, value, menuPoint(menu.drawn, event).x))
     else this.pick(scene, held.row)
   }

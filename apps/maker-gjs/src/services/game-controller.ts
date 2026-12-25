@@ -40,6 +40,7 @@ import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
+import { startsTooMany } from './starts-too-many.ts'
 import { tasksNeverDone } from './tasks-never-done.ts'
 import {
   createTask,
@@ -445,6 +446,7 @@ export class GameController {
     const languages = languageRows(data, maps)
     const doors = collectAtlasTeleports(maps, data.entityLibrary ?? [])
     const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
+    const neverDone = tasksNeverDone(users)
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -469,9 +471,10 @@ export class GameController {
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,
         lostTaskRefs: lostTaskRefs(data),
-        tasksNeverDone: tasksNeverDone(users),
+        tasksNeverDone: neverDone,
         groundHoles: [...resource.maps].map(([mapId, map]) => ({ mapId, count: countGroundHoles(map) })),
         languages,
+        startsTooMany: startsTooMany(data, maps),
         withoutStops: walkersWithoutStops(data, maps),
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
@@ -500,6 +503,7 @@ export class GameController {
         tasks: this.store.tasks(),
         languages: textLanguages(data),
         isOn: tasksOn(data),
+        neverDone: neverDone.map(({ taskId }) => taskId),
       },
     }
     this.view.setData(model)

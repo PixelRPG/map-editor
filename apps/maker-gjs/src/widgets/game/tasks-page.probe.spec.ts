@@ -52,6 +52,15 @@ export default async () => {
       })
     })
 
+    await it('keeps the note above the list in its place after "Turn on", until the page is left', async () => {
+      expect(tasks.noteAcrossTurningOn()).toStrictEqual([true, true, false])
+    })
+
+    await it('says how to tick a task off only while nothing in the game does it', async () => {
+      expect(tasks.saysWhatToDoNext(['lantern'])).toBe(true)
+      expect(tasks.saysWhatToDoNext([])).toBe(false)
+    })
+
     await it('keeps the title it had when it is left empty', async () => {
       expect(tasks.emptyTitleAndClose()).toStrictEqual([])
     })
