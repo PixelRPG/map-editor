@@ -18,6 +18,17 @@ export default async () => {
       expect(probe.heldTour()).toStrictEqual(['brush', null, null, 'brush', 'play', 'asked'])
     })
 
+    await it('goes when a run begins, is not counted as seen and is there again after it', async () => {
+      expect(probe.tourAndRun()).toStrictEqual([
+        { tip: 'paint', seen: ['paint'] },
+        { tip: null, seen: [] },
+        { tip: 'paint', seen: ['paint'] },
+        { tip: 'play', seen: ['paint', 'play'] },
+        // Play was pressed as the tip said.
+        { tip: null, seen: ['paint', 'play'] },
+      ])
+    })
+
     await it('says how tall it is, for what it would lie on, and gives the room back', async () => {
       const { px, givenBack } = probe.roomForTip()
       expect(px).toBeGreaterThan(30)

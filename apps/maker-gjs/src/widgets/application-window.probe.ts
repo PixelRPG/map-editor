@@ -266,6 +266,21 @@ export function tipsUnderSheet(): boolean[] {
   return told
 }
 
+/** Begin a run while the tips are up, and end it; report what they are told. */
+export function tipsInRun(): boolean[] {
+  const { window } = openWindow()
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _coachMarks: object
+    setPlaying(playing: boolean): void
+  }
+  const told: boolean[] = []
+  view._coachMarks = { hold: (held: boolean) => told.push(held), visibleId: null }
+  view.setPlaying(true)
+  view.setPlaying(false)
+  window.destroy()
+  return told.filter((held, i) => held !== told[i - 1])
+}
+
 /** Open a dialog over the map while the tips run, and close it; report what they are told. */
 export function tipsUnderDialog(): boolean[] {
   const { window } = openWindow()
@@ -290,7 +305,7 @@ export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
     _editor: object
     _marks(store: object): { _steps: { position(): Gtk.PositionType }[] }
   }
-  const { _steps } = view._marks({ isSeen: () => true, markSeen: () => {} })
+  const { _steps } = view._marks({ isSeen: () => true, markSeen: () => {}, markUnseen: () => {} })
   const sides = (layout: string) => {
     Object.defineProperty(view._editor, 'layout', { configurable: true, get: () => layout })
     return _steps.map((step) => step.position())

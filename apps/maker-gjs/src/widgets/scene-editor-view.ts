@@ -635,6 +635,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (playing === this._playing) return
     this._playing = playing
     this._dropFirstStepsMark()
+    // The tips are about making the map.
+    this._holdTips()
     this._inspector.memoryMode = playing
     this._editor.memoryMode = playing
     if (playing) {
@@ -1353,7 +1355,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   private _holdTips(): void {
-    this._coachMarks?.hold(this._editor.sheetOpen || this._underDialog)
+    this._coachMarks?.hold(this._editor.sheetOpen || this._underDialog || this._playing)
   }
 
   /** One set of marks for the tips and for "Show me", so there is never more than one up. */
@@ -1388,6 +1390,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         },
       ],
       store,
+      () => this._editor.floatingPlay,
     )
     this._holdTips()
     return this._coachMarks
