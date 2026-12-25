@@ -25,6 +25,10 @@ export default async () => {
       expect(probe.undoFromToast({ later: true })).toStrictEqual([])
     })
 
+    await it('takes the word on a map’s new size away with the step', async () => {
+      expect(probe.sizeToastAfterUndo()).toStrictEqual([1, 0])
+    })
+
     await it('offers the way back from Full view only while it is on', async () => {
       expect(probe.fullViewToast()).toStrictEqual([1, 0])
     })

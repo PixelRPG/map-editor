@@ -85,12 +85,19 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     currentFramePointerDown: down,
     isDown: (id: number) => down.get(id) ?? false,
   })
+  let leave = () => {}
   const entities: Entity[] = []
   const scene = Object.create(MapScene.prototype) as MapScene
   const camera = { zoom: 1, x: 0, y: 0 }
   Object.assign(scene, {
     engine: {
       currentScene: scene as Scene,
+      canvas: {
+        addEventListener: (_name: 'pointerleave', left: () => void) => {
+          leave = left
+        },
+        removeEventListener: () => {},
+      },
       input: { pointers: Object.assign(pointers, { primary: pointers }) },
       screen: {
         events: new EventEmitter(),
@@ -194,6 +201,7 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     hold,
     move,
     lift,
+    leave: () => leave(),
     drag: (hand: Hand, from: [number, number], to: [number, number]) => {
       press(hand, ...from)
       move(hand, ...to)
@@ -347,6 +355,7 @@ export default async () => {
       const t = await openMap('select')
       t.press('mouse', 4, 1)
       t.move('mouse', 30, -7)
+      t.leave()
       expect(t.thingGhost()).toBe('7,0')
       t.lift('mouse', 30, -7)
       expect(t.things()).toStrictEqual(['sign 7,0'])
@@ -465,6 +474,21 @@ export default async () => {
       }
     })
 
+    await it('is taken by a click with another thing in the hand, which goes on the free tiles', async () => {
+      const t = await openMap('object')
+      t.session.objectBrush = 'chest'
+      t.move('mouse', 5, 2)
+      expect(t.thingGhost()).toBe('5,2')
+      t.move('mouse', 4, 1)
+      expect(t.thingGhost()).toBe(null)
+      t.press('mouse', 4, 1)
+      t.lift('mouse', 4, 1)
+      expect([t.things(), t.session.selectedPlacements, t.sent()]).toStrictEqual([['sign 4,1'], ['sign'], 0])
+      t.press('mouse', 5, 2)
+      t.lift('mouse', 5, 2)
+      expect(t.things()).toHaveLength(2)
+    })
+
     await it('moves with the next click after "Move", whatever tool is taken, unless another is taken first', async () => {
       const t = await openMap('pencil')
       t.session.pendingPlacementMove = 'sign'
@@ -476,6 +500,22 @@ export default async () => {
       t.session.pendingPlacementMove = 'sign'
       t.session.activeTool = 'select'
       expect(t.session.pendingPlacementMove).toBe(null)
+    })
+  })
+
+  await describe('what a click would do', async () => {
+    await it('is gone from the map with the mouse, and back with it', async () => {
+      const t = await openMap('pencil')
+      t.move('mouse', 5, 2)
+      expect(t.ghost().graphics.isVisible).toBe(true)
+      t.leave()
+      expect(t.ghost().graphics.isVisible).toBe(false)
+      // A key takes another tool meanwhile.
+      t.session.activeTool = 'fill'
+      t.session.activeTool = 'pencil'
+      expect(t.ghost().graphics.isVisible).toBe(false)
+      t.move('mouse', 6, 2)
+      expect(t.ghost().graphics.isVisible).toBe(true)
     })
   })
 

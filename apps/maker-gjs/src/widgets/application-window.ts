@@ -49,6 +49,7 @@ import {
   soundDisplayName,
   type Tile,
   forInput,
+  swipePastFields,
   watchInput,
   finishTyping,
   wayOutOfDoor,
@@ -1086,6 +1087,8 @@ export class ApplicationWindow
           this._actions?.undo.set_enabled(canUndo)
           this._actions?.redo.set_enabled(canRedo)
         }
+        // `mapEdited` comes before the step is off the stack, and a message may say what that step did.
+        this._undoToasts.refresh()
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
         this._scheduleLayerRecount()
@@ -2330,6 +2333,7 @@ export class ApplicationWindow
 
     installWindowAccels(this.get_application())
     watchInput(this)
+    swipePastFields(this)
     installWindowShortcuts(this, {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),
@@ -3024,7 +3028,8 @@ export class ApplicationWindow
     } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
-      this._showNotice(text, notice.words ? this._copyButton(notice.words) : undefined)
+      if (notice.words) this._showNotice(text, this._copyButton(notice.words), 12)
+      else this._showNotice(text)
     } else this._showToast(text)
   }
 
@@ -3317,7 +3322,7 @@ export class ApplicationWindow
 
   private _copyButton(words: string): { label: string; press(): void } {
     // Translators: the button of a message; it copies words that could not be stored.
-    return { label: _('Copy'), press: () => this.get_clipboard().set(words) }
+    return { label: _('Copy my words'), press: () => this.get_clipboard().set(words) }
   }
 
   /** The way back to an unbroken copy of a shipped game. */

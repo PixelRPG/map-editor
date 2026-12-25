@@ -22,7 +22,8 @@ export class MapSwitcher extends Adw.Bin {
   private _currentId: string | null = null
   private _resource: GameProjectResource | null = null
   private readonly _plain = MapSwitcher._nameLabel()
-  private readonly _title = MapSwitcher._nameLabel()
+  /** All names on top of each other, the open one shown: as wide on every map. */
+  private readonly _title = new Gtk.Stack({ vhomogeneous: true })
   private readonly _list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE })
   private readonly _button = new Gtk.MenuButton({ tooltipText: _('Go to another map') })
 
@@ -59,15 +60,30 @@ export class MapSwitcher extends Adw.Bin {
 
   set mapName(name: string) {
     this._plain.label = name
-    this._title.label = name
+    this._showName()
+  }
+
+  /** Whatever stands behind the name keeps its place from map to map. */
+  set keepsWidth(keeps: boolean) {
+    this._title.set_hhomogeneous(keeps)
   }
 
   setMaps(maps: readonly SwitcherMap[], currentId: string, resource: GameProjectResource | null): void {
     this._maps = maps
     this._currentId = currentId
     this._resource = resource
+    this._showName()
     const child = maps.length > 1 ? this._button : this._plain
     if (this.get_child() !== child) this.set_child(child)
+  }
+
+  private _showName(): void {
+    for (let old = this._title.get_first_child(); old; old = this._title.get_first_child()) this._title.remove(old)
+    const open = MapSwitcher._nameLabel(this._plain.label)
+    for (const { id, name } of this._maps)
+      if (id !== this._currentId) this._title.add_child(MapSwitcher._nameLabel(name))
+    this._title.add_child(open)
+    this._title.set_visible_child(open)
   }
 
   /** The maps to offer elsewhere where the name has no room. */
@@ -97,7 +113,7 @@ export class MapSwitcher extends Adw.Bin {
     }
   }
 
-  private static _nameLabel(): Gtk.Label {
-    return new Gtk.Label({ ellipsize: Pango.EllipsizeMode.END, maxWidthChars: 14 })
+  private static _nameLabel(label = ''): Gtk.Label {
+    return new Gtk.Label({ label, xalign: 0, ellipsize: Pango.EllipsizeMode.END, maxWidthChars: 14 })
   }
 }

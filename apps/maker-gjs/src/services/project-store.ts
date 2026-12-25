@@ -139,6 +139,7 @@ import {
   undoStep,
 } from './own-map-edit.ts'
 import { askersFor } from './people-asked-for.ts'
+import { neededBy } from './things-steps-need.ts'
 import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } from './placed-things.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -502,10 +503,19 @@ export class ProjectStore {
 
   /** The names of everything whose conditions ask for the thing `entityId`. */
   askersFor(entityId: string): string[] {
+    return this._namesOf(askersFor, entityId)
+  }
+
+  /** The names of everything with a step about the thing `entityId`. */
+  needersOf(entityId: string): string[] {
+    return this._namesOf(neededBy, entityId)
+  }
+
+  private _namesOf(find: typeof askersFor, entityId: string): string[] {
     const project = this.data
     if (!project) return []
-    const askers = askersFor({ project, maps: this.mapDatas(), characterIds: [] }, entityId)
-    return [...new Set(askers.map(({ ownerName }) => ownerName))]
+    const owners = find({ project, maps: this.mapDatas(), characterIds: [] }, entityId)
+    return [...new Set(owners.map(({ ownerName }) => ownerName))]
   }
 
   /** Take the thing `entityId` off every map; the answer is what {@link putOnMaps} needs to bring it back. */

@@ -36,6 +36,7 @@ import { selfTeleports } from './self-teleports.ts'
 import { neverHappens } from './never-happens.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { askForNobody } from './people-asked-for.ts'
+import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -482,6 +483,7 @@ export class GameController {
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
         askForNobody: askForNobody(users),
+        needGoneThings: needGoneThings(users),
         unfinished: unfinishedThings(users),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,

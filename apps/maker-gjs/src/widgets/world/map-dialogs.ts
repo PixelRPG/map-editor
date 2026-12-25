@@ -366,7 +366,7 @@ export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirm
 export function confirmUsedThingDelete(
   parent: Gtk.Widget,
   name: string,
-  { maps, askers }: EntityUses,
+  { maps, askers, needers }: EntityUses,
   onConfirmed: () => void,
 ): void {
   const heading = _('Delete “%s”?').replace('%s', () => name)
@@ -374,7 +374,13 @@ export function confirmUsedThingDelete(
   const gone = _('Gone from these maps too: %s.').replace('%s', () => nameList(maps))
   // Translators: %s is a list of tasks, things and routines with a condition about the person who is deleted.
   const asked = _('Still asked for by: %s.').replace('%s', () => nameList(askers))
-  const body = [...(maps.length > 0 ? [gone] : []), ...(askers.length > 0 ? [asked] : [])].join('\n')
+  // Translators: %s is a list of scenes, routines and things with a step about the person who is deleted.
+  const needed = _('Missing then in: %s.').replace('%s', () => nameList(needers))
+  const body = [
+    ...(maps.length > 0 ? [gone] : []),
+    ...(needers.length > 0 ? [needed] : []),
+    ...(askers.length > 0 ? [asked] : []),
+  ].join('\n')
   void confirmDestructive(parent, { heading, body }).then((confirmed) => {
     if (confirmed) onConfirmed()
   })

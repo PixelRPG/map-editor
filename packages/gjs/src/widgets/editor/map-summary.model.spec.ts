@@ -4,6 +4,7 @@ import {
   joinDetails,
   mapSelectionFacts,
   previewTilePx,
+  sameFacts,
   type SceneLink,
   sceneTileSize,
   type SummarizedScene,
@@ -109,6 +110,22 @@ export default async () => {
 
       await it('counts npcs and events together', async () => {
         expect(mapSelectionFacts({ id: 'x', rows: [], events: 4, npcs: [1, 2, 3] }, []).things).toBe(7)
+      })
+    })
+
+    await describe('sameFacts', async () => {
+      const facts = { cols: 4, rows: 2, doors: 2, doorsNowhere: 0, things: 5 }
+
+      await it('sees a door that lost its way, though there are as many doors', async () => {
+        expect(sameFacts(facts, { ...facts, doorsNowhere: 1 })).toBe(false)
+      })
+
+      await it('takes equal counts for the same, and no map only for no map', async () => {
+        expect([sameFacts(facts, { ...facts }), sameFacts(null, null), sameFacts(facts, null)]).toStrictEqual([
+          true,
+          true,
+          false,
+        ])
       })
     })
 

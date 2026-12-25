@@ -193,6 +193,27 @@ export function undoFromToast({ later }: { later: boolean }): string[] {
   return ran
 }
 
+/** Resize the open map and take the step back; which messages are still there after each. */
+export function sizeToastAfterUndo(): number[] {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const parts = internals as unknown as {
+    _offerStepBack(message: string): void
+    _engineCtl: { _events: { emit(event: 'undo-changed', state: { canUndo: boolean; canRedo: boolean }): void } }
+  }
+  const newest = { step: {} }
+  standInMap(internals, newest)
+  parts._offerStepBack('The map now has 22 × 14 tiles')
+  const offered = internals._liveToasts.size
+  newest.step = {}
+  parts._engineCtl._events.emit('undo-changed', { canUndo: true, canRedo: false })
+  const left = internals._liveToasts.size
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
+  window.destroy()
+  return [offered, left]
+}
+
 /** Delete the selected thing and press Undo in the toast that answers; report its words and what ran. */
 export function deletedThing(): { title: string | null; ran: string[] } {
   const { window, internals, ran, record } = openWindow()

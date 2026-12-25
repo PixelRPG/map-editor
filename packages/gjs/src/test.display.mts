@@ -31,6 +31,7 @@ import followBannerProbeSuite from './widgets/editor/follow-banner.probe.spec.js
 import mapPreviewFilesSuite from './widgets/editor/map-preview.files.gjs.spec.js'
 import actionSearchSuite from './widgets/editor/event-action-summary.gjs.spec.js'
 import mapPreviewProbeSuite from './widgets/editor/map-preview.probe.spec.js'
+import mapSwitcherProbeSuite from './widgets/editor/map-switcher.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
@@ -54,12 +55,14 @@ import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
+import swipePastFieldsProbeSuite from './utils/swipe-past-fields.probe.spec.js'
 import inputKindSuite from './utils/input-kind.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
   discardProbeSuite,
   releaseGesturesProbeSuite,
+  swipePastFieldsProbeSuite,
   coachMarksProbeSuite,
   componentRowsProbeSuite,
   conditionRowsProbeSuite,
@@ -85,6 +88,7 @@ run({
   actionSearchSuite,
   mapPreviewProbeSuite,
   mapSelectionBarProbeSuite,
+  mapSwitcherProbeSuite,
   moodPickerProbeSuite,
   phoneChromeProbeSuite,
   tileReachProbeSuite,

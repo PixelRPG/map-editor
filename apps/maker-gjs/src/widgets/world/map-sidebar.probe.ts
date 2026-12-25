@@ -34,7 +34,7 @@ export function chooseThenActivate() {
   return { chosen, said, oneClickOpens }
 }
 
-/** What is left of the open menu of `cave` after a friend drew, renamed and added a map, and after they removed `cave`. */
+/** What is left of the open menu of `cave` after a friend drew, renamed and added a map, and after they removed `cave`; whether its button has a tip meanwhile and afterwards. */
 export function menuWhileAFriendWorks() {
   Adw.init()
   const sidebar = new MapSidebar()
@@ -46,6 +46,10 @@ export function menuWhileAFriendWorks() {
   const menu = find(row, (w): w is Gtk.MenuButton => w instanceof Gtk.MenuButton)
   menu?.popup()
   const before = menu?.active
+  const tipOverMenu = menu?.has_tooltip
+  menu?.popdown()
+  const tipAfterwards = menu?.has_tooltip
+  menu?.popup()
   const titles = () =>
     [0, 1, 2].map((i) => (list.get_row_at_index(i) as Adw.ActionRow | null)?.title).filter((title) => title)
   sidebar.setWorld([scene('beach'), scene('meadow'), scene('cave', 'Den')], [], null, 'meadow')
@@ -53,7 +57,7 @@ export function menuWhileAFriendWorks() {
   sidebar.setWorld([scene('meadow')], [], null, 'meadow')
   const gone = { isThere: row.get_parent() !== null, titles: titles() }
   window.destroy()
-  return { before, after, gone }
+  return { before, after, gone, tips: [tipOverMenu, tipAfterwards] }
 }
 
 function find<T extends Gtk.Widget>(root: Gtk.Widget, is: (widget: Gtk.Widget) => widget is T): T | null {

@@ -502,6 +502,10 @@ msgstr "%s: erledigt"
 msgid "%s: it asks for somebody who is gone"
 msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 
+#, javascript-format
+msgid "%s: something it needs is gone"
+msgstr "%s: Etwas, das dort gebraucht wird, ist weg"
+
 msgid "(None)"
 msgstr "(Keine)"
 
@@ -607,6 +611,9 @@ msgstr "Ein Speer trifft Dinge einen Schritt weiter weg, braucht aber länger zw
 
 msgid "A square patch and four corner pieces."
 msgstr "Ein quadratisches Feld und vier Eckteile."
+
+msgid "A step in it is about a thing that was removed. The game skips that step."
+msgstr "Ein Schritt darin braucht ein Ding, das entfernt wurde. Das Spiel lässt ihn aus."
 
 msgid "A sword or tool to pick up. In the hand it makes your hero stronger."
 msgstr "Ein Schwert oder Werkzeug zum Aufheben. In der Hand macht es deine Spielfigur stärker."
@@ -1355,7 +1362,6 @@ msgstr "Verbindung wird hergestellt …"
 msgid "Continue"
 msgstr "Weiter"
 
-#. Translators: the button of a message; it copies words that could not be stored.
 msgid "Copy"
 msgstr "Kopieren"
 
@@ -1364,6 +1370,10 @@ msgstr "Ebene kopieren"
 
 msgid "Copy map"
 msgstr "Karte kopieren"
+
+#. Translators: the button of a message; it copies words that could not be stored.
+msgid "Copy my words"
+msgstr "Text kopieren"
 
 #, javascript-format
 msgid "Copy of %s"
@@ -2619,6 +2629,11 @@ msgstr "Fehlende Bilder: %s"
 
 msgid "Missing sound"
 msgstr "Klang fehlt"
+
+#. Translators: %s is a list of scenes, routines and things with a step about the person who is deleted.
+#, javascript-format
+msgid "Missing then in: %s."
+msgstr "Fehlt dann in: %s."
 
 msgid "Missing — file not found"
 msgstr "Fehlt — Datei nicht gefunden"
