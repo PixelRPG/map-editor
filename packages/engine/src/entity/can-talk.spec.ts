@@ -25,6 +25,12 @@ export default async () => {
       expect(talks([], [{ id: 'later', when: 'manual', components: [list(say('Now'))] }])).toBe(true)
     })
 
+    await it('is no enemy who comes running, but one who stands or walks a round', async () => {
+      const words = { type: 'dialogue', lines: ['Halt!'] }
+      const canTalk = (behaviour?: string) => talks([words, { type: 'hostile', behaviour }])
+      expect(['stationary', 'patrol', 'chase', undefined].map(canTalk)).toStrictEqual([true, true, false, false])
+    })
+
     await it('is nobody without a word, nor somebody who only speaks when defeated', async () => {
       expect(talks([{ type: 'dialogue', lines: ['', ' '] }])).toBe(false)
       expect(talks([list({ id: 'g', type: 'change-gold', amount: 5 }, say({ en: '' }), call('ring'))])).toBe(false)

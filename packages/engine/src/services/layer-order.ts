@@ -37,6 +37,12 @@ export function sortRefsByLayerOrder<T extends { layerId: string }>(
   return [...refs].sort((a, b) => rank(a) - rank(b))
 }
 
+/** The layers in the order they are drawn: the lowest plane first, and in a plane the first of the list. */
+export function layersFromBelow<T extends Pick<LayerData, 'plane'>>(layers: readonly T[]): T[] {
+  const planeRank = (layer: T): number => LAYER_PLANES.indexOf(layer.plane ?? DEFAULT_LAYER_PLANE)
+  return [...layers].sort((a, b) => planeRank(a) - planeRank(b))
+}
+
 /**
  * The layers in the order `WalkOnTileSystem` consults them for "what is
  * the player standing on": the highest plane first, and inside a plane
@@ -49,9 +55,5 @@ export function sortRefsByLayerOrder<T extends { layerId: string }>(
  * filtered and unfiltered answers are identical, which the spec pins.
  */
 export function orderLayersForWalkOn<T extends Pick<LayerData, 'id' | 'plane'>>(layers: readonly T[]): T[] {
-  const planeRank = (layer: T): number => LAYER_PLANES.indexOf(layer.plane ?? DEFAULT_LAYER_PLANE)
-  return layers
-    .map((layer, index) => ({ layer, index }))
-    .sort((a, b) => planeRank(b.layer) - planeRank(a.layer) || b.index - a.index)
-    .map((entry) => entry.layer)
+  return layersFromBelow(layers).reverse()
 }

@@ -20,6 +20,10 @@ export class TaskNewsComponent extends Component {
     /** By task id, how it stood when the player last heard of it. */
     public readonly told: Map<string, TaskStatus>,
     public line: TaskLine | null = null,
+    /** The tasks the player has known in this run, also when it is not shown any more. */
+    public readonly known: Set<string> = new Set(
+      [...told].flatMap(([id, status]) => (status === 'hidden' ? [] : [id])),
+    ),
   ) {
     super()
   }

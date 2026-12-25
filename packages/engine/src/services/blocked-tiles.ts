@@ -2,7 +2,7 @@ import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { spriteCollisionRef, type TileCollisionRef, tileCollisionOf } from '../resource/tile-collision.ts'
 import type { TileCoord } from './actor-tile.ts'
-import { getSpritesAt } from './map-editor-shadow.service.ts'
+import { layersFromBelow } from './layer-order.ts'
 
 /** How much of a tile its pictures keep the hero off: all of it, or a part (a tree trunk, half a fence). */
 export type TileBlock = 'whole' | 'part'
@@ -23,28 +23,26 @@ export function blockedTiles(mapResource: MapResource, tiles: readonly TileCoord
   const found = new Map<string, TileCollisionRef[]>()
   for (const { tileX, tileY } of tiles) found.set(tileKey(tileX, tileY), [])
   if (found.size === 0) return new Map()
-  const add = (key: string, sprite: { spriteSetId?: string; spriteId?: number; solid?: boolean }): void => {
-    const refs = found.get(key)
-    if (!refs || sprite.spriteSetId === undefined || sprite.spriteId === undefined) return
-    const sprites = mapResource.getSpriteSetResource(sprite.spriteSetId)?.data?.sprites
-    refs.push(
-      spriteCollisionRef(
-        sprites?.find(({ id }) => id === sprite.spriteId),
-        sprite.solid,
-      ),
-    )
-  }
 
   const shadows = [...mapResource.tileMaps()].flatMap((tileMap) => tileMap.get(MapEditorComponent) ?? [])
   if (shadows.length > 0) {
     for (const { tileX, tileY } of tiles) {
       for (const shadow of shadows) {
-        for (const ref of getSpritesAt(shadow, tileX, tileY)) add(tileKey(tileX, tileY), ref)
+        found.get(tileKey(tileX, tileY))?.push(mapResource.collisionAt(shadow, tileX, tileY))
       }
     }
   } else {
-    for (const layer of mapResource.mapData?.layers ?? []) {
-      for (const sprite of layer.sprites ?? []) add(tileKey(sprite.x, sprite.y), sprite)
+    for (const layer of layersFromBelow(mapResource.mapData?.layers ?? [])) {
+      for (const { x, y, spriteSetId, spriteId, solid } of layer.sprites ?? []) {
+        const refs: TileCollisionRef[] | undefined = found.get(tileKey(x, y))
+        if (!refs || spriteSetId === undefined || spriteId === undefined) continue
+        const sprites = mapResource.getSpriteSetResource(spriteSetId)?.data?.sprites
+        const ref = spriteCollisionRef(
+          sprites?.find(({ id }) => id === spriteId),
+          solid,
+        )
+        refs.push(layer.plane === 'overlay' ? { ...ref, carries: false } : ref)
+      }
     }
   }
 

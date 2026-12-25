@@ -3619,6 +3619,11 @@ export class ApplicationWindow
     this._showNotice(_('The pictures “%s” stay, something else uses them.').replace('%s', () => _(name)))
   }
 
+  /** {@link GameHost} — the Checkup gave the enemies what a hit needs. */
+  reportMended(offer: UndoOffer): void {
+    this._showWrappingUndoToast(_('Now your hero can beat them.'), offer)
+  }
+
   /** {@link GameHost} — the Checkup gave the enemies a picture. */
   reportSeen(kind: UnseenKind, offer: UndoOffer): void {
     const enemies = _('Now everybody can see your enemies.')

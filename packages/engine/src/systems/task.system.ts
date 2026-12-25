@@ -23,6 +23,8 @@ export const TASK_SLOT = 'tasks'
  * while it is there, a task that opened and was done during a dialogue is one
  * line, and nothing is said twice. A run, a new one or one from a save, begins
  * knowing how things stand and says nothing about it.
+ *
+ * It also remembers what is done, so that it stays done (`players[id].doneTasks`).
  */
 export class TaskSystem extends System {
   public readonly systemType = SystemType.Update
@@ -92,12 +94,25 @@ export class TaskSystem extends System {
   /** How the tasks stand now. Worked out again only when the save record changed. */
   private look(scene: Scene): ReadonlyMap<string, TaskStatus> {
     const store = SessionState.get(scene, GameSaveStateComponent)
-    const revision = store?.revision ?? 0
-    if (revision !== this.seenRevision) {
-      this.seenRevision = revision
-      this.statuses = taskStatuses(this.tasks, store?.record, this.localPlayerId)
-    }
+    if ((store?.revision ?? 0) === this.seenRevision) return this.statuses
+    const known = SessionState.get(scene, TaskNewsComponent)?.known
+    this.statuses = taskStatuses(this.tasks, store?.record, this.localPlayerId, known)
+    for (const [id, status] of this.statuses) if (status !== 'hidden') known?.add(id)
+    if (store) this.remember(scene, store)
+    this.seenRevision = store?.revision ?? 0
     return this.statuses
+  }
+
+  /** Keep what is done now. A task the player does not know about yet is not done for them. */
+  private remember(scene: Scene, store: GameSaveStateComponent): void {
+    const known = store.record.players[this.localPlayerId]?.doneTasks ?? []
+    const fresh = [...this.statuses].flatMap(([id, status]) => (status === 'done' && !known.includes(id) ? [id] : []))
+    if (fresh.length === 0) return
+    store.playerRecord(this.localPlayerId)
+    store.commit(({ players }) => {
+      players[this.localPlayerId].doneTasks = [...known, ...fresh]
+    })
+    SessionState.notifyMutation(scene, store)
   }
 
   /** Begin the next line there is to say: what is done comes before what there is to do next. */

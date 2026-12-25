@@ -2360,6 +2360,9 @@ msgstr ""
 msgid "Hits take hearts away."
 msgstr ""
 
+msgid "Hits take no hearts away, however often your hero strikes."
+msgstr ""
+
 msgid "Hold a tile, then slide to take more. On the map too."
 msgstr ""
 
@@ -2500,6 +2503,9 @@ msgid "Is"
 msgstr ""
 
 msgid "Is yes"
+msgstr ""
+
+msgid "It chases your hero and does not talk."
 msgstr ""
 
 msgid "It goes to the autosave, never over a save the player made."
@@ -3422,6 +3428,9 @@ msgstr ""
 msgid "Now hide the key"
 msgstr ""
 
+msgid "Now your hero can beat them."
+msgstr ""
+
 msgid "Nowhere"
 msgstr ""
 
@@ -3493,6 +3502,10 @@ msgid "On the body"
 msgstr ""
 
 msgid "On the map"
+msgstr ""
+
+#, javascript-format
+msgid "On the map “%s”."
 msgstr ""
 
 msgid "On this map"
@@ -4760,6 +4773,9 @@ msgid "Take the picture away"
 msgstr ""
 
 msgid "Take this"
+msgstr ""
+
+msgid "Take “Enemy” away there and add it again."
 msgstr ""
 
 msgid "Takes it"
@@ -6314,6 +6330,12 @@ msgstr ""
 msgid "“%s”"
 msgstr ""
 
+#, javascript-format
+msgid "“%s” and %d more cannot be beaten"
+msgid_plural "“%s” and %d more cannot be beaten"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
 #, javascript-format
 msgid "“%s” and %d more use it."
@@ -6327,6 +6349,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” and its image will be removed from the project."
+msgstr ""
+
+#, javascript-format
+msgid "“%s” cannot be beaten"
 msgstr ""
 
 #, javascript-format

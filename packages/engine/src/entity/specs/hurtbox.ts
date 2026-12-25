@@ -18,6 +18,8 @@ export const hurtboxSpec: ComponentSpec = {
     basic: true,
     note: N_('Hits take hearts away.'),
   },
+  // Without hearts a hit has nothing to take. Three blows of a bare fist.
+  needs: [{ type: 'stats', maxHp: 3, hp: 3, attack: 0, defense: 0 }],
   fields: [],
   build: () => new HurtboxComponent(),
 }

@@ -1,4 +1,5 @@
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { layersFromBelow } from './layer-order.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import type { EntityDefinition, GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
 import { boundsIndex, boundsOf, isInBounds } from './map-bounds.ts'
@@ -28,7 +29,7 @@ export interface AgentMapData {
    * `.` walkable tile, `#` solid tile, ` ` void (no tile on any
    * visible layer — out of bounds for gameplay purposes).
    * Solidity folds every visible layer (any solid sprite at a cell
-   * makes it solid) plus blocking placements.
+   * makes it solid, unless a bridge lies over it) plus blocking placements.
    */
   walkability: string[]
   placements: AgentPlacement[]
@@ -82,14 +83,15 @@ export function buildAgentMapData(
   const SOLID = 2
   const bounds = boundsOf({ columns, rows, origin: mapData.origin })
   const grid = new Uint8Array(columns * rows)
-  for (const layer of mapData.layers ?? []) {
+  for (const layer of layersFromBelow(mapData.layers ?? [])) {
     if (!isLayerDataVisible(layer) || !layer.sprites) continue
     for (const sprite of layer.sprites) {
       if (!isInBounds(bounds, sprite.x, sprite.y)) continue
       const i = boundsIndex(bounds, sprite.x, sprite.y)
-      if (grid[i] === SOLID) continue
       const def = spriteSets.get(sprite.spriteSetId)?.sprites?.find((s) => s.id === sprite.spriteId)
-      grid[i] = def?.solid ? SOLID : Math.max(grid[i], WALKABLE)
+      const carries = def?.tileProperties?.carries && layer.plane !== 'overlay'
+      if (grid[i] === SOLID && !carries) continue
+      grid[i] = def?.solid ? SOLID : WALKABLE
     }
   }
 

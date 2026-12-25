@@ -29,5 +29,15 @@ export default async () => {
     await it('says who comes along by name, where the thing is known', async () => {
       expect(probe.friendTitles('Anna')).toStrictEqual(['Anna comes along'])
     })
+
+    await it('gives an enemy all it needs in one step, and takes it back in one', async () => {
+      const { steps, note, after } = probe.enemyAndBack()
+      expect(steps.map((types) => [...types].sort())).toStrictEqual([
+        ['dialogue', 'hostile', 'hurtbox', 'stats'],
+        ['dialogue'],
+      ])
+      expect(note).toBe('It chases your hero and does not talk.')
+      expect(after || null).toBe(null)
+    })
   })
 }

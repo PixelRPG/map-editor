@@ -23,7 +23,6 @@
   },
   "exports": {
     "./index.css": "./src/index.css",
-    "./component-data": "./src/widgets/editor/component-inspector.model.ts",
     "./drawing-picture": "./src/widgets/cast/drawing-picture.ts",
     "./live-count": "./src/utils/live-count.probe.ts",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",

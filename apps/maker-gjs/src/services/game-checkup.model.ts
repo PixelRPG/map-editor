@@ -21,6 +21,7 @@
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
+import type { HalfEnemies } from './half-enemies.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
@@ -79,6 +80,10 @@ export type CheckupFact =
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
   | { readonly kind: 'hero-cannot-fight' }
+  /** Enemies of the library that no blow ever beats. */
+  | { readonly kind: 'half-enemy'; readonly name: string; readonly others: number }
+  /** One that is such an enemy on its map only. */
+  | { readonly kind: 'half-enemy-here'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A game system is off, and `firstUser` and `others` more in the project use it. `label` is a msgid. */
   | {
       readonly kind: 'system-off'
@@ -189,6 +194,8 @@ export interface GameCheckupInput {
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
   readonly heroCannotFight?: boolean
+  /** Enemies nobody can beat (`halfEnemies`). */
+  readonly halfEnemies?: HalfEnemies
   /** What is switched off although the project uses it (`systemsOffButUsed`). */
   readonly systemsOff?: readonly SystemOffButUsed[]
   /** What tasks ask about in vain (`lostTaskRefs`). */
@@ -339,6 +346,19 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (input.heroCannotFight) {
     // A hint: the game runs, and a hero who only runs away can be meant.
     hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
+  }
+
+  // Hints as well: somebody nobody can beat can be meant.
+  const { names: unbeaten = [], placed = [] } = input.halfEnemies ?? {}
+  if (unbeaten.length > 0) {
+    const fact = { kind: 'half-enemy', name: unbeaten[0], others: unbeaten.length - 1 } as const
+    hints.push({ id: 'half-enemy', fact, severity: 'hint', link: null })
+  }
+  if (placed.length > 0) {
+    const [{ mapId, placementId, name }, ...others] = placed
+    const fact = { kind: 'half-enemy-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
+    hints.push({ id: 'half-enemy-here', fact, severity: 'hint', link })
   }
 
   // A hint: the game runs, and somebody can try it out without fighting. But
