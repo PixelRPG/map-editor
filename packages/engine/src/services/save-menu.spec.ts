@@ -4,8 +4,9 @@ import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
 import type { MenuPage, MenuRow } from '../types/index.ts'
 import { MENU_WORDS, playTime, SAVE_FAILED_WORDS, savedTime } from './menu-words.ts'
 import { menuLayout, menuRowLines } from './menu-layout.ts'
+import { isMenuStop } from './menu-view.ts'
 import { pixelAdvance } from './pixel-font.ts'
-import { cardPage, type SaveCardFailure, saveChoiceOf, savePage } from './save-menu.ts'
+import { cardPage, loadPage, type SaveCardFailure, saveChoiceOf, savePage } from './save-menu.ts'
 import { SaveRefusal } from './save-refusal.ts'
 import { type SaveHeader, type SaveSlotId, type SaveSlotInfo, SaveWrite } from './save-store.ts'
 
@@ -118,6 +119,15 @@ export default async () => {
           expect(lines(rowOf(page, id))[0]).toBe(MENU_WORDS.oneMoment.en)
         }
       }
+    })
+
+    await it('keeps the cursor on a card that is being saved, and off words that stay words', async () => {
+      const stops = (page: MenuPage) => page.rows.filter(isMenuStop).map(({ id }) => id)
+      const busy = new Set<SaveSlotId>(['1', 'auto'])
+      expect(stops(savePage({ slots: SLOTS, busy }, 'en'))).toStrictEqual(['back', '1', '2', '3'])
+      expect(stops(savePage({ slots: null, unreadable: true }, 'en'))).toStrictEqual(['back'])
+      expect(stops(loadPage({ slots: null }, 'en'))).toContain('auto')
+      expect(stops(loadPage({ slots: [], unreadable: true }, 'en'))).toStrictEqual(['back'])
     })
 
     await it('is as big before the answer as with a save in it', async () => {

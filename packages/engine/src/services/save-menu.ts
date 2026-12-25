@@ -90,7 +90,8 @@ export function loadPage(cards: SaveCards, locale: string): MenuPage {
   const rows = SAVE_SLOT_IDS.map((slotId): MenuRow => {
     const { id, label, details } = card(slotId, cards, locale)
     const loads = !cards.unreadable && !cards.busy?.has(slotId) && isOk(slotId, cards)
-    return { id, label, details, ...(!loads && { kind: 'text' }) }
+    const isWaiting = !cards.unreadable && (!cards.slots || cards.busy?.has(slotId))
+    return { id, label, details, ...(!loads && { kind: 'text' }), ...(isWaiting && { isWaiting }) }
   })
   return withWayBack(LOAD_PAGE, MENU_WORDS.load, rows)
 }
@@ -116,7 +117,9 @@ function card(slotId: SaveSlotId, { slots, unreadable, busy, failures }: SaveCar
   const failed = failure ? [{ text: SAVE_FAILED_WORDS[failure] }] : []
   if (unreadable) return { ...row, kind: 'text', details: [...failed, { text: MENU_WORDS.savesUnreadable }] }
   const slot = slots?.find((info) => info.slotId === slotId)
-  if (!slot || busy?.has(slotId)) return { ...row, kind: 'text', details: WAITING }
+  if (!slot || busy?.has(slotId)) {
+    return { ...row, kind: 'text', details: WAITING, ...(slotId !== 'auto' && { isWaiting: true }) }
+  }
   const details = [...failed, ...contentOf(slot, locale)]
   return slotId === 'auto' ? { ...row, kind: 'text', details } : { ...row, details }
 }

@@ -157,9 +157,9 @@ export function canPickRow(row: MenuRow): boolean {
   return kindOf(row) === 'button'
 }
 
-/** Whether the cursor can stand on `row`. One that cannot be picked now says why; words are only there to be read. */
+/** Whether the cursor can stand on `row`. One that cannot be picked now says why; words are only there to be read, but for those that wait. */
 export function isMenuStop(row: MenuRow | undefined): boolean {
-  return row !== undefined && row.kind !== 'text'
+  return row !== undefined && (row.kind !== 'text' || row.isWaiting === true)
 }
 
 function kindOf({ kind, disabled }: MenuRow): MenuRowKind {

@@ -25,6 +25,8 @@ export interface MenuRow {
   readonly picture?: SpriteRef
   /** `text` is there to be read: no button, and nothing to pick. Absent = a button. */
   readonly kind?: 'text'
+  /** Words for a moment only, till an answer comes that may make it a button: the cursor stays on it. */
+  readonly isWaiting?: true
   /**
    * What left and right change, shown between two arrows. Such a row is not
    * picked: a press on its left or right half is one to that side.

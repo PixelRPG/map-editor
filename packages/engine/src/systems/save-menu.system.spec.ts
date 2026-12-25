@@ -155,7 +155,13 @@ function askToQuit(g: Paused): void {
   const input = g.scene().engine.input as unknown as { keyboard: unknown }
   input.keyboard = { isHeld: (key: Keys) => keys.has(key), wasPressed: () => false }
   g.frame(2)
-  g.page().cursor = g.page().rows.findIndex(({ id }) => id === 'quit')
+  // It is the last row: one press up from the first, so it is on screen as well.
+  g.page().cursor = 0
+  keys.add(Keys.Up)
+  g.frame(2)
+  keys.clear()
+  g.frame(2)
+  expect(g.cursorRow()).toBe('quit')
   keys.add(Keys.Enter)
   g.frame(2)
   keys.clear()
