@@ -165,7 +165,7 @@ export default async () => {
       const second = createThing(store, packs, 'lock', plain, { name: 'Other', keyItemId: data.items![0].id })!
       first.undo()
       expect(data.items?.map((i) => i.name)).toStrictEqual(['Key'])
-      expect(data.entityLibrary?.map((e) => e.id).sort()).toStrictEqual([second.id, 'key'].sort())
+      expect(data.entityLibrary?.map((e) => e.id).sort()).toStrictEqual([second.id, first.keyThingId].sort())
       expect(data.flags?.length).toBe(1)
     })
   })
@@ -224,9 +224,9 @@ export default async () => {
       const data = newGame()
       const { store } = makeStore(data)
       const first = createThing(store, packs, 'shop', plain)!
-      createThing(store, packs, 'inn', plain)
+      const second = createThing(store, packs, 'inn', plain)
       first.undo()
-      expect(data.entityLibrary?.map((e) => e.id)).toStrictEqual(['inn'])
+      expect(data.entityLibrary?.map((e) => e.id)).toStrictEqual([second?.id])
       expect(economyOn(data)).toBe(true)
     })
   })

@@ -10,6 +10,7 @@ import { attachPlacement, detachPlacement } from '../services/placement-store.se
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
 import type { LayerData, ObjectPlacement } from '../types/data/index.ts'
+import { showPaintOf } from './paint-tile.command.ts'
 import type { Command } from './types.ts'
 
 /**
@@ -64,7 +65,7 @@ export class DuplicateLayerCommand implements Command<LayerContentPayload> {
   }
 
   apply(scene: Scene): void {
-    attachLayer(scene, this.payload)
+    if (attachLayer(scene, this.payload)) showPaintOf(scene, this.payload.layer.id)
   }
 
   revert(scene: Scene): void {
@@ -93,21 +94,21 @@ export class RemoveLayerCommand implements Command<LayerContentPayload> {
   }
 
   revert(scene: Scene): void {
-    attachLayer(scene, this.payload)
+    if (attachLayer(scene, this.payload)) showPaintOf(scene, this.payload.layer.id)
   }
 }
 
 /**
  * Put the payload's layer into the map: splice it into `MapData.layers`,
  * write its tiles into its plane's shadow and spawn its placements.
- * Idempotent — an already-present id is skipped whole, so a replayed op
- * cannot double-spawn.
+ * Idempotent — an already-present id is skipped whole and answered with
+ * `false`, so a replayed op cannot double-spawn.
  */
-function attachLayer(scene: Scene, payload: LayerContentPayload): void {
-  if (!(scene instanceof MapScene)) return
+function attachLayer(scene: Scene, payload: LayerContentPayload): boolean {
+  if (!(scene instanceof MapScene)) return false
   const layers = scene.mapResource?.mapData?.layers
-  if (!layers) return
-  if (layers.some((l) => l.id === payload.layer.id)) return
+  if (!layers) return false
+  if (layers.some((l) => l.id === payload.layer.id)) return false
   // A copy: the map's own layer is renamed and saved into later, and this
   // payload is the undo step that has to stay what it was.
   layers.splice(Math.max(0, Math.min(payload.index, layers.length)), 0, { ...payload.layer })
@@ -122,6 +123,7 @@ function attachLayer(scene: Scene, payload: LayerContentPayload): void {
     }
   }
   for (const placement of payload.placements) attachPlacement(scene, placement)
+  return true
 }
 
 /**

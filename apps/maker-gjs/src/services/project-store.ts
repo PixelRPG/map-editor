@@ -30,7 +30,6 @@ import {
   applyProjectMetaUpdate,
   applySpriteSetReference,
   applySpriteSetRemove,
-  applySpriteSetUpdate,
   applyStartupSet,
   type ColliderShape,
   type ComponentSpecRegistry,
@@ -42,6 +41,7 @@ import {
   type RoutineDefinition,
   type ItemDefinition,
   findItemUsages,
+  newIdMark,
   newItemId,
   type FlagData,
   type FlagKind,
@@ -78,31 +78,27 @@ import {
   type GameProjectData,
   type GameProjectResource,
   MAP_EDITOR_DATA_KIND,
-  MAP_MOOD_SET_KIND,
-  MAP_MUSIC_SET_KIND,
   MAP_SPRITESETS_SET_KIND,
   type MapMood,
-  type MapMoodSetOp,
   type MapMusic,
-  type MapMusicSetOp,
   type MapSpriteSetsSetOp,
   getSpriteGidSpan,
   nextFirstGid,
   MAP_REMOVE_KIND,
-  MAP_RENAME_KIND,
   type MapCreatePayload,
   type MapData,
   type MissingPicture,
   type MapEditorDataOp,
-  type MapRenameOp,
   type ProjectOp,
   SPRITESET_REMOVE_KIND,
+  SPRITESET_UPDATE_KIND,
+  type ValueOp,
+  type ValueRef,
+  valueRefOf,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetReference,
   SpriteSetResource,
-  type SpriteSetUpdatePayload,
-  STARTUP_SET_KIND,
   type TerrainData,
   textLanguages,
   withGameSystemConfig,
@@ -112,13 +108,13 @@ import {
   ENTITY_REMOVE_KIND,
   PLAYER_SET_KIND,
   isRecordOp,
-  projectDigest,
+  isSameValue,
+  isValueOp,
   projectMetaOf,
   type Overruled,
   type Properties,
   type GameSystemSettings,
   type SoundsSetOp,
-  type StartupSetOp,
   RecordOrder,
   type RecordOp,
 } from '@pixelrpg/engine'
@@ -265,7 +261,7 @@ const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndex
  *     (`project-store-broadcast.ts`), and
  *   - the application of inbound peer ops (the single-applier role) —
  *     {@link applyRemoteProjectOp} / {@link applyRemoteSpriteSetAdd} /
- *     {@link applyRemoteSpriteSetUpdate}.
+ *     {@link applyRemoteMapCreate} / {@link applyRemoteSkinPicture}.
  *
  * The class itself is the coordinator: it holds the state, the write
  * ORDER and the event emission. The decisions each step makes are pure
@@ -385,6 +381,14 @@ export class ProjectStore {
 
   private _order = new RecordOrder(false)
 
+  /**
+   * What a new id has to carry, so that it cannot be the one a friend makes in
+   * the same moment. `undefined` alone: ids stay as plain as their names.
+   */
+  idMark(): string | undefined {
+    return this._session ? newIdMark() : undefined
+  }
+
   /** The way out for every `__project/*` edit: past {@link _order}, which counts them. `null` without a session. */
   private get _out(): ProjectOpSender | null {
     const session = this._session
@@ -408,7 +412,6 @@ export class ProjectStore {
         ? {
             projectOp: (op) => this.applyRemoteProjectOp(op),
             spriteSetAdd: (payload) => this.applyRemoteSpriteSetAdd(payload),
-            spriteSetUpdate: (payload) => this.applyRemoteSpriteSetUpdate(payload),
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
@@ -421,11 +424,16 @@ export class ProjectStore {
 
   private _sharedRecord(data: GameProjectData): SharedRecord {
     const order = this._order
+    const loading = this._sheetsLoading
     return {
-      digest: () => projectDigest(data),
+      digest: () => order.digest(data, (ref) => this._valueNow(ref)),
       get counts() {
         return order.counts
       },
+      get isLoading() {
+        return loading.size > 0
+      },
+      shared: () => order.shared(),
       confirm: (seen) => order.confirm(seen),
     }
   }
@@ -704,6 +712,7 @@ export class ProjectStore {
       kind,
       this.sounds().map((x) => x.id),
       this.credits().map((x) => x.id),
+      this.idMark(),
     )
     const dest = projectFile(resource.path, sound.path)
     // The same sound again: its file is there, and Undo or a friend's copy may still use it.
@@ -725,7 +734,7 @@ export class ProjectStore {
     const label = name.trim()
     if (!label) return null
     const made = this.upsertItem({
-      id: newItemId(this.items(), label),
+      id: newItemId(this.items(), label, this.idMark()),
       name: newText(label, this.languages()),
       kind: 'thing',
     })
@@ -736,7 +745,11 @@ export class ProjectStore {
   createRoutine(name: string): string | null {
     const label = name.trim()
     if (!label) return null
-    const made = this.upsertRoutine({ id: newRoutineId(this.routines(), label), name: label, actions: [] })
+    const made = this.upsertRoutine({
+      id: newRoutineId(this.routines(), label, this.idMark()),
+      name: label,
+      actions: [],
+    })
     return made?.routine.id ?? null
   }
 
@@ -752,7 +765,7 @@ export class ProjectStore {
    */
   createFlag(name: string, kind: FlagKind = 'yes-no', scope: FlagScope = 'game'): string | null {
     if (!name.trim()) return null
-    const made = this.upsertFlag(newFlag(this.flags(), name, kind, scope))
+    const made = this.upsertFlag(newFlag(this.flags(), name, kind, scope, this.idMark()))
     if (!made) return null
     if (!made.previous) this._pickerFlags.add(made.flag.id)
     this.onFlagCreated?.(made.flag)
@@ -1223,11 +1236,9 @@ export class ProjectStore {
     if (!data || !trimmed) return false
     if (!(data.maps ?? []).some((m) => m.id === mapId)) return false
     if (this.mapDatas().find((m) => m.id === mapId)?.name === trimmed) return false
-    const renamed = applyMapRename(data, this.mapDatas(), { mapId, name: trimmed })
-    if (renamed) this._persistMap(renamed)
-    this._persistProject()
-    broadcastMapRename(this._out, mapId, trimmed)
-    this._events.emit('maps-changed', { renamed: mapId })
+    const before = this._mapName(mapId)
+    this._putMapName(mapId, trimmed)
+    broadcastMapRename(this._out, mapId, trimmed, before)
     return true
   }
 
@@ -1257,10 +1268,8 @@ export class ProjectStore {
     const data = this.data
     const before = data?.startup?.initialMapId
     if (!data || before === mapId) return false
-    if (!applyStartupSet(data, mapId)) return false
-    this._persistProject()
+    if (!this._putStartMap(mapId)) return false
     broadcastStartupSet(this._out, mapId, before)
-    this._events.emit('maps-changed', { startupChanged: true })
     return true
   }
 
@@ -1280,26 +1289,20 @@ export class ProjectStore {
     if (!data) return
     if (isRecordOp(op)) {
       this._applyRemoteRecord(data, op)
+    } else if (isValueOp(op)) {
+      this._applyRemoteValue(op)
     } else if (op.kind === SPRITESET_REMOVE_KIND) {
       this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
       this._applyRemoteMapEditorData(op.payload)
-    } else if (op.kind === MAP_MUSIC_SET_KIND) {
-      this._applyRemoteMapMusic(op.payload)
-    } else if (op.kind === MAP_MOOD_SET_KIND) {
-      this._applyRemoteMapMood(op.payload)
     } else if (op.kind === MAP_SPRITESETS_SET_KIND) {
       this._applyRemoteMapSpriteSets(op.payload)
     } else if (op.kind === FILE_WANTED_KIND) {
       this._files?.give(op)
     } else if (op.kind === FILE_PART_KIND) {
       this._files?.take(op)
-    } else if (op.kind === MAP_RENAME_KIND) {
-      this._applyRemoteMapRename(data, op.payload)
     } else if (op.kind === MAP_REMOVE_KIND) {
       this._applyMapRemoval(op.payload.mapId, true)
-    } else if (op.kind === STARTUP_SET_KIND) {
-      this._applyRemoteStartupSet(data, op)
     }
   }
 
@@ -1384,24 +1387,101 @@ export class ProjectStore {
   }
 
   /**
-   * Coarse rename of a map by id — reference + live map data — then
-   * persist both files and let the world view re-hydrate.
+   * An edit of a value beside the record: a map's name, music or mood, the
+   * start map, a sheet. {@link RecordOrder} says what the value has to be, so
+   * both sides end with the same one whichever edit arrived first.
    */
-  private _applyRemoteMapRename(data: GameProjectData, payload: MapRenameOp['payload']): void {
-    const renamed = applyMapRename(data, this.mapDatas(), payload)
-    if (renamed) this._persistMap(renamed)
-    this._persistProject()
-    this._events.emit('maps-changed', { renamed: payload.mapId })
+  private _applyRemoteValue(op: ValueOp): void {
+    const ref = valueRefOf(op)
+    const loading = ref.what === 'sheet' ? this._sheetsLoading.get(ref.id) : undefined
+    if (loading) {
+      void loading.then(() => this._applyRemoteValue(op))
+      return
+    }
+    const now = this._valueNow(ref)
+    const lost = this._lost()
+    const next = this._order.receiveValue(now, this._theirValue(op), lost.tell)
+    if (isSameValue(now, next) || !this._putValue(ref, next)) return
+    lost.say()
   }
 
-  /** Point the start map at a peer's choice; ignored for a map we don't have. */
-  private _applyRemoteStartupSet(data: GameProjectData, op: StartupSetOp): void {
-    const { initialMapId, before } = op.payload
-    const lost = this._lost()
-    if (!this._order.receiveStartMap(op) || !applyStartupSet(data, initialMapId, before, lost.tell)) return
+  /** What the peer sends of a sheet names no file of ours that it was not given. */
+  private _theirValue(op: ValueOp): ValueOp {
+    if (op.kind !== SPRITESET_UPDATE_KIND) return op
+    const { data, before } = op.payload
+    const payload = { data: this._theirSheet(data), ...(before ? { before: this._theirSheet(before) } : {}) }
+    return { ...op, payload }
+  }
+
+  private _valueNow({ what, id }: ValueRef): unknown {
+    switch (what) {
+      case 'map-name':
+        return this._mapName(id)
+      case 'map-music':
+        return this.mapMusic(id)
+      case 'map-mood':
+        return this.mapMood(id)
+      case 'start-map':
+        return this.startMapId()
+      case 'sheet':
+        return this.resource?.spriteSets.get(id)?.data
+    }
+  }
+
+  /** Answers whether it was stored: what a peer sends may be nothing the file takes. */
+  private _putValue({ what, id }: ValueRef, value: unknown): boolean {
+    switch (what) {
+      case 'map-name':
+        return typeof value === 'string' && this._putMapName(id, value)
+      case 'map-music':
+        return this._putMapMusic(id, value as MapMusic | null)
+      case 'map-mood':
+        return this._putMapMood(id, value as MapMood | null)
+      case 'start-map':
+        return this._putStartMap(value as string)
+      case 'sheet':
+        return this._putTheirSheet(id, value as SpriteSetData)
+    }
+  }
+
+  private _mapName(mapId: string): string | undefined {
+    const reference = this.data?.maps?.find(({ id }) => id === mapId)
+    // The project file may leave the name to the map.
+    return reference && (reference.name ?? this.mapDatas().find(({ id }) => id === mapId)?.name)
+  }
+
+  /** The reference and the map itself both carry the name. */
+  private _putMapName(mapId: string, name: string): boolean {
+    const data = this.data
+    if (!data?.maps?.some(({ id }) => id === mapId)) return false
+    const renamed = applyMapRename(data, this.mapDatas(), { mapId, name })
+    if (renamed) this._persistMap(renamed)
     this._persistProject()
-    lost.say()
+    this._events.emit('maps-changed', { renamed: mapId })
+    return true
+  }
+
+  private _putMapMusic(mapId: string, music: MapMusic | null): boolean {
+    const patched = applyMapMusicSet(this.mapDatas(), { mapId, music })
+    if (!patched) return false
+    this._persistMap(patched)
+    this._events.emit('map-music-changed', { mapId })
+    return true
+  }
+
+  private _putMapMood(mapId: string, mood: MapMood | null): boolean {
+    const patched = applyMapMoodSet(this.mapDatas(), { mapId, mood })
+    if (!patched) return false
+    this._persistMap(patched)
+    this._events.emit('map-mood-changed', { mapId })
+    return true
+  }
+
+  private _putStartMap(mapId: string): boolean {
+    if (!this.data || !applyStartupSet(this.data, mapId)) return false
+    this._persistProject()
     this._events.emit('maps-changed', { startupChanged: true })
+    return true
   }
 
   /**
@@ -1418,29 +1498,15 @@ export class ProjectStore {
     }
   }
 
-  /** Apply an inbound map-music change: patch, persist the map file, notify. Idempotent; no re-broadcast. */
-  private _applyRemoteMapMusic(payload: MapMusicSetOp['payload']): void {
-    const mapDatas = [...(this.resource?.maps.values() ?? [])].flatMap((m) => (m.mapData ? [m.mapData] : []))
-    const patched = applyMapMusicSet(mapDatas, payload)
-    if (!patched) return
-    this._persistMap(patched)
-    this._events.emit('map-music-changed', { mapId: payload.mapId })
-  }
-
   /**
    * Set (or clear, with `null`) the music a map plays: patch the live map
    * data, persist the map file, broadcast and notify. Returns false for an
    * unknown map, a malformed value or no change.
    */
   setMapMusic(mapId: string, music: MapMusic | null): boolean {
-    const mapDatas = this.mapDatas()
-    const before = JSON.stringify(mapDatas.find((m) => m.id === mapId)?.music ?? null)
-    if (before === JSON.stringify(music)) return false
-    const patched = applyMapMusicSet(mapDatas, { mapId, music })
-    if (!patched) return false
-    this._persistMap(patched)
-    broadcastMapMusic(this._out, mapId, music)
-    this._events.emit('map-music-changed', { mapId })
+    const before = this.mapMusic(mapId)
+    if (isSameValue(before, music) || !this._putMapMusic(mapId, music)) return false
+    broadcastMapMusic(this._out, mapId, music, before)
     return true
   }
 
@@ -1449,26 +1515,15 @@ export class ProjectStore {
     return this.mapDatas().find((m) => m.id === mapId)?.music ?? null
   }
 
-  /** Apply an inbound map-mood change, the way {@link _applyRemoteMapMusic} does. */
-  private _applyRemoteMapMood(payload: MapMoodSetOp['payload']): void {
-    const patched = applyMapMoodSet(this.mapDatas(), payload)
-    if (!patched) return
-    this._persistMap(patched)
-    this._events.emit('map-mood-changed', { mapId: payload.mapId })
-  }
-
   /**
    * Set the mood of a map, or put it back into full light with `null`: patch
    * the live map data, persist the map file, broadcast and notify. Returns
    * false for an unknown map or no change.
    */
   setMapMood(mapId: string, mood: MapMood | null): boolean {
-    if (this.mapMood(mapId) === mood) return false
-    const patched = applyMapMoodSet(this.mapDatas(), { mapId, mood })
-    if (!patched) return false
-    this._persistMap(patched)
-    broadcastMapMood(this._out, mapId, mood)
-    this._events.emit('map-mood-changed', { mapId })
+    const before = this.mapMood(mapId)
+    if (before === mood || !this._putMapMood(mapId, mood)) return false
+    broadcastMapMood(this._out, mapId, mood, before)
     return true
   }
 
@@ -1558,7 +1613,10 @@ export class ProjectStore {
     })
     this._persistProject()
     void (async () => {
-      await this._loadSpriteSetLive(paths.descriptor, id, 'Peer')
+      const loading = this._loadSpriteSetLive(paths.descriptor, id, 'Peer')
+      this._sheetsLoading.set(id, loading)
+      await loading
+      if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
       const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
       if (licence) this._files?.want([licence])
@@ -1566,34 +1624,16 @@ export class ProjectStore {
   }
 
   /**
-   * Apply an inbound sprite-set DESCRIPTOR update from a peer: overwrite
-   * the descriptor JSON + the live in-memory data and notify — galleries
-   * re-hydrate via `sprite-sets-changed` and live engine collision via
-   * `tile-properties-changed`. `applySpriteSetUpdate` keeps the LOCAL
-   * image descriptor (the `<id>.png` bytes are unchanged — only metadata
-   * moved) so a peer can't repoint our image. Ignored when we don't
-   * already have the set (adds come via {@link applyRemoteSpriteSetAdd})
-   * or the id is unsafe. Does NOT re-broadcast.
-   *
-   * Rides {@link _commitSpriteSet}, so a peer chunk this project cannot
-   * serialise or write leaves the local descriptor untouched instead of
-   * replacing it and swallowing the change event.
+   * Store the descriptor a peer's edit makes and tell everybody who draws from
+   * the sheet. Rides {@link _commitSpriteSet}, so one this project cannot
+   * serialise or write leaves ours untouched.
    */
-  applyRemoteSpriteSetUpdate(payload: SpriteSetUpdatePayload): void {
-    const id = payload.data.id
-    if (!isPlainFilename(id)) {
-      console.warn('[ProjectStore] Rejected peer sprite-set update with unsafe id:', id)
-      return
-    }
-    if (
-      !this._commitSpriteSet(id, (current) =>
-        applySpriteSetUpdate(current, { ...payload, data: this._theirSheet(payload.data) }),
-      )
-    )
-      return
+  private _putTheirSheet(id: string, data: SpriteSetData): boolean {
+    if (!isPlainFilename(id) || !this._commitSpriteSet(id, () => data)) return false
     this._events.emit('tile-properties-changed', { spriteSetId: id })
     this._events.emit('terrains-changed', { spriteSetId: id })
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
+    return true
   }
 
   // ────────────────────────────────────────────────────────────
@@ -1609,18 +1649,19 @@ export class ProjectStore {
    * the new set as a {@link SpriteSetChoice} for the character dialog to
    * select, or `null` if the copy/write failed. Broadcasts the set to
    * peers (chunked — carries the image bytes). `quiet` leaves it to the
-   * caller to say how it went.
+   * caller to say how it went. `isPack` keeps the id: a pack is found by it,
+   * and two people who add the same one add the same thing.
    */
   async importSpriteSet(
     { data, sourcePath }: SpriteSetImportResult,
-    { quiet = false }: { quiet?: boolean } = {},
+    { quiet = false, isPack = false }: { quiet?: boolean; isPack?: boolean } = {},
   ): Promise<SpriteSetChoice | null> {
     const notify = (notice: ProjectStoreNotice) => {
       if (!quiet) this._events.emit('notice', notice)
     }
     const resource = this.resource
     if (!resource?.data) return null
-    const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()))
+    const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()), 'item', isPack ? undefined : this.idMark())
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
@@ -1682,7 +1723,10 @@ export class ProjectStore {
       const sourcePath = GLib.build_filenamev([GLib.path_get_dirname(descriptorPath), data.image?.path ?? ''])
       // Before the set is sent: whoever gets it asks for the licence at once.
       this._copyLicenseFile(descriptorPath, data, pack.id)
-      const imported = await this.importSpriteSet({ data: { ...data, id: pack.id }, sourcePath }, options)
+      const imported = await this.importSpriteSet(
+        { data: { ...data, id: pack.id }, sourcePath },
+        { ...options, isPack: true },
+      )
       if (!imported) return null
       spriteSetId = imported.id
     }
@@ -1774,11 +1818,10 @@ export class ProjectStore {
   renameSpriteSet(id: string, name: string): void {
     const trimmed = name.trim()
     if (!trimmed) return
-    const renamed = this._commitSpriteSet(id, (current) =>
+    const renamed = this._editSpriteSet(id, (current) =>
       current.name === trimmed ? null : { ...current, name: trimmed },
     )
     if (!renamed) return
-    this._broadcastSpriteSetUpdate(id)
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
@@ -1804,8 +1847,8 @@ export class ProjectStore {
 
   /**
    * Apply a closure to a DRAFT of a sprite set's descriptor data, then
-   * persist the descriptor JSON + broadcast a chunked
-   * `__project/spriteset.update.chunk` so peers pick the change up. The
+   * persist the descriptor JSON + broadcast
+   * `__project/spriteset.update` so peers pick the change up. The
    * one write+broadcast path for descriptor content edits (animations).
    * Deliberately does NOT emit `sprite-sets-changed` — the initiating
    * lens refreshes itself; the set LIST didn't change.
@@ -1819,13 +1862,10 @@ export class ProjectStore {
    */
   // biome-ignore lint/suspicious/noConfusingVoidType: the everyday mutator is a void-returning block (`(d) => { d.name = x }`), which `boolean | undefined` would reject; only an explicit `false` means "rejected"
   mutateSpriteSetData(spriteSetId: string, mutator: (data: SpriteSetData) => boolean | void): boolean {
-    const changed = this._commitSpriteSet(spriteSetId, (current) => {
+    return this._editSpriteSet(spriteSetId, (current) => {
       const draft = draftSpriteSetData(current)
       return mutator(draft) === false ? null : draft
     })
-    if (!changed) return false
-    this._broadcastSpriteSetUpdate(spriteSetId)
-    return true
   }
 
   /**
@@ -1948,7 +1988,7 @@ export class ProjectStore {
     spriteIds: readonly number[],
     mutator: (def: SpriteSetData['sprites'][number], data: SpriteSetData) => void,
   ): void {
-    const changed = this._commitSpriteSet(spriteSetId, (current) => {
+    const changed = this._editSpriteSet(spriteSetId, (current) => {
       const draft = draftSpriteSetData(current)
       const wanted = new Set(spriteIds)
       const targets = draft.sprites.filter((s) => wanted.has(s.id))
@@ -1957,7 +1997,6 @@ export class ProjectStore {
       return draft
     })
     if (!changed) return
-    this._broadcastSpriteSetUpdate(spriteSetId)
     this._events.emit('tile-properties-changed', { spriteSetId })
   }
 
@@ -1995,7 +2034,7 @@ export class ProjectStore {
     const data = this.data
     if (!data) return null
     const taken = new Set((data.maps ?? []).map((m) => m.id))
-    const id = uniqueMapId(name, taken)
+    const id = uniqueMapId(name, taken, this.idMark())
     const paths = this._mapPaths(id)
     if (!paths) return null
     const mapData = build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas())))
@@ -2043,16 +2082,19 @@ export class ProjectStore {
   }
 
   /**
-   * Broadcast a sprite set's current DESCRIPTOR to peers (rename /
-   * animation edit / tile-prop change) — no image bytes, the peer already
-   * has the image. No-op solo. Sent after the local persist so the wire
-   * carries exactly what was saved.
+   * An edit of ours on a sheet: store it as {@link _commitSpriteSet} does, then
+   * broadcast it with what the sheet was before.
    */
-  private _broadcastSpriteSetUpdate(spriteSetId: string): void {
-    const data = this.resource?.spriteSets.get(spriteSetId)?.data
-    if (!data) return
-    broadcastSpriteSetUpdate(this._session, data)
+  private _editSpriteSet(spriteSetId: string, next: (current: SpriteSetData) => SpriteSetData | null): boolean {
+    const engineSet = this.resource?.spriteSets.get(spriteSetId)
+    const before = engineSet?.data
+    if (!before || !this._commitSpriteSet(spriteSetId, next)) return false
+    broadcastSpriteSetUpdate(this._out, engineSet.data ?? before, before)
+    return true
   }
+
+  /** Sheets of a peer that are being loaded; an edit of one waits for it. */
+  private readonly _sheetsLoading = new Map<string, Promise<void>>()
 
   /**
    * Load a freshly-written descriptor into the live resource map so the

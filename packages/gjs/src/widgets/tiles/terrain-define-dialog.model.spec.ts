@@ -209,6 +209,7 @@ export default async () => {
       expect(terrainIdFor('Deep Water', ['deep-water'])).toBe('deep-water-2')
       // A name with nothing id-able left still yields an addressable brush.
       expect(terrainIdFor('🌊', [])).toBe('terrain')
+      expect(terrainIdFor('Deep Water', [], 'k3f9x')).toBe('deep-water-k3f9x')
       expect(terrainIdFor('  ', ['terrain'])).toBe('terrain-2')
     })
   })

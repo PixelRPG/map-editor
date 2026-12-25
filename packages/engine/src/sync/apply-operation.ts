@@ -1,15 +1,12 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { liftNow } from '../commands/lift.ts'
-import {
-  type Command,
-  type CommandDirection,
-  type CommandRegistry,
-  type Operation,
-  runCommand,
-} from '../commands/types.ts'
+import { TileCommand } from '../commands/paint-tile.command.ts'
+import { runEdit } from '../commands/run-edit.ts'
+import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import { EventEmitter, type Scene } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { editNameOf, nameEdit } from '../services/tile-history.ts'
 import type { EngineEventMap } from '../types/index.ts'
 
 /** What an `Operation` asks for, with its command built. */
@@ -22,7 +19,7 @@ export interface DecodedOperation {
 
 /** Rebuild the command of an inbound op, or `null` (said on the console) when its kind is unknown. */
 export function decodeOperation(
-  op: Pick<Operation, 'kind' | 'payload' | 'direction' | 'origin'>,
+  op: Pick<Operation, 'kind' | 'payload' | 'direction' | 'origin' | 'edit'>,
   registry: CommandRegistry = BUILT_IN_COMMANDS,
 ): DecodedOperation | null {
   const factory = registry[op.kind]
@@ -30,8 +27,10 @@ export function decodeOperation(
     console.warn(`[sync] unknown command kind: ${op.kind}`)
     return null
   }
+  const command = factory(op.payload)
+  if (typeof op.edit === 'string') nameEdit(command, op.edit)
   return {
-    command: factory(op.payload),
+    command,
     direction: op.direction === 'revert' || op.direction === 'redo' ? op.direction : 'apply',
     ...(typeof op.origin === 'string' ? { origin: op.origin } : {}),
   }
@@ -44,16 +43,21 @@ export interface OwnEdit extends DecodedOperation {
 }
 
 /**
- * Do `edit` as if it had come before `own` (oldest first): the paint of our
- * own edits is lifted off, and they are done anew on top. An undo asks what a
- * cell holds, so doing it a second time on its own result would not do.
+ * Do `edit` as if it had come before `own` (oldest first). A tile edit goes in
+ * below our own ones that are new. What else we did is done anew on top; a
+ * command whose undo asks what is there is lifted off first, since a second
+ * time on its own result would not do.
  */
 export function applyUnder(scene: Scene, edit: DecodedOperation, own: readonly OwnEdit[]): void {
-  for (const { lift } of own.toReversed()) lift?.apply(scene)
-  runCommand(edit.command, edit.direction, scene)
-  for (const mine of own) {
+  const isTiles = ({ command }: OwnEdit) => command instanceof TileCommand
+  // Only a new edit has a place in the order; an undo of an older one says nothing about it.
+  const painted = own.filter((mine) => isTiles(mine) && mine.direction === 'apply')
+  const others = own.filter((mine) => !isTiles(mine))
+  for (const { lift } of others.toReversed()) lift?.apply(scene)
+  runEdit(edit.command, edit.direction, scene, { below: new Set(painted.map(({ command }) => editNameOf(command))) })
+  for (const mine of others) {
     mine.lift = liftNow(scene, mine.command)
-    runCommand(mine.command, mine.direction, scene)
+    runEdit(mine.command, mine.direction, scene)
   }
 }
 

@@ -33,6 +33,7 @@ export default async () => {
       expect(importedSoundId('Big Door Slam!.ogg', [])).toBe('big-door-slam')
       expect(importedSoundId('chest.ogg', ['chest'])).toBe('chest-2')
       expect(importedSoundId('???.wav', [])).toBe('sound')
+      expect(importedSoundId('chest.ogg', [], 'k3f9x')).toBe('chest-k3f9x')
     })
 
     await it('names and places an imported file inside the project', async () => {

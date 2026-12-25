@@ -1,4 +1,7 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
+import { groundAfter, TileCommand } from '../commands/paint-tile.command.ts'
+import { MapScene } from '../scenes/map.scene.ts'
+import { editNameOf, tileHistoryOf } from '../services/tile-history.ts'
 import { decodeOperation } from './apply-operation.ts'
 import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import type { Engine } from '../engine.ts'
@@ -37,7 +40,7 @@ interface SessionControllerOptions {
    * ops for maps this engine does not show.
    */
   listens?: boolean
-  /** Last word on an op before it is sent. `lift` puts back what the tiles of an undo or redo covered. */
+  /** Last word on an op before it is sent. `lift` as in `EngineEvent.COMMAND_EXECUTED`. */
   stamp?: (op: Operation, lift?: Command) => Operation
 }
 
@@ -71,6 +74,9 @@ export class SessionController {
   private localSeq: number
   private commandSub: { close(): void } | null = null
   private revertSub: { close(): void } | null = null
+  private settledSub: { close(): void } | null = null
+  /** Edits nobody can undo any more, by map: the next op says so. */
+  private settled: Record<string, readonly string[]> = {}
   private sessionSub: { close(): void } | null = null
   private closed = false
 
@@ -82,6 +88,10 @@ export class SessionController {
     this.onSessionProtocol = opts.onSessionProtocol ?? null
     this.stamp = opts.stamp ?? ((op) => op)
     this.localSeq = opts.firstSeq ?? 0
+
+    this.settledSub = this.engine.events.on(EngineEvent.EDITS_SETTLED, ({ mapId, edits }) => {
+      this.settled = { ...this.settled, [mapId]: [...(this.settled[mapId] ?? []), ...edits] }
+    })
 
     // Local → wire (initial execute + redo). `origin`
     // (the initiating actor when not the local user — e.g. the AI
@@ -152,6 +162,8 @@ export class SessionController {
     this.commandSub = null
     this.revertSub?.close()
     this.revertSub = null
+    this.settledSub?.close()
+    this.settledSub = null
     this.sessionSub?.close()
     this.sessionSub = null
   }
@@ -170,16 +182,39 @@ export class SessionController {
     { origin, mapId = this.engine.currentMapId }: { origin?: string; mapId?: string | null },
     lift?: Command,
   ): Operation {
+    const settled = this.settled
+    this.settled = {}
     const op = {
-      kind: command.kind,
-      payload: command.payload,
+      ...this.asHeard(command, direction),
       peerId: this.peerId,
       seq: this.localSeq++,
-      direction,
       ...(origin !== undefined ? { origin } : {}),
       ...(mapId ? { mapId } : {}),
+      ...(Object.keys(settled).length > 0 ? { settled } : {}),
     }
     return this.stamp(op, lift)
+  }
+
+  /**
+   * What the friend has to do. An undo of a tile edit names the edit; one that
+   * is older than the friend's copy of the map says what the ground is now.
+   */
+  private asHeard(
+    command: Command,
+    direction: CommandDirection,
+  ): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit'> {
+    const { kind, payload } = command
+    if (!(command instanceof TileCommand)) return { kind, payload, direction }
+    const edit = editNameOf(command)
+    const map =
+      this.engine.excalibur?.currentScene instanceof MapScene ? this.engine.excalibur.currentScene.mapResource : null
+    if (direction === 'apply' || !map || tileHistoryOf(map.mapData).isShared(edit)) {
+      return { kind, payload, direction, edit }
+    }
+    const ground = groundAfter(map, command)
+    return ground
+      ? { kind: ground.kind, payload: ground.payload, direction: 'apply', edit: editNameOf(ground) }
+      : { kind, payload, direction, edit }
   }
 
   private applyInbound(rawOp: unknown): void {

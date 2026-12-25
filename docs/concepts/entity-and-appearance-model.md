@@ -228,7 +228,7 @@ Phases B+C land together or B slightly ahead; do **not** build the object-tool U
 
 ## Transport / collab
 
-Unchanged in principle, restated for the new shapes: entity definitions, appearances, templates and states are **project-level** data → `__project/*` ops (idempotent upserts that carry the whole record and what it was before the edit, so two people's edits of one record both stay — like `__project/spriteset.update.chunk`, PR #156). Placements are scene state → `Command` op-log (undo + peers). State *switches* at runtime are gameplay events → op-log once multiplayer game-ops land. All five transport constraints in `AGENTS.md` apply to every new shape here (stable ids, operation-oriented mutation, JSON-serialisable, no circular refs, awareness for ephemeral presence).
+Unchanged in principle, restated for the new shapes: entity definitions, appearances, templates and states are **project-level** data → `__project/*` ops (idempotent upserts that carry the whole record and what it was before the edit, so two people's edits of one record both stay — like `__project/spriteset.update`, PR #156). Placements are scene state → `Command` op-log (undo + peers). State *switches* at runtime are gameplay events → op-log once multiplayer game-ops land. All five transport constraints in `AGENTS.md` apply to every new shape here (stable ids, operation-oriented mutation, JSON-serialisable, no circular refs, awareness for ephemeral presence).
 
 ## Open questions
 

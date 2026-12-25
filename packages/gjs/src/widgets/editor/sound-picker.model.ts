@@ -3,7 +3,14 @@
 // bank. GTK-free (and gettext-free) so it can be specced; the caller owns
 // every translated string.
 
-import { type CreditEntry, type LocalizedText, resolveText, type SoundEntry, type SoundKind } from '@pixelrpg/engine'
+import {
+  type CreditEntry,
+  type LocalizedText,
+  markedId,
+  resolveText,
+  type SoundEntry,
+  type SoundKind,
+} from '@pixelrpg/engine'
 
 /** One sound as the picker lists it: the stored id, the name shown and what it is for. */
 export interface SoundChoice {
@@ -29,14 +36,15 @@ export function soundDisplayName(choices: readonly SoundChoice[], id: string, mi
   return choices.find((c) => c.value === id)?.label ?? missing
 }
 
-/** The id for an imported file called `fileName`: a slug, made unique among `taken`. */
-export function importedSoundId(fileName: string, taken: readonly string[]): string {
+/** The id for an imported file called `fileName`: a slug, made unique among `taken`; `idMark` as in the engine's `markedId`. */
+export function importedSoundId(fileName: string, taken: readonly string[], idMark?: string): string {
   const stem = fileName.replace(/\.[^.]*$/, '')
-  const slug =
+  const name =
     stem
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'sound'
+  const slug = markedId(name, idMark)
   if (!taken.includes(slug)) return slug
   let n = 2
   while (taken.includes(`${slug}-${n}`)) n++
@@ -79,8 +87,9 @@ export function importedSound(
   kind: SoundKind,
   takenSoundIds: readonly string[],
   takenCreditIds: readonly string[],
+  idMark?: string,
 ): { sound: SoundEntry; credit: CreditEntry } {
-  const id = importedSoundId(fileName, takenSoundIds)
+  const id = importedSoundId(fileName, takenSoundIds, idMark)
   const name = importedSoundName(fileName)
   let creditId = `sound-${id}`
   let n = 2

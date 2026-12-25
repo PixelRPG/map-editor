@@ -1145,6 +1145,7 @@ export class ApplicationWindow
       return { sounds, previewSound, stopSound, importSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
+    this._scene_editor_view.idMark = () => this._projectStore.idMark()
     this._atlas_view.soundOptions = soundOptions
     const { castView, objectsView } = this._library_view
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
@@ -2630,10 +2631,15 @@ export class ApplicationWindow
     if (!layers) return
     const activeId = this._scene_editor_view.activeLayerId
     const active = activeId ? layers.find((l) => l.id === activeId) : undefined
-    const layer = nextLayerDraft(layers, isLayerPlane(plane) ? plane : active?.plane, (number) =>
-      _('Layer %s').replace('%s', number),
+    const engine = this._engineCtl.engine
+    const layer = nextLayerDraft(
+      layers,
+      isLayerPlane(plane) ? plane : active?.plane,
+      (number) => _('Layer %s').replace('%s', number),
+      engine?.usedLayerIds(),
+      this._projectStore.idMark(),
     )
-    if (!this._engineCtl.engine?.addLayer(layer)) return
+    if (!engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
     this._showToast(_('Added “%s”').replace('%s', layer.name))
   }

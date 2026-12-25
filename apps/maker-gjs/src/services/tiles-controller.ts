@@ -24,6 +24,7 @@ export class TilesController {
     cast: CastController,
   ) {
     view.bindCallbacks(this.callbacks)
+    view.idMark = () => this.store.idMark()
     // The Sheets view lists appearances as raw assets (import / delete /
     // glance); animation authoring lives in the Cast matrix now. The cast
     // controller still owns appearance data + pushes the list + shared
@@ -70,7 +71,7 @@ export class TilesController {
     // Tile-property mutations (collision / Surface) delegate to the store —
     // the single owner of sprite-set descriptor writes + collab
     // broadcast — so a local edit persists, broadcasts a
-    // `__project/spriteset.update.chunk` to peers, and refreshes live
+    // `__project/spriteset.update` to peers, and refreshes live
     // engine collision through the host's `tile-properties-changed`
     // subscription. This controller only refreshes the inspector
     // afterwards so the panel reflects the new state.

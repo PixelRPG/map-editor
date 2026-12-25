@@ -1,0 +1,191 @@
+import type { TileSprite } from './map-editor-shadow.service.ts'
+import { parseShadowCoordKey, shadowCoordKey } from './map-editor-shadow.service.ts'
+import type { MapData } from '../types/data/index.ts'
+
+type Sprites = readonly TileSprite[]
+
+/** What one edit put on a cell. */
+interface Mark {
+  readonly edit: string
+  readonly sprites: Sprites
+  /** `false` while the edit is undone here. */
+  isOn: boolean
+}
+
+interface Cell {
+  /** What lay there before all marks. Absent while the layer is not on the map: what it comes back with. */
+  ground?: Sprites
+  /** Oldest first, in the order the host has them in. */
+  marks: Mark[]
+}
+
+interface Edit {
+  /** Counts up with every edit that is recorded. */
+  readonly at: number
+  readonly cells: readonly Cell[]
+}
+
+export interface CellAddress {
+  readonly layerId: string
+  readonly tileX: number
+  readonly tileY: number
+}
+
+/** A cell an edit writes. */
+export interface EditedCell extends CellAddress {
+  readonly sprites: Sprites
+  /** What to take for the ground if nothing is known of the cell yet. */
+  readonly ground: Sprites | undefined
+}
+
+/**
+ * Who painted what on the cells of one map, over what was there before.
+ *
+ * A cell shows the topmost edit that is not undone, or its ground. So an undo
+ * takes away one edit wherever it lies, and never puts an old tile back: once
+ * everybody has undone everything the ground is left, in whatever order they
+ * did it. Only the person who made an edit switches it off and on, so these
+ * switches need no order between two people. Where a new edit lies among the
+ * others does: the host's order counts (`below`).
+ */
+export class TileHistory {
+  private readonly layers = new Map<string, Map<string, Cell>>()
+  /** The edits somebody may still undo or do again. */
+  private readonly edits = new Map<string, Edit>()
+  private count = 0
+  /** A copy of the map that a friend got holds all edits below this number. */
+  private sharedFrom = 0
+
+  /** Put an edit on its cells, on top, or below the edits named in `below`. Doing it twice is the same as once. */
+  record(edit: string, cells: readonly EditedCell[], below: ReadonlySet<string> = new Set()): void {
+    if (this.edits.has(edit)) {
+      this.switch(edit, cells, true)
+      return
+    }
+    const written = cells.map(({ sprites, ground, ...address }) => {
+      const cell = this.cellAt(address, ground)
+      const at = cell.marks.findIndex((mark) => below.has(mark.edit))
+      cell.marks.splice(at < 0 ? cell.marks.length : at, 0, { edit, sprites, isOn: true })
+      return cell
+    })
+    this.edits.set(edit, { at: this.count++, cells: written })
+  }
+
+  /** Whether somebody may still undo this edit, or do it again. */
+  knows(edit: string): boolean {
+    return this.edits.has(edit)
+  }
+
+  /** Undo (`false`) an edit on these cells, or do it again. */
+  switch(edit: string, cells: readonly CellAddress[], isOn: boolean): void {
+    for (const address of cells) {
+      const mark = this.find(address)?.marks.find((candidate) => candidate.edit === edit)
+      if (mark) mark.isOn = isOn
+    }
+  }
+
+  /** What the cell shows, or would without the edit `without`; `undefined` when nothing is known of it. */
+  shown(address: CellAddress, without?: string): Sprites | undefined {
+    const cell = this.find(address)
+    return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && edit !== without)?.sprites ?? cell.ground)
+  }
+
+  /** Change what lies below all edits. Nothing to do for a cell nobody painted: its ground is what it shows. */
+  setGround(address: CellAddress, sprites: Sprites): void {
+    const cell = this.find(address)
+    if (cell) cell.ground = sprites
+  }
+
+  /** The layer came back with these sprites on a cell that was painted while it was away. */
+  setMissingGround(address: CellAddress, sprites: Sprites): void {
+    const cell = this.find(address)
+    if (cell) cell.ground ??= sprites
+  }
+
+  /**
+   * A friend gets a copy of the map as it is now. The copy does not say who
+   * painted what. Whoever had one before is gone, and undoes nothing any more.
+   */
+  share(): void {
+    this.settle([...this.edits.keys()].filter((name) => !name.startsWith(OWN)))
+    this.sharedFrom = this.count
+  }
+
+  /** Whether a friend who got a copy heard of this edit by itself. */
+  isShared(edit: string): boolean {
+    return (this.edits.get(edit)?.at ?? -1) >= this.sharedFrom
+  }
+
+  /** What the edits that went into a friend's copy show there now: the ground of the friend's cell. */
+  shownInCopy(address: CellAddress): Sprites | undefined {
+    const cell = this.find(address)
+    return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && !this.isShared(edit))?.sprites ?? cell.ground)
+  }
+
+  /**
+   * These edits stay as they are for good. An undone one is forgotten, and so
+   * is all that a done one covers.
+   */
+  settle(edits: Iterable<string>): void {
+    const touched = new Set<Cell>()
+    for (const name of edits) {
+      for (const cell of this.edits.get(name)?.cells ?? []) touched.add(cell)
+      this.edits.delete(name)
+    }
+    for (const cell of touched) {
+      // The ground is not replaced: the host may still change it, and it lies below.
+      const floor = cell.marks.findLastIndex(({ isOn, edit }) => isOn && !this.knows(edit))
+      cell.marks = cell.marks.filter(({ isOn, edit }, at) => at >= floor && (isOn || this.knows(edit)))
+    }
+  }
+
+  /** The cells of a layer that somebody painted. */
+  cellsOf(layerId: string): CellAddress[] {
+    return [...(this.layers.get(layerId)?.keys() ?? [])].map((key) => ({ layerId, ...parseShadowCoordKey(key) }))
+  }
+
+  /** The layers somebody painted on, also those that are not on the map now. A new layer must not get such an id. */
+  layerIds(): string[] {
+    return [...this.layers.keys()]
+  }
+
+  private find({ layerId, tileX, tileY }: CellAddress): Cell | undefined {
+    return this.layers.get(layerId)?.get(shadowCoordKey(tileX, tileY))
+  }
+
+  private cellAt(address: CellAddress, ground: Sprites | undefined): Cell {
+    const { layerId, tileX, tileY } = address
+    const cells = this.layers.get(layerId) ?? new Map<string, Cell>()
+    this.layers.set(layerId, cells)
+    const key = shadowCoordKey(tileX, tileY)
+    const cell = cells.get(key) ?? { ground, marks: [] }
+    cells.set(key, cell)
+    return cell
+  }
+}
+
+const histories = new WeakMap<MapData, TileHistory>()
+
+/** The history of a map. It belongs to the map's data, so it is the same with and without an engine. */
+export function tileHistoryOf(map: MapData): TileHistory {
+  const history = histories.get(map) ?? new TileHistory()
+  histories.set(map, history)
+  return history
+}
+
+/** Two apps never give two edits one name. */
+const OWN = `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}-`
+let made = 0
+const names = new WeakMap<object, string>()
+
+/** The name of the edit a command stands for, the same on every side and after every undo. */
+export function editNameOf(command: object): string {
+  const name = names.get(command) ?? `${OWN}${(made++).toString(36)}`
+  names.set(command, name)
+  return name
+}
+
+/** `command` is a part or a copy of the edit called `name`. */
+export function nameEdit(command: object, name: string): void {
+  names.set(command, name)
+}

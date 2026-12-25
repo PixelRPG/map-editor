@@ -91,7 +91,7 @@ export const MAP_MUSIC_SET_KIND = '__project/map.music.set'
 export const MAP_MOOD_SET_KIND = '__project/map.mood.set'
 export const MAP_SPRITESETS_SET_KIND = '__project/map.spritesets.set'
 export const SPRITESET_ADD_CHUNK_KIND = '__project/spriteset.add.chunk'
-export const SPRITESET_UPDATE_CHUNK_KIND = '__project/spriteset.update.chunk'
+export const SPRITESET_UPDATE_KIND = '__project/spriteset.update'
 export const SPRITESET_REMOVE_KIND = '__project/spriteset.remove'
 export const MAP_CREATE_CHUNK_KIND = '__project/map.create.chunk'
 export const MAP_RENAME_KIND = '__project/map.rename'
@@ -241,7 +241,7 @@ export interface MapEditorDataOp {
  */
 export interface MapMusicSetOp {
   kind: typeof MAP_MUSIC_SET_KIND
-  payload: { mapId: string; music: MapMusic | null }
+  payload: { mapId: string; music: MapMusic | null; before?: MapMusic | null }
   peerId: string
   seq: number
 }
@@ -249,7 +249,7 @@ export interface MapMusicSetOp {
 /** Peer → peers: a map's mood changed; `null` = the map is in full light. Otherwise like {@link MapMusicSetOp}. */
 export interface MapMoodSetOp {
   kind: typeof MAP_MOOD_SET_KIND
-  payload: { mapId: string; mood: MapMood | null }
+  payload: { mapId: string; mood: MapMood | null; before?: MapMood | null }
   peerId: string
   seq: number
 }
@@ -304,20 +304,6 @@ export interface SpriteSetAddChunkOp {
 }
 
 /**
- * The data a sprite-set DESCRIPTOR update carries to peers: just the
- * {@link SpriteSetData} (NO image bytes — the image already exists on
- * every peer from the original add). Sent when a sprite set's metadata
- * changes without the image: a rename (`data.name`), an animation edit
- * (`data.characterAnimations`), or a tile-property change
- * (`data.sprites[].solid`/`surface`). The receiver overwrites only the
- * descriptor JSON + live data; the reference (`firstGid`) + the image
- * file stay untouched.
- */
-export interface SpriteSetUpdatePayload {
-  data: SpriteSetData
-}
-
-/**
  * A project's own window picture. It goes ahead of the `ui.set` that names
  * `path`, so the receiver has the file when it is asked to draw from it.
  */
@@ -351,24 +337,15 @@ export interface FilePartOp {
 }
 
 /**
- * Peer → peers: one chunk of a sprite-set DESCRIPTOR update. Same
- * chunked transport as {@link SpriteSetAddChunkOp} (a fat tileset
- * descriptor can exceed the SCTP single-send ceiling) but carries a
- * {@link SpriteSetUpdatePayload} — no image bytes. The receiver
- * reassembles by `transferId` and applies the descriptor in place
- * against the set it already has (an update for a set the peer lacks is
- * ignored — adds come via {@link SpriteSetAddChunkOp}).
+ * Peer → peers: the descriptor of a sheet changed: a rename, an animation, a
+ * ground brush, what a tile is. No picture, everybody has that one from the
+ * add. `before` is the descriptor the edit started from; the receiver takes
+ * over what differs ({@link applySpriteSetUpdate}). An update for a sheet the
+ * receiver does not have is passed over.
  */
-export interface SpriteSetUpdateChunkOp {
-  kind: typeof SPRITESET_UPDATE_CHUNK_KIND
-  payload: {
-    /** Stable id grouping the chunks of one transfer (`<peerId>:<n>`). */
-    transferId: string
-    chunkIndex: number
-    totalChunks: number
-    /** Slice of the JSON-serialised {@link SpriteSetUpdatePayload}. */
-    data: string
-  }
+export interface SpriteSetUpdateOp {
+  kind: typeof SPRITESET_UPDATE_KIND
+  payload: { data: SpriteSetData; before?: SpriteSetData }
   peerId: string
   seq: number
 }
@@ -434,7 +411,7 @@ export interface MapCreateChunkOp {
  */
 export interface MapRenameOp {
   kind: typeof MAP_RENAME_KIND
-  payload: { mapId: string; name: string }
+  payload: { mapId: string; name: string; before?: string }
   peerId: string
   seq: number
 }
@@ -630,7 +607,7 @@ export type ProjectOp = (
   | MapRemoveOp
   | StartupSetOp
   | SpriteSetAddChunkOp
-  | SpriteSetUpdateChunkOp
+  | SpriteSetUpdateOp
   | SpriteSetRemoveOp
 ) & {
   /**
@@ -651,14 +628,9 @@ export function isProjectOp(rawOp: unknown): rawOp is ProjectOp {
   return typeof k === 'string' && k.startsWith(PROJECT_OP_PREFIX)
 }
 
-/** In bytes, with room for the rest of the op: WebRTC drops a message above 64 KiB without a word. */
-const MAX_UPSERT_BYTES = 48 * 1024
-
-/** The record with what it was before, unless both together would be too much for one message. */
+/** The record with what it was before. However big they are: `PeerSession` sends a long op in parts. */
 function upsert<P extends object, T>(record: P, before: T | undefined): P & { before?: T } {
-  if (before === undefined) return record
-  const both = { ...record, before }
-  return new TextEncoder().encode(JSON.stringify(both)).length > MAX_UPSERT_BYTES ? record : both
+  return before === undefined ? record : { ...record, before }
 }
 
 /**
@@ -1293,10 +1265,11 @@ export function createMapMusicSetOp(args: {
   seq: number
   mapId: string
   music: MapMusic | null
+  before?: MapMusic | null
 }): MapMusicSetOp {
   return {
     kind: MAP_MUSIC_SET_KIND,
-    payload: { mapId: args.mapId, music: args.music },
+    payload: upsert({ mapId: args.mapId, music: args.music }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1328,10 +1301,11 @@ export function createMapMoodSetOp(args: {
   seq: number
   mapId: string
   mood: MapMood | null
+  before?: MapMood | null
 }): MapMoodSetOp {
   return {
     kind: MAP_MOOD_SET_KIND,
-    payload: { mapId: args.mapId, mood: args.mood },
+    payload: upsert({ mapId: args.mapId, mood: args.mood }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1400,10 +1374,16 @@ export function applyMapSpriteSetsSet(
 }
 
 /** Build a map-rename envelope (whole new name, keyed by map id). */
-export function createMapRenameOp(args: { peerId: string; seq: number; mapId: string; name: string }): MapRenameOp {
+export function createMapRenameOp(args: {
+  peerId: string
+  seq: number
+  mapId: string
+  name: string
+  before?: string
+}): MapRenameOp {
   return {
     kind: MAP_RENAME_KIND,
-    payload: { mapId: args.mapId, name: args.name },
+    payload: upsert({ mapId: args.mapId, name: args.name }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1429,7 +1409,7 @@ export function createStartupSetOp(args: {
   const { initialMapId, before } = args
   return {
     kind: STARTUP_SET_KIND,
-    payload: { initialMapId, ...(before === undefined ? {} : { before }) },
+    payload: upsert({ initialMapId }, before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1507,17 +1487,9 @@ export function applyMapRemove(data: GameProjectData, mapId: string): MapReferen
  * see {@link StartupSetOp} for why an unknown map is ignored rather
  * than trusted.
  */
-export function applyStartupSet(
-  data: GameProjectData,
-  initialMapId: string,
-  before?: string,
-  tell?: OnOverruled,
-): boolean {
+export function applyStartupSet(data: GameProjectData, initialMapId: string): boolean {
   if (!data.startup) return false
   if (!(data.maps ?? []).some((m) => m.id === initialMapId)) return false
-  if (before !== undefined) {
-    editedLike({ start: data.startup.initialMapId }, { start: before }, { start: initialMapId }, tell)
-  }
   data.startup.initialMapId = initialMapId
   return true
 }
@@ -1571,16 +1543,19 @@ export function chunkSpriteSetAdd(args: {
   return buildChunks(SPRITESET_ADD_CHUNK_KIND, args.transferId, JSON.stringify(args.payload))
 }
 
-/**
- * Slice a {@link SpriteSetUpdatePayload} (descriptor-only — no image
- * bytes) into ordered chunk-op bodies. Mirrors {@link chunkSpriteSetAdd}
- * but tags the chunks {@link SPRITESET_UPDATE_CHUNK_KIND}.
- */
-export function chunkSpriteSetUpdate(args: {
-  transferId: string
-  payload: SpriteSetUpdatePayload
-}): Array<Omit<SpriteSetUpdateChunkOp, 'peerId' | 'seq'>> {
-  return buildChunks(SPRITESET_UPDATE_CHUNK_KIND, args.transferId, JSON.stringify(args.payload))
+/** Build a sheet-update envelope; `before` as in {@link SpriteSetUpdateOp}. */
+export function createSpriteSetUpdateOp(args: {
+  peerId: string
+  seq: number
+  data: SpriteSetData
+  before?: SpriteSetData
+}): SpriteSetUpdateOp {
+  return {
+    kind: SPRITESET_UPDATE_KIND,
+    payload: upsert({ data: args.data }, args.before),
+    peerId: args.peerId,
+    seq: args.seq,
+  }
 }
 
 export function createFileWantedOp(args: { peerId: string; seq: number; path: string; from: number }): FileWantedOp {
@@ -1667,16 +1642,40 @@ export function applySpriteSetReference(data: GameProjectData, reference: Sprite
   else sets.push(reference)
 }
 
+/** The lists of a sheet whose entries have a name of their own. */
+const SHEET_LISTS = ['animations', 'characterAnimations', 'terrains'] as const
+
 /**
- * Merge an inbound sprite-set DESCRIPTOR update into the locally-held
- * descriptor: take the peer's data wholesale (name, animations,
- * `sprites[].solid`/`tileProperties`, …) but pin the image to the local
- * one, also when there is none — an update never carries image bytes (the `<id>.png` on disk is
- * unchanged) and a peer must not be able to repoint our image file.
- * Pure + idempotent; the caller swaps the result into its live resource
- * and persists.
+ * The descriptor `local` with a peer's edit in it. With `before` only what
+ * differs between the two is changed, so a rename and a new animation both
+ * stay; without, the peer's data counts whole. Our picture stays ours either
+ * way, also when there is none: an update brings no picture, and a peer must
+ * not be able to point ours somewhere else. Pure and idempotent.
  */
-export function applySpriteSetUpdate(local: SpriteSetData, payload: SpriteSetUpdatePayload): SpriteSetData {
-  const { image: _theirs, ...data } = payload.data
-  return local.image ? { ...data, image: local.image } : data
+export function applySpriteSetUpdate(
+  local: SpriteSetData,
+  { data, before }: SpriteSetUpdateOp['payload'],
+  tell?: OnOverruled,
+): SpriteSetData {
+  const { image: _theirs, ...next } = before ? editedSheet(local, before, data, tell) : data
+  return local.image ? { ...next, image: local.image } : next
+}
+
+function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData, tell?: OnOverruled): SpriteSetData {
+  // A copy: with no other change it is `now` itself, and that is not ours to write in.
+  const result = { ...editedLike(now, withoutLists(from), withoutLists(to), tell) }
+  for (const list of SHEET_LISTS) {
+    const [before, after] = [from[list] ?? [], to[list] ?? []] as [{ id: string }[], { id: string }[]]
+    if (sameJsonValue(before, after)) continue
+    const merged = editedById((now[list] ?? []) as { id: string }[], before, after, tell)
+    if (merged.length > 0) Object.assign(result, { [list]: merged })
+    else delete result[list]
+  }
+  return result
+}
+
+function withoutLists(sheet: SpriteSetData): SpriteSetData {
+  const rest = { ...sheet }
+  for (const list of SHEET_LISTS) delete rest[list]
+  return rest
 }

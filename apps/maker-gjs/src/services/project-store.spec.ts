@@ -56,12 +56,13 @@ import {
   type SkinPicturePayload,
   type SpriteSetAddPayload,
   type SpriteSetData,
-  type SpriteSetUpdatePayload,
   SOUNDS_SET_KIND,
   createSoundsSetOp,
   createFileWantedOp,
   STARTUP_SET_KIND,
   withLocaleText,
+  createSpriteSetUpdateOp,
+  SPRITESET_UPDATE_KIND,
 } from '@pixelrpg/engine'
 
 import { editSkin } from './look-edit.ts'
@@ -174,7 +175,7 @@ function makeIo(behaviour: 'ok' | 'fail' | 'throw' = 'ok'): ProjectStoreIo & {
 /** Recording collab-session fake satisfying {@link ProjectSyncSession}. */
 function makeSession(): ProjectSyncSession & {
   sent: ProjectOp[]
-  sentSpriteSets: SpriteSetUpdatePayload[]
+  sentSpriteSets: SpriteSetData[]
   sentMaps: MapCreatePayload[]
   sentPictures: SkinPicturePayload[]
   sentEdits: { mapId: string; command: Command }[]
@@ -182,7 +183,7 @@ function makeSession(): ProjectSyncSession & {
   const sentPictures: SkinPicturePayload[] = []
   const sentEdits: { mapId: string; command: Command }[] = []
   const sent: ProjectOp[] = []
-  const sentSpriteSets: SpriteSetUpdatePayload[] = []
+  const sentSpriteSets: SpriteSetData[] = []
   const sentMaps: MapCreatePayload[] = []
   return {
     sent,
@@ -194,12 +195,11 @@ function makeSession(): ProjectSyncSession & {
       sentEdits.push({ mapId, command })
     },
     sendProjectOp(build) {
-      sent.push(build({ peerId: 'local-peer', seq: sent.length }))
+      const op = build({ peerId: 'local-peer', seq: sent.length })
+      sent.push(op)
+      if (op.kind === SPRITESET_UPDATE_KIND) sentSpriteSets.push(op.payload.data)
     },
     sendSpriteSetAdd(_payload: SpriteSetAddPayload) {},
-    sendSpriteSetUpdate(payload: SpriteSetUpdatePayload) {
-      sentSpriteSets.push(payload)
-    },
     sendMapCreate(payload: MapCreatePayload) {
       sentMaps.push(payload)
     },
@@ -209,7 +209,6 @@ function makeSession(): ProjectSyncSession & {
     onSkinPictureReceived: null,
     onProjectOpReceived: null,
     onSpriteSetAddReceived: null,
-    onSpriteSetUpdateReceived: null,
     onMapCreateReceived: null,
   }
 }
@@ -1201,7 +1200,7 @@ export default async () => {
       tom.store.importSound('sfx', '/home/tom/dog.wav')
       carry()
       const path = mia.store.sounds()[0].path
-      expect(first).toBe('dog')
+      expect(first?.startsWith('dog-')).toBe(true)
       expect(mia.io.files.get(DIR + path)).toStrictEqual(wav('large'))
       expect([...mia.io.files.values()].filter((file) => file.length === wav('small').length)).toHaveLength(3)
       expect(mia.store.importSound('sfx', '/home/mia/nowhere.wav')).toBeNull()
@@ -1473,6 +1472,9 @@ export default async () => {
       ...overrides,
     }) as unknown as SpriteSetData
 
+  const theirEdit = (overrides: Partial<Record<string, unknown>>) =>
+    createSpriteSetUpdateOp({ peerId: 'peer', seq: 0, data: spriteSetData(overrides), before: spriteSetData() })
+
   /**
    * A store with one live sprite set registered. Descriptor paths build
    * filesystem paths through GLib, which is only real under the GJS
@@ -1505,10 +1507,7 @@ export default async () => {
           draft.name = 'Mutated'
         }),
     ],
-    [
-      'applyRemoteSpriteSetUpdate',
-      (store) => store.applyRemoteSpriteSetUpdate({ data: spriteSetData({ name: 'Peer' }) } as SpriteSetUpdatePayload),
-    ],
+    ['a sheet edit of a peer', (store) => store.applyRemoteProjectOp(theirEdit({ name: 'Peer' }))],
   ]
 
   await describe('ProjectStore — sprite-set descriptor writes', async () => {
@@ -1539,27 +1538,26 @@ export default async () => {
       })
     }
 
-    await it('applyRemoteSpriteSetUpdate keeps the local descriptor when the peer chunk fails to serialise', async () => {
+    await it('a sheet edit of a peer that fails to serialise leaves the local descriptor', async () => {
       if (!hasGLibPaths) return
       // The exact reachable-from-the-network case: a peer sends a
       // descriptor `SpriteSetFormat.serialize` rejects. Before the guard
       // the throw escaped the store — after `engineSet.data` had already
       // been replaced and before any change event was emitted.
       const { store, engineSet, events } = makeStoreWithSpriteSet()
-      const invalid = spriteSetData({ version: '' })
 
-      store.applyRemoteSpriteSetUpdate({ data: invalid } as SpriteSetUpdatePayload)
+      store.applyRemoteProjectOp(theirEdit({ version: '' }))
 
       expect(engineSet.data.version).toBe('1.0.0')
       expect(engineSet.data.name).toBe('Tiles')
       expect(events).toHaveLength(0)
     })
 
-    await it('applyRemoteSpriteSetUpdate replaces the descriptor and notifies on a good chunk', async () => {
+    await it('a sheet edit of a peer goes into the descriptor and is told', async () => {
       if (!hasGLibPaths) return
       const { store, engineSet, events, io } = makeStoreWithSpriteSet()
 
-      store.applyRemoteSpriteSetUpdate({ data: spriteSetData({ name: 'Peer' }) } as SpriteSetUpdatePayload)
+      store.applyRemoteProjectOp(theirEdit({ name: 'Peer' }))
 
       expect(engineSet.data.name).toBe('Peer')
       expect(io.writes).toHaveLength(1)
@@ -1693,7 +1691,7 @@ export default async () => {
       expect(engineSet.data.name).toBe('Mutated')
       expect(io.writes).toHaveLength(1)
       expect(session.sentSpriteSets).toHaveLength(1)
-      expect(session.sentSpriteSets[0].data.name).toBe('Mutated')
+      expect(session.sentSpriteSets[0].name).toBe('Mutated')
     })
 
     await it('setTerrain appends a brush, then REPLACES the one with the same id', async () => {
@@ -1864,10 +1862,10 @@ export default async () => {
       const session = makeSession()
       store.setCollabSession(session)
 
-      store.createMap('Forest', MAP_SIZE_PRESETS.small)
+      const id = store.createMap('Forest', MAP_SIZE_PRESETS.small)
 
       expect(session.sentMaps).toHaveLength(1)
-      expect(session.sentMaps[0].reference.id).toBe('forest')
+      expect(session.sentMaps[0].reference.id).toBe(id)
       expect(session.sentMaps[0].mapData.name).toBe('Forest')
       // A map is too big for the plain op channel — nothing goes there.
       expect(session.sent).toHaveLength(0)

@@ -1,18 +1,19 @@
 import type { EventEmitter } from 'excalibur'
 import type { Command, HistoryStep } from '../commands/index.ts'
 import { liftNow } from '../commands/lift.ts'
-import { cellsNow } from '../commands/paint-tile.command.ts'
-import { runCommand } from '../commands/types.ts'
+import { cellsNow, TileCommand } from '../commands/paint-tile.command.ts'
+import { runEdit } from '../commands/run-edit.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { mirrorChange } from '../services/layer-flag-event.ts'
 import { finishStroke, underStroke } from '../services/open-stroke.ts'
+import { editNameOf, tileHistoryOf } from '../services/tile-history.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { applyToClosedMap, applyUnder, type DecodedOperation, type OwnEdit } from '../sync/apply-operation.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { EditHistories } from '../utils/edit-histories.ts'
+import { EditHistories, type JoinedCommand } from '../utils/edit-histories.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
 import { canRedo, canUndo } from '../utils/undo-stack.utils.ts'
 import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
@@ -60,9 +61,31 @@ export class CommandHistory {
   ) {
     // The first to hear it, so everybody else finds the map with its steps.
     events.on(EngineEvent.MAP_LOADED, ({ mapId }) => this.showStepsOf(mapId))
-    events.on(EngineEvent.COMMAND_EXECUTED, ({ redo }) => {
-      if (!redo) this.histories.trim()
+    events.on(EngineEvent.COMMAND_EXECUTED, ({ redo, abandoned = [] }) => {
+      if (redo) return
+      const here = this.maps.currentMapId()
+      const left = here === null ? [] : abandoned.map((command) => ({ mapId: here, command }))
+      this.settle([...left, ...this.histories.trim()])
     })
+  }
+
+  /** No step here leads to these commands any more. */
+  private settle(gone: readonly JoinedCommand[]): void {
+    const edits = Map.groupBy(
+      gone.filter(({ command }) => command instanceof TileCommand),
+      ({ mapId }) => mapId,
+    )
+    for (const [mapId, commands] of edits) {
+      const names = commands.map(({ command }) => editNameOf(command))
+      const map = this.mapOf(mapId)
+      if (map) tileHistoryOf(map.mapData).settle(names)
+      this.events.emit(EngineEvent.EDITS_SETTLED, { mapId, edits: names })
+    }
+  }
+
+  private mapOf(mapId: string): MapResource | null {
+    const onScreen = mapId === this.maps.currentMapId() ? this.activeScene()?.mapResource : null
+    return onScreen ?? this.maps.closedMap(mapId)
   }
 
   /** Where the steps are kept, for a host whose project outlives this engine. Set it before a map is opened. */
@@ -95,9 +118,9 @@ export class CommandHistory {
       const scene = this.activeScene()
       const onScreen = scene && mapId === this.maps.currentMapId()
       const map = onScreen ? scene.mapResource : this.maps.closedMap(mapId)
-      if (!stillPossible(command, direction, this.histories.project)) continue
+      if (!stillPossible(command, direction, this.histories.project, map?.mapData)) continue
       const before = outlineOf(map?.mapData)
-      if (onScreen) underStroke(scene, () => runCommand(command, direction, scene))
+      if (onScreen) underStroke(scene, () => runEdit(command, direction, scene))
       else if (map) applyToClosedMap(map, { command, direction })
       else continue
       changed ||= outlineOf(map?.mapData) !== before
@@ -128,7 +151,9 @@ export class CommandHistory {
     const scene = this.activeScene()
     if (!scene) return
     underStroke(scene, () => applyUnder(scene, edit, own))
-    for (const { command, direction, origin } of [edit, ...own]) {
+    // Tiles of ours stay where they are, so there is nothing to tell of them.
+    const again = own.filter(({ command }) => !(command instanceof TileCommand))
+    for (const { command, direction, origin } of [edit, ...again]) {
       this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction, origin })
       mirrorChange(this.events, command, direction, true)
     }
@@ -159,7 +184,7 @@ export class CommandHistory {
     const ctx = this.context()
     const step = this.next(direction === 'revert' ? 'undo' : 'redo')
     if (!ctx || !step) return null
-    const command = stillPossible(step, direction, this.histories.project)
+    const command = stillPossible(step, direction, this.histories.project, ctx.scene.mapResource?.mapData)
     const changed = command ? this.run(ctx.scene, command, direction, origin) : false
     ctx.stack.cursor += direction === 'revert' ? -1 : 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
@@ -173,9 +198,9 @@ export class CommandHistory {
     let changed = false
     underStroke(scene, () => {
       lift = liftNow(scene, command)
-      const look = () => cellsNow(scene, command)?.payload ?? outlineOf(scene.mapResource?.mapData)
+      const look = () => cellsNow(scene, command) ?? outlineOf(scene.mapResource?.mapData)
       const before = look()
-      runCommand(command, direction, scene)
+      runEdit(command, direction, scene)
       changed = !sameJsonValue(look(), before)
     })
     this.report(command, direction, { origin, ...(lift ? { lift } : {}) })

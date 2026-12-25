@@ -9,6 +9,7 @@ import {
   createPlayerSetOp,
   createSoundsSetOp,
   createSpriteSetRemoveOp,
+  createMapRenameOp,
   createStartupSetOp,
   createTaskUpsertOp,
 } from './project-operations.ts'
@@ -60,22 +61,6 @@ export default async () => {
     await it('knows an edit of the record from the others', async () => {
       expect(isRecordOp(createPlayerSetOp({ peerId: 'p', seq: 0, playerActorId: null }))).toBe(true)
       expect(isRecordOp(createSpriteSetRemoveOp({ peerId: 'p', seq: 0, spriteSetId: 's' }))).toBe(false)
-    })
-
-    await it('leaves out what it was before when both would be too much for one message', async () => {
-      const long = { ...npc, name: 'x'.repeat(30_000) }
-      expect(createEntityUpsertOp({ peerId: 'p', seq: 0, entity: npc, before: npc }).payload.before).toBeDefined()
-      expect(createEntityUpsertOp({ peerId: 'p', seq: 0, entity: long, before: long }).payload.before).toBeUndefined()
-    })
-
-    await it('counts bytes, for a letter of another script takes two or three', async () => {
-      const both = (letter: string) => {
-        const entity = { ...npc, name: letter.repeat(12_000) }
-        return createEntityUpsertOp({ peerId: 'p', seq: 0, entity, before: entity })
-      }
-      expect(both('x').payload.before).toBeDefined()
-      expect(both('あ').payload.before).toBeUndefined()
-      expect(new TextEncoder().encode(JSON.stringify(both('я'))).length < 64 * 1024).toBe(true)
     })
   })
 
@@ -130,18 +115,28 @@ export default async () => {
       expect(projectDigest(data)).toBe(before)
     })
 
-    await it('lets the start map count that the host takes in last', async () => {
+    await it('has the start map that the host takes in last', async () => {
       const guest = new RecordOrder(true)
       guest.open(project())
-      const own = createStartupSetOp({ peerId: 'guest', seq: 3, initialMapId: 'a' })
+      const own = createStartupSetOp({ peerId: 'guest', seq: 3, initialMapId: 'a', before: 'x' })
       const theirs = (seen: number) => ({
-        ...createStartupSetOp({ peerId: 'host', seq: 1, initialMapId: 'b' }),
+        ...createStartupSetOp({ peerId: 'host', seq: 1, initialMapId: 'b', before: 'x' }),
         seen,
       })
       guest.sent(own)
-      expect([guest.receiveStartMap(theirs(3)), guest.receiveStartMap(theirs(4))]).toStrictEqual([false, true])
+      expect([guest.receiveValue('a', theirs(3)), guest.receiveValue('a', theirs(4))]).toStrictEqual(['a', 'b'])
       expect(guest.counts).toStrictEqual({ own: 4, peer: 2 })
-      expect(new RecordOrder(false).receiveStartMap(own)).toBe(true)
+      expect(new RecordOrder(false).receiveValue('b', own)).toBe('a')
+    })
+
+    await it('looks at the values beside the record that were edited since the guest got its copy', async () => {
+      const order = new RecordOrder(false)
+      const digest = (name: string) => order.digest(project(), () => name)
+      expect(digest('Cave')).toBe(digest('Forest'))
+      order.sent(createMapRenameOp({ peerId: 'host', seq: 0, mapId: 'm', name: 'Cave', before: 'Forest' }))
+      expect(digest('Cave')).not.toBe(digest('Forest'))
+      expect(order.shared()).toBe(1)
+      expect(digest('Cave')).toBe(digest('Forest'))
     })
   })
 }

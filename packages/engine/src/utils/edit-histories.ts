@@ -17,7 +17,7 @@ export interface ProjectContent {
   hasEntity(id: string): boolean
 }
 
-/** A command that belongs to a step but is not on the stack itself. */
+/** A command and the map it changes. */
 export interface JoinedCommand {
   readonly mapId: string
   readonly command: Command
@@ -69,20 +69,27 @@ export class EditHistories {
     this.joined.set(step, [...this.joinedTo(step), part])
   }
 
-  /** Let go of the oldest steps past the limits. The newest one stays, however large it is. */
-  trim(): void {
+  /** Let go of the oldest steps past the limits, and answer them. The newest one stays, however large it is. */
+  trim(): JoinedCommand[] {
+    const gone: JoinedCommand[] = []
     let values = 0
-    for (const stack of this.stacks.values()) {
-      while (stack.commands.length > this.limits.steps) dropOldest(stack)
+    for (const [mapId, stack] of this.stacks) {
+      while (stack.commands.length > this.limits.steps) {
+        gone.push(...dropOldest(stack).map((command) => ({ mapId, command })))
+      }
       for (const command of stack.commands) values += this.sizeOf(command)
     }
     const newest = [...this.stacks.values()].at(-1)
-    for (const stack of this.stacks.values()) {
+    for (const [mapId, stack] of this.stacks) {
       const keep = stack === newest ? 1 : 0
       while (values > this.limits.values && stack.commands.length > keep) {
-        for (const command of dropOldest(stack)) values -= this.sizeOf(command)
+        for (const command of dropOldest(stack)) {
+          values -= this.sizeOf(command)
+          gone.push({ mapId, command })
+        }
       }
     }
+    return gone
   }
 
   private sizeOf(command: Command): number {

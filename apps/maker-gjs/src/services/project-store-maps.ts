@@ -108,8 +108,8 @@ export function freeAtlasSlot(occupied: readonly { x: number; y: number }[]): { 
 }
 
 /** An id for a new map that no existing map reference uses. */
-export function uniqueMapId(name: string, takenIds: ReadonlySet<string>): string {
-  return uniqueIdFrom(name, takenIds, 'map')
+export function uniqueMapId(name: string, takenIds: ReadonlySet<string>, mark?: string): string {
+  return uniqueIdFrom(name, takenIds, 'map', mark)
 }
 
 /** The tileset a new map starts with, and the tile that floors it (none = empty ground). */

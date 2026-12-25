@@ -704,6 +704,11 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.duplicateLayer(layerId, copy) ?? false
   }
 
+  /** Forward to `Engine.usedLayerIds`: what a new layer must not be called. */
+  public usedLayerIds(): ReadonlySet<string> {
+    return this._excalibur?.usedLayerIds() ?? new Set()
+  }
+
   /**
    * Forward to `Engine.removeLayer` — one undoable `RemoveLayerCommand`
    * carrying everything on the layer, which is what lets the host offer
