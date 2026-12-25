@@ -144,6 +144,7 @@ import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
+import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { boundsAfter, cutCheck, type SideChange } from '../services/map-size.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
@@ -481,6 +482,7 @@ export class ApplicationWindow
       // without this, the next map opened would come up wearing the pick
       // banner and nothing would be listening for the tap.
       this._arrivals.abandon()
+      this._groundHint?.dismiss()
       this._playFromStart.leftMap()
       this._disposeEngine()
       if (this._atlasStale) this._rebuildAtlasWorld()
@@ -548,6 +550,7 @@ export class ApplicationWindow
       const layerId = this._places.remembered(sceneId)?.layerId
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
       this._places.arrive(sceneId)
+      this._beginMap(sceneId)
       this._refreshMapList()
       this._refreshFirstSteps()
     },
@@ -1002,6 +1005,7 @@ export class ApplicationWindow
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
+        this._groundHint?.dismiss()
         this._mapPersistCtl.markEdited(mapId)
         this._undoToasts.refresh()
         this._atlasStale = true
@@ -2309,12 +2313,50 @@ export class ApplicationWindow
    * scene; `_mapsRefresh` is that in-flight work. A door that asked for the
    * map goes on with it in its own way (`goOn`).
    */
-  private _createMap({ name, size, ground }: NewMapRequest, goOn = (id: string) => this._scenes.open(id)): void {
+  private _createMap(
+    { name, size, ground }: NewMapRequest,
+    goOn = (id: string) => {
+      this._newMapId = id
+      this._scenes.open(id)
+    },
+  ): void {
     // The first layer is named in the window, not the store: the store is
     // UI-free and this string is user-visible.
     const id = this._projectStore.createMap(name, size, _('Ground'), ground)
     if (!id) return
     void this._mapsRefresh.then(() => goOn(id))
+  }
+
+  /** The map that was just made and is opening for the first time. */
+  private _newMapId: string | null = null
+  private _groundHint: Adw.Toast | null = null
+
+  /** A map is up: a new one begins with an empty hand, and an empty one says what it wants. */
+  private _beginMap(mapId: string): void {
+    const isNew = this._newMapId === mapId
+    this._newMapId = null
+    this._groundHint?.dismiss()
+    const map = this._loadedProject?.resource.maps.get(mapId)?.mapData
+    if (!map || this._isTestRunOn() || this._scene_editor_view.isPicking) return
+    const isBlank = isBlankMap(map)
+    if (isNew || isBlank) {
+      const tool = toolForNewMap(isBlank, this._actions ? (stringState(this._actions.tool) as EditorTool | null) : null)
+      if (isNew) this.activateAction('win', 'set-object-brush', '')
+      if (tool) this.activateAction('win', 'set-tool', tool)
+    }
+    if (!isBlank || map.spriteSets.length === 0) return
+    // A phone has tiles in the strip below the map already, and its sheet would cover the map.
+    if (!this._scene_editor_view.inspectorCollapsed) this._scene_editor_view.showSheetPage('brush')
+    const words = forInput(this, {
+      mouse: _('This map is still empty. Choose a tile and click the map: that is its ground.'),
+      finger: _('This map is still empty. Choose a tile and tap the map: that is its ground.'),
+    })
+    const hint = this._showNotice(words)
+    hint.set_timeout(0)
+    hint.connect('dismissed', () => {
+      if (this._groundHint === hint) this._groundHint = null
+    })
+    this._groundHint = hint
   }
 
   /** `win.rename-map` — a dialog, see TODO.md for why not inline. */

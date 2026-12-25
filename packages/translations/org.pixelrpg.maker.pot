@@ -4516,6 +4516,12 @@ msgstr ""
 msgid "This map has fewer layers. The rest went to the nearest one."
 msgstr ""
 
+msgid "This map is still empty. Choose a tile and click the map: that is its ground."
+msgstr ""
+
+msgid "This map is still empty. Choose a tile and tap the map: that is its ground."
+msgstr ""
+
 msgid "This never happens: the list ends before it."
 msgstr ""
 

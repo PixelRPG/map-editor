@@ -40,6 +40,7 @@ import type { AudioPlayer } from '../services/audio-service.ts'
 import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
   CameraControlSystem,
+  MapEdgeSystem,
   ObjectSpawnSystem,
   PictureBorderSystem,
   PointerGestureSystem,
@@ -205,6 +206,7 @@ export class MapScene extends Scene {
     this.world.add(new PointerGestureSystem(events))
     this.world.add(new CameraControlSystem(events, mapResource, options.reducedMotion))
     this.world.add(new PictureBorderSystem())
+    this.world.add(new MapEdgeSystem(mapResource))
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
     this.world.add(new RouteOverlaySystem(mapResource, events))

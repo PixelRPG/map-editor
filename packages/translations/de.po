@@ -4517,6 +4517,12 @@ msgstr "Diesen Gegenstand gibt es nicht mehr. Jemand hat ihn entfernt."
 msgid "This map has fewer layers. The rest went to the nearest one."
 msgstr "Diese Karte hat weniger Ebenen. Der Rest liegt auf der nächsten."
 
+msgid "This map is still empty. Choose a tile and click the map: that is its ground."
+msgstr "Diese Karte ist noch leer. Wähle eine Kachel und klick auf die Karte: Das wird ihr Boden."
+
+msgid "This map is still empty. Choose a tile and tap the map: that is its ground."
+msgstr "Diese Karte ist noch leer. Wähle eine Kachel und tipp auf die Karte: Das wird ihr Boden."
+
 msgid "This never happens: the list ends before it."
 msgstr "Das passiert nie: Die Liste ist vorher zu Ende."
 
