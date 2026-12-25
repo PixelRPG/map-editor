@@ -19,9 +19,11 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Scene } from 'excalibur'
+import { Entity, Scene, TileMap, TransformComponent } from 'excalibur'
 
-import { ROOT_SCENE_KEY, retireScene, type SceneSwapHost, swapInScene } from './scene-swap.ts'
+import { emptyScene, ROOT_SCENE_KEY, retireScene, type SceneSwapHost, swapInScene } from './scene-swap.ts'
+import { UndoStackComponent } from '../components/undo-stack.component.ts'
+import { SessionState } from '../utils/session-state.ts'
 
 /** Stand-in for `ex.Scene` — the swap never touches its members. */
 function fakeScene(name: string): Scene {
@@ -202,6 +204,49 @@ export default async function () {
 
       expect(calls).toStrictEqual(['remove:tree-house'])
       expect(host.scenes['tree-house']).toBeUndefined()
+    })
+  })
+
+  await describe('emptyScene', async () => {
+    await it('leaves nothing in it that leads back to its engine', async () => {
+      // The undo stack of a map outlives its scene and its engine.
+      const scene = new Scene()
+      const stack = new UndoStackComponent()
+      SessionState.set(scene, stack)
+      scene.add(new Entity())
+      const { world } = scene
+
+      emptyScene(scene)
+
+      expect(scene.entities.length).toBe(0)
+      expect(world.query([TransformComponent]) === scene.world.query([TransformComponent])).toBe(false)
+      expect(stack.owner?.scene ?? null).toBe(null)
+    })
+
+    await it('does not hold on to the scene through the tile maps, which are used again', async () => {
+      const scene = new Scene()
+      const tiles = new TileMap({ rows: 1, columns: 1, tileWidth: 16, tileHeight: 16 })
+      const listening = () => tiles.collider.$colliderAdded.subscriptions.length
+      const before = listening()
+      scene.add(tiles)
+      expect(listening()).toBeGreaterThan(before)
+
+      emptyScene(scene)
+
+      expect(listening()).toBe(0)
+    })
+
+    await it('leaves the tile maps alone that a new scene of the same map has already', async () => {
+      const [old, next] = [new Scene(), new Scene()]
+      const tiles = new TileMap({ rows: 1, columns: 1, tileWidth: 16, tileHeight: 16 })
+      old.add(tiles)
+      next.add(tiles)
+
+      emptyScene(old)
+
+      expect(tiles.scene).toBe(next)
+      expect(tiles.isActive).toBe(true)
+      expect(tiles.collider.$colliderAdded.subscriptions.length).toBeGreaterThan(0)
     })
   })
 }

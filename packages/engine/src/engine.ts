@@ -29,6 +29,7 @@ import { EditOperations } from './engine/edit-operations.ts'
 import { EditorSession } from './engine/editor-session.ts'
 import type { PlacementOverrides } from './entity/placement-overrides.ts'
 import { LayerOperations } from './engine/layer-operations.ts'
+import { emptyScene } from './engine/scene-swap.ts'
 import { ZoneOperations } from './engine/zone-operations.ts'
 import {
   observePointerTile,
@@ -438,6 +439,8 @@ export class Engine {
   dispose(): void {
     void this.stop()
     this.events.clear()
+    // The undo stack of the map outlives the engine and leads back to it through the scene.
+    emptyScene(this.excalibur.currentScene)
     this.excalibur.dispose()
     // Excalibur's `dispose` leaves its listeners on `document` and `window`: the first
     // holds the whole engine, the second the keyboard, which holds who hears it.

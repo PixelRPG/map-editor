@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Engine } from './engine.ts'
+import { UndoStackComponent } from './components/undo-stack.component.ts'
+import { SessionState } from './utils/session-state.ts'
 import { pretendedCanvas } from './utils/pretended-gl.fixture.ts'
 
 const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -48,6 +50,14 @@ export default async () => {
       engine.dispose()
       keyboard.events.emit('press', undefined as never)
       expect(heard).toBe(0)
+    })
+
+    await it('cannot be reached through the undo steps of its last map', async () => {
+      const engine = new Engine(pretendedCanvas())
+      const stack = new UndoStackComponent()
+      SessionState.set(engine.excalibur.currentScene, stack)
+      engine.dispose()
+      expect(stack.owner?.scene ?? null).toBe(null)
     })
   })
 }
