@@ -2561,6 +2561,31 @@ export class ProjectStore {
   }
 
   /**
+   * Say what tiles are: the `tags` the search finds each of them by. `null`
+   * when nothing changed. The Undo takes back these tags and nothing else.
+   */
+  setTileTags(spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>): UndoOffer | null {
+    const resource = this.resource
+    const read = () => {
+      const sprites = resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? []
+      return new Map(sprites.filter(({ id }) => tags.has(id)).map((sprite) => [sprite.id, sprite.tags]))
+    }
+    const before = read()
+    const write = (next: ReadonlyMap<number, readonly string[] | undefined>) =>
+      this._mutateSpriteTiles(spriteSetId, [...next.keys()], (def) => {
+        const given = next.get(def.id)
+        if (given) def.tags = [...given]
+        else delete def.tags
+      })
+    if ([...before].every(([id, own]) => JSON.stringify(own ?? []) === JSON.stringify(tags.get(id)))) return null
+    write(tags)
+    return {
+      left: () => this.resource === resource && JSON.stringify([...read()]),
+      undo: () => write(before),
+    }
+  }
+
+  /**
    * Apply a closure to each named sprite definition in a sprite set, then
    * persist the descriptor JSON, broadcast the descriptor update, and
    * emit `tile-properties-changed` so live engine collision refreshes

@@ -7,6 +7,7 @@
 // Node fails at load for code it would never run. The package's `test`
 // script runs this entry with `--runtime gjs` after the GTK-free one, and
 // the root `check:specs` guard accepts a spec registered in either.
+import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 
 import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js'
@@ -63,58 +64,71 @@ import swipePastFieldsProbeSuite from './utils/swipe-past-fields.probe.spec.js'
 import inputKindSuite from './utils/input-kind.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
-run({
-  discardProbeSuite,
-  releaseGesturesProbeSuite,
-  swipePastFieldsProbeSuite,
-  coachMarksProbeSuite,
-  componentRowsProbeSuite,
-  conditionRowsProbeSuite,
-  gdkSpritePaintableSuite,
-  atlasCanvasProbeSuite,
-  dialogsProbeSuite,
-  numberRowProbeSuite,
-  enterPressesProbeSuite,
-  textRowProbeSuite,
-  projectFieldProbeSuite,
-  rightInspectorProbeSuite,
-  actionDirectionMatrixProbeSuite,
-  addAnimationDialogProbeSuite,
-  drawingSizeRowProbeSuite,
-  spriteSetImportDialogProbeSuite,
-  sequenceStripProbeSuite,
-  brushBadgeProbeSuite,
-  choicesProbeSuite,
-  depthGlyphProbeSuite,
-  eventActionFocusProbeSuite,
-  firstStepsCardProbeSuite,
-  followBannerProbeSuite,
-  mapPreviewFilesSuite,
-  actionSearchSuite,
-  mapPreviewProbeSuite,
-  mapSelectionBarProbeSuite,
-  mapSwitcherProbeSuite,
-  moodPickerProbeSuite,
-  phoneChromeProbeSuite,
-  brushFinderProbeSuite,
-  tileReachProbeSuite,
-  runFocusProbeSuite,
-  sceneEditorEngineProbeSuite,
-  terrainDefineDialogProbeSuite,
-  tileInspectorProbeSuite,
-  toastClearanceProbeSuite,
-  newActionFocusProbeSuite,
-  routineVisitProbeSuite,
-  personPictureProbeSuite,
-  pictureRowProbeSuite,
-  picturePickerProbeSuite,
-  pictureWordsSuite,
-  itemRowNewProbeSuite,
-  teleportRowProbeSuite,
-  thingsPaletteProbeSuite,
-  triggerWhenProbeSuite,
-  zoneDialogProbeSuite,
-  touchSeenSuite,
-  signalScopeSuite,
-  inputKindSuite,
-})
+// Each part is a process of its own on a screen of its own
+// (`scripts/run-display-tests.mjs`): `@gjsify/unit` kills a run after 120 s, and
+// on a busy machine all of them together take about that long. No suite may count
+// on what another one left behind. Move suites when one part gets much slower.
+const PARTS = {
+  editor: {
+    atlasCanvasProbeSuite,
+    brushBadgeProbeSuite,
+    depthGlyphProbeSuite,
+    firstStepsCardProbeSuite,
+    mapPreviewFilesSuite,
+    mapPreviewProbeSuite,
+    mapSelectionBarProbeSuite,
+    mapSwitcherProbeSuite,
+    phoneChromeProbeSuite,
+    brushFinderProbeSuite,
+    tileReachProbeSuite,
+    runFocusProbeSuite,
+    sceneEditorEngineProbeSuite,
+    terrainDefineDialogProbeSuite,
+    tileInspectorProbeSuite,
+    toastClearanceProbeSuite,
+    personPictureProbeSuite,
+    pictureRowProbeSuite,
+    picturePickerProbeSuite,
+    pictureWordsSuite,
+    thingsPaletteProbeSuite,
+    zoneDialogProbeSuite,
+  },
+  widgets: {
+    discardProbeSuite,
+    releaseGesturesProbeSuite,
+    swipePastFieldsProbeSuite,
+    coachMarksProbeSuite,
+    componentRowsProbeSuite,
+    conditionRowsProbeSuite,
+    gdkSpritePaintableSuite,
+    dialogsProbeSuite,
+    numberRowProbeSuite,
+    enterPressesProbeSuite,
+    textRowProbeSuite,
+    projectFieldProbeSuite,
+    rightInspectorProbeSuite,
+    actionDirectionMatrixProbeSuite,
+    addAnimationDialogProbeSuite,
+    drawingSizeRowProbeSuite,
+    spriteSetImportDialogProbeSuite,
+    sequenceStripProbeSuite,
+    choicesProbeSuite,
+    eventActionFocusProbeSuite,
+    followBannerProbeSuite,
+    actionSearchSuite,
+    moodPickerProbeSuite,
+    newActionFocusProbeSuite,
+    routineVisitProbeSuite,
+    itemRowNewProbeSuite,
+    teleportRowProbeSuite,
+    triggerWhenProbeSuite,
+    touchSeenSuite,
+    signalScopeSuite,
+    inputKindSuite,
+  },
+}
+
+// Unset, every part runs in this one process.
+const part = GLib.getenv('PIXELRPG_TEST_PART')
+if (part && !Object.hasOwn(PARTS, part)) throw new Error(`no test part "${part}"`)
+run(part ? PARTS[part as keyof typeof PARTS] : Object.assign({}, ...Object.values(PARTS)))

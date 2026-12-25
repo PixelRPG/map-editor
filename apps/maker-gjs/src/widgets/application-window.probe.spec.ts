@@ -201,11 +201,20 @@ export default async () => {
 
     await it('has the last brush in hand when the map is opened again', async () => {
       const water = { hand: 'tile:0', strip: ['tile:0', 'tile:1', 'tile:2'] }
-      expect(await probe.brushAfterReopening()).toStrictEqual([
+      const { tiles, block, ring, again } = await probe.brushAfterReopening()
+      expect(tiles).toStrictEqual([
         water,
         { hand: 'terrain:path', strip: ['terrain:path', 'tile:541', 'tile:0'] },
         { hand: 'tile:526', strip: ['tile:526', 'terrain:path', 'tile:541'] },
       ])
+      // All of the tree and not its top, which stands in the strip no second time.
+      expect(block).toStrictEqual({
+        hand: 'block:12,9,1x2',
+        strip: ['block:12,9,1x2', 'tile:526', 'terrain:path'],
+      })
+      expect(ring).toStrictEqual({ col: 12, row: 9, columns: 1, rows: 2 })
+      // The sheet starts at 1 on this map.
+      expect(again).toStrictEqual({ hand: 'block:12,9,1x2', lays: [1, 58] })
     })
 
     await it('paints with the sheet taken while the map opens, until it is off the map', async () => {

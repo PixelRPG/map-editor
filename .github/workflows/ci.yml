@@ -425,8 +425,9 @@ jobs:
         run: gjsify workspace @pixelrpg/maker-gjs run test:logic
 
       - name: Run display tests (real widgets of gjs + maker)
-        # `test.display.mts` of both packages, side by side, each on a headless
-        # labwc of its own (`scripts/with-display.sh` says why labwc). A test
+        # `test.display.mts` of both packages in the parts they declare, four at
+        # once, each on a headless labwc of its own (`scripts/with-display.sh`
+        # says why labwc). A test
         # that leaves itself out turns this red: that is how 39 tests went
         # unrun here while every run was green. `fc-match` is in the log so a
         # missing font is a visible cause, not a mystery number.

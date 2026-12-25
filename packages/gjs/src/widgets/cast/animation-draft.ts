@@ -89,7 +89,7 @@ export class AnimationDraft {
     return this._commit(insertAt(frames, at, { ...beside, spriteId }), at)
   }
 
-  /** Add several pictures behind the selected one, or `inPlace` of it: one step, as they came in one go. */
+  /** Add several pictures at the end, or `inPlace` of the selected one, whose time they get. One step, as they came in one go. */
   take(spriteIds: readonly number[], inPlace = false): boolean {
     const { frames, selected } = this._now
     if (spriteIds.length === 0) return false

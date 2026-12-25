@@ -508,6 +508,17 @@ export class TilePalette extends Adw.Bin {
     this._selectedId = null
   }
 
+  /** Light up all of `ids`, while a host collects tiles in `paint-mode`. */
+  markTiles(ids: readonly number[]): void {
+    this._flow.set_selection_mode(ids.length > 0 ? Gtk.SelectionMode.MULTIPLE : Gtk.SelectionMode.NONE)
+    this._flow.unselect_all()
+    const wanted = new Set(ids)
+    for (const [index, tile] of this._tiles.entries()) {
+      const child = wanted.has(tile.id) ? this._flow.get_child_at_index(index) : null
+      if (child) this._flow.select_child(child)
+    }
+  }
+
   /**
    * Created once and kept; `vfunc_unmap` releases its handlers, not the
    * controller (the pattern of {@link TileSheet}).

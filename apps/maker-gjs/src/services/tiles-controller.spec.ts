@@ -17,7 +17,10 @@ function controller() {
   }
   const store = { on: (name: string, listener: (event: unknown) => void) => heard.set(name, listener), resource }
   const cast = { on: () => {} } as unknown as Args[2]
-  new TilesController(view as unknown as Args[0], store as unknown as Args[1], cast, { reportDeleted: () => {} })
+  new TilesController(view as unknown as Args[0], store as unknown as Args[1], cast, {
+    reportDeleted: () => {},
+    reportNamed: () => {},
+  })
   return { mapsChanged: (event: object) => heard.get('maps-changed')?.(event), counted, resource }
 }
 
