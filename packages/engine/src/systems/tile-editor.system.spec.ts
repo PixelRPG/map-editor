@@ -254,8 +254,10 @@ export default async () => {
       scene: MapScene,
       tileX: number,
       tileY: number,
+      selected?: (picked: { placementId: string | null; quiet: boolean }) => void,
     ): ObjectPlacementPayload['placement'] | null {
       const events = new EventEmitter<EngineEventMap>()
+      events.on(EngineEvent.PLACEMENT_SELECTED, ({ placementId, quiet }) => selected?.({ placementId, quiet }))
       const dispatched: Command[] = []
       const system = new TileEditorSystem(events)
       ;(system as unknown as { scene: Scene }).scene = scene as unknown as Scene
@@ -312,6 +314,20 @@ export default async () => {
       expect(pointer?.tileX).toBe(programmatic?.tileX)
       expect(pointer?.tileY).toBe(programmatic?.tileY)
       expect(pointer?.defId).toBe(programmatic?.defId)
+    })
+
+    await it('a placed thing is the selected one, without bringing its page forward', async () => {
+      const scene = makeScene()
+      const told: unknown[] = []
+      const place = (x: number) => stampViaPointer(scene, x, 3, (picked) => told.push(picked))?.id
+      const [first, second] = [place(1), place(2)]
+      expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([second])
+      expect(told).toStrictEqual([
+        { placementId: first, quiet: true },
+        { placementId: second, quiet: true },
+      ])
+      // The brush stays in the hand: the next tap places one more.
+      expect(SessionState.get(scene, ActiveObjectComponent)?.defId).toBe('npc')
     })
 
     await it('neither path accepts a tile outside the persisted 4×4 extent', async () => {
