@@ -424,14 +424,14 @@ jobs:
         # WebGL needed; LAN specs bind 127.0.0.1 only, and the real-Avahi
         # discovery integration spec skips itself when no avahi-daemon is
         # available (this runner). Runs under both gjs + node.
-        run: gjsify foreach test -v -p --include @pixelrpg/maker-gjs
+        run: gjsify workspace @pixelrpg/maker-gjs test
 
       - name: Run signalling-server tests (room manager + relay e2e)
         # The @pixelrpg/signalling-server suite: RoomManager unit tests
         # plus the end-to-end relay test, which spawns the GJS bundle
         # built in the build step above (via the pinned global `gjsify`
         # on PATH) and drives it with real `ws` clients from Node.
-        run: gjsify foreach test -v -p --include @pixelrpg/signalling-server
+        run: gjsify workspace @pixelrpg/signalling-server test
 
       - name: Run mcp-bridge tests (instance → D-Bus address routing)
         # The @pixelrpg/mcp-bridge suite. The bridge proper opens a live
@@ -440,12 +440,12 @@ jobs:
         # routing whose `sanitizeLabel` must stay byte-identical to the
         # maker's `sanitizeInstanceId` (else the bridge dials a name nobody
         # owns). Runs under both gjs + node.
-        run: gjsify foreach test -v -p --include @pixelrpg/mcp-bridge
+        run: gjsify workspace @pixelrpg/mcp-bridge test
 
       - name: Run game-browser tests (the built page holds what it asks for)
         # Reads apps/game-browser/dist from the build step above: every
         # built-in sound the engine names, the licences and the icon.
-        run: gjsify foreach test -v -p --include @pixelrpg/game-browser
+        run: gjsify workspace @pixelrpg/game-browser test
 
   smoke:
     name: open a map (headless app smoke check)
