@@ -168,6 +168,11 @@ export default async () => {
       expect(onTheMap).toBe(false)
     })
 
+    await it('lays a message on no button of the World page, on a computer and on a phone', async () => {
+      expect(probe.coveredInWorld(1280, 720)).toStrictEqual([])
+      expect(probe.coveredInWorld(360, 640)).toStrictEqual([])
+    })
+
     await it('holds the tips back while the sheet lies over the map', async () => {
       expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
     })

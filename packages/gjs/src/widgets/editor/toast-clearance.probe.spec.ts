@@ -18,6 +18,12 @@ export default async () => {
       expect(probe.toastCovers('phone', 360, 640).covered).toStrictEqual([])
     })
 
+    await it('covers no button and no words on a computer, with the side panel open or not', async () => {
+      const message = { lifted: 80 }
+      expect(probe.toastCovers('wide', 960, 720, message).covered).toStrictEqual([])
+      expect(probe.toastCovers('wide', 1280, 720, message).covered).toStrictEqual([])
+    })
+
     await it('covers no word of a long sentence after an undo either', async () => {
       expect(probe.toastCovers('phone', 360, 640, { nothingUndone: true }).covered).toStrictEqual([])
     })

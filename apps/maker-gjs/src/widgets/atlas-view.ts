@@ -172,6 +172,11 @@ export class AtlasView extends ResponsiveEditorView {
     return this._split.get_collapsed() && this._split.get_show_sidebar()
   }
 
+  /** The bar with the picked map, which a phone has above the canvas. */
+  get mapBar(): MapSelectionBar {
+    return this._selection_bar
+  }
+
   closeSidebarOverlay(): void {
     this._split.set_show_sidebar(false)
   }

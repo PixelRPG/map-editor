@@ -341,6 +341,12 @@ here could never reach a toast. In a run on the phone the class is
 `phone-run`: it lifts them above the two buttons the game draws for the
 thumb.
 
+Messages have one place on every page: the middle, above the row of
+buttons at the bottom edge (`application-window.css`). The window lifts
+them further over the phone's tabs (`above-tabs`) and over the bar of a
+picked map in World (`above-map-bar`). The words after an undo stand above
+the toast, and starting a run takes down what the editor said.
+
 ### Crossing the phone breakpoint
 
 The window can be narrowed and widened again with the map open. Leaving

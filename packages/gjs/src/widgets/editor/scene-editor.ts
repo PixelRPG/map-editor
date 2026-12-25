@@ -54,7 +54,7 @@ export type PickKind = 'arrival' | 'round'
  * How far above the bar the words after an undo stand: on a phone above the
  * toast, which itself stands above undo and Play (`scene-editor.css`).
  */
-const UNDO_OSD_MARGIN_PX = { phone: 144, wide: 72 } as const
+const UNDO_OSD_MARGIN_PX = { phone: 144, wide: 138 } as const
 
 /** `win.sheet-page`'s target for every affordance that means "the brush". */
 const BRUSH_PAGE_TARGET = GLib.Variant.new_string('brush')
