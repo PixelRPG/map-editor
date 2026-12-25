@@ -126,7 +126,21 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
  * picked. The host owns the engine writes.
  */
 export class BrushPage extends Adw.Bin {
-  declare _plane_chips: Adw.ToggleGroup
+  /**
+   * The three planes as pictures, not a list: "below the hero", "at hero
+   * height", "above the hero". Tapping one activates that plane's last-used
+   * layer. Not in the page itself but in the slot above it, which does not
+   * scroll: they are wanted between two tiles of a sheet many screens tall.
+   */
+  readonly planeChips = new Adw.ToggleGroup({
+    homogeneous: true,
+    can_shrink: false,
+    margin_top: 12,
+    margin_start: 12,
+    margin_end: 12,
+    tooltip_text: _('Which plane the next stroke lands on'),
+  })
+
   declare _layers_button: Gtk.Button
   declare _layer_row: Gtk.Box
   declare _mode_toggle: Adw.ToggleGroup
@@ -173,7 +187,6 @@ export class BrushPage extends Adw.Bin {
         GTypeName: 'PixelRpgBrushPage',
         Template,
         InternalChildren: [
-          'plane_chips',
           'layer_row',
           'layers_button',
           'mode_toggle',
@@ -275,9 +288,9 @@ export class BrushPage extends Adw.Bin {
       this._nameObject(idx)
       this.emit('object-brush-selected', chosen.id)
     })
-    this._signals.connect(this._plane_chips, 'notify::active-name', () => {
+    this._signals.connect(this.planeChips, 'notify::active-name', () => {
       if (this._echo) return
-      const name = this._plane_chips.get_active_name()
+      const name = this.planeChips.get_active_name()
       if (name) this.emit('plane-selected', name)
     })
     this._signals.connect(this._tileset_chips, 'notify::active-name', () => {
@@ -341,7 +354,7 @@ export class BrushPage extends Adw.Bin {
   private _showMode(): void {
     const mode = this.mode
     this._mode_stack.set_visible_child_name(mode)
-    this._plane_chips.set_visible(mode !== 'zones')
+    this.planeChips.set_visible(mode !== 'zones')
     this._layer_row.set_visible(mode !== 'zones')
   }
 
@@ -358,7 +371,7 @@ export class BrushPage extends Adw.Bin {
   /** The project's player sprite, drawn in every plane chip's glyph. */
   set heroPaintable(paintable: Gdk.Paintable | null) {
     for (const plane of CHIP_PLANES) {
-      const glyph = this._plane_chips.get_toggle_by_name(plane)?.get_child()?.get_first_child()
+      const glyph = this.planeChips.get_toggle_by_name(plane)?.get_child()?.get_first_child()
       if (glyph instanceof DepthGlyph) glyph.heroPaintable = paintable
     }
   }
@@ -566,14 +579,14 @@ export class BrushPage extends Adw.Bin {
   setActivePlane(plane: LayerPlane, populated: readonly LayerPlane[]): void {
     this._planes = new Set(populated)
     for (const candidate of CHIP_PLANES) {
-      const toggle = this._plane_chips.get_toggle_by_name(candidate)
+      const toggle = this.planeChips.get_toggle_by_name(candidate)
       if (!toggle) continue
       const has = this._planes.has(candidate)
       toggle.set_tooltip(has ? PLANE_CAPTIONS[candidate].long() : _('Adds a layer here'))
     }
     this._echo = true
     try {
-      this._plane_chips.set_active_name(plane)
+      this.planeChips.set_active_name(plane)
     } finally {
       this._echo = false
     }
@@ -592,7 +605,7 @@ export class BrushPage extends Adw.Bin {
       const caption = new Gtk.Label({ label: PLANE_CAPTIONS[plane].short(), ellipsize: Pango.EllipsizeMode.END })
       caption.add_css_class('caption')
       box.append(caption)
-      this._plane_chips.add(new Adw.Toggle({ name: plane, child: box, tooltip: PLANE_CAPTIONS[plane].long() }))
+      this.planeChips.add(new Adw.Toggle({ name: plane, child: box, tooltip: PLANE_CAPTIONS[plane].long() }))
     }
   }
 }

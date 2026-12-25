@@ -50,6 +50,10 @@ template $PixelRpgRightInspector : Adw.Bin {
       margin-bottom: 6;
     }
 
+    // The heights stay while the pictures below them scroll.
+    [top]
+    Adw.Bin brush_head {}
+
     // Whole inspector body acts as a drag region for the window —
     // empty space between rows / below the active tab's content
     // grabs the window-drag; interactive widgets (list rows, the

@@ -29,6 +29,7 @@ export declare const InternalChildren: [
   "selected_slot",
   "memory_slot",
   "switcher",
+  "brush_head",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -40,4 +41,5 @@ export interface Children {
   _selected_slot: Adw.Bin;
   _memory_slot: Adw.Bin;
   _switcher: Adw.InlineViewSwitcher;
+  _brush_head: Adw.Bin;
 }

@@ -13,6 +13,8 @@ import { SelectedPage } from './selected-page.ts'
  */
 export interface PageSlots {
   brush: Adw.Bin
+  /** Above what scrolls, and only there while the Brush page is on show. */
+  brushHead: Adw.Bin
   layers: Adw.Bin
   selected: Adw.Bin
   /** The Game memory page's home: only shown while a test run is on. */
@@ -59,6 +61,7 @@ export class EditorPages {
     if (this._slots === slots) return
     if (this._slots) {
       this._slots.brush.set_child(null)
+      this._slots.brushHead.set_child(null)
       this._slots.layers.set_child(null)
       this._slots.selected.set_child(null)
       this._slots.memory.set_child(null)
@@ -66,6 +69,7 @@ export class EditorPages {
     this._slots = slots
     if (!slots) return
     slots.brush.set_child(this.brush)
+    slots.brushHead.set_child(this.brush.planeChips)
     slots.layers.set_child(this.layers)
     slots.selected.set_child(this.selected)
     slots.memory.set_child(this.memory)

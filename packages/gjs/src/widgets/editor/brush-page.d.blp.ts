@@ -23,7 +23,6 @@ export declare const GTypeName: "PixelRpgBrushPage";
  * upstream half.
  */
 export declare const InternalChildren: [
-  "plane_chips",
   "layer_row",
   "layer_label",
   "layers_button",
@@ -52,7 +51,6 @@ export declare const InternalChildren: [
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
-  _plane_chips: Adw.ToggleGroup;
   _layer_row: Gtk.Box;
   _layer_label: Gtk.Label;
   _layers_button: Gtk.Button;

@@ -727,7 +727,9 @@ calls `host()` with `RightInspector.pageSlots` on wide and
 `SceneEditor.pageSlots` on phone, so "which plane, which layer, which
 tile" has one implementation rather than an inspector copy and a sheet
 copy that drift. The same reason retired the badge's popover: the wide
-badge is now a plain button on `win.sheet-page('brush')`.
+badge is now a plain button on `win.sheet-page('brush')`. A fifth slot,
+`brushHead`, lies above the scroller of each layout and holds the three
+heights, so they stay in reach while the tiles below them scroll.
 
 The editing pill itself is gone on phone: only a circular "‹" remains
 top-left (the system back gesture is shared with the shell, so it is a

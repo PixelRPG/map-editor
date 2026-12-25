@@ -180,6 +180,7 @@ export class SceneEditor extends Adw.Bin {
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_stack: Adw.ViewStack
   declare _brush_slot_sheet: Adw.Bin
+  declare _brush_head_sheet: Adw.Bin
   declare _layers_slot_sheet: Adw.Bin
   declare _selected_slot_sheet: Adw.Bin
 
@@ -322,6 +323,7 @@ export class SceneEditor extends Adw.Bin {
           'sheet_scroller',
           'sheet_stack',
           'brush_slot_sheet',
+          'brush_head_sheet',
           'layers_slot_sheet',
           'selected_slot_sheet',
           'memory_slot_sheet',
@@ -387,6 +389,9 @@ export class SceneEditor extends Adw.Bin {
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
     this._sheet_stack.connect('notify::visible-child', () => this.scrollSheetToTop())
+    this._sheet_stack.connect('notify::visible-child', () =>
+      this._brush_head_sheet.set_visible(this.sheetPage === 'brush'),
+    )
     this._sheet_stack.connect('notify::visible-child', () => this.emit('sheet-page-changed'))
     this._badge_slot_top.set_child(this._badge)
     this._tools_slot_top.set_child(this._toolGroup)
@@ -474,6 +479,7 @@ export class SceneEditor extends Adw.Bin {
   get pageSlots(): PageSlots {
     return {
       brush: this._brush_slot_sheet,
+      brushHead: this._brush_head_sheet,
       layers: this._layers_slot_sheet,
       selected: this._selected_slot_sheet,
       memory: this._memory_slot_sheet,

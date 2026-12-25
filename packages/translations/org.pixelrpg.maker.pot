@@ -4912,6 +4912,9 @@ msgstr ""
 msgid "Wall — the whole tile blocks"
 msgstr ""
 
+msgid "Walls"
+msgstr ""
+
 msgid "Wanders around"
 msgstr ""
 

@@ -4913,6 +4913,9 @@ msgstr "Läuft immer wieder denselben Weg."
 msgid "Wall — the whole tile blocks"
 msgstr "Wand — die ganze Kachel blockiert"
 
+msgid "Walls"
+msgstr "Wände"
+
 msgid "Wanders around"
 msgstr "Läuft herum"
 
