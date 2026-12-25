@@ -280,6 +280,12 @@ template $PixelRpgLibraryView : $PixelRpgResponsiveEditorView {
 menu character_detail_menu {
   section {
     item {
+      label: _("Copy");
+      action: "win.copy-character";
+      target: "";
+    }
+
+    item {
       label: _("Delete");
       action: "win.delete-character";
       target: "";
@@ -289,6 +295,12 @@ menu character_detail_menu {
 
 menu thing_detail_menu {
   section {
+    item {
+      label: _("Copy");
+      action: "win.copy-thing";
+      target: "";
+    }
+
     item {
       label: _("Delete");
       action: "win.delete-thing";

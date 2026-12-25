@@ -311,7 +311,10 @@ export class ObjectsView extends Adw.Bin {
    */
   private _rowMenu(): RowContextMenu {
     if (!this._rowContextMenu) {
-      this._rowContextMenu = new RowContextMenu(this, [{ label: _('Delete'), action: 'win.delete-thing' }])
+      this._rowContextMenu = new RowContextMenu(this, [
+        { label: _('Copy'), action: 'win.copy-thing' },
+        { label: _('Delete'), action: 'win.delete-thing' },
+      ])
     }
     return this._rowContextMenu
   }

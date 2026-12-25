@@ -120,6 +120,7 @@ import routinesEditSuite from './services/routines-edit.spec.js'
 import gameItemsModelSuite from './services/game-items.model.spec.js'
 import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
 import languagesEditSuite from './services/languages-edit.spec.js'
+import entityCopySuite from './services/entity-copy.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
 import figuresSuite from './services/figures.spec.js'
 import entityTemplatesSuite from './services/entity-templates.spec.js'
@@ -136,6 +137,7 @@ import sheetUsersSuite from './services/sheet-users.spec.js'
 import thingPicturesSuite from './services/thing-pictures.spec.js'
 import unfinishedThingsSuite from './services/unfinished-things.spec.js'
 import goldInVainSuite from './services/gold-in-vain.spec.js'
+import seenAtTheStartSuite from './services/seen-at-the-start.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
@@ -271,6 +273,7 @@ const PARTS = {
     castMembershipSuite,
     sceneNavigatorSuite,
     engineStateSyncSuite,
+    entityCopySuite,
     entityDeletionSuite,
     figuresSuite,
     entityTemplatesSuite,
@@ -299,6 +302,7 @@ const PARTS = {
     firstEnemySuite,
     halfEnemiesSuite,
     goldInVainSuite,
+    seenAtTheStartSuite,
     heroKitSuite,
     thingPicturesSuite,
     unfinishedThingsSuite,

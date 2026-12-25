@@ -104,6 +104,7 @@ import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
+import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
@@ -2327,6 +2328,7 @@ export class ApplicationWindow
       placeOnMap: (defId) => this._placeOnMap(defId),
       showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
       deleteCharacter: (id) => library.castView.deleteCharacter(id),
+      copyCharacter: (id) => this._presentCopy('cast', id || library.castView.activeItemId),
     })
 
     installTileActions(group, {
@@ -2357,6 +2359,7 @@ export class ApplicationWindow
       focusObject: (id) => library.objectsView.focusObject(id),
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
       deleteThing: (id) => library.objectsView.deleteThing(id),
+      copyThing: (id) => this._presentCopy('things', id || library.objectsView.activeItemId),
       placeOnMap: (defId) => this._placeOnMap(defId),
     })
 
@@ -2606,6 +2609,27 @@ export class ApplicationWindow
       confirmLabel: _('Copy'),
     }).then((name) => {
       if (name) this._projectStore.duplicateMap(selected.id, name)
+    })
+  }
+
+  /** `win.copy-character` / `win.copy-thing`: ask for the name of the second one, and show it. */
+  private _presentCopy(kind: 'cast' | 'things', id: string): void {
+    const store = this._projectStore
+    const original = store.findEntity(id)
+    if (!original) return
+    void promptRename(this, {
+      heading: kind === 'cast' ? _('Copy character') : _('Copy thing'),
+      current: copiedName(store, id, _('Copy of %s')),
+      confirmLabel: _('Copy'),
+    }).then((name) => {
+      const made = name && copyEntity(store, id, name)
+      if (!made) return
+      if (kind === 'cast') void this._castCtl?.refresh().then(() => this._library_view.castView.focusCharacter(made.id))
+      else this._library_view.objectsView.focusObject(made.id)
+      this._showUndoToast(
+        _('Copied “%s”').replace('%s', () => original.name),
+        made.offer,
+      )
     })
   }
 
