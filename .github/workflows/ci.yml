@@ -624,6 +624,11 @@ jobs:
           firefox --version
           node scripts/play-in-browser.mjs
 
+      # A phone is the slow device: long frames find what depends on the clock.
+      - name: Once more with a finger, four times slower
+        timeout-minutes: 6
+        run: SLOWDOWN=4 node scripts/play-in-browser.mjs chrome finger
+
       - name: Run the specs that need a browser (layout, saves in IndexedDB)
         run: |
           gjsify workspace @pixelrpg/game-browser run test:browser
