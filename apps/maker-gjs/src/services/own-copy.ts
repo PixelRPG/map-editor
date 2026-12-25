@@ -8,7 +8,16 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { applyLanguagesSet, type GameProjectData, listedLocales } from '@pixelrpg/engine'
 import { copyNumber, folderNameFor, GAMES_FOLDER, numberedGameDir } from './new-game-folder.ts'
+import { newProjectId } from './new-project-id.ts'
 import { hasProjectFile, removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
+
+/** Change the project file of the game in `dir`. Throws when it cannot be read or written. */
+function rewriteProject(dir: string, change: (project: GameProjectData) => void): void {
+  const path = GLib.build_filenamev([dir, 'game-project.json'])
+  const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])) as GameProjectData
+  change(project)
+  GLib.file_set_contents(path, `${JSON.stringify(project, null, 2)}\n`)
+}
 
 /** Numbers taken in the games folder, by a game or by anything else of that name. */
 function takenNumbers(documents: string, name: string): number[] {
@@ -36,19 +45,23 @@ export function findOwnCopy(documents: string, name: string): string | null {
 
 /**
  * Copy `sourceDir` to a new folder numbered above every taken one, so it is
- * the one {@link findOwnCopy} answers next. The files are gathered under a
+ * the one {@link findOwnCopy} answers next. It gets an id of its own, so it
+ * begins without the saves of an earlier copy. The files are gathered under a
  * hidden name and renamed once complete: a copy that fails, or is cut off,
  * must not be taken for the person's game later. `null` when it failed.
  */
 export function makeOwnCopy(sourceDir: string, documents: string, name: string): string | null {
+  const partial = GLib.build_filenamev([
+    documents,
+    GAMES_FOLDER,
+    `.${folderNameFor(name)}.partial-${GLib.uuid_string_random()}`,
+  ])
   try {
     const target = numberedGameDir(documents, name, Math.max(0, ...takenNumbers(documents, name)) + 1)
-    const partial = GLib.build_filenamev([
-      documents,
-      GAMES_FOLDER,
-      `.${folderNameFor(name)}.partial-${GLib.uuid_string_random()}`,
-    ])
     if (scaffoldProjectFrom(sourceDir, partial)) {
+      rewriteProject(partial, (project) => {
+        project.id = newProjectId()
+      })
       // Without OVERWRITE a move onto something that appeared meanwhile fails.
       Gio.File.new_for_path(partial).move(
         Gio.File.new_for_path(target),
@@ -58,10 +71,10 @@ export function makeOwnCopy(sourceDir: string, documents: string, name: string):
       )
       return target
     }
-    removeTree(partial)
   } catch (error) {
     console.warn(`[OwnCopy] Failed to copy ${sourceDir}:`, error)
   }
+  removeTree(partial)
   return null
 }
 
@@ -81,13 +94,11 @@ export function spokenFirst(
  * German child would otherwise have to change English words.
  */
 export function speakFirst(dir: string, locale: string): void {
-  const path = GLib.build_filenamev([dir, 'game-project.json'])
   try {
-    const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])) as GameProjectData
-    const languages = spokenFirst(project.languages, locale)
-    if (languages && applyLanguagesSet(project, languages)) {
-      GLib.file_set_contents(path, `${JSON.stringify(project, null, 2)}\n`)
-    }
+    rewriteProject(dir, (project) => {
+      const languages = spokenFirst(project.languages, locale)
+      if (languages) applyLanguagesSet(project, languages)
+    })
   } catch (error) {
     // The copy still opens, in the language it was shipped in.
     console.warn(`[OwnCopy] Could not choose the language of ${dir}:`, error)

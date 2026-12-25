@@ -41,6 +41,15 @@ export default async () => {
       ])
     })
 
+    await it('leads to all games only when some of them are not in sight', async () => {
+      expect(probe.wayToAllGames(2)).toBeNull()
+      expect(probe.wayToAllGames(9)).toBe('All my games (9): win.open-recent-projects')
+    })
+
+    await it('reads no picture of a long list before its row is in sight', async () => {
+      expect(await probe.picturesReadAtOnce()).toBe(0)
+    })
+
     await it('shows a name as it was typed', async () => {
       expect(probe.rowTitle('Max & <b>Moritz')).toBe('Max & <b>Moritz')
     })

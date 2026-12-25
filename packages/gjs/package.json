@@ -28,6 +28,7 @@
     "./mood-picker": "./src/widgets/editor/mood-picker.model.ts",
     "./sound-picker": "./src/widgets/editor/sound-picker.model.ts",
     "./text-language": "./src/widgets/editor/text-language.model.ts",
+    "./ui-locale": "./src/utils/ui-locale.ts",
     ".": "./src/index.ts"
   },
   "dependencies": {

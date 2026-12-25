@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { formatRelativeTime } from './recent-time.ts'
+import { formatExactTime, formatRelativeTime, wordsForDate } from './recent-time.ts'
 
 export default async () => {
   await describe('formatRelativeTime', async () => {
@@ -30,8 +30,20 @@ export default async () => {
       expect(formatRelativeTime(new Date(2026, 5, 10, 9, 0).getTime(), now)).toBe('3 weeks ago')
     })
 
-    await it('falls back to an absolute date beyond ~2 months', async () => {
-      expect(formatRelativeTime(new Date(2026, 3, 1, 9, 0).getTime(), now)).toBe('2026-04-01')
+    await it('says the day in words beyond ~2 months, the year only when it is another one', async () => {
+      expect(formatRelativeTime(new Date(2026, 3, 1, 9, 0).getTime(), now)).toBe('April 1')
+      expect(formatRelativeTime(new Date(2025, 9, 3, 9, 0).getTime(), now)).toBe('October 3, 2025')
+      expect(wordsForDate(new Date(2025, 9, 3), true, 'de')).toBe('3. Oktober 2025')
+    })
+  })
+
+  await describe('formatExactTime', async () => {
+    const now = new Date(2026, 6, 2, 15, 0).getTime()
+
+    await it('tells two moments of one day apart, however long ago', async () => {
+      const at = (hours: number) => formatExactTime(new Date(2026, 5, 29, hours, 5).getTime(), now)
+      expect([at(9), at(14)]).toStrictEqual(['June 29, 09:05', 'June 29, 14:05'])
+      expect(formatExactTime(new Date(2026, 6, 2, 14, 32).getTime(), now)).toBe('today, 14:32')
     })
   })
 }

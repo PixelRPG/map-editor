@@ -1,7 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { writeJsonFile } from './file-io.ts'
-import { type GameFacts, isOwnGame, readGameFacts } from './own-game-files.ts'
+import { fileIdentity, type GameFacts, isOwnGame, readGameFacts } from './own-game-files.ts'
 import { isSharedCopy } from './sandbox-path.ts'
 import { type EarlierCopies, SharedCopies } from './shared-copies.ts'
 
@@ -42,6 +42,8 @@ export interface RecentProjectEntry extends RecentProject {
   own: boolean
   /** Of a shared copy: the person went on alone in it, the first, second … time. */
   ownVersion?: number
+  /** Another game in the same list is called the same, so this one says exactly when it was changed. */
+  namesake?: boolean
 }
 
 const STORE_DIR_NAME = 'pixelrpg'
@@ -116,6 +118,18 @@ export function withCurrentFacts<T extends RecentProject>(
   return recents.map((recent) => ({ ...recent, ...read(recent.path) }))
 }
 
+/** Each file once: a game may have been opened through a link as well. One that is gone has no identity, and stays. */
+export function eachFileOnce<T extends Pick<RecentProject, 'path'>>(
+  recents: readonly T[],
+  identity: (path: string) => string | null,
+): T[] {
+  const seen = new Set<string>()
+  return recents.filter(({ path }) => {
+    const id = identity(path) ?? path
+    return !seen.has(id) && seen.add(id)
+  })
+}
+
 /** Whether a path exists on disk right now. */
 function pathExists(path: string): boolean {
   return Gio.File.new_for_path(path).query_exists(null)
@@ -142,7 +156,7 @@ function readStoredRecents(): RecentProject[] {
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
   const copies = new SharedCopies()
-  const recents = withCurrentFacts(readStoredRecents(), readGameFacts)
+  const recents = withCurrentFacts(eachFileOnce(readStoredRecents(), fileIdentity), readGameFacts)
   return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path)).map((recent) => {
     const ownVersion = recent.shared ? copies.ownVersion(recent.path) : null
     return ownVersion ? { ...recent, ownVersion } : recent
@@ -161,11 +175,13 @@ export function recordRecentProject(entry: Omit<RecentProject, 'openedAt'>): voi
   writeJsonFile(storePath(), updated)
 }
 
-/** Take one game off the list; its files are not touched. */
+/** Take one game off the list, whichever ways led to it; its files are not touched. */
 export function forgetRecent(path: string): void {
+  const identity = (of: string) => fileIdentity(of) ?? of
+  const gone = identity(path)
   writeJsonFile(
     storePath(),
-    readStoredRecents().filter((r) => r.path !== path),
+    readStoredRecents().filter((r) => r.path !== path && identity(r.path) !== gone),
   )
 }
 

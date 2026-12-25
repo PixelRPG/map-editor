@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import {
+  eachFileOnce,
   markMissingRecents,
   parseRecentProjects,
   type RecentProject,
@@ -59,6 +60,15 @@ export default async () => {
         ['Dragon island', 2, 1_800_000_000_000],
         ['Forest', 3, undefined],
       ])
+    })
+  })
+
+  await describe('eachFileOnce', async () => {
+    await it('shows a game once that was opened in two ways, and keeps every one that is gone', async () => {
+      const files: Record<string, string> = { '/a': 'inode-1', '/link-to-a': 'inode-1', '/b': 'inode-2' }
+      const list = ['/a', '/gone', '/link-to-a', '/b', '/gone-too'].map((path) => recent(path))
+      const kept = eachFileOnce(list, (path) => files[path] ?? null)
+      expect(kept.map(({ path }) => path)).toStrictEqual(['/a', '/gone', '/b', '/gone-too'])
     })
   })
 

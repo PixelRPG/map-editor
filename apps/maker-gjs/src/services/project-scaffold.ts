@@ -18,6 +18,34 @@ export function hasProjectFile(dir: string): boolean {
 }
 
 /**
+ * The names of the folders in `dir`, hidden ones left out: a copy that is not
+ * complete yet has such a name. Real folders come before links to one. Empty
+ * when `dir` is not there or cannot be read.
+ */
+export function foldersIn(dir: string): string[] {
+  const real: string[] = []
+  const links: string[] = []
+  try {
+    const enumerator = Gio.File.new_for_path(dir).enumerate_children(
+      'standard::name,standard::type,standard::is-symlink',
+      Gio.FileQueryInfoFlags.NONE,
+      null,
+    )
+    for (let info = enumerator.next_file(null); info !== null; info = enumerator.next_file(null)) {
+      const name = info.get_name()
+      if (info.get_file_type() !== Gio.FileType.DIRECTORY || name.startsWith('.')) continue
+      ;(info.get_is_symlink() ? links : real).push(name)
+    }
+    enumerator.close(null)
+  } catch (error) {
+    if (!(error instanceof GLib.Error && error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))) {
+      console.warn(`[ProjectScaffold] Could not list ${dir}:`, error)
+    }
+  }
+  return [...real, ...links]
+}
+
+/**
  * Copy every file + subdirectory of `templateDir` into `targetDir`
  * (created if missing). Returns `false` on any I/O failure. The caller
  * should have confirmed `targetDir` doesn't already contain a project

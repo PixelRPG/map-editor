@@ -2,6 +2,7 @@ import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 import { ProjectFileError } from '@pixelrpg/engine'
+import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { chooseProjectFile, type WayOut } from './project-dialogs.ts'
 import { type LoadedProject, loadProjectAsAtlas, gameName } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
@@ -9,7 +10,6 @@ import { nameNewGame } from './new-game-names.ts'
 import { findOwnCopy, makeOwnCopy, speakFirst } from './own-copy.ts'
 import { documentsDir as defaultDocumentsDir, captionOf } from './own-game-files.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
-import { uiLocale } from './project-store.ts'
 import { recordRecentProject } from './recent-projects.ts'
 import { findBlankTemplate, findTemplateById, type ProjectTemplate } from './templates.ts'
 
@@ -76,7 +76,7 @@ export class ProjectLifecycle {
   constructor(
     private readonly ctx: ProjectLifecycleContext,
     private readonly documentsDir: () => string = defaultDocumentsDir,
-    private readonly locale: () => string = uiLocale,
+    private readonly locale: () => string = uiLanguage,
     private readonly remember: typeof recordRecentProject = recordRecentProject,
   ) {}
 

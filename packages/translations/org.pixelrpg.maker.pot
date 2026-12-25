@@ -755,6 +755,13 @@ msgstr ""
 msgid "All layers on this map"
 msgstr ""
 
+msgid "All my games"
+msgstr ""
+
+#, javascript-format
+msgid "All my games (%d)"
+msgstr ""
+
 msgid "All of these"
 msgstr ""
 
@@ -1825,7 +1832,13 @@ msgstr ""
 msgid "Game menus"
 msgstr ""
 
+msgid "Game without a name"
+msgstr ""
+
 msgid "Games nearby"
+msgstr ""
+
+msgid "Games you make or open show up here."
 msgstr ""
 
 msgid "Gate"
@@ -2771,6 +2784,9 @@ msgstr ""
 msgid "No game found with this code. Are you on the same network?"
 msgstr ""
 
+msgid "No games yet"
+msgstr ""
+
 msgid "No graphics yet"
 msgstr ""
 
@@ -2797,9 +2813,6 @@ msgstr ""
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
-msgstr ""
-
-msgid "No recent projects"
 msgstr ""
 
 msgid "No room for a door back — place it by hand"
@@ -3131,9 +3144,6 @@ msgid "Open"
 msgstr ""
 
 msgid "Open Project"
-msgstr ""
-
-msgid "Open Recent"
 msgstr ""
 
 msgid "Open a game from a file…"
@@ -3521,9 +3531,6 @@ msgstr ""
 msgid "Projects"
 msgstr ""
 
-msgid "Projects you open show up here."
-msgstr ""
-
 msgid "Purple"
 msgstr ""
 
@@ -3564,9 +3571,6 @@ msgid "Ready to play"
 msgstr ""
 
 msgid "Recent"
-msgstr ""
-
-msgid "Recent projects"
 msgstr ""
 
 msgid "Reconnecting…"
@@ -5277,6 +5281,9 @@ msgstr ""
 
 #, javascript-format
 msgid "You see gaps on %s."
+msgstr ""
+
+msgid "You went on alone here"
 msgstr ""
 
 msgid "Your colour"

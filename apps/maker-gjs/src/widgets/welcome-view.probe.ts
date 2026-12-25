@@ -9,6 +9,7 @@ import { MapPreview } from '@pixelrpg/gjs'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { buildNearbyGameRow } from './nearby-game-row.ts'
+import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import { WelcomeView } from './welcome-view.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -39,7 +40,7 @@ function openView() {
   Adw.init()
   const view = new WelcomeView()
   // The first is the big card, the others are rows.
-  view.setRecentProjects([game('Mine', true), game('Also mine', true), game('Elsewhere', false)])
+  view.setRecentProjects([game('Mine', true), game('Also mine', true), game('Elsewhere', false)], 3)
   return view
 }
 
@@ -103,7 +104,7 @@ export function backFromGame(): { down: number; back: number; onBigCard: boolean
   const down = way.get_value()
   pages.set_visible_child_name('game')
   settle()
-  view.setRecentProjects([game('Island', true), game('Mine', true)])
+  view.setRecentProjects([game('Island', true), game('Mine', true)], 2)
   pages.set_visible_child_name('first')
   settle()
   const back = way.get_value()
@@ -119,10 +120,30 @@ export function nearbyRow(host: string): string {
   return `${row.title}: ${row.subtitle}`
 }
 
+/** What the way to all games says, and what it does, when there are `count` and two are in sight. */
+export function wayToAllGames(count: number): string | null {
+  const view = new WelcomeView()
+  view.setRecentProjects([game('First', true), game('Second', true)], count)
+  const row = view._recents_list.get_row_at_index(1)
+  return row instanceof Adw.ButtonRow ? `${row.title}: ${row.actionName}` : null
+}
+
+/** How many of 40 pictures are read when the list of all games is filled, before any of it is in sight. */
+export async function picturesReadAtOnce(): Promise<number> {
+  const real = MapPreview.prototype.loadProject
+  let read = 0
+  MapPreview.prototype.loadProject = async () => void read++
+  const dialog = new RecentProjectsDialog()
+  dialog.setRecentProjects(Array.from({ length: 40 }, (_, i) => game(`Game ${i}`, true)))
+  await Promise.resolve()
+  MapPreview.prototype.loadProject = real
+  return read
+}
+
 /** What a row shows of a name that would be markup. */
 export function rowTitle(name: string): string {
   const view = new WelcomeView()
-  view.setRecentProjects([game('First', true), game(name, true)])
+  view.setRecentProjects([game('First', true), game(name, true)], 2)
   const row = view._recents_list.get_row_at_index(0) as Adw.ActionRow
   return row.useMarkup ? 'read as markup' : row.title
 }

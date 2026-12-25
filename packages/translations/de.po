@@ -754,6 +754,13 @@ msgstr "Geschafft! Jetzt bist du dran."
 msgid "All layers on this map"
 msgstr "Alle Ebenen dieser Karte"
 
+msgid "All my games"
+msgstr "Alle meine Spiele"
+
+#, javascript-format
+msgid "All my games (%d)"
+msgstr "Alle meine Spiele (%d)"
+
 msgid "All of these"
 msgstr "Alle davon"
 
@@ -1825,8 +1832,14 @@ msgstr "Spielgedächtnis"
 msgid "Game menus"
 msgstr "Spielmenüs"
 
+msgid "Game without a name"
+msgstr "Spiel ohne Namen"
+
 msgid "Games nearby"
 msgstr "Spiele in der Nähe"
+
+msgid "Games you make or open show up here."
+msgstr "Spiele, die du baust oder öffnest, erscheinen hier."
 
 msgid "Gate"
 msgstr "Tor"
@@ -2771,6 +2784,9 @@ msgstr "Keine Frames"
 msgid "No game found with this code. Are you on the same network?"
 msgstr "Kein Spiel mit diesem Code gefunden. Seid ihr im selben Netzwerk?"
 
+msgid "No games yet"
+msgstr "Noch keine Spiele"
+
 msgid "No graphics yet"
 msgstr "Noch keine Grafiken"
 
@@ -2798,9 +2814,6 @@ msgstr "Noch keine Bilder. Mit + fügst du eins hinzu."
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
 msgstr "Keine Fragen: Es ist schon eine offen"
-
-msgid "No recent projects"
-msgstr "Keine zuletzt verwendeten Projekte"
 
 msgid "No room for a door back — place it by hand"
 msgstr "Kein Platz für eine Rücktür — platziere sie von Hand"
@@ -3133,9 +3146,6 @@ msgstr "Öffnen"
 
 msgid "Open Project"
 msgstr "Projekt öffnen"
-
-msgid "Open Recent"
-msgstr "Zuletzt verwendet öffnen"
 
 msgid "Open a game from a file…"
 msgstr "Spiel aus einer Datei öffnen …"
@@ -3522,9 +3532,6 @@ msgstr "Projekt"
 msgid "Projects"
 msgstr "Projekte"
 
-msgid "Projects you open show up here."
-msgstr "Projekte, die du öffnest, erscheinen hier."
-
 msgid "Purple"
 msgstr "Lila"
 
@@ -3566,9 +3573,6 @@ msgstr "Spielbereit"
 
 msgid "Recent"
 msgstr "Zuletzt"
-
-msgid "Recent projects"
-msgstr "Zuletzt verwendete Projekte"
 
 msgid "Reconnecting…"
 msgstr "Verbindung wird neu aufgebaut …"
@@ -5279,6 +5283,9 @@ msgstr "Du spielst diese Figur"
 #, javascript-format
 msgid "You see gaps on %s."
 msgstr "Lücken siehst du auf %s."
+
+msgid "You went on alone here"
+msgstr "Hier hast du allein weitergebaut"
 
 msgid "Your colour"
 msgstr "Deine Farbe"

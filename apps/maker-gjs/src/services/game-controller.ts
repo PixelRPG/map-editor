@@ -17,6 +17,7 @@ import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import { GdkSpriteSetResource, loadPictureSheet } from '@pixelrpg/gjs'
+import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
@@ -59,7 +60,7 @@ import { type ItemForm, type ItemRemoveHost, removeItemWithUndo, saveItemForm } 
 import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
-import { type ProjectStore, uiLocale } from './project-store.ts'
+import type { ProjectStore } from './project-store.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -486,7 +487,7 @@ export class GameController {
       projectResource: resource,
       credits: this.store.credits(),
       languages,
-      playerOptions: playerOptionsSummary(data, uiLocale()),
+      playerOptions: playerOptionsSummary(data, uiLanguage()),
       look: {
         skin: data.ui?.skin,
         choices: lookChoices(data.ui?.skin),

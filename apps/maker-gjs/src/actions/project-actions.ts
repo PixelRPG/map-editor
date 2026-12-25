@@ -6,7 +6,7 @@ import { addAction } from './action-registry.ts'
 export interface ProjectActionsContext {
   /** Drive the file picker — the same path as the welcome view's button. */
   openProject(): void
-  /** Present the recent-projects dialog (the primary menu's "Open Recent"). */
+  /** Present the dialog with all games (the first screen, and the primary menu's "All my games"). */
   presentRecentProjects(): void
   closeProject(): void
   /** "New game": the welcome card's tap, for Control / automation. */
@@ -26,7 +26,7 @@ export interface ProjectActionsContext {
  * it existed, on the strength of a comment claiming the welcome view
  * bound a button to it "purely to reveal its recents column" — nothing
  * in the welcome view ever referenced the action. Its two real
- * consumers, the primary menu's "Open Recent" item and a rail footer
+ * consumers, the primary menu's item and a rail footer
  * button, were both inert in every build. The menu item now presents a
  * dialog; the footer button is gone (it duplicated the item).
  */

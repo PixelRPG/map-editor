@@ -1235,7 +1235,7 @@ export class SceneEditor extends Adw.Bin {
 
     // The primary menu's own sections, in its order.
     const project = new Gio.Menu()
-    project.append(_('Open Recent'), 'win.open-recent-projects')
+    project.append(_('All my games'), 'win.open-recent-projects')
     project.append(_('Join a game…'), 'win.join-session')
     project.append(_('Close Project'), 'win.close-project')
     rest.append_section(null, project)
