@@ -314,6 +314,12 @@ export class TileEditorSystem extends System {
         this.pointerAt = event.pointerType === PointerType.Touch ? null : vec(event.screenPos.x, event.screenPos.y)
         this.hoverAt(this.pointerAt ?? event.screenPos)
       }),
+      this.onPointerLeft(() => {
+        // The ghost of a dragged thing waits on the map for the mouse to come back.
+        if (this.drag.placementId) return
+        this.pointerAt = null
+        this.overlays.setHover(null)
+      }),
 
       // No pointer has to move for a run to begin or end: a key does both.
       SessionState.subscribe(scene, EditorModeComponent, (editing) => {
@@ -327,6 +333,13 @@ export class TileEditorSystem extends System {
         else if (this.pointerAt) scene.once('postupdate', () => this.pointerAt && this.hoverAt(this.pointerAt))
       }),
     )
+  }
+
+  /** Excalibur tells of every move of the pointer, but not that it left the map. */
+  private onPointerLeft(left: () => void): () => void {
+    const canvas = this.engine?.canvas
+    canvas?.addEventListener('pointerleave', left)
+    return () => canvas?.removeEventListener('pointerleave', left)
   }
 
   /** Show what a click at `screenPos` would do; nothing while the tools are not live. */
