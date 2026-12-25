@@ -19,7 +19,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Entity, Scene, TileMap, TransformComponent } from 'excalibur'
+import { Director, type Engine, Entity, Scene, TileMap, TransformComponent } from 'excalibur'
 
 import { emptyScene, ROOT_SCENE_KEY, retireScene, type SceneSwapHost, swapInScene } from './scene-swap.ts'
 import { UndoStackComponent } from '../components/undo-stack.component.ts'
@@ -192,6 +192,28 @@ export default async function () {
       // Callers retire by name without first checking, so an absent
       // key must not reach `removeScene`.
       expect(calls).toStrictEqual([])
+    })
+
+    await it("leaves nothing of it in Excalibur's own director", async () => {
+      // The real one, so that a new version which keeps its scenes elsewhere shows here.
+      const director = new Director<string>({ load: async () => {} } as unknown as Engine, {})
+      // Its own loader draws on a canvas, which Node has not got.
+      Object.assign(director, { _getLoader: () => ({}) })
+      const kept = (director as unknown as { _loadedScenes: Set<Scene> })._loadedScenes
+      const scene = new Scene()
+      director.add('room', scene)
+      await director.maybeLoadScene('room')
+      expect(kept.has(scene)).toBe(true)
+      const host = {
+        scenes: director.scenes,
+        director,
+        removeScene: (key: string) => director.remove(key),
+      } as unknown as SceneSwapHost
+
+      retireScene(host, 'room')
+
+      expect(kept.has(scene)).toBe(false)
+      expect('room' in director.scenes).toBe(false)
     })
 
     await it('still unregisters a scene that has no world', async () => {

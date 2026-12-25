@@ -161,8 +161,8 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **`dispose()` leaves `webglcontextlost` / `webglcontextrestored` on the canvas** — harmless as long as the
   canvas goes too, as ours does. *owner: external*
 - **The `Director` keeps every scene it ever showed** — `await e.goToScene('a')`, back to `root`, `e.removeScene('a')`:
-  the scene stays in the private `_loadedScenes`. `emptyScene` (`engine/scene-swap.ts`) leaves only an empty
-  shell, about 0.2 MB per switched map. *owner: external*
+  the scene stays in the private `_loadedScenes`, even emptied 0.4 MB per switched map. `retireScene`
+  (`engine/scene-swap.ts`) takes it out; drop that line once fixed. *owner: external*
 - **`CollisionSystem` never stops listening to a collider** — `s.add(tileMap)`, `s.remove(tileMap)`:
   `tileMap.collider.$colliderAdded.subscriptions` still has the system. Ours are used in one scene after the
   other, so `emptyScene` clears both observables. *owner: external*
