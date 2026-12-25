@@ -1219,33 +1219,40 @@ export class SceneEditor extends Adw.Bin {
     zoom.append(_('Zoom in'), 'win.zoom-in')
     zoom.append(_('Zoom out'), 'win.zoom-out')
     zoom.append(_('Reset zoom'), 'win.zoom-reset')
-    root.append_section(null, zoom)
+    // A phone shows a dozen rows: what is about this map stays in sight, the rest is one step further.
+    const steps = new Gio.Menu()
+    const rest = phone ? new Gio.Menu() : root
+    if (phone) {
+      steps.append_submenu(_('Zoom'), zoom)
+      steps.append_submenu(_('More'), rest)
+    } else root.append_section(null, zoom)
 
     const play = new Gio.Menu()
     play.append(_('Play from start'), 'win.play-from-start')
     play.append(_('Together…'), 'win.share-session')
     root.append_section(null, play)
+    if (phone) root.append_section(null, steps)
 
     // The primary menu's own sections, in its order.
     const project = new Gio.Menu()
     project.append(_('Open Recent'), 'win.open-recent-projects')
     project.append(_('Join a game…'), 'win.join-session')
     project.append(_('Close Project'), 'win.close-project')
-    root.append_section(null, project)
+    rest.append_section(null, project)
 
     const tier = new Gio.Menu()
     tier.append(_('Full view'), 'app.full-view')
-    root.append_section(null, tier)
+    rest.append_section(null, tier)
 
     const help = new Gio.Menu()
     if (this._fullView && !phone && !finger) help.append(_('Keyboard shortcuts'), 'win.show-help-overlay')
     help.append(_('Preferences'), 'app.preferences')
     help.append(_('About PixelRPG Maker'), 'app.about')
-    root.append_section(null, help)
+    rest.append_section(null, help)
 
     const quit = new Gio.Menu()
     quit.append(_('Quit'), 'app.quit')
-    root.append_section(null, quit)
+    rest.append_section(null, quit)
 
     this._overflow_button.set_menu_model(finger ? withoutKeys(root) : root)
   }

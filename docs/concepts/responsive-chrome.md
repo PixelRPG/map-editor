@@ -450,6 +450,9 @@ finger the "⋯" and the main menu are copied without shortcuts
 (`withoutKeys`), and "Keyboard shortcuts" is left out. The shortcuts
 themselves go on working.
 
+**On a phone the "⋯" keeps to the map**: what it shows, its music and size, and the run. Zoom and what is about
+the app (other games, Full view, Preferences, Quit) are one submenu each, or the list is longer than the screen.
+
 **The open map's music is an entry of its "⋯"**: "Music: none yet" or its
 name, and `win.map-music` opens the list. The World view's sidebar has the
 same choice; both go through `ProjectStore.setMapMusic`.

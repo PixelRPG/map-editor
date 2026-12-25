@@ -566,9 +566,14 @@ export function probePickBanner(): { round: number; withNote: number; door: numb
 }
 
 /** The entries of the "⋯" over a map, and how many of them bring their own (empty) keys. */
-export function overflowMenu(finger: boolean, music: string): { entries: string[]; noKeys: number } {
+export function overflowMenu(
+  finger: boolean,
+  music: string,
+  layout: 'phone' | 'wide' = 'wide',
+): { entries: string[]; noKeys: number } {
   noteInput(finger)
   const editor = new SceneEditor()
+  editor.setLayout(layout)
   editor.fullView = true
   editor.setMusicName(music)
   const entries: string[] = []
