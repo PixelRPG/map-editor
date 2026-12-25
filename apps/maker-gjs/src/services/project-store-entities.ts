@@ -11,12 +11,14 @@ import {
   type FlagKind,
   type GameProjectData,
   isScenery,
+  itemPicture,
   type MapReference,
   resolveText,
   type RoutineDefinition,
   routineEndsIn,
   routineMayAsk,
   routinesRunBy,
+  type SpriteRef,
   type TextLanguages,
 } from '@pixelrpg/engine'
 import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
@@ -35,6 +37,9 @@ export interface RefOption {
   value: string
   label: string
 }
+
+/** An item as the pickers list it, with what it looks like. */
+export type ItemOption = RefOption & { picture?: SpriteRef }
 
 /** A flag as the pickers list it; `kind` picks the editor of its value. */
 export type FlagOption = RefOption & { kind?: FlagKind }
@@ -107,7 +112,7 @@ export function buildRefOptions(
   spriteSets: ReadonlyMap<string, { data?: SpriteSetNaming }> | undefined,
   languages?: TextLanguages,
   flags?: readonly { id: string; name: string; kind?: FlagKind }[],
-  items?: readonly RefOption[],
+  items?: readonly ItemOption[],
   routines: readonly RoutineDefinition[] = [],
   placements?: readonly PlacementOption[],
 ): {
@@ -115,7 +120,7 @@ export function buildRefOptions(
   appearances: RefOption[]
   languages?: TextLanguages
   flags: FlagOption[]
-  items: RefOption[]
+  items: ItemOption[]
   routines: RoutineOption[]
   placements: PlacementOption[]
 } {
@@ -146,8 +151,13 @@ export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | un
   return isOn ? {} : { friendsOff: true }
 }
 
-/** The picker's item list: each item by its name in the project's default language. */
-export function itemChoices(data: Pick<GameProjectData, 'items' | 'languages'> | undefined): RefOption[] {
+/** The picker's item list: each item by its name in the project's default language, and with its picture as in the bag. */
+export function itemChoices(
+  data: Pick<GameProjectData, 'items' | 'languages' | 'entityLibrary'> | undefined,
+): ItemOption[] {
   const locale = effectiveLanguages(data?.languages).default
-  return (data?.items ?? []).map((i) => ({ value: i.id, label: resolveText(i.name, locale, locale) }))
+  return (data?.items ?? []).map((item) => {
+    const picture = itemPicture(item, data?.entityLibrary)
+    return { value: item.id, label: resolveText(item.name, locale, locale), ...(picture && { picture }) }
+  })
 }

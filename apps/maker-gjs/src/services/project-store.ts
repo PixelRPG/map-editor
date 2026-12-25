@@ -148,6 +148,7 @@ import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } fro
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
+import { type MapSheet, sheetsOfMap } from './map-sheets.ts'
 import { buildAtlasScenes, type LoadedProject } from './project-loader.ts'
 import {
   attachSpriteSetReference,
@@ -1983,8 +1984,28 @@ export class ProjectStore {
     this.attachSheets(mapId, [spriteSetId])
     if (!this.isSheetOnMap(mapId, spriteSetId)) return null
     return {
-      left: () => this.isSheetOnMap(mapId, spriteSetId) && !this._hasTileOf(mapId, spriteSetId),
-      undo: () => this._setMapSheets(mapId, (refs) => refs.filter(({ id }) => id !== spriteSetId)),
+      left: () => this.isSheetOnMap(mapId, spriteSetId) && this._countTilesOf(mapId, spriteSetId) === 0,
+      undo: () => this._detachFromMap(mapId, spriteSetId),
+    }
+  }
+
+  /** The sheets of a map, with how many tiles of each lie there at this moment. */
+  sheetsOfMap(mapId: string): MapSheet[] {
+    const map = this.resource?.maps.get(mapId)?.mapData
+    return this.resource && map ? sheetsOfMap(this.resource, map, (id) => this._countTilesOf(mapId, id)) : []
+  }
+
+  /**
+   * Take a sheet off a map that has no tile of it; the game keeps it. `null`
+   * when it stays, because something of it lies there.
+   */
+  takeSheetOffMap(mapId: string, spriteSetId: string): UndoOffer | null {
+    const sheet = this.sheetsOfMap(mapId).find(({ id }) => id === spriteSetId)
+    if (!sheet || sheet.tiles > 0 || sheet.isFloor) return null
+    this._detachFromMap(mapId, spriteSetId)
+    return {
+      left: () => this._isListed(spriteSetId) && !this.isSheetOnMap(mapId, spriteSetId),
+      undo: () => this.attachSheets(mapId, [spriteSetId]),
     }
   }
 
@@ -1993,13 +2014,19 @@ export class ProjectStore {
   }
 
   /** The engine has a map object of its own, and a stroke is in ours only once the map is saved. */
-  private _hasTileOf(mapId: string, spriteSetId: string): boolean {
-    const maps = [this.liveEngine()?.gameProjectResource?.getMapResource(mapId), this.resource?.maps.get(mapId)]
-    return maps.some((map) => map?.hasTileOf(spriteSetId))
+  private _countTilesOf(mapId: string, spriteSetId: string): number {
+    const engine = this.liveEngine()
+    const live = engine?.gameProjectResource?.getMapResource(mapId)
+    const maps = live && engine.currentMapId === mapId ? [live] : [live, this.resource?.maps.get(mapId)]
+    return Math.max(...maps.map((map) => map?.tilesOf(spriteSetId).length ?? 0))
   }
 
   private _sheetsOfMap(mapId: string): readonly SpriteSetReference[] {
     return this.resource?.maps.get(mapId)?.mapData?.spriteSets ?? []
+  }
+
+  private _detachFromMap(mapId: string, spriteSetId: string): void {
+    this._setMapSheets(mapId, (refs) => refs.filter(({ id }) => id !== spriteSetId))
   }
 
   private _attachToMap(mapId: string, spriteSetId: string): void {

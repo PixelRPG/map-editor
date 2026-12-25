@@ -8,6 +8,7 @@ import { type Entity, EventEmitter } from 'excalibur'
 
 // First, so that the commands are there before the scene that needs them.
 import '../commands/index.ts'
+import { EditorViewModeComponent } from '../components/index.ts'
 import { CommandHistory } from '../engine/command-history.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
@@ -15,7 +16,16 @@ import { isPieceStamp, type PieceStamp } from '../resource/tile-stamp.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { LayerData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { buildPieceCommand, fitPiece, MAX_PIECE_SIDE, pieceAreaBetween, stampOnMap, takePiece } from './map-piece.ts'
+import { SessionState } from '../utils/session-state.ts'
+import {
+  buildPieceCommand,
+  fitPiece,
+  layPiece,
+  MAX_PIECE_SIDE,
+  pieceAreaBetween,
+  stampOnMap,
+  takePiece,
+} from './map-piece.ts'
 
 /** Tile 7 and up lets the ground show through. */
 const sheet = (id: string) =>
@@ -69,12 +79,13 @@ async function open(id: string, layers: LayerData[], more: Partial<MapData> = {}
   const scene = Object.create(MapScene.prototype) as MapScene
   Object.assign(scene, {
     mapResource,
+    entityLibrary: [],
     world: { entityManager: { entities } },
     add: (entity: Entity) => void entities.push(entity),
   })
   mapResource.addToScene(scene)
   const events = new EventEmitter<EngineEventMap>()
-  const history = new CommandHistory(() => scene, events)
+  const history = new CommandHistory(() => scene, events, { currentMapId: () => id, closedMap: () => null })
   /** Every tile of a layer as `x,y: ids`, the way a save would write them. */
   const tiles = (layerId: string): Tiles => {
     mapResource.syncShadowToMapData()
@@ -90,7 +101,12 @@ async function open(id: string, layers: LayerData[], more: Partial<MapData> = {}
     if (command) history.execute(command)
     return command
   }
-  return { mapData, mapResource, scene, events, history, tiles, lay }
+  /** With its things, as the hand on the map does it. */
+  const layAll = (stamp: PieceStamp, x: number, y: number) =>
+    layPiece({ scene, stamp, origin: { x, y }, bounds: mapData, events }, (command, partOf) =>
+      history.execute(command, undefined, partOf),
+    )
+  return { mapData, mapResource, scene, events, history, tiles, lay, layAll }
 }
 
 /** A house of two by two: grass and a flower, a wall over two layers, a roof. */
@@ -141,17 +157,109 @@ export default async () => {
   })
 
   await describe('taking a piece', async () => {
-    await it('takes every open layer and no thing', async () => {
-      const { stamp, things } = takePiece((await house()).scene, FRAME)
+    await it('takes every open layer and what stands on them', async () => {
+      const map = await house()
+      const { stamp, things } = takePiece(map.scene, FRAME)
       expect(stamp?.piece?.layers.map(({ layerId }) => layerId)).toStrictEqual(['grass', 'paths', 'walls', 'roof'])
       // Seen from above, in the ids of the map: roof, roof, wall, stone.
       expect(stamp?.spriteIds).toStrictEqual([5, 6, 4, 9])
       expect(things).toBe(1)
+      expect(stamp?.piece?.things).toStrictEqual([
+        { layerId: 'walls', plane: 'hero', level: 0, x: 1, y: 1, placement: map.mapData.objectPlacements?.[0] },
+      ])
     })
 
     await it('takes nothing where nothing is', async () => {
       const map = await house()
-      expect(takePiece(map.scene, { x: 3, y: 3, columns: 2, rows: 2 })).toStrictEqual({ stamp: null, things: 1 })
+      expect(takePiece(map.scene, { x: 2, y: 2, columns: 2, rows: 2 })).toStrictEqual({ stamp: null, things: 0 })
+    })
+
+    await it('leaves the things while nobody sees them', async () => {
+      const map = await house()
+      SessionState.set(map.scene, new EditorViewModeComponent(false, false, false))
+      expect(takePiece(map.scene, FRAME).things).toBe(0)
+    })
+
+    await it('leaves the start, for a map has one', async () => {
+      const map = await house()
+      Object.assign(map.scene, {
+        entityLibrary: [{ id: 'sign', name: 'Start', components: [{ type: 'spawn-point', spawnId: 'player' }] }],
+      })
+      expect(takePiece(map.scene, FRAME).things).toBe(0)
+    })
+  })
+
+  await describe('the things of a piece', async () => {
+    const standing = ({ mapData }: Awaited<ReturnType<typeof open>>) =>
+      (mapData.objectPlacements ?? []).map(({ layerId, tileX, tileY }) => `${layerId} ${tileX},${tileY}`)
+
+    await it('come along as things of their own, in the one step of the tiles', async () => {
+      const map = await house()
+      const before = standing(map)
+      map.layAll(taken(map), 3, 2)
+      expect(standing(map)).toStrictEqual([...before, 'walls 4,3'])
+      const ids = map.mapData.objectPlacements?.map(({ id }) => id) ?? []
+      expect(new Set(ids).size).toBe(4)
+      expect(map.tiles('walls')['3,3']).toStrictEqual([3])
+      map.history.undo()
+      expect(standing(map)).toStrictEqual(before)
+      expect(map.tiles('walls')['3,3']).toBe(undefined)
+      expect(map.history.canUndo()).toBe(false)
+      map.history.redo()
+      expect(standing(map)).toStrictEqual([...before, 'walls 4,3'])
+      expect(map.mapData.objectPlacements?.at(-1)?.id).toBe(ids[3])
+    })
+
+    await it('do not lie twice on one cell, nor beside the map', async () => {
+      const map = await house()
+      map.layAll(taken(map), 3, 2)
+      map.layAll(taken(map), 3, 2)
+      map.layAll(taken(map), 5, 5)
+      expect(standing(map).length).toBe(4)
+    })
+
+    await it('make a piece of their own where no tile is', async () => {
+      const map = await house()
+      const piece = taken(map, { x: 3, y: 3, columns: 2, rows: 2 })
+      map.layAll(piece, 0, 2)
+      expect(standing(map).at(-1)).toBe('walls 1,3')
+      map.history.undo()
+      expect(standing(map).length).toBe(3)
+    })
+
+    await it('stay away from a layer that was locked since, which is said', async () => {
+      const map = await house()
+      const piece = taken(map)
+      for (const layer of map.mapData.layers) layer.locked = layer.id === 'walls'
+      let closed = false
+      map.events.on(EngineEvent.PIECE_LAID, (laid) => {
+        closed = laid.closed
+      })
+      map.layAll(piece, 3, 2)
+      expect(standing(map).length).toBe(3)
+      expect(closed).toBe(true)
+    })
+
+    await it('walk their round around the new place', async () => {
+      const map = await house()
+      const round = {
+        type: 'npc-route',
+        behavior: 'route',
+        waypoints: [
+          { tileX: 1, tileY: 2 },
+          { tileX: 5, tileY: 1 },
+        ],
+      }
+      const [person] = map.mapData.objectPlacements ?? []
+      const entityLibrary = [{ id: 'sign', name: 'Person', components: [{ type: 'npc-route' }] }]
+      // Without its picture: Node has nothing to draw it with.
+      Object.assign(map.scene, { entityLibrary, spawnPlacement: () => {} })
+      person.overrides = { components: [round] }
+      map.layAll(taken(map), 3, 2)
+      const copy = map.mapData.objectPlacements?.at(-1)
+      // The second stop would be off the map.
+      expect(copy?.overrides?.components?.[0]?.waypoints).toStrictEqual([{ tileX: 4, tileY: 4 }])
+      expect(person.overrides?.components).toStrictEqual([round])
     })
   })
 

@@ -2,10 +2,13 @@
 // how a choice is read. GTK-free (and gettext-free) so it can be specced;
 // the caller owns every translated string.
 
-/** One item as the picker lists it: the stored id and the name shown. */
+import type { SpriteRef } from '@pixelrpg/engine'
+
+/** One item as the picker lists it: the stored id, the name shown and what it looks like. */
 export interface ItemChoice {
   value: string
   label: string
+  picture?: SpriteRef
 }
 
 /** The list entry that means "make a new item" — never a real id (ids match `^[a-z0-9]`). */

@@ -5,6 +5,15 @@ import { characterSpriteSetIds, isCharacterSpriteSet } from './sprite-set-classi
 /** How big a tile of the sheet is beside a square of the map. */
 export type SheetFit = 'same' | 'bigger' | 'smaller'
 
+/** A sheet the map has, and what of it is there. */
+export interface MapSheet {
+  readonly id: string
+  readonly name: string
+  readonly tiles: number
+  /** The eraser puts a tile of it down. */
+  readonly isFloor: boolean
+}
+
 export interface OtherSheet {
   readonly id: string
   readonly name: string
@@ -30,4 +39,18 @@ export function sheetsNotOnMap(
     const size = Math.max(sheet.spriteWidth - map.tileWidth, sheet.spriteHeight - map.tileHeight)
     return [{ id, name: sheet.name || id, fit: size > 0 ? 'bigger' : size < 0 ? 'smaller' : 'same' }]
   })
+}
+
+/** The sheets of the map, in its order, with how many tiles of each lie there. */
+export function sheetsOfMap(
+  { spriteSets }: Pick<GameProjectResource, 'spriteSets'>,
+  map: Pick<MapData, 'spriteSets' | 'floor'>,
+  countTiles: (spriteSetId: string) => number,
+): MapSheet[] {
+  return (map.spriteSets ?? []).map(({ id }) => ({
+    id,
+    name: spriteSets.get(id)?.data?.name || id,
+    tiles: countTiles(id),
+    isFloor: map.floor?.spriteSetId === id,
+  }))
 }

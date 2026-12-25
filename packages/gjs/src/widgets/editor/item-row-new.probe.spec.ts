@@ -23,5 +23,13 @@ export default async () => {
       expect(thing.isFocused()).toBe(true)
       thing.close()
     })
+
+    await it('shows the picture of the chosen item, and of each one in the list', async () => {
+      expect(await probe.itemPictures()).toStrictEqual({
+        first: 'fruits 2',
+        next: '',
+        list: ['(None): ', 'Apple: fruits 2 ✓', 'Rope: ', 'New…: '],
+      })
+    })
   })
 }

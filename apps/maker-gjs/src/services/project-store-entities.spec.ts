@@ -136,6 +136,18 @@ export default async () => {
       } as unknown as Parameters<typeof itemChoices>[0]
       expect(itemChoices(data)).toStrictEqual([{ value: 'potion', label: 'Trank' }])
       expect(itemChoices(undefined)).toStrictEqual([])
+      const apple = { spriteSetId: 'fruits', spriteId: 2 }
+      const entityLibrary = [
+        {
+          id: 'potion-thing',
+          name: 'Potion',
+          components: [
+            { type: 'item', itemId: 'potion' },
+            { type: 'visual', ...apple },
+          ],
+        },
+      ] as unknown as EntityDefinition[]
+      expect(itemChoices({ ...data, entityLibrary })[0].picture).toStrictEqual(apple)
     })
 
     await it('lists project flags by name', async () => {

@@ -1064,8 +1064,18 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
+  /** What a thing on the open map is called; `null` when it is gone. */
+  placementName(placementId: string): string | null {
+    return this._definitionOf(placementId)?.name ?? null
+  }
+
+  /** Delete one thing of the open map, with the way back. */
+  deletePlacement(placementId: string): void {
+    this._removePlacement(placementId)
+  }
+
   private _removePlacement(placementId: string): boolean {
-    const name = this._definitionOf(placementId)?.name ?? ''
+    const name = this.placementName(placementId) ?? ''
     if (!this._engine?.excalibur?.removeObject(placementId)) return false
     this.emit('thing-deleted', name)
     return true
@@ -2110,7 +2120,9 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** Make a piece somebody drew a frame around the brush, as {@link selectTileByGlobalId} does with one tile. */
-  adoptPiece(stamp: TileStamp): void {
+  adoptPiece(stamp: TileStamp, instead?: TileStamp): void {
+    const old = this._pieces.keyOf(instead)
+    if (old) this._recentBrushKeys = this._recentBrushKeys.filter((key) => key !== old)
     const key = this._pieces.keyOf(stamp) ?? this._pieces.add(stamp)
     this._armPiece(key)
     this._pieces.keep(this._recentBrushKeys)
@@ -2211,6 +2223,12 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The active layer id, for hosts that create relative to it (a new layer lands in its plane). */
   get activeLayerId(): string | null {
     return this._activeLayerId
+  }
+
+  /** Go to the tiles of a sheet, on the layer where the first lies. */
+  showTilesOf(spriteSetId: string): void {
+    const layerId = this._engine?.showTilesOf(spriteSetId)
+    if (layerId) this._setActiveLayer(layerId)
   }
 
   /** Make `layerId` the active layer — engine, top-bar chip and Layers page together. */
