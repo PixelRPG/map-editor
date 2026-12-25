@@ -1,4 +1,5 @@
 import type Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { SignalScope } from './signal-scope.ts'
 
@@ -37,6 +38,25 @@ interface Container<T> {
 export function discard<T extends Gtk.Widget>(container: Container<T>, widget: T): void {
   container.remove(widget)
   endSignals(widget)
+}
+
+/**
+ * End every {@link signalsOf} in `dialog` once it is closed. For a dialog that is made anew
+ * each time: the window lets go of it, but a handler on one of its parts keeps it for ever.
+ */
+export function discardWhenClosed<T extends Adw.Dialog>(dialog: T): T {
+  dialog.connect('closed', () => {
+    if (!dialog.get_mapped()) return endSignals(dialog)
+    // It slides away first, and a field in it stores its words only when it leaves the screen.
+    signalsOf(dialog).connectUntil(dialog, 'unmap', () => {
+      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        endSignals(dialog)
+        return GLib.SOURCE_REMOVE
+      })
+      return true
+    })
+  })
+  return dialog
 }
 
 /** {@link discard} every child of `container`. */

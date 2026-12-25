@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { signalsOf } from '../../utils/discard.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 
 /** A longer list gets a search field: scrolling past this many is slower than typing. */
@@ -33,7 +34,7 @@ export function searchField(leave: () => void): Gtk.SearchEntry {
     searchDelay: 0,
   })
   // The field takes Escape for itself: once to empty it, then to leave as from anywhere else.
-  entry.connect('stop-search', () => {
+  signalsOf(entry).connect(entry, 'stop-search', () => {
     if (entry.get_text()) entry.set_text('')
     else leave()
   })

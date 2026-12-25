@@ -117,7 +117,7 @@ export class TileSheet extends Gtk.Widget {
 
   private _pickOne: boolean
   /** `pickOne` only: which tiles may be picked. */
-  private _isPickable: (index: number) => boolean = () => true
+  private _isPickable: (index: number) => boolean = isAnyTile
   private _keys: Gtk.EventControllerKey | null = null
 
   /**
@@ -163,9 +163,9 @@ export class TileSheet extends Gtk.Widget {
     super.vfunc_unmap()
   }
 
-  /** Tiles `isPickable` refuses are passed over by the arrow keys, and a press on one does nothing. */
-  setPickable(isPickable: (index: number) => boolean): void {
-    this._isPickable = isPickable
+  /** Tiles `isPickable` refuses are passed over by the arrow keys, and a press on one does nothing. `null` refuses none. */
+  setPickable(isPickable: ((index: number) => boolean) | null): void {
+    this._isPickable = isPickable ?? isAnyTile
   }
 
   /** The sheet's tile grid, or `null` while no tileset is loaded. */
@@ -552,6 +552,10 @@ const ARROW_STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([
 function sameSpan(a: SheetSpan | null, b: SheetSpan | null): boolean {
   if (!a || !b) return a === b
   return a.col === b.col && a.row === b.row && a.columns === b.columns && a.rows === b.rows
+}
+
+function isAnyTile(): boolean {
+  return true
 }
 
 GObject.type_ensure(TileSheet.$gtype)

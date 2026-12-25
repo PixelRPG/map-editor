@@ -176,6 +176,12 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **`Adw.ToggleGroup` keeps the child of a removed toggle** — libadwaita 1.10: `group.add(new Adw.Toggle({ child }))`,
   `group.remove_all()`: `child` is never freed. `discardToggles` (`packages/gjs/src/utils/discard.ts`) takes the
   child out first. *owner: external*
+- **GJS never frees a widget class of ours that a template makes** — GJS 1.90 and its main branch: `gjs_object_constructor()`
+  (`gi/gobject.cpp`) gives an object made by native code back with a reference and not floating. `GtkBuilder` then
+  calls `g_object_ref_sink()` for a `GInitiallyUnowned`, which takes a second one nobody returns. So each `$Name { }` in a
+  `.blp` stays for ever (10 of 10; made with `new` 0 of 10; PyGObject 0 of 10), with the pictures it holds: about 8 MB for
+  an imported drawing of 900×1200, some 0.2 MB for a visit to the page of a person. `g_object_force_floating()` there
+  mended it in a trial. Not worked around here. *owner: GJS*
 - **The file behind a blob URL stays** — each opened map leaves up to nine small `gjsify-blob…` files in the
   temporary directory and their names in memory; who should revoke them (Excalibur or gjsify) is not
   looked into. *owner: gjsify*
@@ -259,7 +265,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   changed; undo/redo round-tripping; leaving and re-entering the scene editor (the engine
   teardown/rebuild path). Harness + rig traps: `scripts/smoke/README.md`. *owner: tooling*
 - **Simple view — what the tier does not reach yet** — the tier itself shipped (`ui-tier` GSettings key, `app.full-view`, the filtered inspectors, the count row, the Library banner; [`docs/concepts/entity-and-appearance-model.md`](docs/concepts/entity-and-appearance-model.md) § Simple view and Full view). Still open: (a) a collaborator's tier on the awareness `presence` frame so the roster chip can read "Mia · Simple view" — one optional `AwarenessPeerInfo` field, never on the op-log; (b) the Play FAB's Test / Launch-game arrow bound to `full-view` once those run modes have a surface (`runtime-modes.md`); (c) a guard that walks every `.blp` and asserts each `visible: bind template.full-view` sits on a row, a button or a group of rows, never on a container holding a whole alternative page (the "no widget class instantiated in only one tier" rule — today the Game page's Tile-settings group is the only group-level binding). *owner: maker + gjs*
-- **Lists that do not let go of their old rows yet** — a row whose children, controllers or actions have handlers that reach the row is kept for ever unless it is wired with `signalsOf` and taken out with `discard` (`packages/gjs/src/utils/discard.ts`). The lists redrawn most often do that. Still a plain `remove`: `event-action-list-editor`, `condition-rows`, `shop-stock-editor`, `move-step-list`, `game-memory-page`, `zone-list`, `map-switcher`, the lists in `game-view`, `texts-page`, `tasks-page`, `look-screen`, and the terrain and tile shape dialogs. A text row taken out that way stays every time (10 of 10 measured); how much a list adds in an evening is not measured. Opening a game, visiting its pages and closing it still leaves about 3 MB and 90 objects, before it was 9 MB and 630.
+- **Lists that do not let go of their old rows yet** — a row whose children, controllers or actions have handlers that reach the row is kept for ever unless it is wired with `signalsOf` and taken out with `discard` (`packages/gjs/src/utils/discard.ts`). The lists redrawn most often do that. Still a plain `remove`: `event-action-list-editor`, `condition-rows`, `shop-stock-editor`, `move-step-list`, `zone-list`, `map-switcher`, the lists in `game-view`, `texts-page`, `tasks-page`, `look-screen`, and the terrain and tile shape dialogs. A text row taken out that way stays every time (10 of 10 measured); how much a list adds in an evening is not measured. Opening a game, visiting its pages and closing it still leaves about 3 MB and 90 objects, before it was 9 MB and 630.
 - **The signalling-server test suite leaks a process per run** — every
   `gjsify foreach test --include @pixelrpg/signalling-server` invocation leaves a `signalling-server`
   GJS process alive: the relay e2e test spawns the built bundle and nothing reaps it, on success or

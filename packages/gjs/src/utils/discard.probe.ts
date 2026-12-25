@@ -1,18 +1,26 @@
 /** The widget half of `discard.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
 import type { CharacterDefinition } from '@pixelrpg/engine'
 import { SAMPLE_SCENES } from '../__demo__/world-sample.ts'
 import { ActionDirectionMatrix } from '../widgets/cast/action-direction-matrix.ts'
+import { SpriteSetImportDialog } from '../widgets/cast/sprite-set-import-dialog.ts'
 import { CardGallery } from '../widgets/common/card-gallery.ts'
 import type { GalleryCard } from '../widgets/common/gallery-card.ts'
+import { enterPressesBlue } from '../widgets/common/enter-presses.ts'
 import { entryRow, spinRow } from '../widgets/common/preference-rows.ts'
 import { AtlasCanvas } from '../widgets/editor/atlas-canvas.ts'
 import { BrushPage } from '../widgets/editor/brush-page.ts'
+import type { MemoryPlayer } from '../widgets/editor/game-memory.model.ts'
+import { GameMemoryPage } from '../widgets/editor/game-memory-page.ts'
 import type { LayerRow } from '../widgets/editor/layer-row.ts'
 import { LayersPage } from '../widgets/editor/layers-page.ts'
+import { openPicker } from '../widgets/editor/picture-picker.probe.ts'
 import { discard } from './discard.ts'
-import { countAlive } from './live-count.probe.ts'
+import { countAlive, onScreen, turn } from './live-count.probe.ts'
 
 export { hasDisplay } from '../widgets/editor/pixel-probe.ts'
 
@@ -107,6 +115,101 @@ export function numberRowsAlive(): Promise<number> {
     discard(group, row)
     return row
   })
+}
+
+/** Import dialogs that stayed after a picture was loaded in them and they were closed. */
+export async function importDialogsAlive(): Promise<number> {
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const path = `${folder}/figure.png`
+  const pixels = new GLib.Bytes(new Uint8Array(64 * 64 * 4).fill(200))
+  Gdk.MemoryTexture.new(64, 64, Gdk.MemoryFormat.R8G8B8A8, pixels, 64 * 4).save_to_png(path)
+  try {
+    return await inWindow((window) =>
+      countAlive(ROUNDS, async () => {
+        const dialog = new SpriteSetImportDialog()
+        const { _loadImages: load } = dialog as unknown as { _loadImages(paths: readonly string[]): boolean }
+        load.call(dialog, [path])
+        await showAndClose(dialog, window)
+        return dialog
+      }),
+    )
+  } finally {
+    GLib.unlink(path)
+    GLib.rmdir(folder)
+  }
+}
+
+/** Picture sheets that stayed after they were closed. */
+export function pictureSheetsAlive(): Promise<number> {
+  return countAlive(ROUNDS, async () => {
+    const picker = await openPicker()
+    const { sheet } = picker
+    await onScreen(sheet)
+    picker.leave()
+    await turn(10)
+    picker.close()
+    return sheet
+  })
+}
+
+/** Rows of what a player wears and carries that stayed after the run was over. */
+export function memoryRowsAlive(): Promise<number> {
+  const player: MemoryPlayer = {
+    playerId: 'one',
+    gold: 3,
+    wearing: [{ slot: 'hand', itemId: null, name: '', options: [] }],
+    bag: [],
+    people: [],
+  }
+  return inWindow((window) => {
+    const page = new GameMemoryPage()
+    window.set_content(page)
+    const { _players: players } = page as unknown as { _players: Map<string, { bagRows: Adw.PreferencesRow[] }> }
+    return countAlive(ROUNDS, () => {
+      page.setPlayers([player])
+      const [row] = players.get('one')?.bagRows ?? []
+      page.clear()
+      return row
+    })
+  })
+}
+
+/** What a text row stored whose dialog was closed with words in it. */
+export function wordsStoredOnClose(): Promise<string[]> {
+  return inWindow(async (window) => {
+    const stored: string[] = []
+    const row = entryRow('Name', 'Ada', (words) => stored.push(words))
+    const dialog = enterPressesBlue(new Adw.Dialog({ child: row }))
+    dialog.present(window)
+    await onScreen(row)
+    row.set_text('Grace')
+    dialog.force_close()
+    await turn(10)
+    return stored
+  })
+}
+
+async function inWindow<T>(run: (window: Adw.Window) => Promise<T>): Promise<T> {
+  Adw.init()
+  // A dialog that slides away is only gone when it has.
+  const settings = Gtk.Settings.get_default() as Gtk.Settings
+  const moves = settings.gtk_enable_animations
+  settings.gtk_enable_animations = false
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  try {
+    return await run(window)
+  } finally {
+    window.destroy()
+    settings.gtk_enable_animations = moves
+  }
+}
+
+async function showAndClose(dialog: Adw.Dialog, window: Adw.Window): Promise<void> {
+  dialog.present(window)
+  await onScreen(dialog)
+  dialog.force_close()
+  await turn(10)
 }
 
 /** What a text row stored that was thrown away with words in it. */
