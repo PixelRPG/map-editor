@@ -137,6 +137,14 @@ function withKey(entity: EntityDefinition, itemId: string): EntityDefinition {
   return JSON.parse(JSON.stringify(entity, fill)) as EntityDefinition
 }
 
+/** What the packs call the picture of a gate's key. */
+export const KEY_PICTURE = 'key'
+
+/** Whether a new `templateId` gets a key of its own. */
+export function makesKey(templateId: string, choices?: NewThingChoices): boolean {
+  return templateId === LOCK_TEMPLATE_ID && !choices?.keyItemId
+}
+
 interface MadeKey {
   item: ItemDefinition
   thing: EntityDefinition
@@ -151,7 +159,7 @@ function makeKey(
 ): MadeKey | null {
   const template = findEntityTemplate('item', data)
   if (!template) return null
-  const picture = thingPicture(packs, data, 'key')
+  const picture = thingPicture(packs, data, KEY_PICTURE)
   const library = data.entityLibrary ?? []
   const taken = [...library.map((e) => e.name), ...store.items().flatMap((i) => namesOf(i))]
   const name = nextThingName(translate(N_('Key')), taken)
@@ -195,7 +203,7 @@ export function createThing(
   // Before the thing: a peer must know the system when the thing arrives.
   const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
   const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
-  const key = template.id === LOCK_TEMPLATE_ID && !keyItemId ? makeKey(store, data, packs, translate) : null
+  const key = makesKey(template.id, { keyItemId }) ? makeKey(store, data, packs, translate) : null
   const id = uniqueIdFrom(template.label, new Set((data.entityLibrary ?? []).map((e) => e.id)), 'object')
   const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
   for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })

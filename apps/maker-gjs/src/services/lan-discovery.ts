@@ -52,6 +52,22 @@ export interface HiddenSessionTxt {
   find: string
 }
 
+let hasSetpriv: boolean | undefined
+
+/**
+ * `argv` so that the kernel ends the program together with this app, also when
+ * the app is killed and can no longer do it: `setpriv` asks for that and then
+ * becomes the program, same pid. Without it the program runs as it is, and the
+ * next start clears it away (`orphan-publisher-cleanup.ts`).
+ *
+ * Throws when the program is missing: `setpriv` would start and fail unheard.
+ */
+export function endingWithParent(argv: readonly string[]): string[] {
+  if (!GLib.find_program_in_path(argv[0])) throw new Error(`${argv[0]} not found`)
+  hasSetpriv ??= GLib.find_program_in_path('setpriv') !== null
+  return hasSetpriv ? ['setpriv', '--pdeathsig', 'TERM', '--', ...argv] : [...argv]
+}
+
 /**
  * Owns one `avahi-publish-service` subprocess that advertises the
  * local maker's session over mDNS. Removing the advertisement is as
@@ -76,7 +92,10 @@ export class LanPublisher {
 
     const args = ['avahi-publish-service', ad.name, SERVICE_TYPE, String(ad.port), ...txtToArgs(ad.txt)]
     try {
-      this.process = Gio.Subprocess.new(args, Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
+      this.process = Gio.Subprocess.new(
+        endingWithParent(args),
+        Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE,
+      )
     } catch (err) {
       throw new Error(
         `LanPublisher: failed to start avahi-publish-service — is the avahi-tools package installed? (${
@@ -134,7 +153,10 @@ export class LanBrowser {
     const args = [...AVAHI_BROWSE_ARGS]
     log.info(`starting browser: ${args.join(' ')}`)
     try {
-      this.process = Gio.Subprocess.new(args, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
+      this.process = Gio.Subprocess.new(
+        endingWithParent(args),
+        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
+      )
     } catch (err) {
       this.onEvent = null
       throw new Error(

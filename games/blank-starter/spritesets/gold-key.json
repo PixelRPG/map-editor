@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "id": "gold-key",
+  "name": "Gold key",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "gold-key.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 1,
+  "rows": 1,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Key"
+    }
+  ],
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}

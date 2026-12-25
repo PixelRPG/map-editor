@@ -33,12 +33,12 @@ export function watchInput(window: Gtk.Widget): void {
   window.add_controller(press)
 }
 
+/** Whether the person works with a finger: the last press says so, before the first one the device. */
+export function usesFinger(widget: Gtk.Widget): boolean {
+  return lastWasFinger ?? hasTouchscreen(widget)
+}
+
 /** The hint for what the person uses: a mouse clicks and drags, a finger taps and holds. */
 export function forInput(widget: Gtk.Widget, words: { mouse: string; finger: string }): string {
   return usesFinger(widget) ? words.finger : words.mouse
-}
-
-/** Whether the person taps with a finger, as far as one can know. */
-export function usesFinger(widget: Gtk.Widget): boolean {
-  return lastWasFinger ?? hasTouchscreen(widget)
 }

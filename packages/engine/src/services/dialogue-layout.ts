@@ -36,6 +36,8 @@ export interface TalkPlace {
   readonly lines?: number
   /** The answers are only as high as their words, not as a finger likes them. */
   readonly low?: boolean
+  /** UI pixels a box at the bottom leaves under it, for the answers to stand there; absent = they stand on the box. */
+  readonly room?: number
 }
 
 export const DEFAULT_TALK_PLACE: TalkPlace = { edge: 'bottom', answers: 'stack' }
@@ -73,6 +75,8 @@ export interface DialogueGeometry {
   readonly rowsWidth: number
   /** See {@link TalkPlace.low}. */
   readonly rowsLow: boolean
+  /** The answers stand under the box, so one reads the question first. */
+  readonly rowsBelow: boolean
 }
 
 /**
@@ -95,7 +99,7 @@ export function dialogueGeometry(
   const picture = { width: boxWidth, height: boxHeight + DIALOGUE_TAB_HEIGHT }
   const at =
     place.edge === 'bottom'
-      ? placeUi('bottom', picture, { x: 0, y: bottomMargin }, safe)
+      ? placeUi('bottom', picture, { x: 0, y: bottomMargin + (place.room ?? 0) }, safe)
       : placeUi('top', picture, { x: 0, y: DIALOGUE_MARGIN }, safe, reserved)
   const rows = rowsSpan(place.answers, { x: at.x, width: boxWidth }, safe)
   return {
@@ -111,6 +115,7 @@ export function dialogueGeometry(
     rowsX: originX + rows.x * k,
     rowsWidth: rows.width,
     rowsLow: place.low ?? false,
+    rowsBelow: place.edge === 'top' || place.room !== undefined,
   }
 }
 

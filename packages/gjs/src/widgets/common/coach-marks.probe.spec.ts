@@ -17,5 +17,11 @@ export default async () => {
     await it('takes the tip away, brings the same one back, and leaves an asked-for one', async () => {
       expect(probe.heldTour()).toStrictEqual(['brush', null, null, 'brush', 'play', 'asked'])
     })
+
+    await it('says how tall it is, for what it would lie on, and gives the room back', async () => {
+      const { px, givenBack } = probe.roomForTip()
+      expect(px).toBeGreaterThan(30)
+      expect(givenBack).toBe(true)
+    })
   })
 }

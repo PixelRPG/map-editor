@@ -360,6 +360,10 @@ msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
 
 #, javascript-format
+msgid "%s is making this game. Join in!"
+msgstr "%s baut gerade an diesem Spiel. Mach mit!"
+
+#, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
 
@@ -2272,6 +2276,10 @@ msgstr "Tür unverändert gelassen"
 msgid "Less than a minute"
 msgstr "Unter einer Minute"
 
+#. Translators: a button below what a thing says; it adds a list of actions that run after the words.
+msgid "Let something happen after that"
+msgstr "Danach etwas passieren lassen"
+
 msgid "Let the assistant build alongside you"
 msgstr "Den Assistenten mit dir zusammen bauen lassen"
 
@@ -2351,6 +2359,9 @@ msgstr "Hauptmenü"
 
 msgid "Make a character for the player to be."
 msgstr "Erstelle eine Figur, die die Spielerin oder der Spieler verkörpert."
+
+msgid "Make a map first"
+msgstr "Lege zuerst eine Karte an"
 
 msgid "Make a map for the game to start on."
 msgstr "Erstelle eine Karte, auf der das Spiel beginnt."
@@ -2508,6 +2519,13 @@ msgstr "Musik"
 
 msgid "Music changed"
 msgstr "Musik geändert"
+
+#, javascript-format
+msgid "Music: %s"
+msgstr "Musik: %s"
+
+msgid "Music: none yet"
+msgstr "Musik: noch keine"
 
 msgid "Mute"
 msgstr "Stumm"
@@ -2668,6 +2686,9 @@ msgstr "Kein Gegenstand. Wähle einen."
 
 msgid "No map yet"
 msgstr "Noch keine Karte"
+
+msgid "No music"
+msgstr "Keine Musik"
 
 msgid "No pictures yet"
 msgstr "Noch keine Bilder"
@@ -3017,12 +3038,6 @@ msgstr "Zuletzt verwendet öffnen"
 
 msgid "Open a game from a file…"
 msgstr "Spiel aus einer Datei öffnen …"
-
-msgid "Open a map first to place a character"
-msgstr "Öffne zuerst eine Karte, um eine Figur zu platzieren"
-
-msgid "Open a map first to place a thing"
-msgstr "Öffne zuerst eine Karte, um ein Ding zu platzieren"
 
 msgid "Open a project before sharing it."
 msgstr "Öffne ein Projekt, bevor du es teilst."
@@ -4406,6 +4421,9 @@ msgstr "Dieses Spiel hat noch keine Flaggen. Die, die es setzt, erscheinen hier.
 msgid "This game is not shared any more."
 msgstr "Dieses Spiel wird nicht mehr geteilt."
 
+msgid "This happens after what it says."
+msgstr "Das passiert, nachdem es gesprochen hat."
+
 msgid "This happens when it is defeated."
 msgstr "Das passiert, wenn es besiegt ist."
 
@@ -4417,6 +4435,15 @@ msgstr "Das ist jetzt anders. Nichts wurde rückgängig gemacht."
 
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
+
+#. Translators: %s is the name of the map that was just opened to put a thing on.
+#, javascript-format
+msgid "This is “%s”. Click where it should go."
+msgstr "Das ist „%s“. Klicke, wo es hin soll."
+
+#, javascript-format
+msgid "This is “%s”. Tap where it should go."
+msgstr "Das ist „%s“. Tippe, wo es hin soll."
 
 msgid "This item is gone. Somebody removed it."
 msgstr "Diesen Gegenstand gibt es nicht mehr. Jemand hat ihn entfernt."

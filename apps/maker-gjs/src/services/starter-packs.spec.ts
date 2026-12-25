@@ -63,6 +63,13 @@ export default async () => {
     })
   })
 
+  await describe('a pack that only comes along', async () => {
+    await it('says so', async () => {
+      const [plain, companion] = parseStarterPacks({ packs: [pack, { ...pack, id: 'gold-key', companion: true }] })
+      expect([plain.companion, companion.companion]).toStrictEqual([undefined, true])
+    })
+  })
+
   await describe('shelfModel', async () => {
     await it('tells new, attach and added apart', async () => {
       const none = new Set<string>()

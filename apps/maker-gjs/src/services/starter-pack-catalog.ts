@@ -64,7 +64,12 @@ export function loadFigures(templateId: string): { id: string; label: string; pi
   })
 }
 
+/** The packs a shelf offers. */
+export function loadShelfPacks(): readonly StarterPackEntry[] {
+  return loadStarterPacks().filter(({ pack }) => !pack.companion)
+}
+
 /** The packs one paints a map with. */
 export function loadTilesetPacks(): readonly StarterPackEntry[] {
-  return loadStarterPacks().filter(({ pack }) => !pack.figure)
+  return loadShelfPacks().filter(({ pack }) => !pack.figure)
 }

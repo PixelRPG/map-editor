@@ -1,0 +1,64 @@
+/** The widget half of `picture-picker.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
+
+import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
+import type Gtk from '@girs/gtk-4.0'
+
+import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import { presentPicturePicker } from './picture-picker-dialog.ts'
+import { TileSheet } from './tile-sheet.ts'
+
+const TILE = 16
+
+/** A sheet of one row; the cells in `drawn` have a picture. */
+function sheetOf(columns: number, drawn: readonly number[]): GdkSpriteSetResource {
+  const width = columns * TILE
+  const pixels = new Uint8Array(width * TILE * 4)
+  for (const cell of drawn) pixels[(5 * width + cell * TILE + 5) * 4 + 3] = 255
+  const texture = Gdk.MemoryTexture.new(width, TILE, Gdk.MemoryFormat.R8G8B8A8, new GLib.Bytes(pixels), width * 4)
+  const sprites = Array.from({ length: columns }, (_cell, id) => ({ id, col: id, row: 0 }))
+  const data = { columns, rows: 1, spriteWidth: TILE, spriteHeight: TILE, margin: 0, spacing: 0, sprites }
+  return { data, imageTexture: { texture } } as unknown as GdkSpriteSetResource
+}
+
+function find(widget: Gtk.Widget): TileSheet | null {
+  if (widget instanceof TileSheet) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const hit = find(child)
+    if (hit) return hit
+  }
+  return null
+}
+
+type SheetInternals = {
+  _onKey(keyval: number): boolean
+  _onDragEnd(dx: number, dy: number): void
+  _anchor: number | null
+}
+
+/** Open the picker on a sheet of four cells of which 0 and 3 are drawn. */
+export async function openPicker() {
+  Adw.init()
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  const picked: number[] = []
+  await presentPicturePicker(window, {
+    sets: [{ value: 'set', label: 'Set' }],
+    load: async () => sheetOf(4, [0, 3]),
+    current: { setId: 'set', data: { type: 'visual', spriteId: 0 } },
+    onPick: ({ spriteId }) => picked.push(spriteId),
+  })
+  const dialog = window.get_visible_dialog() as Adw.Dialog
+  const sheet = find(dialog) as unknown as SheetInternals
+  return {
+    picked,
+    press(cell: number) {
+      sheet._anchor = cell
+      sheet._onDragEnd(0, 0)
+    },
+    right: () => sheet._onKey(Gdk.KEY_Right),
+    enter: () => sheet._onKey(Gdk.KEY_Return),
+    close: () => window.destroy(),
+  }
+}

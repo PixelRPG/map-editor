@@ -81,6 +81,7 @@ import {
   EMPTY_VIEWPORT_INSET,
   insetCameraTarget,
   normalizeViewportInset,
+  openingTarget,
   type ViewportInset,
   uncoverTarget,
 } from './services/viewport-inset.ts'
@@ -678,6 +679,26 @@ export class Engine {
     } catch {
       return false
     }
+  }
+
+  /**
+   * Look at a placement of the map that just opened, at once: with a map that
+   * fits whole, and no row of it behind the chrome. `false` when there is no
+   * such thing.
+   */
+  openAtPlacement(placementId: string): boolean {
+    const scene = this.activeMapScene()
+    const mapData = scene?.mapResource.mapData
+    const centre = scene && placementTileCentre(mapData, placementId)
+    if (!scene || !mapData || !centre) return false
+    const size = { width: mapData.columns * mapData.tileWidth, height: mapData.rows * mapData.tileHeight }
+    const { x, y } = openingTarget(centre, size, {
+      zoom: scene.camera.zoom,
+      resolution: this.excalibur.screen.resolution,
+      inset: this._viewportInset,
+    })
+    scene.camera.pos = new Vector(x, y)
+    return true
   }
 
   /**

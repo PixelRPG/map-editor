@@ -20,6 +20,7 @@ export default async () => {
       await thing.makeNew('Plum')
       expect(thing.shown()).toBe('Plum')
       expect(thing.stored).toStrictEqual(['plum'])
+      expect(thing.isFocused()).toBe(true)
       thing.close()
     })
   })

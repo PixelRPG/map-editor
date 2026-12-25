@@ -160,6 +160,7 @@ interface FieldRow {
 export interface ComponentInspectorSignals extends Adw.PreferencesGroup.SignalSignatures {
   'data-changed': (dataJson: string) => void
   'remove-requested': () => void
+  'question-requested': () => void
 }
 
 /**
@@ -197,6 +198,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   /** Suppresses `data-changed` while the host populates rows. */
   private _silent = false
   private _headerMenu: Gtk.MenuButton | null = null
+  private _offersQuestion = false
 
   static {
     GObject.registerClass(
@@ -216,6 +218,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
           'data-changed': { param_types: [GObject.TYPE_STRING] },
           // The header remove (✕) was clicked.
           'remove-requested': {},
+          // "Ask a question" under the lines was pressed.
+          'question-requested': {},
           // Whether this component can be removed (false for required ones).
         },
       },
@@ -341,6 +345,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     if (this._spec) this._rebuild()
   }
 
+  /** Whether a question can follow the lines; its answers belong to the thing's action list. */
+  setOffersQuestion(offers: boolean): void {
+    if (offers === this._offersQuestion) return
+    this._offersQuestion = offers
+    if (this._spec) this._rebuild()
+  }
+
   private _applyData(): void {
     const data = this._data
     if (!data) return
@@ -360,6 +371,11 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const restoreFocus = rememberFocus(this, () => this._trackedRows)
     this._redraw()
     restoreFocus()
+  }
+
+  /** See {@link PlaceKeeper}. */
+  holdPlace(widget: Gtk.Widget): () => void {
+    return rememberFocus(this, () => this._trackedRows, undefined, widget)
   }
 
   private _redraw(): void {
@@ -747,6 +763,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const heading = new Gtk.Label({ label, xalign: 0, cssClasses: ['heading'], marginTop: 18, marginBottom: 6 })
     const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
     const addRow = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
+    const askRow = new Adw.ButtonRow({ title: _('Ask a question'), startIconName: 'dialog-question-symbolic' })
+    askRow.connect('activated', () => this.emit('question-requested'))
 
     const change = (next: LocalizedText[], focus?: number) => {
       lines = next
@@ -827,6 +845,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       built = lines.map((_line, i) => buildLine(i))
       for (const row of built) list.append(row)
       list.append(addRow)
+      if (this._offersQuestion) list.append(askRow)
       if (focus !== undefined) built[focus]?.grab_focus()
     }
 

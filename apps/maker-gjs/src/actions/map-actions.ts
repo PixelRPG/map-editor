@@ -18,6 +18,8 @@ export interface MapActionsContext {
   confirmDeleteMap(): void
   /** Point `startup.initialMapId` at the selected map. */
   startHere(): void
+  /** Choose the music of the map that is open. */
+  presentMapMusic(): void
   /** The split view whose `show-sidebar` `win.toggle-map-sidebar` flips. */
   mapSidebarOwner: GObject.Object
   /** F9: hide or show the side panel of the page one is on. */
@@ -28,7 +30,7 @@ export interface MapActionsContext {
 
 /**
  * The map-level verbs of the World view: create, rename, duplicate,
- * . Grouped per noun like `cast` / `tile` /
+ * delete, start here, and the music of the open one. Grouped per noun like `cast` / `tile` /
  * `object` rather than folded into `project:`, which owns the project
  * lifecycle.
  *
@@ -88,6 +90,10 @@ export function installMapActions(
   const startMap = new Gio.SimpleAction({ name: 'start-map', enabled: false })
   startMap.connect('activate', () => ctx.startHere())
   addAction(group, startMap)
+
+  const mapMusic = new Gio.SimpleAction({ name: 'map-music' })
+  mapMusic.connect('activate', () => ctx.presentMapMusic())
+  addAction(group, mapMusic)
 
   // A PropertyAction carries boolean state, so the header toggle shows
   // whether the sidebar is up without extra plumbing (F9).

@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
+import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 import { type ConditionFlag, conditionSummary } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
@@ -59,10 +60,21 @@ export class ConditionEditor extends Adw.PreferencesGroup {
     this._show(condition)
   }
 
+  /** See {@link ConditionRows.preferItem}. */
+  preferItem(ownFlag: string): void {
+    this._conditionRows.preferItem(ownFlag)
+    this._show(this._conditionRows.condition)
+  }
+
   setRefOptions(options: ComponentRefOptions): void {
     if (sameFieldOptions(options, this._refOptions)) return
     this._refOptions = options
     this._show(this._conditionRows.condition)
+  }
+
+  /** See {@link PlaceKeeper}. */
+  holdPlace(widget: Gtk.Widget): () => void {
+    return this._conditionRows.holdPlace(widget)
   }
 
   private _show(condition: unknown): void {

@@ -74,7 +74,7 @@ export class MapPlaces {
           (c) => c.type === 'spawn-point' && (c.spawnId ?? 'player') === 'player',
         ),
       )
-    if (start) void engine.focusOnPlacement(start.id, 0)
+    if (start) engine.openAtPlacement(start.id)
     else engine.frameMap()
   }
 
