@@ -448,6 +448,8 @@ export class TilePalette extends Adw.Bin {
     sheet: GdkSpriteSheet,
     names?: Record<number, string>,
     collision: ReadonlyMap<number, TileCollisionRef> | null = null,
+    /** Cells with a picture; the others are left out. Absent = all of them. */
+    drawn?: ReadonlySet<number>,
   ): void {
     // Only pin the column count in fixed-grid (wrap off) mode. In wrap
     // mode the width decides the columns (high cap), so the sheet's
@@ -458,14 +460,13 @@ export class TilePalette extends Adw.Bin {
     const first = sheet.sprites[0]
     if (first) this.setSpriteSize(first.width, first.height)
     const keepAspectRatio = this._aspectMode === 'contain'
-    this.setTiles(
-      sheet.sprites.map((sprite, idx) => ({
-        id: idx,
-        name: names?.[idx],
-        paintable: sprite.createPaintable({ keepAspectRatio }),
-        collision: collision?.get(idx),
-      })),
-    )
+    const tiles = sheet.sprites.map((sprite, idx) => ({
+      id: idx,
+      name: names?.[idx],
+      paintable: sprite.createPaintable({ keepAspectRatio }),
+      collision: collision?.get(idx),
+    }))
+    this.setTiles(drawn ? tiles.filter(({ id }) => drawn.has(id)) : tiles)
   }
 
   /**

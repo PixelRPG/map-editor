@@ -290,16 +290,39 @@ template $PixelRpgAddAnimationDialog : Adw.Dialog {
         content: Gtk.ScrolledWindow {
           hscrollbar-policy: never;
 
-          child: $PixelRpgTilePalette palette {
-            aspect-mode: "contain";
-            wrap: true;
-            drag-source: true;
-            halign: start;
-            valign: start;
+          child: Gtk.Box {
+            orientation: vertical;
+            spacing: 12;
             margin-top: 6;
             margin-bottom: 16;
             margin-start: 16;
             margin-end: 16;
+
+            Gtk.Button file_button {
+              halign: start;
+              visible: false;
+
+              child: Adw.ButtonContent {
+                icon-name: "folder-symbolic";
+                label: _("Take a drawing…");
+              };
+            }
+
+            Gtk.Label unreadable_label {
+              label: _("This picture cannot be read here. Save it as PNG and choose it again.");
+              wrap: true;
+              xalign: 0;
+              visible: false;
+              styles ["error"]
+            }
+
+            $PixelRpgTilePalette palette {
+              aspect-mode: "contain";
+              wrap: true;
+              drag-source: true;
+              halign: start;
+              valign: start;
+            }
           };
         };
       };

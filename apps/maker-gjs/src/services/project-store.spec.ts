@@ -167,6 +167,7 @@ function makeIo(behaviour: 'ok' | 'fail' | 'throw' = 'ok'): ProjectStoreIo & {
       if (behaviour === 'ok') files.set(`${folder}/${path}`, bytes)
       return behaviour === 'ok'
     },
+    regrownSheet: () => null,
     remove: (path: string) => {
       removes.push(path)
       return behaviour === 'ok'

@@ -240,6 +240,10 @@ msgstr[1] ""
 msgid "%d of %d"
 msgstr ""
 
+#, javascript-format
+msgid "%d of %d have pictures"
+msgstr ""
+
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
 msgid "%d out of reach"
@@ -356,6 +360,11 @@ msgstr[1] ""
 msgid "%n frames"
 msgstr ""
 
+msgid "%n picture"
+msgid_plural "%n pictures"
+msgstr[0] ""
+msgstr[1] ""
+
 #, javascript-format
 msgid "%s (you)"
 msgstr ""
@@ -436,6 +445,12 @@ msgstr ""
 #, javascript-format
 msgid "%s left. You are still sharing, with the same code."
 msgstr ""
+
+#, javascript-format
+msgid "%s picture"
+msgid_plural "%s pictures"
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "%s px"
@@ -1318,7 +1333,7 @@ msgstr ""
 msgid "Choose another set above."
 msgstr ""
 
-msgid "Choose appearance image"
+msgid "Choose drawings"
 msgstr ""
 
 msgid "Choose one from your computer."
@@ -1331,9 +1346,6 @@ msgid "Choose one, or bring a picture of your own."
 msgstr ""
 
 msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
-msgstr ""
-
-msgid "Choose tileset image"
 msgstr ""
 
 msgid "Choose what to sell"
@@ -2835,9 +2847,6 @@ msgstr ""
 msgid "Mark areas of the map"
 msgstr ""
 
-msgid "Mark which part of each sprite blocks movement. The same box applies to every sprite."
-msgstr ""
-
 msgid "Marks your cursor and your name for everyone else"
 msgstr ""
 
@@ -3469,6 +3478,9 @@ msgstr ""
 msgid "One layer is locked or hidden, so its part is missing."
 msgstr ""
 
+msgid "One more picture of this figure…"
+msgstr ""
+
 msgid "One picture"
 msgstr ""
 
@@ -3790,10 +3802,10 @@ msgstr ""
 msgid "Pixels"
 msgstr ""
 
-msgid "Pixels around the whole sheet"
+msgid "Pixels around all the pictures"
 msgstr ""
 
-msgid "Pixels between tiles"
+msgid "Pixels between the pictures"
 msgstr ""
 
 msgid "Place"
@@ -4691,6 +4703,9 @@ msgstr ""
 msgid "Take %1$s× %2$s"
 msgstr ""
 
+msgid "Take a drawing…"
+msgstr ""
+
 msgid "Take it out of these places first:"
 msgstr ""
 
@@ -4979,6 +4994,9 @@ msgid "The map “%s” did not open"
 msgstr ""
 
 msgid "The new way is set"
+msgstr ""
+
+msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr ""
 
 msgid "The parts of the picture"

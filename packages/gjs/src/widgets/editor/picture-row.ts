@@ -41,12 +41,15 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     const shown = data
     const id = setId()
     const sets = options.refOptions().appearances ?? options.refOptions().spriteSets ?? []
-    const name = sets.find((s) => s.value === id)?.label
+    const listed = sets.find((s) => s.value === id)?.label
     if (!id) row.set_subtitle(_('Not chosen yet'))
-    // Translators: %s is the id of a set of pictures the project no longer has.
-    else row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', id))
+    else if (listed) row.set_subtitle(listed)
     const sheet = id ? await options.refOptions().pictureSheet?.(id) : null
     if (shown !== data) return
+    // One brought in a moment ago is not in a list from before.
+    const name = listed ?? sheet?.data.name
+    // Translators: %s is the id of a set of pictures the project no longer has.
+    if (id && !listed) row.set_subtitle(name ?? _('Missing pictures: %s').replace('%s', id))
     const spriteId = sheet ? shownSpriteId(data, sheet.data) : 0
     const sprite = sheet?.getSprite(spriteId)
     if (sprite) preview.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))

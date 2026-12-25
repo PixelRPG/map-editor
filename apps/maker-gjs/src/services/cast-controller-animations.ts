@@ -31,6 +31,14 @@ function withFreeName(anims: readonly CharacterAnimation[], animation: Character
   }
 }
 
+/** `animation` with the numbers its pictures have on the sheet. */
+export function renumbered(animation: CharacterAnimation, ids: ReadonlyMap<number, number>): CharacterAnimation {
+  return {
+    ...animation,
+    frames: animation.frames.map((frame) => ({ ...frame, spriteId: ids.get(frame.spriteId) ?? frame.spriteId })),
+  }
+}
+
 /** Append a new animation. */
 export function appendAnimation(
   anims: readonly CharacterAnimation[],

@@ -44,6 +44,7 @@ import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
+import { withRoom } from '../services/grown-sheet.ts'
 import { storedTitle } from '../services/title-config.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiHudErrors } from '../services/hud-choices.ts'
@@ -339,16 +340,23 @@ export interface FilePartOp {
   seq: number
 }
 
+/** A picture that is new on a sheet: a PNG that fits the cell of the sprite `id`. */
+export interface NewSheetPicture {
+  readonly id: number
+  readonly imageBase64: string
+}
+
 /**
  * Peer → peers: the descriptor of a sheet changed: a rename, an animation, a
- * ground brush, what a tile is. No picture, everybody has that one from the
- * add. `before` is the descriptor the edit started from; the receiver takes
- * over what differs ({@link applySpriteSetUpdate}). An update for a sheet the
- * receiver does not have is passed over.
+ * ground brush, what a tile is. `before` is the descriptor the edit started
+ * from; the receiver takes over what differs ({@link applySpriteSetUpdate}).
+ * An update for a sheet the receiver does not have is passed over. Everybody
+ * has the picture from the add, so only pictures that are new on the sheet
+ * come along, each alone: two people can add one in the same moment.
  */
 export interface SpriteSetUpdateOp {
   kind: typeof SPRITESET_UPDATE_KIND
-  payload: { data: SpriteSetData; before?: SpriteSetData }
+  payload: { data: SpriteSetData; before?: SpriteSetData; pictures?: readonly NewSheetPicture[] }
   peerId: string
   seq: number
 }
@@ -1599,10 +1607,12 @@ export function createSpriteSetUpdateOp(args: {
   seq: number
   data: SpriteSetData
   before?: SpriteSetData
+  pictures?: readonly NewSheetPicture[]
 }): SpriteSetUpdateOp {
+  const { data, before, pictures = [] } = args
   return {
     kind: SPRITESET_UPDATE_KIND,
-    payload: upsert({ data: args.data }, args.before),
+    payload: upsert({ data, ...(pictures.length > 0 ? { pictures } : {}) }, before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1714,6 +1724,8 @@ export function applySpriteSetUpdate(
 function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData, tell?: OnOverruled): SpriteSetData {
   // A copy: with no other change it is `now` itself, and that is not ours to write in.
   const result = { ...editedLike(now, withoutLists(from), withoutLists(to), tell) }
+  const isGrown = [from, to].some(({ sprites }) => sprites.length !== now.sprites.length)
+  if (!isGrown) result.sprites = editedLike(now.sprites, from.sprites, to.sprites, tell)
   for (const list of SHEET_LISTS) {
     const [before, after] = [from[list] ?? [], to[list] ?? []] as [{ id: string }[], { id: string }[]]
     if (sameJsonValue(before, after)) continue
@@ -1721,11 +1733,14 @@ function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData,
     if (merged.length > 0) Object.assign(result, { [list]: merged })
     else delete result[list]
   }
-  return result
+  if (!isGrown) return result
+  // Pictures came or went, maybe on both sides: all of them stay, and the cells are as wide as the widest needs.
+  const sprites = editedById(now.sprites, from.sprites, to.sprites, tell)
+  return withRoom({ ...result, sprites, spriteWidth: Math.max(now.spriteWidth, result.spriteWidth) })
 }
 
 function withoutLists(sheet: SpriteSetData): SpriteSetData {
-  const rest = { ...sheet }
+  const rest = { ...sheet, sprites: [] }
   for (const list of SHEET_LISTS) delete rest[list]
   return rest
 }

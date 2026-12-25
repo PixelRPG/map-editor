@@ -1,3 +1,4 @@
+import { freePictureIds, grownSheet } from '../services/grown-sheet.ts'
 import { describe, expect, it } from '@gjsify/unit'
 
 import type {
@@ -796,6 +797,27 @@ export default async () => {
         'water Water',
       ])
       expect(applySpriteSetUpdate(merged, payload)).toStrictEqual(merged)
+    })
+
+    await it('keeps the new pictures of both when two people add some in the same moment', async () => {
+      const before = { ...spriteSetData('hero'), columns: 1, rows: 1, sprites: [{ id: 0, col: 0, row: 0 }] }
+      const add = (turn: 'host' | 'guest', width: number) => {
+        const ids = freePictureIds(before, 2, turn)
+        const frames = ids.map((spriteId) => ({ spriteId, duration: 100 }))
+        const data = { ...grownSheet(before, ids, width), characterAnimations: [{ id: turn, frames }] }
+        const pictures = ids.map((id) => ({ id, imageBase64: turn }))
+        return { data, op: createSpriteSetUpdateOp({ peerId: turn, seq: 0, data, before, pictures }) }
+      }
+      const [host, guest] = [add('host', 20), add('guest', 26)]
+      const [atHost, atGuest] = [
+        applySpriteSetUpdate(host.data, guest.op.payload),
+        applySpriteSetUpdate(guest.data, host.op.payload),
+      ]
+      for (const { sprites, rows, spriteWidth, characterAnimations } of [atHost, atGuest]) {
+        expect(sprites.map(({ id, row }) => [id, row])).toStrictEqual([0, 1, 2, 3, 4].map((id) => [id, id]))
+        expect([rows, spriteWidth, characterAnimations?.length]).toStrictEqual([5, 26, 2])
+      }
+      expect(guest.op.payload.pictures?.map(({ id }) => id)).toStrictEqual([1, 3])
     })
 
     await it('leaves no empty list behind when the last brush goes', async () => {

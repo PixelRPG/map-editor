@@ -151,6 +151,7 @@ import playedMoodSuite from './engine/mood-in-a-run.spec.js'
 import playedMusicSuite from './engine/music-in-a-run.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
 import saveMenuSuite from './services/save-menu.spec.js'
+import grownSheetSuite from './services/grown-sheet.spec.js'
 import titleConfigSuite from './services/title-config.spec.js'
 import titleMenuSuite from './services/title-menu.spec.js'
 import pausedRunSuite from './scenes/paused-run.spec.js'
@@ -528,6 +529,7 @@ const PARTS = {
     saveMenuSuite,
     playedMoodSuite,
     playedMusicSuite,
+    grownSheetSuite,
     titleConfigSuite,
     layerFlagEventSuite,
     chunkingSuite,

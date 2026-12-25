@@ -1,6 +1,5 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
-import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
@@ -10,14 +9,15 @@ import { gettext as _, ngettext } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import type { DirectionRole } from './character-animation.ts'
 import { CollisionPreview } from './collision-preview.ts'
-import { cutOut, isLargePicture, isOneDrawing, shrunkPicture, visibleBox } from './drawing.model.ts'
-import { pixelsOf, readPictureFile, type StandingFigure, textureOf } from './drawing-picture.ts'
+import { choosePictures } from './choose-pictures.ts'
+import { drawnArea, tidySheet } from './drawn-figure.model.ts'
+import { isLargePicture } from './drawing.model.ts'
+import { type PictureFile, readPictureFile, type StandingFigure, textureOf } from './drawing-picture.ts'
 import { DrawingSizeRow } from './drawing-size-row.ts'
-import { FIGURE_ORDERS, type FigureRoles, figureLayoutFor, figureRoles, guessFigure } from './figure-guess.ts'
-import { withoutPaper } from './paper.model.ts'
+import { FIGURE_ORDERS, type FigureRoles, figureLayoutFor, figureRoles } from './figure-guess.ts'
+import { guessImport, type ImportGuess, type Look, type Picture } from './import-looks.ts'
+import { pngOf } from './more-pictures.ts'
 import { PaperRow } from './paper-row.ts'
-import { guessTiles } from './sheet-guess.ts'
-import type { SheetPicture } from './sheet-profile.ts'
 import { type Area, SheetView } from './sheet-view.ts'
 import {
   cellOrigin,
@@ -29,7 +29,7 @@ import {
   type SheetSlicing,
   slugifySpriteSetName,
   type SpriteGrid,
-  WALK_FRAME_MS,
+  walkFrameMs,
 } from './sprite-set-import.model.ts'
 
 import Template from './sprite-set-import-dialog.blp'
@@ -42,8 +42,6 @@ GObject.type_ensure(CollisionPreview.$gtype)
 GObject.type_ensure(DrawingSizeRow.$gtype)
 GObject.type_ensure(PaperRow.$gtype)
 
-/** The tile size asked first when the picture shows none of its own. */
-const USUAL_TILE_SIZE = 16
 /** The walking figure is shown towards each of these, in this order. */
 const WALK_DIRECTIONS: ReadonlyArray<readonly [DirectionRole, string]> = [
   ['down', 'go-down-symbolic'],
@@ -58,22 +56,11 @@ const THUMBNAIL_SIZE = 80
 /** A thumbnail shows this many cells of the biggest guess, so all are compared on the same corner. */
 const THUMBNAIL_CELLS = 3
 
+/** Typed digits count after this pause: "10" on the way to "1080" is no size to cut by. */
+const TYPING_PAUSE_MS = 400
+
 /** The largest edge a picture may be cut at by hand while it is smaller itself. */
 const MAX_CELL = 1024
-/** Paper is taken away at this size: every pixel of a photo would take seconds, and a drawing gets smaller anyway. */
-const PAPER_EDGE = 1024
-
-/** A picture to look at and its pixels. */
-interface Picture {
-  readonly texture: Gdk.Texture
-  readonly pixels: SheetPicture
-}
-
-interface Guess {
-  readonly slicing: Required<SheetSlicing>
-  readonly sure: boolean
-}
-
 /** What {@link SpriteSetImportDialog} hands back on "Import". */
 export interface SpriteSetImportResult {
   /** Fully-assembled sprite-set descriptor (provisional id; the caller may rename). */
@@ -120,6 +107,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   declare _name_row: Adw.EntryRow
   declare _file_row: Adw.ActionRow
   declare _choose_button: Gtk.Button
+  declare _more_row: Adw.ButtonRow
   declare _width_row: Adw.SpinRow
   declare _height_row: Adw.SpinRow
   declare _spacing_row: Adw.SpinRow
@@ -146,27 +134,25 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   declare _others_box: Gtk.Box
   declare _others_row: Gtk.Box
 
-  private _picked: Picture | null = null
-  /** The picked picture without its paper, `null` when it has none. */
-  private _cut: Picture | null = null
+  /** What the chosen files are taken for. */
+  private _look: Look | null = null
   /** What somebody said about the paper; until then it goes from a drawing and stays on a sheet. */
   private _paperGoes: boolean | null = null
-  /** The project gets the picked file as it is, as long as nothing was changed. */
-  private _isFile = true
-  private _sourcePath: string | null = null
+  private _files: readonly { readonly path: string; readonly file: PictureFile }[] = []
   private _hero: StandingFigure | null = null
   /** Somebody said how large; pixel art keeps its own size until then. */
   private _sizeChosen = false
   private _imageName = _('No file chosen')
   /** The name taken from the file, so the next file may replace it. */
   private _seededName = ''
-  private _guesses: readonly Guess[] = []
+  private _guesses: readonly ImportGuess[] = []
   /** How many times "It looks the wrong way" was pressed. */
   private _turns = 0
   private _walkViews: SheetView[] = []
   private _walkStep = 0
   private _walkTimer = 0
   private _shown = false
+  private _typingTimer = 0
   /** The user typed a size: a guess must not replace it. */
   private _handSized = false
   /** Guard so programmatic spin updates don't re-trigger their own handlers. */
@@ -189,6 +175,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
           'name_row',
           'file_row',
           'choose_button',
+          'more_row',
           'width_row',
           'height_row',
           'spacing_row',
@@ -238,7 +225,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   constructor() {
     super()
-    enterPressesBlue(this)
+    enterPressesBlue(this, (focus) => this._takeNumber(focus))
     calmNumberRow(this._width_row)
     calmNumberRow(this._height_row)
     calmNumberRow(this._spacing_row)
@@ -264,6 +251,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   vfunc_unmap(): void {
     this._shown = false
     this._stopWalking()
+    this._stopTyping()
     this._signals.disconnectAll()
     super.vfunc_unmap?.()
   }
@@ -293,6 +281,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     const isCharacter = this._kind === 'character'
     this.set_title(isCharacter ? _('New figure') : _('New tiles'))
     this._collision_group.set_visible(isCharacter)
+    this._more_row.set_visible(isCharacter)
     this._refresh()
   }
 
@@ -314,8 +303,9 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       this.emit('spriteset-imported', result)
       this.close()
     })
-    this._signals.connect(this._choose_button, 'clicked', () => this._chooseImage())
-    this._signals.connect(this._first_choose_button, 'clicked', () => this._chooseImage())
+    this._signals.connect(this._choose_button, 'clicked', () => void this._chooseImage())
+    this._signals.connect(this._more_row, 'activated', () => void this._chooseImage(true))
+    this._signals.connect(this._first_choose_button, 'clicked', () => void this._chooseImage())
     // Not the dialog's `focus-widget`: that is asked before the page is laid out,
     // and then nothing in here has the keyboard, so Escape and Enter are lost.
     this._signals.connect(this._first_choose_button, 'map', () => this._first_choose_button.grab_focus())
@@ -342,6 +332,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     }
     for (const row of [this._width_row, this._height_row, this._spacing_row, this._margin_row]) {
       this._signals.connect(row, 'notify::value', onSizeChanged)
+      this._signals.connect(row, 'changed', () => this._readTyped(row))
     }
 
     const onColliderChanged = () => {
@@ -354,63 +345,78 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     }
   }
 
+  /** Show what a typed number does to the picture without waiting for the field to be left. */
+  private _readTyped(row: Adw.SpinRow): void {
+    this._stopTyping()
+    if (this._syncing || !/^\d+$/.test(row.get_text()) || Number(row.get_text()) === row.get_value()) return
+    this._typingTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TYPING_PAUSE_MS, () => {
+      this._typingTimer = 0
+      row.update()
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  private _stopTyping(): void {
+    if (this._typingTimer === 0) return
+    GLib.Source.remove(this._typingTimer)
+    this._typingTimer = 0
+  }
+
+  /** Enter in a number only takes it: what it does to the picture is to be seen before the next Enter imports. */
+  private _takeNumber(focus: Gtk.Widget): boolean {
+    const row = focus.get_ancestor(Adw.SpinRow.$gtype) as Adw.SpinRow | null
+    if (!row) return false
+    row.update()
+    this._import_button.grab_focus()
+    return true
+  }
+
   /** Ask for the file at once; the window opens when there is a picture to look at, and not at all when nobody chose one. */
   chooseFirst(parent: Gtk.Widget): void {
     // Whoever it is for is there already: no new figure comes of it.
     this.set_title(_('Own picture'))
-    this._chooseImage(parent.get_root() as Gtk.Window | null, () => this.present(parent))
-  }
-
-  /** Open a native file picker filtered to images; load the pick into a texture. */
-  private _chooseImage(parent = this.get_root() as Gtk.Window | null, onLoaded = () => {}): void {
-    const title = this._kind === 'character' ? _('Choose appearance image') : _('Choose tileset image')
-    const dialog = new Gtk.FileDialog({ title, modal: true })
-    const filter = new Gtk.FileFilter()
-    filter.set_name(_('Images'))
-    filter.add_mime_type('image/png')
-    filter.add_mime_type('image/*')
-    filter.add_pattern('*.png')
-    const filters = new Gio.ListStore({ item_type: Gtk.FileFilter.$gtype })
-    filters.append(filter)
-    dialog.set_filters(filters)
-    dialog.set_default_filter(filter)
-
-    dialog.open(parent, null, (_d, result) => {
-      try {
-        const file = dialog.open_finish(result)
-        const path = file?.get_path()
-        if (!path) return
-        this._loadImage(path)
-        onLoaded()
-      } catch (error) {
-        if (error instanceof Error && !error.message.includes('Dismissed')) {
-          console.warn('[SpriteSetImportDialog] file pick failed:', error)
-        }
-      }
+    void this._chooseImage(false, parent.get_root() as Gtk.Window | null).then((isLoaded) => {
+      if (isLoaded) this.present(parent)
     })
   }
 
-  private _loadImage(path: string): void {
-    const file = readPictureFile(path)
-    // A picture that was chosen before stays.
-    this._unreadable_label.set_visible(!file)
-    if (!file) return
-    const pixels = pixelsOf(file.texture)
-    this._takePicture({ texture: file.texture, pixels }, file.isPng)
-    this._sourcePath = path
-    this.imageName = GLib.path_get_basename(path)
+  /** Ask for the picture, or for all pictures of a figure. With `isMore` they come behind those that are here. */
+  private async _chooseImage(isMore = false, parent = this.get_root() as Gtk.Window | null): Promise<boolean> {
+    const isMany = this._kind === 'character'
+    const title = isMany ? _('Choose drawings') : _('Choose a picture')
+    const paths = await choosePictures(parent, { title, isMany })
+    return paths.length > 0 && this._loadImages(paths, isMore)
+  }
+
+  /** `false` when none of them can be read; what was chosen before stays then. */
+  private _loadImages(paths: readonly string[], isMore = false): boolean {
+    const files = paths.flatMap((path) => {
+      const file = readPictureFile(path)
+      return file ? [{ path, file }] : []
+    })
+    this._unreadable_label.set_visible(files.length < paths.length)
+    if (files.length === 0) return false
+    this._files = isMore ? [...this._files, ...files] : files
+    this._guesses = guessImport(
+      this._files.map(({ file }) => file),
+      this._kind,
+    )
+    const [best] = this._guesses
+    this._look = best.look
+    this._paperGoes = null
+    const names = this._files.map(({ path }) => GLib.path_get_basename(path))
+    this.imageName = names.join(', ')
     // Seed the name from the filename (sans extension) unless one was typed.
     const name = this._name_row.get_text()
     if (name.trim().length === 0 || name === this._seededName) {
-      this._seededName = GLib.path_get_basename(path).replace(/\.[^.]+$/, '')
+      this._seededName = sharedName(names.map((file) => file.replace(/\.[^.]+$/, '')))
       this._name_row.set_text(this._seededName)
     }
     this._turns = 0
     this._sizeChosen = false
-    const { width, height } = this._picked?.pixels ?? pixels
-    this._width_row.get_adjustment().set_upper(Math.max(MAX_CELL, width))
-    this._height_row.get_adjustment().set_upper(Math.max(MAX_CELL, height))
-    const [best] = this._guesses
+    // A width typed for one picture says nothing about several.
+    if (this._files.length > 1) this._handSized = false
+    this._fitNumbers()
     if (!this._handSized) {
       this._setSlicing(best.slicing)
       this._hand_row.set_expanded(!best.sure)
@@ -422,55 +428,31 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     this._settings_column.set_visible(true)
     this._refresh()
     // The button that had the focus is gone: Enter now takes the guess.
-    if (!first) return
-    this.set_focus(this._import_button)
-    this._import_button.grab_focus()
+    if (first) {
+      this.set_focus(this._import_button)
+      this._import_button.grab_focus()
+    }
+    return true
   }
 
-  /** Guess what the picture is, and have it ready with and without its paper. */
-  private _takePicture(picture: Picture, isPng: boolean): void {
-    this._picked = picture
-    this._cut = null
-    this._paperGoes = null
-    this._isFile = isPng
-    this._guesses = this._guess(picture.pixels)
-    if (this._kind !== 'character') return
-    const small = isOneDrawing(picture.pixels) ? shrunkPicture(picture.pixels, PAPER_EDGE) : picture.pixels
-    const cut = withoutPaper(small)
-    if (!cut) return
-    this._cut = { texture: textureOf(cut), pixels: cut }
-    this._paper_row.setPictures(picture.texture, this._cut.texture)
-    if (small === picture.pixels) return
-    // Both have to be cut along the same lines.
-    this._isFile = false
-    this._picked = { texture: textureOf(small), pixels: small }
-    this._guesses = this._guess(small)
+  /** The numbers go up to the size of the picture. */
+  private _fitNumbers(): void {
+    const { width = 0, height = 0 } = this._look?.picked.pixels ?? {}
+    this._width_row.get_adjustment().set_upper(Math.max(MAX_CELL, width))
+    this._height_row.get_adjustment().set_upper(Math.max(MAX_CELL, height))
   }
 
   private get _isPaperGone(): boolean {
-    return this._cut !== null && (this._paperGoes ?? this._isDrawing())
+    return !!this._look?.cut && (this._paperGoes ?? this._look.isDrawn)
   }
 
   /** The picture as it goes into the project. */
+  private get _picture(): Picture | null {
+    return (this._isPaperGone ? this._look?.cut : this._look?.picked) ?? null
+  }
+
   private get _texture(): Gdk.Texture | null {
-    return (this._isPaperGone ? this._cut : this._picked)?.texture ?? null
-  }
-
-  private get _pixels(): SheetPicture | null {
-    return (this._isPaperGone ? this._cut : this._picked)?.pixels ?? null
-  }
-
-  private _guess(picture: SheetPicture): readonly Guess[] {
-    if (this._kind !== 'character') return guessTiles(picture, USUAL_TILE_SIZE)
-    const figures = guessFigure(picture)
-    if (figures[0].sure) return figures
-    if (isOneDrawing(picture)) {
-      const whole = { spriteWidth: picture.width, spriteHeight: picture.height, spacing: 0, margin: 0 }
-      return [{ slicing: whole, sure: true }, ...figures.filter(({ columns, rows }) => columns * rows > 1)]
-    }
-    // A sheet laid out in a way no figure rule knows still shows its cells.
-    const cells = guessTiles(picture, USUAL_TILE_SIZE).map(({ slicing }) => ({ slicing, sure: false }))
-    return [...figures, ...cells]
+    return this._picture?.texture ?? null
   }
 
   /** Write a guess into the size fields without counting it as typed. */
@@ -484,9 +466,11 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   }
 
   /** One of the small pictures was tapped. */
-  private _take(slicing: Required<SheetSlicing>): void {
+  private _take({ look, slicing }: ImportGuess): void {
     this._handSized = false
     this._turns = 0
+    this._look = look
+    this._fitNumbers()
     this._setSlicing(slicing)
     this._resetColliderToCell()
     this._refresh()
@@ -520,8 +504,8 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   /** How the current image divides at the chosen sprite size. */
   private _grid(): SpriteGrid {
-    if (!this._picked) return { columns: 0, rows: 0 }
-    const { width, height } = this._picked.pixels
+    if (!this._look) return { columns: 0, rows: 0 }
+    const { width, height } = this._look.picked.pixels
     return gridDimensions(width, height, this._slicing())
   }
 
@@ -537,7 +521,9 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   }
 
   private _refreshPaper(): void {
-    this._paper_row.set_visible(this._cut !== null)
+    const { picked, cut } = this._look ?? {}
+    this._paper_row.set_visible(!!cut)
+    if (picked && cut) this._paper_row.setPictures(picked.texture, cut.texture)
     this._paper_row.goes = this._isPaperGone
   }
 
@@ -560,7 +546,8 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   /** "24 × 12 tiles, 16 px each". */
   private _summary(grid: SpriteGrid): string {
-    if (this._isDrawing()) return _('One drawing')
+    if (this._isWhole()) return _('One drawing')
+    if (this._look?.isDrawn) return drawnCaption(grid)
     const count = grid.columns * grid.rows
     const text =
       this._kind === 'character'
@@ -572,12 +559,18 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       .replace('%s', sizeText(this._slicing()))
   }
 
-  /** One figure fills the whole picture: no cells, no collision box, nothing to walk with. */
-  private _isDrawing(): boolean {
+  /** One figure fills the whole picture. */
+  private _isWhole(): boolean {
     const { columns, rows } = this._grid()
     const { spriteWidth, spriteHeight } = this._slicing()
     if (this._kind !== 'character' || columns * rows !== 1) return false
-    return spriteWidth === this._picked?.pixels.width && spriteHeight === this._picked.pixels.height
+    const { width, height } = this._look?.picked.pixels ?? {}
+    return spriteWidth === width && spriteHeight === height
+  }
+
+  /** Drawn by hand, as one picture or cut into several: it has no collision box. */
+  private _isDrawing(): boolean {
+    return this._isWhole() || (this._look?.isDrawn ?? false)
   }
 
   /** A drawing stands on its feet: the air under them goes, but the edge of pixel art stays as it was made. */
@@ -587,9 +580,12 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   /** The part of the picture that will stand on the map: a drawing without the air around it, else one cell. */
   private _standing(): Area {
-    const { spriteWidth: width, spriteHeight: height, margin } = this._slicing()
-    const cell = { x: margin, y: margin, width, height }
-    return this._pixels && this._isTrimmed() ? visibleBox(this._pixels, cell) : cell
+    const slicing = this._slicing()
+    const { spriteWidth: width, spriteHeight: height, margin } = slicing
+    const picture = this._picture
+    if (!picture || !this._isTrimmed()) return { x: margin, y: margin, width, height }
+    const area = drawnArea(picture.pixels, slicing)
+    return { ...area, x: area.x + margin, y: area.y + margin }
   }
 
   private _refreshSize(): void {
@@ -610,7 +606,8 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       this._others_row.remove(child)
     }
     const texture = this._texture
-    const others = texture ? otherGuesses(this._guesses, this._slicing()) : []
+    const picked = this._look?.picked
+    const others = otherGuesses(this._guesses, this._slicing(), ({ look }) => look.picked !== picked)
     this._others_box.set_visible(others.length > 0)
     if (!texture) return
     const isCharacter = this._kind === 'character'
@@ -620,18 +617,22 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     const area = isCharacter
       ? null
       : { x: 0, y: 0, width: Math.min(corner, texture.get_width()), height: Math.min(corner, texture.get_height()) }
-    for (const { slicing } of others) {
+    for (const guess of others) {
+      const { look, slicing } = guess
       const view = new SheetView({ width_request: THUMBNAIL_SIZE })
       view.setLimits(THUMBNAIL_SIZE)
-      view.setPicture(texture, area, slicing)
-      const grid = gridDimensions(texture.get_width(), texture.get_height(), slicing)
+      const { texture: shown, pixels } = (this._isPaperGone && look.cut) || look.picked
+      view.setPicture(shown, area, slicing)
+      const grid = gridDimensions(pixels.width, pixels.height, slicing)
       // Name the gap when it is all that tells two guesses of one size apart.
       const gapped = slicing.spacing > 0 || slicing.spacing !== this._slicing().spacing
       const spaced = gapped ? _('%s px, %s px apart').replace('%s', sizeText(slicing)) : null
       const caption = isCharacter
-        ? grid.columns * grid.rows === 1
-          ? _('One picture')
-          : gridCaption(grid, slicing.spacing)
+        ? look.isDrawn
+          ? drawnCaption(grid)
+          : grid.columns * grid.rows === 1
+            ? _('One picture')
+            : gridCaption(grid, slicing.spacing)
         : (spaced?.replace('%s', String(slicing.spacing)) ?? _('%s px').replace('%s', sizeText(slicing)))
       const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4 })
       box.append(view)
@@ -639,7 +640,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       const button = new Gtk.Button({ child: box, css_classes: ['flat'] })
       button.update_property([Gtk.AccessibleProperty.LABEL], [caption])
       button.connect('clicked', () => {
-        this._take(slicing)
+        this._take(guess)
         // The tapped button is gone with the redraw.
         this._hand_row.grab_focus()
       })
@@ -667,7 +668,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     if (!found) return null
     const start = FIGURE_ORDERS.indexOf(found.order)
     const order = FIGURE_ORDERS[(start + this._turns) % FIGURE_ORDERS.length]
-    const roles = figureRoles(found.layout, order)
+    const roles = figureRoles(found.layout, order, grid.columns)
     // Rows mean nothing when every direction has the same pictures.
     const turnable = roles['walk-down'][0] !== roles['walk-up'][0]
     return { roles, turnable }
@@ -682,7 +683,8 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     if (!walks) return
     this._drawWalkStep()
     if (!this._shown) return
-    this._walkTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, WALK_FRAME_MS, () => {
+    const pause = walkFrameMs(figure.roles['walk-down'].length)
+    this._walkTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, pause, () => {
       this._walkStep++
       this._drawWalkStep()
       return GLib.SOURCE_CONTINUE
@@ -825,21 +827,33 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   private _buildResult(): SpriteSetImportResult | null {
     const grid = this._grid()
-    if (!this._texture || !this._sourcePath || !isUsableGrid(grid)) return null
+    const picture = this._picture
+    if (!picture || !this._look || !isUsableGrid(grid)) return null
     const data = this._buildSpriteSetData(grid)
-    const { _pixels: pixels, _sourcePath: sourcePath } = this
-    if (pixels && this._isTrimmed()) {
-      const drawing = shrunkPicture(cutOut(pixels, this._standing()))
-      const size = { spriteWidth: drawing.width, spriteHeight: drawing.height }
-      return { data: { ...data, ...size }, sourcePath, image: pngOf(textureOf(drawing)) }
+    const [{ path: sourcePath }] = this._files
+    if (this._isTrimmed()) {
+      const { picture: small, width, height } = tidySheet(picture.pixels, this._slicing())
+      const size = { spriteWidth: width, spriteHeight: height, spacing: 0, margin: 0 }
+      return { data: { ...data, ...size }, sourcePath, image: pngOf(textureOf(small)) }
     }
-    const isChanged = this._isPaperGone || !this._isFile
-    return { data, sourcePath, ...(isChanged ? { image: pngOf(this._texture) } : {}) }
+    const isChanged = this._isPaperGone || !this._look.isFile
+    return { data, sourcePath, ...(isChanged ? { image: pngOf(picture.texture) } : {}) }
   }
 }
 
-function pngOf(texture: Gdk.Texture): Uint8Array | undefined {
-  return texture.save_to_png_bytes().get_data() ?? undefined
+/** What the names of the files begin with: "Dog" for "Dog 1" and "Dog 2". */
+function sharedName([first, ...others]: readonly string[]): string {
+  if (others.length === 0) return first
+  const letters = [...first]
+  const differs = letters.findIndex((letter, i) => others.some((name) => [...name][i] !== letter))
+  const shared = differs < 0 ? first : letters.slice(0, differs).join('')
+  return shared.replace(/[\s\d_.()-]+$/, '') || first
+}
+
+/** How many figures a drawn page is cut into. */
+function drawnCaption({ columns, rows }: SpriteGrid): string {
+  const count = columns * rows
+  return count === 1 ? _('One drawing') : ngettext('%s picture', '%s pictures', count).replace('%s', String(count))
 }
 
 /** "4 × 4", and the gap when there is one: two guesses can count the same. */

@@ -28,6 +28,8 @@ export enum FigureLayout {
   RowOfTwenty = 'row-of-twenty',
   /** One row of four walking pictures, the same ones for every direction. */
   RowOfFour = 'row-of-four',
+  /** A few pictures in one row, as a child draws them: standing first, and all of them for every direction. */
+  FewInRow = 'few-in-row',
   /** The whole picture is one standing figure. */
   Single = 'single',
 }
@@ -131,9 +133,18 @@ const DRIFT = 2
 /** Air around the figures lets many cuts pass; the first few say it all. */
 const MAX_GAPPED = 2
 
-/** The cells of `layout` when its directions come in `order`. */
-export function figureRoles(layout: FigureLayout, order: readonly DirectionRole[]): FigureRoles {
-  const rule = RULES.find((known) => known.layout === layout) ?? SINGLE
+/** So many pictures in a row are the steps of one walk. */
+const MOST_IN_ROW = 8
+
+function fewInRow(columns: number): LayoutRule {
+  const walk = Array.from({ length: columns }, (_, i) => i)
+  return { layout: FigureLayout.FewInRow, columns, rows: 1, order: ROWS_ORDER, step: 0, idle: [0], walk }
+}
+
+/** The cells of `layout` when its directions come in `order`; {@link FigureLayout.FewInRow} has `columns` of them. */
+export function figureRoles(layout: FigureLayout, order: readonly DirectionRole[], columns = 1): FigureRoles {
+  const known = layout === FigureLayout.FewInRow ? fewInRow(columns) : RULES.find((rule) => rule.layout === layout)
+  const rule = known ?? SINGLE
   const cells = (direction: DirectionRole, steps: readonly number[]) =>
     steps.map((cell) => cell + Math.max(0, order.indexOf(direction)) * rule.step)
   return {
@@ -157,7 +168,8 @@ export function figureLayoutFor(
   columns: number,
   rows: number,
 ): { layout: FigureLayout; order: readonly DirectionRole[] } | null {
-  const rule = [...RULES, SINGLE].find((known) => known.columns === columns && known.rows === rows)
+  const known = [...RULES, SINGLE].find((rule) => rule.columns === columns && rule.rows === rows)
+  const rule = known ?? (rows === 1 && columns > 1 && columns <= MOST_IN_ROW ? fewInRow(columns) : null)
   return rule ? { layout: rule.layout, order: rule.order } : null
 }
 

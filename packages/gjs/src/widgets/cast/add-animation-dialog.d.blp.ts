@@ -50,6 +50,8 @@ export declare const InternalChildren: [
   "same_time_row",
   "onion_row",
   "sheet_page",
+  "file_button",
+  "unreadable_label",
   "palette",
 ];
 
@@ -82,5 +84,7 @@ export interface Children {
   _same_time_row: Adw.ButtonRow;
   _onion_row: Adw.SwitchRow;
   _sheet_page: Adw.NavigationPage;
+  _file_button: Gtk.Button;
+  _unreadable_label: Gtk.Label;
   _palette: GObject.Object;
 }

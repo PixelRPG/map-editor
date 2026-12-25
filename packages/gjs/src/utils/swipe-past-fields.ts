@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
 import { controllersOf } from './controllers.ts'
+import { SignalScope } from './signal-scope.ts'
 
 /**
  * Let a swipe that begins on a text or number field scroll the page, in the
@@ -9,8 +10,24 @@ import { controllersOf } from './controllers.ts'
  * page never moves and the keyboard comes up instead. Here a field is quiet
  * until the finger lifts, and only a tap opens it. One that somebody types in
  * already keeps the finger, to put the cursor somewhere else.
+ *
+ * An open dialog keeps every finger to itself, and the window around it hears
+ * nothing: so each dialog the window shows gets the same.
  */
 export function swipePastFields(window: Gtk.Widget): void {
+  listen(window)
+  if (!(window instanceof Adw.ApplicationWindow)) return
+  let stop: (() => void) | null = null
+  window.connect('notify::visible-dialog', () => {
+    stop?.()
+    const dialog = window.get_visible_dialog()
+    stop = dialog && listen(dialog)
+  })
+}
+
+/** Listen on `window`, or on a dialog in it. Returns what ends it. */
+function listen(window: Gtk.Widget): () => void {
+  const signals = new SignalScope()
   const finger = new Gtk.GestureClick({ touchOnly: true, propagationPhase: Gtk.PropagationPhase.CAPTURE })
   let speakAgain: (() => void) | null = null
   let touched: Gtk.Text | null = null
@@ -19,14 +36,14 @@ export function swipePastFields(window: Gtk.Widget): void {
     speakAgain = null
     touched = null
   }
-  finger.connect('pressed', (_gesture, _count, x: number, y: number) => {
+  signals.connect(finger, 'pressed', (_gesture, _count: number, x: number, y: number) => {
     lifted()
     const field = closedFieldAt(window, x, y)
     if (!field) return
     touched = field.text
     speakAgain = hush(field)
   })
-  finger.connect('released', () => {
+  signals.connect(finger, 'released', () => {
     const text = touched
     // The list around the field would answer the tap too, and select everything.
     if (text) finger.set_state(Gtk.EventSequenceState.CLAIMED)
@@ -37,10 +54,16 @@ export function swipePastFields(window: Gtk.Widget): void {
     text.set_position(-1)
   })
   // After `released`, which GTK sends from its own answer to `end`.
-  finger.connect_after('end', lifted)
+  const last = finger.connect_after('end', lifted)
   // The page took the finger: it scrolls.
-  finger.connect('cancel', lifted)
+  signals.connect(finger, 'cancel', lifted)
   window.add_controller(finger)
+  return () => {
+    lifted()
+    signals.disconnectAll()
+    finger.disconnect(last)
+    window.remove_controller(finger)
+  }
 }
 
 interface Field {

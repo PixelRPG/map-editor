@@ -89,6 +89,17 @@ export class AnimationDraft {
     return this._commit(insertAt(frames, at, { ...beside, spriteId }), at)
   }
 
+  /** Add several pictures behind the selected one, or `inPlace` of it: one step, as they came in one go. */
+  take(spriteIds: readonly number[], inPlace = false): boolean {
+    const { frames, selected } = this._now
+    if (spriteIds.length === 0) return false
+    const beside = this.selectedFrame ?? { duration: DEFAULT_DURATION_MS }
+    const added = spriteIds.map((spriteId) => ({ ...beside, spriteId }))
+    const at = inPlace && this.selectedFrame ? selected : frames.length
+    const rest = frames.slice(inPlace && this.selectedFrame ? at + 1 : at)
+    return this._commit([...frames.slice(0, at), ...added, ...rest], at)
+  }
+
   /** Put a copy behind the selected picture and select the copy. */
   copy(): boolean {
     const frame = this.selectedFrame

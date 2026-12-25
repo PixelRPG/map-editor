@@ -24,6 +24,13 @@ export default async () => {
       expect(probe.runDialog(walk(), [{ tap: 1 }, { tap: 1 }, { tap: 2 }]).saved).toBeNull()
     })
 
+    await it('takes a drawing from a file, as tall as the figure, and hands it out with the walk', async () => {
+      expect(probe.takeDrawing([])).toStrictEqual({ frames: [0, 1], pictures: [{ id: 1, size: [45, 60] }] })
+      // Taken out again it is no picture of the figure, and nothing has changed.
+      expect(probe.takeDrawing(['undo'])).toBeNull()
+      expect(probe.takeDrawing(['remove', 'longer'])).toStrictEqual({ frames: [0], pictures: [] })
+    })
+
     await it('does what each button says to the selected picture', async () => {
       expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, 'remove']))).toStrictEqual([6, 8])
       expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, 'copy']))).toStrictEqual([6, 7, 7, 8])

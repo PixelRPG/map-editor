@@ -47,6 +47,13 @@ export class GdkSpriteSetResource {
     return r
   }
 
+  /** Around a sheet that is in no file yet. */
+  static fromTexture(data: SpriteSetData, texture: Gdk.Texture): GdkSpriteSetResource {
+    const r = new GdkSpriteSetResource(data, '')
+    r._takeTexture(texture)
+    return r
+  }
+
   /**
    * Standalone loading for contexts without an engine resource
    * (storybook stories, tests). Parses the SpriteSet JSON and loads the
@@ -88,15 +95,19 @@ export class GdkSpriteSetResource {
         rgbaPixbuf.get_pixels(),
         rgbaPixbuf.get_rowstride(),
       )
-      this._imageTexture = GdkImageTexture.fromTexture(texture)
-      this._spriteSheet = new GdkSpriteSheet(this._data, this._imageTexture)
-      this._sprites = this._buildNamedSprites()
+      this._takeTexture(texture)
     } else {
       console.warn(
         `[GdkSpriteSetResource] No _pixbuf on HTMLImageElement for "${this._data.image.id}" — falling back to disk load`,
       )
       await this._loadFromDisk()
     }
+  }
+
+  private _takeTexture(texture: Gdk.Texture): void {
+    this._imageTexture = GdkImageTexture.fromTexture(texture)
+    this._spriteSheet = new GdkSpriteSheet(this._data, this._imageTexture)
+    this._sprites = this._buildNamedSprites()
   }
 
   /** Load the image from disk (standalone path or fallback). */

@@ -5,13 +5,13 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { type CharacterAnimation, pngSize, type SpriteSetData, type SpriteSetKind } from '@pixelrpg/engine'
 
-import { pixelsOf } from './drawing-picture.ts'
+import { pixelsOf, textureOf } from './drawing-picture.ts'
 import type { SheetPicture } from './sheet-profile.ts'
 
 import { SpriteSetImportDialog, type SpriteSetImportResult } from './sprite-set-import-dialog.ts'
 
 interface Inside {
-  _loadImage(path: string): void
+  _loadImages(paths: readonly string[], isMore?: boolean): boolean
   _width_row: Adw.SpinRow
   _height_row: Adw.SpinRow
   _spacing_row: Adw.SpinRow
@@ -24,6 +24,9 @@ interface Inside {
   _turn_button: Gtk.Button
   _settings_column: Gtk.Box
   _unreadable_label: Gtk.Label
+  _summary_label: Gtk.Label
+  _import_button: Gtk.Button
+  _takeNumber(focus: Gtk.Widget): boolean
   _others_row: Gtk.Box
   _buildResult(): SpriteSetImportResult | null
 }
@@ -42,7 +45,7 @@ export function runImport(
   const inside = dialog as unknown as Inside
   if (typedWidth !== undefined) inside._width_row.set_value(typedWidth)
   const seen = paths.map((path) => {
-    inside._loadImage(path)
+    inside._loadImages([path])
     const rows = [inside._width_row, inside._height_row, inside._spacing_row, inside._margin_row]
     return {
       slicing: rows.map((row) => row.get_value()),
@@ -61,7 +64,7 @@ export function importFigure(path: string, turns = 0): CharacterAnimation[] {
   dialog.kind = 'character'
   dialog.vfunc_map()
   const inside = dialog as unknown as Inside
-  inside._loadImage(path)
+  inside._loadImages([path])
   for (let i = 0; i < turns; i++) inside._turn_button.emit('clicked')
   const animations = inside._buildResult()?.data.characterAnimations ?? []
   dialog.vfunc_unmap()
@@ -79,7 +82,7 @@ export function importPicture(kind: SpriteSetKind, { data, width, height }: Shee
   dialog.kind = kind
   dialog.vfunc_map()
   const inside = dialog as unknown as Inside
-  inside._loadImage(path)
+  inside._loadImages([path])
   const result = inside._buildResult()?.data
   dialog.vfunc_unmap()
   GLib.unlink(path)
@@ -100,7 +103,7 @@ export function importWidth(kind: SpriteSetKind, width: number, height: number):
   dialog.kind = kind
   dialog.vfunc_map()
   const inside = dialog as unknown as Inside
-  inside._loadImage(path)
+  inside._loadImages([path])
   const columns = inside._settings_column.get_parent() as Gtk.Widget
   const asked = [columns.measure(Gtk.Orientation.HORIZONTAL, -1)[0]]
   for (let i = 0; i < 3; i++) {
@@ -128,7 +131,7 @@ export function importDrawing(width: number, height: number, size?: number) {
   dialog.kind = 'character'
   dialog.vfunc_map()
   const inside = dialog as unknown as Inside
-  inside._loadImage(path)
+  inside._loadImages([path])
   if (size !== undefined) inside._size_row.set_selected(size)
   const result = inside._buildResult()
   dialog.vfunc_unmap()
@@ -158,7 +161,7 @@ export function importOnPaper(kind: SpriteSetKind, { data, width, height }: Shee
   dialog.kind = kind
   dialog.vfunc_map()
   const inside = dialog as unknown as Inside
-  inside._loadImage(path)
+  inside._loadImages([path])
   const [asks, goes] = [inside._paper_row.get_visible(), inside._paper_row.goes]
   if (answer !== undefined) inside._paper_row._switch.set_active(answer)
   const result = inside._buildResult()
@@ -174,6 +177,90 @@ export function importOnPaper(kind: SpriteSetKind, { data, width, height }: Shee
     stored: stored ? [stored.width, stored.height] : null,
     cornerIsClear: stored ? stored.data[3] === 0 : null,
   }
+}
+
+/** What somebody does with files that were painted in a spec. */
+export interface DrawingsImport {
+  /** Which files are chosen at first; the others come with "One more picture of this figure…". */
+  readonly first?: number
+  /** Which of the small pictures under "Or like this" is tapped. */
+  readonly other?: number
+  /** A cut set by hand. */
+  readonly width?: number
+}
+
+/** Bring in `pages`, each a file of its own, and tell what is offered and what goes into the project. */
+export function importDrawings(pages: readonly SheetPicture[], { first, other, width }: DrawingsImport = {}) {
+  Adw.init()
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const paths = pages.map((page, i) => {
+    const path = `${folder}/Dog ${i + 1}.png`
+    textureOf(page).save_to_png(path)
+    return path
+  })
+  const dialog = new SpriteSetImportDialog()
+  dialog.kind = 'character'
+  dialog.vfunc_map()
+  const inside = dialog as unknown as Inside
+  inside._loadImages(paths.slice(0, first))
+  if (first !== undefined) inside._loadImages(paths.slice(first), true)
+  const others: Gtk.Button[] = []
+  for (let b = inside._others_row.get_first_child(); b; b = b.get_next_sibling()) others.push(b as Gtk.Button)
+  if (other !== undefined) others[other].emit('clicked')
+  if (width !== undefined) inside._width_row.set_value(width)
+  const summary = inside._summary_label.get_label()
+  const result = inside._buildResult()
+  dialog.vfunc_unmap()
+  for (const path of paths) GLib.unlink(path)
+  GLib.rmdir(folder)
+  const stored = result?.image && pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(result.image)))
+  const { data } = result ?? {}
+  return {
+    others: others.length,
+    summary,
+    name: data?.name,
+    grid: [data?.columns, data?.rows],
+    isSmall: Math.max(data?.spriteWidth ?? 999, data?.spriteHeight ?? 999) <= 192,
+    fits: stored?.width === (data?.spriteWidth ?? 0) * (data?.columns ?? 0),
+    cornerIsClear: stored ? stored.data[3] === 0 : null,
+    walk: data?.characterAnimations?.find(({ id }) => id === 'walk-right')?.frames,
+  }
+}
+
+/**
+ * Type `digits` into "Width" of a drawing, and wait; then type `more` and press
+ * Enter. The cut after each, and how often it was imported.
+ */
+export async function typeWidth(page: SheetPicture, digits: string, more: string) {
+  Adw.init()
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const path = `${folder}/sheet.png`
+  textureOf(page).save_to_png(path)
+  const dialog = new SpriteSetImportDialog()
+  dialog.kind = 'character'
+  dialog.vfunc_map()
+  const inside = dialog as unknown as Inside
+  inside._loadImages([path])
+  let imported = 0
+  inside._import_button.connect('clicked', () => imported++)
+  const wait = (ms: number) =>
+    new Promise<void>((done) => {
+      GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        done()
+        return GLib.SOURCE_REMOVE
+      })
+    })
+  inside._width_row.set_text(digits)
+  const typing = inside._summary_label.get_label()
+  await wait(600)
+  const typed = inside._summary_label.get_label()
+  inside._width_row.set_text(more)
+  const isTaken = inside._takeNumber(inside._width_row.get_delegate() as unknown as Gtk.Widget)
+  const entered = inside._summary_label.get_label()
+  dialog.vfunc_unmap()
+  GLib.unlink(path)
+  GLib.rmdir(folder)
+  return { typing, typed, isTaken, entered, imported }
 }
 
 /** "Turn me a quarter", as a phone writes it into a photo. */
@@ -198,7 +285,7 @@ export function importPhoto(kind: SpriteSetKind) {
   dialog.vfunc_map()
   const inside = dialog as unknown as Inside
   const seen = [photo, nonsense].map((path) => {
-    inside._loadImage(path)
+    inside._loadImages([path])
     const result = inside._buildResult()
     const size = result?.image ? pngSize(result.image) : null
     return { png: size && [size.width, size.height], isUnreadable: inside._unreadable_label.get_visible() }

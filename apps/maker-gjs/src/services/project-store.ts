@@ -105,6 +105,7 @@ import {
   type ValueOp,
   type ValueRef,
   valueRefOf,
+  type NewSheetPicture,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetReference,
@@ -119,7 +120,11 @@ import {
   PLAYER_SET_KIND,
   isRecordOp,
   isSameValue,
+  bytesToBase64,
+  freePictureIds,
+  grownSheet,
   isValueOp,
+  pngSize,
   projectDigest,
   projectMetaOf,
   type Command,
@@ -140,7 +145,7 @@ import {
   type RecordOp,
   type ResizeMapCommand,
 } from '@pixelrpg/engine'
-import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
+import type { NewPicture, SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
@@ -1599,7 +1604,10 @@ export class ProjectStore {
     const now = this._valueNow(ref)
     const lost = this._lost()
     const next = this._order.receiveValue(now, this._theirValue(op), lost.tell)
-    if (isSameValue(now, next) || !this._putValue(ref, next)) return
+    if (isSameValue(now, next)) return
+    const isGrown = op.kind === SPRITESET_UPDATE_KIND && this._takeTheirPictures(op.payload, now, next)
+    if (!this._putValue(ref, next)) return
+    if (isGrown) void this._reloadPictures(ref.id)
     if (!lost.say()) this._writtenOver(op)
   }
 
@@ -1977,6 +1985,52 @@ export class ProjectStore {
   }
 
   /**
+   * Put the pictures a peer added into our picture of the sheet, before the
+   * descriptor names them. Answers whether the picture is another one now.
+   */
+  private _takeTheirPictures(
+    { pictures = [] }: { pictures?: readonly NewSheetPicture[] },
+    now: unknown,
+    next: unknown,
+  ): boolean {
+    const [from, to] = [now, next] as [SpriteSetData | undefined, SpriteSetData]
+    if (!from) return false
+    const isSameGrid = from.rows === to.rows && from.spriteWidth === to.spriteWidth
+    if (pictures.length === 0 && isSameGrid) return false
+    const places = new Set(to.sprites.map(({ id }) => id))
+    const added = pictures.flatMap(({ id, imageBase64 }) => {
+      const png = places.has(id) ? receivedFile('picture.png', 'picture', imageBase64) : null
+      return png ? [{ id, png }] : []
+    })
+    const isRead = this._regrow(from.id, from, to, added)
+    if (!isRead || added.length < pictures.length) {
+      this._events.emit('notice', { kind: 'files-left-out', names: [from.name || from.id] })
+    }
+    // One that cannot be read must not shift the others: the cells may be wider now.
+    return isRead || this._regrow(from.id, from, to, [])
+  }
+
+  /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. */
+  private _regrow(id: string, from: SpriteSetData, to: SpriteSetData, pictures: readonly NewPicture[]): boolean {
+    const paths = this._spriteSetPaths(id)
+    const image = paths && this.io.readBinary(paths.image)
+    const grown = image && this.io.regrownSheet(image, from, to, pictures)
+    return !!grown && this.io.writeBinary(paths.image, grown)
+  }
+
+  /** The file of a sheet has more pictures: read it again, and tell everybody who draws from it. */
+  private async _reloadPictures(id: string): Promise<void> {
+    const sheet = this.resource?.spriteSets.get(id)
+    if (!sheet?.data) return
+    try {
+      await sheet.takePictures(sheet.data)
+    } catch (error) {
+      console.warn('[ProjectStore] The picture of a sheet cannot be read again:', error)
+    }
+    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+  }
+
+  /**
    * Store the descriptor a peer's edit makes and tell everybody who draws from
    * the sheet. Rides {@link _commitSpriteSet}, so one this project cannot
    * serialise or write leaves ours untouched.
@@ -2054,6 +2108,40 @@ export class ProjectStore {
         tilesetId: finalData.kind === 'character' ? null : id,
       })
     return { id, name: finalData.name }
+  }
+
+  /**
+   * Put more pictures on a sheet, with the edit that shows them: one step for
+   * who does it, and one op for the friend. `edit` gets the numbers they have
+   * now by those they came with. Answers these numbers, `null` when nothing
+   * was stored.
+   */
+  async addPictures(
+    spriteSetId: string,
+    pictures: readonly NewPicture[],
+    edit: (draft: SpriteSetData, ids: ReadonlyMap<number, number>) => boolean | void,
+  ): Promise<readonly number[] | null> {
+    const before = this.resource?.spriteSets.get(spriteSetId)?.data
+    if (!before) return null
+    const turn = this._session ? (this._session.isGuest ? 'guest' : 'host') : null
+    const ids = freePictureIds(before, pictures.length, turn)
+    const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
+    const next = draftSpriteSetData(grownSheet(before, ids, width))
+    if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
+    const added = pictures.map(({ png }, i) => ({ id: ids[i], png }))
+    if (!this._regrow(spriteSetId, before, next, added)) {
+      this._events.emit('notice', { kind: 'image-copy-failed' })
+      return null
+    }
+    // Without the descriptor nothing shows the new cells, unless the old ones got wider.
+    if (!this._commitSpriteSet(spriteSetId, () => next)) {
+      this._regrow(spriteSetId, next, before, [])
+      return null
+    }
+    const sent = added.map(({ id, png }) => ({ id, imageBase64: bytesToBase64(png) }))
+    broadcastSpriteSetUpdate(this._out, next, before, sent)
+    await this._reloadPictures(spriteSetId)
+    return ids
   }
 
   /** The sheets there are, and the ones whose file is missing: those come back, and are not another picture then. */

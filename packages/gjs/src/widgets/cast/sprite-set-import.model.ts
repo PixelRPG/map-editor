@@ -104,6 +104,11 @@ export function colliderBound(value: number, upper: number): { value: number; up
 
 /** How long one picture of a guessed walk stays. */
 export const WALK_FRAME_MS = 100
+/** Four pictures are two steps. With fewer, each stays longer, or two drawings only flicker. */
+const STEPS_MS = 4 * WALK_FRAME_MS
+/** One picture alone gets the time of two: the second drawing often comes later, and takes over its time. */
+export const walkFrameMs = (pictures: number) =>
+  Math.max(WALK_FRAME_MS, Math.round(STEPS_MS / Math.max(2, pictures) / 10) * 10)
 const IDLE_FRAME_MS = 200
 
 /** The eight standing and walking animations of a figure whose cells are known. */
@@ -114,24 +119,26 @@ export function figureAnimations(
     id: role,
     frames: roles[role].map((spriteId) => ({
       spriteId,
-      duration: role.startsWith('walk-') ? WALK_FRAME_MS : IDLE_FRAME_MS,
+      duration: role.startsWith('walk-') ? walkFrameMs(roles[role].length) : IDLE_FRAME_MS,
     })),
   }))
 }
 
-/** The first `max` guesses that cut the picture in another way than `current`. */
+/** The first `max` guesses that cut the picture in another way than `current`, or take it for something else. */
 export function otherGuesses<T extends { readonly slicing: Required<SheetSlicing> }>(
   guesses: readonly T[],
   current: Required<SheetSlicing>,
+  isElse: (guess: T) => boolean = () => false,
   max = 3,
 ): T[] {
   return guesses
     .filter(
-      ({ slicing }) =>
-        slicing.spriteWidth !== current.spriteWidth ||
-        slicing.spriteHeight !== current.spriteHeight ||
-        slicing.spacing !== current.spacing ||
-        slicing.margin !== current.margin,
+      (guess) =>
+        isElse(guess) ||
+        guess.slicing.spriteWidth !== current.spriteWidth ||
+        guess.slicing.spriteHeight !== current.spriteHeight ||
+        guess.slicing.spacing !== current.spacing ||
+        guess.slicing.margin !== current.margin,
     )
     .slice(0, max)
 }

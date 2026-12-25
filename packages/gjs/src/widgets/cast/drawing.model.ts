@@ -148,8 +148,12 @@ export function cutOut(picture: SheetPicture, area: Box): SheetPicture {
 export function shrunkPicture(picture: SheetPicture, edge = DRAWING_EDGE): SheetPicture {
   const scale = Math.max(picture.width, picture.height) / edge
   if (scale <= 1) return picture
-  const width = Math.max(1, Math.round(picture.width / scale))
-  const height = Math.max(1, Math.round(picture.height / scale))
+  const [width, height] = [picture.width, picture.height].map((length) => Math.max(1, Math.round(length / scale)))
+  return averaged(picture, width, height)
+}
+
+/** The picture in `width` × `height` px, which may not be more than it has. */
+export function averaged(picture: SheetPicture, width: number, height: number): SheetPicture {
   const stride = picture.stride ?? picture.width * 4
   const from = (at: number, count: number, length: number) => Math.floor((at * length) / count)
   const data = new Uint8Array(width * height * 4)

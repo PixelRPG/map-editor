@@ -55,6 +55,23 @@ export function finger(on: 'text' | 'number', ends: 'released' | 'cancel') {
   return result
 }
 
+/** How many listeners of ours a dialog has while the window shows it, and after it was closed. */
+export function dialogListeners(): { open: number; closed: number } {
+  Adw.init()
+  const window = new Adw.ApplicationWindow({ content: new Gtk.Label() })
+  swipePastFields(window)
+  const dialog = new Adw.Dialog({ child: new Gtk.Label() })
+  const own = controllersOf(dialog, Gtk.GestureClick).length
+  const count = () => controllersOf(dialog, Gtk.GestureClick).length - own
+  window.present()
+  dialog.present(window)
+  const open = count()
+  dialog.force_close()
+  const closed = count()
+  window.destroy()
+  return { open, closed }
+}
+
 function settle(): void {
   const context = GLib.MainContext.default()
   for (let i = 0; i < 200 && context.iteration(false); i++);
