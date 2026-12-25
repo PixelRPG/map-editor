@@ -23,6 +23,13 @@ export default async () => {
       expect(probe.press('<Alt>Left', { phase: 'bubble', focus: 'beside' })).toStrictEqual(['back'])
     })
 
+    await it('types nothing at the map under an open dialog', async () => {
+      const covered = { phase: 'bubble', focus: 'beside', underDialog: true } as const
+      for (const key of ['g', 'v', '0', '<Control>z']) expect(probe.press(key, covered)).toStrictEqual([])
+      expect(probe.press('g', { ...covered, phase: 'capture', focus: 'game' })).toStrictEqual([])
+      expect(probe.press('Escape', covered)).toStrictEqual(['escape'])
+    })
+
     await it('takes the key before the game only while the game has the focus', async () => {
       expect(probe.press('b', { phase: 'capture', focus: 'game' })).toStrictEqual(['set-tool pencil'])
       expect(probe.press('b', { phase: 'capture', focus: 'beside' })).toStrictEqual([])

@@ -208,6 +208,13 @@ export default async () => {
       expect(await probe.sheetTakenWhileTheMapOpens()).toStrictEqual(['plum', 'plum', 'roguelike'])
     })
 
+    await it('says who deleted the sheet in hand, and paints with no other one', async () => {
+      const said = ['Somebody deleted the tiles “Berries”.']
+      expect(await probe.sheetDeletedByFriend('fill', 'plum')).toStrictEqual({ tool: 'select', said })
+      expect(await probe.sheetDeletedByFriend('eraser', 'plum')).toStrictEqual({ tool: 'eraser', said })
+      expect(await probe.sheetDeletedByFriend('pencil', 'corn')).toStrictEqual({ tool: 'pencil', said: [] })
+    })
+
     await it('keeps a piece of the map in hand on another map, and in the strip after that', async () => {
       expect(await probe.pieceInHand()).toStrictEqual({
         taken: {

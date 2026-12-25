@@ -1,3 +1,4 @@
+import type Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
@@ -26,9 +27,11 @@ export interface WindowShortcutsHost {
  * Every key is bound twice: in the bubble phase, where the focused widget
  * answers first, and in the capture phase for the one case where the game
  * has the focus and would keep a key that is the window's. Each handler
- * reports whether it did anything, so an unused key travels on.
+ * reports whether it did anything, so an unused key travels on. A dialog that
+ * has no use for a key lets it fall through to the window, so under an open one
+ * only the way back is heard: the map behind it is not what somebody types at.
  */
-export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcutsHost): void {
+export function installWindowShortcuts(window: Adw.ApplicationWindow, host: WindowShortcutsHost): void {
   dropHiddenFocus(window)
   const back = onePerPress(window, [Gdk.KEY_Left], () => host.performBack())
   const esc = onePerPress(window, [Gdk.KEY_Escape], () => host.performBack(true))
@@ -56,14 +59,19 @@ export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcuts
         name
       ]
       const action = perform ? Gtk.CallbackAction.new(() => perform()) : Gtk.NamedAction.new(name)
+      const isHeard = () => name === 'win.back' || !window.get_visible_dialog()
       const trigger = Gtk.ShortcutTrigger.parse_string(key)
       if (!trigger) {
         console.warn(`[window-shortcuts] "${key}" is not a parseable accelerator`)
         continue
       }
-      fromEverywhere.add_shortcut(new Gtk.Shortcut({ trigger, action, arguments: target }))
+      const unlessCovered = Gtk.CallbackAction.new(
+        () => isHeard() && action.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, target),
+      )
+      fromEverywhere.add_shortcut(new Gtk.Shortcut({ trigger, action: unlessCovered }))
       const unlessTheGameKeepsIt = Gtk.CallbackAction.new(
         () =>
+          isHeard() &&
           gameHasFocus() &&
           takenFromGame(name, host.running()) &&
           action.activate(Gtk.ShortcutActionFlags.EXCLUSIVE, window, target),

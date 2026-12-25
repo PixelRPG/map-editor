@@ -66,10 +66,7 @@ export function promptTilesetRename(parent: Gtk.Widget, current: string): Promis
 
 /** Confirm deleting a tileset or an appearance nothing is drawn with. */
 export function confirmSheetDelete(parent: Gtk.Widget, heading: string, name: string): Promise<boolean> {
-  const body = _('“%s” and its image will be removed from the project. This cannot be undone.').replace(
-    '%s',
-    () => name,
-  )
+  const body = _('“%s” and its image will be removed from the project.').replace('%s', () => name)
   return confirmDestructive(parent, { heading, body })
 }
 

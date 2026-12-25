@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { type UndoOffer, UndoToasts } from './undo-toasts.ts'
+import { STAYS_MS, type UndoOffer, UndoToasts } from './undo-toasts.ts'
 
 function rig() {
   const toasts = new UndoToasts<{ dismiss(): void }>()
@@ -72,6 +72,81 @@ export default async () => {
       reads = 0
       toasts.refresh()
       expect(reads).toBe(0)
+    })
+  })
+  await describe('Undo of a delete', async () => {
+    const shelf = () => {
+      let page = 'Mr Holm'
+      let now = 0
+      const waiting: { at: number; then: () => void }[] = []
+      const toasts = new UndoToasts<{ dismiss(): void }>({
+        page: () => page,
+        later: (ms, then) => void waiting.push({ at: now + ms, then }),
+      })
+      const shown = new Set<string>()
+      return {
+        toasts,
+        shown,
+        remove: (name: string) =>
+          toasts.offer(
+            { undo() {}, left: () => true },
+            () => {
+              shown.add(name)
+              return { dismiss: () => void shown.delete(name) }
+            },
+            true,
+          ),
+        open: (next: string) => {
+          page = next
+          toasts.moved()
+        },
+        wait: (ms: number) => {
+          now += ms
+          for (const { then } of waiting.splice(0).filter((one) => one.at <= now || !waiting.push(one))) then()
+        },
+      }
+    }
+
+    await it('stays as long as the page is open that is there after the delete', async () => {
+      const { remove, open, wait, shown } = shelf()
+      remove('Mr Holm')
+      open('People')
+      wait(1000)
+      wait(STAYS_MS * 30)
+      expect([...shown]).toStrictEqual(['Mr Holm'])
+      open('Game')
+      expect([...shown]).toStrictEqual([])
+    })
+
+    await it('stays ten seconds at least, wherever one goes', async () => {
+      const { remove, open, wait, shown } = shelf()
+      remove('Mr Holm')
+      wait(1000)
+      open('Game')
+      open('World')
+      wait(STAYS_MS - 1001)
+      expect([...shown]).toStrictEqual(['Mr Holm'])
+      wait(1)
+      expect([...shown]).toStrictEqual([])
+    })
+
+    await it('stays when one is back by then', async () => {
+      const { remove, open, wait, shown } = shelf()
+      remove('Mr Holm')
+      wait(1000)
+      open('Game')
+      open('Mr Holm')
+      wait(STAYS_MS)
+      expect([...shown]).toStrictEqual(['Mr Holm'])
+    })
+
+    await it('goes with its project at once', async () => {
+      const { remove, wait, shown, toasts } = shelf()
+      remove('Mr Holm')
+      toasts.clear()
+      expect([...shown]).toStrictEqual([])
+      wait(STAYS_MS)
+      expect([...shown]).toStrictEqual([])
     })
   })
 }

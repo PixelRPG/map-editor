@@ -151,7 +151,7 @@ class Person {
       },
     } as unknown as LoadedProject)
     this.store.on('notice', (notice) => {
-      if (['overruled', 'sheet-kept', 'sheet-back'].includes(notice.kind)) this.notices.push(notice)
+      if (['overruled', 'sheet-kept', 'sheet-back', 'sheet-deleted'].includes(notice.kind)) this.notices.push(notice)
     })
     this.store.setCollabSession(this.session)
   }
@@ -633,7 +633,7 @@ export default async () => {
             const title = `${how}, ${byGuest ? 'guest' : 'host'} deletes and hears ${deleterFirst ? 'first' : 'last'}`
             await itWithFiles(title, async () => {
               const { deleter, user } = sharedSheet(byGuest)
-              expect(deleter.store.deleteSpriteSet('tiles')).toBe(true)
+              expect(deleter.store.deleteSpriteSet('tiles')).not.toBe(null)
               expect(theMap(deleter.store).spriteSets).toStrictEqual([])
               use(user.store)
               // A stroke is an edit of the map, and comes on its own way.
@@ -645,7 +645,7 @@ export default async () => {
               for (const { store, data } of [deleter, user]) {
                 expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])
                 expect(theMap(store).spriteSets?.map(({ id }) => id)).toStrictEqual(['tiles'])
-                expect(store.deleteSpriteSet('tiles')).toBe(false)
+                expect(store.deleteSpriteSet('tiles')).toBe(null)
               }
               await new Promise((resolve) => setTimeout(resolve, 50))
               expect(user.notices).toStrictEqual([{ kind: 'sheet-kept', name: 'Tiles' }])
@@ -661,7 +661,26 @@ export default async () => {
         user.receive()
         expect(user.data.spriteSets).toStrictEqual([])
         expect(theMap(user.store).spriteSets).toStrictEqual([])
-        expect([deleter.arriving, user.notices]).toStrictEqual([[], []])
+        expect([deleter.arriving, deleter.notices]).toStrictEqual([[], []])
+        expect(user.notices).toStrictEqual([{ kind: 'sheet-deleted', name: 'Tiles', spriteSetId: 'tiles' }])
+      })
+
+      await itWithFiles('and has it again on both sides when that is taken back', async () => {
+        const { deleter, user } = sharedSheet(true)
+        const offer = deleter.store.deleteSpriteSet('tiles')
+        user.receive()
+        const was = offer?.left()
+        offer?.undo()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        user.receive()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        expect([was, offer?.left()]).toStrictEqual([true, false])
+        for (const { store, data } of [deleter, user]) {
+          expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])
+          expect(theMap(store).spriteSets?.map(({ id }) => id)).toStrictEqual(['tiles'])
+        }
+        expect(deleter.notices).toStrictEqual([])
+        expect(user.notices.map(({ kind }) => kind)).toStrictEqual(['sheet-deleted'])
       })
     })
 

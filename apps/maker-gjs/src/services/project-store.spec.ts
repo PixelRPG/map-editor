@@ -1952,7 +1952,7 @@ export default async () => {
       const removed: Array<string | undefined> = []
       store.on('maps-changed', (e) => removed.push(e.removed))
 
-      expect(store.removeMap('map-1')).toBe(true)
+      expect(store.removeMap('map-1')).not.toBe(null)
 
       expect(data.maps?.map((m) => m.id)).toStrictEqual(['map-2'])
       expect(io.removes).toStrictEqual([mapFile('map-1')])
@@ -1964,15 +1964,38 @@ export default async () => {
       expect(removed).toStrictEqual(['map-1'])
     })
 
+    await it('brings a deleted map back where it was, with the start of the game, for everybody', async () => {
+      if (!hasGLibPaths) return
+      const first = makeMapData('map-1', 'First')
+      const { store, io, data } = makeStore(twoMapProject(), 'ok', [first, makeMapData('map-2', 'Second')])
+      const maps = JSON.stringify(data.maps)
+      const session = makeSession()
+      const offer = store.removeMap('map-1')
+      expect(offer?.left()).toBe(true)
+      offer?.undo()
+      expect(offer?.left()).toBe(false)
+      expect(JSON.stringify(data.maps)).toBe(maps)
+      expect(store.startMapId()).toBe('map-1')
+      expect(io.writes.some(({ path }) => path === mapFile('map-1'))).toBe(true)
+
+      // A friend puts it behind the others, so both do.
+      store.setCollabSession(session)
+      store.resource?.maps.set('map-1', { mapData: first } as never)
+      store.removeMap('map-1')?.undo()
+      expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-2', 'map-1'])
+      expect(session.sentMaps.map(({ reference }) => reference.id)).toStrictEqual(['map-1'])
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([MAP_REMOVE_KIND, STARTUP_SET_KIND])
+    })
+
     await it('removeMap refuses the last map and an unknown id', async () => {
       if (!hasGLibPaths) return
       const lone = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
-      expect(lone.store.removeMap('map-1')).toBe(false)
+      expect(lone.store.removeMap('map-1')).toBe(null)
       expect(lone.data.maps).toHaveLength(1)
       expect(lone.io.removes).toHaveLength(0)
 
       const pair = makeStore(twoMapProject(), 'ok', [])
-      expect(pair.store.removeMap('no-such-map')).toBe(false)
+      expect(pair.store.removeMap('no-such-map')).toBe(null)
       expect(pair.data.maps).toHaveLength(2)
       expect(pair.io.removes).toHaveLength(0)
     })
@@ -2715,7 +2738,7 @@ export default async () => {
       const { store, data, map, io, session } = town()
       const cells = [{ x: 0, y: 0, spriteSetId: 'ground', spriteId: 1 }]
       map.layers[0].sprites = cells
-      expect(store.deleteSpriteSet('ground')).toBe(false)
+      expect(store.deleteSpriteSet('ground')).toBe(null)
       expect(store.sheetUsers('ground').maps).toStrictEqual(['Cave'])
       expect([data.spriteSets.length, map.spriteSets.length, io.removes.length, session.sent.length]).toStrictEqual([
         3, 1, 0, 0,
@@ -2727,13 +2750,13 @@ export default async () => {
       }
       const engine = { currentMapId: 'cave', releaseMap } as unknown as ReturnType<ProjectStore['liveEngine']>
       store.liveEngine = () => engine
-      expect(store.deleteSpriteSet('ground')).toBe(false)
+      expect(store.deleteSpriteSet('ground')).toBe(null)
     })
 
     await it('are taken off the maps that only list one', async () => {
       const { store, data, map, live, session } = town()
       live.add('ground')
-      expect(store.deleteSpriteSet('ground')).toBe(true)
+      expect(store.deleteSpriteSet('ground')).not.toBe(null)
       expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['houses', 'broken'])
       expect([map.spriteSets.length, live.size]).toStrictEqual([0, 0])
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual(['__project/spriteset.remove'])

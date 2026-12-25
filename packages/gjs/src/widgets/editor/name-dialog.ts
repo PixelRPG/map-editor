@@ -2,6 +2,8 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { presentWithField } from '../common/present-with-field.ts'
+
 /**
  * Ask for the name of a new thing over `parent`. Create stays off while the
  * name is empty and Enter in the entry activates it. Resolves `null` on
@@ -25,7 +27,6 @@ export function promptName(
       const name = entry.get_text().trim()
       resolve(response === 'create' && name ? name : null)
     })
-    dialog.present(parent)
-    entry.grab_focus()
+    presentWithField(dialog, entry, parent)
   })
 }

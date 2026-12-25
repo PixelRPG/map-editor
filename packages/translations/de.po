@@ -376,6 +376,11 @@ msgstr "%s Kopie"
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
 
+#. Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
+#, javascript-format
+msgid "%s deleted the tiles “%s”."
+msgstr "%s hat die Kacheln „%s“ gelöscht."
+
 #. Translators: first the name of the other person, then of a picture both have in their game.
 #, javascript-format
 msgid "%s deleted “%s”. It stays, because it is still in use."
@@ -5727,8 +5732,8 @@ msgid "“%s” and everything on it will be deleted."
 msgstr "„%s“ und alles darauf wird gelöscht."
 
 #, javascript-format
-msgid "“%s” and its image will be removed from the project. This cannot be undone."
-msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt. Das lässt sich nicht rückgängig machen."
+msgid "“%s” and its image will be removed from the project."
+msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt."
 
 #, javascript-format
 msgid "“%s” could not be copied"

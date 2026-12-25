@@ -168,6 +168,11 @@ export class NewCharacterDialog extends Adw.Dialog {
     return this._spriteSetIds[idx]
   }
 
+  /** What a person fills in first. */
+  get nameField(): Adw.EntryRow {
+    return this._name_row
+  }
+
   private _emitActivated(): void {
     const id = this._selectedSpriteSetId()
     if (id) this.emit('spriteset-activated', id)

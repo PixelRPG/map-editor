@@ -12,6 +12,7 @@ import { run } from '@gjsify/unit'
 import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js'
 import atlasCanvasProbeSuite from './widgets/editor/atlas-canvas.probe.spec.js'
 import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js'
+import dialogsProbeSuite from './widgets/common/dialogs.probe.spec.js'
 import numberRowProbeSuite from './widgets/common/number-row.probe.spec.js'
 import rightInspectorProbeSuite from './widgets/editor/right-inspector.probe.spec.js'
 import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
@@ -20,6 +21,7 @@ import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-di
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
 import coachMarksProbeSuite from './widgets/common/coach-marks.probe.spec.js'
 import componentRowsProbeSuite from './widgets/editor/component-rows.probe.spec.js'
+import conditionRowsProbeSuite from './widgets/editor/condition-rows.probe.spec.js'
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import choicesProbeSuite from './widgets/editor/searchable-choices.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
@@ -60,8 +62,10 @@ run({
   releaseGesturesProbeSuite,
   coachMarksProbeSuite,
   componentRowsProbeSuite,
+  conditionRowsProbeSuite,
   gdkSpritePaintableSuite,
   atlasCanvasProbeSuite,
+  dialogsProbeSuite,
   numberRowProbeSuite,
   enterPressesProbeSuite,
   textRowProbeSuite,

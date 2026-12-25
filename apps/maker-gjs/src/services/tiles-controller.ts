@@ -4,6 +4,12 @@ import type { TilesView } from '../widgets/tiles-view.ts'
 import type { CastController } from './cast-controller.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { SheetUsers } from './sheet-users.ts'
+import type { UndoOffer } from './undo-toasts.ts'
+
+/** The window's side of deleting a sheet: a toast with the way back. */
+export interface DeleteHost {
+  reportDeleted(name: string, offer: UndoOffer): void
+}
 
 /**
  * Owns the Tiles (Sheets) view's data + read path — a delegating shell:
@@ -22,6 +28,7 @@ export class TilesController {
     private readonly view: TilesView,
     private readonly store: ProjectStore,
     cast: CastController,
+    private readonly host: DeleteHost,
   ) {
     view.bindCallbacks(this.callbacks)
     view.idMark = () => this.store.idMark()
@@ -30,7 +37,7 @@ export class TilesController {
     // controller still owns appearance data + pushes the list + shared
     // preview map on every refresh so the gallery + glance stay current.
     view.bindAppearanceCallbacks({
-      deleteAppearance: (sheetId) => void this.store.deleteSpriteSet(sheetId),
+      deleteAppearance: (sheetId) => this._delete(sheetId),
     })
     cast.on('appearances-changed', ({ sheets, spriteSetsById }) => {
       this.view.setAppearances(sheets, spriteSetsById)
@@ -47,7 +54,7 @@ export class TilesController {
       this.store.reorderSpriteSets(orderedIds)
     })
     view.connect('spriteset-delete-requested', (_v: TilesView, id: string) => {
-      this.store.deleteSpriteSet(id)
+      this._delete(id)
     })
     store.on('project-changed', (project) => {
       void this.view.setProject(project?.resource ?? null)
@@ -67,6 +74,12 @@ export class TilesController {
     store.on('terrains-changed', () => {
       this.view.refreshTerrainCount()
     })
+  }
+
+  private _delete(id: string): void {
+    const name = this.store.resource?.spriteSets.get(id)?.data?.name || id
+    const offer = this.store.deleteSpriteSet(id)
+    if (offer) this.host.reportDeleted(name, offer)
   }
 
   /** Wire once into `TilesView.bindCallbacks`. */

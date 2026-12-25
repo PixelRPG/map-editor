@@ -330,13 +330,22 @@ export class ApplicationWindow
   declare _view_switcher_bar: Adw.ViewSwitcherBar
   declare _shell_stack: Adw.ViewStack
   declare _toast_overlay: Adw.ToastOverlay
+  declare _kept_overlay: Adw.ToastOverlay
   declare _connection_chip: Gtk.Box
   declare _connection_label: Gtk.Label
 
   private signals = new SignalScope()
   private _liveToasts = new Set<Adw.Toast>()
   /** The toasts with an Undo in them, and the one rule for all of these. */
-  private readonly _undoToasts = new UndoToasts<Adw.Toast>()
+  private readonly _undoToasts = new UndoToasts<Adw.Toast>({
+    page: () => this._openPage(),
+    later: (ms, then) => {
+      GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        then()
+        return GLib.SOURCE_REMOVE
+      })
+    },
+  })
   /**
    * The `win` action group, kept for the Control D-Bus interface to
    * enumerate + drive. `Adw.ApplicationWindow` (unlike
@@ -978,6 +987,7 @@ export class ApplicationWindow
           'view_switcher_bar',
           'shell_stack',
           'toast_overlay',
+          'kept_overlay',
           'connection_chip',
           'connection_label',
         ],
@@ -1729,10 +1739,12 @@ export class ApplicationWindow
     // an external driver reading the action state sees what is on screen.
     this.signals.connect(this._library_view, 'notify::chip', () => {
       this._actions?.libraryChip.set_state(GLib.Variant.new_string(this._library_view.chip))
+      this._undoToasts.moved()
     })
     // Same for the Game page's section list.
     this.signals.connect(this._game_view, 'notify::section', () => {
       this._actions?.gameSection.set_state(GLib.Variant.new_string(this._game_view.section))
+      this._undoToasts.moved()
     })
     // Opening a character IS a move: the Library's place carries which
     // item is open, so a peer's dot follows them onto the row.
@@ -1866,7 +1878,7 @@ export class ApplicationWindow
       // Sprite-set CRUD + tile properties delegate to the store (the
       // single descriptor write + collab-broadcast path); appearance /
       // animation edits route through the cast controller's methods.
-      this._tilesCtl = new TilesController(library.tilesView, this._projectStore, this._castCtl)
+      this._tilesCtl = new TilesController(library.tilesView, this._projectStore, this._castCtl, this)
     }
     if (!this._gameCtl) this._gameCtl = new GameController(this._game_view, this._projectStore, this)
     if (!this._objectsCtl) this._objectsCtl = new ObjectsController(library.objectsView, this._projectStore, this)
@@ -2535,7 +2547,8 @@ export class ApplicationWindow
     const visitors = markersAt(this._placeMarkers(), 'map', selected.id).map(({ name }) => name)
     const doorsOn = this._projectStore.mapsLeadingTo(selected.id)
     confirmMapDelete(this, { name: selected.name, doorsOn, visitors }, () => {
-      this._projectStore.removeMap(selected.id)
+      const offer = this._projectStore.removeMap(selected.id)
+      if (offer) this.reportDeleted(selected.name, offer)
     })
   }
 
@@ -2617,6 +2630,14 @@ export class ApplicationWindow
     return { view }
   }
 
+  /** The page that is open, down to the thing on it. */
+  private _openPage(): string {
+    const { chip } = this._library_view
+    const place = this._localPlace()
+    const part = place?.view === 'library' ? chip : place?.view === 'game' ? this._game_view.section : ''
+    return JSON.stringify([place?.view, place?.id, part])
+  }
+
   /**
    * Announce where we are and repaint the dots.
    *
@@ -2625,6 +2646,7 @@ export class ApplicationWindow
    * far as a peer is concerned without any page changing.
    */
   private _broadcastPlace(): void {
+    this._undoToasts.moved()
     this._session.connectedCollab()?.awareness.setLocalPlace(this._localPlace())
     this._pushPeerMarkers()
     // Our own Together row names where we are, and nothing else
@@ -2979,8 +3001,14 @@ export class ApplicationWindow
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
+  /** Only who has a sheet in the hand misses it when the friend deletes it. */
+  private _isPaintingWith(spriteSetId: string): boolean {
+    return this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId
+  }
+
   /** Say what the store could not do, with the way to set it right. */
   private _showStoreNotice(notice: ProjectStoreNotice): void {
+    if (notice.kind === 'sheet-deleted' && !this._isPaintingWith(notice.spriteSetId)) return
     const text = this._noticeText(notice)
     if (notice.kind === 'entity-save-failed') {
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
@@ -2993,7 +3021,7 @@ export class ApplicationWindow
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
-    } else if (notice.kind === 'files-left-out' || notice.kind === 'sheet-kept' || notice.kind === 'sheet-back') {
+    } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
       this._showNotice(text, notice.words ? this._copyButton(notice.words) : undefined)
@@ -3040,6 +3068,9 @@ export class ApplicationWindow
         return _('“%s” could not be saved. Everything else is safe.').replace('%s', () => notice.name)
       case 'map-save-failed':
         return _('Could not save the map')
+      case 'sheet-deleted':
+        // Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
+        return this._ofFriend(_('%s deleted the tiles “%s”.'), notice.name)
       case 'sheet-kept':
         // Translators: first the name of the other person, then of a picture both have in their game.
         return this._ofFriend(_('%s deleted “%s”. It stays, because it is still in use.'), notice.name)
@@ -3076,13 +3107,55 @@ export class ApplicationWindow
   private _liftToasts(): void {
     const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
     const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
-    for (const [name, wanted] of [
-      ['above-tabs', tabs],
-      ['above-map-bar', mapBar],
+    for (const [name, wanted, overlays] of [
+      ['above-tabs', tabs, [this._toast_overlay, this._kept_overlay]],
+      ['above-map-bar', mapBar, [this._toast_overlay, this._kept_overlay]],
+      ['above-kept', this._keptToasts.size > 0, [this._toast_overlay]],
     ] as const) {
-      if (wanted) this._toast_overlay.add_css_class(name)
-      else this._toast_overlay.remove_css_class(name)
+      for (const overlay of overlays) {
+        if (wanted) overlay.add_css_class(name)
+        else overlay.remove_css_class(name)
+      }
     }
+  }
+
+  /** The Undo toasts of deletes: they stay, so what else there is to say has a place above them. */
+  private readonly _keptToasts = new Set<Adw.Toast>()
+
+  /** Something was deleted, and this is the way back, see {@link UndoToasts}. */
+  private _showDeleted(message: string, offer: UndoOffer): void {
+    this._undoToasts.offer(
+      offer,
+      (press) => {
+        const toast = new Adw.Toast({
+          title: message,
+          buttonLabel: _('Undo'),
+          useMarkup: false,
+          timeout: 0,
+          // The newest is in front, the ones before it come back after it.
+          priority: Adw.ToastPriority.HIGH,
+        })
+        this._wrapOnPhone(toast, message, 14)
+        toast.connect('button-clicked', press)
+        this._keptToasts.add(toast)
+        toast.connect('dismissed', () => {
+          this._keptToasts.delete(toast)
+          this._liftToasts()
+        })
+        this._addToast(toast, this._kept_overlay)
+        this._liftToasts()
+        return toast
+      },
+      true,
+    )
+  }
+
+  /** {@link DeleteHost}: a sheet or a map is gone. */
+  reportDeleted(name: string, offer: UndoOffer): void {
+    this._showDeleted(
+      _('Deleted “%s”').replace('%s', () => name),
+      offer,
+    )
   }
 
   /**
@@ -3308,7 +3381,7 @@ export class ApplicationWindow
    * Undo re-upserts the snapshot the controller captured.
    */
   reportEntityDeleted(name: string, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._showDeleted(
       _('Deleted “%s”').replace('%s', () => name),
       offer,
     )
@@ -3482,7 +3555,7 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — a credit was removed; Undo writes the previous list back. */
   reportCreditRemoved(name: string, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._showDeleted(
       _('Removed “%s”').replace('%s', () => name),
       offer,
     )
@@ -3490,7 +3563,7 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
   reportFlagRemoved(name: string, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._showDeleted(
       _('Removed flag “%s”').replace('%s', () => name),
       offer,
     )
@@ -3527,7 +3600,7 @@ export class ApplicationWindow
 
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
   reportRoutineRemoved(name: string, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._showDeleted(
       _('Removed routine “%s”').replace('%s', () => name),
       offer,
     )
@@ -3544,7 +3617,7 @@ export class ApplicationWindow
 
   /** {@link TaskRemoveHost} — a task was deleted; Undo puts it back. */
   reportTaskRemoved(title: string, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._showDeleted(
       _('Deleted “%s”').replace('%s', () => title),
       offer,
     )
@@ -3552,7 +3625,7 @@ export class ApplicationWindow
 
   /** {@link ItemRemoveHost} — an item was removed; Undo puts it back. */
   reportItemRemoved(name: string, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._showDeleted(
       _('Removed item “%s”').replace('%s', () => name),
       offer,
     )
@@ -3590,7 +3663,7 @@ export class ApplicationWindow
 
   /** {@link AnimationClearHost} — a cell was emptied; Undo restores its pictures. */
   reportAnimationCleared(animationId: string, offer: UndoOffer): void {
-    this._showUndoToast(
+    this._showDeleted(
       _('Cleared “%s”').replace('%s', () => animationId),
       offer,
     )

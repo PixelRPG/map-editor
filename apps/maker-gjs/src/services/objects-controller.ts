@@ -209,7 +209,7 @@ export class ObjectsController {
       isOwn: true,
       name: added.name,
       picture: { spriteSetId: added.id, ids: [firstSpriteId(chosen.data)] },
-      undo: () => this.store.deleteSpriteSet(added.id),
+      undo: () => this.store.deleteSpriteSet(added.id) !== null,
     }
   }
 

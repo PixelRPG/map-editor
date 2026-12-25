@@ -7,8 +7,6 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
   // libadwaita drops to a bottom-sheet and the columns stack.
   content-width: 860;
   content-height: 680;
-  // Else the focus starts on "Cancel", and Enter throws the dialog away.
-  focus-widget: first_choose_button;
 
   child: Adw.ToolbarView {
     top-bar-style: flat;

@@ -5,7 +5,9 @@ import {
   COUNTER_OPERATORS,
   type Condition,
   type ConditionLeaf,
+  type CounterCondition,
   type CounterOperator,
+  type FlagValue,
   type HasItemCondition,
   isPersonCondition,
   type PersonCondition,
@@ -41,6 +43,13 @@ import { personPickerRow } from './person-picker-row.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
+
+/** Change one leaf; `change` gets it as it is at that moment. */
+type EditLeaf = <L extends ConditionLeaf>(
+  change: (held: L) => ConditionLeaf,
+  rebuild?: boolean,
+  created?: boolean,
+) => void
 
 /** Where the rows go: a preferences group, or the body of an expander row. */
 export interface ConditionRowHost {
@@ -157,15 +166,21 @@ export class ConditionRows {
   private _leafRows(leaf: ConditionLeaf, index: number, grouped: boolean, removable: boolean): Gtk.Widget[] {
     const rows: Gtk.Widget[] = []
     const kind = leafKindOf(leaf)
-    const put = (next: ConditionLeaf, rebuild: boolean, created = false) =>
-      this._set(replaceLeaf(this._condition, index, next), rebuild, created)
+    // The rows of one leaf change it together and none draws the others anew,
+    // so each edit starts from the leaf as it is now, never from `leaf`.
+    const edit: EditLeaf = (change, rebuild = false, created = false) => {
+      const held = leavesOf(this._condition)[index]
+      // A row may still answer after its leaf became another kind.
+      if (!held || leafKindOf(held) !== kind) return
+      this._set(replaceLeaf(this._condition, index, change(held as never)), rebuild, created)
+    }
     if (grouped) {
       const options: RowOption[] = this._kinds(LEAF_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
       const row = comboRow(_('Condition'), options, kind, (value) => {
         if (value === kind) return
         const flag = 'flag' in leaf ? leaf.flag : ''
         const made = defaultLeaf(value as LeafKind, flag, this._flagKind(flag))
-        put(made, true)
+        edit(() => made, true)
       })
       if (removable && leavesOf(this._condition).length > 1) {
         const remove = new Gtk.Button({
@@ -181,58 +196,55 @@ export class ConditionRows {
     }
     if (kind === 'has-item') {
       const has = leaf as HasItemCondition
-      const keep = (next: Partial<HasItemCondition>): ConditionLeaf => ({ ...has, ...next })
       rows.push(
         itemPickerRow(this._refOptions, has.itemId, _('Item'), (id, created) =>
-          put(keep({ itemId: id }), created, created),
+          edit<HasItemCondition>((held) => ({ ...held, itemId: id }), created, created),
         ),
-        spinRow(_('How many'), itemQty(has), QTY_RANGE, (n) => {
-          const { qty: _drop, ...rest } = has
-          put(n > 1 ? { ...rest, qty: n } : rest, false)
-        }),
+        spinRow(_('How many'), itemQty(has), QTY_RANGE, (n) =>
+          edit<HasItemCondition>(({ qty: _drop, ...rest }) => (n > 1 ? { ...rest, qty: n } : rest)),
+        ),
       )
       return rows
     }
-    if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, (next) => put(next, false))]
+    if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, edit)]
     const flagId = (leaf as { flag: string }).flag
     rows.push(
       flagPickerRow(this._refOptions, flagId, undefined, (id, created) => {
-        put(leafForFlag(leaf, id, this._flagKind(id)), true, created)
+        edit((held) => leafForFlag(held, id, this._flagKind(id)), true, created)
       }),
     )
     if ('type' in leaf && leaf.type === 'counter') {
       const counter = leaf
       const ops: RowOption[] = COUNTER_OPERATORS.map((op) => ({ value: op, label: op }))
       rows.push(
-        comboRow(_('Compare'), ops, counter.op, (v) => put({ ...counter, op: v as CounterOperator }, false)),
-        spinRow(_('Number'), counter.value, COUNTER_RANGE, (n) => put({ ...counter, value: n }, false)),
+        comboRow(_('Compare'), ops, counter.op, (v) =>
+          edit<CounterCondition>((held) => ({ ...held, op: v as CounterOperator })),
+        ),
+        spinRow(_('Number'), counter.value, COUNTER_RANGE, (n) =>
+          edit<CounterCondition>((held) => ({ ...held, value: n })),
+        ),
       )
       return rows
     }
     const equals = (leaf as { equals?: boolean | string }).equals ?? true
+    const setEquals = (next: FlagValue) =>
+      edit<ConditionLeaf & { flag: string }>(({ flag }) => ({ type: 'flag-is', flag, equals: next }))
     if (this._flagKind(flagId) === 'text' || typeof equals === 'string') {
-      rows.push(
-        entryRow(_('Is'), String(equals === true ? '' : equals), (v) =>
-          put({ type: 'flag-is', flag: flagId, equals: v }, false),
-        ),
-      )
+      rows.push(entryRow(_('Is'), String(equals === true ? '' : equals), setEquals))
     } else {
-      rows.push(
-        switchRow(_('Is yes'), equals !== false, (on) => put({ type: 'flag-is', flag: flagId, equals: on }, false)),
-      )
+      rows.push(switchRow(_('Is yes'), equals !== false, setEquals))
     }
     return rows
   }
 
   /** Who, and whether it is asked for the yes or the no. */
-  private _personRows(leaf: PersonCondition, put: (next: PersonCondition) => void): Gtk.Widget[] {
-    // The two rows change one leaf and neither draws the other anew.
-    let held = leaf
-    const change = (next: Partial<PersonCondition>) => {
-      held = { ...held, ...next }
-      if (held.equals === true) delete held.equals
-      put(held)
-    }
+  private _personRows(leaf: PersonCondition, edit: EditLeaf): Gtk.Widget[] {
+    const change = (patch: Partial<PersonCondition>) =>
+      edit<PersonCondition>((held) => {
+        const next = { ...held, ...patch }
+        if (next.equals === true) delete next.equals
+        return next
+      })
     const who = personPickerRow(this._refOptions, leaf.type, leaf.entityId, (entityId) => change({ entityId })).row
     const yes = switchRow(yesText(leaf.type), leaf.equals !== false, (equals) => change({ equals }))
     const needsFriends = leaf.type === 'comes-along' && this._refOptions.friendsOff

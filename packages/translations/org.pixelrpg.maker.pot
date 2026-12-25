@@ -377,6 +377,11 @@ msgstr ""
 msgid "%s deleted the map “%s”."
 msgstr ""
 
+#. Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
+#, javascript-format
+msgid "%s deleted the tiles “%s”."
+msgstr ""
+
 #. Translators: first the name of the other person, then of a picture both have in their game.
 #, javascript-format
 msgid "%s deleted “%s”. It stays, because it is still in use."
@@ -5726,7 +5731,7 @@ msgid "“%s” and everything on it will be deleted."
 msgstr ""
 
 #, javascript-format
-msgid "“%s” and its image will be removed from the project. This cannot be undone."
+msgid "“%s” and its image will be removed from the project."
 msgstr ""
 
 #, javascript-format

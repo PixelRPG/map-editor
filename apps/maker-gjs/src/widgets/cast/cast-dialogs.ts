@@ -4,6 +4,7 @@ import {
   AddAnimationDialog,
   type GdkSpriteSetResource,
   NewCharacterDialog,
+  presentWithField,
   type PictureSizes,
   type NewCharacterDraft,
   type SpriteSetChoice,
@@ -48,7 +49,7 @@ export function presentNewCharacterDialog(parent: Gtk.Widget, actions: NewCharac
     actions.createCharacter(draft)
   })
   dialog.setSpriteSets(actions.listSpriteSets())
-  dialog.present(parent)
+  presentWithField(dialog, dialog.nameField, parent)
 }
 
 /** The character + sheet the frame editor opens against. */

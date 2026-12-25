@@ -316,6 +316,9 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     })
     this._signals.connect(this._choose_button, 'clicked', () => this._chooseImage())
     this._signals.connect(this._first_choose_button, 'clicked', () => this._chooseImage())
+    // Not the dialog's `focus-widget`: that is asked before the page is laid out,
+    // and then nothing in here has the keyboard, so Escape and Enter are lost.
+    this._signals.connect(this._first_choose_button, 'map', () => this._first_choose_button.grab_focus())
     this._signals.connect(this._turn_button, 'clicked', () => {
       this._turns++
       this._refreshWalk()

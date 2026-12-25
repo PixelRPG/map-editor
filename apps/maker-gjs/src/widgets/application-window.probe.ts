@@ -569,6 +569,35 @@ export async function sheetTakenWhileTheMapOpens(): Promise<(string | null)[]> {
   return seen
 }
 
+/** The friend deletes a sheet while `tool` is in the hand with it, or with another one; report the tool and what is said. */
+export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    brushMemory: BrushMemory
+    loadTileset(project: object, spriteSetId: string, firstGid: number): Promise<void>
+    refreshTilesets(project: object, sceneId: string): Promise<void>
+  }
+  const host = window as unknown as {
+    _showStoreNotice(notice: object): void
+    _showNotice(message: string): void
+  }
+  view.brushMemory = { load: () => [], save: () => {} }
+  const said: string[] = []
+  host._showNotice = (message) => void said.push(message)
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  internals._router.setView('map')
+  await view.loadTileset(project, 'plum', 65536)
+  const action = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
+  action.set_enabled(true)
+  action.change_state(GLib.Variant.new_string(tool))
+  host._showStoreNotice({ kind: 'sheet-deleted', name: 'Berries', spriteSetId })
+  project.resource.spriteSets.delete(spriteSetId)
+  await view.refreshTilesets(project, 'blank-scene')
+  const after = action.get_state()?.get_string()[0]
+  window.destroy()
+  return { tool: after, said }
+}
+
 /** Scroll the pages, show the same map and then another; report where the lists stand each time. */
 export function pageScrollAcrossMaps(): number[][] {
   const { window } = openWindow()
