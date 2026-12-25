@@ -305,7 +305,13 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 - **A layer or zone** goes back over the undo stack of the map, which only goes back from its end. `left()` is the newest step, so the toast is gone with the next step.
 - **Project data** (a character, an item, music, the look) has no stack. `left()` is the piece of the project that `undo()` would write over, so an edit elsewhere leaves the toast standing.
 
+The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
+
 A new toast with an Undo goes through `_showUndoToast` in the window. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
+
+### Messages over the map
+
+A message lies where somebody paints, so it must not cost a stroke (`apps/maker-gjs/src/services/map-messages.ts`). While the map is open, the toasts are out of the pointer's way (`can-target` off): a stroke goes on or begins under one, and the toast turns pale so one sees what is painted. GTK can take a widget out of the way only together with its buttons, so `MapMessages` hears the presses on Undo and the cross itself, on the way down to the map. After a stroke in the lower half the next message stands at the top; that is kept for each map, because a door asks for a place on another one and its message is about the door.
 
 ### One project while the app runs
 

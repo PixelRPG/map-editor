@@ -46,6 +46,19 @@ template $ApplicationWindow : Adw.ApplicationWindow {
    styles ["messages"]
 
    child: Gtk.Overlay {
+    // What is said right after somebody painted in the lower half of the map
+    // (`map-messages.ts`). A strip of its own, for a toast is always at the bottom of its overlay.
+    [overlay]
+    Adw.ToastOverlay top_overlay {
+      valign: start;
+      margin-top: 80;
+      height-request: 120;
+      can-target: false;
+      styles ["messages", "at-top"]
+
+      child: Adw.Bin {};
+    }
+
     // Connection chip (REDESIGN.md § 4.7). Bottom-centre, clear of the
     // phone's bottom bar, of the top OSD bars and of the history pill at
     // bottom-left, and above the messages (`application-window.css`).

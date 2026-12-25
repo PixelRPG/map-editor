@@ -350,7 +350,9 @@ here could never reach a toast. In a run on the phone the class is
 thumb.
 
 Messages have one place on every page: the middle, above the row of
-buttons at the bottom edge (`application-window.css`). The window lifts
+buttons at the bottom edge (`application-window.css`). Over the map they
+let a stroke through, and after one at the bottom they stand at the top,
+see [messages over the map](editor-architecture.md#messages-over-the-map). The window lifts
 them further over the phone's tabs (`above-tabs`) and over the bar of a
 picked map in World (`above-map-bar`). The words after an undo stand above
 the toast, and starting a run takes down what the editor said.
@@ -1348,7 +1350,7 @@ on the scene the load then replaces and vanishes silently.
 | Dragging the selected placement to move it; `Move` is a one-shot tap instead (REDESIGN § 5.4) | deferred, tracked in `TODO.md` |
 | The *Brush* page is a `Tiles \| Things` toggle over the tileset drawn as one contiguous sheet, with the map's tilesets as chips above it and `win.select-tileset(s)` as the only way to change sheets (REDESIGN § 5.3 / § 9 step 3.4) | **landed** |
 | A drag on the sheet picking a multi-tile stamp, and the same on the map: "Pick" and a mouse drag, or hold and slide with a finger (REDESIGN § 5.3, § 5.5) | **landed** |
-| Search on the *Brush* page (`BrushFinder`, `win.find-tiles`): the field takes the place of the plane chips and costs no row of tiles. The rows of the page that hold no hits go meanwhile, and the phone sheet rises to Full, so field and first hit stay above an on-screen keyboard. Up to six words with their pictures, as many as fit whole, stand below the field while it is empty, for somebody who cannot spell yet; they go with the first letter | **landed** |
+| Search on the *Brush* page (`BrushFinder`, `win.find-tiles`): the field takes the place of the plane chips and costs no row of tiles. The rows of the page that hold no hits go meanwhile, and the phone sheet rises to Full, so field and first hit stay above an on-screen keyboard. Up to six words with their pictures, as many as fit whole, stand below the field while it is empty, for somebody who cannot spell yet; they go with the first letter. The field says how many pictures there are; Enter takes one after the other (a ground brush first) and leaves the keyboard in the field, and a sheet that is opened again begins at the first hit | **landed** |
 | The *Layers* page gives every row a "⋯" menu (long-press / right-click too) with Rename · Duplicate · Move up · Move down · Move to plane ▸ · Delete, an "Add a layer" row per section (one row in Simple view), and 44 px eye / lock / "⋯" targets; the Things eye moved to the view menu as "Show Things" (REDESIGN § 6.3 / § 9 step 3.5) | **landed** |
 | An explicit drag handle on a layer row — reorder stays a row-wide drag (REDESIGN § 6.3) | deferred, tracked in `TODO.md` |
 | On-screen joystick and buttons of a run, drawn by the engine ([`runtime-modes.md`](runtime-modes.md#on-screen-controls)); a run on phone also collapses the sheet, so nothing rests over the thumb | **landed** |

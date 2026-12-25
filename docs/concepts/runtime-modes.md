@@ -465,7 +465,7 @@ Specs: `engine/mood-in-a-run.spec.ts`, `services/mood-plan.spec.ts`, `format/map
 
 ## Who writes the camera
 
-In the editor the camera belongs to the person: pan, zoom and framing write it. For the length of a run it belongs to `PlayerSystem`, which hands it to **one** strategy, `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`), and takes that strategy away again when the run is left. Strategies run after every system of the frame and overwrite `camera.pos`, so each frame has one answer to "where does the camera stand":
+In the editor the camera belongs to the person: pan, zoom and framing write it. For the length of a run it belongs to `PlayerSystem`, which hands it to **one** strategy, `PlayCameraStrategy` (`packages/engine/src/runtime/play-camera.strategy.ts`), and takes that strategy away again when the run is left. Strategies run after every system of the frame and overwrite `camera.pos`, so each frame has one answer to "where does the camera stand". After the run the editor gets back the view it had; a run that ends on another map shows that one where the person looked at it last, or whole:
 
 | Who | When | What |
 |---|---|---|

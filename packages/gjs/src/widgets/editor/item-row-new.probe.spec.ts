@@ -24,6 +24,12 @@ export default async () => {
       thing.close()
     })
 
+    await it('takes what one types as the name, also when the list has just closed', async () => {
+      const thing = probe.openItemThing()
+      expect(await thing.asksForName()).toStrictEqual({ wasOpen: true, isTyping: true })
+      thing.close()
+    })
+
     await it('shows the picture of the chosen item, and of each one in the list', async () => {
       expect(await probe.itemPictures()).toStrictEqual({
         first: 'fruits 2',

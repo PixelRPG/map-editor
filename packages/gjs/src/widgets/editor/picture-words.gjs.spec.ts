@@ -136,6 +136,15 @@ export default async () => {
       expect(firstWord()).toBe(null)
     })
 
+    await it('may be tagged like something every object has', async () => {
+      expect(pictureWords('constructor')).toBe('')
+      expect(sharedWords([['constructor', 'toString', 'red-valueOf']])).toStrictEqual([
+        'constructor',
+        'toString',
+        'red-valueOf',
+      ])
+    })
+
     await it('are written with commas, and what was not on show stays', async () => {
       expect(tagsWritten(['tree', 'nature'], ['Tree'], 'Tree, old  castle,,')).toStrictEqual([
         'tree',

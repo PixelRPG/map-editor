@@ -16,7 +16,7 @@ import { withCastMembership } from './cast-membership.ts'
 import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
-import { withChosenItemPicture } from './item-picture.ts'
+import { itemLikeThing, withChosenItemPicture } from './item-picture.ts'
 import {
   createThing,
   freeKey,
@@ -149,8 +149,11 @@ export class ObjectsController {
     const project = this.store.data
     // Somebody removed it meanwhile: storing would bring it back.
     if (!before) return
-    const stored = project ? withChosenItemPicture(before, entity, { project, packs: this._packs() }) : entity
+    const context = project && { project, packs: this._packs() }
+    const stored = context ? withChosenItemPicture(before, entity, context) : entity
     this.store.upsertEntity(stored, 'objects')
+    const item = context && itemLikeThing(before, stored, this.store.entities(), context)
+    if (item) this.store.upsertItem(item)
     // The page still shows the picture it sent.
     if (stored !== entity) this.refresh()
   }

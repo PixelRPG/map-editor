@@ -235,6 +235,26 @@ export function deletedThing(): { title: string | null; ran: string[] } {
   return { title, ran }
 }
 
+/** Undo the delete of a person while `view` is open: who is shown then, or what is said. */
+export function backAgain(view: 'library' | 'world'): { shown: string[]; said: string[] } {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const shown: string[] = []
+  const parts = window as unknown as {
+    reportEntityDeleted(name: string, offer: { undo(): void; left(): unknown }, id: string): void
+    _openEntity(id: string): void
+  }
+  parts._openEntity = (id) => void shown.push(id)
+  internals._router.setView(view)
+  parts.reportEntityDeleted('Mia', { undo: () => {}, left: () => 1 }, 'person')
+  const [toast] = internals._liveToasts
+  toast?.emit('button-clicked')
+  const said = [...internals._liveToasts].filter((one) => one !== toast).map((one) => one.get_title() ?? '')
+  window.destroy()
+  return { shown, said }
+}
+
 /** Pick a tile on the Brush page and a swatch in the phone strip with `tool` armed; report the tool afterwards. */
 export function toolAfterTilePick(tool: string, from: 'sheet' | 'strip'): string {
   const { window, internals } = openWindow()

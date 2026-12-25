@@ -131,9 +131,13 @@ const COLOURS = (): Readonly<Record<string, string>> => ({
   autumn: _('autumn'),
 })
 
+/** Both lists, without what every object brings along: a sheet may be tagged `constructor`. */
+const allWords = (): Readonly<Record<string, string | undefined>> =>
+  Object.assign(Object.create(null), WORDS(), COLOURS())
+
 /** What somebody may type to find a picture tagged `tag`. */
 export function pictureWords(tag: string): string {
-  const words = { ...WORDS(), ...COLOURS() }
+  const words = allWords()
   return tag
     .split('-')
     .map((part) => words[part] ?? '')
@@ -162,7 +166,7 @@ export function picturesToLookFor(tags: ReadonlySet<string>): string[] {
 /** The word a tile tagged `tag` shows; `null` for a tag that only sorts. */
 function wordOfTag(tag: string): string | null {
   if (SORTS.includes(tag)) return null
-  const words = { ...WORDS(), ...COLOURS() }
+  const words = allWords()
   const parts = tag.split('-').map((part) => words[part]?.split(' ')[0])
   return parts.every(Boolean) ? parts.join(' ') : tag
 }

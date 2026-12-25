@@ -1,5 +1,5 @@
 import { Actor, Color, type TileMap, Vector, vec } from 'excalibur'
-import { EditorViewModeComponent, MapEditorComponent, zFor } from '../components/index.ts'
+import { EditorViewModeComponent, MapEditorComponent, RuntimeModeComponent, zFor } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type TileCollisionData, type TileCollisionRef, tileCollisionOf } from '../resource/tile-collision.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -83,13 +83,13 @@ export function refreshWallOverlayFor(scene: MapScene): void {
 
 /**
  * Reconcile `actor` with the scene's view flags and map state. Hides
- * the overlay when `showWalls` is off, when the map isn't loaded, or
- * when nothing on it blocks.
+ * the overlay when `showWalls` is off, during a run, when the map isn't
+ * loaded, or when nothing on it blocks.
  */
 export function refreshWallOverlay(actor: Actor, scene: MapScene): void {
   const flags = SessionState.get(scene, EditorViewModeComponent)
   const mapResource = scene.mapResource
-  if (!flags?.showWalls || !mapResource) {
+  if (!flags?.showWalls || !mapResource || SessionState.get(scene, RuntimeModeComponent)) {
     actor.graphics.isVisible = false
     return
   }

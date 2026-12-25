@@ -8,13 +8,14 @@ import { discard, discardChildren } from '../../utils/discard.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import type { TilesetChipDescriptor } from './brush-page.ts'
+import { FoundSteps } from './found-steps.ts'
 import { nothingFound, searchField, TARGET_PX } from './searchable-choices.ts'
 
 /** What the finder asks of the page it searches. */
 export interface FinderPage {
   /** The words changed, or the finder opened or closed. */
   onChanged(): void
-  /** Enter: take the first thing found. */
+  /** Enter: take what was found, one after the other. */
   onEnter(): void
   /** Go to another tileset of the map, where the word is found. */
   onGoTo(spriteSetId: string): void
@@ -47,6 +48,7 @@ export class BrushFinder {
   /** In the place of the sheet while nothing on it is called like that. */
   readonly answer = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12, visible: false })
   readonly field = searchField(() => this.close())
+  readonly steps = new FoundSteps()
 
   readonly openButton = new Gtk.Button({
     iconName: 'system-search-symbolic',
@@ -79,6 +81,7 @@ export class BrushFinder {
     leave.update_property([Gtk.AccessibleProperty.LABEL], [_('Back')])
     this._fieldRow.append(leave)
     this._fieldRow.append(this.field)
+    this._fieldRow.append(this.steps.label)
     this.head.append(this._planesRow)
     this.head.append(this._fieldRow)
     this.head.append(this._examplesRow)
@@ -110,8 +113,9 @@ export class BrushFinder {
   close(): void {
     if (!this.isOpen) return
     this.releaseKeys()
-    this.field.set_text('')
     this._show(false)
+    // Hidden by now: an emptied field on show takes the keyboard.
+    this.field.set_text('')
   }
 
   /** The keys go back to where they were: letters are tools again, and a phone's keyboard goes away. */

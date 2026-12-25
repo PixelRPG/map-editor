@@ -83,7 +83,7 @@ export function hasWord(text: string, wanted: string, whole = false): boolean {
   const wordsIn = (value: string) =>
     value
       .toLocaleLowerCase()
-      .split(/[\s-]+/)
+      .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean)
   const words = wordsIn(text)
   const typed = wordsIn(wanted)

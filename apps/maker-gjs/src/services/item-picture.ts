@@ -76,3 +76,24 @@ export function followItemPicture(
     return next === entity ? [] : [next]
   })
 }
+
+/**
+ * The item that `edited` gives, with the new picture of the thing: one picture
+ * for one thing. `null` when there is nothing to change: somebody chose another
+ * picture for the bag, or another thing gives the same item and still looks as before.
+ */
+export function itemLikeThing(
+  before: EntityDefinition,
+  edited: EntityDefinition,
+  library: readonly EntityDefinition[],
+  { project, packs }: ItemPictureContext,
+): ItemDefinition | null {
+  const itemId = partOf(edited, 'item')?.itemId
+  if (!itemId || itemId !== partOf(before, 'item')?.itemId) return null
+  const [last, next] = [pictureOf(before), pictureOf(edited)]
+  const item = project.items?.find(({ id }) => id === itemId)
+  if (!item || !next?.spriteSetId || (last && isSame(last, next))) return null
+  if (item.icon && !isFirstPicture(item.icon, packs) && !(last && isSame(last, item.icon))) return null
+  if (library.some((entity) => entity.id !== edited.id && partOf(entity, 'item')?.itemId === itemId)) return null
+  return { ...item, icon: next }
+}
