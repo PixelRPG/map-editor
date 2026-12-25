@@ -45,7 +45,6 @@ function model(playerOptions: PlayerOptionsSummary): GameViewModel {
     flags: [],
     items: [],
     routines: [],
-    itemSheets: [],
   }
 }
 

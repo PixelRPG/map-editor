@@ -1474,9 +1474,6 @@ msgstr "Zeichne die Teile dieser Kachel, an die die Heldenfigur stößt."
 msgid "Draw with"
 msgstr "Zeichnen mit"
 
-msgid "Drawn from"
-msgstr "Sprite-Satz"
-
 msgid "Drop chance"
 msgstr "Chance auf Beute"
 
@@ -3241,9 +3238,6 @@ msgstr "Bild"
 msgid "Picture %d"
 msgstr "Bild %d"
 
-msgid "Picture number"
-msgstr "Bildnummer"
-
 msgid "Pictures"
 msgstr "Bilder"
 
@@ -4097,6 +4091,9 @@ msgstr "Tippe auf die Karte, um zu malen"
 
 msgid "Tap the map to put it there."
 msgstr "Tippe auf die Karte, um es dorthin zu stellen."
+msgid "Take the picture away"
+msgstr "Bild wegnehmen"
+
 
 msgid "Tap the map where the chest should stand"
 msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
@@ -5437,3 +5434,9 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Drawn from"
+#~ msgstr "Sprite-Satz"
+
+#~ msgid "Picture number"
+#~ msgstr "Bildnummer"

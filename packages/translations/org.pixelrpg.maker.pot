@@ -1475,9 +1475,6 @@ msgstr ""
 msgid "Draw with"
 msgstr ""
 
-msgid "Drawn from"
-msgstr ""
-
 msgid "Drop chance"
 msgstr ""
 
@@ -3240,9 +3237,6 @@ msgstr ""
 msgid "Picture %d"
 msgstr ""
 
-msgid "Picture number"
-msgstr ""
-
 msgid "Pictures"
 msgstr ""
 
@@ -4096,6 +4090,9 @@ msgstr ""
 
 msgid "Tap the map to put it there."
 msgstr ""
+msgid "Take the picture away"
+msgstr ""
+
 
 msgid "Tap the map where the chest should stand"
 msgstr ""
