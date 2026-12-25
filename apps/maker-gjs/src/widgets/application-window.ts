@@ -1343,6 +1343,7 @@ export class ApplicationWindow
     for (const event of [
       'entity-library-changed',
       'sprite-sets-changed',
+      'tile-properties-changed',
       'game-systems-changed',
       'credits-changed',
       'flags-changed',
@@ -1381,6 +1382,8 @@ export class ApplicationWindow
         spriteSetId,
         this._projectStore.resource?.spriteSets.get(spriteSetId)?.data?.sprites,
       )
+      const sheet = this._projectStore.resource?.spriteSets.get(spriteSetId)
+      if (sheet?.data) this._scene_editor_view.refreshTileWords(spriteSetId, sheet)
     })
     // A brush was defined, edited or removed on a sheet (here, in the
     // Library, or by a peer). The engine needs nothing — it reads the
@@ -3190,6 +3193,14 @@ export class ApplicationWindow
   reportDeleted(name: string, offer: UndoOffer): void {
     this._showDeleted(
       _('Deleted “%s”').replace('%s', () => name),
+      offer,
+    )
+  }
+
+  /** {@link DeleteHost}: somebody said what some tiles are. */
+  reportNamed(count: number, offer: UndoOffer): void {
+    this._showUndoToast(
+      ngettext('Changed the words of %d tile', 'Changed the words of %d tiles', count).replace('%d', String(count)),
       offer,
     )
   }

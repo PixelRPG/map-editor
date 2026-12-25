@@ -1,19 +1,27 @@
 import GLib from '@girs/glib-2.0'
 import type { SpriteSetData } from '@pixelrpg/engine'
-import type { GdkSpriteSetResource } from '@pixelrpg/gjs'
 
 import { loadTilesetPacks } from './starter-pack-catalog.ts'
 import { isCutAlike, withTagsOf } from './starter-names.model.ts'
 
+/** What the search needs of a loaded set. */
+export interface SearchedSet {
+  readonly data: SpriteSetData
+  readonly path: string
+}
+
 const known = new WeakMap<SpriteSetData, SpriteSetData>()
+/** By descriptor: every word somebody writes makes new data, and the starter's stays the same. */
+const starters = new Map<string, SpriteSetData | null>()
 
 /**
  * A set as the search reads it. A game keeps its own copy of the starter's
  * sheet, and one made before the pictures had names has none. Where its
  * picture still is the starter's, byte for byte, the names are the starter's
- * too. They are only read: nothing in the game changes.
+ * too, but for the tiles somebody gave words of their own. They are only read:
+ * nothing in the game changes.
  */
-export function searchedPictures({ data, path }: GdkSpriteSetResource): SpriteSetData {
+export function searchedPictures({ data, path }: SearchedSet): SpriteSetData {
   let named = known.get(data)
   if (!named) {
     named = withStarterTags(data, path)
@@ -23,7 +31,7 @@ export function searchedPictures({ data, path }: GdkSpriteSetResource): SpriteSe
 }
 
 function withStarterTags(data: SpriteSetData, path: string): SpriteSetData {
-  if (data.sprites.some(({ tags }) => tags?.length)) return data
+  if (data.sprites.every(({ tags }) => tags)) return data
   const picture = read(pictureOf(data, path))
   if (!picture) return data
   for (const { descriptorPath } of loadTilesetPacks()) {
@@ -48,6 +56,11 @@ function read(path: string | null): GLib.Bytes | null {
 }
 
 function readSet(path: string): SpriteSetData | null {
-  const bytes = read(path)?.toArray()
-  return bytes ? (JSON.parse(new TextDecoder().decode(bytes)) as SpriteSetData) : null
+  let set = starters.get(path)
+  if (set === undefined) {
+    const bytes = read(path)?.toArray()
+    set = bytes ? (JSON.parse(new TextDecoder().decode(bytes)) as SpriteSetData) : null
+    starters.set(path, set)
+  }
+  return set
 }

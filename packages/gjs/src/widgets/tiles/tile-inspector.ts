@@ -3,10 +3,11 @@ import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { CollisionPreset, collisionPresetOf, type SpriteDataSet } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 // The .blp's string list mirrors these positions.
+import { sharedWords } from '../editor/picture-words.ts'
 import { SURFACE_KEYS, type SurfaceKey } from './surface-choices.ts'
 import Template from './tile-inspector.blp'
 
@@ -22,6 +23,8 @@ import Template from './tile-inspector.blp'
 export interface TileInspectorSignals extends Adw.Bin.SignalSignatures {
   'collision-changed': (preset: string) => void
   'surface-changed': (surface: string) => void
+  /** Somebody wrote what the shown tiles are, words with commas, where `shown` stood before. */
+  'words-changed': (text: string, shown: string) => void
   /** "Draw a shape…" — the host opens the Full-view shape editor. */
   'shape-edit-requested': () => void
 }
@@ -49,7 +52,12 @@ const FALLBACK_TILE_SIZE: TileSize = { width: 16, height: 16 }
  */
 export class TileInspector extends Adw.Bin {
   declare _preview: Gtk.Picture
+  declare _preview_frame: Gtk.Frame
   declare _title_label: Gtk.Label
+  declare _words_group: Adw.PreferencesGroup
+  declare _words_row: Adw.EntryRow
+  declare _collision_group: Adw.PreferencesGroup
+  declare _properties_group: Adw.PreferencesGroup
   declare _collision_wrap: Adw.WrapBox
   declare _collision_whole: Adw.ToggleGroup
   declare _collision_halves: Adw.ToggleGroup
@@ -60,6 +68,8 @@ export class TileInspector extends Adw.Bin {
 
   private _sprite: SpriteDataSet | null = null
   private _tileSize: TileSize = FALLBACK_TILE_SIZE
+  /** What the host put into the row; another text there is somebody's, not saved yet. */
+  private _shownWords = ''
   private _fullView = false
   /** Set during host-driven refresh so input changes don't loop back. */
   private _silentUpdate = false
@@ -72,7 +82,12 @@ export class TileInspector extends Adw.Bin {
         Template,
         InternalChildren: [
           'preview',
+          'preview_frame',
           'title_label',
+          'words_group',
+          'words_row',
+          'collision_group',
+          'properties_group',
           'collision_wrap',
           'collision_whole',
           'collision_halves',
@@ -84,6 +99,7 @@ export class TileInspector extends Adw.Bin {
         Signals: {
           'collision-changed': { param_types: [GObject.TYPE_STRING] },
           'surface-changed': { param_types: [GObject.TYPE_STRING] },
+          'words-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           'shape-edit-requested': {},
         },
       },
@@ -159,6 +175,11 @@ export class TileInspector extends Adw.Bin {
     this._signals.connect(this._shape_button, 'clicked', () => {
       if (this._sprite) this.emit('shape-edit-requested')
     })
+    this._signals.connect(this._words_row, 'apply', () => {
+      const [text, shown] = [this._words_row.get_text(), this._shownWords]
+      this._shownWords = text
+      this.emit('words-changed', text, shown)
+    })
     this._signals.connect(this._surface_row, 'notify::selected', () => {
       if (this._silentUpdate || !this._sprite) return
       const key = SURFACE_KEYS[this._surface_row.get_selected()] ?? null
@@ -215,11 +236,47 @@ export class TileInspector extends Adw.Bin {
   }
 
   /**
+   * Show the tiles somebody collects to say what they are together: a tree is
+   * more than one. Only that question is asked of several.
+   */
+  setCollected(sprites: readonly SpriteDataSet[]): void {
+    this._sprite = null
+    this._showParts(false)
+    this._title_label.set_label(
+      sprites.length > 0
+        ? ngettext('%d tile', '%d tiles', sprites.length).replace('%d', String(sprites.length))
+        : _('Tap all the tiles that belong to it'),
+    )
+    // One more tile was forgotten: the word already typed is for it as well.
+    const isTyped = sprites.length > 0 && this._words_row.get_text() !== this._shownWords
+    if (!isTyped) this._showWords(sprites)
+  }
+
+  private _showParts(ofOneTile: boolean): void {
+    for (const part of [this._preview_frame, this._collision_group, this._properties_group]) part.set_visible(ofOneTile)
+    // Beside one tile the question says enough, and the walls are to stay in sight.
+    this._words_group.set_description(
+      ofOneTile ? null : _('With a word you find it again when you paint. You can write more than one, with commas.'),
+    )
+  }
+
+  private _showWords(sprites: readonly SpriteDataSet[]): void {
+    // Without the button the text is the host's and no change of somebody's.
+    this._words_row.set_show_apply_button(false)
+    this._shownWords = sharedWords(sprites.map(({ tags = [] }) => tags)).join(', ')
+    this._words_row.set_text(this._shownWords)
+    this._words_row.set_show_apply_button(true)
+    this._words_row.set_sensitive(sprites.length > 0)
+  }
+
+  /**
    * Update the inspector to reflect a different sprite. Pass `null`
    * to show the "no tile selected" placeholder state.
    */
   setSprite(sprite: SpriteDataSet | null, paintable: Gdk.Paintable | null, tileSize?: TileSize): void {
     this._sprite = sprite
+    this._showParts(true)
+    this._showWords(sprite ? [sprite] : [])
     this._tileSize = tileSize ?? FALLBACK_TILE_SIZE
     this._silentUpdate = true
     try {

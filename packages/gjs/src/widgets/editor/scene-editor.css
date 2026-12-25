@@ -227,6 +227,11 @@
   padding: 2px;
 }
 
+/* Six words side by side on a phone, each one to be read whole. */
+.example-word {
+  padding: 4px 1px;
+}
+
 /* The active tile in the recent strip, ringed in the accent. */
 .recent-tile {
   padding: 2px;

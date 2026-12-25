@@ -105,6 +105,7 @@ export interface TileEditingActions {
   clearTileSelection(): void
   setCollision(preset: string): void
   setSurface(surface: string | null): void
+  setWords(text: string, shown: string): void
   editShape(): void
 }
 
@@ -122,6 +123,9 @@ export function wireTileEditing(scope: SignalScope, widgets: TileEditingWidgets,
   // records it as null.
   scope.connect(widgets.inspector, 'surface-changed', (_i: TileInspector, surface: string) => {
     actions.setSurface(surface === '' ? null : surface)
+  })
+  scope.connect(widgets.inspector, 'words-changed', (_i: TileInspector, text: string, shown: string) => {
+    actions.setWords(text, shown)
   })
   scope.connect(widgets.inspector, 'shape-edit-requested', () => {
     actions.editShape()

@@ -51,6 +51,7 @@ import typingTogetherProbeSuite from './widgets/typing-together.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import rowContextMenuProbeSuite from './widgets/row-context-menu.probe.spec.js'
 import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
+import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
@@ -96,6 +97,7 @@ run({
   firstStepsHelpSuite,
   rowContextMenuProbeSuite,
   scrollToTopProbeSuite,
+  tileWordsProbeSuite,
   welcomeViewProbeSuite,
   windowShortcutsProbeSuite,
   mapSidebarProbeSuite,

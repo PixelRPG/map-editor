@@ -144,9 +144,57 @@ export function pictureWords(tag: string): string {
 /** More examples than this nobody reads, and on a phone they fill the page. */
 export const MOST_EXAMPLES = 18
 
-/** One word for each kind of picture among `tags`, the first {@link MOST_EXAMPLES} in the order of the list. */
+/** Tags of the starter's sheets that sort its tiles and are no word for what one sees. */
+export const SORTS = ['terrain', 'nature', 'prop', 'building']
+
+/**
+ * Words that find one of the pictures with these `tags`, {@link MOST_EXAMPLES} at
+ * most: the ones somebody made up, then one for each kind in the order of the list.
+ */
 export function picturesToLookFor(tags: ReadonlySet<string>): string[] {
   const parts = new Set([...tags].flatMap((tag) => tag.split('-')))
   const shown = Object.entries(WORDS()).filter(([part]) => parts.has(part))
-  return [...new Set(shown.map(([, words]) => words.split(' ')[0]))].slice(0, MOST_EXAMPLES)
+  const known = new Set([...SORTS, ...Object.keys(WORDS()), ...Object.keys(COLOURS())])
+  const own = [...tags].filter((tag) => tag.split('-').some((part) => !known.has(part)))
+  return [...new Set([...own, ...shown.map(([, words]) => words.split(' ')[0])])].slice(0, MOST_EXAMPLES)
+}
+
+/** The word a tile tagged `tag` shows; `null` for a tag that only sorts. */
+function wordOfTag(tag: string): string | null {
+  if (SORTS.includes(tag)) return null
+  const words = { ...WORDS(), ...COLOURS() }
+  const parts = tag.split('-').map((part) => words[part]?.split(' ')[0])
+  return parts.every(Boolean) ? parts.join(' ') : tag
+}
+
+/** The tag of the list `word` is the word for: then its other forms find the tile too, in every language. */
+function tagOfWord(word: string): string {
+  const known = Object.entries({ ...WORDS(), ...COLOURS() })
+  return known.find(([, words]) => isSame(words.split(' ')[0], word))?.[0] ?? word
+}
+
+const isSame = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase()
+
+/** The words that all of these tiles have, as somebody reads and changes them. */
+export function sharedWords(tiles: ReadonlyArray<readonly string[]>): string[] {
+  const [first = [], ...others] = tiles.map((tags) => tags.flatMap((tag) => wordOfTag(tag) ?? []))
+  return [...new Set(first)].filter((word) => others.every((words) => words.includes(word)))
+}
+
+/**
+ * The tags of one tile after somebody wrote `text`, words with commas between
+ * them, where `shown` was written before. What that did not show stays.
+ */
+export function tagsWritten(tags: readonly string[], shown: readonly string[], text: string): string[] {
+  const written = text
+    .split(',')
+    .map((word) => word.trim().replace(/\s+/g, ' '))
+    .filter(Boolean)
+  const kept = tags.filter((tag) => {
+    const word = wordOfTag(tag)
+    return word === null || !shown.includes(word) || written.some((one) => isSame(one, word))
+  })
+  const there = kept.flatMap((tag) => wordOfTag(tag) ?? [])
+  const added = written.filter((word) => !there.some((one) => isSame(one, word))).map(tagOfWord)
+  return [...new Set([...kept, ...added])]
 }

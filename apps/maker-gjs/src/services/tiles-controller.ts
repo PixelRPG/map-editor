@@ -9,6 +9,8 @@ import type { UndoOffer } from './undo-toasts.ts'
 /** The window's side of deleting a sheet: a toast with the way back. */
 export interface DeleteHost {
   reportDeleted(name: string, offer: UndoOffer): void
+  /** `count` tiles got other words. */
+  reportNamed(count: number, offer: UndoOffer): void
 }
 
 /**
@@ -117,6 +119,11 @@ export class TilesController {
     setSurface: (spriteSetId: string, spriteId: number, surface: string | null) => {
       this.store.setTileSurface(spriteSetId, spriteId, surface)
       this.view.refreshInspectorForSelection()
+    },
+    setTags: (spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>) => {
+      const offer = this.store.setTileTags(spriteSetId, tags)
+      this.view.refreshInspectorForSelection()
+      if (offer) this.host.reportNamed(tags.size, offer)
     },
     // A ground brush, defined or re-placed (TERRAIN.md § 5). The
     // walkable switch is a collision write over the block's tiles, not

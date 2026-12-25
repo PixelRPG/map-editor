@@ -39,7 +39,7 @@ const TILESETS: TilesetChipDescriptor[] = [
 ]
 
 /** A phone with the Brush page on show, and what the page says to the app. */
-export function openPhone() {
+export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   loadPackageStyles()
   const editor = new SceneEditor()
   const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
@@ -51,7 +51,7 @@ export function openPhone() {
   const picture = solidPaintableRect(SIDE, SIDE, { r: 60, g: 140, b: 80 })
   const heard: string[] = []
   const load = (id: string) => {
-    const tileset = TILESETS.find((one) => one.id === id)
+    const tileset = tilesets.find((one) => one.id === id)
     page.setSheet(picture, sheetGridOf(SHEET, SIDE, SIDE))
     page.selectTileset(id)
     const grounds = tileset?.grounds ?? []
@@ -60,7 +60,7 @@ export function openPhone() {
       null,
     )
   }
-  page.setTilesets(TILESETS, null)
+  page.setTilesets(tilesets, null)
   load('outside')
   page.connect('tile-selected', (_p: unknown, id: number) => void heard.push(`tile ${id}`))
   page.connect('terrain-selected', (_p: unknown, id: string) => void heard.push(`ground ${id}`))
@@ -76,6 +76,13 @@ export function openPhone() {
 
   const finder = (page as unknown as { _finder: import('./brush-finder.ts').BrushFinder })._finder
   const outer = editor._sheet_scroller
+  const exampleButtons = () => {
+    const row = (finder as unknown as { _examplesRow: Gtk.Box })._examplesRow
+    const buttons: Gtk.Button[] = []
+    for (let one = row.get_first_child(); one; one = one.get_next_sibling()) buttons.push(one as Gtk.Button)
+    return row.get_visible() ? buttons : []
+  }
+  const labelIn = (button: Gtk.Button) => (button.get_child()?.get_last_child() as Gtk.Label).get_label()
   const chips = () => {
     const names: string[] = []
     for (let i = 0; i < page._terrain_chips.get_n_toggles(); i++)
@@ -91,6 +98,10 @@ export function openPhone() {
       finder.field.set_text(word)
       finder.field.emit('search-changed')
     },
+    /** The words to tap. */
+    examples: () => exampleButtons().map((button) => labelIn(button)),
+    tapExample: (at: number) => exampleButtons()[at].emit('clicked'),
+    word: () => finder.field.get_text(),
     escape: () => finder.field.emit('stop-search'),
     enter: () => finder.field.emit('activate'),
     tap(index: number) {
@@ -131,5 +142,15 @@ export function openPhone() {
     close: () => window.destroy(),
   }
 }
+
+/** A map whose tiles and brushes nobody named. */
+export const NAMELESS: TilesetChipDescriptor[] = [
+  {
+    id: 'outside',
+    name: 'Outside',
+    pictures: { columns: SHEET.columns, sprites: [cell(0)] },
+    grounds: [{ id: 'own', name: 'Path' }],
+  },
+]
 
 export { TREE }

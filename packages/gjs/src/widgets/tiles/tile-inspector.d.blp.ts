@@ -25,6 +25,8 @@ export declare const InternalChildren: [
   "preview_frame",
   "preview",
   "title_label",
+  "words_group",
+  "words_row",
   "collision_group",
   "collision_wrap",
   "collision_whole",
@@ -41,6 +43,8 @@ export interface Children {
   _preview_frame: Gtk.Frame;
   _preview: Gtk.Picture;
   _title_label: Gtk.Label;
+  _words_group: Adw.PreferencesGroup;
+  _words_row: Adw.EntryRow;
   _collision_group: Adw.PreferencesGroup;
   _collision_wrap: Adw.WrapBox;
   _collision_whole: Adw.ToggleGroup;
