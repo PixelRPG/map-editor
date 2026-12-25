@@ -31,8 +31,16 @@ export default async () => {
       expect(seen.open).toBe(false)
     })
 
-    await it('asks about empty hearts only while there is fighting', async () => {
-      expect(probe.heartsRowShows()).toStrictEqual([false, true, false])
+    await it('keeps the question about empty hearts in its place and greys it while nobody fights', async () => {
+      const [off, on, offAgain] = probe.heartsRow()
+      expect(on).toStrictEqual({ there: true, usable: true })
+      expect(off).toStrictEqual({ there: true, usable: false })
+      expect(offAgain).toStrictEqual(off)
+    })
+
+    await it('keeps what was put right in the Checkup in its place until the page is left', async () => {
+      const [swimming, sound] = ['Turn on “swimming”', 'Turn on “sound”']
+      expect(probe.checkupAcrossAFix()).toStrictEqual([[swimming, sound], [`${swimming} (done)`, sound], [sound]])
     })
 
     await it('lays a visited routine over the page, each once, and leads back', async () => {

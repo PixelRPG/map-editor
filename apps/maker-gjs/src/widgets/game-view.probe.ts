@@ -3,6 +3,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import type { CheckupRow } from '../services/game-checkup.model.ts'
 import { FIGHTING } from '../services/hero-kit.ts'
 import { buildGameRulesModel } from '../services/game-rules-model.ts'
 import { GameView } from './game-view.ts'
@@ -71,14 +72,49 @@ export function flipWhileAFriendFlips(mine: string, friend: string) {
   return { ...afterFriend, flips, open: pressed.get_expanded() }
 }
 
-/** Whether the row about empty hearts shows, with fighting off, on, and off again. */
-export function heartsRowShows(): boolean[] {
+/** The row about empty hearts with fighting off, on, and off again: whether it stands there, and whether it can be changed. */
+export function heartsRow(): { there: boolean; usable: boolean }[] {
   Adw.init()
   const view = new GameView()
   return [false, true, false].map((enabled) => {
     view._setGameRules(buildGameRulesModel({ project: { gameSystems: { [FIGHTING]: { enabled } } } as never }))
-    return rulesUnder(view._game_rules).some((row) => row instanceof Adw.ComboRow && row.get_visible())
+    const row = rulesUnder(view._game_rules).find((row) => row instanceof Adw.ComboRow)
+    return { there: row?.get_visible() ?? false, usable: row?.get_sensitive() ?? false }
   })
+}
+
+/** Turn on swimming from the Checkup: the titles there before, after, and on the next visit. */
+export function checkupAcrossAFix(): string[][] {
+  Adw.init()
+  const view = new GameView()
+  const window = new Adw.Window({ content: view, defaultWidth: 1280, defaultHeight: 720 })
+  window.present()
+  view.openSection('checkup')
+  const inner = view as unknown as { _callbacks: object; _setCheckup(rows: readonly CheckupRow[]): void }
+  const off = (systemId: string): CheckupRow => ({
+    id: systemId,
+    fact: { kind: 'system-off', systemId, label: systemId, firstUser: 'Sea', others: 0 },
+    severity: 'hint',
+    link: null,
+  })
+  inner._callbacks = { setGameSystemEnabled: () => inner._setCheckup([off('sound')]) }
+  inner._setCheckup([off('swimming'), off('sound')])
+  const buttons = () => {
+    const found: Adw.ButtonRow[] = []
+    for (let row = view._checkup_list.get_first_child(); row; row = row.get_next_sibling()) {
+      if (row instanceof Adw.ButtonRow) found.push(row)
+    }
+    return found
+  }
+  const read = () => buttons().map((row) => `${row.title}${row.get_sensitive() ? '' : ' (done)'}`)
+  const seen = [read()]
+  buttons()[0].emit('activated')
+  seen.push(read())
+  view.openSection('rules')
+  view.openSection('checkup')
+  seen.push(read())
+  window.destroy()
+  return seen
 }
 
 /**

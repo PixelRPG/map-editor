@@ -3342,6 +3342,9 @@ msgstr ""
 msgid "Players do not see this way"
 msgstr ""
 
+msgid "Players find them in the pause menu."
+msgstr ""
+
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr ""
 
@@ -4128,6 +4131,9 @@ msgid "Tasks are now switched on. Players find them in the pause menu."
 msgstr ""
 
 msgid "Tasks are switched off"
+msgstr ""
+
+msgid "Tasks are switched on"
 msgstr ""
 
 msgid "Teal carpet"

@@ -3343,6 +3343,9 @@ msgstr "Wer spielt, sieht sie nicht."
 msgid "Players do not see this way"
 msgstr "Spieler sehen diesen Weg nicht"
 
+msgid "Players find them in the pause menu."
+msgstr "Spieler finden sie im Pausenmenü."
+
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
 
@@ -4130,6 +4133,9 @@ msgstr "Aufgaben sind jetzt eingeschaltet. Beim Spielen stehen sie im Pausenmen�
 
 msgid "Tasks are switched off"
 msgstr "Aufgaben sind ausgeschaltet"
+
+msgid "Tasks are switched on"
+msgstr "Aufgaben sind eingeschaltet"
 
 msgid "Teal carpet"
 msgstr "Türkiser Teppich"

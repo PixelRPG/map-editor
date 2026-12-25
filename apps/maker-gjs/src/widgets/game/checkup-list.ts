@@ -240,20 +240,20 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
 /**
  * One row of the Checkup list. Activatable whenever there is somewhere
  * to go — the row IS the deep link (REDESIGN.md § 4.5), so there is no
- * "Fix" button beside it to aim at.
+ * "Fix" button beside it to aim at. `solved` ticks it off.
  */
-export function buildCheckupRow(row: CheckupRow, onActivate: (() => void) | null): Adw.ActionRow {
+export function buildCheckupRow(row: CheckupRow, onActivate: (() => void) | null, solved = false): Adw.ActionRow {
   const text = checkupRowText(row.fact)
   const actionRow = new Adw.ActionRow({
     title: text.title,
-    subtitle: text.subtitle,
+    subtitle: solved ? _('Done') : text.subtitle,
     // Map and door names are user data: a door called "Gate <of> Doom"
     // must read as itself rather than vanish into a broken tag.
     useMarkup: false,
     activatable: onActivate !== null,
   })
 
-  const look = SEVERITY_LOOKS[row.severity]
+  const look = SEVERITY_LOOKS[solved ? 'ready' : row.severity]
   const icon = new Gtk.Image({ iconName: look.icon, valign: Gtk.Align.CENTER })
   if (look.cssClass) icon.add_css_class(look.cssClass)
   actionRow.add_prefix(icon)

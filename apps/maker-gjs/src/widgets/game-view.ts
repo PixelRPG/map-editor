@@ -31,6 +31,7 @@ import { gettext as _ } from 'gettext'
 
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
+import { type ShownRow, withSolved } from '../services/solved-rows.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
 import type { AskActionArrival } from '../services/action-asker.ts'
 import { coverKey } from './game/cover-key.ts'
@@ -454,6 +455,7 @@ export class GameView extends ResponsiveEditorView {
   vfunc_map(): void {
     super.vfunc_map()
     whenShown(this, () => this._showKeptItemForm())
+    this.signals.connect(this, 'notify::section', () => this._forgetSolved())
     this.signals.connect(this._tilesize_row, 'notify::value', () => {
       if (this._loading) return
       this._callbacks?.setProjectField('tileSize', String(Math.round(this._tilesize_row.get_value())))
@@ -490,6 +492,7 @@ export class GameView extends ResponsiveEditorView {
   }
 
   vfunc_unmap(): void {
+    this._forgetSolved()
     this.signals.disconnectAll()
     super.vfunc_unmap()
   }
@@ -610,50 +613,71 @@ export class GameView extends ResponsiveEditorView {
   // ────────────────────────────────────────────────────────────
 
   /**
-   * Rebuild the Checkup list. Every row is a deep link into the thing
+   * Rebuild the Checkup list; what was put right here stays, ticked ({@link withSolved}). Every row is a deep link into the thing
    * that needs doing (§ 4.5), except "no start map" with maps to choose
    * from: that one is answered by the Start group right below, so the
    * row opens its picker rather than sending anyone anywhere.
    */
-  private _setCheckup(rows: readonly CheckupRow[]): void {
+  private _setCheckup(found: readonly CheckupRow[]): void {
+    this._checkupFound = found
+    const shown = withSolved(this._checkupShown, found, this._checkupPressed)
+    this._checkupShown = shown
     let child = this._checkup_list.get_first_child()
     while (child) {
       const next = child.get_next_sibling()
       this._checkup_list.remove(child)
       child = next
     }
-    const lastPicture = rows.findLast((row) => row.fact.kind === 'picture-missing')
-    for (const row of rows) {
-      this._checkup_list.append(buildCheckupRow(row, this._checkupActivation(row)))
-      if (row === lastPicture) {
-        this._checkup_list.append(
-          buildCheckupFixRow(_('Try again'), () => this.activate_action('win.retry-pictures', null)),
-        )
-      }
-      if (row.fact.kind === 'hard-to-read') {
-        this._checkup_list.append(
-          buildCheckupFixRow(_('Use the default colours'), () => this._callbacks?.useDefaultColours()),
-        )
-      }
-      if (row.fact.kind === 'hero-cannot-fight') {
-        this._checkup_list.append(buildCheckupFixRow(_('Fix'), () => this._callbacks?.giveHeroKit()))
-      }
-      if (row.fact.kind === 'system-off') {
-        const { systemId, label } = row.fact
-        this._checkup_list.append(
-          buildCheckupFixRow(
-            _('Turn on “%s”').replace('%s', () => _(label)),
-            () => this._callbacks?.setGameSystemEnabled(systemId, true),
-          ),
-        )
-      }
-      if (row.fact.kind === 'enemy-unseen' || row.fact.kind === 'person-unseen') {
-        const kind = row.fact.kind === 'enemy-unseen' ? 'enemy' : 'npc'
-        this._checkup_list.append(buildCheckupFixRow(_('Give a picture'), () => this._callbacks?.givePictures(kind)))
-      }
+    const lastPicture = shown.findLast(({ row }) => row.fact.kind === 'picture-missing')?.row
+    for (const { row, solved } of shown) {
+      this._checkup_list.append(buildCheckupRow(row, solved ? null : this._checkupActivation(row), solved))
+      const fix = this._checkupFix(row, row === lastPicture)
+      if (!fix) continue
+      const button = buildCheckupFixRow(fix.title, () => {
+        this._checkupPressed.add(row.id)
+        fix.press()
+      })
+      button.set_sensitive(!solved)
+      this._checkup_list.append(button)
     }
-    this._checkup_list.set_visible(rows.length > 0)
-    this._checkup_clear.set_visible(rows.length === 0)
+    this._checkup_list.set_visible(shown.length > 0)
+    this._checkup_clear.set_visible(shown.length === 0)
+  }
+
+  /** What was found last, what the page shows of it, and which findings a button here was pressed for. */
+  private _checkupFound: readonly CheckupRow[] = []
+  private _checkupShown: readonly ShownRow<CheckupRow>[] = []
+  private readonly _checkupPressed = new Set<string>()
+
+  /** Somebody left the page: the next visit shows only what is still to do. */
+  private _forgetSolved(): void {
+    if (this._checkupPressed.size === 0) return
+    this._checkupPressed.clear()
+    this._setCheckup(this._checkupFound)
+  }
+
+  /** The button under a finding that puts it right on the spot. */
+  private _checkupFix({ fact }: CheckupRow, isLastPicture: boolean): { title: string; press: () => void } | null {
+    switch (fact.kind) {
+      case 'picture-missing':
+        if (!isLastPicture) return null
+        return { title: _('Try again'), press: () => this.activate_action('win.retry-pictures', null) }
+      case 'hard-to-read':
+        return { title: _('Use the default colours'), press: () => this._callbacks?.useDefaultColours() }
+      case 'hero-cannot-fight':
+        return { title: _('Fix'), press: () => this._callbacks?.giveHeroKit() }
+      case 'system-off':
+        return {
+          title: _('Turn on “%s”').replace('%s', () => _(fact.label)),
+          press: () => this._callbacks?.setGameSystemEnabled(fact.systemId, true),
+        }
+      case 'enemy-unseen':
+        return { title: _('Give a picture'), press: () => this._callbacks?.givePictures('enemy') }
+      case 'person-unseen':
+        return { title: _('Give a picture'), press: () => this._callbacks?.givePictures('npc') }
+      default:
+        return null
+    }
   }
 
   /** What one Checkup row does when tapped, or `null` when it is a statement. */
