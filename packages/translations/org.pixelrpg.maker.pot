@@ -1061,16 +1061,37 @@ msgstr ""
 msgid "Choose a picture…"
 msgstr ""
 
+msgid "Choose a piece of the shape, then the tile it should be."
+msgstr ""
+
+msgid "Choose a piece that looks wrong and pick another tile."
+msgstr ""
+
+msgid "Choose a piece that looks wrong, then the tile it should be."
+msgstr ""
+
 msgid "Choose a start map first"
 msgstr ""
 
 msgid "Choose a thing"
 msgstr ""
 
+msgid "Choose a tile to move the block there."
+msgstr ""
+
+msgid "Choose a tile to move the chosen piece there."
+msgstr ""
+
 msgid "Choose another set above."
 msgstr ""
 
 msgid "Choose appearance image"
+msgstr ""
+
+msgid "Choose one to preview it · ⋯ to edit pictures or clear."
+msgstr ""
+
+msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
 msgstr ""
 
 msgid "Choose tileset image"
@@ -1114,6 +1135,24 @@ msgstr ""
 
 #, javascript-format
 msgid "Click or tap the map to put “%s” there."
+msgstr ""
+
+msgid "Click the map to paint"
+msgstr ""
+
+msgid "Click the map where the chest should stand"
+msgstr ""
+
+msgid "Click the sign"
+msgstr ""
+
+msgid "Click to set or remove a stop."
+msgstr ""
+
+msgid "Click where the hero arrives"
+msgstr ""
+
+msgid "Click your chest"
 msgstr ""
 
 msgid "Close"
@@ -1321,6 +1360,9 @@ msgstr ""
 msgid "Delete task"
 msgstr ""
 
+msgid "Delete the selected thing"
+msgstr ""
+
 msgid "Delete this brush"
 msgstr ""
 
@@ -1393,6 +1435,10 @@ msgid "Drag from the centre outwards to place a circle."
 msgstr ""
 
 msgid "Drag over the map to copy a piece of it"
+msgstr ""
+
+#. Translators: "Pick" is the tool that takes tiles from the map.
+msgid "Drag over tiles to take more. On the map with “Pick”."
 msgstr ""
 
 msgid "Drag to mark tiles as walkable"
@@ -1592,6 +1638,9 @@ msgid "Find the lantern"
 msgstr ""
 
 msgid "Fire once per visit"
+msgstr ""
+
+msgid "First choose a thing, then click the map"
 msgstr ""
 
 msgid "First choose a thing, then tap the map"
@@ -2620,7 +2669,7 @@ msgstr ""
 msgid "No pictures yet"
 msgstr ""
 
-msgid "No pictures yet. Tap + to add one."
+msgid "No pictures yet. Add one with +."
 msgstr ""
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
@@ -2649,7 +2698,7 @@ msgstr ""
 msgid "No steps yet"
 msgstr ""
 
-msgid "No steps yet. Tap the buttons below to say where the walk goes."
+msgid "No steps yet. Use the buttons below to say where the walk goes."
 msgstr ""
 
 msgid "No stops yet"
@@ -2827,6 +2876,9 @@ msgstr ""
 msgid "Notices within (tiles)"
 msgstr ""
 
+msgid "Now choose the tile this piece should use."
+msgstr ""
+
 msgid "Now everybody can see your enemies."
 msgstr ""
 
@@ -2834,9 +2886,6 @@ msgid "Now everybody can see your people."
 msgstr ""
 
 msgid "Now hide the key"
-msgstr ""
-
-msgid "Now tap the tile this piece should use."
 msgstr ""
 
 #, javascript-format
@@ -4010,21 +4059,6 @@ msgstr ""
 msgid "Tall"
 msgstr ""
 
-msgid "Tap a piece of the shape, then tap the tile it should be."
-msgstr ""
-
-msgid "Tap a piece that looks wrong and pick another tile."
-msgstr ""
-
-msgid "Tap a piece that looks wrong, then tap the tile it should be."
-msgstr ""
-
-msgid "Tap a tile to move the block there."
-msgstr ""
-
-msgid "Tap a tile to move the chosen piece there."
-msgstr ""
-
 msgid "Tap the map to paint"
 msgstr ""
 
@@ -4035,12 +4069,6 @@ msgid "Tap the map where the chest should stand"
 msgstr ""
 
 msgid "Tap the sign"
-msgstr ""
-
-msgid "Tap the tiles that already count as this ground — plain water next to a shore, say."
-msgstr ""
-
-msgid "Tap to preview · ⋯ to edit pictures or clear."
 msgstr ""
 
 msgid "Tap to set or remove a stop."
@@ -4393,7 +4421,7 @@ msgstr ""
 msgid "This picture does not fit"
 msgstr ""
 
-msgid "This piece is borrowed from another one. Tap the tile it should use."
+msgid "This piece is borrowed from another one. Choose the tile it should use."
 msgstr ""
 
 msgid "This piece needs a tileset that is not here any more."

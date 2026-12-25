@@ -41,6 +41,20 @@ export default async () => {
       expect(probe.press('p', { phase: 'bubble', focus: 'beside' })).toStrictEqual([])
     })
 
+    await it('deletes the thing only while the map has the keys, and never in a run', async () => {
+      for (const key of ['Delete', 'KP_Delete', 'BackSpace']) {
+        expect(probe.press(key, { phase: 'capture', focus: 'game' })).toStrictEqual(['delete'])
+        expect(probe.press(key, { phase: 'capture', focus: 'game', running: true })).toStrictEqual([])
+        for (const focus of ['text', 'beside'] as const) {
+          for (const running of [false, true]) {
+            for (const phase of ['capture', 'bubble'] as const) {
+              expect(probe.press(key, { phase, focus, running })).toStrictEqual([])
+            }
+          }
+        }
+      }
+    })
+
     await it('takes the focus off a widget that is not shown, so keys arrive again', async () => {
       expect(probe.focusAfterHidden()).toStrictEqual({ taken: true, left: false })
     })

@@ -1,5 +1,11 @@
-import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
-import { DragIntentComponent, PlayCameraComponent, RuntimeModeComponent } from '../components/index.ts'
+import { type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
+import {
+  CameraFocusComponent,
+  DragIntentComponent,
+  PlayCameraComponent,
+  PlayerSessionComponent,
+  RuntimeModeComponent,
+} from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { advancePlayCamera, cutPlayCamera, stepPlayCamera } from '../services/play-camera.ts'
 import { isRunPaused } from '../services/run-pause.ts'
@@ -100,16 +106,35 @@ export class CameraControlSystem extends System {
         const play = SessionState.get(scene, PlayCameraComponent)
         if (mode) {
           // A teleport has already planted the one it carried over.
-          if (!play) SessionState.set(scene, new PlayCameraComponent(scene.camera.zoom))
+          if (!play) {
+            const { zoom, pos } = scene.camera
+            const place = { mapId: this.mapResource.mapData.id, x: pos.x, y: pos.y }
+            SessionState.set(scene, new PlayCameraComponent(zoom, 1, 1, place))
+          }
           cut()
         } else if (play) {
           scene.camera.zoom = play.editorZoom
+          this.giveBackPlace(scene, play.editorPlace)
           SessionState.unset(scene, PlayCameraComponent)
         }
       }),
       engine.screen.events.on('resize', cut),
       engine.screen.events.on('pixelratio', cut),
     )
+  }
+
+  /**
+   * Look where the editor looked before the run. A run that ended on another
+   * map has no such place there: `PlayerSystem` leaves the view on the hero.
+   */
+  private giveBackPlace(scene: Scene, place: PlayCameraComponent['editorPlace']): void {
+    if (!place || place.mapId !== this.mapResource.mapData.id) return
+    scene.camera.clearAllStrategies()
+    scene.camera.pos = vec(place.x, place.y)
+    SessionState.unset(scene, CameraFocusComponent)
+    // The camera is the editor's already; the hero must not take it along.
+    const session = SessionState.get(scene, PlayerSessionComponent)
+    if (session) session.cameraLocked = false
   }
 
   public dispose(): void {

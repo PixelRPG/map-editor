@@ -46,7 +46,9 @@ const DRAG_THRESHOLD_PX = 5
  *   pan would also paint at the press tile because the tools
  *   reacted on `down` before drag intent was known.
  *
- *   The middle button makes none: it only ever moves the view.
+ *   The middle button makes none: it only ever moves the view. While
+ *   editing the right one makes none either but
+ *   {@link EngineEvent.POINTER_RIGHT_TAP}, so that it never paints.
  *
  * - {@link EngineEvent.POINTER_DRAG_START} — drag confirmed. Carries
  *   the original press position (the drag anchor), not where the
@@ -76,6 +78,8 @@ const DRAG_THRESHOLD_PX = 5
  * of its own here whatever claims it there. In a run it is another thumb: with
  * one still resting on the glass, a tap by the other has to turn the page of a
  * text.
+ *
+ * A second button of the mouse gives up what the first one began.
  *
  * A press on an on-screen control of a run belongs to `TouchControlSystem`
  * and is no gesture. In a paused run there are none at all, and the one a
@@ -132,10 +136,17 @@ export class PointerGestureSystem extends System {
         if (!session) return
         if (!isRuntimeModeActive(scene) && isAnotherDown(pointers, event.pointerId)) {
           cancel(session)
-          return
+          // A mouse makes no pinch. It takes over, also from a finger that a menu
+          // kept from being heard as it lifted.
+          if (event.pointerType !== PointerType.Mouse) return
         }
         const busy = session.pressX !== null && session.pointerId !== event.pointerId
         if (busy && pointers.isDown(session.pointerId)) return
+        // The same button again means that its release was never heard, and begins anew.
+        if (session.pressX !== null && !busy && session.button !== event.button) {
+          cancel(session)
+          return
+        }
         if (isRunPaused(scene)) return
         if (isOnTouchControl(scene, event.screenPos.x, event.screenPos.y)) return
         session.pointerId = event.pointerId
@@ -145,6 +156,7 @@ export class PointerGestureSystem extends System {
         session.lastY = event.screenPos.y
         session.dragging = false
         session.source = sourceOf(event)
+        session.button = event.button
       }),
 
       events.on(EngineEvent.POINTER_LONG_PRESS, () => {
@@ -191,7 +203,8 @@ export class PointerGestureSystem extends System {
           // Tap fires at the ORIGINAL press position, not the release —
           // a sub-threshold finger wobble shouldn't shift which tile
           // gets painted.
-          events.emit(EngineEvent.POINTER_TAP, {
+          const isMenu = session.source === 'right' && !isRuntimeModeActive(scene)
+          events.emit(isMenu ? EngineEvent.POINTER_RIGHT_TAP : EngineEvent.POINTER_TAP, {
             screenPos: { x: session.pressX, y: session.pressY },
           })
         }
@@ -225,9 +238,11 @@ function resetSession(session: PointerGestureSessionComponent): void {
   session.pressY = null
   session.dragging = false
   session.source = 'mouse'
+  session.button = PointerButton.Left
 }
 
 function sourceOf({ pointerType, button }: PointerEvent): DragSource {
   if (pointerType === PointerType.Touch) return 'finger'
+  if (button === PointerButton.Right) return 'right'
   return button === PointerButton.Middle ? 'middle' : 'mouse'
 }

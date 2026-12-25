@@ -39,6 +39,8 @@ import {
   promptRename,
   SignalScope,
   type Tile,
+  forInput,
+  watchInput,
   finishTyping,
   wayOutOfDoor,
 } from '@pixelrpg/gjs'
@@ -925,7 +927,12 @@ export class ApplicationWindow
       tileTapped: () => {
         if (!this._scene_editor_view.lacksThing) return
         this._scene_editor_view.offerThings()
-        this._showToast(_('First choose a thing, then tap the map'))
+        this._showToast(
+          forInput(this, {
+            mouse: _('First choose a thing, then click the map'),
+            finger: _('First choose a thing, then tap the map'),
+          }),
+        )
       },
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
@@ -958,9 +965,9 @@ export class ApplicationWindow
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
-      selectPlacement: (placementId) => {
+      selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
-        if (placementId) this._scene_editor_view.revealForSelection()
+        if (placementId && !quiet) this._scene_editor_view.revealForSelection()
       },
       selectionEmptied: () => this._scene_editor_view.dropEmptiedSelection(),
       requestPlacementContext: (screenX, screenY) => this._scene_editor_view.showPlacementMenu(screenX, screenY),
@@ -1907,6 +1914,7 @@ export class ApplicationWindow
         inMap: this._router.currentView === 'map',
         picking: this._scene_editor_view.isPicking,
         sheetOpen: this._scene_editor_view.sheetOpen,
+        movingThing: this._engineCtl.engine?.excalibur?.isDraggingThing() ?? false,
         hasSelection: this._scene_editor_view.hasSelection(),
         toolTaken: this._actions !== null && stringState(this._actions.tool) !== 'select',
         pushedPage: pushedPageFor(this._router.currentView ?? '', {
@@ -1919,6 +1927,7 @@ export class ApplicationWindow
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
       stopRun: () => this._stopRun(),
       endPick: () => this._scene_editor_view.endPick(),
+      putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
       putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
@@ -2060,9 +2069,15 @@ export class ApplicationWindow
     })
 
     installWindowAccels(this.get_application())
+    watchInput(this)
     installWindowShortcuts(this, {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),
+      deleteThing: () =>
+        this._router.currentView === 'map' &&
+        !this._scene_editor_view.isPicking &&
+        !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
+        this._scene_editor_view.deleteSelectedPlacement(),
       game: () => this._engineCtl.engine,
       running: () => this._actions?.play.get_state()?.get_boolean() ?? false,
     })

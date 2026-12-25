@@ -32,6 +32,7 @@ import { UNDO_OSD_SENTENCE_MS, UndoOsd } from './undo-osd.ts'
 import { MapSwitcher, type SwitcherMap } from './map-switcher.ts'
 import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
+import { forInput } from '../../utils/input-kind.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './scene-editor.blp'
@@ -413,7 +414,7 @@ export class SceneEditor extends Adw.Bin {
    * the engine holder and the engine widget all fill the overlay, so
    * the engine's screen origin is the overlay's.
    *
-   * Driven by a long press on a placement (`PLACEMENT_CONTEXT_REQUESTED`);
+   * Driven by a long press or a right click on a placement (`PLACEMENT_CONTEXT_REQUESTED`);
    * the menu's items act on the current selection, which the engine has
    * already pointed at that placement.
    */
@@ -826,7 +827,7 @@ export class SceneEditor extends Adw.Bin {
     if (picking) {
       const round = picking === 'round'
       this._pick_icon.set_from_icon_name(round ? 'route-symbolic' : 'map-symbolic')
-      this._pick_label.set_label(round ? _('Tap to set or remove a stop.') : _('Tap where the hero arrives'))
+      this._pick_label.set_label(this._pickWords(round))
       this._pick_cancel.set_label(round ? _('Done') : _('Cancel'))
       this._pick_undo.set_visible(round)
       this.setMissedStops(0)
@@ -834,6 +835,12 @@ export class SceneEditor extends Adw.Bin {
     }
     this._applyFollowBanner()
     this._applyVisibility()
+  }
+
+  private _pickWords(round: boolean): string {
+    return round
+      ? forInput(this, { mouse: _('Click to set or remove a stop.'), finger: _('Tap to set or remove a stop.') })
+      : forInput(this, { mouse: _('Click where the hero arrives'), finger: _('Tap where the hero arrives') })
   }
 
   /** Whether the next tap on the map answers a question. */

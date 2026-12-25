@@ -479,6 +479,38 @@ export function newMapDialogFocus(): { inName: boolean; selected: number } {
   return shown
 }
 
+/**
+ * What Enter in the name of the New map dialog asks for, after typing `name`; `null` for nothing. Read off
+ * the dialog, because the press itself waits for a drawn button.
+ */
+export function newMapByEnter(name: string): string | null {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  presentNewMapDialog(
+    window,
+    {
+      suggestedName: 'Map 2',
+      fullView: false,
+      tilesets: [],
+      selectedTilesetId: null,
+      starterOffers: [],
+      addStarterPack: async () => null,
+    },
+    () => {},
+  )
+  settle()
+  const dialog = window.visibleDialog
+  const row = dialog?.get_focus()?.get_ancestor(Adw.EntryRow.$gtype)
+  if (!(dialog instanceof Adw.AlertDialog) || !(row instanceof Adw.EntryRow)) throw new Error('no name to type in')
+  row.set_text(name)
+  const response = row.get_activates_default() ? dialog.get_default_response() : null
+  const asked = response && dialog.get_response_enabled(response) ? response : null
+  dialog.force_close()
+  window.destroy()
+  return asked
+}
+
 /** Delete a zone under a name that looks like markup; report what the toast reads and how. */
 export function zoneDeletedToast(name: string): { title: string; useMarkup: boolean } {
   const { window, internals } = openWindow()

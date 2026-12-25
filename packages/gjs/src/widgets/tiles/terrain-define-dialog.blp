@@ -186,7 +186,7 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
                 }
 
                 Gtk.Label hint_label {
-                  label: _("Tap a tile to move the block there.");
+                  label: _("Choose a tile to move the block there.");
                   wrap: true;
                   xalign: 0;
                   styles ["caption", "dim-label"]
@@ -226,7 +226,7 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
                   // yet has no use for a page about one.
                   Adw.ActionRow fixup_row {
                     title: _("Fix single pieces");
-                    subtitle: _("Tap a piece that looks wrong and pick another tile.");
+                    subtitle: _("Choose a piece that looks wrong and pick another tile.");
                     activatable: true;
                     visible: false;
 
@@ -371,7 +371,7 @@ template $PixelRpgTerrainDefineDialog : Adw.Dialog {
                 }
 
                 Gtk.Label fixup_hint {
-                  label: _("Tap a piece that looks wrong, then tap the tile it should be.");
+                  label: _("Choose a piece that looks wrong, then the tile it should be.");
                   wrap: true;
                   xalign: 0;
                   styles ["caption", "dim-label"]

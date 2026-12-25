@@ -39,8 +39,12 @@ import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
 import { StrokeSession } from '../services/stroke-session.ts'
 import { HoverOverlays } from './hover-overlays.ts'
 import { PieceFraming } from './piece-framing.ts'
+import { ThingDrag } from './thing-drag.ts'
 import { ZoneEditing } from './zone-editing.ts'
-import { buildPieceCommand, takePiece } from '../services/map-piece.ts'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { areObjectsVisible } from '../services/editor-view.ts'
+import { isLayerVisible } from '../services/layer-visibility.ts'
+import { buildPieceCommand, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { makePlacementId } from '../services/placement-id.ts'
@@ -51,9 +55,9 @@ import { buildTerrainFillCommand, buildTileFillCommand } from '../services/tile-
 import { buildEraseCommand, buildTerrainPaintCommand, terrainCatalogForMap } from '../services/terrain-paint.service.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
 import { snapshotPreviousSprites } from '../services/tile-paint.service.ts'
-import type { LayerPlane } from '../types/data/index.ts'
+import type { LayerPlane, ObjectPlacement } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
-import { type DragSource, EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { type DragSource, EngineEvent, type EngineEventMap, type PlacementGrip } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -158,7 +162,11 @@ export class TileEditorSystem extends System {
   private readonly overlays = new HoverOverlays()
   private readonly zones = new ZoneEditing((command) => this.dispatchCommand(command))
   private readonly frame = new PieceFraming((area, below) => this.overlays.setFrame(area, below))
+  private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
   private readonly subscriptions = new SubscriptionScope()
+
+  /** What {@link EngineEvent.PLACEMENT_GRIP_CHANGED} said last. */
+  private grip: PlacementGrip = 'none'
 
   /**
    * Per-plane `TileMap` cache. Each `MapScene` is constructed fresh per
@@ -206,6 +214,14 @@ export class TileEditorSystem extends System {
         const hit = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
         if (hit) this.applyClick(hit)
       }),
+
+      // On the release, as a tap: pressed and moved, the right button moves the view.
+      this.events.on(EngineEvent.POINTER_RIGHT_TAP, ({ screenPos }) => {
+        if (!this.isEditingLive() || this.isTapSpokenFor()) return
+        const hit = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
+        const thing = hit && this.seenThingAt(hit.coords)
+        if (thing) this.openThingMenu(thing, hit.coords, screenPos, false)
+      }),
     )
 
     // The drag router (TERRAIN.md §6.3). Every drag start writes what
@@ -224,6 +240,7 @@ export class TileEditorSystem extends System {
       // palette's Wall brush uses.
       this.events.on(EngineEvent.POINTER_DRAG_MOVE, ({ screenPos }) => {
         if (this.frame.isOpen) this.frame.reach(this.nearestTile(screenPos))
+        else if (this.drag.placementId) this.drag.reach(this.nearestTile(screenPos))
         else this.extendStroke(screenPos)
       }),
 
@@ -238,9 +255,16 @@ export class TileEditorSystem extends System {
         else this.commitStroke()
         if (cancelled) this.frame.drop()
         else this.takeFrame()
+        if (cancelled) this.drag.drop()
+        else this.dropThing()
         if (carried) this.layPieceAt(vec(screenPos.x, screenPos.y))
         // A finger rests nowhere, so the piece does not stay under it.
         if (!this.pointerAt) this.overlays.setHover(null)
+      }),
+
+      this.events.on(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, () => {
+        // The button is still down, and what it does from here on is nothing.
+        if (this.drag.drop()) this.setDragIntent('spent')
       }),
     )
 
@@ -248,8 +272,19 @@ export class TileEditorSystem extends System {
     const brushChanged = () => {
       if (this.stroke && this.stroke.brush !== this.brushKey()) this.finishStroke(false)
     }
+    let tool = this.activeTool()
+    const toolChanged = () => {
+      brushChanged()
+      if (tool === this.activeTool()) return
+      tool = this.activeTool()
+      // "Move" was meant for the next tap, not for one much later with another tool.
+      SessionState.unset(scene, PendingPlacementMoveComponent)
+      if (this.drag.drop()) this.setDragIntent('spent')
+      if (this.pointerAt) this.hoverAt(this.pointerAt)
+    }
     this.subscriptions.add(
-      SessionState.subscribe(scene, ActiveToolComponent, brushChanged),
+      SessionState.subscribe(scene, ActiveToolComponent, toolChanged),
+      SessionState.subscribe(scene, PendingPlacementMoveComponent, () => this.showMovedThing()),
       SessionState.subscribe(scene, ActiveLayerComponent, brushChanged),
       SessionState.subscribe(scene, ActiveTileComponent, brushChanged),
       SessionState.subscribe(scene, ActiveTerrainComponent, brushChanged),
@@ -283,7 +318,9 @@ export class TileEditorSystem extends System {
       SessionState.subscribe(scene, EditorModeComponent, (editing) => {
         if (!editing) {
           this.frame.drop()
+          if (this.drag.drop()) this.setDragIntent('spent')
           this.overlays.setHover(null)
+          this.setGrip('none')
         }
         // The camera is still the run's until this frame is over.
         else if (this.pointerAt) scene.once('postupdate', () => this.pointerAt && this.hoverAt(this.pointerAt))
@@ -295,14 +332,25 @@ export class TileEditorSystem extends System {
   private hoverAt(screenPos: Vector): void {
     const hit = this.isEditingLive() ? this.findTileUnderPointer(screenPos) : null
     if (hit) this.applyHover(hit)
-    this.overlays.setHover(
-      hit && !this.isTapSpokenFor() && !this.frame.isOpen ? { tileMap: hit.tileMap, coords: hit.coords } : null,
-    )
+    // The ghost of a dragged thing stays on the map where the pointer leaves it.
+    if (this.drag.placementId) return
+    const free = hit && !this.isTapSpokenFor() && !this.frame.isOpen ? hit : null
+    this.overlays.setHover(free && { tileMap: free.tileMap, coords: free.coords })
+    const movable = this.pointerAt && free && this.activeTool() === 'select' && this.movableThingAt(free.coords)
+    this.setGrip(movable ? 'open' : 'none')
+  }
+
+  private setGrip(grip: PlacementGrip): void {
+    if (grip === this.grip) return
+    this.grip = grip
+    this.events.emit(EngineEvent.PLACEMENT_GRIP_CHANGED, { grip })
   }
 
   public dispose(): void {
     this.subscriptions.closeAll()
     this.frame.drop()
+    this.drag.drop()
+    this.setGrip('none')
     this.overlays.detach()
     this.zones.detach()
     this.tileMapsByPlane = null
@@ -444,6 +492,11 @@ export class TileEditorSystem extends System {
     // decide it before anything reads `ActiveToolComponent`.
     if (this.consumePendingArrivalPick(scene, hit.coords)) return
     if (this.requestRoundStop(scene, hit.coords)) return
+    // Whatever tool is taken: a right click offers "Move" with all of them.
+    if (this.consumePendingMove(hit.coords)) {
+      this.emitTileClicked(hit)
+      return
+    }
     const tool: EditorTool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
 
     if (tool === 'select') {
@@ -542,13 +595,68 @@ export class TileEditorSystem extends System {
     // the tap already does that, and a hold that finds nothing should
     // leave the map as the user left it.
     if (!picked) return !this.zones.active
-    this.selectPlacement(hit.coords, picked.id)
-    this.events.emit(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, {
-      placementId: picked.id,
-      coords: hit.coords,
-      screenPos,
-    })
+    this.openThingMenu(picked, hit.coords, screenPos, true)
     return false
+  }
+
+  /** Select the thing and ask the host for its menu. */
+  private openThingMenu({ id }: ObjectPlacement, coords: TilePoint, screenPos: TilePoint, held: boolean): void {
+    this.selectPlacement(coords, id, true)
+    this.events.emit(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, { placementId: id, coords, screenPos, held })
+  }
+
+  /**
+   * The thing a mouse means at `coords`: the selected one where several lie on
+   * each other, else the topmost. One that is not shown is not meant.
+   */
+  private seenThingAt({ x, y }: TilePoint): ObjectPlacement | null {
+    const scene = this.scene as MapScene | undefined
+    const mapResource = scene?.mapResource
+    if (!mapResource || !areObjectsVisible(scene)) return null
+    const seen = (mapResource.mapData?.objectPlacements ?? []).filter(
+      ({ tileX, tileY, layerId }) => tileX === x && tileY === y && isLayerVisible(mapResource, layerId),
+    )
+    const selected = SessionState.get(scene, SelectedPlacementsComponent)?.placementIds ?? []
+    return seen.find(({ id }) => selected.includes(id)) ?? seen.at(-1) ?? null
+  }
+
+  private movableThingAt(coords: TilePoint): ObjectPlacement | null {
+    const thing = this.seenThingAt(coords)
+    return thing && !this.isLayerLocked(thing.layerId) ? thing : null
+  }
+
+  private showDraggedThing(at: TilePoint | null): void {
+    this.showMovedThing()
+    this.setGrip(at ? 'closed' : 'none')
+    const tileMap = this.findTileMapForPlane(this.resolveActivePlane())
+    if (at && tileMap) this.overlays.setHover({ tileMap, coords: at })
+    else if (this.pointerAt) this.hoverAt(this.pointerAt)
+  }
+
+  /** The ghost of the thing that is dragged, or that the next tap moves. */
+  private showMovedThing(): void {
+    const scene = this.scene as MapScene | undefined
+    if (!scene) return
+    const id = this.drag.placementId ?? SessionState.get(scene, PendingPlacementMoveComponent)?.placementId
+    const thing = scene.mapResource?.mapData?.objectPlacements?.find((placement) => placement.id === id)
+    this.overlays.setThing(thing ? resolvePlacementDefinition(thing, scene.entityLibrary ?? []) : null)
+  }
+
+  /**
+   * The mouse let go of a thing. Selected only now, so that one put back leaves
+   * the selection as it was.
+   */
+  private dropThing(): void {
+    const dropped = this.drag.finish()
+    if (!dropped) return
+    const { placementId, at } = dropped
+    const things = (this.scene as MapScene | undefined)?.mapResource?.mapData?.objectPlacements
+    const thing = things?.find(({ id }) => id === placementId)
+    // Somebody else may have deleted it meanwhile.
+    if (!thing) return
+    this.selectPlacement(at, placementId, true)
+    if (thing.tileX === at.x && thing.tileY === at.y) return
+    this.events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId, coords: at })
   }
 
   private applyMutatingTool(tool: EditorTool, ctx: ToolContext): void {
@@ -677,20 +785,26 @@ export class TileEditorSystem extends System {
     if (!scene || this.isTapSpokenFor()) return 'pan'
     const tool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
     const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
+    const pressed = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
+    const thing = pressed && this.movableThingAt(pressed.coords)
     const intent = resolveDragIntent({
       editing: this.isEditingLive(),
       tool,
       source,
       framing: this.frame.isOpen,
       zones: this.zones.active,
+      onThing: thing !== null,
       piece: this.pieceInHand() !== null,
       blocked: this.zones.active ? !this.zones.canStroke(tool) : layerId === null || this.isLayerLocked(layerId),
     })
+    if (intent === 'move' && thing) {
+      SessionState.unset(scene, PendingPlacementMoveComponent)
+      this.drag.begin(thing)
+    }
     if (intent !== 'frame' || this.frame.isOpen) return intent
-    const hit = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
     // Beside the map there is nothing to put a frame around.
-    if (!hit) return 'pan'
-    this.frame.begin(hit.coords)
+    if (!pressed) return 'pan'
+    this.frame.begin(pressed.coords)
     this.overlays.setHover(null)
     return intent
   }
@@ -1058,13 +1172,9 @@ export class TileEditorSystem extends System {
    * subscription) and emits {@link EngineEvent.PLACEMENT_SELECTED} for
    * the host UI to mirror in the inspector. An empty-tile click clears
    * the selection.
-   *
-   * Unless a one-shot move is armed — then this tap is the move's target
-   * and {@link consumePendingMove} takes it instead.
    */
   private applySelect(hit: TileHit): void {
     if (!this.scene) return
-    if (this.consumePendingMove(hit.coords)) return
     const placements = (this.scene as MapScene).mapResource?.mapData?.objectPlacements ?? []
     const picked = pickTopmostPlacementAt(placements, hit.coords.x, hit.coords.y)
     this.selectPlacement(hit.coords, picked?.id ?? null)
@@ -1131,10 +1241,10 @@ export class TileEditorSystem extends System {
    * it to the host. Shared by the select tap and the long press so both
    * write the component and emit the event in one place.
    */
-  private selectPlacement(coords: { x: number; y: number }, placementId: string | null): void {
+  private selectPlacement(coords: { x: number; y: number }, placementId: string | null, quiet = false): void {
     if (!this.scene) return
     SessionState.set(this.scene, new SelectedPlacementsComponent(placementId ? [placementId] : []))
-    this.events.emit(EngineEvent.PLACEMENT_SELECTED, { placementId, coords })
+    this.events.emit(EngineEvent.PLACEMENT_SELECTED, { placementId, coords, quiet })
   }
 
   /**

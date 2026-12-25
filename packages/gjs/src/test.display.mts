@@ -42,6 +42,7 @@ import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
+import inputKindSuite from './utils/input-kind.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
@@ -79,4 +80,5 @@ run({
   zoneDialogProbeSuite,
   touchSeenSuite,
   signalScopeSuite,
+  inputKindSuite,
 })

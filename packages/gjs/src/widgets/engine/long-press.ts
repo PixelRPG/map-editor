@@ -13,8 +13,8 @@ export type LongPressHandler = (x: number, y: number) => void
  * nominal figure; forcing it here via `delay-factor` would override the
  * user's own setting for no gain.
  *
- * `touch-only` keeps it off the mouse: a pointer already has a real
- * secondary button, and a mouse user resting a pressed button would
+ * `touch-only` keeps it off the mouse: its right button opens the same
+ * menu (`POINTER_RIGHT_TAP` in the engine), and a mouse user resting a pressed button would
  * otherwise get a context menu they never asked for.
  *
  * The gesture cancels itself as soon as the finger travels, so a hold

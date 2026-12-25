@@ -65,7 +65,16 @@ export function createObjectPreviewActor(): Actor {
  * `ActiveTool` / `ActiveObject` / `ActiveLayer` mutation.
  */
 export function refreshObjectPreview(actor: Actor, scene: Scene, hover: ObjectPreviewHover | null): void {
-  const def = hover ? resolveArmedDefinition(scene) : null
+  drawThingGhost(actor, scene, hover, hover ? resolveArmedDefinition(scene) : null)
+}
+
+/** Draw `def` see-through at `hover`, as it will look there; nothing without either. */
+export function drawThingGhost(
+  actor: Actor,
+  scene: Scene,
+  hover: ObjectPreviewHover | null,
+  def: EntityDefinition | null,
+): void {
   if (!def || !hover) {
     actor.graphics.isVisible = false
     return
