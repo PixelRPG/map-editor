@@ -1,4 +1,4 @@
-import type { Command, EngineEvent, EngineEventMap, FlagValue, WayTap } from '@pixelrpg/engine'
+import type { Command, EngineEvent, EngineEventMap, FlagValue, FriendsWork, WayTap } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
 /** Where each engine event lands in the window's UI. */
@@ -72,6 +72,8 @@ export interface EngineEventBridgeContext {
   thingSetOff(placementId: string): void
   /** Things were placed, changed or removed: read their names again. */
   placementsChanged(placementId: string, byPeer: boolean): void
+  /** An undo left what a friend had worked on; this one was over when that turned out. */
+  friendsWorkKept(work: FriendsWork): void
   /** The same, at once: before the screen lets go of a thing that is gone. */
   thingTouched(placementId: string, byPeer: boolean): void
   /** What the tools draw changed: the Zones page and the brush chip follow. */
@@ -155,6 +157,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
     ctx.thingTouched(placementId, byPeer)
     ctx.afterFrame(() => ctx.placementsChanged(placementId, byPeer))
   })
+  engine.on('friends-work-kept', ({ work }) => ctx.afterFrame(() => ctx.friendsWorkKept(work)))
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-missing', () => ctx.itemMissing())
   engine.on('equipment-changed', () => ctx.heldChanged())

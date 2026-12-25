@@ -7,6 +7,7 @@ import { runEdit } from '../commands/run-edit.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
+import { type FriendsWork, markOwn, takeNews } from '../services/friends-work.ts'
 import { mirrorChange } from '../services/layer-flag-event.ts'
 import { finishStroke, underStroke } from '../services/open-stroke.ts'
 import { editNameOf, tileHistoryOf } from '../services/tile-history.ts'
@@ -18,7 +19,12 @@ import { EditHistories, type JoinedCommand } from '../utils/edit-histories.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
 import { canRedo, canUndo } from '../utils/undo-stack.utils.ts'
 import { type ActiveSceneAccessor, rebindOnMapLoaded } from './scene-binding.ts'
+import { carefulStep } from './careful-step.ts'
 import { outlineOf, stillPossible } from './step-effect.ts'
+
+/** What came of a step; without a `command` nothing of it was left to do. */
+type Outcome = Omit<HistoryStep, 'command'> & { command?: Command }
+const UNDONE: Outcome = { changed: false }
 
 /** How {@link CommandHistory} reaches the maps that are not on screen. */
 export interface HistoryMaps {
@@ -54,6 +60,8 @@ export interface HistoryMaps {
  */
 export class CommandHistory {
   private histories = new EditHistories()
+  /** Whether a friend is here whose app leaves alone what we have worked on. */
+  isWatched = false
 
   constructor(
     private readonly activeScene: ActiveSceneAccessor,
@@ -96,7 +104,9 @@ export class CommandHistory {
 
   private showStepsOf(mapId: string): void {
     const scene = this.activeScene()
-    if (scene) SessionState.set(scene, this.histories.open(mapId))
+    if (!scene) return
+    SessionState.set(scene, this.histories.open(mapId))
+    this.tellNews(scene)
   }
 
   /**
@@ -159,6 +169,20 @@ export class CommandHistory {
       this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction, origin })
       mirrorChange(this.events, command, direction, true)
     }
+    this.tellNews(scene)
+  }
+
+  /** A layer can come back, or an undo turn out to have changed nothing, by an edit that says nothing of it. */
+  private tellNews(scene: MapScene): void {
+    const map = scene.mapResource?.mapData
+    if (!map) return
+    const { back, kept } = takeNews(map)
+    for (const layerId of back) {
+      this.events.emit(EngineEvent.LAYER_LIST_CHANGED, { layerId })
+      const thing = map.objectPlacements?.find((one) => one.layerId === layerId)
+      if (thing) this.events.emit(EngineEvent.PLACEMENTS_CHANGED, { placementId: thing.id, byPeer: true })
+    }
+    for (const work of kept) this.events.emit(EngineEvent.FRIENDS_WORK_KEPT, { work })
   }
 
   /** Revert the most recent applied command. No-op at the stack floor. */
@@ -187,18 +211,27 @@ export class CommandHistory {
     const step = this.next(direction === 'revert' ? 'undo' : 'redo')
     if (!ctx || !step) return null
     const command = stillPossible(step, direction, this.histories.project, ctx.scene.mapResource?.mapData)
-    const changed = command ? this.run(ctx.scene, command, direction, origin) : false
+    const { command: done, changed, kept } = command ? this.run(ctx.scene, command, direction, origin) : UNDONE
     ctx.stack.cursor += direction === 'revert' ? -1 : 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
     const joinedChanged = this.stepJoined(step, direction, origin)
-    return { command: command ?? step, changed: changed || joinedChanged }
+    return { command: done ?? step, changed: changed || joinedChanged, ...(kept ? { kept } : {}) }
   }
 
-  /** Do one half of `command` on the map on screen and tell everybody. */
-  private run(scene: MapScene, command: Command, direction: 'redo' | 'revert', origin?: string): boolean {
+  /** Do one half of `step` on the map on screen and tell everybody. */
+  private run(scene: MapScene, step: Command, direction: 'redo' | 'revert', origin?: string): Outcome {
     let lift: Command | null = null
     let changed = false
+    let kept: FriendsWork | undefined
+    let command = step
     underStroke(scene, () => {
+      const careful = carefulStep(scene, step, direction, this.isWatched)
+      if ('kept' in careful) {
+        kept = careful.kept
+        return
+      }
+      command = careful.command
+      markOwn(command)
       if (command instanceof ResizeMapCommand) command.refresh(scene.mapResource, direction)
       lift = liftNow(scene, command)
       const look = () => cellsNow(scene, command) ?? outlineOf(scene.mapResource?.mapData)
@@ -206,9 +239,11 @@ export class CommandHistory {
       runEdit(command, direction, scene)
       changed = !sameJsonValue(look(), before)
     })
+    if (kept) return { command, changed, kept }
     this.report(command, direction, { origin, ...(lift ? { lift } : {}) })
     mirrorChange(this.events, command, direction)
-    return changed
+    this.tellNews(scene)
+    return { command, changed }
   }
 
   /** Tell the peers' relay and whoever else follows the map. */

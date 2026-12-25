@@ -1,3 +1,4 @@
+import type { FriendsWork } from '../services/friends-work.ts'
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
@@ -113,6 +114,7 @@ export enum EngineEvent {
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
   PLACEMENTS_CHANGED = 'placements-changed',
+  FRIENDS_WORK_KEPT = 'friends-work-kept',
   UI_SKIN_CHANGED = 'ui-skin-changed',
 }
 
@@ -755,6 +757,11 @@ export interface EngineEventMap {
    * contract as `LAYER_LIST_CHANGED`.
    */
   [EngineEvent.PLACEMENTS_CHANGED]: { placementId: string; byPeer: boolean }
+  /**
+   * An undo or redo of the person at this screen was over when an edit of the
+   * friend came that had crossed it: what the friend worked on is there again.
+   */
+  [EngineEvent.FRIENDS_WORK_KEPT]: { work: FriendsWork }
   /** The look of the in-game windows is a different one now, by an edit here or a peer's; also during a run. */
   [EngineEvent.UI_SKIN_CHANGED]: { skin: ResolvedUiSkin }
 }

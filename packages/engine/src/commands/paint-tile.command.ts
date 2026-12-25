@@ -2,6 +2,7 @@ import type { Scene, Tile, TileMap } from 'excalibur'
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { bringLayerBack, isLayerTaken } from '../services/friends-work.ts'
 import { removeSpritesFromTileForLayer } from '../services/layer.manager.ts'
 import { copyTileSprite, getSpritesAt, setSpritesAt, type TileSprite } from '../services/map-editor-shadow.service.ts'
 import { findSpriteInfoForTileId } from '../services/sprite-info.resolver.ts'
@@ -9,7 +10,7 @@ import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { type CellAddress, editNameOf, nameEdit, type TileHistory, tileHistoryOf } from '../services/tile-history.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
-import type { Command, CommandFootprint } from './types.ts'
+import type { Command, CommandDirection, CommandFootprint } from './types.ts'
 
 /**
  * Payload of {@link PaintTileCommand}. All identifiers are stable
@@ -67,6 +68,7 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
   make(scene: Scene, { below, isOwn = false }: MakeOptions = {}): void {
     const map = mapOf(scene)
     if (!map) return
+    bringLayersBack(scene, this)
     const contextOf = layerContexts(scene)
     const cells = this.edits(map).map(({ layerId = this.payload.layerId, tileX, tileY, before, after }) => {
       const context = isOwn ? null : contextOf(layerId)
@@ -96,9 +98,26 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
       this.write(scene, ({ before, after }) => (isOn ? after : before))
       return
     }
+    if (isOn) bringLayersBack(scene, this)
     const cells = cellsOf(this)
     history.switch(editNameOf(this), cells, isOn)
     showTiles(scene, cells)
+  }
+
+  /** After {@link setAside}: let it count again and show it. It may be settled, and then there is nothing to switch. */
+  putOnTop(scene: Scene, direction: CommandDirection): void {
+    const map = mapOf(scene)
+    if (!map) return
+    if (direction !== 'revert') bringLayersBack(scene, this)
+    const cells = cellsOf(this)
+    tileHistoryOf(map.mapData).switch(editNameOf(this), cells, direction !== 'revert')
+    showTiles(scene, cells)
+  }
+
+  /** Only in the history: as if the edit, its undo or its redo had not come yet. */
+  setAside(scene: Scene, direction: CommandDirection): void {
+    const map = mapOf(scene)
+    if (map) tileHistoryOf(map.mapData).switch(editNameOf(this), cellsOf(this), direction === 'revert')
   }
 
   abstract footprint(): CommandFootprint
@@ -182,6 +201,24 @@ function cellsOf({ payload }: TileCommand<{ layerId: string }>): CellAddress[] {
   const known = payload as PaintTilePayload | FillTilePayload | PaintCellsPayload
   const cells: readonly { layerId?: string; tileX: number; tileY: number }[] = 'cells' in known ? known.cells : [known]
   return cells.map(({ layerId = known.layerId, tileX, tileY }) => ({ layerId, tileX, tileY }))
+}
+
+/** The layers a tile edit is on. */
+export function layersOfEdit(command: TileCommand<{ layerId: string }>): string[] {
+  return [...new Set(cellsOf(command).map(({ layerId }) => layerId))]
+}
+
+/** Whether the edit is on a layer that an undo took away, and so brings it back. */
+export function paintsOnTaken(scene: Scene, command: TileCommand<{ layerId: string }>): boolean {
+  const map = mapOf(scene)
+  return map !== null && layersOfEdit(command).some((layerId) => isLayerTaken(map.mapData, layerId))
+}
+
+function bringLayersBack(scene: Scene, command: TileCommand<{ layerId: string }>): void {
+  if (!paintsOnTaken(scene, command)) return
+  for (const layerId of layersOfEdit(command)) {
+    if (bringLayerBack(scene, layerId, 'layer-drawn')) showPaintOf(scene, layerId)
+  }
 }
 
 /** What the cells of a tile edit show at this moment, to compare; `null` for any other command. */

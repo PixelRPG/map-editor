@@ -4620,6 +4620,26 @@ msgstr "Die Spielfigur schwimmt im Wasser"
 msgid "The languages your game's words are written in."
 msgstr "Die Sprachen, in denen die Wörter deines Spiels geschrieben sind."
 
+#. Translators: an undo would have moved the layer back; %s is the other person.
+#, javascript-format
+msgid "The layer stays here, %s moved it."
+msgstr "Die Ebene bleibt hier, %s hat sie verschoben."
+
+#. Translators: an undo would have taken the layer away; %s is the other person.
+#, javascript-format
+msgid "The layer stays, %s changed something on it."
+msgstr "Die Ebene bleibt, %s hat etwas darauf geändert."
+
+#. Translators: an undo would have taken the layer away; %s is the other person.
+#, javascript-format
+msgid "The layer stays, %s drew on it."
+msgstr "Die Ebene bleibt, %s hat darauf gemalt."
+
+#. Translators: an undo would have taken the layer away; %s is the other person.
+#, javascript-format
+msgid "The layer stays, %s put something on it."
+msgstr "Die Ebene bleibt, %s hat etwas darauf gestellt."
+
 msgid "The letters are hard to read on your picture"
 msgstr "Die Buchstaben sind auf deinem Bild schwer zu lesen"
 
@@ -4906,6 +4926,11 @@ msgstr "Dieser Spielstand ist beschädigt"
 
 msgid "This set has no pictures"
 msgstr "Dieses Set hat keine Bilder"
+
+#. Translators: an undo would have taken the thing away; %s is the other person.
+#, javascript-format
+msgid "This stays, %s changed it."
+msgstr "Das bleibt, %s hat es geändert."
 
 msgid "This text is no longer in the game."
 msgstr "Diesen Text gibt es im Spiel nicht mehr."
@@ -5796,6 +5821,9 @@ msgstr "merken Schalter Notiz"
 
 msgid "say talk speak words tell sign"
 msgstr "sagen reden sprechen Worte erzählen Schild"
+
+msgid "somebody"
+msgstr "jemand"
 
 msgid "somebody who is on no map"
 msgstr "jemand, der auf keiner Karte ist"

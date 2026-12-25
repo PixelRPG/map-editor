@@ -139,6 +139,8 @@ export interface EngineControllerEvents {
   'active-zone-changed': ActiveZone | null
   /** A thing was placed, changed or removed on the map, on any path. */
   'placements-changed': EngineEventMap[EngineEvent.PLACEMENTS_CHANGED]
+  /** An undo that was over turned out to have left a friend's work as it is. */
+  'friends-work-kept': EngineEventMap[EngineEvent.FRIENDS_WORK_KEPT]
   /**
    * A command changed the map: a stroke, a placed thing, a layer — done,
    * undone or redone here, or applied for a peer. Fired after the change
@@ -700,6 +702,9 @@ export class EngineController {
       this._hookSubs.push(
         engine.events.on(EngineEvent.PLACEMENTS_CHANGED, (payload) => {
           this._events.emit('placements-changed', payload)
+        }),
+        engine.events.on(EngineEvent.FRIENDS_WORK_KEPT, (payload) => {
+          this._events.emit('friends-work-kept', payload)
         }),
       )
       return true

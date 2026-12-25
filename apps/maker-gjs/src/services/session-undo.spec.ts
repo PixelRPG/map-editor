@@ -262,7 +262,7 @@ export default async () => {
       await rig.close()
     })
 
-    await it('gives a new layer back with what the friend painted on it meanwhile', async () => {
+    await it('leaves a new layer the friend painted on, and takes it once the friend took that back', async () => {
       const rig = await together()
       const layers = () =>
         [rig.host, rig.guest].map((side) => {
@@ -277,9 +277,16 @@ export default async () => {
       await settle()
       rig.host.engine?.undo()
       await settle()
-      expect(layers()).toStrictEqual([[0], [0]])
-      rig.guest.engine?.undo()
+      expect(layers()).toStrictEqual(Array(2).fill([0, 3]))
       rig.host.engine?.redo()
+      rig.guest.engine?.undo()
+      rig.guest.engine?.undo()
+      await settle()
+      expect(layers()).toStrictEqual(Array(2).fill([0, 0]))
+      rig.host.engine?.undo()
+      await settle()
+      expect(layers()).toStrictEqual([[0], [0]])
+      rig.guest.engine?.redo()
       await settle()
       expect(layers()).toStrictEqual(Array(2).fill([0, 2]))
       await rig.close()

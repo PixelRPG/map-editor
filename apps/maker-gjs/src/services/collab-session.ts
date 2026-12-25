@@ -39,6 +39,7 @@ import {
   RemoteCursorRenderer,
   ResizeMapCommand,
   SESSION_END_KIND,
+  SNAPSHOT_REQUEST_KIND,
   SessionController,
   type SessionProtocolOp,
   SnapshotExchange,
@@ -263,6 +264,8 @@ export class CollabSession {
   /** All edits of the peer below this number are dealt with. */
   private peerSeq = 0
   private controlSeq = 0
+  /** See `ProjectSnapshot.keepsWork`: the app on the other side. */
+  private keepsWork = false
   /** Undoes what {@link setEngine} connected. */
   private readonly engineSubs: Array<() => void> = []
   private readonly spriteSetReassembler = new SpriteSetAddReassembler()
@@ -414,7 +417,7 @@ export class CollabSession {
     const gameId = gameIdOf(folderOf(resource))
     const projectNextSeq = this.projectRecord?.shared() ?? 0
     const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq, projectNextSeq }
-    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId }
+    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId, keepsWork: true }
   }
 
   /** Half a stroke must not travel: it could still be taken back. */
@@ -459,6 +462,7 @@ export class CollabSession {
   }
 
   private handleControl(op: SessionProtocolOp): void {
+    if (op.kind === SNAPSHOT_REQUEST_KIND) this.friendKeepsWork(op.payload.keepsWork === true)
     switch (op.kind) {
       case SESSION_END_KIND:
         void this.endedByOther('peer')
@@ -478,6 +482,11 @@ export class CollabSession {
       default:
         this.snapshotExchange.handle(op)
     }
+  }
+
+  private friendKeepsWork(keeps: boolean): void {
+    this.keepsWork = keeps
+    this.engine?.setFriendKeepsWork(keeps)
   }
 
   private sendControl(kind: string, payload: object): void {
@@ -545,6 +554,7 @@ export class CollabSession {
 
   private connectEngine(engine: Engine): void {
     engine.setGuest(this.isGuest)
+    engine.setFriendKeepsWork(this.keepsWork)
     this.controller = new SessionController({
       engine,
       session: this.peer,
@@ -561,6 +571,7 @@ export class CollabSession {
       }),
       engine.onSelectionChanged((placementIds) => this.awareness.sendSelection({ placementIds })),
       () => engine.setGuest(false),
+      () => engine.setFriendKeepsWork(false),
     )
     const mapSub = engine.events.on(EngineEvent.MAP_LOADED, () => this.hidePointer())
     this.engineSubs.push(() => mapSub.close())
@@ -656,6 +667,7 @@ export class CollabSession {
    */
   async requestSnapshot(timeoutMs?: number): Promise<ProjectSnapshot> {
     const snapshot = await this.snapshotExchange.request(this.roomId, timeoutMs)
+    this.friendKeepsWork(snapshot.keepsWork === true)
     const { opWatermark } = snapshot
     if (opWatermark) {
       this.router.drop((op) => isCoveredByWatermark(op, opWatermark))

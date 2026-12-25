@@ -79,6 +79,7 @@ import sessionMapsSuite from './services/session-maps.spec.js'
 import pieceTogetherSuite from './services/piece-together.spec.js'
 import sessionSizeSuite from './services/session-size.spec.js'
 import sessionUndoSuite from './services/session-undo.spec.js'
+import friendsWorkSuite from './services/friends-work.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
 import sessionSnapshotSuite from './services/session-snapshot.spec.js'
@@ -278,6 +279,7 @@ run({
   pieceTogetherSuite,
   sessionSizeSuite,
   sessionUndoSuite,
+  friendsWorkSuite,
   sessionProjectCheckSuite,
   sessionTextsSuite,
   sessionOpenFlowSuite,

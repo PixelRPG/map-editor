@@ -1,4 +1,5 @@
 import type { Scene } from 'excalibur'
+import type { FriendsWork } from '../services/friends-work.ts'
 
 /**
  * Editor mutation primitive. Every state change the editor performs
@@ -161,4 +162,6 @@ export interface HistoryStep {
   readonly command: Command
   /** `false` when nothing on the map was as the step had left it. */
   readonly changed: boolean
+  /** Set when the step left everything as it is, because a friend has worked on it since. */
+  readonly kept?: FriendsWork
 }

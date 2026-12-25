@@ -9,6 +9,8 @@ import {
   SetLayerPlaneCommand,
   SetLayerVisibilityCommand,
 } from '../commands/index.ts'
+import type { LayerMove } from '../commands/layer-order.command.ts'
+import { neighboursOf } from '../services/friends-work.ts'
 import { reidLayerContent, snapshotLayerContent } from '../services/layer-content.service.ts'
 import { isLayerDataVisible } from '../services/layer-visibility.ts'
 import { makePlacementId } from '../services/placement-id.ts'
@@ -160,7 +162,8 @@ export class LayerOperations {
     if (previousIndex < 0) return false
     const target = clampIndex(index, layers.length)
     if (target === previousIndex) return true
-    this.execute(new ReorderLayerCommand({ layerId, index: target, previousIndex }), origin)
+    const way = wayOf(layers, layerId, target)
+    this.execute(new ReorderLayerCommand({ layerId, index: target, previousIndex, ...way }), origin)
     return true
   }
 
@@ -179,7 +182,11 @@ export class LayerOperations {
     const previousPlane = layers[previousIndex].plane
     const target = clampIndex(index ?? previousIndex, layers.length)
     if ((previousPlane ?? DEFAULT_LAYER_PLANE) === plane && target === previousIndex) return true
-    this.execute(new SetLayerPlaneCommand({ layerId, plane, previousPlane, index: target, previousIndex }), origin)
+    const way = wayOf(layers, layerId, target, plane)
+    this.execute(
+      new SetLayerPlaneCommand({ layerId, plane, previousPlane, index: target, previousIndex, ...way }),
+      origin,
+    )
     return true
   }
 
@@ -194,4 +201,16 @@ export class LayerOperations {
 /** Clamp a requested list position into `[0, length - 1]`. */
 function clampIndex(index: number, length: number): number {
   return Math.max(0, Math.min(Math.trunc(index), length - 1))
+}
+
+/** Where a move takes the layer from and to, by its neighbours. */
+function wayOf(
+  layers: readonly LayerData[],
+  layerId: string,
+  target: number,
+  plane = layers.find(({ id }) => id === layerId)?.plane,
+): LayerMove {
+  const from = { ...neighboursOf(layers, layerId), plane: layers.find(({ id }) => id === layerId)?.plane }
+  const rest = layers.filter(({ id }) => id !== layerId)
+  return { from, to: { below: rest[target - 1]?.id ?? null, above: rest[target]?.id ?? null, plane } }
 }

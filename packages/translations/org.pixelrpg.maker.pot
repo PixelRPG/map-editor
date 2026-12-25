@@ -4619,6 +4619,26 @@ msgstr ""
 msgid "The languages your game's words are written in."
 msgstr ""
 
+#. Translators: an undo would have moved the layer back; %s is the other person.
+#, javascript-format
+msgid "The layer stays here, %s moved it."
+msgstr ""
+
+#. Translators: an undo would have taken the layer away; %s is the other person.
+#, javascript-format
+msgid "The layer stays, %s changed something on it."
+msgstr ""
+
+#. Translators: an undo would have taken the layer away; %s is the other person.
+#, javascript-format
+msgid "The layer stays, %s drew on it."
+msgstr ""
+
+#. Translators: an undo would have taken the layer away; %s is the other person.
+#, javascript-format
+msgid "The layer stays, %s put something on it."
+msgstr ""
+
 msgid "The letters are hard to read on your picture"
 msgstr ""
 
@@ -4904,6 +4924,11 @@ msgid "This save is damaged"
 msgstr ""
 
 msgid "This set has no pictures"
+msgstr ""
+
+#. Translators: an undo would have taken the thing away; %s is the other person.
+#, javascript-format
+msgid "This stays, %s changed it."
 msgstr ""
 
 msgid "This text is no longer in the game."
@@ -5794,6 +5819,9 @@ msgid "remember switch note"
 msgstr ""
 
 msgid "say talk speak words tell sign"
+msgstr ""
+
+msgid "somebody"
 msgstr ""
 
 msgid "somebody who is on no map"

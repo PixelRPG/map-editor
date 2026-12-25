@@ -5,6 +5,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import {
+  type FriendsWork,
   type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
@@ -105,6 +106,7 @@ import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
+import { keptSentence } from '../services/kept-sentence.ts'
 import { itemMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
@@ -1137,6 +1139,7 @@ export class ApplicationWindow
       arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
+      friendsWorkKept: (work) => this._scene_editor_view.sayKept(this._keptText(work)),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
@@ -2140,11 +2143,11 @@ export class ApplicationWindow
       undo: () => {
         if (this._arrivals.undoTap()) return
         const step = this._engineCtl.engine?.undo()
-        if (step) this._scene_editor_view.showHistoryStep('undo', step)
+        if (step) this._scene_editor_view.showHistoryStep('undo', step, this._keptText(step.kept))
       },
       redo: () => {
         const step = this._engineCtl.engine?.redo()
-        if (step) this._scene_editor_view.showHistoryStep('redo', step)
+        if (step) this._scene_editor_view.showHistoryStep('redo', step, this._keptText(step.kept))
       },
       createLayer: (plane) => this._createLayer(plane),
     })
@@ -3086,6 +3089,13 @@ export class ApplicationWindow
       case 'sprite-set-imported':
         return _('Imported sprite set “%s”').replace('%s', notice.name)
     }
+  }
+
+  /** Why an undo or redo did nothing; empty when it did what it should. */
+  private _keptText(work: FriendsWork | undefined): string {
+    if (!work) return ''
+    const who = this._session.connectedCollab()?.peerName ?? _('somebody')
+    return keptSentence(work).replace('%s', () => who)
   }
 
   private _overruledText({ words, theirs }: { words: string; theirs: string }): string {

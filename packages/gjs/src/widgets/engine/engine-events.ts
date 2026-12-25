@@ -71,6 +71,8 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.LAYER_LIST_CHANGED),
     // Things placed, changed or removed, on every path: the host's lists of them by name.
     fwd(EngineEvent.PLACEMENTS_CHANGED),
+    // An undo that was over left a friend's work after all: the host says so.
+    fwd(EngineEvent.FRIENDS_WORK_KEPT),
     // Every edit of the map, on every path: done or redone here, undone
     // here, and either one by a peer. The host saves the map on these.
     fwd(EngineEvent.COMMAND_EXECUTED),

@@ -1,6 +1,7 @@
 import { type Scene, TileMap } from 'excalibur'
 import { TileMapPlaneComponent } from '../components/index.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { indexBeside, isStillAt, type LayerSpot, tellMoved } from '../services/friends-work.ts'
 import { movePlaneOfLayer } from '../services/layer-plane.service.ts'
 import { refreshAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import type { LayerData, LayerPlane } from '../types/data/index.ts'
@@ -13,10 +14,22 @@ import type { Command } from './types.ts'
  * before it — both captured by the caller at dispatch time so `revert`
  * needs no lookup. Stable `LayerData.id`, never an array slot alone.
  */
-export interface ReorderLayerPayload {
+export interface ReorderLayerPayload extends LayerMove {
   layerId: string
   index: number
   previousIndex: number
+}
+
+/**
+ * Where a layer is taken from and to, by its neighbours: a number in the list
+ * means something else once a friend added, moved or removed a layer. Older
+ * apps do not know these and go by the numbers.
+ */
+export interface LayerMove {
+  from?: LayerSpot
+  to?: LayerSpot
+  /** Only in an undo or redo: where the layer was then. When it is elsewhere now, a friend moved it and it stays. */
+  ifAt?: LayerSpot
 }
 
 /**
@@ -27,7 +40,7 @@ export interface ReorderLayerPayload {
  * one section of the Layers page into another lands at a row, and that
  * row is an array index: one command, one undo step.
  */
-export interface SetLayerPlanePayload {
+export interface SetLayerPlanePayload extends LayerMove {
   layerId: string
   plane: LayerPlane
   previousPlane: LayerPlane | undefined
@@ -63,7 +76,13 @@ export class ReorderLayerCommand implements Command<ReorderLayerPayload> {
   }
 
   revert(scene: Scene): void {
-    this.moveTo(scene, this.payload.previousIndex)
+    const index = stepIndex(scene, this, 'revert')
+    if (index !== null) this.moveTo(scene, index)
+  }
+
+  reapply(scene: Scene): void {
+    const index = stepIndex(scene, this, 'redo')
+    if (index !== null) this.moveTo(scene, index)
   }
 
   private moveTo(scene: Scene, index: number): void {
@@ -104,7 +123,13 @@ export class SetLayerPlaneCommand implements Command<SetLayerPlanePayload> {
   }
 
   revert(scene: Scene): void {
-    this.transition(scene, this.payload.previousPlane, this.payload.previousIndex)
+    const index = stepIndex(scene, this, 'revert')
+    if (index !== null) this.transition(scene, this.payload.previousPlane, index)
+  }
+
+  reapply(scene: Scene): void {
+    const index = stepIndex(scene, this, 'redo')
+    if (index !== null) this.transition(scene, this.payload.plane, index)
   }
 
   private transition(scene: Scene, plane: LayerPlane | undefined, index: number): void {
@@ -126,6 +151,33 @@ export class SetLayerPlaneCommand implements Command<SetLayerPlanePayload> {
       if (tileMap) refreshAllTileGraphics(tileMap, scene.mapResource)
     }
   }
+}
+
+/** Where an undo or redo of a move puts the layer; `null` = a friend moved it, so it stays. */
+function stepIndex(
+  scene: Scene,
+  command: ReorderLayerCommand | SetLayerPlaneCommand,
+  direction: 'redo' | 'revert',
+): number | null {
+  const { layerId, ifAt, from, to, index, previousIndex } = command.payload
+  const [spot, plain] = direction === 'revert' ? [from, previousIndex] : [to, index]
+  const layers = layersOf(scene)
+  if (!layers || !ifAt || !spot || !(scene instanceof MapScene)) return plain
+  if (!layers.some(({ id }) => id === layerId)) return null
+  if (!isStillAt(layers, layerId, ifAt, DEFAULT_LAYER_PLANE)) {
+    tellMoved(scene.mapResource.mapData, command)
+    return null
+  }
+  return placeBeside(layers, layerId, spot, plain)
+}
+
+/** The index the layer gets beside its old neighbours. */
+export function placeBeside(layers: readonly LayerData[], layerId: string, spot: LayerSpot, index: number): number {
+  return indexBeside(
+    layers.filter(({ id }) => id !== layerId),
+    spot,
+    index,
+  )
 }
 
 /** Resolve the active map's mutable `layers` array, or `null` off a realised `MapScene`. */
