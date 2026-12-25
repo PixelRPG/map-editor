@@ -10,10 +10,11 @@ const LATER = new WeakMap<Adw.SpinRow, () => void>()
  * Make a number row safe to scroll past. Every `Adw.SpinRow` goes through
  * here (`check:number-rows`): GTK's spin button claims a finger swipe on its
  * text and takes the wheel without having the focus, so scrolling a page over
- * it changes the number. Taps on − and +, typing and the keyboard stay, and
- * the wheel works once the row has the focus. A swipe that starts right on the
- * digits still does not scroll, and one on − or + still takes a step: GTK's
- * text and buttons take the press itself.
+ * it changes the number. Taps on − and +, typing and the keyboard stay. The
+ * wheel always scrolls the page, also with the cursor in the row: it stays
+ * there after a click, long after anybody thinks of it. A swipe that starts
+ * right on the digits still does not scroll, and one on − or + still takes a
+ * step: GTK's text and buttons take the press itself.
  */
 export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
   const spin = findSpinButton(row)
@@ -25,7 +26,7 @@ export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
     }
   }
 
-  wheelOnlyWithFocus(spin)
+  letWheelPass(spin)
 
   // Here and not in `followNumber`: a controller added while the cursor is
   // already in the row never hears that it leaves.
@@ -40,25 +41,18 @@ export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
 
 /**
  * The same for a slider: a wheel that scrolls the page past it must not move
- * it (`check:number-rows`). A click or Tab gives it the focus, and then the
- * wheel is its own again.
+ * it (`check:number-rows`).
  */
 export function calmScale(scale: Gtk.Scale): Gtk.Scale {
-  wheelOnlyWithFocus(scale)
+  letWheelPass(scale)
   return scale
 }
 
-/** Without the focus the wheel goes on to whatever scrolls around `widget`. */
-function wheelOnlyWithFocus(widget: Gtk.Widget): void {
-  const wheels = controllersOf(widget, Gtk.EventControllerScroll)
-  const focus = new Gtk.EventControllerFocus()
-  const followFocus = () => {
-    const phase = focus.containsFocus ? Gtk.PropagationPhase.BUBBLE : Gtk.PropagationPhase.NONE
-    for (const wheel of wheels) wheel.set_propagation_phase(phase)
+/** The wheel goes on to whatever scrolls around `widget`. */
+function letWheelPass(widget: Gtk.Widget): void {
+  for (const wheel of controllersOf(widget, Gtk.EventControllerScroll)) {
+    wheel.set_propagation_phase(Gtk.PropagationPhase.NONE)
   }
-  signalsOf(widget).connect(focus, 'notify::contains-focus', followFocus)
-  widget.add_controller(focus)
-  followFocus()
 }
 
 /**

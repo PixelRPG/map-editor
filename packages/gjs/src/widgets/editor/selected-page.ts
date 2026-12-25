@@ -3,13 +3,14 @@ import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import { type ComponentSpecRegistry, type EntityDefinition, renamedThing } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { finishTyping, ProjectField } from '../common/project-field.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import type { ArrivalSummary } from './arrival-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
+import { isUnseenWay } from './door-target.model.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 
 import Template from './selected-page.blp'
@@ -109,6 +110,7 @@ export class SelectedPage extends Adw.Bin {
   declare _position_row: Adw.ActionRow
   declare _door_row: Adw.ActionRow
   declare _door_warning: Gtk.Image
+  declare _unseen_row: Adw.ActionRow
   declare _round_row: Adw.ActionRow
   declare _library_row: Adw.ActionRow
   declare _components_slot: Adw.Bin
@@ -144,6 +146,7 @@ export class SelectedPage extends Adw.Bin {
           'position_row',
           'door_row',
           'door_warning',
+          'unseen_row',
           'round_row',
           'library_row',
           'components_slot',
@@ -282,6 +285,7 @@ export class SelectedPage extends Adw.Bin {
     this._door_row.set_visible(!!desc.doorTarget)
     this._door_row.set_subtitle(desc.doorTarget?.summary ?? '')
     this._door_warning.set_visible(desc.doorTarget?.broken === true)
+    this._unseen_row.set_visible(isUnseenWay(desc.definition.components))
     this.setRound(desc.round)
     // Nothing to open for an inline definition: it has no library entry.
     this._library_row.set_visible(!!desc.defId)
@@ -350,7 +354,7 @@ export class SelectedPage extends Adw.Bin {
    */
   private _applyName(name: string): void {
     if (!this._placement || !this._edited) return
-    this._edited = { ...this._edited, name }
+    this._edited = renamedThing(this._edited, name)
     this._editor.setEntity(this._edited)
     this.emit('overrides-changed', this._placement.placementId, JSON.stringify(this._edited))
   }
@@ -365,6 +369,7 @@ export class SelectedPage extends Adw.Bin {
       return
     }
     this._edited = edited
+    this._unseen_row.set_visible(isUnseenWay(edited.components))
     this.emit('overrides-changed', this._placement.placementId, json)
   }
 }

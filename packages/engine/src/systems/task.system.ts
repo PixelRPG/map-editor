@@ -1,14 +1,10 @@
 import { type Scene, System, SystemType, type World } from 'excalibur'
-import { AskStateComponent } from '../components/ask-state.component.ts'
-import { ControlLockComponent } from '../components/control-lock.component.ts'
-import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
-import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
-import { MenuStateComponent } from '../components/menu-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { TASK_WORDS } from '../services/menu-words.ts'
+import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { type TaskStatus, taskStatuses } from '../services/task-list.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
@@ -17,13 +13,6 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** The HUD slot this system writes its line to. */
 export const TASK_SLOT = 'tasks'
-
-/** How long a line stays. */
-export const TASK_LINE_MS = 3000
-/** A line that was covered before this long has not been read, and comes again. */
-export const TASK_LINE_READ_MS = 1500
-/** So long nothing else may be going on before a line begins: one scene often follows another. */
-export const TASK_CALM_MS = 300
 
 /**
  * Says in one line at the top when there is something new to do, and when
@@ -83,21 +72,21 @@ export class TaskSystem extends System {
     const news = scene && SessionState.get(scene, TaskNewsComponent)
     if (!scene || !news) return
     const statuses = this.look(scene)
-    const isBusy = somethingElseGoesOn(scene)
+    const isBusy = isPlayerBusy(scene)
     this.calmMs = isBusy ? 0 : this.calmMs + elapsedMs
 
     if (news.line && statuses.get(news.line.id) !== news.line.status) news.line = null
     if (news.line && isBusy) {
-      if (news.line.shownMs >= TASK_LINE_READ_MS) news.line = null
+      if (news.line.shownMs >= NEWS_READ_MS) news.line = null
       else news.line.shownMs = 0
     }
-    if (!news.line && this.calmMs >= TASK_CALM_MS) this.begin(news)
+    if (!news.line && this.calmMs >= NEWS_CALM_MS) this.begin(news)
 
-    const isShown = news.line !== null && this.calmMs >= TASK_CALM_MS
+    const isShown = news.line !== null && this.calmMs >= NEWS_CALM_MS
     setHudSlot(scene, TASK_SLOT, isShown && news.line ? this.wordsOf(news.line) : null)
     if (!news.line || !isShown) return
     news.line.shownMs += elapsedMs
-    if (news.line.shownMs >= TASK_LINE_MS) news.line = null
+    if (news.line.shownMs >= NEWS_LINE_MS) news.line = null
   }
 
   /** How the tasks stand now. Worked out again only when the save record changed. */
@@ -132,15 +121,4 @@ export class TaskSystem extends System {
     const lead = resolveText(status === 'done' ? TASK_WORDS.done : TASK_WORDS.toDo, locale, fallback)
     return { icon: status === 'done' ? ('done' as const) : undefined, text: `${lead}: ${title}` }
   }
-}
-
-/** Something the player looks at or answers, or a scene that has the controls. */
-function somethingElseGoesOn(scene: Scene): boolean {
-  return [
-    ControlLockComponent,
-    DialogueStateComponent,
-    AskStateComponent,
-    MenuStateComponent,
-    GameOverStateComponent,
-  ].some((state) => SessionState.get(scene, state) !== null)
 }

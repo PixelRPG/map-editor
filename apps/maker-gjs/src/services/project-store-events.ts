@@ -131,6 +131,8 @@ export interface ProjectStoreEvents {
   'map-editor-data-changed': { mapId: string }
   /** A map that is not on screen here was edited, by a peer or from a page; the change is in its data and has to be saved. */
   'closed-map-edited': { mapId: string }
+  /** What stands on the maps, or what it is called there, is another now: here or by a peer, on the open map or not. */
+  'things-changed': undefined
   /** A map's music was set or cleared (local pick or a peer's op). */
   'map-music-changed': { mapId: string }
   /** A map's mood was set or cleared (local pick or a peer's op). */
@@ -145,6 +147,24 @@ export interface ProjectStoreEvents {
    */
   'maps-changed': { added?: string; removed?: string; byPeer?: boolean; renamed?: string; startupChanged?: boolean }
 }
+
+/**
+ * All that `ProjectStore.refOptions` is made from. Whoever keeps such a list
+ * goes through `ProjectStore.onChoicesChanged`, so none of them is forgotten.
+ */
+export const CHOICE_EVENTS = [
+  'project-changed',
+  'entity-library-changed',
+  'things-changed',
+  'maps-changed',
+  'sprite-sets-changed',
+  'game-systems-changed',
+  'languages-changed',
+  'flags-changed',
+  'items-changed',
+  'routines-changed',
+  'sounds-changed',
+] as const satisfies readonly (keyof ProjectStoreEvents)[]
 
 /** The events of project edits that say no more than that something changed. */
 type PlainEvent = {

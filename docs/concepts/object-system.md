@@ -124,7 +124,7 @@ Each object placement becomes one Excalibur `Entity` composed of components. Til
 | `CollisionComponent` | shape: 'tile' (single-tile, future-extensible to 'rect'/'circle') | `collision` component config |
 | `TeleportComponent` | targetMapId, targetTileX, targetTileY, facing? | `teleport` component config |
 | `ItemComponent` | itemId, qty, pickupSound? | `item` component config |
-| `DialogueComponent` | lines[], speaker? (its card in the inspector also offers "Ask a question", which adds an `ask` to the `actions` list) | `dialogue` component config |
+| `DialogueComponent` | lines[], speaker? (its card in the inspector also offers "Ask a question", which adds an `ask` to the `actions` list, and "Say something else when…", which moves the lines into an `if` there: the typed ones become `otherwise`). A `speaker` that says exactly the thing's name follows a rename (`renamedThing`) | `dialogue` component config |
 | `NpcRouteComponent` | waypoints[], facing? | `npc-route` component config |
 | `SpawnPointComponent` | spawnId, facing? | `spawn-point` component config |
 | `CustomDataComponent` | bag: Record<string, unknown> | `custom-data` component config |
@@ -203,7 +203,7 @@ Canonical events (names match the `EngineEvent` enum in `packages/engine/src/typ
 | `trigger-fired` | `{ entityId, by }` | `TriggerSystem` | `TeleportSystem`, `ItemPickupSystem`, script-runner (future) |
 | `walked-onto-tile` | `{ tileX, tileY, properties }` | `WalkOnTileSystem` | audio / encounter / blocker (host-side, not in engine) |
 | `teleport-requested` | `{ targetMapId, targetTileX, targetTileY, facing? }` | `TeleportSystem` | the engine (`ProjectLoader.teleport`: loads the map + repositions the player) |
-| `item-picked-up` | `{ itemId, qty, pickupSound? }` | `ItemPickupSystem`, `give-item` | `InventorySystem`, `AudioSystem`, the maker's toast |
+| `item-picked-up` | `{ itemId, qty, pickupSound? }` | `ItemPickupSystem`, `give-item` | `InventorySystem`, `AudioSystem` |
 | `item-missing` | `{ itemId }` | `ItemPickupSystem`, `give-item` | the maker's toast in a test run |
 
 ## How the editor surfaces this

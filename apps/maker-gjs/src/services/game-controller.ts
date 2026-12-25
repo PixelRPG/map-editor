@@ -270,9 +270,9 @@ export class GameController {
     store.on('sounds-changed', () => {
       if (this.store.project) this._rebuild()
     })
-    // Somebody changed a thing on a map nobody has open here: a missing text less.
+    // A thing on a map: a missing text less, somebody new who can walk.
     // A hidden page is rebuilt when it is shown again.
-    store.on('closed-map-edited', () => {
+    store.on('things-changed', () => {
       if (this.view.get_mapped()) this._rebuildSoon()
     })
     // New, changed or removed items.

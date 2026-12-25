@@ -2,10 +2,12 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Rectangle } from 'excalibur'
-import { PlacementIdComponent } from '../components/index.ts'
+import { DialogueStateComponent, PlacementIdComponent } from '../components/index.ts'
 import { DOM_AVAILABLE, open, place } from '../engine/played-project.ts'
 import { applyEntityUpsert } from '../sync/project-operations.ts'
 import type { EntityDefinition, Facing } from '../types/data/index.ts'
+import { EngineEvent } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { SEE_THROUGH_OPACITY } from './hero-opacity.system.ts'
 
 /** A hero below a chest at (3, 2) that can be opened once, with pictures as high as `heights`. */
@@ -41,6 +43,23 @@ export default async () => {
     await it('is see-through below a chest, also once it is open', async () => {
       const game = await play('up')
       expect(game.hero().graphics.opacity).toBe(SEE_THROUGH_OPACITY)
+    })
+
+    await it('is not while a text is up, and is again after it', async () => {
+      const game = await play('up')
+      game.engine.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hello!' } as never)
+      game.frame(2)
+      expect(game.hero().graphics.opacity).toBe(1)
+      SessionState.unset(game.scene(), DialogueStateComponent)
+      game.frame(2)
+      expect(game.hero().graphics.opacity).toBe(SEE_THROUGH_OPACITY)
+    })
+
+    await it('is not below a counter that is drawn in front of them', async () => {
+      const game = await play('up')
+      game.chest.z = game.hero().z + 1
+      game.frame(1)
+      expect(game.hero().graphics.opacity).toBe(1)
     })
 
     await it('is not when looking away, nor in front of somebody as tall', async () => {

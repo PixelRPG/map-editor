@@ -39,6 +39,7 @@ import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { TextLanguageState } from './text-language.model.ts'
+import { ACTION_ICONS } from './event-action-model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
@@ -161,6 +162,7 @@ export interface ComponentInspectorSignals extends Adw.PreferencesGroup.SignalSi
   'data-changed': (dataJson: string) => void
   'remove-requested': () => void
   'question-requested': () => void
+  'other-words-requested': () => void
 }
 
 /**
@@ -220,6 +222,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
           'remove-requested': {},
           // "Ask a question" under the lines was pressed.
           'question-requested': {},
+          // "Say something else when…" under the lines was pressed.
+          'other-words-requested': {},
           // Whether this component can be removed (false for required ones).
         },
       },
@@ -765,6 +769,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const addRow = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
     const askRow = new Adw.ButtonRow({ title: _('Ask a question'), startIconName: 'dialog-question-symbolic' })
     askRow.connect('activated', () => this.emit('question-requested'))
+    // Translators: a button below what a person says; it asks when, and for the other words.
+    const otherRow = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
+    otherRow.connect('activated', () => this.emit('other-words-requested'))
 
     const change = (next: LocalizedText[], focus?: number) => {
       lines = next
@@ -846,6 +853,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       for (const row of built) list.append(row)
       list.append(addRow)
       if (this._offersQuestion) list.append(askRow)
+      if (this._offersQuestion && lines.length > 0) list.append(otherRow)
       if (focus !== undefined) built[focus]?.grab_focus()
     }
 

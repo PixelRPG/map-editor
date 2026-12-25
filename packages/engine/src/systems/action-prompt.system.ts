@@ -119,19 +119,21 @@ export class ActionPromptSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     if (!this.stale || !this.scene) return
     this.stale = false
-    setHudSlot(this.scene, ACTION_PROMPT_SLOT, this.wordInReach(this.scene))
+    const found = this.wordInReach(this.scene)
+    setHudSlot(this.scene, ACTION_PROMPT_SLOT, found?.word ?? null, found?.about)
   }
 
-  private wordInReach(scene: Scene): string | null {
+  private wordInReach(scene: Scene): { word: string; about: readonly Entity[] } | null {
     if (!SessionState.get(scene, RuntimeModeComponent) || SessionState.get(scene, ControlLockComponent)) return null
     if (this.walkedHero?.entities.length) return null
-    const facing = this.hero?.entities[0]?.get(PlayerActorComponent)?.facing
+    const hero = this.hero?.entities[0]
+    const facing = hero?.get(PlayerActorComponent)?.facing
     const session = SessionState.get(scene, PlayerSessionComponent)
-    if (!facing || !session || session.lastTileX === null || session.lastTileY === null) return null
+    if (!hero || !facing || !session || session.lastTileX === null || session.lastTileY === null) return null
     const { tileX, tileY } = adjacentTile(session.lastTileX, session.lastTileY, facing)
     for (const thing of this.things?.entities ?? []) {
       const word = triggerAt(thing, tileX, tileY, 'action-button') && this.wordOf(thing)
-      if (word) return word
+      if (word) return { word, about: [thing, hero] }
     }
     return null
   }

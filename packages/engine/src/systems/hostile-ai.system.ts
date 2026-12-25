@@ -174,7 +174,23 @@ export class HostileAiSystem extends System {
     runtime.ashore ??= hostile.behaviour !== 'patrol' && keepsAshore(this.mapResource, actor)
     this.stepper.take(actor, runtime.ashore)
     this.stepper.settle(actor, runtime.last)
-    if (this.stepper.claim(actor, hasPlayer ? this.playerFeet : null)) runtime.ashore = null
+    if (this.stepper.claim(actor, hasPlayer ? this.playerFeet : null)) {
+      runtime.ashore = null
+      runtime.yields = false
+    } else this.yieldTile(actor, runtime, hasPlayer)
+  }
+
+  /**
+   * Block nothing while on the tile of the hero, and until they are off it. The
+   * tile it came from would else stay closed behind it: with a chest or the edge
+   * of the map on the other sides, the hero could not get away.
+   */
+  private yieldTile(actor: Actor, runtime: HostileRuntimeComponent, hasPlayer: boolean): void {
+    const isOnHero = hasPlayer && this.stepper.sharesTile(actor, this.playerFeet)
+    const yields = isOnHero && (runtime.yields || !this.stepper.isOnItsTile(actor))
+    if (yields === runtime.yields) return
+    runtime.yields = yields
+    this.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: actor.id, yields })
   }
 
   /**

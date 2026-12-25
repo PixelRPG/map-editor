@@ -13,6 +13,7 @@ import {
   type ActionPlace,
   calmNumberRow,
   type ComponentRefOptions,
+  enterPressesBlue,
   finishTyping,
   type Picture,
   pictureRow,
@@ -270,6 +271,7 @@ export function presentItemDialog(
   view.add_top_bar(goneBanner)
   dialog.set_child(new Adw.ToastOverlay({ child: view }))
   dialog.set_default_widget(save)
+  enterPressesBlue(dialog)
 
   const sync = (): void => {
     draft.name = nameRow.get_text()

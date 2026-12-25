@@ -10,10 +10,12 @@
 import {
   BUILT_IN_GAME_SYSTEMS,
   type EntityDefinition,
+  findItemUsages,
   type FlagData,
   type GameProjectData,
   type GameSystemSpec,
   type ItemDefinition,
+  type MapData,
   N_,
   newItemId,
   newText,
@@ -147,6 +149,16 @@ export const ITEM_TEMPLATE_ID = 'item'
 /** Whether a new `templateId` gets a key of its own. */
 export function makesKey(templateId: string, choices?: NewThingChoices): boolean {
   return templateId === LOCK_TEMPLATE_ID && !choices?.itemId
+}
+
+/**
+ * The key a new gate starts on: the first one nothing asks for yet. One key
+ * opens one gate, so without such a key the gate gets a new one.
+ */
+export function freeKey(data: GameProjectData, maps: readonly MapData[]): string | undefined {
+  const usages = findItemUsages(data, maps)
+  const isAsked = (id: string) => usages.get(id)?.some(({ via }) => via === 'has-item') ?? false
+  return data.items?.find(({ id, kind }) => kind === 'key' && !isAsked(id))?.id
 }
 
 interface MadeKey {

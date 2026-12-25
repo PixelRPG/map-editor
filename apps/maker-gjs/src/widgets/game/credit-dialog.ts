@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { CREDIT_ROLES, type CreditRole } from '@pixelrpg/engine'
+import { enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { type CreditDraft, creditDraftProblems } from '../../services/credits-edit.ts'
@@ -97,6 +98,7 @@ export function presentCreditDialog(
   view.add_top_bar(header)
   dialog.set_child(view)
   dialog.set_default_widget(save)
+  enterPressesBlue(dialog)
 
   // The url hint only appears once there is something wrong to say; an
   // empty name just keeps Save off, no scolding before the first letter.

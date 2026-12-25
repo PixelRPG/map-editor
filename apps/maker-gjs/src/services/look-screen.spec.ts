@@ -74,9 +74,9 @@ export default async () => {
         rig(data)
           .model()
           .displays.map(({ id }) => id)
-      expect(ids({})).toStrictEqual(['health', 'prompt'])
-      expect(ids({ gameSystems: FULL })).toStrictEqual(['health', 'gold', 'prompt'])
-      expect(ids({ ui: { hud: { gold: { anchor: 'top' } } } })).toStrictEqual(['health', 'prompt'])
+      expect(ids({})).toStrictEqual(['health', 'gains', 'prompt'])
+      expect(ids({ gameSystems: FULL })).toStrictEqual(['health', 'gains', 'gold', 'prompt'])
+      expect(ids({ ui: { hud: { gold: { anchor: 'top' } } } })).toStrictEqual(['health', 'gains', 'prompt'])
     })
 
     await it('keeps a hidden display in the list and out of the preview', async () => {
@@ -84,7 +84,11 @@ export default async () => {
       pick({ kind: 'display', id: 'gold', anchor: 'top-left' })
       pick({ kind: 'display', id: 'gold', shown: false })
       expect(project.ui?.hud).toStrictEqual({ gold: { hidden: true, anchor: 'top-left' } })
-      expect(model().displays[1]).toStrictEqual({ id: 'gold', shown: false, anchor: 'top-left' })
+      expect(model().displays.find(({ id }) => id === 'gold')).toStrictEqual({
+        id: 'gold',
+        shown: false,
+        anchor: 'top-left',
+      })
       expect(model().drawn.slots.map(({ id }) => id)).not.toContain('gold')
       pick({ kind: 'display', id: 'gold', shown: true })
       const places = model().drawn.slots.map(({ id, anchor }) => [id, anchor])

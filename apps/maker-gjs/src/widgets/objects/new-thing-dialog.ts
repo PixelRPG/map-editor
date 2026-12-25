@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { comboRow, type ComponentRefOptions } from '@pixelrpg/gjs'
+import { comboRow, type ComponentRefOptions, enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
 import { ITEM_TEMPLATE_ID, type NewThingChoices } from '../../services/new-thing.ts'
@@ -38,6 +38,8 @@ export interface NewThingOptions {
   readonly keys: readonly { value: string; label: string }[]
   /** Every item of the project, any of which a new thing to pick up may give. */
   readonly items: readonly { value: string; label: string }[]
+  /** The one of them that opens no gate yet. */
+  readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
   readonly figuresOf?: (templateId: string) => readonly FigureCard[]
 }
@@ -59,6 +61,7 @@ export function presentNewThingDialog(
     contentWidth: DIALOG_WIDTH,
     contentHeight: DIALOG_HEIGHT,
   })
+  enterPressesBlue(dialog)
   const navigation = new Adw.NavigationView()
   dialog.set_child(navigation)
 
@@ -177,7 +180,7 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 /** Page two: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, keys, items, figuresOf }: NewThingOptions,
+  { existingNames, keys, freeKey = '', items, figuresOf }: NewThingOptions,
   onCreate: (choices: NewThingChoices) => void,
 ): Adw.NavigationPage {
   const suggestion = nextThingName(_(template.label), existingNames)
@@ -185,8 +188,8 @@ function namePage(
   const group = new Adw.PreferencesGroup()
   group.add(entry)
 
-  let itemId = ''
-  // One key opens one gate, so it starts on a key of its own.
+  // A key that waits for its gate comes first. Without one the gate gets a key of its own.
+  let itemId = template.id === LOCK_TEMPLATE_ID ? freeKey : ''
   if (template.id === LOCK_TEMPLATE_ID) {
     const options = [{ value: '', label: _('A new key') }, ...keys]
     group.add(

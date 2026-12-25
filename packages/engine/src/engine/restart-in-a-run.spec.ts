@@ -68,7 +68,7 @@ export default async () => {
       }
     })
 
-    await it('is what "Try again" does, and two at once end up there too', async () => {
+    await it('is what "Start from the beginning" does, and two at once end up there too', async () => {
       const game = await playInCave()
       game.engine.setRuntimeMode(true)
       game.frame(3)

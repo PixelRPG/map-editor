@@ -176,6 +176,10 @@ export default async () => {
       expect(probe.tipsUnderDialog()).toStrictEqual([true, false])
     })
 
+    await it('holds the tips back while the game is played', async () => {
+      expect(probe.tipsInRun()).toStrictEqual([true, false])
+    })
+
     await it('puts the first tips above the bar on a phone, off the tools and Undo', async () => {
       const [LEFT, , TOP, BOTTOM] = [0, 1, 2, 3]
       expect(probe.tipSides()).toStrictEqual({ phone: [TOP, TOP, TOP], wide: [TOP, BOTTOM, LEFT] })
@@ -226,16 +230,17 @@ export default async () => {
       expect(probe.nameTaps()).toStrictEqual([5, 0])
     })
 
+    await it('counts the doors of a map as they are now', async () => {
+      const [before, after] = await probe.doorCounts()
+      expect(before).toContain('1 goes nowhere')
+      expect(after).toContain('1 door')
+      expect(after).not.toContain('nowhere')
+    })
+
     await it('makes the map a door leads to on the way', async () => {
       const { rows, answer } = probe.doorToNewMap()
       expect(rows).toStrictEqual(['New map'])
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
-    })
-
-    await it('counts the door that was just placed when it asks where the next one goes', async () => {
-      const { before, after } = await probe.doorsSaidOfAMap()
-      expect(before).not.toContain('go nowhere')
-      expect(after).toContain('1 goes nowhere')
     })
   })
 }

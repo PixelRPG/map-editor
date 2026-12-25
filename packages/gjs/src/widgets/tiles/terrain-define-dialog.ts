@@ -16,6 +16,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 
+import { enterPressesBlue } from '../common/enter-presses.ts'
 import { readSheetAlpha, type SheetAlpha } from '../editor/sheet-alpha.ts'
 import { terrainLabel } from '../editor/terrain-label.ts'
 import { TerrainSample } from '../editor/terrain-sample.ts'
@@ -283,6 +284,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
 
   constructor() {
     super()
+    enterPressesBlue(this)
     this._buildPresetList()
   }
 

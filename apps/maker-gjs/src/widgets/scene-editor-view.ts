@@ -639,6 +639,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (playing === this._playing) return
     this._playing = playing
     this._dropFirstStepsMark()
+    // The tips are about making the map.
+    this._holdTips()
     this._inspector.memoryMode = playing
     this._editor.memoryMode = playing
     if (playing) {
@@ -1357,7 +1359,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   private _holdTips(): void {
-    this._coachMarks?.hold(this._editor.sheetOpen || this._underDialog)
+    this._coachMarks?.hold(this._editor.sheetOpen || this._underDialog || this._playing)
   }
 
   /** One set of marks for the tips and for "Show me", so there is never more than one up. */
@@ -1392,6 +1394,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         },
       ],
       store,
+      () => this._editor.floatingPlay,
     )
     this._holdTips()
     return this._coachMarks
@@ -1670,25 +1673,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     return map ? { currentMap: { id: map.id, columns: map.columns, rows: map.rows } } : {}
   }
 
-  /** The project's item list changed: re-offer it in the item pickers. */
-  refreshItemOptions(): void {
+  /** The project has other things to choose from: the lists of the Selected page follow. */
+  refreshRefOptions(): void {
     this._pushRefOptions()
   }
 
-  /** A thing was placed, renamed or removed, here or by a peer: the actions that look at one follow. */
-  refreshThingOptions(): void {
-    this._pushRefOptions()
+  /** A thing was placed, renamed or removed, here or by a peer. */
+  refreshRounds(): void {
     this._rounds.thingsChanged()
-  }
-
-  /** A routine was made, renamed or removed: the actions that run one show its name. */
-  refreshRoutineOptions(): void {
-    this._pushRefOptions()
-  }
-
-  /** The project's flag list changed: re-offer it in the action pickers. */
-  refreshFlagOptions(): void {
-    this._pushRefOptions()
   }
 
   /** Spinner on a starter-pack card while the window copies the pack. */
