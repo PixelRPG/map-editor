@@ -117,7 +117,7 @@ export default async () => {
     await it('sends map edits — create on its own chunked channel, the rest as ops', async () => {
       const session = makeSession()
       broadcastMapCreate(session, mapRef, mapData)
-      broadcastMapRename(session, 'cave', 'Deep Cave')
+      broadcastMapRename(session, 'cave', { name: 'Deep Cave' })
       broadcastMapRemove(session, 'forest')
       broadcastStartupSet(session, 'cave')
 
@@ -144,7 +144,7 @@ export default async () => {
       broadcastSpriteSetAdd(null, descriptor, 'AAAA')
       broadcastSpriteSetUpdate(null, descriptor, descriptor)
       broadcastMapCreate(null, mapRef, mapData)
-      broadcastMapRename(null, 'cave', 'Deep Cave')
+      broadcastMapRename(null, 'cave', { name: 'Deep Cave' })
       broadcastMapRemove(null, 'cave')
       broadcastStartupSet(null, 'cave')
     })

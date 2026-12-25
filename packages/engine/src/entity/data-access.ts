@@ -83,7 +83,9 @@ export function resolvePlacementDefinition(
   if (!placement.overrides) return base
   return {
     ...base,
-    name: placement.overrides.name ?? base.name,
+    ...(placement.overrides.name === undefined
+      ? {}
+      : { name: placement.overrides.name, names: placement.overrides.names }),
     components: mergePlacementComponents(base.components, placement.overrides.components),
     // `...base` would alias `base.states` by reference. Components are
     // cloned by mergePlacementComponents; deep-clone states the same way

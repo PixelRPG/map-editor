@@ -100,6 +100,7 @@ export class AddAnimationDialog extends Adw.Dialog {
   /** The picture the figure shows. */
   private _shown = 0
   private _timer = 0
+  private _isHandedOut = false
   /** The controls are being set from the draft, not by a person. */
   private _syncing = false
   private _signals = new SignalScope()
@@ -434,7 +435,15 @@ export class AddAnimationDialog extends Adw.Dialog {
     return freeAnimationName(typed, this._editingId ?? _('New animation'), reserved)
   }
 
+  /** Store what is in it and close it: an app that ends closes no dialog. */
+  finish(): void {
+    this._handOut()
+    this.force_close()
+  }
+
   private _handOut(): void {
+    if (this._isHandedOut) return
+    this._isHandedOut = true
     const id = this._name(this._name_row.get_text())
     if (!this._draft.isChanged(id)) return
     const animation = this._draft.build(id)

@@ -76,6 +76,8 @@ export interface MapSceneOptions {
   entityLibrary?: readonly EntityDefinition[]
   /** The project's authored-text languages (`GameProjectData.languages`). */
   languages?: ProjectLanguages
+  /** The language of its plain strings (`GameProjectData.plainTextLanguage`). */
+  plainTextLanguage?: string
   /** The project's named flags (`GameProjectData.flags`); a playthrough starts from their `initial`. */
   flags?: readonly FlagData[]
   /** The project's declared items (`GameProjectData.items`); a bag refuses any other id. */
@@ -297,6 +299,7 @@ export class MapScene extends Scene {
         reducedMotion: options.reducedMotion,
         componentRegistry: this.componentRegistry,
         languages: options.languages,
+        plainTextLanguage: options.plainTextLanguage,
         flags: this.flags,
         items: this.items,
         routines: options.routines,

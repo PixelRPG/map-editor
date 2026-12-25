@@ -50,10 +50,24 @@
         box.lang = lang
         box.hidden = false
       })
+      // In the language the game is about to begin in, as `chosenLocale` and `nameText` of the engine say it.
+      function nameOf({ name, properties = {}, languages = {}, plainTextLanguage }) {
+        const { default: first = 'en', others = [] } = languages
+        const wishes = navigator.languages.flatMap((code) => [code, code.split('-')[0]])
+        try {
+          wishes.unshift(localStorage.getItem('pixelrpg.game-language'))
+        } catch {
+          // Nothing can be kept on this page, so nothing was chosen.
+        }
+        const picked = wishes.find((code) => code === first || others.includes(code)) ?? first
+        const isPlain = picked === (plainTextLanguage ?? first)
+        return properties[`gameTitle.${picked}`] ?? (isPlain ? name : (properties[`gameTitle.${first}`] ?? name))
+      }
       // The engine comes later and is what says when this file is no good.
       fetch('game/game-project.json')
         .then((answer) => answer.json())
-        .then(({ name }) => {
+        .then((game) => {
+          const name = game.name && nameOf(game)
           if (!name || typeof name !== 'string') return
           document.title = name
           const line = document.getElementById('wait-name')

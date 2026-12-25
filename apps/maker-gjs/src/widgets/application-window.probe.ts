@@ -11,7 +11,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { FloatingFab, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
+import { AddAnimationDialog, FloatingFab, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
@@ -968,6 +968,24 @@ export function closeInAStroke() {
   GLib.rmdir(dir)
   window.destroy()
   return { mayClose, asked, saved: saved.map(([id]) => id) }
+}
+
+/** Close the window over an open animation editor; report what the editor handed out. */
+export function closeOverAnimationEditor(): { mayClose: boolean; saved: string[] } {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  const dialog = new AddAnimationDialog()
+  const hop = { id: 'hop', frames: [{ spriteId: 0, duration: 100 }] }
+  dialog.setContext({ id: 'hero', name: 'Hero', kind: 'hero', animations: [hop] } as never, null, hop)
+  const saved: string[] = []
+  dialog.connect('animation-edited', (_d, _id, { id }) => saved.push(id))
+  dialog.present(window)
+  dialog._name_row.set_text('Jump')
+  const mayClose = window.mayClose()
+  settle()
+  window.destroy()
+  return { mayClose, saved }
 }
 
 /** A failed save, then two sentences about a session; report how many of the toasts stay. */

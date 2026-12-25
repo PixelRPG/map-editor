@@ -5,7 +5,7 @@ import { RenameLayerCommand } from '../commands/layer-lifecycle.command.ts'
 import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
 import { EditZoneCommand } from '../commands/zone.command.ts'
 import { differences, type Overruled } from '../utils/json-edit.ts'
-import { PROJECT_META_UPDATE_KIND } from './project-operations.ts'
+import { MAP_RENAME_KIND, type MapName, mapRenamePayload, PROJECT_META_UPDATE_KIND } from './project-operations.ts'
 import type { RecordOp } from './project-record.ts'
 import type { ValueOp } from './project-values.ts'
 
@@ -27,6 +27,14 @@ export function writtenOver<T extends RecordOp | ValueOp>(op: T): WrittenOver<T>
   if (op.kind === PROJECT_META_UPDATE_KIND) {
     return { changes: differences(before, after), back: { ...op, payload: { ...(before as object), before: after } } }
   }
+  if (op.kind === MAP_RENAME_KIND) {
+    const { name, names = {}, before: was, beforeNames = {} } = op.payload
+    const [from, to] = [
+      { name: was, names: beforeNames },
+      { name, names },
+    ]
+    return { changes: differences(from, to), back: withPayloadValue(op, to, from) }
+  }
   const key = valueKeyOf(op)
   if (!key) return null
   return {
@@ -41,6 +49,10 @@ function valueKeyOf(op: RecordOp | ValueOp): string | undefined {
 
 /** The same edit with another value in it. */
 export function withPayloadValue<T extends RecordOp | ValueOp>(op: T, before: unknown, next: unknown): T {
+  if (op.kind === MAP_RENAME_KIND) {
+    const { mapId } = op.payload
+    return { ...op, payload: mapRenamePayload({ mapId, to: next as MapName, before: before as MapName }) }
+  }
   const key = valueKeyOf(op)
   return key ? { ...op, payload: { ...op.payload, [key]: next, before } } : op
 }

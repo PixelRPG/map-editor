@@ -20,7 +20,7 @@ import { figuresCalled } from './speaking-figures.ts'
 
 const LIBRARY = [
   { id: 'holm', name: 'Mr Holm' },
-  { id: 'pell', name: 'Mrs Pell' },
+  { id: 'pell', name: 'Mrs Pell', names: { de: 'Frau Pell' } },
 ]
 
 const person = (kind: string) => new Entity([new PlacementIdComponent(`at-${kind}`, kind)])
@@ -36,6 +36,7 @@ export default async () => {
       sign.addComponent(new EventActionsComponent(lines))
       const all = [holm, pell, renamed, sign]
       expect(figuresCalled('Mr Holm', all, LIBRARY).map(({ id }) => id)).toStrictEqual([holm.id])
+      expect(figuresCalled('Frau Pell', all, LIBRARY).map(({ id }) => id)).toStrictEqual([pell.id])
       // A sign that quotes Tilly is not Tilly.
       expect(figuresCalled('Tilli', all, LIBRARY).map(({ id }) => id)).toStrictEqual([renamed.id])
       pell.addComponent(new DialogueComponent(['Hello'], 'Grandma'))

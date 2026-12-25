@@ -21,7 +21,8 @@ export interface UsagePlace {
 }
 
 export interface UsageOwnersInput {
-  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks' | 'languages'>
+  readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks' | 'languages'> &
+    Partial<Pick<GameProjectData, 'name'>>
   readonly maps: readonly MapData[]
   /** Ids of library entries that are characters: their tap opens the Cast. */
   readonly characterIds: readonly string[]
@@ -57,6 +58,10 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
       const title = tasks.get(id)?.title
       const link: CheckupLink = { action: 'win.edit-task', target: id }
       return { ownerKind: kind, ownerName: title ? resolveText(title, locale, locale) : id, mapName: null, link }
+    }
+    if (kind === 'game') {
+      const link: CheckupLink = { action: 'win.game-section', target: 'start' }
+      return { ownerKind: kind, ownerName: project.name ?? id, mapName: null, link }
     }
     const map = mapId ? mapById.get(mapId) : undefined
     const mapName = map ? map.name?.trim() || map.id : null

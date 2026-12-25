@@ -48,6 +48,8 @@ export interface Cast {
   fighting?: boolean
   /** What Ann does as an enemy. */
   behaviour?: string
+  /** What somebody is called in German. */
+  german?: Record<string, string>
   /** More people in the room, all with "Comes along": Cleo at (3, 3) and Dan at (2, 4). */
   crowd?: boolean
   /** Water right of column 2, in both maps. */
@@ -66,6 +68,7 @@ export async function play({
   fighting = false,
   behaviour = 'chase',
   crowd = false,
+  german = {},
 }: Cast = {}) {
   Logger.getInstance().clearAppenders()
   const game = await open((maps) => {
@@ -96,7 +99,13 @@ export async function play({
     animations: {},
   } as unknown as SpriteSetResource)
   const define = (id: string, components: unknown[], states?: unknown[]) =>
-    applyEntityUpsert(data, { id, name: id, components, states } as unknown as EntityDefinition)
+    applyEntityUpsert(data, {
+      id,
+      name: id,
+      names: german[id] && { de: german[id] },
+      components,
+      states,
+    } as unknown as EntityDefinition)
   const person = (actions: unknown[], more: unknown[] = []) => [
     { type: 'movement', tilesPerSec: 4 },
     { type: 'collision' },

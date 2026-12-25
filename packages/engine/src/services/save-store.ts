@@ -5,6 +5,7 @@ import {
   type SaveFile,
   serializeSaveFile,
 } from '../format/save-file.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import { SAVE_RECORD_VERSION } from '../format/save-record.ts'
 
 /** The places of a project a save goes to: three the player picks, and the autosave. */
@@ -12,7 +13,11 @@ export const SAVE_SLOT_IDS = ['1', '2', '3', 'auto'] as const
 export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number]
 
 /** What a card shows of a save: the file without its record. */
-export interface SaveHeader extends Omit<SaveFile, 'record'> {
+export interface SaveHeader extends Omit<SaveFile, 'record' | 'mapName'> {
+  /** As the file says it, or, from {@link namedSlots}, as the game calls the map now. */
+  mapName: LocalizedText
+  /** Where the hero stood, when the file says it. */
+  mapId?: string
   /** A newer build wrote it: it loads, and some of it may not show. */
   newer: boolean
 }
@@ -71,8 +76,12 @@ export interface SaveHost {
   /** The project the run plays. */
   readonly projectId: string
   readonly projectName: string
+  /** {@link projectName} in every language it has. */
+  readonly title: LocalizedText
   /** What the project calls a map; `undefined` when it does not say. */
   mapName(mapId: string): string | undefined
+  /** {@link mapName} in every language it has. */
+  mapTitle(mapId: string): LocalizedText | undefined
   /** `null` = this host cannot save. */
   store(): SaveStore | null
   /** Whether somebody else's game is played here. */
@@ -86,6 +95,18 @@ export type OpenSaveStore = (projectId: string) => SaveStore | null
 export function parseSlot(stored: unknown, projectId: string): ParsedSaveFile | null {
   if (stored === null || stored === undefined) return null
   return typeof stored === 'string' ? parseSaveFile(stored, projectId) : { damaged: SaveDamage.Unreadable }
+}
+
+/** `slots` with the maps called as the game calls them now, so a card speaks the language of the run. */
+export function namedSlots(slots: SaveSlotInfo[], host: Pick<SaveHost, 'mapTitle'>): SaveSlotInfo[] {
+  const named = (header: SaveHeader): SaveHeader => ({
+    ...header,
+    mapName: (header.mapId && host.mapTitle(header.mapId)) || header.mapName,
+  })
+  return slots.map((slot) => {
+    if (slot.kind === 'ok') return { ...slot, header: named(slot.header) }
+    return slot.kind === 'damaged' && slot.older ? { ...slot, older: named(slot.older) } : slot
+  })
 }
 
 /** The card of a slot. `readOlder` is asked for a damaged slot only, so the others cost one read. */
@@ -133,7 +154,17 @@ export function slotText(file: SaveFile, projectId: string): string | null {
 /** Copies the values one by one, so a card holds on to nothing of the record. */
 function headerOf(file: SaveFile): SaveHeader {
   const { projectId, projectName, savedAt, mapName, playTimeMs, playerId } = file
-  return { projectId, projectName, savedAt, mapName, playTimeMs, playerId, newer: isNewer(file) }
+  const mapId = playerId === null ? null : file.record.players[playerId]?.mapId
+  return {
+    projectId,
+    projectName,
+    savedAt,
+    mapName,
+    ...(mapId && { mapId }),
+    playTimeMs,
+    playerId,
+    newer: isNewer(file),
+  }
 }
 
 /** Whether a newer build wrote `file`, or went on in it at some point. */

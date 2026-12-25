@@ -23,8 +23,8 @@ export type PlacementOverrides = NonNullable<ObjectPlacement['overrides']>
  * (`EntityComponentsEditor.setNonRemovableTypes`).
  */
 export function placementOverridesFrom(
-  base: Pick<EntityDefinition, 'name' | 'components'>,
-  edited: Pick<EntityDefinition, 'name' | 'components'>,
+  base: Pick<EntityDefinition, 'name' | 'names' | 'components'>,
+  edited: Pick<EntityDefinition, 'name' | 'names' | 'components'>,
 ): PlacementOverrides | undefined {
   const components: ComponentData[] = []
   for (const component of edited.components) {
@@ -33,7 +33,13 @@ export function placementOverridesFrom(
     components.push({ ...component })
   }
   const overrides: PlacementOverrides = {}
-  if (edited.name !== base.name) overrides.name = edited.name
+  const isRenamed = edited.name !== base.name
+  const hasOwnWords = !sameJsonValue(edited.names ?? {}, base.names ?? {})
+  if (isRenamed || hasOwnWords) {
+    overrides.name = edited.name
+    // The words of the library in other languages are not those of a name of its own.
+    if (edited.names && hasOwnWords) overrides.names = edited.names
+  }
   if (components.length) overrides.components = components
   return overrides.name === undefined && !overrides.components ? undefined : overrides
 }

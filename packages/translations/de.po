@@ -2842,6 +2842,11 @@ msgstr "Karte nicht gefunden"
 msgid "Map options"
 msgstr "Karten-Optionen"
 
+#. Translators: a map of the game, whose name follows; %s is that name.
+#, javascript-format
+msgid "Map “%s”"
+msgstr "Karte „%s“"
+
 msgid "Maps"
 msgstr "Karten"
 
@@ -3005,6 +3010,9 @@ msgstr "Mein eigenes Spiel"
 
 msgid "Name"
 msgstr "Name"
+
+msgid "Name of the game"
+msgstr "Name des Spiels"
 
 msgid "Name, like “Has the key”"
 msgstr "Name, z. B. „Hat den Schlüssel“"

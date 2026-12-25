@@ -3,6 +3,7 @@ import type { Overruled } from '@pixelrpg/engine'
 /** The keys of what a person types; anything else is a choice, whose value says nothing to them. */
 const WORDS: ReadonlySet<string> = new Set([
   'name',
+  'names',
   'title',
   'note',
   'text',
@@ -16,7 +17,8 @@ const WORDS: ReadonlySet<string> = new Set([
 ])
 
 /** A line of a dialogue in one language has the number and the language behind the key. */
-const isInWords = (path: readonly string[]) => path.slice(-3).some((key) => WORDS.has(key))
+const isInWords = (path: readonly string[]) =>
+  path.slice(-3).some((key) => WORDS.has(key) || key.startsWith('gameTitle.'))
 
 export function isAboutWords({ path, was, next }: Overruled): boolean {
   return typeof was === 'string' && was !== '' && (next === undefined || typeof next === 'string') && isInWords(path)

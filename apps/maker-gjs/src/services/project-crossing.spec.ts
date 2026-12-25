@@ -517,6 +517,26 @@ export default async () => {
       expect(guest.notices).toStrictEqual([])
     })
 
+    await itWithFiles('tells the host whose translation of a name was written over', async () => {
+      const { host, guest } = pair()
+      host.store.setMapName('map-1', { en: 'Mill', de: 'Mühle' })
+      guest.receive()
+      host.receive()
+      host.store.setMapName('map-1', { en: 'Mill', de: 'Alte Mühle' })
+      guest.store.setMapName('map-1', { en: 'Mill', de: 'Windmühle' })
+      host.receive()
+      guest.receive()
+      host.store.setGameName({ en: 'Bell', de: 'Glocke' })
+      guest.store.setGameName({ en: 'Bell', de: 'Klingel' })
+      host.receive()
+      guest.receive()
+      expect(host.notices).toStrictEqual([
+        { kind: 'overruled', words: 'Alte Mühle', theirs: 'Windmühle' },
+        { kind: 'overruled', words: 'Glocke', theirs: 'Klingel' },
+      ])
+      expect(host.store.data).toStrictEqual(guest.store.data)
+    })
+
     await itWithFiles('keeps every edit of one sheet', async () => {
       const one: Edit[] = [
         (store) => store.renameSpriteSet('tiles', 'Meadow'),
@@ -1057,6 +1077,27 @@ export default async () => {
         expect([host, guest].map(({ data }) => data.maps[0].name)).toStrictEqual(['Forest', 'Forest'])
         expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
       }
+    })
+
+    await it('gives back the name of a map in the language that was written over', async () => {
+      if (!hasGLibPaths) return
+      const translate =
+        (de: string): Edit =>
+        (store) =>
+          void store.setMapName('map-1', { en: 'Mill', de })
+      const { host, guest, first, second } = oneLine(translate('Mühle'), translate('Windmühle'), true)
+      first.receive()
+      const [notice] = first.notices
+      expect(notice).toStrictEqual({
+        kind: 'overruled',
+        words: 'Mühle',
+        theirs: 'Windmühle',
+        takeMine: (notice as { takeMine?: () => void } | undefined)?.takeMine,
+      })
+      if (notice?.kind === 'overruled') notice.takeMine?.()
+      second.receive()
+      const names = [host, guest].map(({ data }) => data.maps[0].names)
+      expect(names).toStrictEqual([{ de: 'Mühle' }, { de: 'Mühle' }])
     })
 
     await it('says nothing of it where the first one has written on, or wrote nothing there', async () => {

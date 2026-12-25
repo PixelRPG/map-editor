@@ -18,6 +18,8 @@ import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import { GdkSpriteSetResource } from '@pixelrpg/gjs'
+import { giveStarterWords } from './starter-words.ts'
+import { readBlankStarter } from './templates.ts'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
@@ -199,7 +201,11 @@ export class GameController {
       setCredits: (credits) => this.store.setCredits(credits),
       removeCredit: (id) => removeCreditWithUndo(this.store, host, id),
       setLanguages: (languages) => {
-        this.store.setLanguages(languages)
+        const before = textLanguages(this.store.data)
+        if (!this.store.setLanguages(languages)) return
+        const added = languages.others.filter((code) => code !== before.default && !before.others.includes(code))
+        const starter = added.length > 0 ? readBlankStarter() : null
+        for (const code of starter ? added : []) giveStarterWords(this.store, starter as GameProjectData, code)
       },
       textsIn: (locale) =>
         new TextsPageModel(this.store, locale, () =>
