@@ -123,7 +123,9 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
 export function showMenuRows(drawn: DrawnMenu, held: number | null): void {
   const { layout, first, shown } = drawn
   const { skin, surface, page } = drawn.drawnFor
-  const { rows, cursor } = page
+  const { rows } = page
+  // Words never look chosen: on a page to be read the cursor only marks how far one is.
+  const cursor = isMenuStop(rows[page.cursor]) ? page.cursor : -1
   if (shown && shown[0] === first && shown[1] === cursor && shown[2] === held) return
   drawn.shown = [first, cursor, held]
   const end = first + menuRowsShown(layout, first)
@@ -153,6 +155,11 @@ export function menuStepAt({ layout }: DrawnMenu, value: MenuValue, x: number): 
 /** Whether a press on `row` does anything. */
 export function canPickRow(row: MenuRow): boolean {
   return kindOf(row) === 'button'
+}
+
+/** Whether the cursor can stand on `row`. One that cannot be picked now says why; words are only there to be read, but for those that wait. */
+export function isMenuStop(row: MenuRow | undefined): boolean {
+  return row !== undefined && (row.kind !== 'text' || row.isWaiting === true)
 }
 
 function kindOf({ kind, disabled }: MenuRow): MenuRowKind {

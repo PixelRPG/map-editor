@@ -391,6 +391,8 @@ async function carrying(bag: Record<string, number>, { actions = [] as ActionDat
     /** Move the cursor to the row and confirm. */
     pick(id: string) {
       const to = page().rows.findIndex((row) => row.id === id)
+      // The cursor passes words, so it never gets to a row of them.
+      if (page().rows[to]?.kind === 'text') throw new Error(`${id} is there to be read`)
       while (page().cursor !== to) g.tap(page().cursor < to ? Keys.Down : Keys.Up)
       g.tap(Keys.Enter)
     },
@@ -958,8 +960,9 @@ export default async () => {
       const g = await carrying({ potion: 2, shell: 1 })
       g.pick('bag')
       expect(g.ids()).toStrictEqual(['back', 'bag-keep-shell', 'bag-potion'])
-      g.pick('bag-keep-shell')
-      expect([g.paused(), g.hp()]).toStrictEqual([true, 3])
+      // Past the shell, which is there to be seen.
+      g.tap(Keys.Down)
+      expect([g.page().cursor, g.paused(), g.hp()]).toStrictEqual([2, true, 3])
       g.pick('bag-potion')
       expect([g.paused(), g.hp(), g.mine().bag.potion]).toStrictEqual([false, 5, 2])
       expect(g.named('bag-window')).toBe(undefined)
@@ -1023,8 +1026,8 @@ export default async () => {
       expect([hero.label, hero.details?.length]).toStrictEqual(['Ana', 2])
       expect(JSON.stringify(hero.details?.[0])).toContain('3/8')
       expect(JSON.stringify(hero.details?.[1])).toContain('Stick')
-      g.pick('hero-0')
-      expect(g.page().id).toBe('team')
+      g.tap(Keys.Down)
+      expect([g.page().id, g.page().cursor]).toStrictEqual(['team', 0])
       g.pick('back')
       expect([g.page().id, g.page().cursor]).toStrictEqual(['pause', 2])
     })

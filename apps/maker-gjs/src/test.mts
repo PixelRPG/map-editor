@@ -135,6 +135,7 @@ import placedThingsSuite from './services/placed-things.spec.js'
 import sheetUsersSuite from './services/sheet-users.spec.js'
 import thingPicturesSuite from './services/thing-pictures.spec.js'
 import unfinishedThingsSuite from './services/unfinished-things.spec.js'
+import goldInVainSuite from './services/gold-in-vain.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
@@ -297,6 +298,7 @@ const PARTS = {
     mapEditorDataSuite,
     firstEnemySuite,
     halfEnemiesSuite,
+    goldInVainSuite,
     heroKitSuite,
     thingPicturesSuite,
     unfinishedThingsSuite,

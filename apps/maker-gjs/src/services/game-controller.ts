@@ -42,6 +42,7 @@ import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { askForNobody } from './people-asked-for.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
+import { goldInVain } from './gold-in-vain.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -529,6 +530,7 @@ export class GameController {
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
         halfEnemies: halfEnemies(data, maps),
+        goldInVain: goldInVain(users),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,

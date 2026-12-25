@@ -163,6 +163,41 @@ export function menuFirstFor(layout: MenuLayout, first: number, index: number): 
   return next
 }
 
+/** Where a press up or down leads: the row the cursor is on then, and the first one shown. */
+export interface MenuStep {
+  readonly cursor: number
+  readonly first: number
+}
+
+/**
+ * One press down (`by` 1) or up (-1). The cursor goes to the next row that
+ * `isStop`, around the ends. Words it would jump over unseen are shown first,
+ * a row per press, and it may be out of sight meanwhile.
+ */
+export function menuStep(layout: MenuLayout, at: MenuStep, by: -1 | 1, isStop: (row: number) => boolean): MenuStep {
+  const { cursor } = at
+  const { lastFirst, rows } = layout
+  const first = Math.min(at.first, lastFirst)
+  const end = first + menuRowsShown(layout, first)
+  const isBehind = by > 0 ? cursor >= end : cursor < first
+  let next = isStop(cursor) && isBehind ? cursor : cursor + by
+  while (next >= 0 && next < rows.length && !isStop(next)) next += by
+
+  if (next >= 0 && next < rows.length) {
+    const shows = menuFirstFor(layout, first, next)
+    const skipsWords = by > 0 ? shows > end : shows + menuRowsShown(layout, shows) < first
+    return skipsWords ? { cursor, first: first + by } : { cursor: next, first: shows }
+  }
+  if (by > 0 ? first < lastFirst : first > 0) return { cursor, first: first + by }
+
+  const stops = rows.flatMap((_, row) => (isStop(row) ? [row] : []))
+  const around = by > 0 ? stops[0] : stops[stops.length - 1]
+  if (around === undefined) return { cursor, first: by > 0 ? 0 : lastFirst }
+  // From the end where the words are, unless the row would be out of sight there.
+  if (by > 0) return { cursor: around, first: menuFirstFor(layout, 0, around) }
+  return { cursor: around, first: around === cursor ? lastFirst : menuFirstFor(layout, lastFirst, around) }
+}
+
 /** The first row to show once a finger has moved the rows `distance` device pixels down from `first`. */
 export function menuFirstDragged({ rows, k, lastFirst }: MenuLayout, first: number, distance: number): number {
   const wanted = (rows[first]?.top ?? 0) - distance / k

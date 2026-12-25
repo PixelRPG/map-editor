@@ -2170,6 +2170,9 @@ msgstr "Gib diesem Ding „Bewegung“ oder lass jemand anderen gehen: Es kann n
 msgid "Give this thing “Movement” or pick another one: it cannot walk."
 msgstr "Gib diesem Ding „Bewegung“ oder wähle ein anderes: Es kann nicht gehen."
 
+msgid "Give your hero some with the action “Change gold”."
+msgstr "Gib deiner Spielfigur Gold mit der Aktion „Gold ändern“."
+
 msgid "Gives it"
 msgstr "Gibt ihn her"
 
@@ -2808,8 +2811,13 @@ msgstr "Schau, eine Höhle! Gehen wir hinein?"
 msgid "Looks"
 msgstr "Aussehen"
 
+#. Translators: %s is the name of the item that opens the gate.
 msgid "Made a gate and its key"
 msgstr "Tor und Schlüssel"
+
+#, javascript-format
+msgid "Made a gate for “%s”"
+msgstr "Tor für „%s“ gemacht"
 
 msgid "Main Menu"
 msgstr "Hauptmenü"
@@ -3431,8 +3439,10 @@ msgstr "Jetzt kann man deine Gegner sehen."
 msgid "Now everybody can see your people."
 msgstr "Jetzt kann man deine Personen sehen."
 
-msgid "Now hide the key"
-msgstr "Schlüssel fehlt"
+#. Translators: %s is the name of an item, such as Key or Ticket.
+#, javascript-format
+msgid "Now hide “%s”"
+msgstr "Versteck jetzt „%s“"
 
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
@@ -3878,11 +3888,11 @@ msgstr "Platziere eine Person, eine Truhe, eine Tür"
 msgid "Place in the list"
 msgstr "Platz in der Liste"
 
+msgid "Place it"
+msgstr "Hinlegen"
+
 msgid "Place on map"
 msgstr "Auf Karte platzieren"
-
-msgid "Place the key"
-msgstr "Platzieren"
 
 msgid "Place thing"
 msgstr "Ding hinsetzen"
@@ -4341,6 +4351,13 @@ msgstr "Ausgewählte Animation"
 
 msgid "Selected map"
 msgstr "Ausgewählte Karte"
+
+msgid "Sells it"
+msgstr "Verkauft ihn"
+
+#, javascript-format
+msgid "Sells it, on %s"
+msgstr "Verkauft ihn, auf %s"
 
 msgid "Set flag"
 msgstr "Flagge setzen"
@@ -5805,6 +5822,9 @@ msgstr "Was gesagt wird"
 msgid "What kind"
 msgstr "Art"
 
+msgid "What opens it?"
+msgstr "Was öffnet es?"
+
 msgid "What players can change"
 msgstr "Was man beim Spielen ändern kann"
 
@@ -5940,9 +5960,6 @@ msgstr "Hier fängt deine Spielfigur auf einer Karte an."
 
 msgid "Which item is it?"
 msgstr "Welcher Gegenstand ist es?"
-
-msgid "Which key opens it?"
-msgstr "Welcher Schlüssel?"
 
 msgid "Which plane the next stroke lands on"
 msgstr "In welcher Ebene der nächste Strich landet"
@@ -6351,6 +6368,12 @@ msgstr[0] "„%s“ und %d weiteres brauchen das."
 msgstr[1] "„%s“ und %d weitere brauchen das."
 
 #, javascript-format
+msgid "“%s” and %d more want gold, but there is none"
+msgid_plural "“%s” and %d more want gold, but there is none"
+msgstr[0] "„%s“ und %d weitere Sache wollen Gold, aber es gibt keins"
+msgstr[1] "„%s“ und %d weitere Sachen wollen Gold, aber es gibt keins"
+
+#, javascript-format
 msgid "“%s” and everything on it will be deleted."
 msgstr "„%s“ und alles darauf wird gelöscht."
 
@@ -6457,6 +6480,10 @@ msgstr "„%s“ schickt die Spielfigur immer im Kreis"
 #, javascript-format
 msgid "“%s” uses it."
 msgstr "„%s“ braucht das."
+
+#, javascript-format
+msgid "“%s” wants gold, but there is none"
+msgstr "„%s“ will Gold, aber es gibt keins"
 
 msgid "“Each thing on its own” gives every chest, door or pot its own answer."
 msgstr "„Jedes Ding für sich“ gibt jeder Truhe, Tür und Vase eine eigene Antwort."

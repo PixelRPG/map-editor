@@ -21,6 +21,7 @@
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
+import type { GoldKeeper } from './gold-in-vain.ts'
 import type { HalfEnemies } from './half-enemies.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
@@ -84,6 +85,8 @@ export type CheckupFact =
   | { readonly kind: 'half-enemy'; readonly name: string; readonly others: number }
   /** One that is such an enemy on its map only. */
   | { readonly kind: 'half-enemy-here'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** A shop or an inn wants gold in a game that has none. `others` do, too. */
+  | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A game system is off, and `firstUser` and `others` more in the project use it. `label` is a msgid. */
   | {
       readonly kind: 'system-off'
@@ -196,6 +199,8 @@ export interface GameCheckupInput {
   readonly heroCannotFight?: boolean
   /** Enemies nobody can beat (`halfEnemies`). */
   readonly halfEnemies?: HalfEnemies
+  /** Who wants gold nobody can get (`goldInVain`). */
+  readonly goldInVain?: readonly GoldKeeper[]
   /** What is switched off although the project uses it (`systemsOffButUsed`). */
   readonly systemsOff?: readonly SystemOffButUsed[]
   /** What tasks ask about in vain (`lostTaskRefs`). */
@@ -359,6 +364,15 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     const fact = { kind: 'half-enemy-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
     hints.push({ id: 'half-enemy-here', fact, severity: 'hint', link })
+  }
+
+  const [keeper, ...otherKeepers] = input.goldInVain ?? []
+  if (keeper) {
+    const { mapId, placementId, name } = keeper
+    const mapName = names.get(mapId) ?? mapId
+    const fact = { kind: 'gold-in-vain', name, mapName, others: otherKeepers.length } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
+    hints.push({ id: 'gold-in-vain', fact, severity: 'hint', link })
   }
 
   // A hint: the game runs, and somebody can try it out without fighting. But

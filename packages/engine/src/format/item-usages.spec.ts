@@ -64,6 +64,18 @@ const map = {
 
 export default async () => {
   await describe('findItemUsages', async () => {
+    await it('counts what a shop sells, in the library and changed on a map', async () => {
+      const shop = (...ids: string[]) => ({ type: 'shop', stock: ids.map((itemId) => ({ itemId, price: 3 })) })
+      const data = { entityLibrary: [{ id: 'counter', name: 'Counter', components: [shop('potion', '')] }] }
+      const placed = { id: 'p', defId: 'counter', overrides: { components: [shop('map')] } }
+      const usages = findItemUsages(data as never, [{ id: 'm', objectPlacements: [placed] }] as never)
+      const vias = [...usages].map(([id, list]) => [id, list.map(({ via, mapId }) => [via, mapId])])
+      expect(vias).toStrictEqual([
+        ['potion', [['shop', null]]],
+        ['map', [['shop', 'm']]],
+      ])
+    })
+
     await it("finds items an item's use list gives or takes", async () => {
       const data = {
         entityLibrary: [],
@@ -153,11 +165,11 @@ export default async () => {
       ])
     })
 
-    await it('finds nothing for an item nothing names; Kokiri names only its three pickups', async () => {
+    await it('finds nothing for an item nothing names; Kokiri names its three pickups and what its shop sells', async () => {
       expect(findItemUsages(project, [map]).get('unused')).toBe(undefined)
       expect(findItemUsages(blankStarter as unknown as GameProjectData, []).size).toBe(0)
       const found = findItemUsages(zeldaLike as unknown as GameProjectData, [kokiri as unknown as MapData])
-      expect([...found.keys()].sort()).toStrictEqual(['cloak', 'spear', 'stick'])
+      expect([...found.keys()].sort()).toStrictEqual(['cloak', 'potion', 'spear', 'stick'])
     })
   })
 }

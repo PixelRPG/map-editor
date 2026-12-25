@@ -47,8 +47,8 @@ import {
 } from '../services/menu-build.ts'
 import { keysPage } from '../services/key-words.ts'
 import { keysAreNamed } from '../services/keyboard-seen.ts'
-import { menuFirstDragged, menuFirstFor, menuRowsShown } from '../services/menu-layout.ts'
-import { menuPresses, wrapRow } from '../services/menu-press.ts'
+import { menuFirstDragged, menuFirstFor, menuRowsShown, menuStep } from '../services/menu-layout.ts'
+import { menuPresses } from '../services/menu-press.ts'
 import {
   closeMenu,
   openMenu,
@@ -64,6 +64,7 @@ import {
   type DrawnMenu,
   drawMenu,
   eraseMenu,
+  isMenuStop,
   menuPoint,
   menuRowAt,
   menuStepAt,
@@ -185,7 +186,9 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * Draws the top page of the open menu and turns the player's hands into a
  * picked row, for every menu a game has. With no menu open it does nothing.
  *
- * Up and down move the cursor around the ends, confirm picks its row, cancel
+ * Up and down move the cursor around the ends, past the words that are there
+ * to be read, and move the rows where words are out of sight (`menuStep`).
+ * Confirm picks the row of the cursor, cancel
  * does what the page says, left and right change the value of a row that has
  * one, and a row is picked by a press and release on it.
  * A page that has just appeared hears no finger or mouse button for
@@ -273,11 +276,12 @@ export class MenuSystem extends System {
       cancelHeld: source?.cancelHeld ?? false,
     })
     const page = topMenuPage(menu.state)
-    if (move !== 0) moveCursor(scene, menu, wrapRow(page.cursor, move, page.rows.length))
+    if (move !== 0) walkRows(scene, menu, move < 0 ? -1 : 1)
     showRows(menu)
     const side = Math.sign(source?.menuX ?? 0)
     const by = side === menu.input.sideWas ? 0 : side
     menu.input.sideWas = side
+    if ((by !== 0 || confirm) && move === 0 && !cancel && bringBack(scene, menu)) return
     if (by !== 0 && move === 0) this.step(scene, page.cursor, by < 0 ? -1 : 1)
     else if (confirm) this.confirm(scene, menu, page.cursor)
     else if (cancel) this.cancel(scene, page)
@@ -430,7 +434,8 @@ export class MenuSystem extends System {
     if (last) eraseMenu(last)
     menu.drawn = drawMenu(scene, wanted)
     const first = last?.drawnFor.page.id === wanted.page.id ? last.first : 0
-    settleOnward(menu.drawn, first)
+    if (wanted.page.onward !== undefined) settleOnward(menu.drawn, first)
+    else settleOnStop(wanted.page)
     menu.drawn.first = menuFirstFor(menu.drawn.layout, first, wanted.page.cursor)
     showRows(menu)
   }
@@ -519,21 +524,61 @@ function drag(scene: Scene, event: PointerEvent): void {
   held.on = !held.scrolled && held.row !== null && menuRowAt(menu.drawn, event) === held.row
 }
 
-/** Move the rows; the cursor stays on one that is on screen, so confirm never picks an unseen one. */
+/** Move the rows; the cursor goes along to a button on screen, if there is one. */
 function scroll(scene: Scene, menu: OpenMenu, to: number): void {
   if (!menu.drawn) return
   scrollMenu(menu.drawn, to)
-  const { first, layout } = menu.drawn
-  const { cursor } = topMenuPage(menu.state)
-  moveCursor(scene, menu, Math.max(first, Math.min(cursor, first + menuRowsShown(layout, first) - 1)))
+  const page = topMenuPage(menu.state)
+  const seen = page.rows.flatMap((row, i) => (isMenuStop(row) && isInSight(menu.drawn, i) ? [i] : []))
+  const near = seen.sort((a, b) => Math.abs(a - page.cursor) - Math.abs(b - page.cursor))[0]
+  putCursor(scene, menu, near ?? page.cursor)
 }
 
-function moveCursor(scene: Scene, { state, drawn }: OpenMenu, index: number): void {
-  const page = topMenuPage(state)
+/** One press up or down. */
+function walkRows(scene: Scene, menu: OpenMenu, by: -1 | 1): void {
+  const { drawn, state } = menu
+  if (!drawn) return
+  const { rows, cursor } = topMenuPage(state)
+  const next = menuStep(drawn.layout, { cursor, first: drawn.first }, by, (row) => isMenuStop(rows[row]))
+  scrollMenu(drawn, next.first)
+  putCursor(scene, menu, next.cursor)
+}
+
+/** Show the row of the cursor again where words have pushed it out of sight, so nothing is picked unseen. */
+function bringBack(scene: Scene, menu: OpenMenu): boolean {
+  const { cursor, onward } = topMenuPage(menu.state)
+  if (onward !== undefined || isInSight(menu.drawn, cursor)) return false
+  moveCursor(scene, menu, cursor)
+  return true
+}
+
+function isInSight(drawn: DrawnMenu | null, row: number): boolean {
+  return !drawn || (row >= drawn.first && row < drawn.first + menuRowsShown(drawn.layout, drawn.first))
+}
+
+function moveCursor(scene: Scene, menu: OpenMenu, index: number): void {
+  const { drawn } = menu
   if (drawn) drawn.first = menuFirstFor(drawn.layout, drawn.first, index)
-  if (page.cursor === index) return
+  putCursor(scene, menu, index)
+}
+
+/** The cursor on `index`, with the rows where they are. */
+function putCursor(scene: Scene, { state, drawn }: OpenMenu, index: number): void {
+  const page = topMenuPage(state)
+  const before = page.cursor
   page.cursor = index
-  SessionState.notifyMutation(scene, state)
+  if (drawn && page.onward !== undefined && !(isMenuStop(page.rows[index]) && isInSight(drawn, index))) {
+    settleOnward(drawn, drawn.first)
+  }
+  if (page.cursor !== before) SessionState.notifyMutation(scene, state)
+}
+
+/** A page may be opened, or built again, with the cursor on words: it goes on to the next button. */
+function settleOnStop(page: MenuPage): void {
+  if (isMenuStop(page.rows[page.cursor])) return
+  const after = page.rows.findIndex((row, i) => i > page.cursor && isMenuStop(row))
+  const next = after >= 0 ? after : page.rows.findLastIndex(isMenuStop)
+  if (next >= 0) page.cursor = next
 }
 
 /** A page to be read begins at its first row, and with the cursor on the way on only where all of it is in sight. */

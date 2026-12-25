@@ -20,6 +20,10 @@ export default async () => {
       expect(probe.gateKey()).toBe('')
     })
 
+    await it('offers every item of the game to open a gate, not only keys', async () => {
+      expect(probe.gateOffers()).toStrictEqual(['A new key', 'Ticket', "Tom's key"])
+    })
+
     await it('asks what is in a new chest, or leaves it for later', async () => {
       expect(probe.newChest('Bell')).toBe('bell')
       expect(probe.newChest(null)).toBe('')
