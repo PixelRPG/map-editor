@@ -68,7 +68,7 @@ export default async () => {
     await it('builds a typed envelope with the right kind', async () => {
       const op = createSnapshotRequestOp({ peerId: 'joiner-1', seq: 7, roomId: 'abc' })
       expect(op.kind).toBe(SNAPSHOT_REQUEST_KIND)
-      expect(op.payload).toStrictEqual({ roomId: 'abc' })
+      expect(op.payload).toStrictEqual({ roomId: 'abc', keepsWork: true })
       expect(op.peerId).toBe('joiner-1')
       expect(op.seq).toBe(7)
       expect(isSessionProtocolOp(op)).toBe(true)

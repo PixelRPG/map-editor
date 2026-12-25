@@ -95,6 +95,12 @@ export class GameProjectResource {
     return this.mapResources.get(id)
   }
 
+  /** A map to be changed without being shown. One that was never opened here is the host's own. */
+  public getMapForData(id: string): MapResource | undefined {
+    const data = this.mapResources.has(id) ? undefined : this.hostMapData?.(id)
+    return data ? MapResource.ofData(data) : this.mapResources.get(id)
+  }
+
   constructor(path: string, options?: GameProjectResourceOptions) {
     this.headless = options?.headless ?? this.headless
     this.baseDir = options?.baseDir ?? extractDirectoryPath(path)

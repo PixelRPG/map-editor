@@ -21,6 +21,9 @@ import {
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
+  decodeOperation,
+  EditsUnderway,
+  EditZoneCommand,
   editNameOf,
   EngineEvent,
   isCoveredByWatermark,
@@ -33,17 +36,23 @@ import {
   mapDigest,
   OpChunkReassembler,
   type PeerRole,
+  type LostEdit,
+  PlaceObjectCommand,
   PROJECT_CHECK_KIND,
   PeerSession,
   type ProjectFiles,
   RemoteCursorRenderer,
+  removedUnderOnMap,
+  RenameLayerCommand,
   ResizeMapCommand,
   SESSION_END_KIND,
+  SNAPSHOT_REQUEST_KIND,
   SessionController,
   type SessionProtocolOp,
   SnapshotExchange,
   SpriteSetAddReassembler,
   tileHistoryOf,
+  writtenOverOnMap,
 } from '@pixelrpg/engine'
 
 import { scopedLogger, withTimeout } from './collab-log.ts'
@@ -55,6 +64,7 @@ import { UnconfirmedOps } from './collab-own-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS, waitForPeerConnected } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
 import type { SharedRecord } from './project-store-broadcast.ts'
+import { RecentWords, textsOf } from './recent-words.ts'
 import { SinkBuffer } from './collab-sink-buffer.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
@@ -62,6 +72,13 @@ import { asPng } from './png-file.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 const log = scopedLogger('collab-session')
+
+/** Edits of a map that can hold something a person wrote. */
+const WITH_WORDS: ReadonlySet<string> = new Set([
+  RenameLayerCommand.KIND,
+  PlaceObjectCommand.KIND,
+  EditZoneCommand.KIND,
+])
 
 /** How many whole maps, picture sets or pictures may wait for the project to open. Each can be large. */
 const MAX_WAITING_FILES = 200
@@ -230,6 +247,11 @@ export class CollabSession {
   /** See `ProjectSyncSession.recordStart`; known once the copy is here. */
   recordStart = 0
 
+  /** See `ProjectSyncSession`; the `ProjectStore` registers both. */
+  isWritingOver: (() => boolean) | null = null
+  onMapWrittenOver: ((mapId: string, command: Command) => void) | null = null
+  onMapEditLost: ((lost: LostEdit) => void) | null = null
+
   private maps: ClosedMaps | null = null
   private readonly projectOps: SinkBuffer<ProjectOp>
   private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>(MAX_WAITING_FILES, () => this.drifted(true))
@@ -254,6 +276,8 @@ export class CollabSession {
   private readonly stamper: OutboundOpStamper
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps()
+  private readonly written = new RecentWords()
+  private readonly underway = new EditsUnderway<Operation>()
   private readonly check: MapCheck
   /** The same for the project record, which has edits and counts of its own. */
   private readonly projectCheck: MapCheck
@@ -263,6 +287,8 @@ export class CollabSession {
   /** All edits of the peer below this number are dealt with. */
   private peerSeq = 0
   private controlSeq = 0
+  /** See `ProjectSnapshot.keepsWork`: the app on the other side. */
+  private keepsWork = false
   /** Undoes what {@link setEngine} connected. */
   private readonly engineSubs: Array<() => void> = []
   private readonly spriteSetReassembler = new SpriteSetAddReassembler()
@@ -414,7 +440,7 @@ export class CollabSession {
     const gameId = gameIdOf(folderOf(resource))
     const projectNextSeq = this.projectRecord?.shared() ?? 0
     const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq, projectNextSeq }
-    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId }
+    return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId, keepsWork: true }
   }
 
   /** Half a stroke must not travel: it could still be taken back. */
@@ -459,6 +485,7 @@ export class CollabSession {
   }
 
   private handleControl(op: SessionProtocolOp): void {
+    if (op.kind === SNAPSHOT_REQUEST_KIND) this.friendKeepsWork(op.payload.keepsWork === true)
     switch (op.kind) {
       case SESSION_END_KIND:
         void this.endedByOther('peer')
@@ -480,6 +507,11 @@ export class CollabSession {
     }
   }
 
+  private friendKeepsWork(keeps: boolean): void {
+    this.keepsWork = keeps
+    this.engine?.setFriendKeepsWork(keeps)
+  }
+
   private sendControl(kind: string, payload: object): void {
     if (this.over) return
     this.peer.sendOp({ kind, payload, peerId: this.peerId, seq: this.controlSeq++ })
@@ -497,6 +529,10 @@ export class CollabSession {
       if (map && !(map instanceof Promise)) tileHistoryOf(map.mapData).settle(edits)
     }
     if (op.mapId) this.edited(op.mapId)
+    const command = op.over && op.mapId ? decodeOperation(op)?.command : undefined
+    if (op.mapId && command) this.onMapWrittenOver?.(op.mapId, command)
+    const lost = removedUnderOnMap(op, this.underway.unseenBy(op))
+    if (lost) this.onMapEditLost?.(lost)
   }
 
   /** The host is the one that asks, so a difference is found once and not twice. */
@@ -545,6 +581,7 @@ export class CollabSession {
 
   private connectEngine(engine: Engine): void {
     engine.setGuest(this.isGuest)
+    engine.setFriendKeepsWork(this.keepsWork)
     this.controller = new SessionController({
       engine,
       session: this.peer,
@@ -561,6 +598,7 @@ export class CollabSession {
       }),
       engine.onSelectionChanged((placementIds) => this.awareness.sendSelection({ placementIds })),
       () => engine.setGuest(false),
+      () => engine.setFriendKeepsWork(false),
     )
     const mapSub = engine.events.on(EngineEvent.MAP_LOADED, () => this.hidePointer())
     this.engineSubs.push(() => mapSub.close())
@@ -586,9 +624,23 @@ export class CollabSession {
 
   private stampEdit(op: Operation, lift?: Command): Operation {
     if (op.mapId) this.edited(op.mapId)
-    if (!this.isGuest) return { ...op, seen: this.peerSeq }
-    this.unconfirmed.sent(op, lift)
-    return op
+    if (WITH_WORDS.has(op.kind)) this.rememberWords(op)
+    this.underway.sent(op)
+    if (this.isGuest) this.unconfirmed.sent(op, lift)
+    return { ...op, seen: this.peerSeq, ...this.overMark() }
+  }
+
+  private rememberWords(op: Operation): void {
+    const command = decodeOperation(op)?.command
+    if (command) this.written.add(textsOf(writtenOverOnMap(command)?.changes, op.payload))
+  }
+
+  wroteOnMap(words: string): boolean {
+    return this.written.has(words)
+  }
+
+  private overMark(): { over?: true } {
+    return this.isWritingOver?.() ? { over: true } : {}
   }
 
   /**
@@ -656,6 +708,7 @@ export class CollabSession {
    */
   async requestSnapshot(timeoutMs?: number): Promise<ProjectSnapshot> {
     const snapshot = await this.snapshotExchange.request(this.roomId, timeoutMs)
+    this.friendKeepsWork(snapshot.keepsWork === true)
     const { opWatermark } = snapshot
     if (opWatermark) {
       this.router.drop((op) => isCoveredByWatermark(op, opWatermark))

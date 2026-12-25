@@ -156,6 +156,8 @@ export default async () => {
         ...mill,
         name: 'Tower',
       })
+      const plain = order.receiveValue({ name: 'Mill' }, op({ name: 'Tower' }, { name: 'Mill' }))
+      expect(plain).toStrictEqual({ name: 'Tower' })
     })
   })
 }

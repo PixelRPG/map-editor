@@ -633,9 +633,15 @@ export type ProjectOp = (
 ) & {
   /**
    * How many project ops of the guest the host had taken in when it sent this
-   * one, as `Operation.seen` for map edits. Only a host says it; an older one does not.
+   * one, as `Operation.seen` for map edits. A guest says it for
+   * `removedUnder` alone. An older app does not say it.
    */
   seen?: number
+  /**
+   * The sender had seen what the other person wrote in this field, and wrote
+   * over it. Whoever wrote it first is told. An older app does not say so.
+   */
+  over?: true
 }
 
 /**
@@ -1404,6 +1410,20 @@ export function applyMapSpriteSetsSet(
 }
 
 /** Build a map-rename envelope (whole new name, keyed by map id). */
+export function mapRenamePayload({
+  mapId,
+  to,
+  before,
+}: {
+  mapId: string
+  to: MapName
+  before?: Partial<MapName>
+}): MapRenameOp['payload'] {
+  const [names, beforeNames] = [to.names ?? {}, before?.names ?? {}]
+  const hasOthers = Object.keys({ ...names, ...beforeNames }).length > 0
+  return { ...upsert({ mapId, name: to.name }, before?.name), ...(hasOthers && { names, beforeNames }) }
+}
+
 export function createMapRenameOp(args: {
   peerId: string
   seq: number
@@ -1411,14 +1431,8 @@ export function createMapRenameOp(args: {
   to: MapName
   before?: Partial<MapName>
 }): MapRenameOp {
-  const { mapId, to, before } = args
-  const names = to.names || before?.names ? { names: to.names ?? {}, beforeNames: before?.names ?? {} } : {}
-  return {
-    kind: MAP_RENAME_KIND,
-    payload: { ...upsert({ mapId, name: to.name }, before?.name), ...names },
-    peerId: args.peerId,
-    seq: args.seq,
-  }
+  const { peerId, seq, ...edit } = args
+  return { kind: MAP_RENAME_KIND, payload: mapRenamePayload(edit), peerId, seq }
 }
 
 /** Build a map-remove envelope. */
