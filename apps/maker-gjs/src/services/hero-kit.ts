@@ -103,15 +103,8 @@ export function turnSystemOn(
   const before = data?.gameSystems ?? {}
   store.setGameSystemEnabled(id, true)
   const after = data?.gameSystems ?? {}
-  const changed = Object.keys(after).filter((key) => after[key] !== before[key])
   return () => {
-    if (!data || store.data !== data) return
-    const next = { ...data.gameSystems }
-    for (const key of changed) {
-      if (before[key]) next[key] = before[key]
-      else delete next[key]
-    }
-    store.setGameSystems(next)
+    if (data && store.data === data) store.setGameSystems(before, after)
   }
 }
 

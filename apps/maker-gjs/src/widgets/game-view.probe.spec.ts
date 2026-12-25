@@ -21,5 +21,18 @@ export default async () => {
     await it('leads from the name on Info to where it is changed', async () => {
       expect(probe.sectionAfterNameTap()).toBe('start')
     })
+
+    await it('keeps the switch under your finger when a friend turns on another rule', async () => {
+      const seen = probe.flipWhileAFriendFlips('tasks', 'companion')
+      expect(seen.stays).toBe(true)
+      expect(seen.on).toBe(true)
+      expect(seen.said).toBe(0)
+      expect(seen.flips).toStrictEqual([['tasks', true]])
+      expect(seen.open).toBe(false)
+    })
+
+    await it('asks about empty hearts only while there is fighting', async () => {
+      expect(probe.heartsRowShows()).toStrictEqual([false, true, false])
+    })
   })
 }

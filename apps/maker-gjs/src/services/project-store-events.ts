@@ -51,6 +51,8 @@ export type ProjectStoreNotice =
   /** Files of a shared game that did not get here: too large, or not what they say they are. */
   | { kind: 'files-left-out'; names: string[] }
   | { kind: 'sprite-set-save-failed' }
+  /** The other person wrote over what was just chosen here; both strings empty where it is no text. */
+  | { kind: 'overruled'; words: string; theirs: string }
   | ProjectSaveNotice
   | { kind: 'sprite-set-imported'; name: string }
   | { kind: 'map-save-failed' }

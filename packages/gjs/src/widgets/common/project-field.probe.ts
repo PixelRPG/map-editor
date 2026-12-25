@@ -45,6 +45,28 @@ export function typeAndLeave(typed: string, options: { isName: boolean; how: 'le
 }
 
 /**
+ * The project says "Post" while the cursor is in a row that shows "Sign": after
+ * Enter on other words, after typing on, and where nothing was stored from here.
+ */
+export function wordsFromOutside(typed: string | null, more = ''): string {
+  const row = new Adw.EntryRow({ text: 'Sign' })
+  const field = new ProjectField(row, { write: () => {} })
+  const { window } = inWindow(row, new Gtk.Button())
+  const text = row.get_delegate() as Gtk.Text
+  text.grab_focus()
+  if (typed !== null) {
+    row.set_text(typed)
+    text.emit('activate')
+    row.set_text(typed + more)
+  }
+  field.show('Post')
+  const shown = row.get_text()
+  field.forget()
+  window.destroy()
+  return shown
+}
+
+/**
  * Leave a field for a row of a list that is drawn anew by what the field
  * stores. Answers how often that was; GTK would hang in the middle of it.
  */

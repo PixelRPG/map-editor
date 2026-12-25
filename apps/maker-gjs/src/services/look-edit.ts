@@ -20,8 +20,13 @@ export function editSkin(
   const after = change(before)
   if (JSON.stringify(after) === JSON.stringify(before)) return
   if (!store.setUi({ section: 'skin', value: after })) return
+  type Key = keyof UiSkin
+  const keys = (Object.keys({ ...before, ...after }) as Key[]).filter(
+    (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]),
+  )
   report({
-    undo: () => void store.setUi({ section: 'skin', value: stored ? before : null }),
-    left: () => JSON.stringify(store.data?.ui?.skin),
+    // Only what this step changed: somebody else may have chosen something since.
+    undo: () => void store.setUi({ section: 'skin', value: stored ? before : null, before: after }),
+    left: () => JSON.stringify(keys.map((key) => store.data?.ui?.skin?.[key])),
   })
 }

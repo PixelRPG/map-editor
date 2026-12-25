@@ -387,27 +387,12 @@ export class GameController {
       if (!this.store.renameProject(value)) this._rebuild()
       return
     }
-    data.properties ??= {}
-    const props = data.properties
-    switch (field) {
-      case 'author':
-        props.author = value
-        break
-      case 'version':
-        props.version = value
-        break
-      case 'description':
-        props.description = value
-        break
-      case 'tileSize': {
-        const n = Number.parseInt(value, 10)
-        if (Number.isFinite(n) && n > 0) props.defaultTileSize = n
-        break
-      }
+    if (field !== 'tileSize') {
+      this.store.editProjectProperties({ [field]: value })
+      return
     }
-    // Persist + coarse broadcast (the whole name + properties bag, so
-    // the receiver replaces wholesale — idempotent, mirrors entity.upsert).
-    this.store.commitProjectMeta()
+    const size = Number.parseInt(value, 10)
+    if (Number.isFinite(size) && size > 0) this.store.editProjectProperties({ defaultTileSize: size })
   }
 
   /**
