@@ -283,6 +283,14 @@ export async function together() {
       if (!row) throw new Error(`no row "${title}" on screen`)
       return row.get_delegate() as Gtk.Text
     },
+    /** What the note at the field of `text` says. */
+    noteAt(text: Gtk.Text): string {
+      const notes = [...within(text.get_ancestor(Adw.EntryRow.$gtype) ?? text)].filter(
+        (one) => one instanceof Gtk.Popover,
+      )
+      const label = notes.flatMap((note) => [...within(note)]).find((one) => one instanceof Gtk.Label && one.wrap)
+      return (label as Gtk.Label | undefined)?.label ?? ''
+    },
     unfold(title: RegExp) {
       const row = [...within(root())].find((one) => one instanceof Adw.ExpanderRow && title.test(one.title))
       if (!row) throw new Error(`no row ${title}`)

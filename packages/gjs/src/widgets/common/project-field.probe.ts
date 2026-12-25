@@ -66,6 +66,64 @@ export function wordsFromOutside(typed: string | null, more = ''): string {
   return shown
 }
 
+/** The label and the button of the note at a field. */
+export function noteAt(field: Gtk.Widget): { says: string; button: Gtk.Button } | null {
+  for (let child = field.get_first_child(); child; child = child.get_next_sibling()) {
+    if (!(child instanceof Gtk.Popover)) continue
+    const label = child.get_child()?.get_first_child() as Gtk.Label
+    return { says: label.get_label(), button: label.get_next_sibling() as Gtk.Button }
+  }
+  return null
+}
+
+/**
+ * Two people in one field that shows "Sign": the project says "Post" while the
+ * cursor is in it, after `typed`, or after `typed` and Enter. What the note
+ * says, what is in the field once its button was pressed, and what was stored.
+ */
+export function wordsOfTwo(typed: string, how: 'typing' | 'enter', press: boolean) {
+  const row = new Adw.EntryRow({ text: 'Sign' })
+  const stored: string[] = []
+  const field = new ProjectField(row, { write: (words) => stored.push(words) })
+  const { window } = inWindow(row, new Gtk.Button())
+  const text = row.get_delegate() as Gtk.Text
+  text.grab_focus()
+  row.set_text(typed)
+  if (how === 'enter') text.emit('activate')
+  const before = noteAt(row)?.says ?? null
+  field.show('Post')
+  const note = noteAt(row)
+  if (press) note?.button.emit('clicked')
+  settle()
+  const hasCursor = field.hasCursor
+  const shown = row.get_text()
+  window.set_focus(null)
+  settle()
+  const after = noteAt(row)?.says ?? null
+  window.destroy()
+  return { before, says: note?.says ?? null, hasCursor, shown, stored, after }
+}
+
+/** A row drawn anew by a friend's words while the cursor is in it, after Enter or while typing. */
+export function noteInTheNewRow(how: 'typing' | 'enter') {
+  const row = new Adw.EntryRow({ text: 'Sign' })
+  const next = new Adw.EntryRow({ text: 'Post' })
+  const field = new ProjectField(row, { write: () => {} })
+  const { window } = inWindow(row, next)
+  const text = row.get_delegate() as Gtk.Text
+  text.grab_focus()
+  row.set_text('Mine')
+  if (how === 'enter') text.emit('activate')
+  const state = field.release()
+  const after = new ProjectField(next, { write: () => {} })
+  next.get_delegate()?.grab_focus()
+  after.resume(state)
+  const seen = { says: noteAt(next)?.says ?? null, shown: next.get_text() }
+  after.forget()
+  window.destroy()
+  return seen
+}
+
 /**
  * Leave a field for a row of a list that is drawn anew by what the field
  * stores. Answers how often that was; GTK would hang in the middle of it.

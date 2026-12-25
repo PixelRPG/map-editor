@@ -2,6 +2,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { signalsOf } from '../../utils/discard.ts'
+import { FieldNote } from './field-note.ts'
 
 export interface ProjectFieldOptions {
   /**
@@ -23,6 +24,10 @@ export interface FieldState {
   readonly isTyped: boolean
   /** The two ends of the selection; the same where only the cursor stands. */
   readonly bounds: readonly [number, number]
+  /** What the project had. */
+  readonly stored: string
+  /** What was stored from it while the cursor was in it. */
+  readonly mine: string | null
 }
 
 /** What a field needs of the widget it sits on. */
@@ -51,7 +56,8 @@ const LEAVING = new Set<ProjectField>()
  * - It stores when it is left, on Enter and when it goes off screen, never
  *   letter by letter: a friend sees whole words, and one edit is one undo step.
  * - Where two people write the same field, the one who leaves it last wins, and
- *   both then see those words.
+ *   both then see those words. Whoever still has the cursor in it is told at
+ *   once, with the other text one press away ({@link FieldNote}).
  */
 export class ProjectField {
   private readonly host: TextHost
@@ -59,8 +65,10 @@ export class ProjectField {
   private shown: string
   /** What the project has. */
   private stored: string
-  /** The words in it were stored from here, and the cursor has not left since. */
-  private isStoredHere = false
+  /** The words stored from here since the cursor came in. */
+  private mine: string | null = null
+  private isWriting = false
+  private readonly note: FieldNote
   private isReleased = false
   /** The project answered to what is being stored. */
   private isAnswered = false
@@ -70,13 +78,17 @@ export class ProjectField {
     widget: (Gtk.Editable & Gtk.Widget) | Gtk.TextView,
     private readonly options: ProjectFieldOptions,
   ) {
+    this.note = new FieldNote(widget)
     this.host = widget instanceof Gtk.TextView ? viewHost(widget) : editableHost(widget)
     this.shown = this.host.get()
     this.stored = this.shown
     FIELDS.set(widget, this)
     const signals = signalsOf(widget)
     // GTK holds the widget, and an entry of its own would hold what the field writes to.
-    signals.onEnd(() => FIELDS.delete(widget))
+    signals.onEnd(() => {
+      FIELDS.delete(widget)
+      this.note.hide()
+    })
     const focus = new Gtk.EventControllerFocus()
     signals.connect(focus, 'leave', () => this.commitSoon())
     this.host.text.add_controller(focus)
@@ -94,21 +106,37 @@ export class ProjectField {
     return focus !== null && focus !== undefined && (focus === this.host.text || focus.is_ancestor(this.host.text))
   }
 
-  /** The project has these words now. They come into view when nobody is in the field. */
+  /** The project has these words now. They come into view when nobody is in the field, and are told where somebody is. */
   show(words: string): void {
     if (this.isReleased) {
       this.reset(words)
       return
     }
+    const isNews = words !== this.stored && !this.isWriting
     this.stored = words
     this.isAnswered = true
-    if (!this.isTouched && (this.isStoredHere || !this.hasCursor)) this.put(words)
+    if (!this.isTouched && (this.mine !== null || !this.hasCursor)) this.put(words)
+    if (isNews && this.hasCursor) this.tell()
+  }
+
+  /** Somebody else changed what the project has while the cursor is in the field. */
+  private tell(): void {
+    const { mine } = this
+    if (this.host.get() !== this.stored) this.note.sayTheirs(this.stored, () => this.forget())
+    else if (mine && mine !== this.stored) this.note.sayMine(mine, () => this.storeAgain(mine))
+    else this.note.hide()
+  }
+
+  private storeAgain(words: string): void {
+    this.host.put(words)
+    this.commit()
   }
 
   /** The field is about another thing from now on: store what was typed for the old one first. */
   reset(words: string): void {
+    this.note.hide()
     this.isReleased = false
-    this.isStoredHere = false
+    this.mine = null
     this.stored = words
     this.put(words)
   }
@@ -124,7 +152,7 @@ export class ProjectField {
       this.leaving = 0
       this.commit()
       if (!this.hasCursor) {
-        this.isStoredHere = false
+        this.mine = null
         this.options.left?.()
       }
       return GLib.SOURCE_REMOVE
@@ -140,6 +168,7 @@ export class ProjectField {
   commit(): void {
     LEAVING.delete(this)
     if (this.isReleased) return
+    this.note.hide()
     if (!this.isTouched) {
       this.put(this.stored)
       return
@@ -148,16 +177,20 @@ export class ProjectField {
     const words = this.options.isName ? typed.trim() : typed
     if (words !== this.stored && !(this.options.isName && words === '')) {
       this.isAnswered = false
-      if (this.options.write(words) === false) return
+      this.isWriting = true
+      const isRefused = this.options.write(words) === false
+      this.isWriting = false
+      if (isRefused) return
       // A host that does not answer took them as they are.
       if (!this.isAnswered) this.stored = words
-      this.isStoredHere = this.hasCursor
+      this.mine = this.hasCursor ? this.stored : null
     }
     this.put(this.stored)
   }
 
   /** Put the project's words back, whatever was typed. */
   forget(): void {
+    this.note.hide()
     this.put(this.stored)
   }
 
@@ -167,16 +200,26 @@ export class ProjectField {
    */
   release(): FieldState {
     LEAVING.delete(this)
-    const state = { words: this.host.get(), isTyped: this.isTouched, bounds: this.host.bounds() }
+    this.note.hide()
+    const words = this.host.get()
+    const state = { words, isTyped: this.isTouched, bounds: this.host.bounds(), stored: this.stored, mine: this.mine }
     this.isReleased = true
-    return state
+    if (!this.isWriting) return state
+    // Being stored right now, they are what the project has.
+    const stored = this.options.isName ? words.trim() : words
+    return { ...state, stored, mine: stored }
   }
 
-  /** Go on where the field was that this one replaces: the cursor is in it, so nothing in it changes. */
-  resume({ words, isTyped, bounds }: FieldState): void {
-    if (!isTyped) this.shown = words
-    this.host.put(words)
+  /** Go on where the field was that this one replaces: the cursor is in it, so nothing in it changes by itself. */
+  resume({ words, isTyped, bounds, stored, mine }: FieldState): void {
+    this.mine = mine
+    // Its own words were stored and somebody else's count now: those stay in view.
+    if (isTyped || mine === null) {
+      if (!isTyped) this.shown = words
+      this.host.put(words)
+    }
     this.host.select(bounds)
+    if (this.stored !== stored) this.tell()
   }
 
   private put(words: string): void {

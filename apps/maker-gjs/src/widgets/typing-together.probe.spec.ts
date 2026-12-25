@@ -290,8 +290,22 @@ export default async () => {
         await typeOn('!')
         page.same(t, 'Mine')
         await t.arrive()
+        expect(t.noteAt(await t.field(page.row))).toBe('Changed meanwhile: “Mine”')
         await stopTyping()
         expect(await shown()).toBe('Theirs of us!')
+        expect(both()).toStrictEqual(twice('Theirs of us!'))
+      })
+
+      await it('shows the words of the friend after Enter on other ones', async () => {
+        const text = await typeOn('.')
+        text.emit('activate')
+        await t.arrive()
+        expect(t.noteAt(await t.field(page.row))).toBe('')
+        page.same(t, 'Theirs of us!')
+        await t.arrive()
+        expect(await shown()).toBe('Theirs of us!')
+        expect(t.noteAt(await t.field(page.row))).toBe('Changed meanwhile. You wrote: “Theirs of us!.”')
+        await stopTyping()
         expect(both()).toStrictEqual(twice('Theirs of us!'))
       })
 

@@ -976,6 +976,16 @@ msgstr ""
 msgid "Change “%1$s” by +%2$s"
 msgstr ""
 
+#. Translators: somebody else changed the text you just wrote; %s is what you wrote.
+#, javascript-format
+msgid "Changed meanwhile. You wrote: “%s”"
+msgstr ""
+
+#. Translators: somebody else changed the text while you write in it; %s is what it says now.
+#, javascript-format
+msgid "Changed meanwhile: “%s”"
+msgstr ""
+
 msgid "Changed the look"
 msgstr ""
 
@@ -1518,6 +1528,9 @@ msgid "Editing"
 msgstr ""
 
 msgid "Editing with you"
+msgstr ""
+
+msgid "Emptied meanwhile."
 msgstr ""
 
 msgid "Empty"
@@ -4058,6 +4071,12 @@ msgid "Take it out of these places first:"
 msgstr ""
 
 msgid "Take item"
+msgstr ""
+
+msgid "Take mine"
+msgstr ""
+
+msgid "Take this"
 msgstr ""
 
 msgid "Takes it"
