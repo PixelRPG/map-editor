@@ -38,7 +38,7 @@ import { ProjectLoadInProgressError } from './project-load-in-progress.error.ts'
 import { ProjectScreenLoader } from './project-screen-loader.ts'
 import { formatError } from '../utils/format-error.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { swapInScene } from './scene-swap.ts'
+import { emptyScene, swapInScene } from './scene-swap.ts'
 
 /**
  * Excalibur's `Loader` exposes events through an untyped `on`; this is
@@ -410,7 +410,9 @@ export class ProjectLoader {
       if (file.savedAt !== null) session.saves.lastSavedAt = Date.parse(file.savedAt)
     })
     this.disposeAudio()
+    const left = this.host.excalibur.currentScene
     await this.show(mapId, mapResource, scene, true)
+    if (left instanceof MapScene) emptyScene(left)
     this.begun++
     // Out of the editor straight into a save: that is where this run began.
     this.beginning ??= { mapId }
@@ -475,6 +477,8 @@ export class ProjectLoader {
     // A last hit was dealt on the way out, or the story ended there.
     const over = carryRuntime ? SessionState.get(current, GameOverStateComponent) : null
     if (over) SessionState.set(scene, new GameOverStateComponent(over.ending))
+    // Not earlier: all of the above is read from it.
+    if (current instanceof MapScene) emptyScene(current)
   }
 
   /** A scene that is ready to be shown. A run on the current one hands its zoom on. */

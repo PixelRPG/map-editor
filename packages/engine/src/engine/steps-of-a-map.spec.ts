@@ -44,6 +44,20 @@ export default async () => {
       expect(painted(engine, 'room')).toStrictEqual([1])
     })
 
+    await it('do not keep the map that was left, nor its things', async () => {
+      const { engine } = await open()
+      paint(engine, 1)
+      const room = engine.excalibur.currentScene
+      expect(room.entities.length).toBeGreaterThan(0)
+      await engine.loadMap('cave')
+      const cave = engine.excalibur.currentScene
+      expect([room.entities.length, cave.entities.length > 0]).toStrictEqual([0, true])
+      // The same map again shares its tiles with the scene before it.
+      await engine.loadMap('cave')
+      expect([cave.entities.length, engine.excalibur.currentScene.tileMaps.length > 0]).toStrictEqual([0, true])
+      expect(engine.excalibur.currentScene.tileMaps.every(({ isActive }) => isActive)).toBe(true)
+    })
+
     await it('are there again after a run through a door', async () => {
       const { engine } = await open()
       paint(engine, 1)
