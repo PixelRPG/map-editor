@@ -13,10 +13,12 @@ export default async () => {
       return
     }
 
-    await it('has a Library that fits a phone', async () => {
+    const fits = async () => {
       const seen = await probe.libraryTooWide(360)
       expect(Object.keys(seen).length).toBe(12)
       expect(Object.entries(seen).filter(([, found]) => found.length > 0)).toStrictEqual([])
-    })
+    }
+    // Millions of pixels, drawn without a GPU: seconds of work, more on a busy machine.
+    await it('has a Library that fits a phone', fits, 20_000)
   })
 }

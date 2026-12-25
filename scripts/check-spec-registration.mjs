@@ -22,6 +22,9 @@
  * same reason a spec may not call `describe`/`it`/`on` at its top level: that
  * runs on import, in every process.
  *
+ * A spec of the display entry says so when it cannot run: a bare `return` or an
+ * `if (…) await it(…)` on such a condition drops its tests without a word.
+ *
  * Runs in CI (Node is already provisioned for the gjsify CLI bootstrap)
  * and locally via `gjsify run check:specs` at the workspace root.
  */
@@ -52,6 +55,10 @@ function collectSpecs(dir, acc = []) {
   }
   return acc
 }
+
+/** A test left out by a condition on the display, without an `it.skip` that says it. */
+const SILENT_SKIP =
+  /\bif \([^\n]*(?:[Dd]isplay|[Dd]ialogs|isGjs)[^\n]*\)\s*(?:\{\s*)?(?:return\b|(?:await )?(?:it|describe)\()/
 
 /** The display-only entry a package may add beside `test.mts`. */
 const DISPLAY_ENTRY = 'test.display.mts'
@@ -141,6 +148,10 @@ for (const pkg of PACKAGES) {
       failures++
     } else {
       const [home] = homes
+      if (home.file === DISPLAY_ENTRY && SILENT_SKIP.test(readFileSync(specFile, 'utf8'))) {
+        console.error(`✗ [${pkg}] ${rel} leaves tests out without a word — say it with \`it.skip('needs …')\``)
+        failures++
+      }
       const name = home.importedNameByPath.get(rel)
       if (!home.runNames.has(name)) {
         console.error(

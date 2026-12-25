@@ -31,7 +31,7 @@ export default async () => {
     await it('is drawn anew after painting', async () => {
       const { mapData, key } = game()
       const before = key()
-      mapData.layers[0].sprites?.push({ x: 1, y: 0, spriteId: 9 })
+      mapData.layers[0].sprites?.push({ x: 1, y: 0, spriteSetId: 'a', spriteId: 9 })
       expect(key()).not.toBe(before)
     })
 

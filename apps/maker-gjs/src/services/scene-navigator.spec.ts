@@ -4,7 +4,7 @@ import type { SampleScene } from '@pixelrpg/gjs'
 import type { LoadedProject } from './project-loader.ts'
 import { SceneNavigator, type SceneNavigatorContext } from './scene-navigator.ts'
 
-const scene = (id: string): SampleScene => ({ id, name: `Room ${id}`, rows: [], x: 0, y: 0, tilePx: 4 })
+const scene = (id: string): SampleScene => ({ id, name: `Room ${id}`, rows: [], x: 0, y: 0, tilePx: 4, events: 0 })
 
 interface Calls {
   setScene: string[]

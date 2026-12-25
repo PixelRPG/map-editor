@@ -28,6 +28,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:chrome-stages": "node scripts/check-chrome-stages.mjs",
     "test": "gjsify foreach test -v -p --include @pixelrpg/engine --include @pixelrpg/gjs --include @pixelrpg/maker-gjs --include @pixelrpg/signalling-server --include @pixelrpg/mcp-bridge --include @pixelrpg/game-browser",
+    "test:display": "node scripts/run-display-tests.mjs",
     "start": "gjsify workspace @pixelrpg/maker-gjs start",
     "start:storybook": "gjsify workspace @pixelrpg/gjs storybook",
     "clear": "gjsify foreach clear -v -p",

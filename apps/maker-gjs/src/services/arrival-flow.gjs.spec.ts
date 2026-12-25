@@ -54,7 +54,7 @@ function rig({
   const asker: ArrivalAsker = {
     mapId,
     question: { kind: 'arrival', targetMapId: null },
-    ...(isDoor ? { door: { tile: { x: 9, y: 5 }, definition, teleport: { type: 'teleport' } } } : {}),
+    ...(isDoor ? { door: { tile: { x: 9, y: 5 }, definition, teleport: {} } } : {}),
     leave: () => say('leave'),
     answer: (answer) => {
       if (answer.kind === 'arrival') say(`point at ${answer.mapId} ${answer.tile.x},${answer.tile.y}`)

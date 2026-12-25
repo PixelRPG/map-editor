@@ -26,7 +26,7 @@ function model(playerOptions: PlayerOptionsSummary): GameViewModel {
     description: '',
     tileSize: 16,
     path: '',
-    gameRules: { switchable: [], alwaysOn: [] },
+    gameRules: { heartsEmpty: null, switchable: [], alwaysOn: [] },
     checkup: [],
     startMap: null,
     hero: null,
@@ -46,6 +46,13 @@ function model(playerOptions: PlayerOptionsSummary): GameViewModel {
     flags: [],
     items: [],
     routines: [],
+    tasks: {
+      project: '',
+      tasks: [],
+      languages: { default: 'en', others: [], plain: 'en' },
+      isOn: false,
+      neverDone: [],
+    },
   }
 }
 

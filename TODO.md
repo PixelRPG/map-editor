@@ -180,10 +180,14 @@ Found with 1.0.1, the newest release. Each keeps objects of an engine alive afte
 
 ## Cleanup / debt
 
+- **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
+  `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
+  even counts as passed. Say it with `it.skip`, as the display suites do.
 - **Repo guards — eleven scripts in `scripts/`, all CI-gated.** Each exists because the bug class it
   covers had already shipped; add the mechanism with the fix, not just the fix.
   - `check-spec-registration.mjs` — a spec not passed to `run()` in its package's `test.mts` never
-    runs while CI stays green.
+    runs while CI stays green. In the display suites it also refuses a test that is left out without
+    an `it.skip`; `run-display-tests.mjs` then fails on every ignored one that has no reason there.
   - `check-declared-assets.mjs` — a path declared under `package.json#gjsify.*` must resolve on
     disk; it caught the maker shipping with no application icon.
   - `check-phantom-deps.mjs` — a package must declare every bare specifier its `src/**` imports;

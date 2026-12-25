@@ -15,13 +15,12 @@ import { closeSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
+import { failureLines, passedTests } from './test-output.mjs'
 import { readParts } from './test-parts.mjs'
 
 const LOG_DIR = join('dist', 'test-logs')
 /** GitHub's runner has 4 cores; more processes only slow each one down. */
 const SIDE_BY_SIDE = Math.min(4, availableParallelism())
-const TAIL_LINES = 60
-const DETAIL_LINES = 6
 
 const runtimes = process.argv[2] ? [process.argv[2]] : ['gjs', 'node']
 const parts = readParts(readFileSync(join('src', 'test.mts'), 'utf8'))
@@ -49,23 +48,10 @@ async function runPart(runtime, part) {
   closeSync(file)
   const seconds = ((Date.now() - start) / 1000).toFixed(1)
   const lines = stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n')
-  const tests = Number(lines.join('\n').match(/✔ (?:\[[^\]]*\] )?(\d+) tests? passed/)?.[1] ?? 0)
+  const tests = passedTests(lines)
   const result = { name: `${runtime} ${part}`, log, lines, tests, seconds, ok: status === 0 && tests > 0 }
   console.log(`${result.ok ? '✔' : '✗'} ${result.name} finished after ${seconds} s`)
   return result
-}
-
-/**
- * Each failed test with the start of its message, then the recap; whatever a
- * part said last if it never got to a recap.
- */
-function failureLines({ lines }) {
-  // `gjsify test` echoes its command line, which is thousands of characters.
-  const said = lines.filter((line) => !line.startsWith('$ '))
-  const recap = said.findLastIndex((line) => /^✖ .*failed tests?$/.test(line))
-  if (recap < 0) return said.slice(-TAIL_LINES)
-  const details = said.flatMap((line, at) => (/^\s+[❌⏱] /.test(line) ? said.slice(at, at + DETAIL_LINES) : []))
-  return [...details.slice(0, TAIL_LINES), ...said.slice(recap)]
 }
 
 for (const runtime of runtimes) {
@@ -93,7 +79,7 @@ results.sort((a, b) => a.name.localeCompare(b.name))
 const failed = results.filter((result) => !result.ok)
 for (const result of failed) {
   console.log(`\n── ${result.name} (${result.log}) ──`)
-  console.log(failureLines(result).join('\n'))
+  console.log(failureLines(result.lines).join('\n'))
 }
 
 console.log('\nEngine tests by part:')

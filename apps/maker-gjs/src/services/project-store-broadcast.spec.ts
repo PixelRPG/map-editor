@@ -197,7 +197,6 @@ export default async () => {
       bindProjectSinks(session, {
         projectOp: none,
         spriteSetAdd: none,
-        spriteSetUpdate: none,
         mapCreate: none,
         skinPicture: none,
       })

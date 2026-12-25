@@ -308,7 +308,7 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
       return !closed
     },
     async startJoin() {
-      joining = guest.service.joinLan({ name: 'P', address: '', port: 1, txt: { room: roomId } } as DiscoveredService)
+      joining = guest.service.joinLan({ name: 'P', host: '', address: '', port: 1, txt: { room: roomId } })
       joining.catch((error: unknown) => {
         problem = error instanceof JoinError ? error.problem : null
       })

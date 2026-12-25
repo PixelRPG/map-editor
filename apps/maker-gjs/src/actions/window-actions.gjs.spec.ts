@@ -110,10 +110,17 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     setViewTool: noop,
     setEngineObjectBrush: noop,
     setViewObjectBrush: noop,
+    setViewTerrain: noop,
     setSelectedPlacements: noop,
     editZones: noop,
     highlightPlacement: noop,
     revealInspector: noop,
+    editPlacement: noop,
+    copyPlacement: noop,
+    movePlacement: noop,
+    deletePlacement: noop,
+    doorTarget: noop,
+    drawRound: noop,
     undo: noop,
     redo: noop,
     createLayer: noop,
@@ -124,6 +131,8 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     setEngineObjectsVisible: noop,
     setEngineShowGrid: noop,
     setEngineDimInactiveLayers: noop,
+    setEngineShowWalls: noop,
+    showGridDefault: true,
   })
   installPlaytestActions(group, {
     saveEdits: noop,
@@ -132,6 +141,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     setViewPlaying: noop,
     reachStartMap: async () => true,
     newGame: async () => true,
+    playPlace: () => null,
   })
   installBackActions(group, {
     backState: () => ({
@@ -141,6 +151,9 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
       questionLeavable: false,
       sidebarOpen: false,
       inMap: false,
+      picking: false,
+      movingThing: false,
+      toolTaken: false,
       sheetOpen: false,
       hasSelection: false,
       pushedPage: false,
@@ -153,11 +166,14 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     clearSelection: noop,
     popPage: noop,
     leaveMap: noop,
-    showInWorld: noop,
     closeSidebar: noop,
+    endPick: noop,
+    putThingBack: noop,
+    putToolAway: noop,
   })
   installSessionActions(group, {
     presentShareDialog: noop,
+    presentJoinDialog: noop,
     setAssistantPaused: noop,
     setEngineAssistantPaused: noop,
     setViewAssistantPaused: noop,

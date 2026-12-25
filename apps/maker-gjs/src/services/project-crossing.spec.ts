@@ -355,7 +355,7 @@ const SETTINGS: Record<string, [one: Edit, two: Edit, look: Look, both: unknown]
   ],
 }
 
-const lang = { default: 'en', others: ['de'] }
+const lang = { default: 'en', others: ['de'], plain: 'en' }
 const thing =
   (template: string, name: string): Edit =>
   (store) =>
@@ -583,7 +583,7 @@ export default async () => {
         store.setProject({ resource } as unknown as LoadedProject)
         store.setCollabSession(session)
         let differs = false
-        session.events.on('drifted', () => {
+        session['events'].on('drifted', () => {
           differs = true
         })
         const payload = { data: sheet as unknown as SpriteSetData, imageBase64: GLib.base64_encode(picture) }

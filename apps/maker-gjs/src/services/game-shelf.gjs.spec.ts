@@ -199,7 +199,7 @@ export default async () => {
       await it('keeps the game and says so when the bin does not work', async () => {
         const noBin = (path: string) =>
           binGame(path, () => {
-            throw new GLib.Error(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_SUPPORTED, 'no bin')
+            throw new Gio.IOErrorEnum({ code: Gio.IOErrorEnum.NOT_SUPPORTED, message: 'no bin' })
           })
         const { shelf, path, listed, notices } = shelfWith({ bin: noBin })
         await shelf.delete(path)
