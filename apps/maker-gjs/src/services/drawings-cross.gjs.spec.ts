@@ -6,7 +6,13 @@
 
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
-import { type CharacterAnimation, type ProjectOp, SpriteSetResource, type SpriteSetData } from '@pixelrpg/engine'
+import {
+  type CharacterAnimation,
+  createConnectedSessionPair,
+  type ProjectOp,
+  SpriteSetResource,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 import type { NewPicture } from '@pixelrpg/gjs'
 import { type PictureFile, pixelsOf, readPictureFile, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
@@ -175,6 +181,37 @@ export default async () => {
         await host.receive()
         expect([host.steps, host.sheet.sprites.length]).toStrictEqual([[0], 1])
         expect([...host.notices, ...guest.notices]).toStrictEqual([])
+      })
+
+      await it('reach a friend also when they are too large for one message', async () => {
+        const { host, guest } = together()
+        // Pixels without any order: a PNG of them stays as large as they are.
+        const noisy = (seed: number) => {
+          const picture = block(40, 200, 0)
+          let next = seed
+          const data = picture.data.map((value, at) => {
+            next = (next * 1_103_515_245 + 12_345) % 2_147_483_648
+            return at % 4 === 3 ? value : next >> 16
+          })
+          return textureOf({ ...picture, data })
+            .save_to_png_bytes()
+            .get_data() as Uint8Array
+        }
+        const pair = await createConnectedSessionPair()
+        pair.host.events.on('op-received', ({ op }) => void host.arriving.push(op as ProjectOp))
+        await guest.walkWith(
+          [1, 2, 3, 4].map((id) => ({ id, png: noisy(id) })),
+          ...[0, 1, 2, 3, 4],
+        )
+        const [op] = host.arriving.splice(0)
+        expect(JSON.stringify(op).length > 64 * 1024).toBe(true)
+        pair.joiner.sendOp(op)
+        await settled()
+        await host.receive()
+        pair.close()
+        expect(host.sheet).toStrictEqual(guest.sheet)
+        const [a, b] = [host, guest].map(({ image }) => pixelsOf((readPictureFile(image) as PictureFile).texture))
+        expect([a.width, a.data.every((value, at) => value === b.data[at])]).toStrictEqual([40, true])
       })
 
       await it('all stay when both add some in the same moment', async () => {
