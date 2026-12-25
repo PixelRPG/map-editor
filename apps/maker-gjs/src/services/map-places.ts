@@ -57,10 +57,13 @@ export class MapPlaces {
     return (path && loadMapPlaces(path).find((place) => place.mapId === mapId)) || null
   }
 
-  /** Point the camera of the map just opened: where it was left, else the hero's start, else all of it. */
+  /**
+   * Point the camera of the map just opened: where it was left, else the hero's
+   * start, else all of it. Follow goes on from there, once the friend points at something.
+   */
   show(project: LoadedProject, mapId: string): void {
     const engine = this.ctx.engine()
-    if (!engine || engine.currentMapId !== mapId || this.ctx.following()) return
+    if (!engine || engine.currentMapId !== mapId) return
     const place = this.remembered(mapId)
     if (place) {
       engine.setCameraView(place)

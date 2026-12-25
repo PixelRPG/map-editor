@@ -52,6 +52,19 @@ export function cameraAfterFocus(zoomFirst: boolean): { focused: number; fitted:
   return { focused, fitted }
 }
 
+/** Which cards are still the same ones after the maps were read again, with one renamed and one removed. */
+export function cardsAfterAFriendWorked(): { kept: boolean[]; names: string[] } {
+  Adw.init()
+  const canvas = new AtlasCanvas()
+  const map = (id: string, name = id) => ({ id, name, rows: ['..'], x: 0, y: 0, tilePx: 2, events: 0 })
+  const cards = () => [...(canvas as unknown as { _cards: Map<string, SceneCard> })._cards.values()]
+  canvas.setWorld([map('a'), map('b'), map('c')], [])
+  const [a, b] = cards()
+  canvas.setWorld([map('b', 'Den'), map('a')], [])
+  const now = cards()
+  return { kept: [now[0] === b, now[1] === a], names: now.map((card) => card.sceneName) }
+}
+
 /** How often a card reports being opened after one Enter or Space. */
 export function opensFromKeyboard(): number {
   Adw.init()

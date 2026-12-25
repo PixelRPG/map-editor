@@ -1,6 +1,6 @@
 import type { ActionData } from '@pixelrpg/engine'
 import { type ActionPath, bodyList, STEPS_BODY } from './action-list-path.model.ts'
-import { editableText } from './event-action-model.ts'
+import type { WordsOf } from './event-action-model.ts'
 
 /**
  * GTK-free half of an action page's header: what the page is called and
@@ -19,6 +19,8 @@ export interface CrumbWords {
   answer(index: number): string
   /** A block by its row title ("If “Gate open” is yes"). */
   block(action: ActionData): string
+  /** What an authored text says in the language the page writes in. */
+  says: WordsOf
 }
 
 export interface PageCrumbs {
@@ -32,7 +34,7 @@ export interface PageCrumbs {
 export function bodyTitle(action: ActionData, body: string, words: CrumbWords): string {
   if (action.type === 'ask') {
     const index = action.options.findIndex((option) => option.id === body)
-    return editableText(action.options[index]?.label).trim() || words.answer(index)
+    return words.says(action.options[index]?.label).trim() || words.answer(index)
   }
   if (body === STEPS_BODY) return words.theWay
   if (body === 'then') return words.thenBody

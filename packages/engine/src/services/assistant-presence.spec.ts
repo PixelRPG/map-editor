@@ -18,6 +18,7 @@ interface Harness {
   rendererCreated: number
   rendererClosed: number
   setScene(scene: MapScene | null): void
+  aimAt?: (point: { x: number; y: number }) => { x: number; y: number }
 }
 
 function makeHarness(): Harness {
@@ -37,6 +38,7 @@ function makeHarness(): Harness {
     host: {
       getActiveScene: () => scene,
       getCamera: () => camera as unknown as Camera,
+      aimAt: (point) => harness.aimAt?.(point) ?? point,
     },
     createRenderer: () => {
       rendererCreated++
@@ -49,7 +51,7 @@ function makeHarness(): Harness {
   })
   controller.setFrameRelay((m) => relayed.push(m))
 
-  return {
+  const harness: Harness = {
     controller,
     camera,
     added,
@@ -64,6 +66,7 @@ function makeHarness(): Harness {
       scene = s
     },
   }
+  return harness
 }
 
 export default async () => {
@@ -136,6 +139,15 @@ export default async () => {
       h.controller.tickCameraFollow(1_000)
       expect(h.camera.pos.x).toBe(24)
       expect(h.camera.pos.y).toBe(24)
+    })
+
+    await it('stands where the host says it sees the point best', async () => {
+      const h = makeHarness()
+      h.aimAt = ({ x }) => ({ x, y: 100 })
+      h.controller.panCameraTo(24, 9_000)
+      h.controller.tickCameraFollow(1_000)
+      h.controller.tickCameraFollow(1_000)
+      expect([h.camera.pos.x, h.camera.pos.y]).toStrictEqual([24, 100])
     })
 
     await it('tickCameraFollow is a no-op without a target', async () => {

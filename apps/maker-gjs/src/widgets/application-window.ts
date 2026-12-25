@@ -465,7 +465,8 @@ export class ApplicationWindow
     // Maps are where the camera means anything anyway.
     goToPlace: (place) => {
       if (place.view !== 'map' || !place.id) return
-      if (place.id === this._scenes.currentSceneId) return
+      // The map that was open last is still the current one on every other page.
+      if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return
       this._scenes.open(place.id)
     },
   })
@@ -537,6 +538,7 @@ export class ApplicationWindow
       const sceneId = this._scenes.currentSceneId
       // Before a parked focus below, which pans on from there.
       if (sceneId && this._loadedProject) this._places.show(this._loadedProject, sceneId)
+      this._collabPresenceCtl.engineUp()
       const map = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
       this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
       // A `win.focus-placement` that had to open the map first parked

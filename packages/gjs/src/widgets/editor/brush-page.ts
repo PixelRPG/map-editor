@@ -6,6 +6,7 @@ import Pango from '@girs/pango-1.0'
 import { LAYER_PLANES, type LayerPlane, type TileCollisionRef } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { discardToggles } from '../../utils/discard.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
@@ -457,7 +458,7 @@ export class BrushPage extends Adw.Bin {
   setTilesets(tilesets: ReadonlyArray<TilesetChipDescriptor>, activeId: string | null): void {
     this._tilesetEcho = true
     try {
-      this._tileset_chips.remove_all()
+      discardToggles(this._tileset_chips)
       for (const tileset of tilesets) {
         this._tileset_chips.add(
           new Adw.Toggle({ name: tileset.id, child: tilesetChipChild(tileset), tooltip: tileset.name }),
@@ -482,7 +483,7 @@ export class BrushPage extends Adw.Bin {
   setTerrains(terrains: ReadonlyArray<TerrainChipDescriptor>, activeId: string | null): void {
     this._terrainEcho = true
     try {
-      this._terrain_chips.remove_all()
+      discardToggles(this._terrain_chips)
       for (const terrain of terrains) {
         this._terrain_chips.add(
           new Adw.Toggle({ name: terrain.id, child: terrainChipChild(terrain), tooltip: terrain.name }),
