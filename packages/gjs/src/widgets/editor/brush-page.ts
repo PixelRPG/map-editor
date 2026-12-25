@@ -429,6 +429,7 @@ export class BrushPage extends Adw.Bin {
     this._found = word && open ? cellsIn(open, word) : new Set()
     const terrains = word ? groundsCalled(this._terrains, word, pictureWords) : this._terrains
     this._sheet.setFound(word ? this._found : null)
+    this._finder.steps.set(word ? this._found : null)
     this._setTerrainChips(terrains)
     const isMissing = word !== '' && this._hasSheet && this._found.size === 0 && terrains.length === 0
     this._finder.say(isMissing ? this._elsewhere(word) : null)
@@ -470,15 +471,29 @@ export class BrushPage extends Adw.Bin {
     if (what === this._scrolledFor) return
     this._scrolledFor = what
     if (this._found.size === 0) return
+    this._scrollTo(() => (this._found.size > 0 ? Math.min(...this._found) : null))
+  }
+
+  private _scrollTo(cell: () => number | null): void {
     scrollRectToStart(() => {
       const grid = this._sheet.grid
-      const first = grid && this._found.size > 0 ? spanOfIndex(grid, Math.min(...this._found)) : null
-      const rect = this._sheet.rectOfSpan(first)
+      const at = cell()
+      const rect = this._sheet.rectOfSpan(grid && at !== null ? spanOfIndex(grid, at) : null)
       return rect && { widget: this._sheet, rect }
     }, TARGET_PX)
   }
 
-  /** Enter takes the ground brush before a tile: it lays the edges by itself. With neither it goes where there is one. */
+  /** The sheet is on show again: with a word in the field it begins at the first hit once more. */
+  showFirstFound(): void {
+    this._scrolledFor = ''
+    const word = this._finder.word
+    if (word) this._goToFound(`${this._openTileset?.id} ${word}`)
+  }
+
+  /**
+   * Enter takes the ground brush before a tile: it lays the edges by itself. Else it takes one tile after
+   * the other and leaves the keyboard in the field. With neither it goes where there is one.
+   */
   private _takeFirstFound(): void {
     if (!this._finder.word) return
     const [terrain] = this._shownTerrains
@@ -486,9 +501,11 @@ export class BrushPage extends Adw.Bin {
       this.selectTerrain(terrain.id)
       this._takeTerrain(terrain.id)
     } else if (this._found.size > 0) {
-      const first = Math.min(...this._found)
-      this._sheet.selectTile(first)
-      this._takeTile(first)
+      const tile = this._finder.steps.next()
+      if (tile === null) return
+      this._sheet.selectTile(tile)
+      this._scrollTo(() => tile)
+      this.emit('tile-selected', tile)
     } else {
       const [other] = this._elsewhere(this._finder.word).tilesets
       if (other) this.emit('tileset-selected', other.id)

@@ -34,6 +34,7 @@ export declare const InternalChildren: [
   "game_view",
   "view_switcher_bar",
   "scene_editor_view",
+  "top_overlay",
   "connection_chip",
   "connection_label",
 ];
@@ -51,6 +52,7 @@ export interface Children {
   _game_view: GObject.Object;
   _view_switcher_bar: Adw.ViewSwitcherBar;
   _scene_editor_view: GObject.Object;
+  _top_overlay: Adw.ToastOverlay;
   _connection_chip: Gtk.Box;
   _connection_label: Gtk.Label;
 }

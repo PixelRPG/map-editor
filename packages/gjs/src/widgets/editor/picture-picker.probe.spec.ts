@@ -38,6 +38,12 @@ export default async () => {
       ])
     })
 
+    await it('says how many there are, and goes from one to the next with Enter', async () => {
+      const { seen, picked } = await probe.stepThroughTrees(3)
+      expect(seen).toStrictEqual(['2 pictures', ['1 of 2', 1], ['2 of 2', 3], ['1 of 2', 1]])
+      expect(picked).toStrictEqual([])
+    })
+
     await it('finds a figure on a sheet of its own by what its set is called', async () => {
       expect(await probe.searchFor('person')).toStrictEqual([[0, 'sheet']])
     })

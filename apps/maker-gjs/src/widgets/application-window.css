@@ -35,3 +35,12 @@ toastoverlay.messages.above-kept.above-tabs > toast {
 toastoverlay.messages.above-kept.above-map-bar > toast {
   margin-bottom: 308px;
 }
+
+toastoverlay.messages.at-top > toast {
+  margin-bottom: 0;
+}
+
+/* Somebody paints below it: what they put down is seen, and the words can still be read. */
+toastoverlay.messages > toast.see-through {
+  opacity: 0.5;
+}
