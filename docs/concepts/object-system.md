@@ -203,7 +203,7 @@ Canonical events (names match the `EngineEvent` enum in `packages/engine/src/typ
 | `trigger-fired` | `{ entityId, by }` | `TriggerSystem` | `TeleportSystem`, `ItemPickupSystem`, script-runner (future) |
 | `walked-onto-tile` | `{ tileX, tileY, properties }` | `WalkOnTileSystem` | audio / encounter / blocker (host-side, not in engine) |
 | `teleport-requested` | `{ targetMapId, targetTileX, targetTileY, facing? }` | `TeleportSystem` | the engine (`ProjectLoader.teleport`: loads the map + repositions the player) |
-| `item-picked-up` | `{ itemId, qty, pickupSound? }` | `ItemPickupSystem`, `give-item` | `InventorySystem`, `AudioSystem`, the maker's toast |
+| `item-picked-up` | `{ itemId, qty, pickupSound? }` | `ItemPickupSystem`, `give-item` | `InventorySystem`, `AudioSystem` |
 | `item-missing` | `{ itemId }` | `ItemPickupSystem`, `give-item` | the maker's toast in a test run |
 
 ## How the editor surfaces this

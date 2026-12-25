@@ -97,9 +97,7 @@ import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
-import { declaredItemName } from '../services/run-toast-name.ts'
-import { PickupToasts } from '../services/pickup-toasts.ts'
-import { goldToastText, itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
+import { itemMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -1021,15 +1019,7 @@ export class ApplicationWindow
         // After Follow ended: the camera is the person's again.
         this._places.touch()
       },
-      itemPickedUp: (itemId, qty) => this._pickupToasts.picked(itemId, qty),
-      goldGained: (playerId, amount) => {
-        if (playerId === this._engineCtl.engine?.getRuntimeSnapshot()?.localPlayerId)
-          this._showRunToast(goldToastText(amount))
-      },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
-      equipmentChanged: (itemId, auto) => {
-        if (itemId !== null && auto) this._pickupToasts.heldNow(itemId)
-      },
       dialogueClosed: () => this._runToasts.flush(),
       afterFrame: (then) => {
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
@@ -2800,21 +2790,6 @@ export class ApplicationWindow
   private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
   private readonly _nameAsker = new NameAsker()
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
-
-  /** One toast per pickup; gear that equipped itself says so in the same sentence. */
-  private readonly _pickupToasts = new PickupToasts(
-    (itemId, qty, held) => {
-      const data = this._loadedProject?.resource.data
-      const fallback = effectiveLanguages(data?.languages).default
-      const name = declaredItemName(data?.items, itemId, this._playLocale() ?? fallback, fallback)
-      this._showRunToast(held ? itemHeldToastText(name, itemId) : itemToastText(name, itemId, qty))
-    },
-    (flush) =>
-      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-        flush()
-        return GLib.SOURCE_REMOVE
-      }),
-  )
 
   private _showRunToast(message: string): void {
     this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)

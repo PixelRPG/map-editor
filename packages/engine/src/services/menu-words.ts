@@ -82,6 +82,21 @@ export const TASK_WORDS = {
   done: { en: 'Done', de: 'Erledigt' },
 } as const satisfies Record<string, LocalizedText>
 
+/** What the player got, in one line at the top. */
+export function goldGained(amount: number): LocalizedText {
+  return { en: `You got ${amount} gold`, de: `Du hast ${amount} Gold bekommen` }
+}
+
+export function itemGained(name: string, qty: number): LocalizedText {
+  const count = qty > 1 ? `${qty} × ` : ''
+  return { en: `You got ${count}“${name}”`, de: `Du hast ${count}„${name}“ bekommen` }
+}
+
+/** Gear that went into the hand or on by itself. */
+export function nowInUse(name: string): LocalizedText {
+  return { en: `Now using “${name}”`, de: `Du nutzt jetzt „${name}“` }
+}
+
 /** The heading over the people of a role. */
 export const CREDIT_HEADINGS: Readonly<Record<CreditRole, LocalizedText>> = {
   art: { en: 'Pictures', de: 'Bilder' },

@@ -69,6 +69,7 @@ import taskListSuite from './services/task-list.spec.js'
 import tasksValidationSuite from './format/tasks-validation.spec.js'
 import taskOperationsSuite from './sync/task-operations.spec.js'
 import tasksInARunSuite from './engine/tasks-in-a-run.spec.js'
+import gainsInARunSuite from './engine/gains-in-a-run.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import mapMoodValidationSuite from './format/map-mood-validation.spec.js'
@@ -401,6 +402,7 @@ const PARTS = {
     itemsSuite,
     taskSystemSuite,
     tasksInARunSuite,
+    gainsInARunSuite,
     firstStepsMarkSuite,
     sampleLayersSuite,
     shadowFoldSuite,

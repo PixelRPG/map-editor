@@ -45,10 +45,7 @@ function wire() {
     dialogueClosed: () => toasts.push('closed'),
     afterFrame: (then) => void waiting.push(then),
     quitRequested: () => toasts.push('quit'),
-    itemPickedUp: (id, qty) => toasts.push(`${id}×${qty}`),
-    goldGained: (playerId, amount) => toasts.push(`${playerId}:gold×${amount}`),
     itemMissing: () => toasts.push('missing'),
-    equipmentChanged: (id, auto) => toasts.push(`held:${id}:${auto}`),
     flagSet: () => flagSets++,
     heldChanged: () => held++,
     savesChanged: () => toasts.push('saves'),
@@ -71,19 +68,13 @@ function wire() {
 
 export default () => {
   describe('engine event bridge', () => {
-    it('passes a pickup that equipped itself on, and an unequip as null', () => {
+    it('leaves it to the game to say what the player got', () => {
       const b = wire()
-      b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: 'sword', auto: true })
-      b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: null })
-      expect(b.toasts).toStrictEqual(['held:sword:true', 'held:null:false'])
-    })
-
-    it('tells of gold that is got, not of gold that is spent', () => {
-      const b = wire()
+      b.fire('inventory-changed', { playerId: 'p', itemId: 'gem', qty: 1, total: 1 })
       b.fire('gold-changed', { playerId: 'p', amount: 10, total: 10 })
-      b.fire('gold-changed', { playerId: 'p', amount: -4, total: 6 })
-      expect(b.toasts).toStrictEqual(['p:gold×10'])
-      expect(b.held()).toBe(2)
+      b.fire('equipment-changed', { playerId: 'p', slot: 'hand', itemId: 'sword', auto: true })
+      expect(b.toasts).toStrictEqual([])
+      expect(b.held()).toBe(3)
     })
 
     it('has the sheets of a piece there before it is laid, and answers the rest after the frame', () => {
@@ -179,11 +170,6 @@ export default () => {
       const b = wire()
       b.fire('save-slots-read', undefined)
       expect(b.toasts).toStrictEqual(['saves'])
-    })
-    it('hands an item pick-up to the window', () => {
-      const b = wire()
-      b.fire('item-picked-up', { itemId: 'gem', qty: 3 })
-      expect(b.toasts[0]).toBe('gem×3')
     })
     it('tells the window when there was no item to give', () => {
       const b = wire()

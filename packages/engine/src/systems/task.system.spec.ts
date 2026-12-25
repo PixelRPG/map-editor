@@ -10,10 +10,11 @@ import {
   TaskNewsComponent,
 } from '../components/index.ts'
 import { initialSaveRecord } from '../components/game-save-state.component.ts'
+import { NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { FlagValue, TaskData } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { TASK_CALM_MS, TASK_LINE_MS, TASK_LINE_READ_MS, TASK_SLOT, TaskSystem } from './task.system.ts'
+import { TASK_SLOT, TaskSystem } from './task.system.ts'
 
 const FRAME = 20
 const LANTERN: TaskData = {
@@ -77,15 +78,15 @@ function game(tasks: TaskData[] = [LANTERN, HOME], flags: Record<string, FlagVal
   }
 }
 
-const LONG = 5 * TASK_LINE_MS
+const LONG = 5 * NEWS_LINE_MS
 
 export default async () => {
   await describe('the line about tasks', async () => {
     await it('says what there is to do, for three seconds, and once', async () => {
       const g = game()
       g.set({ met: true })
-      expect(g.lines(TASK_CALM_MS)).toStrictEqual(['To do: Find the lantern'])
-      expect(g.lines(TASK_LINE_MS - 2 * FRAME)).toStrictEqual(['To do: Find the lantern'])
+      expect(g.lines(NEWS_CALM_MS)).toStrictEqual(['To do: Find the lantern'])
+      expect(g.lines(NEWS_LINE_MS - 2 * FRAME)).toStrictEqual(['To do: Find the lantern'])
       expect(g.lines(4 * FRAME).length <= 1).toBe(true)
       expect(g.line()).toBe(null)
       expect(g.lines(LONG)).toStrictEqual([])
@@ -105,7 +106,7 @@ export default async () => {
     await it('begins anew with every run', async () => {
       const g = game()
       g.set({ met: true })
-      g.lines(TASK_CALM_MS)
+      g.lines(NEWS_CALM_MS)
       applyRuntimeMode(g.scene, false)
       expect([g.line(), SessionState.get(g.scene, TaskNewsComponent)]).toStrictEqual([null, null])
       applyRuntimeMode(g.scene, true)
@@ -122,13 +123,13 @@ export default async () => {
     await it('takes a line away that is not true any more, and says what is', async () => {
       const g = game()
       g.set({ met: true })
-      g.lines(TASK_CALM_MS)
+      g.lines(NEWS_CALM_MS)
       g.set({ lit: true })
       expect(g.lines(FRAME)).toStrictEqual(['Done: Find the lantern'])
       expect(g.lines(LONG)).toStrictEqual(['Done: Find the lantern', 'To do: Go home'])
       const h = game()
       h.set({ met: true })
-      h.lines(TASK_CALM_MS)
+      h.lines(NEWS_CALM_MS)
       h.set({ met: false })
       expect(h.lines(LONG)).toStrictEqual([])
     })
@@ -144,7 +145,7 @@ export default async () => {
         g.set({ lit: true })
         expect(g.lines(LONG)).toStrictEqual([])
         SessionState.unset(g.scene, Busy)
-        expect(g.lines(TASK_CALM_MS - FRAME)).toStrictEqual([])
+        expect(g.lines(NEWS_CALM_MS - FRAME)).toStrictEqual([])
         expect(g.lines(LONG)).toStrictEqual(['Done: Find the lantern', 'To do: Go home'])
       }
     })
@@ -162,12 +163,12 @@ export default async () => {
 
     await it('comes again when it was covered before it could be read, and not after', async () => {
       for (const [ms, again] of [
-        [TASK_LINE_READ_MS - 200, ['To do: Find the lantern']],
-        [TASK_LINE_READ_MS + 200, []],
+        [NEWS_READ_MS - 200, ['To do: Find the lantern']],
+        [NEWS_READ_MS + 200, []],
       ] as const) {
         const g = game()
         g.set({ met: true })
-        g.lines(TASK_CALM_MS + ms)
+        g.lines(NEWS_CALM_MS + ms)
         SessionState.set(g.scene, new ControlLockComponent())
         expect(g.lines(FRAME)).toStrictEqual([])
         g.lines(1000)
@@ -196,7 +197,7 @@ export default async () => {
     await it('changes its language while it is there', async () => {
       const g = game()
       g.set({ met: true })
-      g.lines(TASK_CALM_MS)
+      g.lines(NEWS_CALM_MS)
       g.system.setLocale('de')
       expect(g.lines(FRAME)).toStrictEqual(['Zu tun: Finde die Laterne'])
     })
