@@ -138,7 +138,6 @@ Conventions:
 ## Welcome / project lifecycle
 
 - **A game the list forgot cannot be reached by a child** — eight are remembered, the first screen shows five (`recent-projects.ts`); older ones in the games folder are only found with Open Project. The folder could be read instead of the list. *owner: maker*
-- **Two copies of the shipped example share their saves** — "start fresh" copies its project id too (`makeOwnCopy`); a new game and a copy from the first screen get their own (`new-project-id.ts`). *owner: maker*
 - **A renamed game keeps the folder it was made in** — "Dragon island" lies in `New game 2`. Moving a folder while the game is open or shared needs a decision. *owner: maker*
 - **A swipe over a text row puts the cursor there** — so scrolling a page raises the keyboard of a phone. *owner: gjs*
 - **Credits of a pack added later stay English** — only those of a new game are translated (`new-game-names.ts`). *owner: maker*
