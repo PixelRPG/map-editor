@@ -20,6 +20,7 @@ import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-di
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
 import coachMarksProbeSuite from './widgets/common/coach-marks.probe.spec.js'
 import componentRowsProbeSuite from './widgets/editor/component-rows.probe.spec.js'
+import conditionRowsProbeSuite from './widgets/editor/condition-rows.probe.spec.js'
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import choicesProbeSuite from './widgets/editor/searchable-choices.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
@@ -57,6 +58,7 @@ run({
   releaseGesturesProbeSuite,
   coachMarksProbeSuite,
   componentRowsProbeSuite,
+  conditionRowsProbeSuite,
   gdkSpritePaintableSuite,
   atlasCanvasProbeSuite,
   numberRowProbeSuite,
