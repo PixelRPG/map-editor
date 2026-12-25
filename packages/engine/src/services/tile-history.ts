@@ -84,6 +84,29 @@ export class TileHistory {
     }
   }
 
+  /**
+   * Like {@link record}, for an edit whose cells may be others each time it is
+   * done: it is switched on where it lies already, and laid on the rest.
+   */
+  cover(edit: string, cells: readonly EditedCell[], below: ReadonlySet<string> = new Set()): void {
+    const known = this.edits.get(edit)
+    const added = cells.filter((address) => !this.find(address)?.marks.some((mark) => mark.edit === edit))
+    if (known) {
+      this.switch(edit, cells, true)
+      this.edits.delete(edit)
+    }
+    this.record(edit, added, below)
+    const now = this.edits.get(edit)
+    if (known && now) this.edits.set(edit, { at: known.at, cells: [...known.cells, ...now.cells] })
+  }
+
+  /** The cells on which an edit counts now. */
+  cellsWith(edit: string): CellAddress[] {
+    if (!this.knows(edit)) return []
+    const hasIt = (address: CellAddress) => this.find(address)?.marks.some((mark) => mark.edit === edit && mark.isOn)
+    return this.layerIds().flatMap((layerId) => this.cellsOf(layerId).filter(hasIt))
+  }
+
   /** What the cell shows, or would without the edit `without`; `undefined` when nothing is known of it. */
   shown(address: CellAddress, without?: string): Sprites | undefined {
     const cell = this.find(address)

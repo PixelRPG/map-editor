@@ -25,20 +25,20 @@ import {
 export default async () => {
   await describe('makeChunkGrid', async () => {
     await it('rounds the chunk count up for maps that are not a multiple', async () => {
-      const grid = makeChunkGrid(40, 33)
+      const grid = makeChunkGrid({ columns: 40, rows: 33 })
       expect(grid.chunkColumns).toBe(3)
       expect(grid.chunkRows).toBe(3)
       expect(chunkCount(grid)).toBe(9)
     })
     await it('an exact multiple gets no extra chunk', async () => {
-      const grid = makeChunkGrid(32, 16)
+      const grid = makeChunkGrid({ columns: 32, rows: 16 })
       expect(grid.chunkColumns).toBe(2)
       expect(grid.chunkRows).toBe(1)
     })
   })
 
   await describe('chunkIndexOfTile', async () => {
-    const grid = makeChunkGrid(40, 33)
+    const grid = makeChunkGrid({ columns: 40, rows: 33 })
     await it('puts the last tile of a chunk and the first of the next in different chunks', async () => {
       expect(chunkIndexOfTile(grid, CHUNK_TILES - 1, 0)).toBe(0)
       expect(chunkIndexOfTile(grid, CHUNK_TILES, 0)).toBe(1)
@@ -56,7 +56,7 @@ export default async () => {
   })
 
   await describe('tileRangeOfChunk', async () => {
-    const grid = makeChunkGrid(40, 33)
+    const grid = makeChunkGrid({ columns: 40, rows: 33 })
     await it('clamps the last chunk to the map', async () => {
       const r = tileRangeOfChunk(grid, 2, 2, makeIndexRange())
       expect(String([r.x0, r.y0, r.x1, r.y1])).toBe('32,32,40,33')
@@ -68,7 +68,7 @@ export default async () => {
   })
 
   await describe('chunkRangeOfRect', async () => {
-    const grid = makeChunkGrid(40, 33)
+    const grid = makeChunkGrid({ columns: 40, rows: 33 })
     const range = (l: number, t: number, r: number, b: number) => {
       const o = chunkRangeOfRect(grid, 16, 16, l, t, r, b, makeIndexRange())
       return [o.x0, o.y0, o.x1, o.y1]
@@ -95,12 +95,12 @@ export default async () => {
 
   await describe('BakedChunksComponent invalidation', async () => {
     const fresh = () => {
-      const baked = new BakedChunksComponent(makeChunkGrid(40, 33))
+      const baked = new BakedChunksComponent(makeChunkGrid({ columns: 40, rows: 33 }))
       for (const set of baked.dirty) set.clear()
       return baked
     }
     await it('starts with every chunk dirty at every level', async () => {
-      const baked = new BakedChunksComponent(makeChunkGrid(40, 33))
+      const baked = new BakedChunksComponent(makeChunkGrid({ columns: 40, rows: 33 }))
       for (let l = 0; l < LOD_LEVELS; l++) expect(baked.dirty[l].size).toBe(9)
     })
     await it('a tile edit dirties exactly its chunk, at every level', async () => {

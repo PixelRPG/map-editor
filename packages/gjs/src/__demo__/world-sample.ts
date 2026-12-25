@@ -24,6 +24,8 @@ export interface SampleScene {
   cols?: number
   /** Card-preview rows when `rows` is empty (real-project fallback). */
   previewRows?: number
+  /** The map's cell at the top left (`MapData.origin`). Absent = (0,0). */
+  origin?: { x: number; y: number }
   /** Optional solid colour used for the placeholder preview. */
   previewColor?: string
   /** Atlas-space coordinates of the card's top-left. */

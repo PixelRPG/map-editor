@@ -1,5 +1,6 @@
 import { Actor, type Component, type ComponentCtor, type Entity } from 'excalibur'
 import { applyActorDepth } from '../services/actor-depth.ts'
+import type { DepthSpan } from '../services/depth-sort.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type ConditionState, evaluateCondition } from '../types/data/Condition.ts'
 import type { ComponentData, EntityDefinition, EntityState } from '../types/data/index.ts'
@@ -50,7 +51,7 @@ export interface OverlayContext {
   readonly spawn: SpawnContext
   readonly plane: LayerPlane
   readonly elevation: number
-  readonly mapHeight: number
+  readonly map: DepthSpan
   /** Whether the picture is the run's (no editor chrome) or the editor's. */
   readonly runtime: boolean
 }
@@ -96,7 +97,7 @@ export function applyOverlay(
 
   if (changed.includes('visual') && entity instanceof Actor && ctx.mapResource) {
     applyPlacementGraphic(entity, definitionOf(next), ctx.mapResource, ctx.registry, { runtime: ctx.runtime })
-    applyActorDepth(entity, ctx.plane, ctx.mapHeight, ctx.elevation, footOffsetOf(entity))
+    applyActorDepth(entity, ctx.plane, ctx.map, ctx.elevation, footOffsetOf(entity))
   }
   return changed
 }

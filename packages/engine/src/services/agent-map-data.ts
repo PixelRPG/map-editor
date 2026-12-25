@@ -1,6 +1,7 @@
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import type { EntityDefinition, GameProjectData, MapData, SpriteSetData } from '../types/data/index.ts'
+import { boundsIndex, boundsOf, isInBounds } from './map-bounds.ts'
 
 /**
  * Compact, agent-oriented projection of a map — the data an external
@@ -18,6 +19,8 @@ export interface AgentMapData {
   name: string
   columns: number
   rows: number
+  /** The cell the first character of the first row stands for. Absent = (0,0). */
+  origin?: { x: number; y: number }
   tileWidth: number
   tileHeight: number
   /**
@@ -77,12 +80,13 @@ export function buildAgentMapData(
   const VOID = 0
   const WALKABLE = 1
   const SOLID = 2
+  const bounds = boundsOf({ columns, rows, origin: mapData.origin })
   const grid = new Uint8Array(columns * rows)
   for (const layer of mapData.layers ?? []) {
     if (!isLayerDataVisible(layer) || !layer.sprites) continue
     for (const sprite of layer.sprites) {
-      if (sprite.x < 0 || sprite.y < 0 || sprite.x >= columns || sprite.y >= rows) continue
-      const i = sprite.y * columns + sprite.x
+      if (!isInBounds(bounds, sprite.x, sprite.y)) continue
+      const i = boundsIndex(bounds, sprite.x, sprite.y)
       if (grid[i] === SOLID) continue
       const def = spriteSets.get(sprite.spriteSetId)?.sprites?.find((s) => s.id === sprite.spriteId)
       grid[i] = def?.solid ? SOLID : Math.max(grid[i], WALKABLE)
@@ -106,14 +110,8 @@ export function buildAgentMapData(
     })
 
     const blocking = componentOf(def, 'blocking')
-    if (
-      blocking &&
-      placement.tileX >= 0 &&
-      placement.tileY >= 0 &&
-      placement.tileX < columns &&
-      placement.tileY < rows
-    ) {
-      grid[placement.tileY * columns + placement.tileX] = SOLID
+    if (blocking && isInBounds(bounds, placement.tileX, placement.tileY)) {
+      grid[boundsIndex(bounds, placement.tileX, placement.tileY)] = SOLID
     }
     const spawn = componentOf(def, 'spawn-point')
     if (spawn) {
@@ -156,8 +154,7 @@ export function buildAgentMapData(
   return {
     id: mapData.id,
     name: mapData.name ?? mapData.id,
-    columns,
-    rows,
+    ...bounds,
     tileWidth: mapData.tileWidth ?? 16,
     tileHeight: mapData.tileHeight ?? 16,
     walkability,

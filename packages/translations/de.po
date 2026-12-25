@@ -230,6 +230,12 @@ msgid "%d out of reach"
 msgstr "%d unerreichbar"
 
 #, javascript-format
+msgid "%d painted tile goes"
+msgid_plural "%d painted tiles go"
+msgstr[0] "%d bemalte Kachel verschwindet"
+msgstr[1] "%d bemalte Kacheln verschwinden"
+
+#, javascript-format
 msgid "%d people in this session"
 msgstr "%d Personen in dieser Sitzung"
 
@@ -286,6 +292,12 @@ msgstr[0] "%d Ding"
 msgstr[1] "%d Dinge"
 
 #, javascript-format
+msgid "%d thing goes"
+msgid_plural "%d things go"
+msgstr[0] "%d Ding verschwindet"
+msgstr[1] "%d Dinge verschwinden"
+
+#, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] "%d Kachel"
@@ -306,6 +318,12 @@ msgid "%d zone"
 msgid_plural "%d zones"
 msgstr[0] "%d Zone"
 msgstr[1] "%d Zonen"
+
+#, javascript-format
+msgid "%d zone gets smaller"
+msgid_plural "%d zones get smaller"
+msgstr[0] "%d Zone wird kleiner"
+msgstr[1] "%d Zonen werden kleiner"
 
 msgid "%n frames"
 msgstr "%n Frames"
@@ -470,6 +488,10 @@ msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
 
 msgid "A door goes nowhere"
 msgstr "Eine Tür führt ins Leere"
+
+#, javascript-format
+msgid "A door on “%s” leads there. Let it lead somewhere else first."
+msgstr "Eine Tür auf „%s“ führt dorthin. Lass sie erst woanders hinführen."
 
 msgid "A flag is"
 msgstr "Eine Flagge ist"
@@ -932,6 +954,9 @@ msgstr "Antwort beim Abbrechen"
 msgid "Cave"
 msgstr "Höhle"
 
+msgid "Change"
+msgstr "Ändern"
+
 msgid "Change a value to try the game with it."
 msgstr "Ändere einen Wert, um das Spiel damit auszuprobieren."
 
@@ -957,6 +982,9 @@ msgstr "Gegenstand ändern"
 
 msgid "Change round"
 msgstr "Runde ändern"
+
+msgid "Change size of map"
+msgstr "Größe der Karte ändern"
 
 msgid "Change the game"
 msgstr "Spiel verändern"
@@ -1779,6 +1807,12 @@ msgstr "Gegenstand geben"
 
 msgid "Give the boxes a colour."
 msgstr "Gib den Kästen eine Farbe."
+
+msgid "Give the map more or less room"
+msgstr "Der Karte mehr oder weniger Platz geben"
+
+msgid "Give the map more tiles on a side. A number below 0 takes some away."
+msgstr "Gib der Karte an einer Seite mehr Kacheln. Eine Zahl unter 0 nimmt welche weg."
 
 msgid "Give this code to a friend in the same Wi-Fi, or send them the link."
 msgstr "Gib diesen Code an eine Freundin oder einen Freund im selben WLAN weiter oder schick den Link."
@@ -3853,8 +3887,18 @@ msgstr "Größe"
 msgid "Size in tiles"
 msgstr "Größe in Kacheln"
 
+msgid "Size of the map…"
+msgstr "Größe der Karte …"
+
+#, javascript-format
+msgid "Size of “%s”"
+msgstr "Größe von „%s“"
+
 msgid "Size, gaps and border"
 msgstr "Größe, Abstände und Rand"
+
+msgid "Size…"
+msgstr "Größe …"
 
 msgid "Skipped by the game"
 msgstr "Wird im Spiel übersprungen"
@@ -3893,6 +3937,9 @@ msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
 msgid "Somebody else is building there already. Try again later."
 msgstr "Dort baut schon jemand anderes mit. Versuch es später noch einmal."
 
+msgid "Somebody has built there since, so it stays."
+msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
+
 msgid "Something else"
 msgstr "Etwas anderes"
 
@@ -3901,6 +3948,9 @@ msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
 
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
+
+msgid "Something in your game brings the hero there. Change that first."
+msgstr "Etwas in deinem Spiel bringt die Heldenfigur dorthin. Ändere das zuerst."
 
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
@@ -4029,6 +4079,9 @@ msgstr "Teilen beenden"
 
 msgid "Stop sharing and share again. Then you both have the same game."
 msgstr "Beende das Teilen und teile dein Spiel dann neu. Danach habt ihr beide wieder das gleiche Spiel."
+
+msgid "Stop the game first."
+msgstr "Beende erst das Spiel."
 
 msgid "Stop the playtest"
 msgstr "Testlauf beenden"
@@ -4264,6 +4317,9 @@ msgstr "Die Heldenfigur kommt nicht hinein"
 msgid "The hero gets up again"
 msgstr "Die Spielfigur steht wieder auf"
 
+msgid "The hero starts there. Move the start first."
+msgstr "Dort startet die Heldenfigur. Verschiebe erst den Start."
+
 msgid "The hero swims in water"
 msgstr "Die Heldenfigur schwimmt im Wasser"
 
@@ -4275,6 +4331,10 @@ msgstr "Die Buchstaben sind auf deinem Bild schwer zu lesen"
 
 msgid "The letters have their own colours"
 msgstr "Die Schrift hat eigene Farben"
+
+#, javascript-format
+msgid "The map now has %s tiles"
+msgstr "Die Karte hat jetzt %s Kacheln"
 
 msgid "The map the hero wakes up on."
 msgstr "Die Karte, auf der die Heldenfigur aufwacht."
@@ -4310,6 +4370,9 @@ msgstr "Die Spielerin oder der Spieler wählt etwas aus, und es passiert."
 
 msgid "The size is bigger than the picture"
 msgstr "Die Größe passt nicht ins Bild"
+
+msgid "The size stayed as it was."
+msgstr "Die Größe ist geblieben, wie sie war."
 
 msgid "The sound of steps, and which tiles are water."
 msgstr "Schrittgeräusch, und was Wasser ist."
@@ -4465,6 +4528,12 @@ msgstr "Diesen Gegenstand gibt es nicht mehr. Jemand hat ihn entfernt."
 
 msgid "This map has fewer layers. The rest went to the nearest one."
 msgstr "Diese Karte hat weniger Ebenen. Der Rest liegt auf der nächsten."
+
+msgid "This map is still empty. Choose a tile and click the map: that is its ground."
+msgstr "Diese Karte ist noch leer. Wähle eine Kachel und klick auf die Karte: Das wird ihr Boden."
+
+msgid "This map is still empty. Choose a tile and tap the map: that is its ground."
+msgstr "Diese Karte ist noch leer. Wähle eine Kachel und tipp auf die Karte: Das wird ihr Boden."
 
 msgid "This never happens: the list ends before it."
 msgstr "Das passiert nie: Die Liste ist vorher zu Ende."

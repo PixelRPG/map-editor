@@ -5,6 +5,7 @@ import {
   Colliders,
   type CompositeCollider,
   type ExcaliburGraphicsContext,
+  GraphicsComponent,
   type Tile,
   TileMap,
   type TileMapOptions,
@@ -28,6 +29,11 @@ interface TileMapColliderInternals {
   _updateColliders: () => void
 }
 
+/** What a plane of a map is made from: Excalibur's own options, and where the map begins. */
+export interface PlaneOptions extends TileMapOptions {
+  origin?: { readonly x: number; readonly y: number }
+}
+
 /**
  * A `TileMap` that builds its collision geometry only on request.
  *
@@ -46,17 +52,44 @@ interface TileMapColliderInternals {
 export class PlaneTileMap extends TileMap {
   private _collisionActive = false
 
-  constructor(options: TileMapOptions) {
+  /** The cell at the top left, see `MapData.origin`. */
+  readonly origin: Readonly<{ x: number; y: number }>
+
+  constructor(options: PlaneOptions) {
     super(options)
+    this.origin = { x: options.origin?.x ?? 0, y: options.origin?.y ?? 0 }
+    this.placeTiles()
     // The base constructor starts dirty; with collision off there is
     // nothing to build until someone asks for it.
     this.internals._collidersDirty = false
     // Excalibur's own build meshes EVERY solid tile into one composite;
     // ours builds only the regions marked active (§ P4).
     this.internals._updateColliders = () => this.rebuildColliders()
-    this.regions = new CollisionRegionsComponent(createRegionGrid(options.columns, options.rows))
+    this.regions = new CollisionRegionsComponent(createRegionGrid(options))
     this.addComponent(this.regions)
     this.sleepBody()
+  }
+
+  /**
+   * Excalibur numbers its tiles from (0,0). Ours carry the cell of the map they
+   * are, so that every reader of `tile.x` means the same cell on every map.
+   */
+  private placeTiles(): void {
+    const { x, y } = this.origin
+    if (x === 0 && y === 0) return
+    for (const tile of this.tiles) {
+      const cell: { -readonly [K in 'x' | 'y']: Tile[K] } = tile
+      cell.x += x
+      cell.y += y
+      tile.flagDirty()
+    }
+    const graphics = this.get(GraphicsComponent)
+    graphics.localBounds = graphics.localBounds.translate(vec(x * this.tileWidth, y * this.tileHeight))
+  }
+
+  override getTile(x: number, y: number): Tile | null {
+    // The base constructor may ask before the field is there.
+    return super.getTile(x - (this.origin?.x ?? 0), y - (this.origin?.y ?? 0))
   }
 
   /** Region mask; written by `CollisionRegionSystem`. */

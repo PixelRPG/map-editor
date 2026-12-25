@@ -19,3 +19,14 @@
 .atlas-overview-frame {
   padding: 6px;
 }
+
+/* The picture in the size dialog of a map: the room it gets, and the part that goes. */
+.map-size-new {
+  background-color: alpha(@accent_bg_color, 0.45);
+  outline: 1px solid @accent_color;
+  outline-offset: -1px;
+}
+
+.map-size-gone {
+  background-color: alpha(@error_bg_color, 0.65);
+}

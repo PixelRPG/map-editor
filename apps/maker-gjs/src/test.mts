@@ -71,6 +71,7 @@ import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
 import pieceTogetherSuite from './services/piece-together.spec.js'
+import sessionSizeSuite from './services/session-size.spec.js'
 import sessionUndoSuite from './services/session-undo.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
@@ -120,6 +121,8 @@ import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
+import newMapHandSuite from './services/new-map-hand.spec.js'
+import mapSizeSuite from './services/map-size.spec.js'
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
@@ -236,6 +239,8 @@ run({
   projectLoaderSuite,
   projectStoreBroadcastSuite,
   projectStoreEntitiesSuite,
+  mapSizeSuite,
+  newMapHandSuite,
   projectStoreMapsSuite,
   projectStorePersistenceSuite,
   projectStoreSpriteSetsSuite,
@@ -252,6 +257,7 @@ run({
   sessionEndingSuite,
   sessionMapsSuite,
   pieceTogetherSuite,
+  sessionSizeSuite,
   sessionUndoSuite,
   sessionProjectCheckSuite,
   sessionTextsSuite,

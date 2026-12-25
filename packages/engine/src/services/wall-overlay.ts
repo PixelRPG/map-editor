@@ -9,6 +9,7 @@ import { iterateOccupiedCoords } from './map-editor-shadow.service.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
 import { WALL_HATCH_ALPHA, WALL_HATCH_COLOR, WALL_HATCH_LINE_WIDTH, wallHatchSegments } from './wall-hatch.ts'
 import { type WallHatchCell, WallHatchGraphic } from './wall-hatch-graphic.ts'
+import { boundsIndex, isInBounds, type MapBounds, mapLeft, mapTop } from './map-bounds.ts'
 
 /**
  * "Show walls" on the map — one actor per scene, hatching every cell
@@ -103,6 +104,8 @@ export function refreshWallOverlay(actor: Actor, scene: MapScene): void {
   const bounds = resolveMapBounds(mapResource.mapData, tileMap)
   const stamp = [
     mapResource.collisionRevision,
+    mapLeft(bounds),
+    mapTop(bounds),
     bounds.columns,
     bounds.rows,
     tileMap.tileWidth,
@@ -153,7 +156,7 @@ function buildGraphic(
   mapResource: MapResource,
   tileMap: TileMap,
   editors: readonly MapEditorComponent[],
-  bounds: { columns: number; rows: number },
+  bounds: MapBounds,
   scene: MapScene,
 ): WallHatchGraphic {
   const { tileWidth, tileHeight } = tileMap
@@ -176,8 +179,7 @@ function buildGraphic(
 
   return new WallHatchGraphic({
     cells,
-    columns: bounds.columns,
-    rows: bounds.rows,
+    bounds,
     tileWidth,
     tileHeight,
     color,
@@ -194,14 +196,14 @@ function buildGraphic(
  */
 function* occupiedCells(
   editors: readonly MapEditorComponent[],
-  bounds: { columns: number; rows: number },
+  bounds: MapBounds,
 ): IterableIterator<{ tileX: number; tileY: number }> {
   const seen = new Set<number>()
   for (const editor of editors) {
     for (const coords of iterateOccupiedCoords(editor)) {
       const { tileX, tileY } = coords
-      if (tileX < 0 || tileY < 0 || tileX >= bounds.columns || tileY >= bounds.rows) continue
-      const key = tileY * bounds.columns + tileX
+      if (!isInBounds(bounds, tileX, tileY)) continue
+      const key = boundsIndex(bounds, tileX, tileY)
       if (seen.has(key)) continue
       seen.add(key)
       yield coords

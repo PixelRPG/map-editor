@@ -1196,6 +1196,7 @@ export class SceneEditor extends Adw.Bin {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
       music.append(label.replaceAll('_', '__'), 'win.map-music')
+      music.append(_('Size of the map…'), 'win.map-size')
       root.append_section(null, music)
     }
 

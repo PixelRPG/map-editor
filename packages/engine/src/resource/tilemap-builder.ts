@@ -1,4 +1,4 @@
-import type { Tile, TileMap, TileMapOptions } from 'excalibur'
+import type { Tile, TileMap } from 'excalibur'
 import { Vector } from 'excalibur'
 import type { TileSpriteRef } from '../components/map-editor.component.ts'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
@@ -7,7 +7,7 @@ import { TileMapPlaneComponent, zFor } from '../components/tilemap-plane.compone
 import { copyTileSprite, shadowCoordKey } from '../services/map-editor-shadow.service.ts'
 import type { LayerData, LayerPlane, MapData } from '../types/index.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES } from '../types/data/LayerData.ts'
-import { PlaneTileMap } from './plane-tile-map.ts'
+import { type PlaneOptions, PlaneTileMap } from './plane-tile-map.ts'
 import { type TileCollisionRef, tileCollisionOf } from './tile-collision.ts'
 import { applyTileColliders } from './tile-collider.ts'
 
@@ -45,7 +45,7 @@ export type CollisionProbe = (spriteSetId: string, spriteId: number, placementSo
  */
 export function buildPlaneTileMaps(
   data: MapData,
-  Plane: new (options: TileMapOptions) => TileMap = PlaneTileMap,
+  Plane: new (options: PlaneOptions) => TileMap = PlaneTileMap,
 ): Map<LayerPlane, TileMap> {
   const byPlane = new Map<LayerPlane, TileMap>()
   for (const plane of LAYER_PLANES) {
@@ -56,6 +56,7 @@ export function buildPlaneTileMaps(
       tileHeight: data.tileHeight,
       columns: data.columns,
       rows: data.rows,
+      origin: data.origin,
       renderFromTopOfGraphic: data.renderFromTopOfGraphic,
       // Set explicitly rather than inherited: Excalibur's physics config
       // default never reaches a TileMap (1.0's constructor assigns
@@ -68,7 +69,7 @@ export function buildPlaneTileMaps(
       compositeStrategy: 'separate',
     })
     tilemap.addComponent(new TileMapPlaneComponent(plane))
-    tilemap.addComponent(new BakedChunksComponent(makeChunkGrid(data.columns, data.rows)))
+    tilemap.addComponent(new BakedChunksComponent(makeChunkGrid(data)))
     tilemap.z = zFor(plane)
     byPlane.set(plane, tilemap)
   }
@@ -132,9 +133,6 @@ function collectLayer(
   if (!Array.isArray(layer.sprites) || layer.sprites.length === 0) return
 
   for (const spriteData of layer.sprites) {
-    if (spriteData.x < 0 || spriteData.x >= tileMap.columns || spriteData.y < 0 || spriteData.y >= tileMap.rows) {
-      continue
-    }
     if (spriteData.spriteId === undefined || !spriteData.spriteSetId) continue
 
     const tile = tileMap.getTile(spriteData.x, spriteData.y)

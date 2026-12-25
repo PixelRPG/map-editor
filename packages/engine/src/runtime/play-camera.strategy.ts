@@ -3,14 +3,21 @@ import { type Actor, type Camera, type CameraStrategy, type Engine, type Scene, 
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
 import { PlayCameraComponent } from '../components/play-camera.component.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
-import { clampCameraAxis, easeProgress, type Extent, PLAY_ZOOM_MS, restCameraAxis } from '../utils/play-camera.ts'
+import {
+  clampCameraAxis,
+  easeProgress,
+  type Extent,
+  type MapArea,
+  PLAY_ZOOM_MS,
+  restCameraAxis,
+} from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** What {@link PlayCameraStrategy} has to know about the map it films. */
 export interface PlayCameraMap {
   readonly id: string
-  /** Size of the whole map in world pixels; an axis of 0 is not clamped. */
-  readonly size: Extent
+  /** The whole map in world pixels; an axis of 0 is not clamped. */
+  readonly area: MapArea
   /** Size of one tile in world pixels. */
   readonly tile: Extent
 }
@@ -56,13 +63,13 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
   }
 
   private lookAt(focus: CameraFocusComponent, hero: Actor, camera: Camera, elapsedMs: number): Vector {
-    const { size, tile } = this.map
+    const { area, tile } = this.map
     // Clamped BEFORE the ease as well: easing towards a point outside the
     // map would hit the edge early and stand still for the rest of it.
     const x = focus.tileX === null ? hero.center.x : (focus.tileX + 0.5) * tile.width
     const y = focus.tileY === null ? hero.center.y : (focus.tileY + 0.5) * tile.height
-    const toX = clampCameraAxis(x, size.width, this.view.width)
-    const toY = clampCameraAxis(y, size.height, this.view.height)
+    const toX = clampCameraAxis(x, area.width, this.view.width, area.left)
+    const toY = clampCameraAxis(y, area.height, this.view.height, area.top)
 
     if (focus.fromX === null || focus.fromY === null) {
       // The first frame belongs to the step that set the focus; time counts
@@ -80,15 +87,15 @@ export class PlayCameraStrategy implements CameraStrategy<Actor> {
 
   /** `settled`: no ease of the focus is running. With the zoom at rest too, the view goes on whole device pixels. */
   private place(x: number, y: number, settled: boolean): Vector {
-    const { width, height } = this.map.size
+    const { width, height, left, top } = this.map.area
     const view = this.view
     const play = settled ? SessionState.get(this.scene, PlayCameraComponent) : null
     if (play && play.elapsedMs >= PLAY_ZOOM_MS) {
-      this.at.x = restCameraAxis(x, width, view.width, play.toK) + view.offsetX
-      this.at.y = restCameraAxis(y, height, view.height, play.toK) + view.offsetY
+      this.at.x = restCameraAxis(x, width, view.width, play.toK, left) + view.offsetX
+      this.at.y = restCameraAxis(y, height, view.height, play.toK, top) + view.offsetY
     } else {
-      this.at.x = clampCameraAxis(x, width, view.width) + view.offsetX
-      this.at.y = clampCameraAxis(y, height, view.height) + view.offsetY
+      this.at.x = clampCameraAxis(x, width, view.width, left) + view.offsetX
+      this.at.y = clampCameraAxis(y, height, view.height, top) + view.offsetY
     }
     return this.at
   }

@@ -1,5 +1,6 @@
 import {
   blockedTiles,
+  boundsOf,
   type EntityDefinition,
   type GameProjectData,
   getComponentData,
@@ -30,8 +31,8 @@ export function doorRoom(map: MapResource, library: Library, tile: Tile, definit
   return side(map, tile, (key) => !taken.has(key) && !walls.has(key))
 }
 
-function side({ mapData: { columns, rows } }: MapResource, tile: Tile, fits: (key: string) => boolean): DoorSide {
-  return { tile, bounds: { columns, rows }, fits: ({ x, y }) => fits(tileKey(x, y)) }
+function side({ mapData }: MapResource, tile: Tile, fits: (key: string) => boolean): DoorSide {
+  return { tile, bounds: boundsOf(mapData), fits: ({ x, y }) => fits(tileKey(x, y)) }
 }
 
 function around({ x, y }: Tile): { tileX: number; tileY: number }[] {

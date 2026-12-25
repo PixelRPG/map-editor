@@ -1,6 +1,7 @@
 import { PaintZoneCommand } from '../commands/zone.command.ts'
 import type { MapData, ZoneRun } from '../types/data/index.ts'
 import { computeFloodFillRegion, type GridCell } from './flood-fill.ts'
+import { boundsIndex } from './map-bounds.ts'
 import { addCells, removeCells, unzonedCells, zoneCellsWithin } from './zone-cells.ts'
 
 /** The cells one drag has crossed. The map does not change before the drag ends. */
@@ -44,13 +45,16 @@ export function buildZonePaintCommand(
 }
 
 /** The area around `origin` that is all in one zone, or all in none. */
-export function zoneFillCells(map: Pick<MapData, 'zones' | 'columns' | 'rows'>, origin: GridCell): GridCell[] {
+export function zoneFillCells(
+  map: Pick<MapData, 'zones' | 'columns' | 'rows' | 'origin'>,
+  origin: GridCell,
+): GridCell[] {
   // Asking `zoneAt` for each cell would walk every zone again each time.
   const owners = new Map<number, string>()
   for (const zone of map.zones ?? []) {
-    for (const { x, y } of zoneGridCells(zone.cells)) owners.set(y * map.columns + x, zone.id)
+    for (const { x, y } of zoneGridCells(zone.cells)) owners.set(boundsIndex(map, x, y), zone.id)
   }
-  return computeFloodFillRegion(origin, map, (x, y) => owners.get(y * map.columns + x) ?? '')
+  return computeFloodFillRegion(origin, map, (x, y) => owners.get(boundsIndex(map, x, y)) ?? '')
 }
 
 /** Runs as single cells. */

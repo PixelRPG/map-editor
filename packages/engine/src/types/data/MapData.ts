@@ -1,3 +1,4 @@
+import { MAX_MAP_OFFSET } from '../../services/map-bounds.ts'
 import type { SpriteSetReference } from '../reference/index'
 import type { MapMood } from './MapMood'
 import type { LayerData, ObjectPlacement, Properties, ZoneData } from './index'
@@ -47,6 +48,15 @@ export interface MapData {
    * The number of tile rows (height of the map in tiles)
    */
   rows: number
+
+  /**
+   * The cell at the top left, when that is not (0,0): a map that was given
+   * room above or on the left starts at a negative cell, one that was cut
+   * there at a positive one. Nothing on the map changes its coordinates when
+   * the map gets another size, so doors of other maps, rounds, saves and steps
+   * to undo stay right. Read it through `services/map-bounds.ts`.
+   */
+  origin?: { x: number; y: number }
 
   /**
    * When true, tiles are rendered from the top of their graphic
@@ -128,6 +138,14 @@ export interface MapData {
    * Optional editor-specific data
    */
   editorData?: MapEditorData
+}
+
+/** Why `value` is not a valid {@link MapData.origin}, or `null` when it is. */
+export function mapOriginError(value: unknown): string | null {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'origin must be an object'
+  const { x, y } = value as Record<string, unknown>
+  const isOffset = (value: unknown) => Number.isInteger(value) && Math.abs(value as number) <= MAX_MAP_OFFSET
+  return isOffset(x) && isOffset(y) ? null : `origin.x and origin.y must be whole numbers up to ${MAX_MAP_OFFSET}`
 }
 
 /** The tile that lies under everything on one layer of a map. */

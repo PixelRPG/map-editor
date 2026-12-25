@@ -66,6 +66,7 @@ function open() {
     mapResource: {
       mapData: map,
       tileMaps: () => [tileMap],
+      getTileMapForPlane: () => tileMap,
       getFirstLayerId: () => 'l1',
       getAllSpriteSetResources: () => new Map(),
       getSpriteSetResource: () => undefined,

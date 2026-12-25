@@ -54,6 +54,7 @@ const WORDS: Record<string, (payload: unknown) => string> = {
   'layer.set-plane': () => N_('Move layer'),
   'layer.set-visibility': () => N_('Show or hide layer'),
   'layer.set-locked': () => N_('Lock or unlock layer'),
+  'map.resize': () => N_('Change size of map'),
   'zone.paint': (payload) => ((payload as PaintZonePayload).zoneId === null ? N_('Erase zone') : N_('Paint zone')),
   'zone.edit': (payload) => {
     const { before, after } = payload as EditZonePayload

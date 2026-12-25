@@ -10,10 +10,9 @@
  * the contiguous same-tile region the user clicked into.
  */
 
-export interface GridBounds {
-  columns: number
-  rows: number
-}
+import { isInBounds, type MapBounds } from './map-bounds.ts'
+
+export type GridBounds = MapBounds
 
 export interface GridCell {
   x: number
@@ -38,7 +37,7 @@ export function computeFloodFillRegion(
   signatureAt: (x: number, y: number) => string,
 ): GridCell[] {
   const { columns, rows } = bounds
-  if (origin.x < 0 || origin.y < 0 || origin.x >= columns || origin.y >= rows) return []
+  if (!isInBounds(bounds, origin.x, origin.y)) return []
 
   const targetSignature = signatureAt(origin.x, origin.y)
   const region: GridCell[] = []
@@ -49,7 +48,7 @@ export function computeFloodFillRegion(
   while (stack.length > 0 && region.length < cap) {
     const cell = stack.pop() as GridCell
     const { x, y } = cell
-    if (x < 0 || y < 0 || x >= columns || y >= rows) continue
+    if (!isInBounds(bounds, x, y)) continue
     const key = `${x},${y}`
     if (visited.has(key)) continue
     visited.add(key)

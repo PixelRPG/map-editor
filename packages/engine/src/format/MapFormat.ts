@@ -2,11 +2,12 @@ import { validateEntityDefinitionDetailed } from '../entity/validate'
 import { migrateMapDialogue } from './migrate-dialogue'
 import { addCells, sharedCells } from '../services/zone-cells'
 import type { MapData } from '../types'
-import { mapFloorError, mapMusicError } from '../types/data/MapData'
+import { mapFloorError, mapMusicError, mapOriginError } from '../types/data/MapData'
 import { mapMoodWarning } from '../types/data/MapMood'
 import { isLayerPlane, LAYER_PLANES } from '../types/data/LayerData'
 import { isObjectPlacement } from '../types/data/ObjectPlacement'
 import { zoneError, type ZoneRun } from '../types/data/ZoneData'
+import { isInBounds } from '../services/map-bounds.ts'
 
 /**
  * Error thrown when map data validation fails.
@@ -123,6 +124,11 @@ export class MapFormat {
 
     if (!data.rows || typeof data.rows !== 'number' || data.rows <= 0) {
       throw new MapValidationError('Map rows must be a positive number', 'rows', data.rows)
+    }
+
+    if (data.origin !== undefined) {
+      const message = mapOriginError(data.origin)
+      if (message) throw new MapValidationError(message, 'origin', data.origin)
     }
 
     // Validate layers
@@ -256,12 +262,7 @@ export class MapFormat {
         // a map predating the placeObjectAt bounds guard) spawns an entity
         // the player can't reach. Warn rather than throw so the map still
         // loads + saves; the editor's placeObjectAt guard prevents new ones.
-        if (
-          placement.tileX < 0 ||
-          placement.tileY < 0 ||
-          placement.tileX >= data.columns ||
-          placement.tileY >= data.rows
-        ) {
+        if (!isInBounds(data, placement.tileX, placement.tileY)) {
           console.warn(
             `[MapFormat] Object placement "${placement.id}" at (${placement.tileX}, ${placement.tileY}) is outside the ${data.columns}×${data.rows} map bounds`,
           )
