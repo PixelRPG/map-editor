@@ -22,6 +22,8 @@ export interface SheetAlpha {
   isOpaque(index: number): boolean
   /** At least one pixel of tile `index` is not fully opaque. */
   hasTransparency(index: number): boolean
+  /** Tile `index` has nothing drawn in it: every pixel is fully see-through. */
+  isBlank(index: number): boolean
   /** Which edge midpoints and corner pixels of tile `index` are opaque — see {@link TileSignature}. */
   signature(index: number): TileSignature
 }
@@ -120,6 +122,7 @@ export function readSheetAlpha(texture: Gdk.Texture, grid: SheetGrid): SheetAlph
   return {
     isOpaque: (index) => read(index).opaque,
     hasTransparency: (index) => read(index).holed,
+    isBlank: (index) => signature(index).blank,
     signature,
   }
 }

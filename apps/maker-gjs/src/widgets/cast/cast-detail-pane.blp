@@ -76,9 +76,9 @@ template $PixelRpgCastDetailPane : Adw.Bin {
               // reflows cleanly on phone (no horizontal run-off).
               //
               // Side by side this row measured 357 px minimum (a
-              // 180 px preview + 24 px gap + a `title-1` name, which
-              // cannot wrap mid-word), so `detail_breakpoint` stacks
-              // it and shrinks the preview below 420 px.
+              // 180 px preview + 24 px gap + a `title-1` name), so
+              // `detail_breakpoint` stacks it and shrinks the preview
+              // below 420 px.
               Gtk.Box detail_header {
                 orientation: horizontal;
                 spacing: 24;
@@ -102,6 +102,8 @@ template $PixelRpgCastDetailPane : Adw.Bin {
                       halign: start;
                       xalign: 0;
                       wrap: true;
+                      // One very long word breaks too, or it sets the width of the whole page.
+                      wrap-mode: word_char;
                       hexpand: true;
                       styles ["title-1"]
                     }

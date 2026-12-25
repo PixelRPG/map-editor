@@ -7,10 +7,8 @@
  * calls `LanPublisher.close()` which sends SIGINT and the
  * subprocess withdraws the mDNS record. But when the maker is
  * killed with SIGKILL, crashes inside the GJS bundle, or its
- * terminal is force-closed, the subprocess survives — `Gio.
- * Subprocess` doesn't set up the kernel parent-death link
- * (Linux's `PR_SET_PDEATHSIG`) and is not reparented to anything
- * that would notice the parent is gone. Result: the mDNS service
+ * terminal is force-closed, the subprocess may survive — `Gio.
+ * Subprocess` alone sets up no parent-death link. Result: the mDNS service
  * stays advertised indefinitely.
  *
  * User-visible symptom: a stale "Pixel RPG Adventure" entry in
@@ -41,11 +39,9 @@
  * `PPid == 6308` (the user's systemd-user PID) that the cleanup
  * silently skipped. This revision targets BOTH reaper kinds.
  *
- * Long-term: a Vala bridge that wraps `avahi_entry_group_add_
- * service` directly would skip the subprocess entirely; or a
- * thin C helper that sets `PR_SET_PDEATHSIG` between fork + exec
- * would make the subprocess die with the maker. Both are bigger
- * scope; the runtime scan here is the pragmatic fix.
+ * Since `lan-discovery.ts` starts the subprocess through
+ * `setpriv --pdeathsig` it ends with the maker, so this scan is for
+ * systems without `setpriv` and for what an older maker left behind.
  */
 
 import Gio from '@girs/gio-2.0'

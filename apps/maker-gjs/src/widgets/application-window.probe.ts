@@ -546,6 +546,7 @@ export function armFromPlace(): string[] {
   const { window, internals, ran, record } = openWindow()
   // Stands in for an open map, which would need a whole project.
   Object.defineProperty(internals._scenes, 'currentSceneId', { value: 'map' })
+  Object.defineProperty(internals._scenes, 'scenes', { value: [{ id: 'map' }] })
   Object.defineProperty(internals._scenes, 'open', { value: () => {} })
   record('set-object-brush')
   window.activateAction('win', 'place-character', 'hero')

@@ -255,3 +255,25 @@ export function stepIndex(grid: SheetGrid, index: number, dx: number, dy: number
   const row = Math.min(Math.max(Math.floor(index / grid.columns) + dy, 0), grid.rows - 1)
   return row * grid.columns + col
 }
+
+/**
+ * The next tile `isPickable` takes from `index` in the direction `step`, or
+ * `null` when there is none up to the edge. From nowhere it is the first one.
+ */
+export function nextPickable(
+  grid: SheetGrid,
+  index: number | null,
+  step: readonly [dx: number, dy: number],
+  isPickable: (index: number) => boolean,
+): number | null {
+  if (index === null) {
+    const all = Array.from({ length: grid.columns * grid.rows }, (_cell, i) => i)
+    return all.find(isPickable) ?? null
+  }
+  for (let from = index; ; ) {
+    const next = stepIndex(grid, from, ...step)
+    if (next === from) return null
+    if (isPickable(next)) return next
+    from = next
+  }
+}

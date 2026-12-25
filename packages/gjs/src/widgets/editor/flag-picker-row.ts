@@ -4,6 +4,7 @@ import { gettext as _ } from 'gettext'
 import { comboRow } from '../common/preference-rows.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { cleanNewFlagName, existingFlagId, flagPickerOptions, isNewFlagChoice } from './flag-picker.model.ts'
+import { returnTo } from './keep-focus.ts'
 import { promptNewFlag } from './new-flag-dialog.ts'
 
 /**
@@ -65,11 +66,14 @@ async function createFlagFor(
 ): Promise<void> {
   const create = refOptions.createFlag
   if (!create) return
+  const back = returnTo(row)
   const chosen = await promptNewFlag(row, onlyKind)
   if (!chosen) return
   // A name that is already a flag picks that flag: two flags of one name would read as one.
   const id =
     existingFlagId(chosen.name, flags) ??
     (cleanNewFlagName(chosen.name, flags) ? create(chosen.name, chosen.kind, chosen.scope) : null)
-  if (id) onCreated(id)
+  if (!id) return
+  onCreated(id)
+  back()
 }

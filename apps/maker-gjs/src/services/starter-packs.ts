@@ -29,6 +29,8 @@ export interface StarterPack {
   pictures: Readonly<Record<string, ThingPictureIds>>
   /** Somebody to meet, not ground to paint with: kept off the shelves of the map. */
   figure?: true
+  /** One picture for one new thing, brought along with it: on no shelf at all. */
+  companion?: true
 }
 
 /** The thing's sprite, then the sprite of its `open` state where it has one. */
@@ -109,6 +111,7 @@ export function parseStarterPacks(json: unknown): StarterPack[] {
     seen.add(id)
     const pack: StarterPack = { id, name, spriteSet, license, credit, pictures: parsePictures(r.pictures) }
     if (r.figure === true) pack.figure = true
+    if (r.companion === true) pack.companion = true
     packs.push(pack)
   }
   return packs

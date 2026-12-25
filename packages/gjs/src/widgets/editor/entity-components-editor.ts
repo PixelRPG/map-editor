@@ -58,6 +58,9 @@ function sameSpecs(a: ComponentSpecRegistry, b: ComponentSpecRegistry): boolean 
   return types.length === Object.keys(b).length && types.every((type) => a[type] === b[type])
 }
 
+/** The key of the button below the words of a thing that has no actions yet. */
+const THEN_ROW = 'then-actions'
+
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
  * declares. Typed against that list, so adding a key without a factory
@@ -359,6 +362,9 @@ export class EntityComponentsEditor extends Adw.Bin {
         if (held) row.editor.setData(comp)
       }
       this._keep(key, row)
+      if (comp.type === 'dialogue' && this._mayAddActions()) {
+        this._keep(THEN_ROW, before.get(THEN_ROW) ?? { widget: this._buildThenRow(), place: { index: -1 } })
+      }
     }
     this._renderStateConditions(before)
     for (const [key, { widget }] of before) if (!this._drawn.has(key)) this._drop(widget)
@@ -366,6 +372,28 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refreshAddRow()
     this._refreshActionLists()
     this._silent = false
+  }
+
+  private _mayAddActions(): boolean {
+    return 'actions' in this._offeredRegistry() && !this._components.some(({ type }) => type === 'actions')
+  }
+
+  /** Right below the words, where one looks for more: the same as "Actions" of "Add an ability". */
+  private _buildThenRow(): Gtk.Widget {
+    const group = new Adw.PreferencesGroup()
+    // Translators: a button below what a thing says; it adds a list of actions that run after the words.
+    const row = new Adw.ButtonRow({ title: _('Let something happen after that') })
+    row.set_start_icon_name('list-add-symbolic')
+    row.connect('activated', () => {
+      const spec = this._registry.actions
+      if (!spec || !this._mayAddActions()) return
+      this._addComponent(spec)
+      for (const editor of this._editors.values()) {
+        if (editor instanceof EventActionListEditor) whenShown(editor, () => editor.focusAdd())
+      }
+    })
+    group.add(row)
+    return group
   }
 
   /** Put a row at the end of the rendered ones, before the count row and the add row. */
@@ -493,7 +521,12 @@ export class EntityComponentsEditor extends Adw.Bin {
    */
   private _tellAboutOwner(list: EventActionListEditor): void {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
-    list.set_description(runsWhenDefeated(this._components) ? _('This happens when it is defeated.') : null)
+    list.set_description(this._whenItRuns())
+  }
+
+  private _whenItRuns(): string | null {
+    if (runsWhenDefeated(this._components)) return _('This happens when it is defeated.')
+    return this._components.some(({ type }) => type === 'dialogue') ? _('This happens after what it says.') : null
   }
 
   private _buildInspector(spec: ComponentSpec): ComponentInspector {

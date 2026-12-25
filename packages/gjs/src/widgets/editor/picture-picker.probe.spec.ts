@@ -1,0 +1,34 @@
+/** The picture dialog offers no see-through cells. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('Picture dialog', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./picture-picker.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: an empty cell cannot be chosen')
+      return
+    }
+
+    await it('takes no empty cell, and stays open', async () => {
+      const picker = await probe.openPicker()
+      picker.press(1)
+      expect(picker.picked).toStrictEqual([])
+      picker.press(3)
+      expect(picker.picked).toStrictEqual([3])
+      picker.close()
+    })
+
+    await it('goes from picture to picture with the arrow keys', async () => {
+      const picker = await probe.openPicker()
+      picker.right()
+      picker.enter()
+      expect(picker.picked).toStrictEqual([3])
+      picker.close()
+    })
+  })
+}

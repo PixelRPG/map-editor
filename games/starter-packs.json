@@ -124,6 +124,23 @@
         "license": "CC0",
         "url": "https://github.com/PixelRPG/map-editor"
       }
+    },
+    {
+      "id": "gold-key",
+      "name": "Gold key",
+      "spriteSet": "blank-starter/spritesets/gold-key.json",
+      "license": "CC0",
+      "companion": true,
+      "pictures": {
+        "key": [0]
+      },
+      "credit": {
+        "id": "gold-key",
+        "role": "art",
+        "name": "Gold key, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
     }
   ]
 }

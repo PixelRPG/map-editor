@@ -170,6 +170,18 @@ interface ListContext {
   fullView(): boolean
 }
 
+/** The actions whose first field is what somebody says. */
+const STARTS_WITH_WORDS: ReadonlySet<string | undefined> = new Set(['show-text', 'ask'])
+
+function firstEntry(widget: Gtk.Widget): Adw.EntryRow | null {
+  if (widget instanceof Adw.EntryRow) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = firstEntry(child)
+    if (found) return found
+  }
+  return null
+}
+
 /**
  * Friendly editor for an entity's ordered `actions` list (the event
  * "page" body) — a drop-in replacement for the generic
@@ -463,12 +475,24 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._cardTextRows.delete(row)
   }
 
-  private _rememberFocus(): () => void {
+  private _rememberFocus(focus?: Gtk.Widget): () => void {
     return rememberFocus(
       this,
       () => this._rows,
       (row) => this._rowActions.get(row as Adw.PreferencesRow),
+      focus,
     )
+  }
+
+  /** See {@link PlaceKeeper}. */
+  holdPlace(widget: Gtk.Widget): () => void {
+    return this._rememberFocus(widget)
+  }
+
+  /** Put the focus where the first or next action is added. */
+  focusAdd(): void {
+    const target = this._actions.length === 0 ? this._rows[this._rows.length - 1] : this._addButton
+    target?.grab_focus()
   }
 
   /** Only for the editor of the own list: the pages report through it. */
@@ -651,9 +675,23 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     })
   }
 
-  /** The keyboard goes to the head of the card; what is to be filled in is below that. */
+  /**
+   * The keyboard goes to the head of the card; what is to be filled in is
+   * below that. Where that is words, it goes right to them.
+   */
   private _showWhole(row: Gtk.Widget): void {
-    row.grab_focus()
+    const text = STARTS_WITH_WORDS.has(this._typeOf(row)) ? firstEntry(row) : null
+    if (text) whenShown(text, () => this._focusInCard(text, row))
+    else this._focusInCard(row, row)
+  }
+
+  private _typeOf(row: Gtk.Widget): string | undefined {
+    const id = this._rowActions.get(row as Adw.PreferencesRow)
+    return this._actions.find((action) => action.id === id)?.type
+  }
+
+  private _focusInCard(target: Gtk.Widget, row: Gtk.Widget): void {
+    target.grab_focus()
     const viewport = row.get_ancestor(Gtk.Viewport.$gtype)
     if (viewport instanceof Gtk.Viewport) viewport.scroll_to(row, null)
   }

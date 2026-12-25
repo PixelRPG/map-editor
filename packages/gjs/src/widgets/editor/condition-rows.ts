@@ -116,6 +116,11 @@ export class ConditionRows {
     restoreFocus()
   }
 
+  /** See {@link PlaceKeeper}; a host that is one passes it on. */
+  holdPlace(widget: Gtk.Widget): () => void {
+    return rememberFocus(widget, () => this._rows, undefined, widget)
+  }
+
   private _redraw(): void {
     for (const row of this._rows) this._host.remove(row)
     this._rows = []
