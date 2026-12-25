@@ -68,6 +68,9 @@ export class ActionRunComponent extends Component {
    */
   public leaving = false
 
+  /** Whether it has said or asked something, seen or skipped: only then was it a talk. */
+  public hasSpoken = false
+
   /** How long this run has been going on; what the Skip control's delay is measured by. */
   public elapsedMs = 0
 

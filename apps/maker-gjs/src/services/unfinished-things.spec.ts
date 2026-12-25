@@ -18,6 +18,8 @@ export default async () => {
 
     await it('finds what is still to be chosen, at any depth', async () => {
       const give = { id: 'g', type: 'give-item', itemId: '' }
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      const asks = { id: 'a', type: 'if', condition: { type: 'comes-along', entityId: '' }, then: [] }
       const nested = { id: 'r', type: 'repeat', times: 2, actions: [give] }
       expect(
         found(
@@ -25,8 +27,9 @@ export default async () => {
           thing('pickup', [{ type: 'item', itemId: '', qty: 1 }]),
           thing('chest', [{ type: 'actions', actions: [nested] }]),
           thing('lever', [], [{ id: 'on', components: [{ type: 'actions', actions: [give] }] }]),
+          thing('gate', [{ type: 'actions', actions: [asks] }]),
         ),
-      ).toStrictEqual(['shop', 'pickup', 'chest', 'lever'])
+      ).toStrictEqual(['shop', 'pickup', 'chest', 'lever', 'gate'])
     })
 
     await it('finds a teleport step without a map, or to one that is gone, wherever it is', async () => {

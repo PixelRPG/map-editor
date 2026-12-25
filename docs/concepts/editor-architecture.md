@@ -352,8 +352,9 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | An item, a flag, a routine | Refused by the store; their pages list where. |
 | A task | Goes, with Undo. Its flag stays while something else asks for it. |
 | A map | Asked first, naming the maps with doors to it. Those doors stay and are in the Checkup. |
-| A person or thing of the library | Asked first when it stands on maps, naming them. It is taken off all of them (`services/entity-deletion.ts`), and the toast's Undo brings back both. |
+| A person or thing of the library | Asked first when it stands on maps or a condition asks for it, naming both. It is taken off all maps (`services/entity-deletion.ts`), and the toast's Undo brings back both. |
 | A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
+| Somebody a condition asks for (`comes-along`, `talked-to`) | The condition stays and names somebody who is gone; the Checkup has it, a task under its own name, everything else together (`services/people-asked-for.ts`). |
 | The music of a map | Only the choice is taken back. The sound bank has no Delete. |
 
 An id that something still names is not free (`services/placed-things.ts`): a new person with the id of a deleted one would stand where that one stood, with its words. (A map is another matter: one made again under the old name gets its doors back.) The id of a thing deleted here stays taken until the game is closed, because an undo on a map can bring one back to its place.

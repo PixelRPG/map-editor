@@ -90,6 +90,10 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.INVENTORY_CHANGED),
     fwd(EngineEvent.GOLD_CHANGED),
     fwd(EngineEvent.FLAG_SET),
+    // Whom a player talked to and who comes along, for the same panel.
+    fwd(EngineEvent.TALK_FINISHED),
+    fwd(EngineEvent.FRIEND_JOIN_REQUESTED),
+    fwd(EngineEvent.FRIEND_LEAVE_REQUESTED),
     fwd(EngineEvent.PLAY_SFX_REQUESTED),
     // The text box is gone: toasts that waited behind it may come.
     fwd(EngineEvent.DIALOGUE_CLOSED),

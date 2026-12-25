@@ -223,12 +223,22 @@ export interface MemoryWearRow {
   options: { itemId: string; name: string }[]
 }
 
-/** One player's purse, gear and bag. */
+/** Somebody the player talked to or walks with. */
+export interface MemoryPerson {
+  entityId: string
+  /** `null` = somebody the project does not have any more. */
+  name: string | null
+  comesAlong: boolean
+  talked: boolean
+}
+
+/** One player's purse, gear, bag and the people they know. */
 export interface MemoryPlayer {
   playerId: string
   gold: number
   wearing: MemoryWearRow[]
   bag: MemoryBagRow[]
+  people: MemoryPerson[]
 }
 
 /** What a run holds, as `RuntimeSnapshot` carries it. */
@@ -243,13 +253,14 @@ export interface MemoryHeld {
  * The panel's Wearing and Bag rows, one {@link MemoryPlayer} per player
  * (the local one first). Names come from the project's items in `locale`;
  * the wearing rows are `equippedRows` itself, so the panel and the in-game
- * question read one answer.
+ * question read one answer. `people` is what everybody is called, by definition id.
  */
 export function memoryPlayers(
   items: readonly ItemDefinition[],
   held: MemoryHeld,
   locale: string,
   fallback: string,
+  people: ReadonlyMap<string, string> = new Map(),
 ): MemoryPlayer[] {
   const text = (name: ItemDefinition['name']) => resolveText(name, locale, fallback)
   const ids = [held.localPlayerId, ...Object.keys(held.players).filter((id) => id !== held.localPlayerId)]
@@ -273,8 +284,21 @@ export function memoryPlayers(
         qty: bag[i.id] ?? 0,
         stack: i.stack ?? DEFAULT_ITEM_STACK,
       })),
+      people: knownPeople(held.players[playerId], people),
     }
   })
+}
+
+/** Who comes along first, then whom the player talked to, in that order. */
+function knownPeople(player: PlayerRecord | undefined, names: ReadonlyMap<string, string>): MemoryPerson[] {
+  const friend = player?.friend?.entityId
+  const talkedTo = player?.talkedTo ?? []
+  return [...new Set([...(friend ? [friend] : []), ...talkedTo])].map((entityId) => ({
+    entityId,
+    name: names.get(entityId) ?? null,
+    comesAlong: entityId === friend,
+    talked: talkedTo.includes(entityId),
+  }))
 }
 
 /** Like {@link memoryShape} for one player's bag: the rows and their names, never the quantities. */

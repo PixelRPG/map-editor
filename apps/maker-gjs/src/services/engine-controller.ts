@@ -175,6 +175,8 @@ export interface EngineControllerEvents {
   /** A bag quantity or a purse moved. */
   'inventory-changed': InventoryChangedPayload
   'gold-changed': GoldChangedPayload
+  /** The player talked to somebody, or somebody comes along or goes home. */
+  'people-changed': undefined
   /** The in-game text box closed (the last page was dismissed). */
   'dialogue-closed': undefined
   /** The player confirmed "Quit" in the pause menu; the run is still there. */
@@ -759,6 +761,9 @@ export class EngineController {
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),
         engine.events.on(EngineEvent.INVENTORY_CHANGED, (payload) => this._events.emit('inventory-changed', payload)),
         engine.events.on(EngineEvent.GOLD_CHANGED, (payload) => this._events.emit('gold-changed', payload)),
+        ...[EngineEvent.TALK_FINISHED, EngineEvent.FRIEND_JOIN_REQUESTED, EngineEvent.FRIEND_LEAVE_REQUESTED].map(
+          (event) => engine.events.on(event, () => this._events.emit('people-changed', undefined)),
+        ),
         engine.events.on(EngineEvent.DIALOGUE_CLOSED, () => this._events.emit('dialogue-closed', undefined)),
         engine.events.on(EngineEvent.QUIT_REQUESTED, () => this._events.emit('quit-requested', undefined)),
         engine.events.on(EngineEvent.SAVE_SLOTS_READ, () => this._events.emit('save-slots-read', undefined)),

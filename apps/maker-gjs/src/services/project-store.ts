@@ -137,6 +137,7 @@ import {
   resizeMap,
   undoStep,
 } from './own-map-edit.ts'
+import { askersFor } from './people-asked-for.ts'
 import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } from './placed-things.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -497,6 +498,14 @@ export class ProjectStore {
       .map(({ id, name }) => name?.trim() || id)
   }
 
+  /** The names of everything whose conditions ask for the thing `entityId`. */
+  askersFor(entityId: string): string[] {
+    const project = this.data
+    if (!project) return []
+    const askers = askersFor({ project, maps: this.mapDatas(), characterIds: [] }, entityId)
+    return [...new Set(askers.map(({ ownerName }) => ownerName))]
+  }
+
   /** Take the thing `entityId` off every map; the answer is what {@link putOnMaps} needs to bring it back. */
   takeOffMaps(entityId: string): PlacedThing[] {
     const places = placesOf(entityId, this.mapDatas())
@@ -739,7 +748,7 @@ export class ProjectStore {
         this.flags(),
         itemChoices(resource?.data),
         this.routines(),
-        placementChoices(this.mapDatas(), this.entities()),
+        placementChoices(this.mapDatas(), this.entities(), this.data?.routines),
       ),
       ...friendsOption(resource?.data),
       languages: this.languages(),

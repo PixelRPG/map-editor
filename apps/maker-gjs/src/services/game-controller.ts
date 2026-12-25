@@ -35,6 +35,7 @@ import { givePictures, type UnseenKind, unseenEnemies, unseenPeople } from './th
 import { selfTeleports } from './self-teleports.ts'
 import { neverHappens } from './never-happens.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
+import { askForNobody } from './people-asked-for.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -156,6 +157,10 @@ export class GameController {
     private readonly store: ProjectStore,
     host: GameHost,
   ) {
+    const refOptions = () => ({
+      ...this.store.refOptions(),
+      pictureSheet: (id: string) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+    })
     view.bindCallbacks({
       setProjectField: (field, value) => this.setProjectField(field, value, host),
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
@@ -195,10 +200,7 @@ export class GameController {
         if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
       },
       saveItem: (form) => this._saveItem(form),
-      refOptions: () => ({
-        ...this.store.refOptions(),
-        pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
-      }),
+      refOptions,
       removeItem: (itemId) => this._removeItem(itemId, host),
       tasks: {
         create: (title) => this._createTask(title, host),
@@ -207,7 +209,7 @@ export class GameController {
         move: (taskId, by) => void moveTask(this.store, taskId, by),
         remove: (taskId) => void removeTaskWithUndo(this.store, host, taskId),
         turnOn: () => this.store.setGameSystemEnabled(TASKS, true),
-        refOptions: () => this.store.refOptions(),
+        refOptions,
       },
       createRoutine: (name) => this.store.createRoutine(name),
       saveRoutine: (routine) => {
@@ -470,7 +472,7 @@ export class GameController {
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,
-        lostTaskRefs: lostTaskRefs(data),
+        lostTaskRefs: lostTaskRefs(data, maps),
         tasksNeverDone: neverDone,
         groundHoles: [...resource.maps].map(([mapId, map]) => ({ mapId, count: countGroundHoles(map) })),
         languages,
@@ -478,6 +480,7 @@ export class GameController {
         withoutStops: walkersWithoutStops(data, maps),
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
+        askForNobody: askForNobody(users),
         unfinished: unfinishedThings(users),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,

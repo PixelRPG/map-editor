@@ -70,9 +70,31 @@ export default async () => {
       expect(found({ type: 'not', of: FLAG })).toStrictEqual([])
     })
 
+    await it('names somebody nobody brings along, and knows every way to be brought', async () => {
+      const ann: Condition = { type: 'comes-along', entityId: 'x' }
+      const join = (more: object) => actions({ id: 'j', type: 'friend-join', ...more })
+      expect(found(ann, {}, onMap())).toStrictEqual(NEVER)
+      expect(found(ann, {}, onMap(join({ target: 'placement', targetPlacementId: 'q' })))).toStrictEqual(NEVER)
+      expect(found(ann, {}, onMap(join({ target: 'placement', targetPlacementId: 'p' })))).toStrictEqual([])
+      expect(found(ann, {}, onMap(join({ target: 'this' })))).toStrictEqual([])
+      const routines = [{ id: 'r', name: 'R', actions: join({ target: 'this' }).actions }]
+      expect(found(ann, { routines }, onMap())).toStrictEqual([])
+      expect(found({ ...ann, equals: false }, {}, onMap())).toStrictEqual([])
+    })
+
+    await it('names a talk with somebody who has nothing to say, or is nowhere', async () => {
+      const talk: Condition = { type: 'talked-to', entityId: 'x' }
+      const says = { type: 'dialogue', lines: ['Hello'] }
+      expect(found(talk, {}, onMap())).toStrictEqual(NEVER)
+      expect(found(talk, {}, onMap(says))).toStrictEqual([])
+      const entityLibrary = [{ id: 'x', name: 'X', components: [says] }]
+      expect(found(talk, { entityLibrary } as never)).toStrictEqual(NEVER)
+    })
+
     await it('leaves what is gone to its own row, and says nothing while tasks are off', async () => {
       expect(found({ type: 'flag-is', flag: 'gone' })).toStrictEqual([])
       expect(found({ type: 'has-item', itemId: '' })).toStrictEqual([])
+      expect(found({ type: 'comes-along', entityId: 'gone' })).toStrictEqual([])
       expect(found(FLAG, { gameSystems: { tasks: { enabled: false } } })).toStrictEqual([])
     })
   })

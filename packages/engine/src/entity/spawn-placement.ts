@@ -67,7 +67,7 @@ export function buildPlacementEntity(
     collisionType: CollisionType.PreventCollision,
   })
   actor.addComponent(new TileTransformComponent(placement.tileX, placement.tileY, placement.layerId))
-  actor.addComponent(new PlacementIdComponent(placement.id))
+  actor.addComponent(new PlacementIdComponent(placement.id, def.id))
 
   const states = def.states ?? []
   const active =

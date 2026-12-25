@@ -1,18 +1,22 @@
 import {
   type Condition,
+  type ConditionLeaf,
   conditionLeaves,
   effectiveGameSystems,
   effectiveLanguages,
   type GameProjectData,
+  isPersonCondition,
+  type MapData,
+  peopleOf,
   resolveText,
 } from '@pixelrpg/engine'
 
-/** A flag or an item a task asks about and the project does not have any more. */
+/** A flag, an item or a person a task asks about and the project does not have any more. */
 export interface LostTaskRef {
   readonly taskId: string
   /** The task's title in the project's own language. */
   readonly title: string
-  readonly kind: 'flag' | 'item'
+  readonly kind: 'flag' | 'item' | 'person'
   readonly refId: string
 }
 
@@ -22,20 +26,29 @@ export interface LostTaskRef {
  * is never done. Nothing while tasks are switched off: they sleep.
  */
 export function lostTaskRefs(
-  project: Pick<GameProjectData, 'tasks' | 'flags' | 'items' | 'languages' | 'gameSystems'>,
+  project: Pick<GameProjectData, 'tasks' | 'flags' | 'items' | 'languages' | 'gameSystems' | 'entityLibrary'>,
+  maps: readonly MapData[] = [],
 ): LostTaskRef[] {
   if (!project.tasks || !effectiveGameSystems(project).some(({ id }) => id === 'tasks')) return []
-  const flags = new Set((project.flags ?? []).map(({ id }) => id))
-  const items = new Set((project.items ?? []).map(({ id }) => id))
+  const known = {
+    flag: new Set((project.flags ?? []).map(({ id }) => id)),
+    item: new Set((project.items ?? []).map(({ id }) => id)),
+    person: peopleOf(project, maps),
+  }
   const { default: locale } = effectiveLanguages(project.languages)
   return project.tasks.flatMap(({ id: taskId, title, showWhen, doneWhen }) => {
     const lost = new Map<string, LostTaskRef>()
     const leaves = [showWhen, doneWhen].flatMap((when?: Condition) => (when ? conditionLeaves(when) : []))
     for (const leaf of leaves) {
-      const [kind, refId] = 'itemId' in leaf ? (['item', leaf.itemId] as const) : (['flag', leaf.flag] as const)
-      if ((kind === 'item' ? items : flags).has(refId)) continue
+      const [kind, refId] = askedBy(leaf)
+      if (known[kind].has(refId)) continue
       lost.set(`${kind}:${refId}`, { taskId, title: resolveText(title, locale, locale), kind, refId })
     }
     return [...lost.values()]
   })
+}
+
+function askedBy(leaf: ConditionLeaf): readonly [LostTaskRef['kind'], string] {
+  if (isPersonCondition(leaf)) return ['person', leaf.entityId]
+  return 'itemId' in leaf ? ['item', leaf.itemId] : ['flag', leaf.flag]
 }

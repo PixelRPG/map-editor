@@ -6,6 +6,7 @@ import { MAX_MAP_SIDE, MIN_MAP_SIDE } from '@pixelrpg/engine'
 import { calmNumberRow, confirmDestructive, enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { nameList } from '../name-list.ts'
+import type { EntityUses } from '../../services/entity-deletion.ts'
 import {
   MAP_SIZE_PRESETS,
   type MapGround,
@@ -366,16 +367,19 @@ export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirm
   })
 }
 
-/** Ask before a thing or person of the library is deleted that stands on `maps`. */
-export function confirmPlacedThingDelete(
+/** Ask before a thing or person of the library is deleted that is used. */
+export function confirmUsedThingDelete(
   parent: Gtk.Widget,
   name: string,
-  maps: readonly string[],
+  { maps, askers }: EntityUses,
   onConfirmed: () => void,
 ): void {
   const heading = _('Delete “%s”?').replace('%s', () => name)
   // Translators: %s is a list of maps.
-  const body = _('Gone from these maps too: %s.').replace('%s', () => nameList(maps))
+  const gone = _('Gone from these maps too: %s.').replace('%s', () => nameList(maps))
+  // Translators: %s is a list of tasks, things and routines with a condition about the person who is deleted.
+  const asked = _('Still asked for by: %s.').replace('%s', () => nameList(askers))
+  const body = [...(maps.length > 0 ? [gone] : []), ...(askers.length > 0 ? [asked] : [])].join('\n')
   void confirmDestructive(parent, { heading, body }).then((confirmed) => {
     if (confirmed) onConfirmed()
   })
