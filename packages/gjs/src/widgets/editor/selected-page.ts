@@ -3,7 +3,7 @@ import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import { type ComponentSpecRegistry, type EntityDefinition, renamedThing } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { finishTyping, ProjectField } from '../common/project-field.ts'
@@ -350,7 +350,7 @@ export class SelectedPage extends Adw.Bin {
    */
   private _applyName(name: string): void {
     if (!this._placement || !this._edited) return
-    this._edited = { ...this._edited, name }
+    this._edited = renamedThing(this._edited, name)
     this._editor.setEntity(this._edited)
     this.emit('overrides-changed', this._placement.placementId, JSON.stringify(this._edited))
   }

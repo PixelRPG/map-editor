@@ -1,5 +1,5 @@
 import { gettext as _ } from 'gettext'
-import { type EntityDefinition, type GameProjectData, isCharacterEntity } from '@pixelrpg/engine'
+import { type EntityDefinition, type GameProjectData, isCharacterEntity, renamedThing } from '@pixelrpg/engine'
 import {
   cellOfSprite,
   type ComponentRefOptions,
@@ -258,7 +258,7 @@ export class ObjectsController {
   private _renameObject(id: string, name: string): void {
     const existing = this._objects().find((e) => e.id === id)
     if (!existing) return
-    this.store.upsertEntity({ ...existing, name }, 'objects')
+    this.store.upsertEntity(renamedThing(existing, name), 'objects')
     this.refresh()
   }
 
