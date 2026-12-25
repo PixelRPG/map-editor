@@ -29,6 +29,10 @@ export default async () => {
       expect(focused < fitted).toBe(true)
     })
 
+    await it('keeps the card somebody may be dragging when a friend changes a map', async () => {
+      expect(probe.cardsAfterAFriendWorked()).toStrictEqual({ kept: [true, true], names: ['Den', 'a'] })
+    })
+
     await it('opens a focused map with one press of Enter or Space', async () => {
       expect(probe.opensFromKeyboard()).toBe(1)
     })

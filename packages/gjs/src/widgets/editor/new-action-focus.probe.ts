@@ -3,7 +3,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type ActionData, BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
+import { type ActionData, BUILT_IN_COMPONENT_SPECS, type ComponentData, type TextLanguages } from '@pixelrpg/engine'
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -34,7 +34,12 @@ const titled =
  * A thing in a window with a header, whose host sends everything again after
  * an edit, as the Selected page does. The Library keeps quiet: `isQuiet`.
  */
-export function openThing(components: ComponentData[], isQuiet = false, fixed: string[] = []) {
+export function openThing(
+  components: ComponentData[],
+  isQuiet = false,
+  fixed: string[] = [],
+  languages?: TextLanguages,
+) {
   Adw.init()
   const flags: { value: string; label: string; kind: 'yes-no' }[] = []
   let thing = { id: 'sign', name: 'Sign', components }
@@ -42,6 +47,7 @@ export function openThing(components: ComponentData[], isQuiet = false, fixed: s
   const options = (): ComponentRefOptions => ({
     flags: [...flags],
     items: [{ value: 'bell', label: 'Bell' }],
+    languages,
     createFlag: (name) => {
       flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
       editor.setRefOptions(options())
@@ -68,6 +74,13 @@ export function openThing(components: ComponentData[], isQuiet = false, fixed: s
     types: () => thing.components.map(({ type }) => type),
     actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
     has: (title: string) => row(title) !== null,
+    /** Press the small switch at the end of the text row `title`. */
+    async switchLanguage(title: string) {
+      const entry = row(title)
+      if (entry)
+        find<Gtk.Button>(entry, (w) => w instanceof Gtk.Button && /^[A-Z]{2}$/.test(w.label ?? ''))?.emit('clicked')
+      await settle()
+    },
     /** The title of the row the keyboard is on or in, or `null` when it is in none of this thing. */
     focused(): string | null {
       let at = window.get_focus()

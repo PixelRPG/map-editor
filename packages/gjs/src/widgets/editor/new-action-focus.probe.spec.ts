@@ -3,6 +3,8 @@
 import type { ActionData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
+const LANGUAGES = { default: 'en', others: ['de'], plain: 'en' }
+
 /** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
@@ -22,6 +24,20 @@ export default async () => {
       await thing.choose('Show text')
       expect(thing.actions().map(({ type }) => type)).toStrictEqual(['show-text'])
       expect(thing.focused()).toBe('Text')
+      thing.close()
+    })
+
+    await it('says the words of the language being written in the title', async () => {
+      const text = { en: 'Hello', de: 'Hallo' }
+      const list = [{ id: 'a', type: 'show-text', text }]
+      const thing = probe.openThing([{ type: 'actions', actions: list }], false, [], LANGUAGES)
+      expect(thing.has('Show text: Hello')).toBe(true)
+      await thing.switchLanguage('Text')
+      expect(thing.has('Show text: Hallo')).toBe(true)
+      await thing.type('Text', 'Moin')
+      await thing.type('Speaker (optional)', '')
+      expect(thing.has('Show text: Moin')).toBe(true)
+      expect(thing.actions()[0]).toStrictEqual({ id: 'a', type: 'show-text', text: { en: 'Hello', de: 'Moin' } })
       thing.close()
     })
 

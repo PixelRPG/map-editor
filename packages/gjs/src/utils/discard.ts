@@ -1,3 +1,4 @@
+import type Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import { SignalScope } from './signal-scope.ts'
 
@@ -46,6 +47,15 @@ export function discardChildren(container: Gtk.Widget & Container<Gtk.Widget>): 
     discard(container, child)
     child = next
   }
+}
+
+/**
+ * Take every toggle out of `group`. libadwaita (1.10) never lets go of the child
+ * of a toggle that is removed with it, and the pictures on it stay with it.
+ */
+export function discardToggles(group: Adw.ToggleGroup): void {
+  for (let index = group.get_n_toggles() - 1; index >= 0; index--) group.get_toggle(index)?.set_child(null)
+  group.remove_all()
 }
 
 function endSignals(widget: Gtk.Widget): void {

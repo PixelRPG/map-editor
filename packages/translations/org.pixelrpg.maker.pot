@@ -993,9 +993,6 @@ msgstr ""
 msgid "Change the words here"
 msgstr ""
 
-msgid "Change these words to your own."
-msgstr ""
-
 msgid "Change thing"
 msgstr ""
 
@@ -1011,6 +1008,16 @@ msgstr ""
 
 #, javascript-format
 msgid "Change “%1$s” by +%2$s"
+msgstr ""
+
+#. Translators: somebody else changed the text you just wrote; %s is what you wrote.
+#, javascript-format
+msgid "Changed meanwhile. You wrote: “%s”"
+msgstr ""
+
+#. Translators: somebody else changed the text while you write in it; %s is what it says now.
+#, javascript-format
+msgid "Changed meanwhile: “%s”"
 msgstr ""
 
 msgid "Changed the look"
@@ -1552,6 +1559,9 @@ msgid "Editing"
 msgstr ""
 
 msgid "Editing with you"
+msgstr ""
+
+msgid "Emptied meanwhile."
 msgstr ""
 
 msgid "Empty"
@@ -2235,9 +2245,6 @@ msgid "Kind"
 msgstr ""
 
 msgid "Knockback (tiles)"
-msgstr ""
-
-msgid "Knows me"
 msgstr ""
 
 msgid "Language options"
@@ -3708,9 +3715,6 @@ msgstr ""
 msgid "Saves when this list is over"
 msgstr ""
 
-msgid "Say hello"
-msgstr ""
-
 #. Translators: a button below what a person says; it asks when, and for the other words.
 msgid "Say something else when…"
 msgstr ""
@@ -4134,7 +4138,13 @@ msgstr ""
 msgid "Take item"
 msgstr ""
 
+msgid "Take mine"
+msgstr ""
+
 msgid "Take the picture away"
+msgstr ""
+
+msgid "Take this"
 msgstr ""
 
 msgid "Takes it"
