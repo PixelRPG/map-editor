@@ -32,6 +32,7 @@ export interface CastInspectorSignals extends Adw.Bin.SignalSignatures {
   'speed-changed': (tilesPerSec: number) => void
   'duration-changed': (durationMs: number) => void
   'sheet-changed': (spriteSetId: string) => void
+  'own-picture-requested': () => void
   'sheet-renamed': (name: string) => void
   'edit-appearance-requested': () => void
 }
@@ -56,6 +57,7 @@ export class CastInspector extends Adw.Bin {
   declare _duration_group: Adw.PreferencesGroup
   declare _name_row: Adw.EntryRow
   declare _sheet_row: Adw.ComboRow
+  declare _own_picture_row: Adw.ButtonRow
   declare _size_row: DrawingSizeRow
   declare _edit_appearance_row: Adw.ActionRow
   declare _player_row: Adw.SwitchRow
@@ -84,6 +86,7 @@ export class CastInspector extends Adw.Bin {
           'duration_group',
           'name_row',
           'sheet_row',
+          'own_picture_row',
           'size_row',
           'edit_appearance_row',
           'player_row',
@@ -107,6 +110,7 @@ export class CastInspector extends Adw.Bin {
           'speed-changed': { param_types: [GObject.TYPE_INT] },
           'duration-changed': { param_types: [GObject.TYPE_INT] },
           'sheet-changed': { param_types: [GObject.TYPE_STRING] },
+          'own-picture-requested': {},
           // The sheet's display name was edited (sheet mode). Payload is
           // the new name; the host renames + re-persists the sheet.
           'sheet-renamed': { param_types: [GObject.TYPE_STRING] },
@@ -262,6 +266,7 @@ export class CastInspector extends Adw.Bin {
       const id = idx >= 0 && idx < this._sheetIds.length ? this._sheetIds[idx] : null
       if (id) this.emit('sheet-changed', id)
     })
+    this._own_picture_row.connect('activated', () => this.emit('own-picture-requested'))
     this._edit_appearance_row.connect('activated', () => {
       this.emit('edit-appearance-requested')
     })

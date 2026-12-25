@@ -43,7 +43,7 @@ export interface NewCharacterDialogSignals extends Adw.Dialog.SignalSignatures {
  * name, type (hero / NPC), whether it's the player, the sprite set, and
  * the movement speed. The sprite set can be one already in the project
  * or freshly imported via {@link SpriteSetImportDialog} (reached through
- * the "+" button — the host opens the import dialog and feeds the result
+ * the "Own picture…" button — the host opens the import dialog and feeds the result
  * back with {@link addSpriteSet}).
  *
  * Presentation-only: it emits a {@link NewCharacterDraft} on "Create";

@@ -63,6 +63,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
       sets: refOptions.appearances ?? refOptions.spriteSets ?? [],
       load: (id) => refOptions.pictureSheet?.(id) ?? Promise.resolve(null),
       current: { setId: setId(), data },
+      importPicture: refOptions.importPicture,
       onPick: options.onPick,
     })
   })

@@ -63,6 +63,8 @@ export interface NewThingChoices {
   readonly itemId?: string
   /** Id of the starter pack whose figure a new person or enemy wears; without one, any that fits. */
   readonly figure?: string
+  /** A picture of the person's own, in the project by now; it goes before any figure and any item's picture. */
+  readonly picture?: ThingPicture
 }
 
 export interface CreatedThing extends UndoOffer {
@@ -195,11 +197,11 @@ function makeKey(
   return { item: made.item, thing: giving }
 }
 
-/** `thing`, picked up as `item` and looking like it. */
-function thatGives(thing: EntityDefinition, { id, icon }: ItemDefinition): EntityDefinition {
+/** `thing`, picked up as `item` and looking like it unless it `keepsLook`. */
+function thatGives(thing: EntityDefinition, { id, icon }: ItemDefinition, keepsLook = false): EntityDefinition {
   const components = thing.components.map((component) => {
     if (component.type === 'item') return { ...component, itemId: id }
-    return component.type === 'visual' && icon ? { ...component, ...icon } : component
+    return component.type === 'visual' && icon && !keepsLook ? { ...component, ...icon } : component
   })
   return { ...thing, components }
 }
@@ -240,7 +242,7 @@ export function createThing(
   packs: readonly StarterPack[],
   templateId: string,
   translate: (msgid: string) => string,
-  { name, behaviour, itemId, figure }: NewThingChoices = {},
+  { name, behaviour, itemId, figure, picture: own }: NewThingChoices = {},
 ): CreatedThing | null {
   const data = store.data
   if (!data) return null
@@ -257,13 +259,13 @@ export function createThing(
   const id = uniqueIdFrom(template.label, store.takenThingIds(), 'object', store.idMark())
   const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
   for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })
-  const picture = thingPicture(packs, data, template.id, figure)
+  const picture = own ?? thingPicture(packs, data, template.id, figure)
   const called = name ?? translate(template.label)
   const plain = seedThing(id, template, called, picture)
   const opener = itemId || key?.item.id
   const gives = template.id === ITEM_TEMPLATE_ID ? itemFor(store, data, { name: called, itemId, picture }) : null
   const seeded = gives
-    ? thatGives(plain, gives.item)
+    ? thatGives(plain, gives.item, own !== undefined)
     : template.id === LOCK_TEMPLATE_ID && opener
       ? withKey(plain, opener)
       : plain

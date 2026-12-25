@@ -35,3 +35,9 @@
   min-width: 48px;
   min-height: 48px;
 }
+
+/* The meadow a drawing is shown on before and after its paper is gone. */
+.paper-ground {
+  background-color: #7cb35a;
+  border-radius: 6px;
+}

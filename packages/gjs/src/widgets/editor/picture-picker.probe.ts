@@ -3,7 +3,7 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { presentPicturePicker } from './picture-picker-dialog.ts'
@@ -61,4 +61,32 @@ export async function openPicker() {
     enter: () => sheet._onKey(Gdk.KEY_Return),
     close: () => window.destroy(),
   }
+}
+
+/** Bring a picture of one's own instead of a pick; the project has `sets` sets by then. */
+export async function bringOwnPicture(sets: number) {
+  Adw.init()
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  const picked: string[] = []
+  await presentPicturePicker(window, {
+    sets: Array.from({ length: sets }, (_set, i) => ({ value: `set-${i}`, label: 'Set' })),
+    load: async () => sheetOf(4, [0, 3]),
+    current: { setId: '', data: { type: 'visual', spriteId: 0 } },
+    importPicture: (_parent, onImported) => onImported({ spriteSetId: 'dragon', spriteId: 0 }, sheetOf(1, [0])),
+    onPick: ({ spriteSetId }) => picked.push(spriteSetId),
+  })
+  const own = buttonCalled(window.get_visible_dialog() as Adw.Dialog, 'Own picture…')
+  own?.emit('clicked')
+  window.destroy()
+  return picked
+}
+
+function buttonCalled(widget: Gtk.Widget, label: string): Gtk.Button | null {
+  if (widget instanceof Gtk.Button && widget.get_label() === label) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const hit = buttonCalled(child, label)
+    if (hit) return hit
+  }
+  return null
 }

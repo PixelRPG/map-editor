@@ -85,13 +85,12 @@ template $PixelRpgNewCharacterDialog : Adw.Dialog {
 
           Adw.PreferencesGroup {
             title: _("Appearance");
-            description: _("Pick an existing appearance, or import a new image.");
+            description: _("Choose one, or bring a picture of your own.");
 
             header-suffix: Gtk.Button import_button {
               valign: center;
-              icon-name: "list-add-symbolic";
-              tooltip-text: _("Import a new appearance");
-              styles ["flat", "circular"]
+              label: _("Own picture…");
+              styles ["flat"]
             };
 
             Adw.ComboRow spriteset_row {

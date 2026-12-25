@@ -20,7 +20,8 @@ import { choicesFor, type OfferedChoices, withChoice } from '../services/behavio
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { loadFigures } from '../services/starter-pack-catalog.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
-import { type NewThingOptions, presentNewThingDialog } from './objects/new-thing-dialog.ts'
+import { type NewThingAnswers, type NewThingOptions, presentNewThingDialog } from './objects/new-thing-dialog.ts'
+import { presentOwnPicture } from './tiles/tiles-dialogs.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
 import Template from './objects-view.blp'
@@ -40,10 +41,8 @@ export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
   'object-changed': (objectJson: string) => void
   'object-create-requested': (
     templateId: string,
-    name: string,
-    behaviour: string,
-    itemId: string,
-    figure: string,
+    /** `null` when nobody was asked: the template's own answers stand. */
+    answers: NewThingAnswers | null,
   ) => void
   'object-delete-requested': (defId: string) => void
   'object-rename-requested': (defId: string, name: string) => void
@@ -132,14 +131,10 @@ export class ObjectsView extends Adw.Bin {
         Signals: {
           // Whole EntityDefinition JSON after an inspector edit.
           'object-changed': { param_types: [GObject.TYPE_STRING] },
-          // A template id chosen in the "New thing" dialog, plus the name
-          // settled on there. An empty name means "whatever the template
-          // is called" — the empty state's tiles create in one tap. Then
-          // the item that opens a gate; empty = make a new key. Last, the
-          // pack whose figure an enemy wears; empty = whichever fits.
-          'object-create-requested': {
-            param_types: Array.from({ length: 5 }, () => GObject.TYPE_STRING),
-          },
+          // A template id chosen in the "New thing" dialog, plus what was
+          // settled on there; `null` from the empty state's tiles, which
+          // create in one tap.
+          'object-create-requested': { param_types: [GObject.TYPE_STRING, GObject.TYPE_JSOBJECT] },
           // Object id to delete.
           'object-delete-requested': { param_types: [GObject.TYPE_STRING] },
           // Object id + the new name.
@@ -196,7 +191,7 @@ export class ObjectsView extends Adw.Bin {
       entityChanged: (json) => this.emit('object-changed', json),
       // § 4.9: on the empty state one tap creates and opens the thing,
       // so the tiles do NOT detour through the dialog's name page.
-      createFromTemplate: (templateId) => this.emit('object-create-requested', templateId, '', '', '', ''),
+      createFromTemplate: (templateId) => this.emit('object-create-requested', templateId, null),
       placeOnMap: () => {
         if (this._activeId) this.activate_action('win.place-thing', GLib.Variant.new_string(this._activeId))
       },
@@ -447,9 +442,9 @@ export class ObjectsView extends Adw.Bin {
         items: this._items,
         freeKey: this._freeKey,
         figuresOf: loadFigures,
+        askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._refOptions?.pictureSizes),
       },
-      (templateId, { name = '', behaviour = '', itemId = '', figure = '' }) =>
-        this.emit('object-create-requested', templateId, name, behaviour, itemId, figure),
+      (templateId, answers) => this.emit('object-create-requested', templateId, answers),
     )
   }
 }
