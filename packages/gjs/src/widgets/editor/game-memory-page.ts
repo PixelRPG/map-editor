@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { FlagValue, SaveSlotId, SlotId } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, spinRow, switchRow } from '../common/preference-rows.ts'
+import { projectFieldAt } from '../common/project-field.ts'
 import { valueEditorKind } from './event-action-model.ts'
 import {
   FLAG_NUMBER_RANGE,
@@ -336,9 +337,7 @@ export class GameMemoryPage extends Adw.Bin {
       }
       case 'text': {
         const w = entryRow(r.name, String(r.value), write)
-        this._updaters.set(r.key, (v) => {
-          if (w.get_text() !== String(v)) w.set_text(String(v))
-        })
+        this._updaters.set(r.key, (v) => projectFieldAt(w)?.show(String(v)))
         row = w
         break
       }

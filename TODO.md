@@ -13,6 +13,8 @@ Conventions:
 - **What two people can still lose to each other in the project** — (a) settings that travel whole (name and author, credits, sounds, languages, rules, the look): crossing edits end the same on both sides, but only the guest's stays; give them a `before` like the records have. (b) Two people who add the same kind of thing in the same moment get the same id (`sign`), and the host's becomes the guest's; ids are made on each side alone, so this needs ids that cannot meet. (c) Two routine lists that both got longer: one wins, because actions are matched by place. (d) Map names, start map, music, mood and sheet edits are taken as they arrive, so two that cross can still leave the games different; the project fingerprint does not cover them. (e) A record that alone is above 64 KB is one message and WebRTC drops it without a word; send it in parts as sheets are. See `docs/concepts/collaboration-and-multiplayer.md` § Two people edit one record. *owner: engine + maker*
 - **Names of figures, maps and the game cannot be translated** — plain strings, though a player sees some (Team page, save cards), so no count includes them. *owner: engine*
 - **The game canvas keeps Tab** — while a map is open no key leads from the canvas to the header or the side pages. `Z` opens the Zones page with the focus in it; the Layers and Selected pages have no such way in, and nothing paints on the canvas by keyboard. *owner: gjsify (`WebGLBridge` captures keys) + maker*
+- **A name that is one very long word is cut off on a phone** — from about 15 letters without a space the big name on a character's page is wider than 360 px and the whole page with it (`cast-detail-pane`). *owner: maker*
+- **Ctrl+Q drops an item form that is still open** — the form of an item stores only with its button, and quitting over it asks nothing. Whether it should store, ask or keep a draft is a decision for the owner. *owner: maker*
 - **A sound without a mark in its name can be missing for one side** — when a friend's edit names a file that lies unused in the other folder, it is taken over only if the content mark in its name fits (`ProjectStore._isNotTheirs`); an older name (`sounds/dog.ogg`) or a licence text is left out with a log line. *owner: maker*
 - **A killed host stays on the network's list** — `avahi-publish-service` is a child process and outlives a maker that was killed, so the welcome screens nearby go on listing a game nobody can join. Closing the app withdraws it. *owner: maker*
 - **What can still pull two shared games apart** — crossing changes of the layer order, and a tile painted from a sheet that has not finished loading on the other side. Both are noticed (`MapCheck`) and said, not repaired; a repair would send the host's map again. The project record has a fingerprint too, without sounds and sheets. *owner: engine + maker*
@@ -148,6 +150,22 @@ Conventions:
 
 - **No shipped game has the first steps yet** — the card, the store and the five tasks work for any project with `editorData.firstSteps` (`docs/concepts/editor-architecture.md`), but none in `games/` carries that mark: which game gets the sign, a chest in its Things and the mark is still to be decided. There is also no place in the editor to set the mark.
 - **Template thumbnail caching** — partially shipped: `MapPreview` keeps baked textures in a fingerprint-keyed LRU, so welcome re-shows paint instantly (a per-path entry serves first, then refreshes in the background). Still open: the background refresh re-parses each template project on every welcome show — skip the reload when the project file's mtime is unchanged. *owner: maker / gjs*
+
+## Upstream (Excalibur, file by hand)
+
+Found with 1.0.1, the newest release. Each keeps objects of an engine alive after `engine.dispose()`.
+
+- **`dispose()` leaves its `visibilitychange` listener on `document`** — `const e = new ex.Engine(o); e.dispose()`:
+  `BrowserEvents.clear()` is never called, and the listener holds the engine. `Engine.dispose()` in
+  `packages/engine` calls it itself; drop that line once fixed. *owner: external*
+- **`dispose()` leaves the keyboard's `blur` / `keyup` / `keydown` on `window`** — same reproduction. There
+  is no public way to remove them; we clear the keyboard's own handlers, so only a small `Keyboard` stays
+  per opened map. *owner: external*
+- **`dispose()` leaves `webglcontextlost` / `webglcontextrestored` on the canvas** — harmless as long as the
+  canvas goes too, as ours does. *owner: external*
+- **`dispose()` while a loader runs logs an error** — `e.start(loader); e.dispose()`: once loaded, `onAfterLoad`
+  reads the size of a canvas that is `null` by then ("Error loading resources … `this._canvas` is null").
+  Only a log line; it shows when a map is left while it opens. *owner: external*
 
 ## Cleanup / debt
 

@@ -63,8 +63,12 @@ export default async () => {
       ])
     })
 
-    await it('rebuilds when a component is switched off', async () => {
-      expect(probe.cardAcrossProjectChange('system-off').kept).toBe(false)
+    await it('keeps the open card when a component the thing does not use is switched off', async () => {
+      expect(probe.cardAcrossProjectChange('other-off')).toStrictEqual({ kept: true, open: true })
+    })
+
+    await it('takes the card away when its own component is switched off', async () => {
+      expect(probe.cardAcrossProjectChange('own-off').kept).toBe(false)
     })
   })
 

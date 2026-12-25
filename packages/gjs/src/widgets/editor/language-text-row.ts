@@ -3,6 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 import { type LocalizedText, localeLabel } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { ProjectField } from '../common/project-field.ts'
 import { type TextLanguageState, textShown, textWritten } from './text-language.model.ts'
 
 /** A text row plus the ways to keep it in step with the editor's language. */
@@ -10,6 +11,8 @@ export interface LocalizedEntryRow {
   row: Adw.EntryRow
   /** Stop following the shared language (the row is being thrown away). */
   dispose: () => void
+  /** Store what was typed now. */
+  commit: () => void
 }
 
 /**
@@ -18,23 +21,37 @@ export interface LocalizedEntryRow {
  * small switch at its end picks the language being written; with one it
  * is a plain entry row, exactly as before. Reshaping or removing the
  * switch happens here and nowhere else.
+ * `set` hears finished words, see {@link ProjectField}.
  */
 export function localizedEntryRow(options: {
   title: string
   state: TextLanguageState
   get: () => LocalizedText | undefined
-  set: (next: LocalizedText) => void
+  /** `false` = it could not be stored: the words stay in the row. */
+  set: (next: LocalizedText) => unknown
 }): LocalizedEntryRow {
   const { state } = options
   const row = new Adw.EntryRow({ title: options.title })
-  let syncing = false
   let toggle: Gtk.Button | null = null
+  let { locale } = state
+  // Words belong to the language they were typed in.
+  const field = new ProjectField(row, {
+    write: (words) => {
+      if (options.set(textWritten(options.get(), locale, state.languages, words)) === false) return false
+      // An owner may keep what it had, such as a title that must not be empty.
+      field.show(textShown(options.get(), locale, state.languages).value)
+      return true
+    },
+  })
 
   const refresh = () => {
     const shown = textShown(options.get(), state.locale, state.languages)
-    syncing = true
-    if (row.get_text() !== shown.value) row.set_text(shown.value)
-    syncing = false
+    if (locale === state.locale) field.show(shown.value)
+    else {
+      field.commit()
+      locale = state.locale
+      field.reset(shown.value)
+    }
     const delegate = row.get_delegate()
     if (delegate instanceof Gtk.Text) delegate.set_placeholder_text(shown.hint)
     if (toggle) {
@@ -43,16 +60,11 @@ export function localizedEntryRow(options: {
     }
   }
 
-  row.connect('changed', () => {
-    if (syncing) return
-    options.set(textWritten(options.get(), state.locale, state.languages, row.get_text()))
-  })
-
   if (state.multi) {
     toggle = new Gtk.Button({ cssClasses: ['flat', 'caption-heading'], valign: Gtk.Align.CENTER })
     toggle.connect('clicked', () => state.cycle())
     row.add_suffix(toggle)
   }
   refresh()
-  return { row, dispose: state.track(refresh) }
+  return { row, dispose: state.track(refresh), commit: () => field.commit() }
 }

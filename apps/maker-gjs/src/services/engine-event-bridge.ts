@@ -69,7 +69,9 @@ export interface EngineEventBridgeContext {
   /** The hero of the running game set off a thing of the map. */
   thingSetOff(placementId: string): void
   /** Things were placed, changed or removed: read their names again. */
-  placementsChanged(): void
+  placementsChanged(placementId: string, byPeer: boolean): void
+  /** The same, at once: before the screen lets go of a thing that is gone. */
+  thingTouched(placementId: string, byPeer: boolean): void
   /** What the tools draw changed: the Zones page and the brush chip follow. */
   activeZoneChanged(): void
   /**
@@ -151,7 +153,10 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('map-edited', ({ mapId }) => ctx.mapEdited(mapId))
   engine.on('command-executed', ({ mapId, command, origin }) => ctx.commandDone(mapId, command, origin))
   engine.on('active-zone-changed', () => ctx.activeZoneChanged())
-  engine.on('placements-changed', () => ctx.afterFrame(() => ctx.placementsChanged()))
+  engine.on('placements-changed', ({ placementId, byPeer }) => {
+    ctx.thingTouched(placementId, byPeer)
+    ctx.afterFrame(() => ctx.placementsChanged(placementId, byPeer))
+  })
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
   engine.on('item-missing', () => ctx.itemMissing())

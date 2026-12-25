@@ -39,6 +39,7 @@ import {
   promptRename,
   SignalScope,
   type Tile,
+  finishTyping,
   wayOutOfDoor,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
@@ -68,6 +69,7 @@ import {
   saveSkinTemplate,
   type WayOut,
 } from '../services/project-dialogs.ts'
+import { quitOverDialogs } from './quit-key.ts'
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
@@ -899,6 +901,7 @@ export class ApplicationWindow
     private readonly _playerOptions: PlayerOptionsService,
   ) {
     super({ application })
+    quitOverDialogs(this, () => application.activate_action('quit', null))
     this._projectStore.setAudioSettings(this._playerOptions)
     this._scene_editor_view.playLocale = () => this._playLocale()
     this._installActions()
@@ -978,7 +981,9 @@ export class ApplicationWindow
       },
       commandDone: (mapId, command, origin) => this._firstSteps.commandDone(mapId, command, origin),
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
-      placementsChanged: () => {
+      thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
+      placementsChanged: (placementId, byPeer) => {
+        if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
         // The sign may be gone, or back.
         this._refreshFirstSteps()
         this._scene_editor_view.refreshThingOptions()
@@ -1332,6 +1337,7 @@ export class ApplicationWindow
    */
   saveEdits(): void {
     this._engineCtl.engine?.excalibur?.finishStroke(true)
+    finishTyping(this)
     this._game_view.finishTyping()
     this._places.save()
     this._mapPersistCtl.flush()
@@ -1816,6 +1822,7 @@ export class ApplicationWindow
       closeProject: () => void this._projects.close(),
       enableGameSystem: (id) => this._projectStore.setGameSystemEnabled(id, true),
       useGameSystem: (id) => this._useGameSystem(id),
+      sayGone: (name, words, byPeer) => this._sayGone(name, words, byPeer),
     })
 
     installZoomActions(group, {
@@ -1915,7 +1922,11 @@ export class ApplicationWindow
 
     const { play } = installPlaytestActions(group, {
       saveEdits: () => this.saveEdits(),
-      setRuntimeMode: (playing) => this._testRun.setPlaying(playing),
+      setRuntimeMode: (playing) => {
+        // The run shows what is being typed, too.
+        if (playing) finishTyping(this)
+        this._testRun.setPlaying(playing)
+      },
       togglePause: () => void this._togglePause(),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
@@ -1937,6 +1948,7 @@ export class ApplicationWindow
       newGame: () => {
         // Restart does not pass through "stopped": the old run's held toasts go here.
         this._runToasts.clear()
+        finishTyping(this)
         return this._testRun.beginAnew()
       },
     })
@@ -2760,8 +2772,13 @@ export class ApplicationWindow
   }
 
   /** A sentence that has to be read: in full on a phone too, and before other toasts. */
-  private _showNotice(message: string, button?: { label: string; press: () => void }): Adw.Toast {
-    const title = this._wrappingTitle(message, button ? 18 : 24)
+  /** `narrow`: the characters of a line on a phone; the longer the button, the fewer. */
+  private _showNotice(
+    message: string,
+    button?: { label: string; press: () => void },
+    narrow = button ? 18 : 24,
+  ): Adw.Toast {
+    const title = this._wrappingTitle(message, narrow)
     title.add_css_class('heading')
     const toast = new Adw.Toast({ customTitle: title, timeout: 10, priority: Adw.ToastPriority.HIGH })
     if (button) {
@@ -2773,6 +2790,28 @@ export class ApplicationWindow
     }
     this._addToast(toast)
     return toast
+  }
+
+  private _sayGone(name: string, words: string, byPeer: boolean): void {
+    const parts = byPeer ? [this._session.connectedCollab()?.peerName ?? _('Somebody'), name] : [name]
+    const sentence = byPeer
+      ? name
+        ? // Translators: who removed it, and the name of a thing, person, task or layer that was open here.
+          _('%s removed “%s”.')
+        : // Translators: %s is who removed it.
+          _('%s removed what you had open.')
+      : name
+        ? _('“%s” is gone.')
+        : _('What you were writing in is gone.')
+    const message = sentence.replace(/%s/g, () => parts.shift() ?? '')
+    if (!words) {
+      this._showNotice(message)
+      return
+    }
+    // Translators: the button of a message; it copies words that could not be stored.
+    const copy = { label: _('Copy text'), press: () => this.get_clipboard().set(words) }
+    // Until it is answered: these words are nowhere else.
+    this._showNotice(message, copy, 12).set_timeout(0)
   }
 
   /** The way back to an unbroken copy of a shipped game. */
@@ -3067,6 +3106,10 @@ export class ApplicationWindow
   }
 
   /** {@link CreditRemoveHost} — a used flag stays; the Flags list says where. */
+  reportFlagNameTaken(name: string): void {
+    this._showToast(_('There is already a flag called “%s”.').replace('%s', () => name))
+  }
+
   reportFlagInUse(name: string, count: number): void {
     this._showToast(
       ngettext(

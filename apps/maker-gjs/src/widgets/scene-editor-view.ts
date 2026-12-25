@@ -73,6 +73,7 @@ import {
   colourTexture,
   promptName,
   presentZoneDialog,
+  sayIfGone,
   type ZoneDialog,
   zoneRows,
 } from '@pixelrpg/gjs'
@@ -544,7 +545,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!open) return
     const zone = this._mapData?.zones?.find((z) => z.id === open.zoneId)
     if (zone) open.update({ name: zone.name, soundId: zone.music?.soundId ?? '', mood: zone.mood ?? '' })
-    else open.dialog.close()
+    else open.gone()
   }
 
   /** After an undo or redo by hand: fix up the inspector and say what happened. */
@@ -1237,7 +1238,24 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The selection emptied without this view asking: empty the Selected page and the phone bar too. */
   dropEmptiedSelection(): void {
     // Something else may have been selected since the engine said so.
-    if (!this.hasSelection()) this._syncSelectedObjectProps(null)
+    if (this.hasSelection()) return
+    const shown = this._pages.selected.placement
+    if (shown && !this._mapData?.objectPlacements?.some(({ id }) => id === shown.placementId)) {
+      sayIfGone(this._pages.selected, shown.definition.name, this._touchedByPeer === shown.placementId)
+    }
+    this._syncSelectedObjectProps(null)
+  }
+
+  /** The thing somebody else changed last, if nobody here changed one since. */
+  private _touchedByPeer: string | null = null
+
+  thingTouched(placementId: string, byPeer: boolean): void {
+    this._touchedByPeer = byPeer ? placementId : null
+  }
+
+  /** Somebody else moved or changed a thing: the Selected page follows. */
+  followPeerEdit(placementId: string): void {
+    if (this._selectedPlacementId() === placementId) this._syncSelectedObjectProps(placementId)
   }
 
   /** Show the selected placement as an undo or redo left it. */

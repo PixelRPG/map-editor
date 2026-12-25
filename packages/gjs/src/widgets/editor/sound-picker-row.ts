@@ -32,7 +32,7 @@ export function soundPickerRow(
   current: string,
   title: string,
   onPick: (soundId: string) => void,
-  none = _('(None)'),
+  { none = _('(None)'), place }: { none?: string; place?: string } = {},
 ): SoundPickerRow {
   const choices = (): SoundChoice[] => (refOptions.sounds ?? []).filter((s) => s.kind === kind)
   const play = previewButton()
@@ -75,6 +75,7 @@ export function soundPickerRow(
     },
     onStop: stop,
     onPick,
+    place,
   })
   picker.row.connect('unmap', stop)
   return picker

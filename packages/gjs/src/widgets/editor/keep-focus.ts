@@ -1,10 +1,13 @@
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+
+import { projectFieldAt, takeTyping } from '../common/project-field.ts'
 
 /**
  * Where the focus is inside `host`'s rows, as a call that puts it back after a
  * redraw: the row with the same key (or at the same place), the same widget in
- * it and the same cursor. An edit by a peer, or a name changed elsewhere, must
- * not take the focus from the person typing.
+ * it, the same cursor and the words being typed. An edit by a peer, or a name
+ * changed elsewhere, must not take the focus or a letter from the person typing.
  */
 export function rememberFocus(
   host: Gtk.Widget,
@@ -27,18 +30,54 @@ export function rememberFocus(
     widget = parent
   }
   const cursor = focus instanceof Gtk.Text ? focus.get_position() : null
+  const state = projectFieldAt(focus)?.release() ?? null
+  const words = state?.isTyped ? state.words : ''
+  const digits = typedDigits(focus)
 
   return () => {
     const now = rows()
     const same = key ? now.find((row) => keyOf(row) === key) : undefined
-    let widget: Gtk.Widget | null = same ?? now[index] ?? null
+    // Words typed for a row that is gone do not belong to the one in its place.
+    const row = same ?? (key && words ? null : now[index]) ?? null
+    let widget: Gtk.Widget | null = row
     for (const at of steps) {
       let child: Gtk.Widget | null = widget?.get_first_child() ?? null
       for (let i = 0; i < at && child; i++) child = child.get_next_sibling()
       widget = child
     }
+    const field = projectFieldAt(widget)
+    if (words && !field) sayGone(host, '', words, false)
     if (!widget) return
     widget.grab_focus()
-    if (cursor !== null && widget instanceof Gtk.Text) widget.set_position(cursor)
+    if (state && field) field.resume(state)
+    else if (widget instanceof Gtk.Text) {
+      if (digits !== null) widget.set_text(digits)
+      if (cursor !== null) widget.set_position(cursor)
+    }
   }
+}
+
+/** The digits in a number field that it has not taken yet. */
+function typedDigits(focus: Gtk.Widget): string | null {
+  const spin = focus.get_ancestor(Gtk.SpinButton.$gtype) as Gtk.SpinButton | null
+  if (!spin || !(focus instanceof Gtk.Text)) return null
+  const text = focus.get_text()
+  return Number(text) === Number(spin.get_value().toFixed(spin.get_digits())) ? null : text
+}
+
+/**
+ * What `host` shows is gone. The window says so, by its `name` where it has
+ * one, and hands out the words that were not stored yet: by default those being
+ * typed in `host`. `byPeer`: a friend removed it, and is named. Call it while
+ * `host` is still on screen.
+ */
+export function sayGone(host: Gtk.Widget, name: string, words = takeTyping(host), byPeer = true): void {
+  // The widget's own method: on a window GJS would take the one of the action group, which knows no `win.`.
+  Gtk.Widget.prototype.activate_action.call(host, 'win.say-gone', new GLib.Variant('(ssb)', [name, words, byPeer]))
+}
+
+/** The same where it may have gone by our own hand: that needs no word, unless words would be lost with it. */
+export function sayIfGone(host: Gtk.Widget, name: string, byPeer: boolean): void {
+  const words = takeTyping(host)
+  if (byPeer || words) sayGone(host, name, words, byPeer)
 }

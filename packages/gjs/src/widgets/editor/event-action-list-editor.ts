@@ -129,6 +129,19 @@ type TeleportAction = Extract<ActionData, { type: 'teleport' }>
 /** Names one body of one block within a list. */
 const bodyKey = (actionId: string, body: string): string => `${actionId}/${body}`
 
+/** What a card is drawn from, apart from the project's options. */
+interface CardFacts {
+  readonly action: ActionData
+  /** The warnings that come from the actions around it. */
+  readonly signs: string
+}
+
+const sameCard = (a: CardFacts, b: CardFacts): boolean => a.action === b.action && a.signs === b.signs
+
+/** The options as far as a card shows them: where a thing stands is only read when its picker opens. */
+const withoutPlaces = (options: ComponentRefOptions): string =>
+  JSON.stringify(options, (key, value) => (key === 'tileX' || key === 'tileY' ? undefined : value))
+
 /** What the editors of one component share: the value, the project's options and the way into a body. */
 interface ListContext {
   readonly session: ActionListSession
@@ -184,7 +197,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Where this editor's list sits in the component; `[]` for the component's own list. */
   private readonly _path: ActionPath
   /** The host's own options; only the editor of the component's own list holds them. */
-  private _ownRefOptions: ComponentRefOptions = {}
+  private readonly _ownRefOptions: ComponentRefOptions = {}
   /** The bodies opened from this component; only the editor of its own list owns them. */
   private _pages: ActionPagesDialog | null = null
   /** The language every text row of this editor is writing in. */
@@ -192,6 +205,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _rows: Adw.PreferencesRow[] = []
   /** The action a row in `_rows` shows, so a redraw can put the focus back on it. */
   private readonly _rowActions = new Map<Adw.PreferencesRow, string>()
+  /** What the cards in `_rows` show, by place. */
+  private _cards: CardFacts[] = []
+  /** How the text rows of a card stop following the language, and those of the card being built. */
+  private readonly _cardTextRows = new Map<Adw.PreferencesRow, (() => void)[]>()
+  private _textRowsOfCard: (() => void)[] = []
   /** The rows that open a body, by {@link bodyKey}; replaced on every rebuild. */
   private readonly _bodyRows = new Map<string, Gtk.Widget>()
   /** The "Goes to" row of each teleport, by action id. */
@@ -304,8 +322,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   setRefOptions(options: ComponentRefOptions): void {
     // The host re-sends the same options after every edit; a rebuild then
     // would drop the focus of the row being typed in.
-    if (JSON.stringify(options) === JSON.stringify(this._ownRefOptions)) return
-    this._ownRefOptions = options
+    const isSame = withoutPlaces(options) === withoutPlaces(this._ownRefOptions)
+    // The same object for good: a picker that is not drawn again reads where things stand by now.
+    for (const key of Object.keys(this._ownRefOptions)) delete this._ownRefOptions[key as keyof ComponentRefOptions]
+    Object.assign(this._ownRefOptions, options)
+    if (isSame) return
     this._ctx.session.refreshAll()
   }
 
@@ -377,10 +398,64 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /** Another editor of this component changed it: draw the list again. */
-  refresh(): void {
-    const restoreFocus = this._rememberFocus()
-    this._rebuild()
+  refresh(isWhole: boolean): void {
+    const changed = isWhole ? null : this._changedCards()
+    if (changed?.length === 0) return
+    // Whoever types in a card that stays is not disturbed at all.
+    const focus = this.get_root()?.get_focus()
+    const staysPut = changed && !changed.some((i) => focus?.is_ancestor(this._rows[i]))
+    const restoreFocus = staysPut ? () => {} : this._rememberFocus()
+    if (changed) this._replaceCards(changed)
+    else this._rebuild()
     restoreFocus()
+  }
+
+  /** The places whose card no longer shows its action, or `null` where all are drawn again. */
+  private _changedCards(): number[] | null {
+    const list = this._actions
+    if (list.length === 0 || list.length !== this._cards.length) return null
+    return list.flatMap((_action, i) => (sameCard(this._cards[i], this._cardFacts(list, i)) ? [] : [i]))
+  }
+
+  private _replaceCards(places: readonly number[]): void {
+    this._silent = true
+    const list = this._actions
+    for (const i of places) {
+      const old = this._rows[i]
+      const box = old.get_parent() as Gtk.ListBox
+      this._dropCard(old)
+      box.remove(old)
+      const row = this._buildCard(list, i)
+      box.insert(row, i)
+      this._rows[i] = row
+    }
+    this._noteCards()
+    this._silent = false
+  }
+
+  /** What the card at `index` was drawn from. */
+  private _cardFacts(list: ActionData[], index: number): CardFacts {
+    const neverReached = endBefore(list, index, this._routineEnds) !== undefined
+    return { action: list[index], signs: [neverReached, endsRun(list[index], this._routineEnds)].join() }
+  }
+
+  private _noteCards(): void {
+    const list = this._actions
+    this._cards = list.map((_action, i) => this._cardFacts(list, i))
+  }
+
+  private _buildCard(list: ActionData[], index: number): Adw.ExpanderRow {
+    this._textRowsOfCard = []
+    const row = this._buildActionRow(list, index)
+    this._rowActions.set(row, list[index].id)
+    this._cardTextRows.set(row, this._textRowsOfCard)
+    return row
+  }
+
+  private _dropCard(row: Adw.PreferencesRow): void {
+    this._rowActions.delete(row)
+    for (const dispose of this._cardTextRows.get(row) ?? []) dispose()
+    this._cardTextRows.delete(row)
   }
 
   private _rememberFocus(): () => void {
@@ -464,7 +539,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       },
     })
     this._ctx.session.join(header)
-    header.refresh()
+    header.refresh(true)
     this._pages.open(page)
     if (walkId) {
       this._ctx.walks.open('page', walkId)
@@ -541,6 +616,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** A field changed: the host hears the whole component once. */
   private _emitChange(): void {
     if (this._silent) return
+    this._noteCards()
     this._ctx.session.changed(this, false)
   }
 
@@ -601,6 +677,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     for (const row of this._rows) this.remove(row)
     this._rows = []
     this._rowActions.clear()
+    this._cardTextRows.clear()
     this._bodyRows.clear()
     this._goesToRows.clear()
 
@@ -613,11 +690,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     } else {
       const list = this._actions
       for (let i = 0; i < list.length; i++) {
-        const row = this._buildActionRow(list, i)
-        this._rowActions.set(row, list[i].id)
-        this._appendRow(row)
+        this._appendRow(this._buildCard(list, i))
       }
     }
+    this._noteCards()
     this._silent = false
   }
 
@@ -823,7 +899,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           spinRow(_('Change by'), action.amount, FLAG_NUMBER_RANGE, (n) => patch({ amount: n })),
         ]
       case 'play-sfx':
-        return [soundPickerRow(this._refOptions, 'sfx', action.sound, _('Sound'), (id) => patch({ sound: id })).row]
+        return [
+          soundPickerRow(this._refOptions, 'sfx', action.sound, _('Sound'), (id) => patch({ sound: id }), {
+            place: `${action.id}/sound`,
+          }).row,
+        ]
       case 'wait':
         return [spinRow(_('Milliseconds'), action.ms, WAIT_RANGE, (v) => patch({ ms: v }))]
       case 'heal':
@@ -966,8 +1046,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** The routine picker, and what a run would do with the routine picked when it may not stand here. */
   private _buildCallRows(list: ActionData[], index: number, routineId: string): Adw.PreferencesRow[] {
     const { id } = list[index]
-    const picker = routinePickerRow(this._refOptions, routineId, this._place(), this._ctx.hostRoutine(), (picked) =>
-      this._replaceLater(id, (action) => ({ ...action, routineId: picked }) as ActionData),
+    const picker = routinePickerRow(
+      this._refOptions,
+      routineId,
+      this._place(),
+      this._ctx.hostRoutine(),
+      (picked) => this._replaceLater(id, (action) => ({ ...action, routineId: picked }) as ActionData),
+      `${id}/routine`,
     )
     const problem = this._routineProblem(routineId)
     return problem ? [picker, this._warningRow(routineWarning(problem))] : [picker]
@@ -1025,8 +1110,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   private _buildLookThingRows(action: LookAction): Adw.PreferencesRow[] {
     const current = action.targetPlacementId ?? ''
-    const picker = thingPickerRow(this._refOptions, _('Thing'), current, (picked) =>
-      this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+    const picker = thingPickerRow(
+      this._refOptions,
+      _('Thing'),
+      current,
+      (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+      `${action.id}/thing`,
     ).row
     const { placements = [], currentMap } = this._refOptions
     if (current && !findThing(placements, current)) {
@@ -1085,8 +1174,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (action.target === 'placement') {
       const current = action.targetPlacementId ?? ''
       rows.push(
-        thingPickerRow(this._refOptions, _('Thing'), current, (picked) =>
-          this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+        thingPickerRow(
+          this._refOptions,
+          _('Thing'),
+          current,
+          (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+          `${action.id}/thing`,
         ).row,
       )
     }
@@ -1147,8 +1240,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const rows: Adw.PreferencesRow[] = [who]
     if (action.target === 'placement') {
       rows.push(
-        thingPickerRow(this._refOptions, _('Thing'), action.targetPlacementId ?? '', (picked) =>
-          this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+        thingPickerRow(
+          this._refOptions,
+          _('Thing'),
+          action.targetPlacementId ?? '',
+          (picked) => this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId: picked }) as ActionData),
+          `${action.id}/thing`,
         ).row,
       )
     }
@@ -1330,7 +1427,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     get: () => LocalizedText | undefined,
     set: (next: LocalizedText) => void,
   ): Adw.EntryRow {
-    return localizedEntryRow({ title, state: this._textLanguage, get, set }).row
+    const { row, dispose } = localizedEntryRow({ title, state: this._textLanguage, get, set })
+    this._textRowsOfCard.push(dispose)
+    return row
   }
 
   private _answerName(i: number): string {

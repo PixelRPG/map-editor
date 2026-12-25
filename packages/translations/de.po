@@ -365,6 +365,16 @@ msgstr "%s px"
 msgid "%s px, %s px apart"
 msgstr "%s px, %s px Abstand"
 
+#. Translators: %s is who removed it.
+#, javascript-format
+msgid "%s removed what you had open."
+msgstr "%s hat entfernt, was du offen hattest."
+
+#. Translators: who removed it, and the name of a thing, person, task or layer that was open here.
+#, javascript-format
+msgid "%s removed “%s”."
+msgstr "%s hat „%s“ entfernt."
+
 #, javascript-format
 msgid "%s stopped sharing. A copy of the game stays with you, on the start page."
 msgstr "%s teilt nicht mehr. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
@@ -1169,6 +1179,10 @@ msgstr "Karte kopieren"
 #, javascript-format
 msgid "Copy of %s"
 msgstr "Kopie von %s"
+
+#. Translators: the button of a message; it copies words that could not be stored.
+msgid "Copy text"
+msgstr "Text kopieren"
 
 msgid "Copy the invite link"
 msgstr "Einladungslink kopieren"
@@ -3445,6 +3459,9 @@ msgstr "„%s“ entfernt"
 msgid "Rename"
 msgstr "Umbenennen"
 
+msgid "Rename flag"
+msgstr "Flagge umbenennen"
+
 msgid "Rename layer"
 msgstr "Ebene umbenennen"
 
@@ -4251,6 +4268,10 @@ msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
 
 #, javascript-format
+msgid "There is already a flag called “%s”."
+msgstr "Es gibt schon eine Flagge namens „%s“."
+
+#, javascript-format
 msgid "There is no flag “%s” any more."
 msgstr "Die Flagge „%s“ gibt es nicht mehr."
 
@@ -4820,6 +4841,9 @@ msgstr "Was als Nächstes zu tun ist"
 msgid "What you build with it is kept."
 msgstr "Was du damit baust, bleibt erhalten."
 
+msgid "What you were writing in is gone."
+msgstr "Das, worin du geschrieben hast, ist weg."
+
 msgid "When"
 msgstr "Wenn"
 
@@ -5181,6 +5205,10 @@ msgstr "„%s“ hat noch keine Runde"
 #, javascript-format
 msgid "“%s” is already in this project"
 msgstr "„%s“ ist schon in diesem Projekt"
+
+#, javascript-format
+msgid "“%s” is gone."
+msgstr "„%s“ ist weg."
 
 #, javascript-format
 msgid "“%s” is in the bin now"

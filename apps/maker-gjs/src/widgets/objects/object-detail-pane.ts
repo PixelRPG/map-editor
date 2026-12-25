@@ -2,7 +2,14 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
-import { type ActionPlace, type ComponentRefOptions, EntityComponentsEditor, SignalScope } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  type ComponentRefOptions,
+  EntityComponentsEditor,
+  SignalScope,
+  finishTyping,
+  ProjectField,
+} from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 import type { OfferedChoices } from '../../services/behaviour-choice.ts'
 import { scrollToTop } from '../scroll-to-top.ts'
@@ -70,7 +77,8 @@ export class ObjectDetailPane extends Adw.Bin {
 
   private _actions: ObjectDetailActions | null = null
   private _fullView = false
-  private _silentName = false
+  private readonly _name: ProjectField
+  private _shownId = ''
   private _silentCast = false
   private signals = new SignalScope()
 
@@ -103,10 +111,9 @@ export class ObjectDetailPane extends Adw.Bin {
     )
   }
 
-  private _shownId: string | null = null
-
   constructor() {
     super()
+    this._name = new ProjectField(this._name_row, { isName: true, write: (name) => this._actions?.rename(name) })
     // The Graphics → Characters → Things chips never change; the
     // template tiles do (game systems, Simple/Full view), so they are
     // rebuilt in `showNoThings`.
@@ -119,10 +126,6 @@ export class ObjectDetailPane extends Adw.Bin {
     super.vfunc_map()
     this.signals.connect(this._place_button, 'clicked', () => {
       this._actions?.placeOnMap()
-    })
-    this.signals.connect(this._name_row, 'changed', () => {
-      if (this._silentName) return
-      this._actions?.rename(this._name_row.get_text())
     })
     this.signals.connect(this._cast_row, 'notify::active', () => {
       if (this._silentCast) return
@@ -142,6 +145,8 @@ export class ObjectDetailPane extends Adw.Bin {
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    finishTyping(this)
     this.signals.disconnectAll()
     super.vfunc_unmap()
   }
@@ -189,14 +194,12 @@ export class ObjectDetailPane extends Adw.Bin {
   showObject(content: ObjectDetailContent): void {
     const { object, canBeCast, isCast, behaviour, refOptions } = content
     this._detail_stack.set_visible_child_name('info')
-    if (object.id !== this._shownId) scrollToTop(this)
-    this._shownId = object.id
-    this._silentName = true
-    try {
-      this._name_row.set_text(object.name)
-    } finally {
-      this._silentName = false
+    if (object.id === this._shownId) this._name.show(object.name)
+    else {
+      this._name.reset(object.name)
+      scrollToTop(this)
     }
+    this._shownId = object.id
     this._cast_row.set_visible(canBeCast)
     this._silentCast = true
     try {

@@ -5,6 +5,7 @@ import {
   type ActionListMember,
   ActionListSession,
   type ActionPath,
+  adoptList,
   resolveList,
   withActionTarget,
 } from './action-list-path.model.ts'
@@ -47,6 +48,8 @@ const TO_ANSWER: ActionPath = [
   { action: 'repeat-1', body: 'actions' },
   { action: 'ask-1', body: 'ask-1-opt-1' },
 ]
+
+const bodyOf = (root: ActionData[], path: ActionPath): ActionData[] => resolveList(root, path)?.list ?? []
 
 /** A member that counts how often it was asked to redraw. */
 function member(): ActionListMember & { refreshed: number } {
@@ -190,6 +193,24 @@ export default async () => {
       expect(JSON.stringify(actions)).toContain('"door"')
       expect(JSON.stringify(actions)).not.toContain('wait-a')
       expect(actions).toStrictEqual(peerB.root)
+    })
+
+    await it('keeps what a friend did not change as the very same objects, at every depth', async () => {
+      const held = threeLevels()
+      const [first] = held
+      const before = held.map((action) => action)
+      const next = structuredClone([wait('new'), ...held])
+      expect(adoptList(held, next) === held).toBe(true)
+      expect(held.slice(1).every((action, at) => action === before[at])).toBe(true)
+
+      const inner = bodyOf(held, TO_ANSWER)
+      const friends = structuredClone(held)
+      bodyOf(friends, TO_ANSWER).push(wait('friend'))
+      adoptList(held, friends)
+      expect(held).toStrictEqual(friends)
+      // Changed, so another object; the list somebody works in is still the same one.
+      expect(held[1] === first).toBe(false)
+      expect(bodyOf(held, TO_ANSWER) === inner).toBe(true)
     })
 
     await it('points the one teleport at a place somewhere else and touches nothing besides', async () => {

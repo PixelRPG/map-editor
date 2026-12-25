@@ -182,7 +182,7 @@ export function focusAcrossStepInsert(): { wasOpen: number; open: number; focusI
 }
 
 /** The project changes (a new flag, say) while somebody works in a thing's action card. */
-export function cardAcrossProjectChange(change: 'flag' | 'system-off'): { kept: boolean; open: boolean } {
+export function cardAcrossProjectChange(change: 'flag' | 'other-off' | 'own-off'): { kept: boolean; open: boolean } {
   Adw.init()
   const thing = {
     id: 'sign',
@@ -200,8 +200,9 @@ export function cardAcrossProjectChange(change: 'flag' | 'system-off'): { kept: 
   const card = first && (find(first, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow | null)
   card?.set_expanded(true)
 
-  const { collision: _off, ...without } = BUILT_IN_COMPONENT_SPECS
-  editor.setRegistry(change === 'flag' ? { ...BUILT_IN_COMPONENT_SPECS } : without)
+  const { collision: _collision, ...otherOff } = BUILT_IN_COMPONENT_SPECS
+  const { actions: _actions, ...ownOff } = BUILT_IN_COMPONENT_SPECS
+  editor.setRegistry({ flag: { ...BUILT_IN_COMPONENT_SPECS }, 'other-off': otherOff, 'own-off': ownOff }[change])
   editor.setEntity(thing)
   settle()
   const result = { kept: first !== null && list() === first, open: card?.get_expanded() ?? false }

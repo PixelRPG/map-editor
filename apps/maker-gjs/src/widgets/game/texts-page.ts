@@ -3,7 +3,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { SignalScope } from '@pixelrpg/gjs'
+import { sayGone, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -63,6 +63,7 @@ export class TextsPage {
   private isDiscarded = false
   private isEditing = false
   private isLeaving = false
+  private isTakenAwayHere = false
 
   constructor(
     private readonly model: TextsPageModel,
@@ -140,6 +141,13 @@ export class TextsPage {
     this.dialog.force_close()
   }
 
+  /** Remove the language with `remove`, which closes the page without a word. */
+  takeAway(remove: () => void): void {
+    this.isTakenAwayHere = true
+    remove()
+    this.isTakenAwayHere = false
+  }
+
   /** The project is gone: close, and store nothing into the next one. */
   discard(): void {
     this.isDiscarded = true
@@ -152,7 +160,11 @@ export class TextsPage {
     this.model.refresh()
     // A friend took the language away. What was typed stays in the files, like all its words.
     if (!this.model.isListed) {
-      this.close()
+      const isNews = !this.isTakenAwayHere
+      this.isLeaving = true
+      this.flush()
+      if (isNews) sayGone(this.dialog, this.options.label)
+      this.dialog.force_close()
       return
     }
     this.holdStill(() => this.showRows())

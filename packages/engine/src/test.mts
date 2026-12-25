@@ -57,6 +57,7 @@ import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
+import remoteSelectionSuite from './sync/remote-selection.spec.js'
 import projectRecordSuite from './sync/project-record.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
@@ -254,6 +255,7 @@ import tileEditorSystemSuite from './systems/tile-editor.system.spec.js'
 import walkOnTileSuite from './systems/walk-on-tile.system.spec.js'
 import swimSuite from './systems/swim.system.spec.js'
 import sunkAnimationSuite from './services/sunk-animation.spec.js'
+import engineDisposeSuite from './engine-dispose.spec.js'
 import graphicsRecoverySuite from './engine/graphics-recovery.plugin.spec.js'
 import spriteEdgeSuite from './engine/sprite-edge.plugin.spec.js'
 import standingInARunSuite from './engine/standing-in-a-run.spec.js'
@@ -316,6 +318,7 @@ const PARTS = {
     entityPlacementGraphicSuite,
     migrateFlagsSuite,
     projectRecordSuite,
+    remoteSelectionSuite,
     itemOperationsSuite,
     actionEndsSuite,
     routinesSuite,
@@ -511,6 +514,7 @@ const PARTS = {
     edgeInARunSuite,
     defeatedInARunSuite,
     swimSuite,
+    engineDisposeSuite,
     graphicsRecoverySuite,
     languagesValidationSuite,
     skinFileSuite,

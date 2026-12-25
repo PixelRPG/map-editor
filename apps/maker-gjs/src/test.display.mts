@@ -33,6 +33,7 @@ import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spe
 import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gjs.spec.js'
 import recentProjectRowSuite from './widgets/recent-project-row.gjs.spec.js'
 import sceneEditorTierProbeSuite from './widgets/scene-editor-tier.probe.spec.js'
+import typingTogetherProbeSuite from './widgets/typing-together.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
@@ -71,4 +72,5 @@ run({
   recentProjectRowSuite,
   sceneEditorTierProbeSuite,
   zonesPageProbeSuite,
+  typingTogetherProbeSuite,
 })

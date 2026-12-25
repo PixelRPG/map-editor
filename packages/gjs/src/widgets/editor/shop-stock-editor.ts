@@ -6,6 +6,7 @@ import type { ComponentData, ShopStockEntry } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { spinRow } from '../common/preference-rows.ts'
 import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
+import { rememberFocus } from './keep-focus.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import {
@@ -68,8 +69,10 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   }
 
   setData(data: ComponentData): void {
+    const stock = stockOf(data)
     this._data = { ...data }
-    this._stock = stockOf(data)
+    if (JSON.stringify(stock) === JSON.stringify(this._stock)) return
+    this._stock = stock
     this._rebuild()
   }
 
@@ -116,6 +119,12 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
   }
 
   private _rebuild(): void {
+    const restoreFocus = rememberFocus(this, () => this._rows)
+    this._redraw()
+    restoreFocus()
+  }
+
+  private _redraw(): void {
     for (const row of this._rows) this.remove(row)
     this._rows = []
     const items = this._refOptions.items ?? []

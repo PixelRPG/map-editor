@@ -6,6 +6,7 @@ import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { finishTyping, ProjectField } from '../common/project-field.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import type { ArrivalSummary } from './arrival-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
@@ -95,9 +96,9 @@ export interface SelectedPageSignals extends Adw.Bin.SignalSignatures {
  *
  * Edits leave as `overrides-changed::<placementId, entityJson>` carrying
  * the WHOLE edited definition; the host diffs it against the base to
- * produce the per-instance overrides. The name commits on apply (✓ or
- * Enter) rather than per keystroke: a character each would be one undo
- * entry and one collaboration op each.
+ * produce the per-instance overrides. Words count when they are finished, see
+ * {@link ProjectField}: a character each would be one undo entry and one
+ * collaboration op each.
  */
 export class SelectedPage extends Adw.Bin {
   declare _stack: Gtk.Stack
@@ -114,6 +115,7 @@ export class SelectedPage extends Adw.Bin {
   declare _duplicate_row: Adw.ButtonRow
   declare _delete_row: Adw.ButtonRow
 
+  private readonly _name: ProjectField
   private _placement: SelectedPlacementDescriptor | null = null
   private _runtimeStates: Readonly<Record<string, string | null>> | null = null
   /**
@@ -195,6 +197,9 @@ export class SelectedPage extends Adw.Bin {
       this._walks = walks
       this._emitWalks()
     })
+    // The same for the words in a field, which it stores as it goes.
+    this._editor.connect('entity-changed', (_e: EntityComponentsEditor, json: string) => this._onEntityChanged(json))
+    this._name = new ProjectField(this._name_row, { isName: true, write: (name) => this._applyName(name) })
   }
 
   private _emitWalks(): void {
@@ -257,6 +262,9 @@ export class SelectedPage extends Adw.Bin {
    * edit that changes what a placement is.
    */
   setPlacement(desc: SelectedPlacementDescriptor | null): void {
+    // Words typed for the thing shown until now are stored for that one.
+    const isOther = desc?.placementId !== this._placement?.placementId
+    if (isOther) finishTyping(this)
     this._placement = desc
     // A copy: the descriptor's definition belongs to the caller's
     // resolve, and this page mutates its own as the user edits.
@@ -267,7 +275,8 @@ export class SelectedPage extends Adw.Bin {
       return
     }
     this.setPaintable(desc.paintable)
-    this._name_row.set_text(desc.definition.name)
+    if (isOther) this._name.reset(desc.definition.name)
+    else this._name.show(desc.definition.name)
     this._kind_row.set_subtitle(desc.kind)
     this._position_row.set_subtitle(`(${desc.tileX}, ${desc.tileY}) · ${desc.layerName}`)
     this._door_row.set_visible(!!desc.doorTarget)
@@ -286,6 +295,11 @@ export class SelectedPage extends Adw.Bin {
     this._emitWalks()
   }
 
+  /** What the page shows. */
+  get placement(): SelectedPlacementDescriptor | null {
+    return this._placement
+  }
+
   /** The picture beside the name; an edit on this page changes it without a re-read of the whole page. */
   setPaintable(paintable: SelectedPlacementDescriptor['paintable']): void {
     this._sprite_image.set_from_paintable(paintable)
@@ -300,10 +314,6 @@ export class SelectedPage extends Adw.Bin {
 
   vfunc_map(): void {
     super.vfunc_map()
-    this._signals.connect(this._name_row, 'apply', () => this._applyName())
-    this._signals.connect(this._editor, 'entity-changed', (_e: EntityComponentsEditor, json: string) =>
-      this._onEntityChanged(json),
-    )
     // The honesty row at the foot of the components editor: flipping the
     // app-wide tier is the window's job, not this page's.
     this._signals.connect(this._editor, 'show-more-requested', () => {
@@ -327,6 +337,8 @@ export class SelectedPage extends Adw.Bin {
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    finishTyping(this)
     this._signals.disconnectAll()
     super.vfunc_unmap()
   }
@@ -336,10 +348,8 @@ export class SelectedPage extends Adw.Bin {
    * whole definitions), so it is re-seeded rather than left to echo the
    * old one back on the next component edit.
    */
-  private _applyName(): void {
+  private _applyName(name: string): void {
     if (!this._placement || !this._edited) return
-    const name = this._name_row.get_text()
-    if (name === this._edited.name) return
     this._edited = { ...this._edited, name }
     this._editor.setEntity(this._edited)
     this.emit('overrides-changed', this._placement.placementId, JSON.stringify(this._edited))

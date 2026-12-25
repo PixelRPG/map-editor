@@ -441,6 +441,20 @@ The project record is what `__project/*` edits change in the project file alone:
 **An older app in the session.** The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. An edit that would be above 48 KB with both states goes without `before`, because WebRTC drops messages above 64 KB without a word.
 
 
+### Somebody types while a friend works
+
+Every text field that shows something of the project is a `ProjectField` (`packages/gjs/src/widgets/common/project-field.ts`); a new one must be one too.
+
+- **A field with the cursor in it is never written to from outside.** It catches up with the project once it is left, if nothing was typed.
+- **Words are stored whole:** when the field is left, on Enter, on Play and before the app saves or closes. One edit is one undo step, and a friend never sees half a word.
+- **Both write in the same field:** who leaves it last wins, and both then see those words. An emptied name goes back to what the project has; an emptied text is empty for both.
+- **What a page shows is brought up to date, not drawn anew.** Where a row must be drawn again, `rememberFocus` moves the cursor and the words into the new one (`release` / `resume`).
+- **A page stores before it stops listening:** `finishTyping(this)` stands first in its `vfunc_unmap`.
+- **The thing is gone:** `sayGone` closes what is open and says who removed it. Words that were not stored yet come with a button that copies them.
+- The words are stored in an idle right after the focus has moved. Storing inside the focus change can remove the widget the focus is on its way to, and GTK then hangs.
+
+The spec is one table over every kind of page, `apps/maker-gjs/src/widgets/typing-together.probe.spec.ts`.
+
 ### Ending a session
 
 `__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair, but the room outlives it: when the guest leaves or the connection breaks, the host is back to `hosting` with the same code, and the guest can come back. Only the host's own button, opening another game or closing the app ends the sharing.

@@ -38,6 +38,7 @@ export function routinePickerRow(
   place: ListPlace,
   host: string | null,
   onPick: (routineId: string) => void,
+  rowPlace?: string,
 ): Adw.ActionRow {
   const routines = () => refOptions.routines ?? []
   const create = refOptions.createRoutine
@@ -73,5 +74,6 @@ export function routinePickerRow(
         }
       : undefined,
     onPick,
+    place: rowPlace,
   }).row
 }

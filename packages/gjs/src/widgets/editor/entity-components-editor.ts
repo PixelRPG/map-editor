@@ -28,12 +28,28 @@ import {
   dormantComponentFacts,
   runsWhenDefeated,
 } from './entity-components-editor.model.ts'
+import { finishTyping, takeTyping } from '../common/project-field.ts'
+import { sayGone } from './keep-focus.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
 
 /** A per-component editor widget in the stack — the generic inspector or a bespoke one. */
 type ComponentEditor = ComponentInspector | EventActionListEditor | ShopStockEditor
+
+/** Where a row's component stands in the definition; it moves when one above it comes or goes. */
+interface RowPlace {
+  index: number
+}
+
+interface DrawnRow {
+  readonly widget: Gtk.Widget
+  readonly place: RowPlace
+  readonly editor?: ComponentEditor
+}
+
+const isComponentEditor = (widget: Gtk.Widget): widget is ComponentEditor =>
+  widget instanceof ComponentInspector || widget instanceof EventActionListEditor || widget instanceof ShopStockEditor
 
 /** Whether two registries hold the same component specs. */
 function sameSpecs(a: ComponentSpecRegistry, b: ComponentSpecRegistry): boolean {
@@ -101,6 +117,8 @@ export class EntityComponentsEditor extends Adw.Bin {
    * ones around it.
    */
   private _rendered: Gtk.Widget[] = []
+  /** The same children by what decides their looks, see {@link _rowKey}. */
+  private _drawn = new Map<string, DrawnRow>()
   /** The editor built for each component index, so a re-send of the same entity can refill them in place. */
   private _editors = new Map<number, ComponentEditor>()
   private _id = ''
@@ -283,6 +301,13 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._refreshMoreRow()
       return
     }
+    if (def.id !== this._id) {
+      // Words typed for the thing shown until now are stored for that one.
+      finishTyping(this)
+      for (const widget of this._rendered) this._box.remove(widget)
+      this._drawn.clear()
+      this._rendered = []
+    }
     this._id = def.id
     this._name = def.name
     this._editorData = def.editorData
@@ -308,23 +333,76 @@ export class EntityComponentsEditor extends Adw.Bin {
     return Object.fromEntries(Object.entries(registry).filter(([type]) => !this._excludedTypes.includes(type)))
   }
 
+  /**
+   * Bring the stack up to the definition. What is still wanted as it was stays,
+   * the same widget, so an ability somebody else adds or takes away disturbs
+   * nobody who types in another one.
+   */
   private _rebuild(): void {
     this._silent = true
-    for (const child of this._rendered) this._box.remove(child)
+    const before = this._drawn
+    this._drawn = new Map()
     this._rendered = []
     this._editors.clear()
     this._stateCards.clear()
     for (const i of displayOrder(this._components.map(({ type }) => type))) {
-      const child = this._buildRow(this._components[i], i)
-      if (!child) continue
-      // Insert before the count row + add row (the last two children).
-      this._box.insert_child_after(child, this._lastRenderedOrNull())
-      this._rendered.push(child)
+      const comp = this._components[i]
+      const key = this._rowKey(comp)
+      const held = before.get(key)
+      const row = held ?? this._drawRow(comp, i)
+      if (!row) continue
+      row.place.index = i
+      if (row.editor) {
+        this._editors.set(i, row.editor)
+        if (row.editor instanceof ComponentInspector) row.editor.setPresentTypes(this._presentTypes())
+        if (held) row.editor.setData(comp)
+      }
+      this._keep(key, row)
     }
-    this._renderStateConditions()
+    this._renderStateConditions(before)
+    for (const [key, { widget }] of before) if (!this._drawn.has(key)) this._drop(widget)
     this._refreshMoreRow()
     this._refreshAddRow()
+    this._refreshActionLists()
     this._silent = false
+  }
+
+  /** Put a row at the end of the rendered ones, before the count row and the add row. */
+  private _keep(key: string, row: DrawnRow): void {
+    const last = this._lastRenderedOrNull()
+    if (row.widget.get_parent() !== this._box) this._box.insert_child_after(row.widget, last)
+    else if (row.widget.get_prev_sibling() !== last) this._box.reorder_child_after(row.widget, last)
+    this._drawn.set(key, row)
+    this._rendered.push(row.widget)
+  }
+
+  private _drop(widget: Gtk.Widget): void {
+    const words = takeTyping(widget)
+    if (words) sayGone(this, widget instanceof Adw.PreferencesGroup ? widget.title : '', words, false)
+    if (widget instanceof StateCard) widget.leave()
+    this._box.remove(widget)
+  }
+
+  private _presentTypes(): string[] {
+    return this._components.map(({ type }) => type).filter((type) => this._registry[type])
+  }
+
+  /** All that decides what a component's row looks like, apart from its value. */
+  private _rowKey({ type }: ComponentData): string {
+    return JSON.stringify([
+      type,
+      this._registry[type] ?? null,
+      this._fullView,
+      this._hiddenKeysOf(type),
+      this._nonRemovableTypes.includes(type),
+    ])
+  }
+
+  private _drawRow(comp: ComponentData, index: number): DrawnRow | null {
+    const place = { index }
+    const widget = this._buildRow(comp, place)
+    if (!widget) return null
+    return { widget, place, editor: isComponentEditor(widget) ? widget : undefined }
   }
 
   /**
@@ -339,7 +417,7 @@ export class EntityComponentsEditor extends Adw.Bin {
    * row, and hiding it in Simple view would leave a child wondering why
    * an ability they gave a thing does nothing.
    */
-  private _buildRow(comp: ComponentData, index: number): Gtk.Widget | null {
+  private _buildRow(comp: ComponentData, place: RowPlace): Gtk.Widget | null {
     if (this._excludedTypes.includes(comp.type)) return null
     const spec = this._registry[comp.type]
     if (!spec) {
@@ -349,13 +427,13 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (!this._fullView && !isSimpleViewComponent(spec)) return null
     const hidden = this._hiddenKeysOf(comp.type)
     if (hidden.length > 0 && renderedFieldsOf(spec, this._fullView, hidden).length === 0) return null
-    return this._buildEditor(spec, comp, index)
+    return this._buildEditor(spec, comp, place)
   }
 
-  private _buildEditor(spec: ComponentSpec, comp: ComponentData, index: number): ComponentEditor {
+  private _buildEditor(spec: ComponentSpec, comp: ComponentData, place: RowPlace): ComponentEditor {
     const onDataChanged = (json: string) => {
       try {
-        this._components[index] = JSON.parse(json) as ComponentData
+        this._components[place.index] = JSON.parse(json) as ComponentData
       } catch {
         return
       }
@@ -378,8 +456,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     // All three have these two signals, but their union has no callable `connect`.
     const common = editor as ShopStockEditor
     common.connect('data-changed', (_w: ShopStockEditor, json: string) => onDataChanged(json))
-    common.connect('remove-requested', () => this._removeComponent(index))
-    this._editors.set(index, editor)
+    common.connect('remove-requested', () => this._removeComponent(place.index))
     return editor
   }
 
@@ -403,7 +480,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const inspector = new ComponentInspector()
     inspector.fullView = this._fullView
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
-    inspector.setPresentTypes(this._components.map(({ type }) => type).filter((type) => this._registry[type]))
+    inspector.setPresentTypes(this._presentTypes())
     inspector.setSpec(spec)
     return inspector
   }
@@ -451,33 +528,42 @@ export class EntityComponentsEditor extends Adw.Bin {
    * state whose condition holds wins. A state without a condition is
    * shown too (as "switched on by an action") so the order is complete.
    */
-  private _renderStateConditions(): void {
+  private _renderStateConditions(before: ReadonlyMap<string, DrawnRow>): void {
     const states = this._states ?? []
     if (states.length === 0) return
-    const hint = new Gtk.Label({
-      // Translators: shown above the list of a thing's states.
-      label: _('States are checked from top to bottom. The first one whose condition holds is used.'),
-      wrap: true,
-      xalign: 0,
-      cssClasses: ['dim-label', 'caption'],
-    })
-    this._box.insert_child_after(hint, this._lastRenderedOrNull())
-    this._rendered.push(hint)
-    states.forEach((state, index) => {
+    const hint =
+      before.get('states')?.widget ??
+      new Gtk.Label({
+        // Translators: shown above the list of a thing's states.
+        label: _('States are checked from top to bottom. The first one whose condition holds is used.'),
+        wrap: true,
+        xalign: 0,
+        cssClasses: ['dim-label', 'caption'],
+      })
+    this._keep('states', { widget: hint, place: { index: -1 } })
+    for (const state of states) {
+      const key = `state/${state.id}/${state.when !== undefined}`
+      const held = before.get(key)
+      if (held) {
+        const card = held.widget as StateCard
+        if (state.when) card.setCondition(state.when)
+        this._stateCards.set(state.id, card)
+        this._keep(key, held)
+        continue
+      }
       const card = new StateCard(state.id, state.when, this._refOptions)
       this._stateCards.set(state.id, card)
       card.connect('condition-changed', (_w: StateCard, json: string) => {
         if (!this._states) return
         try {
-          this._states = this._states.map((st, i) => (i === index ? { ...st, when: JSON.parse(json) } : st))
+          this._states = this._states.map((st) => (st.id === state.id ? { ...st, when: JSON.parse(json) } : st))
         } catch {
           return
         }
         this._emitChange()
       })
-      this._box.insert_child_after(card, this._lastRenderedOrNull())
-      this._rendered.push(card)
-    })
+      this._keep(key, { widget: card, place: { index: -1 } })
+    }
     this.setActiveState(this._activeState)
   }
 

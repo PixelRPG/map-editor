@@ -15,6 +15,8 @@ export interface ProjectActionsContext {
   enableGameSystem(id: string): void
   /** Something that needs this game system was made: switch it on if it is off, and say so. */
   useGameSystem(id: string): void
+  /** What is open here is gone, `byPeer`: a friend removed it. Say so, and hand out the words that were not stored. */
+  sayGone(name: string, words: string, byPeer: boolean): void
 }
 
 /**
@@ -61,4 +63,10 @@ export function installProjectActions(group: Gio.SimpleActionGroup, ctx: Project
     if (id) ctx.useGameSystem(id)
   })
   addAction(group, useGameSystem)
+
+  const sayGone = Gio.SimpleAction.new('say-gone', new GLib.VariantType('(ssb)'))
+  sayGone.connect('activate', (_a, parameter) => {
+    if (parameter) ctx.sayGone(...parameter.deepUnpack<[string, string, boolean]>())
+  })
+  addAction(group, sayGone)
 }

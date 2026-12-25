@@ -119,6 +119,8 @@ export function openTexts(count = 0) {
     leave(at: number) {
       const [focus] = controllers(fields()[at]).filter((one) => one instanceof Gtk.EventControllerFocus)
       focus.emit('leave')
+      // It stores once the focus is done moving.
+      settle()
     },
     focused: () => fields().findIndex((field) => window.get_focus() === field),
     canUndo: () => all(Gtk.Button).filter((b) => b.iconName === 'edit-undo-symbolic' && b.get_mapped()).length,

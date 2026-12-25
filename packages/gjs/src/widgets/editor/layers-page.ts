@@ -7,6 +7,8 @@ import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import { isLayerDataVisible, type LayerPlane } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { type FieldState, finishTyping } from '../common/project-field.ts'
+import { sayGone } from './keep-focus.ts'
 import { LayerRow } from './layer-row'
 import { LayerSection } from './layer-section'
 import {
@@ -192,6 +194,8 @@ export class LayersPage extends Adw.Bin {
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    finishTyping(this)
     this._signals.disconnectAll()
     super.vfunc_unmap()
   }
@@ -232,6 +236,7 @@ export class LayersPage extends Adw.Bin {
   }
 
   setLayers(layers: LayerDescriptor[]): void {
+    const open = this._openRename()
     this._descriptors = [...layers]
     this._layers.clear()
     for (const [section, plane] of this._sections()) {
@@ -240,6 +245,19 @@ export class LayersPage extends Adw.Bin {
       for (const layer of rows) this._appendRow(section.list, layer, plane)
       section.setEmpty(rows.length === 0)
     }
+    if (!open) return
+    const row = this._layers.get(open.id)?.widget
+    if (row) row.beginRename(open.rename)
+    else if (open.rename.isTyped) sayGone(this, open.name, open.rename.words, false)
+  }
+
+  /** The rename somebody is typing while the rows are drawn anew. */
+  private _openRename(): { id: string; name: string; rename: FieldState } | null {
+    for (const [id, { widget }] of this._layers) {
+      const rename = widget.takeRename()
+      if (rename) return { id, name: widget.layerName, rename }
+    }
+    return null
   }
 
   /** Put the "Add a layer" rows where the current tier wants them. */

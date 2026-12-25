@@ -9,7 +9,7 @@ import {
   MODIFIER_LIMIT,
   type SwingId,
 } from '@pixelrpg/engine'
-import { type ActionPlace, calmNumberRow, type ComponentRefOptions, whenShown } from '@pixelrpg/gjs'
+import { type ActionPlace, calmNumberRow, type ComponentRefOptions, finishTyping, whenShown } from '@pixelrpg/gjs'
 import { gettext as _, pgettext } from 'gettext'
 
 import {
@@ -295,6 +295,7 @@ export function presentItemDialog(
   for (const row of [attackRow, defenseRow, heartsRow]) row.connect('notify::value', sync)
   swingRow.connect('notify::selected', sync)
   save.connect('clicked', () => {
+    finishTyping(dialog)
     sync()
     if (!save.get_sensitive()) return
     if (onSave({ ...draft })) dialog.close()
@@ -302,12 +303,16 @@ export function presentItemDialog(
   })
   sync()
 
+  // Before `present`, which would otherwise choose "Cancel" for the first Enter. A
+  // new item starts with its name; a finished one must not raise a phone's keyboard.
+  view.set_focusable(true)
+  dialog.set_focus(draft.name ? view : nameRow)
   dialog.present(parent)
-  nameRow.grab_focus()
   return {
     dialog,
     setRefOptions: (refOptions) => useEditor.setRefOptions(refOptions),
     draft: () => {
+      finishTyping(dialog)
       sync()
       return { ...draft }
     },

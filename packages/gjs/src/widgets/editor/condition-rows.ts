@@ -31,6 +31,7 @@ import { conditionKindLabel } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { itemPickerRow } from './item-picker-row.ts'
+import { rememberFocus } from './keep-focus.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
@@ -96,6 +97,13 @@ export class ConditionRows {
   }
 
   private _rebuild(): void {
+    const box = this._rows[0]?.get_parent()
+    const restoreFocus = box ? rememberFocus(box, () => this._rows) : () => {}
+    this._redraw()
+    restoreFocus()
+  }
+
+  private _redraw(): void {
     for (const row of this._rows) this._host.remove(row)
     this._rows = []
     const kind = conditionKindOf(this._condition) ?? 'flag-is'

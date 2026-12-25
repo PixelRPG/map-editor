@@ -49,7 +49,21 @@ export interface PickerRowOptions {
   /** "Clear" was chosen or the dialog closed: stop whatever a preview started. */
   onStop?(): void
   onPick(value: string): void
+  /**
+   * Which value this is, for a row that is drawn again when somebody else
+   * changes it: the open list then goes on with the new row.
+   */
+  readonly place?: string
 }
+
+/** The one open list: its tick, and what a tap on it is told to. */
+interface OpenChoices {
+  readonly place: string | undefined
+  mark(value: string): void
+  pick: (value: string) => void
+}
+
+let openChoices: OpenChoices | null = null
 
 /** The row plus the call that moves it to another value without telling `onPick`. */
 export interface PickerRow {
@@ -66,6 +80,7 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
     useMarkup: false,
   })
   let value = options.current
+  let choices: OpenChoices | null = null
 
   const menu = new Gtk.MenuButton({
     iconName: 'view-more-symbolic',
@@ -95,7 +110,14 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
     options.onStop?.()
     pick('')
   })
-  row.connect('activated', () => presentChoices(row, options, value, pick))
+  row.connect('activated', () => {
+    choices = presentChoices(row, options, value, pick)
+  })
+  if (options.place && openChoices?.place === options.place) {
+    choices = openChoices
+    choices.pick = pick
+    choices.mark(value)
+  }
 
   for (const suffix of options.suffixes ?? []) row.add_suffix(suffix)
   row.add_suffix(options.clearable === false ? new Gtk.Image({ iconName: 'go-next-symbolic' }) : menu)
@@ -106,6 +128,7 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
     select(next) {
       value = next
       refresh()
+      choices?.mark(next)
     },
   }
 }
@@ -115,7 +138,7 @@ function presentChoices(
   options: PickerRowOptions,
   selected: string,
   onChoose: (value: string) => void,
-): void {
+): OpenChoices {
   const dialog = new Adw.Dialog({ title: options.title, contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
   const group = new Adw.PreferencesGroup()
   const choices = options.choices()
@@ -123,8 +146,9 @@ function presentChoices(
 
   const choose = (value: string) => {
     dialog.close()
-    onChoose(value)
+    open.pick(value)
   }
+  const ticks = new Map<string, Gtk.Widget>()
   const rows: { row: Gtk.Widget; text: string }[] = []
   for (const choice of choices) {
     const row = new Adw.ActionRow({
@@ -138,9 +162,9 @@ function presentChoices(
     })
     if (options.choicePicture) row.add_prefix(options.choicePicture(choice.value))
     if (options.choiceSuffix) row.add_suffix(options.choiceSuffix(choice.value))
-    if (choice.value === selected) {
-      row.add_suffix(new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER }))
-    }
+    const tick = new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER })
+    row.add_suffix(tick)
+    ticks.set(choice.value, tick)
     row.connect('activated', () => choose(choice.value))
     group.add(row)
     rows.push({ row, text: `${choice.label}\n${choice.detail ?? ''}`.toLocaleLowerCase() })
@@ -165,8 +189,21 @@ function presentChoices(
   }
   view.set_content(page)
   dialog.set_child(view)
-  dialog.connect('closed', () => options.onStop?.())
+  const open: OpenChoices = {
+    place: options.place,
+    mark: (value) => {
+      for (const [entry, tick] of ticks) tick.set_visible(entry === value)
+    },
+    pick: onChoose,
+  }
+  open.mark(selected)
+  openChoices = open
+  dialog.connect('closed', () => {
+    if (openChoices === open) openChoices = null
+    options.onStop?.()
+  })
   dialog.present(parent)
+  return open
 }
 
 /** Shows the rows whose text holds what is typed. Not focused by itself: that would raise a phone's keyboard. */

@@ -337,7 +337,6 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                       ]
 
                       Adw.EntryRow name_row {
-                        show-apply-button: true;
                         title: _("Name");
                       }
                     }
@@ -722,12 +721,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     }
 
                     Adw.EntryRow author_row {
-                      show-apply-button: true;
                       title: _("Author");
                     }
 
                     Adw.EntryRow description_row {
-                      show-apply-button: true;
                       title: _("Description");
                     }
 
@@ -735,7 +732,6 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     // file path are the expert's numbers; a child's Game page is
                     // a name and an author.
                     Adw.EntryRow version_row {
-                      show-apply-button: true;
                       title: _("Version");
                       visible: bind template.full-view;
                     }

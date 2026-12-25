@@ -4,6 +4,7 @@ import type Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { LayerPlane } from '@pixelrpg/engine'
+import { type FieldState, ProjectField } from '../common/project-field.ts'
 import { DepthGlyph } from './depth-glyph'
 
 import Template from './layer-row.blp'
@@ -42,6 +43,7 @@ export class LayerRow extends Adw.Bin {
   declare _name_entry: Gtk.Entry
   declare _menu_button: Gtk.MenuButton
 
+  private _name!: ProjectField
   private _layerName = ''
   private _tileCount = 0
   private _visible = true
@@ -56,8 +58,8 @@ export class LayerRow extends Adw.Bin {
         Template,
         InternalChildren: ['visibility_button', 'lock_button', 'glyph', 'name_stack', 'name_entry', 'menu_button'],
         Signals: {
-          // The inline rename was confirmed with Enter. Cancelling (Esc,
-          // focus lost, an unchanged name) emits nothing.
+          // The inline rename was finished with Enter or by leaving it. Esc and
+          // an unchanged name emit nothing.
           'rename-committed': { param_types: [GObject.TYPE_STRING] },
         },
         Properties: {
@@ -171,14 +173,22 @@ export class LayerRow extends Adw.Bin {
 
   /**
    * Swap the name label for an entry seeded with the current name, as
-   * `Adw.EntryRow` does: `Enter` emits `rename-committed`, `Esc` or
-   * losing focus puts the label back unchanged.
+   * `Adw.EntryRow` does: `Enter` or leaving it emits `rename-committed`,
+   * `Esc` puts the label back unchanged. `open` goes on with a rename that
+   * was open in the row this one replaces.
    */
-  beginRename(): void {
-    this._name_entry.set_text(this.layerName)
+  beginRename(open?: FieldState): void {
+    this._name.reset(this.layerName)
     this._name_stack.set_visible_child_name('entry')
     this._name_entry.grab_focus()
-    this._name_entry.select_region(0, -1)
+    if (open) this._name.resume(open)
+    else this._name_entry.select_region(0, -1)
+  }
+
+  /** The row is about to be drawn anew: its open rename, if there is one. */
+  takeRename(): FieldState | undefined {
+    if (this._name_stack.get_visible_child_name() !== 'entry') return undefined
+    return this._name.release()
   }
 
   get plane(): LayerPlane {
@@ -264,27 +274,24 @@ export class LayerRow extends Adw.Bin {
   }
 
   private _installRename(): void {
+    // First, so it has stored the words when the label comes back.
+    this._name = new ProjectField(this._name_entry, {
+      isName: true,
+      write: (name) => this.emit('rename-committed', name),
+      left: () => this._endRename(),
+    })
     this._name_entry.connect('activate', () => {
-      const next = this._name_entry.get_text().trim()
       this._endRename()
-      if (next.length === 0 || next === this.layerName) return
-      this.emit('rename-committed', next)
     })
 
     const keys = new Gtk.EventControllerKey()
     keys.connect('key-pressed', (_controller: Gtk.EventControllerKey, keyval: number) => {
       if (keyval !== Gdk.KEY_Escape) return false
+      this._name.forget()
       this._endRename()
       return true
     })
     this._name_entry.add_controller(keys)
-
-    // Losing focus cancels rather than commits: the row is inside a
-    // list that scrolls and re-selects under a thumb, so an accidental
-    // tap elsewhere must not rename anything.
-    const focus = new Gtk.EventControllerFocus()
-    focus.connect('leave', () => this._endRename())
-    this._name_entry.add_controller(focus)
   }
 
   private _endRename(): void {

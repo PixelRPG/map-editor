@@ -12,6 +12,8 @@ import {
   SignalScope,
   type SpriteSetChoice,
   type SpriteSetImportResult,
+  finishTyping,
+  sayIfGone,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskActionArrival } from '../services/action-asker.ts'
@@ -317,7 +319,14 @@ export class CastView extends Adw.Bin {
     this._onClearAnimation = callbacks.clearAnimation
   }
 
-  setCharacters(characters: CharacterDefinition[], spriteSetsById: Map<string, GdkSpriteSetResource | null>): void {
+  /** `byPeer`: somebody else changed the library. */
+  setCharacters(
+    characters: CharacterDefinition[],
+    spriteSetsById: Map<string, GdkSpriteSetResource | null>,
+    byPeer = false,
+  ): void {
+    const open = this._currentCharacter()
+    if (this._detail && open && !characters.some((c) => c.id === open.id)) sayIfGone(this._detail, open.name, byPeer)
     this._characters = characters
     this._spriteSetsById = spriteSetsById
     if (this._activeCharacterId && !characters.find((c) => c.id === this._activeCharacterId)) {
@@ -433,6 +442,8 @@ export class CastView extends Adw.Bin {
 
   /** The one writer of the active id, so `has-active` notifies from both paths. */
   private _setActiveId(id: string | null): void {
+    // Words typed for the character shown until now are stored for that one.
+    if (id !== this._activeCharacterId && this._detail) finishTyping(this._detail)
     const had = this._activeCharacterId !== null
     const was = this._activeCharacterId
     this._activeCharacterId = id
