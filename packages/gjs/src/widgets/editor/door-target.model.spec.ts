@@ -12,6 +12,7 @@ import {
   withDoorTargetComponents,
   wayOutOfDoor,
   withoutDoorTarget,
+  fieldsOfGoesTo,
 } from './door-target.model.ts'
 
 const BIG: MapBounds = { columns: 100, rows: 100 }
@@ -49,6 +50,21 @@ export default async function doorTargetModelSuite(): Promise<void> {
       expect(isUnseenWay([{ type: 'trigger', on: 'action-button' }, way])).toBe(false)
       expect(isUnseenWay([step])).toBe(false)
       expect(isUnseenWay(undefined)).toBe(false)
+    })
+  })
+
+  await describe('fieldsOfGoesTo', async () => {
+    await it('says the place once: the numbers only in Full view', async () => {
+      expect(fieldsOfGoesTo(['trigger', 'teleport'], false)).toStrictEqual([
+        'teleport.targetMapId',
+        'teleport.targetTileX',
+        'teleport.targetTileY',
+      ])
+      expect(fieldsOfGoesTo(['trigger', 'teleport'], true)).toStrictEqual(['teleport.targetMapId'])
+    })
+
+    await it('leaves a teleport whole that was added by hand', async () => {
+      expect(fieldsOfGoesTo(['visual'], false)).toStrictEqual([])
     })
   })
 

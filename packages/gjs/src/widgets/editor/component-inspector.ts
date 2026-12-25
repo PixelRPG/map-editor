@@ -587,7 +587,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const values = options.map((o) => o.value)
     const model = Gtk.StringList.new(options.map((o) => o.label))
     // The choice stands under the title and wraps: beside it, a long one is cut.
-    const row = new Adw.ComboRow({ title: label, model, useSubtitle: true })
+    // `useSubtitle` before the model: the other way round the first choice is not shown.
+    const row = new Adw.ComboRow({ title: label, useSubtitle: true, model })
     row.connect('notify::selected', onEdit)
     this._appendRow(row)
     return {

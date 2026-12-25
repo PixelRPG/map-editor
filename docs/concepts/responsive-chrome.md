@@ -834,6 +834,9 @@ to" row all reach `SceneEditorView.requestDoorTargetForSelection()`,
 which emits `door-target-requested`. The window's `ArrivalFlow`
 answers it with the map picker, and only then arms the pick.
 
+The page says where a door leads once: its *Teleport* card leaves out the map
+and, in Simple view, the two numbers (`fieldsOfGoesTo`).
+
 A `teleport` action asks through the same flow, from its "Goes to" row in
 any action list. That list may be in a dialog or on another view, so the
 asker brings its own way back: `ArrivalFlow` calls `comeBack`, and the

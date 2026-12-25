@@ -23,6 +23,11 @@ export default async () => {
       expect(when.has('Only the first time')).toBe(true)
     })
 
+    await it('says what is chosen, also when that is the first of the list', async () => {
+      expect(probe.openWhen('walk-onto', []).said()).toBe('Walk onto')
+      expect(probe.openWhen('auto', []).said()).toBe('On entering the map')
+    })
+
     await it('is not offered on another thing, nor while fighting is off', async () => {
       expect(probe.openWhen('auto', []).words().includes(DEFEATED)).toBe(false)
       expect(probe.openWhen('auto', ['hostile'], { fighting: false }).words().includes(DEFEATED)).toBe(false)
