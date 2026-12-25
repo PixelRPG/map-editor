@@ -25,7 +25,7 @@ In the browser's console `pixelrpg` is the engine, and `pixelrpg.getRuntimeSnaps
 - `test:play` plays the example game on the built page in Chrome and in Firefox, each at 1280x720 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door, save, reload, continue. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser; `CHROME` and `FIREFOX` name the programs. Both get a throwaway profile.
 - `test:browser` runs, in a headless Chrome, the specs that need real layout: the canvas keeps the window's shape when a phone is turned.
 
-CI runs all three.
+CI runs all three. `check:browser-imports` keeps modules of GJS and Node out of the engine and this app.
 
 ## How a game begins
 
