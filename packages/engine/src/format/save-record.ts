@@ -65,6 +65,8 @@ export interface FriendRecord {
   placementId: string
   /** The definition that stood there. Another one there now is somebody else. */
   entityId: string
+  /** Whether they help in a fight, as the step said that brought them along; absent = no. */
+  helps?: boolean
 }
 
 /**

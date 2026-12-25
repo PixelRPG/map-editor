@@ -1,5 +1,5 @@
 import type { Actor, Entity } from 'excalibur'
-import { CompanionComponent } from '../components/companion.component.ts'
+import { CompanionComponent, type TrailTile } from '../components/companion.component.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { TileCoord } from './actor-tile.ts'
 
@@ -62,7 +62,7 @@ export function isSameTile(a: TileCoord | undefined, b: TileCoord): boolean {
 }
 
 /** `way` up to where the hero is on it: what comes after leads away from them. */
-function untilTile(way: TileCoord[], tile: TileCoord): TileCoord[] {
+function untilTile(way: TrailTile[], tile: TileCoord): TrailTile[] {
   const at = way.findIndex((step) => isSameTile(step, tile))
   return at < 0 ? way : way.slice(0, at)
 }

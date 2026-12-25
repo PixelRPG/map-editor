@@ -2157,6 +2157,9 @@ msgstr ""
 msgid "Go to the door in “%s”"
 msgstr ""
 
+msgid "Goes for enemies near the hero. Nothing can hurt a friend."
+msgstr ""
+
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr ""
 
@@ -2278,6 +2281,9 @@ msgid "Height"
 msgstr ""
 
 msgid "Help"
+msgstr ""
+
+msgid "Helps in a fight"
 msgstr ""
 
 msgid "Hero"

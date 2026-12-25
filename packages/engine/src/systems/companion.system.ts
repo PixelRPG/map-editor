@@ -113,9 +113,9 @@ export class CompanionSystem extends System {
         if (previous) this.follow({ previous: { ...previous }, now: { tileX, tileY } })
       }),
       events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => this.followScene(entityId)),
-      events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ entityId, playerId }) => {
+      events.on(EngineEvent.FRIEND_JOIN_REQUESTED, ({ entityId, playerId, helps }) => {
         const entity = world.entityManager.getById(entityId)
-        if (entity instanceof Actor && playerId === this.game.localPlayerId) this.join(scene, entity)
+        if (entity instanceof Actor && playerId === this.game.localPlayerId) this.join(scene, entity, helps === true)
       }),
       events.on(EngineEvent.FRIEND_LEAVE_REQUESTED, ({ playerId, ...who }) => {
         if (playerId === this.game.localPlayerId) this.leave(scene, who)
@@ -139,7 +139,7 @@ export class CompanionSystem extends System {
     const state = friend.get(CompanionComponent)
     const at = friend.get(TileTransformComponent)
     if (!state || !at || friend.has(MoveRouteComponent)) return
-    if (!state.walking && (state.waits || !this.takeNextTile(friend, state, at))) {
+    if (!state.walking && !this.takeStep(friend, state, at)) {
       state.idleMs += elapsedMs
       if (state.idleMs >= STAND_AFTER_MS) standFigure(friend)
       return
@@ -196,12 +196,19 @@ export class CompanionSystem extends System {
     return friend
   }
 
-  private join(scene: Scene, entity: Actor): void {
+  private join(scene: Scene, entity: Actor, helps: boolean): void {
     const known = entity.get(CompanionComponent)
-    if (known?.following) return
-    const home = known?.home ?? this.homeOf(entity)
+    const lives = known?.home ?? this.homeOf(entity)
     const at = entity.get(TileTransformComponent)
-    if (!home || !at || entity.has(PlayerComponent)) return
+    if (!lives || !at || entity.has(PlayerComponent)) return
+    const { helps: helped = false, ...where } = lives
+    if (known?.following && helped === helps) return
+    const home: FriendRecord = helps ? { ...where, helps } : where
+    if (known) known.home = home
+    if (known?.following) {
+      this.remember(scene, (friends) => friends.map((friend) => (isSameFriend(friend, home) ? home : friend)))
+      return
+    }
     const line = this.line()
     if (isLineFullFor(entity, line)) return
     if (known) {
@@ -241,6 +248,7 @@ export class CompanionSystem extends System {
       // Between two tiles it would stop with a foot in the air: it stands on the one it was going to.
       if (state.walking && !friend.has(MoveRouteComponent)) this.putOn(friend, state)
       state.trail = []
+      state.post = null
       standFigure(friend)
     }
     if (gone.length > 0) {
@@ -341,12 +349,22 @@ export class CompanionSystem extends System {
     if (!friend || !state || !at) return
     if (at.tileX === state.lastTileX && at.tileY === state.lastTileY) return
     if (friend.has(MoveRouteComponent)) {
-      state.trail.unshift({ tileX: state.lastTileX, tileY: state.lastTileY })
+      state.trail.unshift({ tileX: state.lastTileX, tileY: state.lastTileY, isBack: true })
       state.walking = false
       state.waits = true
     }
     state.lastTileX = at.tileX
     state.lastTileY = at.tileY
+  }
+
+  /** Begin a step, to where it is needed or in the line. `false` = it stands. */
+  private takeStep(friend: Actor, state: CompanionComponent, at: TileTransformComponent): boolean {
+    const { post } = state
+    if (!post) return !state.waits && this.takeNextTile(friend, state, at)
+    if (isSameTile(post, at)) return false
+    state.trail.unshift({ tileX: at.tileX, tileY: at.tileY, isBack: true })
+    this.stepTo(friend, state, at, post, true)
+    return true
   }
 
   /** Make the next tile of the trail its own. `false` = there is none for it. */
@@ -357,19 +375,30 @@ export class CompanionSystem extends System {
     const shortcut = trail.findLastIndex(isNear)
     if (shortcut > 0) trail.splice(0, shortcut)
     if (isSameTile(trail[0], at)) trail.shift()
-    const next = trail.length > state.place ? trail.shift() : undefined
+    const next = trail[0]?.isBack || trail.length > state.place ? trail.shift() : undefined
     if (!next) return false
-    const [dx, dy] = [next.tileX - at.tileX, next.tileY - at.tileY]
-    at.tileX = state.lastTileX = next.tileX
-    at.tileY = state.lastTileY = next.tileY
     // A hero who was thrown over more than a tile in one frame left no way between.
-    if (Math.max(Math.abs(dx), Math.abs(dy)) > 1) this.putOn(friend, state)
-    else {
+    const isWay = next.isBack || Math.max(Math.abs(next.tileX - at.tileX), Math.abs(next.tileY - at.tileY)) <= 1
+    this.stepTo(friend, state, at, next, isWay)
+    return true
+  }
+
+  /** Make `tile` its own and walk there, or be there at once where nobody can walk between. */
+  private stepTo(
+    friend: Actor,
+    state: CompanionComponent,
+    at: TileTransformComponent,
+    { tileX, tileY }: TileCoord,
+    isWay: boolean,
+  ): void {
+    const [dx, dy] = [tileX - at.tileX, tileY - at.tileY]
+    at.tileX = state.lastTileX = tileX
+    at.tileY = state.lastTileY = tileY
+    if (isWay) {
       state.walking = true
       walkFigure(friend, this.game.mapResource, pickFacing(dx, dy, 'down'))
-    }
+    } else this.putOn(friend, state)
     this.game.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: friend.id })
-    return true
   }
 
   /** Go on toward the tile it is on its way to, and over it to the next when the frame is long enough. */
@@ -391,7 +420,7 @@ export class CompanionSystem extends System {
       left -= step / speed
       if (step < distance) return
       state.walking = false
-      if (left > 0) this.takeNextTile(friend, state, at)
+      if (left > 0 && !state.post && !state.waits) this.takeNextTile(friend, state, at)
     }
   }
 

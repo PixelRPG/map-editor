@@ -56,6 +56,7 @@ import {
   needsFriends,
   setFriendTarget,
   setGoodbyeTarget,
+  setHelps,
 } from './friend.model.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -1465,6 +1466,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       'self-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
     }
     if (problem) rows.push(this._warningRow(warnings[problem]))
+    if (this._refOptions.hasFights) {
+      const helps = switchRow(_('Helps in a fight'), action.helps === true, (on) =>
+        this._replaceLater(action.id, (held) => setHelps(held as FriendJoinAction, on)),
+      )
+      helps.set_subtitle(_('Goes for enemies near the hero. Nothing can hurt a friend.'))
+      rows.push(helps)
+    }
     return rows
   }
 

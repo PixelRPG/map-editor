@@ -55,10 +55,12 @@ export default async () => {
       })
     })
 
-    await it('says that friends are off only while they are', async () => {
+    await it('says that friends are off and that there are fights only while it is so', async () => {
       expect(friendsOption({})).toStrictEqual({ friendsOff: true })
       expect(friendsOption({ gameSystems: { companion: { enabled: true } } })).toStrictEqual({})
       expect(friendsOption(undefined)).toStrictEqual({})
+      const both = { companion: { enabled: true }, 'combat-action': { enabled: true } }
+      expect(friendsOption({ gameSystems: both })).toStrictEqual({ hasFights: true })
     })
 
     await it('lists the things of every map, each under the name it goes by there', async () => {

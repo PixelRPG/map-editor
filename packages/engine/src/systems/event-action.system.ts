@@ -713,7 +713,8 @@ export class EventActionSystem extends System {
       // Said by the game and not by them, so nobody has talked to them. A skipped scene shows no text.
       return run.skipping ? DONE : this.showText(run, this.inPlayedLanguage(LINE_IS_FULL))
     }
-    this.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: who.id, playerId: run.playerId })
+    const { playerId } = run
+    this.events.emit(EngineEvent.FRIEND_JOIN_REQUESTED, { entityId: who.id, playerId, helps: action.helps })
     return DONE
   }
 

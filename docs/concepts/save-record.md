@@ -59,10 +59,10 @@ interface PlayerRecord {
   components: Record<string, unknown>
   /** Placement ids that cannot go off again on this visit to the map, see "Loading". */
   wentOff: string[]
-  /** Who comes along with this player; absent = nobody. */
-  friend?: { mapId: string; placementId: string; entityId: string }
+  /** Who comes along with this player; absent = nobody. `helps`: in a fight, absent = no. */
+  friend?: { mapId: string; placementId: string; entityId: string; helps?: boolean }
   /** Who comes along beside `friend`, in the order they came. */
-  moreFriends?: { mapId: string; placementId: string; entityId: string }[]
+  moreFriends?: { mapId: string; placementId: string; entityId: string; helps?: boolean }[]
   /** Definition ids of everybody this player has talked to, each once; absent = nobody yet. */
   talkedTo?: string[]
 }

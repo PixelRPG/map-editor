@@ -179,7 +179,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | `PlayerSystem` | the hero, from `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
 | `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
 | `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent` or a `CompanionComponent`, or is a hostile. Somebody who is spoken to (`ActionRunComponent`) finishes their step, turns to the hero who spoke to them and stands until the talk is over, however it ends. Whoever a move route led somewhere stands there until no list holds the game up |
-| `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along) | it carries a `MoveRouteComponent` |
+| `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along), also to an enemy and back | it carries a `MoveRouteComponent` |
 
 `KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards. Somebody who walks from tile to tile (`NpcWalkComponent`) is not pushed: off its line it would never arrive.
 
@@ -336,7 +336,7 @@ declares `tasks`.
 - **Each has one body.** `CompanionSystem` builds it wherever the hero arrives, on its own map too, and the scene leaves its place at home empty (`ObjectSpawnSystem`). Its solid tile, trigger and list are therefore where it is, and a scene that names it by id finds it beside the hero. On another map a scene cannot name it, as with any thing of another map.
 - **A scene that walks the friend goes first.** The friend stays where the walk ends until the hero's next step, then goes back the way it came.
 - **It can be talked to** and runs the same list as at home; asked to come along again, nothing happens and the list goes on. What stands beside the hero is found before a friend, and so is what is on the same tile as one (`actionTargets`). Being stepped on starts nothing, and an `auto` list does not begin where it arrives.
-- **It does not fight**: it hits nobody and nobody hits it, even if it is an enemy at home. It swims like the hero.
+- **It swims like the hero, and nobody hits it**, even if it is an enemy at home. [Helping in a fight](#a-friend-who-helps) is a switch of its own.
 - **A goodbye is for everybody, for one's own list, or for a chosen person.** Without a `target` it is everybody, which is what it said while there was one friend. **Whoever went stands where they are** until the next door, and can come along again; the others move up with the hero's next step. The record has already forgotten it, so from the next map on it is at home.
 - **[A round](#a-round) it walks ends when it comes along**, for a person and for a patrolling enemy: it still gets to the tile it has taken. A walk that an action gave it runs to its end first. Neither a goodbye nor the end of a later walk brings the round back. After the next door it is at home and begins the round from there.
 - **Taken away by the author** (the person, their map, or somebody else in their place), a save loads without a friend (`friendsOfPlayer`). The record keeps the name, so an undo in the editor brings them back, as long as nobody else needs the place. A renamed map keeps its id and changes nothing.
@@ -344,6 +344,20 @@ declares `tasks`.
 - **Switched off**, both actions do nothing and a friend in a save stands at home; the save keeps them. The first use of an action switches `companion` on and says so with Undo (`win.use-game-system`).
 
 Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`.
+
+### A friend who helps
+
+`helps` on the step "Comes along" is asked per person, offered while the game has fighting, and kept in the save (`FriendRecord.helps`). A new step has it on. Absent means no, so the friends of an existing game stay as they are until somebody turns the switch. An older build keeps the field and its friends only follow.
+
+- **They go for the nearest enemy within three tiles of the hero**, hit it from the tile beside it and walk back into the line. `FriendFightSystem` only says where to stand (`CompanionComponent.post`); `CompanionSystem` walks them there and back, so a friend has one mover.
+- **Straight or not at all.** There is no way finder. With a wall, water or a thing between (`services/clear-way.ts`), or with every side taken, they stay with the hero. The way back is the way they went.
+- **One heart every two seconds** (`FRIEND_DAMAGE`, `FRIEND_HIT_EVERY_MS`), measured on the combat clock, so a slow device changes nothing. The weakest hero does that with each swing, four times a second. Several friends take turns (`FRIENDS_TAKE_TURNS_MS`), so each hit is seen. A friend may finish an enemy; a hero without a sword gets past it that way.
+- **The hit is a `DAMAGE_DEALT` like the hero's.** What the enemy drops, what it is worth, its "when beaten" list and what the world remembers follow from there. It neither pushes the enemy nor gives it a moment of grace, or a friend's hit would throw it out of the hero's reach or swallow the hero's next one.
+- **Enemies see only the hero.** Nobody hunts a friend and nothing hurts them.
+- **Whoever is at an enemy cannot be talked to** (`actionTargets`): they often stand right in front of the hero, and a talk would stop the fight.
+- **They hold still while somebody talks or a scene plays** (`ControlLockComponent`): the list of an enemy beaten then would not run.
+
+Where: `systems/friend-fight.system.ts`, which belongs to `combat-action`. Spec: `engine/friend-fight-in-a-run.spec.ts`, `services/clear-way.spec.ts`.
 
 ## The first switchable system: `combat-action`
 
@@ -417,8 +431,9 @@ are drawn and forgotten: nothing of them is saved or sent. The last hit shows no
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
 up with `heroGetsUp`. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
-**Six ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
-shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity
+**Seven ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+shared combat clock the others read), `HostileAiSystem`, `FriendFightSystem`
+([friends](#a-friend-who-helps)), `KnockbackSystem` (after both velocity
 writers, so its pushback survives the frame), `DefeatSystem`, `HitEffectSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an

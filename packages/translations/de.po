@@ -2157,6 +2157,9 @@ msgstr "Zur Tür bei %1$s, %2$s gehen"
 msgid "Go to the door in “%s”"
 msgstr "Zur Tür in „%s“ gehen"
 
+msgid "Goes for enemies near the hero. Nothing can hurt a friend."
+msgstr "Greift Gegner in der Nähe an. Einem Freund kann nichts passieren."
+
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
 
@@ -2279,6 +2282,9 @@ msgstr "Höhe"
 
 msgid "Help"
 msgstr "Hilfe"
+
+msgid "Helps in a fight"
+msgstr "Hilft im Kampf"
 
 msgid "Hero"
 msgstr "Spielfigur"

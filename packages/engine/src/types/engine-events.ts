@@ -327,10 +327,10 @@ export interface EngineEventMap {
    */
   [EngineEvent.MOVE_ROUTE_FINISHED]: { routeId: number; entityId: number; reason: MoveRouteEnd }
   /**
-   * A `friend-join` action: `entityId` comes along with `playerId`.
+   * A `friend-join` action: `entityId` comes along with `playerId`, and `helps` in a fight.
    * `CompanionSystem` is the one reader; without it nobody does.
    */
-  [EngineEvent.FRIEND_JOIN_REQUESTED]: { entityId: number; playerId: string }
+  [EngineEvent.FRIEND_JOIN_REQUESTED]: { entityId: number; playerId: string; helps?: boolean }
   /**
    * A `friend-leave` action: whoever comes along with `playerId` goes home.
    * `entityId` = only this one here, `person` = only who is made from this definition.

@@ -300,7 +300,10 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
         ? { id, type, target: 'this', steps: [] }
         : { id, type, target: 'placement', targetPlacementId: '', steps: [] }
     case 'friend-join':
-      return ownerWalks ? { id, type, target: 'this' } : { id, type, target: 'placement', targetPlacementId: '' }
+      // A new friend helps in a fight. A step from before there was this says nothing, and that friend does not.
+      return ownerWalks
+        ? { id, type, target: 'this', helps: true }
+        : { id, type, target: 'placement', targetPlacementId: '', helps: true }
     case 'friend-leave':
       // In somebody's own list it is their goodbye.
       return ownerWalks ? { id, type, target: 'this' } : { id, type }

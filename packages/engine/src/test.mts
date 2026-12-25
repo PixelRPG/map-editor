@@ -204,6 +204,8 @@ import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
+import friendFightInARunSuite from './engine/friend-fight-in-a-run.spec.js'
+import clearWaySuite from './services/clear-way.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
@@ -623,6 +625,8 @@ const PARTS = {
     touchedInARunSuite,
     friendInARunSuite,
     friendsInARunSuite,
+    clearWaySuite,
+    friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
     canTalkSuite,

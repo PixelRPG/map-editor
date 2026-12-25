@@ -16,9 +16,11 @@ export interface Stance {
 /**
  * What a press of the action button uses: everything on the tile the hero
  * faces, and where nothing there answers, the nearest thing that does. Whoever
- * stands beside or on somebody and presses means them.
+ * stands beside or on somebody and presses means them. Not a friend who is busy
+ * with an enemy: they are often right in front, and a talk would stop the fight.
  */
-export function actionTargets(things: readonly Entity[], hero: Stance): readonly Entity[] {
+export function actionTargets(all: readonly Entity[], hero: Stance): readonly Entity[] {
+  const things = all.filter((thing) => !thing.get(CompanionComponent)?.post)
   const ahead = adjacentTile(hero.tileX, hero.tileY, hero.facing)
   const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
   // One list runs at a time: a friend on the same tile must not get in before what is there.

@@ -120,6 +120,8 @@ type ActionBody =
       target: FriendTarget
       /** Who comes along when `target` is `'placement'`, on the map the run is on. */
       targetPlacementId?: string
+      /** Whether they help in a fight; absent = no, as before there was this choice. */
+      helps?: boolean
     }
   /** Who came along goes home: they stand there again after the next door. */
   | {
@@ -367,6 +369,7 @@ export function isActionData(value: unknown): value is ActionData {
     case 'friend-join':
       return (
         FRIEND_TARGETS.includes(a.target as FriendTarget) &&
+        (a.helps === undefined || typeof a.helps === 'boolean') &&
         (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string')
       )
     case 'end-game':

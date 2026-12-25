@@ -1,7 +1,7 @@
 import { ACTION_TYPES, type ActionData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 import { actionSummary, defaultAction } from './event-action-model.ts'
-import { type FriendJoinAction, needsFriends, setFriendTarget, setGoodbyeTarget } from './friend.model.ts'
+import { type FriendJoinAction, needsFriends, setFriendTarget, setGoodbyeTarget, setHelps } from './friend.model.ts'
 import { walkerProblem } from './move-route.model.ts'
 
 const own: FriendJoinAction = { id: 'a', type: 'friend-join', target: 'this' }
@@ -14,7 +14,15 @@ export default async () => {
       const picked: FriendJoinAction = { ...own, target: 'placement', targetPlacementId: 'ann' }
       expect(setFriendTarget(picked, 'placement')).toBe(picked)
       expect(setFriendTarget(picked, 'this')).toStrictEqual(own)
+      expect(setFriendTarget({ ...picked, helps: true }, 'this')).toStrictEqual({ ...own, helps: true })
       expect(setFriendTarget(own, 'placement')).toStrictEqual({ ...own, target: 'placement', targetPlacementId: '' })
+    })
+
+    await it('says yes to helping in a fight, and nothing for a no', async () => {
+      expect(setHelps(own, true)).toStrictEqual({ ...own, helps: true })
+      expect(setHelps({ ...own, helps: true }, false)).toStrictEqual(own)
+      // Whoever is made a friend from now on helps; a step from before keeps saying nothing.
+      expect(defaultAction('friend-join', 'a', true)).toStrictEqual({ ...own, helps: true })
     })
 
     await it('says who cannot come along', async () => {

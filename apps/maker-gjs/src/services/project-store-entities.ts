@@ -31,6 +31,8 @@ import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /** The game system that lets somebody come along with the hero. */
 const FRIENDS = 'companion'
+/** The one with enemies to beat on the map. */
+const FIGHTING = 'combat-action'
 
 /** One choice in a component inspector's ref picker. */
 export interface RefOption {
@@ -145,10 +147,16 @@ export function buildRefOptions(
   }
 }
 
-/** Said to the action lists only while it holds, so a project that uses friends has the options it always had. */
-export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): { friendsOff?: true } {
-  const isOn = !project || effectiveGameSystems(project).some(({ id }) => id === FRIENDS)
-  return isOn ? {} : { friendsOff: true }
+/** What the action lists have to know about friends; each is said only while it holds. */
+export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): {
+  friendsOff?: true
+  hasFights?: true
+} {
+  const systems = new Set(project && effectiveGameSystems(project).map(({ id }) => id))
+  return {
+    ...(project && !systems.has(FRIENDS) && { friendsOff: true }),
+    ...(systems.has(FIGHTING) && { hasFights: true }),
+  }
 }
 
 /** The picker's item list: each item by its name in the project's default language, and with its picture as in the bag. */

@@ -17,8 +17,14 @@ export function needsFriends(type: ActionData['type']): boolean {
 /** `action` bringing somebody else along; the picked thing goes with its kind. */
 export function setFriendTarget(action: FriendJoinAction, target: FriendTarget): FriendJoinAction {
   if (action.target === target) return action
-  const { id, type } = action
-  return target === 'placement' ? { id, type, target, targetPlacementId: '' } : { id, type, target }
+  const { targetPlacementId: _, ...rest } = action
+  return target === 'placement' ? { ...rest, target, targetPlacementId: '' } : { ...rest, target }
+}
+
+/** `action` with or without help in a fight. "No" is what a step without the choice means. */
+export function setHelps(action: FriendJoinAction, helps: boolean): FriendJoinAction {
+  const { helps: _, ...rest } = action
+  return helps ? { ...rest, helps } : rest
 }
 
 /** `action` as a goodbye to somebody else; `all` is everybody, who is named by nothing. */
