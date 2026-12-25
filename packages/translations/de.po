@@ -977,6 +977,9 @@ msgstr "Gegenstand ändern"
 msgid "Change round"
 msgstr "Runde ändern"
 
+msgid "Change size of map"
+msgstr "Größe der Karte ändern"
+
 msgid "Change the game"
 msgstr "Spiel verändern"
 

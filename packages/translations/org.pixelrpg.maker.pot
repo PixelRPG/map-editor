@@ -978,6 +978,9 @@ msgstr ""
 msgid "Change round"
 msgstr ""
 
+msgid "Change size of map"
+msgstr ""
+
 msgid "Change the game"
 msgstr ""
 
