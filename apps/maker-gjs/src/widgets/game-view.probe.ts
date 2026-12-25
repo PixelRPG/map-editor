@@ -83,6 +83,42 @@ export function heartsRow(): { there: boolean; usable: boolean }[] {
   })
 }
 
+/**
+ * The Checkup with a map and an entry that did not open around a switched-off
+ * part: its rows before that part is turned on there, after, and once the map opens again.
+ */
+export function checkupAroundWhatDidNotOpen(): string[][] {
+  Adw.init()
+  const view = new GameView()
+  const window = new Adw.Window({ content: view, defaultWidth: 1280, defaultHeight: 720 })
+  window.present()
+  view.openSection('checkup')
+  const inner = view as unknown as { _callbacks: object; _setCheckup(rows: readonly CheckupRow[]): void }
+  const problem = (id: string, fact: CheckupRow['fact']): CheckupRow => ({ id, fact, severity: 'problem', link: null })
+  const map = problem('map-missing:cave', { kind: 'map-missing', name: 'Cave', file: 'cave.json' })
+  const off = problem('off', { kind: 'system-off', systemId: 'x', label: 'swimming', firstUser: 'Sea', others: 0 })
+  const entries = problem('entries-unread', { kind: 'entries-unread', names: ['Pip'], count: 1 })
+  inner._callbacks = { setGameSystemEnabled: () => inner._setCheckup([map, entries]) }
+  inner._setCheckup([map, off, entries])
+  const rows = () => {
+    const found: Adw.PreferencesRow[] = []
+    for (let row = view._checkup_list.get_first_child(); row; row = row.get_next_sibling()) {
+      if (row instanceof Adw.PreferencesRow) found.push(row)
+    }
+    return found
+  }
+  const read = () => rows().map((row) => `${row.title}${row instanceof Adw.ActionRow && row.activatable ? ' >' : ''}`)
+  const seen = [read()]
+  rows()
+    .find((row) => row instanceof Adw.ButtonRow)
+    ?.emit('activated')
+  seen.push(read())
+  inner._setCheckup([entries])
+  seen.push(read())
+  window.destroy()
+  return seen
+}
+
 /** Turn on swimming from the Checkup: the titles there before, after, and on the next visit. */
 export function checkupAcrossAFix(): string[][] {
   Adw.init()

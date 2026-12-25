@@ -43,6 +43,17 @@ export default async () => {
       expect(probe.checkupAcrossAFix()).toStrictEqual([[swimming, sound], [`${swimming} (done)`, sound], [sound]])
     })
 
+    await it('leaves a map and an entry that did not open where they are, and drops them once they open', async () => {
+      const map = 'The map “Cave” did not open'
+      const [part, button] = ['“swimming” is switched off', 'Turn on “swimming”']
+      const entries = '1 thing in this game did not open'
+      expect(probe.checkupAroundWhatDidNotOpen()).toStrictEqual([
+        [map, part, button, entries],
+        [map, part, button, entries],
+        [part, button, entries],
+      ])
+    })
+
     await it('lays a visited routine over the page, each once, and leads back', async () => {
       const { open, back, stays } = probe.visitRoutines()
       expect(open).toStrictEqual(['a', 'ab', 'a', ''])
