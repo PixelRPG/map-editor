@@ -28,12 +28,12 @@ export default async () => {
       expect(await probe.bringOwnPicture(0)).toStrictEqual(['dragon'])
     })
 
-    await it('goes to the set that has what was searched for, and says when none has', async () => {
+    await it('goes to the set that has what was searched for, says when none has, and comes back', async () => {
       const seen = await probe.searchFor('tree', 'dragon', '', 'people')
       expect(seen).toStrictEqual([
         [1, 'sheet'],
-        [1, 'nothing'],
-        [1, 'sheet'],
+        [0, 'nothing'],
+        [0, 'sheet'],
         [0, 'sheet'],
       ])
     })

@@ -74,7 +74,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     title: _('This set has no pictures'),
     description: _('Choose another set above.'),
   })
-  const nothing = new Adw.StatusPage({ iconName: 'edit-find-symbolic', title: _('Nothing found') })
+  const nothing = new Adw.StatusPage({ iconName: 'system-search-symbolic', title: _('Nothing found') })
   const stack = new Gtk.Stack()
   stack.add_named(nothing, 'nothing')
   stack.add_named(scroller, 'sheet')
@@ -96,6 +96,9 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
       .replace('%4$s', String((cell % grid.columns) + 1))
       .replace('%5$s', String(grid.columns))
   }
+
+  /** The set the person was in: a search goes away from it, but half a word must not take them elsewhere for good. */
+  let home = 0
 
   /** The cell of the picture the thing has now, where the shown set is its own. */
   let chosen: number | null = null
@@ -159,9 +162,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     nothing.set_description(hint.replace('%s', () => picturesToLookFor(tags).join(', ')))
     search.set_key_capture_widget(dialog)
     search.connect('search-changed', () => {
-      const at = [chooser.get_selected(), ...sheets.keys()].find((set) => foundIn(set).size > 0)
-      if (at === undefined || at === chooser.get_selected()) mark()
-      else chooser.set_selected(at)
+      const at = [home, ...sheets.keys()].find((set) => foundIn(set).size > 0) ?? home
+      if (at === chooser.get_selected()) return mark()
+      const stays = home
+      chooser.set_selected(at)
+      home = stays
     })
     search.connect('activate', () => {
       const found = foundIn(chooser.get_selected())
@@ -197,7 +202,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const own = options.sets.findIndex((s) => s.value === options.current.setId)
   chooser.set_selected(Math.max(0, own))
   show()
-  chooser.connect('notify::selected', show)
+  home = chooser.get_selected()
+  chooser.connect('notify::selected', () => {
+    home = chooser.get_selected()
+    show()
+  })
 
   // Scroll to the current picture in the first frame the sheet has its full size.
   scroller.add_tick_callback(() => {
